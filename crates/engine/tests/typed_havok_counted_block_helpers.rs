@@ -42,9 +42,7 @@ mod support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispa
 
     #[test]
     fn an_inner_node_takes_the_union_of_its_children_and_tags_them() {
-        Diff::new(entry!(0x00d9_af30, support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::an_inner_node_takes_the_union_of_its_children_and_tags_them(Ptr, u32, u32, u32)))
-
-            .goes_by_address(&[0x00d9_a4c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d9_af30, support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::an_inner_node_takes_the_union_of_its_children_and_tags_them(Ptr, u32, u32, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -59,7 +57,6 @@ mod support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispa
                 set_box(e, right, [2.0, 4.0, 2.0, 0.5], [3.0, 8.0, 10.0 + case.word(0) as f32 * 0.25, 0.0]);
                 args![tree.this, root, 0x77u32, 0x7fff_ffffu32].to_vec()
             })
-            .goes_by_address(&[0x00d9_af30])
             .run()
             .assert_same();
     }
@@ -172,9 +169,7 @@ mod support_97_the_parent_takes_larger_first_words_and_smaller_second_words_disp
 
     #[test]
     fn the_parent_takes_larger_first_words_and_smaller_second_words() {
-        Diff::new(entry!(0x00d9_b450, support_97_the_parent_takes_larger_first_words_and_smaller_second_words_dispatch::the_parent_takes_larger_first_words_and_smaller_second_words(Ptr, u32, u32, u32)))
-
-            .goes_by_address(&[0x00d9_a4d0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d9_b450, support_97_the_parent_takes_larger_first_words_and_smaller_second_words_dispatch::the_parent_takes_larger_first_words_and_smaller_second_words(Ptr, u32, u32, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -189,7 +184,6 @@ mod support_97_the_parent_takes_larger_first_words_and_smaller_second_words_disp
                 set_box(e, right, [12, 18, 31, 4, 9, 3]);
                 args![tree.this, root, 0x1_0044u32+case.word(0), 0x7fffu32].to_vec()
             })
-            .goes_by_address(&[0x00d9_b450])
             .run()
             .assert_same();
     }
@@ -527,7 +521,7 @@ let (vertices,tolerance,) = (&vertices, 0.2 + case.word(0) as f32 * 0.25,);
         let unique = empty(e);
         let remap = empty(e);
 args![array, unique, remap, tolerance].to_vec()
-}).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00db_0060,0x00db_06c0,0x00c9_0940]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_link {
@@ -572,7 +566,7 @@ mod support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_
 
     #[test]
     fn kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job() {
-        Diff::new(entry!(0x00d9_69e0, support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_link::kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d0_4b00]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_69e0, support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_link::kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _queued = record(e, &[ADD_JOB_QUEUE_LOCKED]);
@@ -737,7 +731,7 @@ args![out, b, a, 0xfu32-case.word(0)].to_vec()
         let direction = e.mem.alloc(0x20);
         put(e, direction, [1.0, 0.0, 0.0, 0.0]);
 args![p, origin, direction, 0.0f32, 100.0f32, 1.0f32 + case.word(0) as f32 * 0.25, object].to_vec()
-}).goes_by_address(&[0x00d9_86c0])
+})
 .run().assert_same();
     }
 }
@@ -884,7 +878,7 @@ mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link {
 
     #[test]
     fn weld_rewrites_the_vertices_and_drops_degenerate_triangles() {
-        Diff::new(entry!(0x00da_12b0, support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link::weld_rewrites_the_vertices_and_drops_degenerate_triangles(u32, f32, u8, u32, u32))).goes_by_address(&[0x00c8_5750,0x00c9_08c0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00da_12b0, support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link::weld_rewrites_the_vertices_and_drops_degenerate_triangles(u32, f32, u8, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _frees = install(e);
@@ -906,7 +900,7 @@ mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link {
         let vertex_remap = empty(e);
         let triangle_remap = empty(e);
 args![geometry, 0.2f32 + case.word(0) as f32 * 0.25, 0u32, vertex_remap, triangle_remap].to_vec()
-}).goes_by_address(&[0x00da_0f10, 0x00da_0ba0])
+})
 .run().assert_same();
     }
 }
@@ -1100,8 +1094,6 @@ mod support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric {
                 args![0u32, root, base, scale, offset, origin, aim, 0.0f32, length, length, object]
                     .to_vec()
             })
-            .goes_by_address(&[0x00c9_e0f0])
-            .goes_by_address(&[0x00c9_8210, 0x00d9_86c0])
             .run()
             .assert_same();
     }
@@ -1284,7 +1276,6 @@ mod quantized_rays_havok {
                 values(e, d, &[10., 2., 3., 0.]);
                 args![a, b, c, d, w].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750])
             .run()
             .assert_same();
     }
@@ -1330,7 +1321,6 @@ mod quantized_rays_havok {
             }
             args![a, b, c, d, w, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1606,7 +1596,7 @@ mod support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skippe
 
     #[test]
     fn a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped() {
-        Diff::new(entry!(0x00da_25a0, support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped(u32, u32) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00da_25a0, support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1633,7 +1623,7 @@ mod support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skippe
         put_text(e, path, if case.word(0)==0 {"data\\meshes"} else {"data\\sound"});
         let entries = entry_array(e);
 args![path, entries].to_vec()
-}).goes_by_address(&[0x00cb_bd80, 0x00d6_1a50, 0x00d6_1840, 0x00d6_1700, 0x00d6_1df0, 0x00cb_0fa0, 0x00cb_1160])
+})
 .run().assert_same();
     }
 
@@ -1686,7 +1676,7 @@ mod support_97_an_element_is_appended_with_the_running_counter_sdk {
 
     #[test]
     fn an_element_is_appended_with_the_running_counter() {
-        Diff::new(entry!(0x00d9_e3f0, support_97_an_element_is_appended_with_the_running_counter_sdk::an_element_is_appended_with_the_running_counter(Ptr, u32, u32, u32))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_e3f0, support_97_an_element_is_appended_with_the_running_counter_sdk::an_element_is_appended_with_the_running_counter(Ptr, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let (this, _) = setup(e, 4, 1);
@@ -1793,7 +1783,7 @@ mod support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk {
 
     #[test]
     fn the_counted_block_frees_each_pointer_and_then_itself() {
-        Diff::new(entry!(0x00d9_65b0, support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_counted_block_frees_each_pointer_and_then_itself(Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_65b0, support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_counted_block_frees_each_pointer_and_then_itself(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         router(e);
@@ -1867,7 +1857,7 @@ args![0u32, 0u32, other, destination].to_vec()
         let ecx = e.mem.alloc(0x40);
         e.mem.set_u8(ecx + 0x21, 1);
 args![ecx, source, 0x31u32, 0x32u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00d0_4b00])
+})
 .run().assert_same();
     }
 }
@@ -2041,7 +2031,7 @@ mod support_97_the_first_cast_records_the_query_and_hands_the_box_utility {
         let (this, node, ray, record, fraction) = cast_fixture(e);
         let _seen = final_double(e);
 args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00df_2750])
+})
 .run().assert_same();
     }
 
@@ -2053,7 +2043,7 @@ args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+ca
         let (this, node, ray, record, fraction) = cast_fixture(e);
         let _seen = final_double(e);
 args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00d1_c2b0])
+})
 .run().assert_same();
     }
 }

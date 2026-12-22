@@ -12,7 +12,6 @@ use engine_typed::nimain::{float_extra_data, NIMAIN};
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const SCENE_NOTHING: u32 = 0x00a8_9af0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2340;
 const FAKE_WRITE: u32 = 0x00ff_2344;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2348;
@@ -26,7 +25,6 @@ fn float_extra_data_rtti_factory_clone_and_destructor() {
 
     Diff::new(entry!(0x00a9_a480, float_extra_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -45,7 +43,6 @@ fn float_extra_data_rtti_factory_clone_and_destructor() {
         float_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, 0x00b5_7ea0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0xbfc0_0000, 0x7f80_0001, 0x0000_0000])])
     .setup(|e, c| {
@@ -67,7 +64,6 @@ fn float_extra_data_rtti_factory_clone_and_destructor() {
         float_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -126,7 +122,6 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_a4e0, float_extra_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[SCENE_NOTHING])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -147,7 +142,6 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
         float_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0x3f00_0000, 0x7f80_0001])])
     .setup(|e, c| {
@@ -158,7 +152,6 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

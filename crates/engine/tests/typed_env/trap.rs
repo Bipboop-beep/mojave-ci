@@ -434,7 +434,6 @@ fn construct_bhk_listener() {
             });
             vec![object(e)]
         })
-        .goes_by_address(&[0x0061_f4d0])
         .run()
         .assert_same();
 }
@@ -530,7 +529,6 @@ fn construct_reference_list() {
     Diff::new(entry!(0x0062_c640, trap::construct_reference_list(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let fail = c.word(0) != 0;
@@ -553,7 +551,6 @@ fn construct_trigger() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let fail = c.word(0) != 0;
@@ -666,7 +663,6 @@ fn finish_contacts() {
     Diff::new(entry!(0x0062_cb90, trap::finish_contacts(Ptr)))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[OPERATOR_NEW, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 7, 8])])
         .setup(|e, c| {
             let (list, reference) = contacts(e, c.word(0));
@@ -681,7 +677,6 @@ fn mark_contact() {
     Diff::new(entry!(0x0062_c9d0, trap::mark_contact(Ptr, Ptr) -> bool))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[OPERATOR_NEW, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 7, 8])])
         .setup(|e, c| {
             let (list, reference) = contacts(e, c.word(0));
@@ -696,7 +691,6 @@ fn reset_contacts() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             let trigger = populated_trigger(e, c.word(0));
@@ -738,7 +732,6 @@ fn destroy_reference_list() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             let trigger = populated_trigger(e, c.word(0));
@@ -753,7 +746,6 @@ fn destroy_trigger() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             let trigger = populated_trigger(e, c.word(0));
@@ -768,7 +760,6 @@ fn delete_trigger() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let trigger = populated_trigger(e, c.word(0));
@@ -801,7 +792,6 @@ fn destroy_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0))])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -811,7 +801,6 @@ fn destroy_listener() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0))])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -821,7 +810,6 @@ fn delete_listener() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)), c.word(1)])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -831,7 +819,6 @@ fn delete_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)), c.word(1)])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -850,7 +837,6 @@ fn reset_pair() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
@@ -861,7 +847,6 @@ fn construct_pair() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
@@ -872,7 +857,6 @@ fn initialize_hits() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 16, u32::MAX])])
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, c| vec![object(e), c.word(0)])
         .run()
         .assert_same();
@@ -883,7 +867,6 @@ fn reset_all_pairs() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
@@ -894,7 +877,6 @@ fn construct_all_pairs() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
@@ -959,7 +941,6 @@ fn delete_event_queue() {
     Diff::new(entry!(0x0062_c720, trap::delete_event_queue(Ptr, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register_double(0x0040_1030, |e, a| {
@@ -976,7 +957,6 @@ fn delete_pointer_queue() {
     Diff::new(entry!(0x0062_c770, trap::delete_pointer_queue(Ptr, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register_double(0x0040_1030, |e, a| {
@@ -993,7 +973,6 @@ fn delete_queue_base() {
     Diff::new(entry!(0x0062_e200, trap::delete_queue_base(Ptr, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register_double(0x0040_1030, |e, a| {
@@ -1082,7 +1061,6 @@ fn create_zone() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let fail = c.word(0) == 0;
@@ -1105,7 +1083,6 @@ fn construct_zone() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family_with_doubles(&havok::HAVOK)
-        .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let fail = c.word(0) == 0;
@@ -1127,8 +1104,6 @@ fn begin_pair() {
     Diff::new(entry!(0x0062_dc80, trap::begin_pair(Ptr, u32) -> bool))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
-        .goes_by_address(&[0x0062_0340, 0x0062_0680])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| pair_fixture(e, c.word(0)))
         .run()
@@ -1139,8 +1114,6 @@ fn end_pair() {
     Diff::new(entry!(0x0062_dd20, trap::end_pair(Ptr, u32) -> bool))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
-        .goes_by_address(&[0x0062_0340, 0x0062_0680])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| pair_fixture(e, c.word(0)))
         .run()
@@ -1152,7 +1125,6 @@ fn object_listener() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai_queries::AI_QUERIES)
-        .goes_by_address(&[0x0045_43c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let obj = e.mem.alloc(68);
@@ -1241,17 +1213,6 @@ fn add_phantom() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
-        .goes_by_address(&[
-            OPERATOR_NEW,
-            0x0040_1030,
-            0x0057_6800,
-            0x0062_0130,
-            0x0043_b4d0,
-            0x0062_0720,
-            0x0062_0810,
-            0x0062_07a0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| collision_fixture(e, c.word(0)))
         .expect_stops(|c| c.word(0) == 8)
@@ -1266,17 +1227,6 @@ fn remove_phantom() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
-        .goes_by_address(&[
-            OPERATOR_NEW,
-            0x0040_1030,
-            0x0057_6800,
-            0x0062_0130,
-            0x0043_b4d0,
-            0x0062_0720,
-            0x0062_0810,
-            0x0062_07a0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| collision_fixture(e, c.word(0)))
         .run()
@@ -1290,17 +1240,6 @@ fn remove_body() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
-        .goes_by_address(&[
-            OPERATOR_NEW,
-            0x0040_1030,
-            0x0057_6800,
-            0x0062_0130,
-            0x0043_b4d0,
-            0x0062_0720,
-            0x0062_0810,
-            0x0062_07a0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| collision_fixture(e, c.word(0)))
         .run()
@@ -1310,8 +1249,6 @@ fn remove_body() {
 fn update_trigger() {
     Diff::new(entry!(0x0062_cc90, trap::update_trigger(Ptr, u32) -> u8))
         .trigger_cases()
-        .goes_by_address(&[0x0056_f930])
-        .goes_by_address(&[0x004a_4840, 0x004a_4960])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let (listener, entry) = update_fixture(e, c.word(0));
@@ -1325,10 +1262,7 @@ fn update_trigger() {
 fn update_listener() {
     Diff::new(entry!(0x0062_de20, trap::update_listener(Ptr, f32)))
         .trigger_cases()
-        .goes_by_address(&[0x0056_f930])
-        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
-        .goes_by_address(&[0x004a_4960])
         .setup(|e, c| {
             let (listener, entry) = update_fixture(e, c.word(0));
             let _ = entry;
@@ -1351,19 +1285,6 @@ impl TrapCases for Diff {
             .family(&engine_typed::pathing::PATHING)
             .family(&engine_typed::dispatch::DISPATCH)
             .family(&engine_typed::extra_data::EXTRA_DATA)
-            .goes_by_address(&[
-                OPERATOR_NEW,
-                0x0040_1030,
-                0x005d_43c0,
-                0x0048_39c0,
-                0x005a_c750,
-                0x0057_2e10,
-                0x0056_5870,
-                0x004b_59d0,
-                0x004b_59f0,
-                0x0056_09f0,
-                0x0045_c650,
-            ])
     }
     fn listener_cases(self) -> Diff {
         self.family(&env::ENV)
@@ -1372,7 +1293,6 @@ impl TrapCases for Diff {
             .family(&engine_typed::pathing::PATHING)
             .family(&cell_refs::CELL_REFS)
             .family(&engine_typed::dispatch::DISPATCH)
-            .goes_by_address(&[0x0040_1030])
     }
     fn collector_cases(self) -> Diff {
         self.family(&env::ENV)
@@ -1419,7 +1339,6 @@ fn remove_collidable_entity() {
         0x0062_e940,
         trap::remove_collidable_entity(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004b_5a80, 0x00c9_a520])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let listener = object(e);
@@ -1446,7 +1365,6 @@ fn delete_listener_from_phantom() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 28, c.word(1)])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -1457,7 +1375,6 @@ fn delete_listener_from_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 8, c.word(1)])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -1468,7 +1385,6 @@ fn delete_bhk_from_phantom() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 20, c.word(1)])
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

@@ -935,7 +935,6 @@ fn create_floating() {
 #[test]
 fn update_floating() {
     Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .goes_by_address(&[0x00b5_7e30])
         .with(check)
         .inputs(&[Input::Of(&[0x4090_0000, 0x7f80_0033])])
         .setup(|e, c| {
@@ -947,7 +946,6 @@ fn update_floating() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .goes_by_address(&[0x00b5_7e30])
         .with(check)
         .inputs(&[Input::Of(&[0x40f0_0000, 0x7f80_0033])])
         .setup(|e, c| {
@@ -968,7 +966,6 @@ fn update_floating() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .goes_by_address(&[0x00b5_7e30])
         .with(check)
         .setup(|e, _| {
             let (_, node) = floating_world(e);
@@ -982,7 +979,6 @@ fn update_floating() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .goes_by_address(&[0x00b5_7e30])
         .with(check)
         .setup(|e, _| {
             floating_world(e);

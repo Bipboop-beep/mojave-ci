@@ -111,7 +111,6 @@ fn singletons() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -127,13 +126,11 @@ fn singletons() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00af_3470, platform::cache_drive() -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             storage(e, false);
@@ -147,7 +144,6 @@ fn singletons() {
 
     Diff::new(entry!(0x00af_34f0, platform::game_data() -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             storage(e, false);
@@ -161,7 +157,6 @@ fn singletons() {
 
     Diff::new(entry!(0x00af_35e0, platform::strings() -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             storage(e, false);
@@ -175,7 +170,6 @@ fn singletons() {
 
     Diff::new(entry!(0x00af_37d0, platform::disc_boot() -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             storage(e, false);
@@ -189,7 +183,6 @@ fn singletons() {
 
     Diff::new(entry!(0x00af_3850, platform::system_info() -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             storage(e, false);
@@ -252,7 +245,6 @@ fn award_queue() {
             });
             vec![head]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 }
@@ -272,7 +264,6 @@ fn downloads() {
             storage(e, false);
             vec![packages(e, c.word(0) != 0)]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -316,7 +307,6 @@ fn downloads() {
             e.register_double(0x00fd_f494, move |_, _| ret(answer));
             vec![packages(e, true), 4, 7]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -327,7 +317,6 @@ fn downloads() {
             storage(e, false);
             vec![packages(e, c.word(0) != 0), 0x100 | c.word(1)]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -476,7 +465,6 @@ fn system(e: &mut Engine) -> u32 {
 fn utility_lifecycle() {
     Diff::new(entry!(0x00af_3140, platform::start_system(u32, u32, u32, u32) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00af_2e50, 0x00af_2c90, 0x00ec_6130, 0x00ec_8d5f])
         .inputs(&[Input::Of(&[0, 6, 127, 132])])
         .setup(|e, c| {
             let p = system(e);
@@ -496,7 +484,6 @@ fn utility_lifecycle() {
     Diff::new(entry!(0x00af_3250, platform::stop_system(u32)))
         .family(&DISPATCH)
         .family(&SCENE)
-        .goes_by_address(&[0x00af_2e50, 0x00af_2c90, 0x00ec_61c0])
         .setup(|e, _| {
             let p = system(e);
             e.register(0x00ec_61c0, |e, a| {
@@ -505,13 +492,11 @@ fn utility_lifecycle() {
             });
             vec![p]
         })
-        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00af_3340, platform::update_system(u32)))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00af_2c90])
         .setup(|e, _| vec![system(e)])
         .run()
         .assert_same();

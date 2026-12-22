@@ -166,7 +166,6 @@ fn manager_loads_settings_and_creates_only_the_missing_roots() {
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x0040_19d0])
     .ignore_calls(&[0x00ec_6054])
-    .goes_by_address(&[0x004a_ff00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = World::new(e);
@@ -222,7 +221,6 @@ fn manager_loads_settings_and_creates_only_the_missing_roots() {
         });
         vec![manager.addr(), world.addr()]
     })
-    .goes_by_address(&[0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -548,7 +546,6 @@ fn updates_morph_parameters_only_with_terrain_enabled_and_a_root() {
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
     .family(&game_update::GAME_UPDATE)
-    .goes_by_address(&[0x00ec_6054])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let w = World::new(e);
@@ -625,12 +622,9 @@ fn manager_update_gates_calls_switches_active_managers_and_keeps_unowned_trees()
     .family(&dispatch::DISPATCH)
     .family(&forms::FORMS)
     .ignore_calls(&[0x0046_0140, 0x0046_4df0])
-    .goes_by_address(&[0x00ec_6054])
     .family(&game_update::GAME_UPDATE)
     .family(&pathing::PATHING)
     .family(&scene::SCENE)
-    .goes_by_address(&[DESTROY_ELEMENTS])
-    .goes_by_address(&[0x0072_6bf0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2, 3]),

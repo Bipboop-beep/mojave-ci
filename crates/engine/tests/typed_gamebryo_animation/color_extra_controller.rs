@@ -142,7 +142,6 @@ fn create_blend_interpolator_builds_a_colour_blend() {
         0x00a4_fa70,
         color_extra_controller::create_blend_interpolator(Ptr, u32, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_5f80])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -171,7 +170,6 @@ fn create_blend_interpolator_builds_a_colour_blend() {
             case.word(3),
         ]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -212,7 +210,6 @@ fn create_object_builds_a_controller_or_answers_null() {
         0x00a4_fac0,
         color_extra_controller::create_object() -> Ptr
     ))
-    .goes_by_address(&[0x00a5_72a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -229,8 +226,6 @@ fn create_object_builds_a_controller_or_answers_null() {
         e.register(BASE_CONSTRUCTOR, |_, _| Ret::default());
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -242,7 +237,6 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         0x00a4_fb10,
         color_extra_controller::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_72d0])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -278,8 +272,6 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -291,7 +283,6 @@ fn create_pose_interpolator_holds_the_extra_data_colour() {
         0x00a4_fb30,
         color_extra_controller::create_pose_interpolator(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a3_bd80])
     .inputs(&[
         Input::Flag,
         Input::Of(&COLOR_WORDS),
@@ -323,7 +314,6 @@ fn create_pose_interpolator_holds_the_extra_data_colour() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), extra);
         vec![this, 7]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -336,7 +326,6 @@ fn create_clone_builds_and_copies() {
         0x00a4_fb80,
         color_extra_controller::create_clone(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x00a3_8ef0, 0x00a5_72a0, 0x00c3_12f0])
     .inputs(&[Input::Flag, Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -369,8 +358,6 @@ fn create_clone_builds_and_copies() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA_NAME), name);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -383,7 +370,6 @@ fn link_object_of_an_old_file_wraps_the_colour_data() {
         0x00a4_fc00,
         color_extra_controller::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_bd10, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -453,8 +439,6 @@ fn link_object_of_an_old_file_wraps_the_colour_data() {
         );
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -467,7 +451,6 @@ fn synchronize_pose_interpolator_passes_the_colour() {
         0x00a4_fc90,
         color_extra_controller::synchronize_pose_interpolator(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00a3_bc60])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -527,7 +510,6 @@ fn update_hands_the_colour_to_the_extra_data() {
         0x00a4_fce0,
         color_extra_controller::update(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_6250, 0x00a8_93b0])
     .inputs(&[
         Input::Of(&[0x00, 0x08, 0x20, 0x28, 0x48, 0x88, 0xc8]),
         Input::Of(&[ONE, NAN, LOWEST]),
@@ -612,7 +594,6 @@ fn get_viewer_strings_appends_the_class_name() {
         0x00a4_fd90,
         color_extra_controller::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a5_7420])
     .local_at(STRINGS_SET_AT, 2, 4)
     .inputs(&[
         Input::Of(&[
@@ -656,8 +637,6 @@ fn get_viewer_strings_appends_the_class_name() {
             .set_u16(strings.wrapping_add(0xe), case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

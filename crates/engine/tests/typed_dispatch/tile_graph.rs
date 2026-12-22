@@ -2428,7 +2428,6 @@ fn destructor() {
 
             args![tile].to_vec()
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_f340, tile_graph::destructor(Ptr<Tile>)))
@@ -2441,7 +2440,6 @@ fn destructor() {
             e.register(LIST_REMOVE_ITEM, |_, _| 0u32.into_ret());
             args![tile].to_vec()
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_f340, tile_graph::destructor(Ptr<Tile>)))
@@ -2452,7 +2450,6 @@ fn destructor() {
 
             args![tile].to_vec()
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -2671,7 +2668,6 @@ fn free_trait_list() {
 
             args![].to_vec()
         })
-        .goes_by_address(&[0x00ae_91f0, 0x00ae_83e0])
         .run()
         .assert_same();
 }
@@ -3579,7 +3575,6 @@ fn delete_children() {
 
             args![parent].to_vec()
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -4546,7 +4541,6 @@ fn remove_fade_control() {
 
         args![tile, TRAIT_RED].to_vec()
     })
-    .goes_by_address(&[0x00ae_83e0])
     .run()
     .assert_same();
 }
@@ -4687,7 +4681,6 @@ fn update_fade_controls() {
                 add_fade(e, tile, TRAIT_RED, (13.2, 212.87), 1000.25, kind);
                 vec![]
             })
-            .goes_by_address(&[0x00ae_83e0])
             .run()
             .assert_same();
     }
@@ -5419,7 +5412,6 @@ fn text_scalar_deleting_destructor() {
         // is deleted with bit 0 of the flags.
         args![tile, 1u32].to_vec()
     })
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }
@@ -5572,7 +5564,6 @@ fn bs_simple_list_fade_control_remove() {
         e.mem.set_u32(slot, 2);
         args![list, slot].to_vec()
     })
-    .goes_by_address(&[0x00ae_83e0])
     .run()
     .assert_same();
 }

@@ -78,21 +78,6 @@ const IN_PLACE: &[u32] = &[
     0x0041_41e0, // the chunk header's swap
 ];
 
-/// The typed calls answered by doubles here.
-const BY_ADDRESS: &[u32] = &[
-    0x0040_6cc0,
-    0x00ec_43fb,
-    0x0040_8a80,
-    0x00ec_62c0,
-    0x0040_1460,
-    0x0040_1000,
-    0x0040_1030,
-    0x0042_14f0,
-    0x0046_ffb0,
-    0x0047_0470,
-    0x0056_7e10,
-];
-
 fn word(eax: u32) -> Ret {
     Ret {
         eax,
@@ -384,7 +369,6 @@ const WITH_EMPTY_NODES: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
 fn forms_cases(d: Diff) -> Diff {
     d.family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
         .ignore_calls(IN_PLACE)
 }
 
@@ -407,7 +391,6 @@ fn load_full_name() {
         form_components::load_full_name(u32, u32)
     ))
     .forms()
-    .goes_by_address(&[chunks::READ_DATA])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 5, 16, 17, 0xffff_fff0, 0xffff_fff8]),
@@ -434,7 +417,6 @@ fn load_full_name() {
             if case.word(0) == 0 { 0 } else { file },
         ]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -446,7 +428,6 @@ fn copy_full_name() {
         form_components::copy_full_name(u32, u32)
     ))
     .forms()
-    .goes_by_address(&[0x0040_8da0, 0x0040_37f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e, 0);
@@ -463,7 +444,6 @@ fn copy_full_name() {
 fn full_name_differs() {
     Diff::new(entry!(0x0048_7140, form_components::full_name_differs(u32, u32) -> bool))
         .forms()
-        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 3, 4]),
@@ -600,7 +580,6 @@ fn construct() {
 fn destruct() {
     Diff::new(entry!(0x0048_76d0, leveled_list::destruct(u32)))
         .forms()
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -628,7 +607,6 @@ fn clear_fields() {
 fn clear_data_component() {
     Diff::new(entry!(0x0048_7770, leveled_list::clear_data_component(u32)))
         .forms()
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -642,7 +620,6 @@ fn clear_data_component() {
 fn empty_lists() {
     Diff::new(entry!(0x0048_7900, leveled_list::empty_lists(u32)))
         .forms()
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -683,7 +660,6 @@ fn chance_none() {
             }
             vec![l]
         })
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -780,7 +756,6 @@ fn remove_script_added() {
     Diff::new(entry!(0x0048_7980, leveled_list::remove_script_added(u32)))
         .forms()
         .local_at(0x0090_5330, 1, 4)
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES), Input::Flag])
         .setup(|e, case| {
             world(e, 0);
@@ -794,7 +769,6 @@ fn remove_script_added() {
             }
             vec![list(e, &items, &added, 0)]
         })
-        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -839,7 +813,6 @@ fn add_script_object() {
         0x0048_7a00,
         leveled_list::add_script_object(u32, u32, u16, u16, u32, u32)
     ))
-    .goes_by_address(&[0x0090_5820])
     .forms()
     .local_at(0x0090_5820, 1, 4)
     .local_at(0x005a_e3d0, 1, 4)
@@ -860,7 +833,6 @@ fn add_object() {
         0x0048_7a60,
         leveled_list::add_object(u32, u16, u16, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0090_5820])
     .forms()
     .local_at(0x0090_5820, 1, 4)
     .local_at(0x005a_e3d0, 1, 4)
@@ -923,7 +895,6 @@ fn pick() {
         leveled_list::pick(u32, u16, u32, u32, u32, u8, i32)
     ))
     .forms()
-    .goes_by_address(&[0x0047_6be0])
     .max_cases(1500)
     .inputs(&[
         Input::Of(SCENARIOS),
@@ -958,7 +929,6 @@ fn pick() {
 fn random_number() {
     Diff::new(entry!(0x0048_7f50, leveled_list::random_number() -> u32))
         .forms()
-        .goes_by_address(&[0x0047_6be0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -976,8 +946,6 @@ fn add_to_container() {
         leveled_list::add_to_container(u32, u16, u16, u32, i32)
     ))
     .forms()
-    .goes_by_address(&[0x0047_6be0, 0x0063_f7b0])
-    .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .max_cases(1500)
     .inputs(&[
         Input::Of(SCENARIOS),
@@ -1010,7 +978,6 @@ fn add_to_container() {
             case.word(4),
         ]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1022,9 +989,6 @@ fn add_for_reference() {
         leveled_list::add_for_reference(u32, u32, u32)
     ))
     .forms()
-    .goes_by_address(&[0x005d_43c0, 0x0063_f7b0])
-    .goes_by_address(&[0x0047_6be0])
-    .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .max_cases(800)
     .inputs(&[
         Input::Of(&[1, 0, 2]),
@@ -1061,7 +1025,6 @@ fn add_for_reference() {
             if case.word(0) == 2 { 0 } else { container },
         ]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1083,7 +1046,6 @@ fn save() {
             }
             vec![l]
         })
-        .goes_by_address(&[0x0040_1080])
         .run()
         .assert_same();
 }

@@ -254,7 +254,6 @@ fn quat_interpolator_save_binary() {
         quat_interpolator::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a6_e4a0, 0x00a7_24d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -277,7 +276,6 @@ fn quat_interpolator_is_equal() {
         0x00a4_8a50,
         quat_interpolator::is_equal(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -466,7 +464,6 @@ fn quat_interpolator_create_clone() {
         quat_interpolator::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -492,8 +489,6 @@ fn quat_interpolator_create_clone() {
         e.mem.set_u32(this + LAST_INDEX, 5);
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -538,8 +533,6 @@ fn quat_interpolator_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

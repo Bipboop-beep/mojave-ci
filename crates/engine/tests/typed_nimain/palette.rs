@@ -205,7 +205,6 @@ fn palette_copy_constructor() {
         ) -> Ptr<palette::NiPalette>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         base(e);
@@ -235,7 +234,6 @@ fn palette_from_entries() {
         palette::from_entries(Ptr<palette::NiPalette>, u32, u32, Ptr) -> Ptr<palette::NiPalette>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[
         Input::Of(&[0, 1, 0x101, 0xffff_ffff]),
         Input::Of(&[0, 1, 2, 0x4000_0000]),
@@ -262,7 +260,6 @@ fn palette_operator_assign() {
         ) -> Ptr<palette::NiPalette>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         base(e);
@@ -291,7 +288,6 @@ fn palette_operator_assign() {
 fn palette_create() {
     Diff::new(entry!(0x00a8_b220, palette::create() -> Ptr<palette::NiPalette>))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             base(e);
@@ -316,7 +312,6 @@ fn palette_scalar_deleting_destructor() {
         ) -> Ptr<palette::NiPalette>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         base(e);
@@ -395,7 +390,6 @@ fn palette_save_binary() {
         palette::save_binary(Ptr<palette::NiPalette>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a8_9af0])
     .inputs(&[Input::Of(&[0, 1, 2, 5])])
     .setup(stream_setup)
     .run()
@@ -409,7 +403,6 @@ fn palette_get_viewer_strings() {
         palette::get_viewer_strings(Ptr<palette::NiPalette>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         base(e);
@@ -428,7 +421,6 @@ fn palette_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 5);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

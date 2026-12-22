@@ -170,7 +170,6 @@ fn atan2_float() {
             misc4_world(e);
             case.words()
         })
-        .goes_by_address(&[0x004b_5570])
         .run()
         .assert_same();
 }

@@ -17,21 +17,6 @@ const SLOT_90: u32 = 0x7100_0090;
 const SLOT_98: u32 = 0x7100_0098;
 const SLOT_9C: u32 = 0x7100_009c;
 
-/// The `typed_call!` addresses that go by address in these tests: their direct branches run in
-/// other tests of the families they belong to.
-const BY_ADDRESS: &[u32] = &[
-    0x0045_cec0, // dispatch: the pointer release
-    0x0055_9450, // leaf: the word getters
-    0x0066_b0d0, // scene: the pointer assignment
-    0x0041_3f40, // extra data: the plane center
-    0x0068_15c0, // leaf
-    0x0043_b370, // scene: the flag set
-    0x005f_36f0, // ai
-    0x0096_11e0, // ai
-    0x00a5_c570, // scene: the controller lookup
-    0x0084_e3a0, // leaf
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -62,9 +47,6 @@ fn anim_group_sequence_destructor() {
         0x004e_eb00,
         animation::anim_group_sequence::destructor(u32)
     ))
-    // The base destructor and the pointer release are stand-ins here: their direct
-    // branches run in the animation family's own tests.
-    .goes_by_address(&[0x0045_cec0, 0x00a3_5640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x0300_0000, 0x1000);
@@ -82,7 +64,6 @@ fn anim_group_sequence_destructor() {
             .set_u32(this + 0x74, if case.word(0) != 0 { 0x5000 } else { 0 });
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -93,14 +74,6 @@ fn anim_group_sequence_make_sequence() {
         0x004e_eb60,
         animation::anim_group_sequence::make_sequence(u32, u32, Ptr)
     ))
-    .goes_by_address(&[
-        0x0063_3c90,
-        0x00a3_5700,
-        0x00aa_13e0,
-        0x004e_e9f0,
-        0x0066_b0d0,
-        0x0045_cec0,
-    ])
     .local_at(0x0063_3c90, 0, 4)
     .local_at(0x00a3_5700, 2, 4)
     .local_at(0x0045_cec0, 0, 4)
@@ -131,7 +104,6 @@ fn anim_group_sequence_make_sequence() {
         let result = e.mem.alloc(4);
         vec![0x1111, 0x2222, result]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -142,13 +114,11 @@ fn anim_group_sequence_create_clone() {
         0x004e_ec20,
         animation::anim_group_sequence::create_clone(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x00a3_44f0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register_double(0x00a3_44f0, move |_, a| ret(a[1] ^ 0x55));
         vec![case.word(0), case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -159,7 +129,6 @@ fn anim_group_sequence_get_viewer_strings() {
         0x004e_ec40,
         animation::anim_group_sequence::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_4540])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register_double(0x00a3_4540, move |e, a| {
@@ -170,8 +139,6 @@ fn anim_group_sequence_get_viewer_strings() {
         e.map(0x0300_0000, 0x1000);
         vec![case.word(0), case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -201,7 +168,6 @@ fn anim_group_sequence_get_scaled_time() {
         vec![this, time]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -213,7 +179,6 @@ fn anim_group_sequence_rebind_by_tags() {
         0x004e_ecb0,
         animation::anim_group_sequence::rebind_by_tags(Ptr)
     ))
-    .goes_by_address(&[0x0053_7bd0, 0x0041_3f40, 0x0066_b0d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let target = e.mem.alloc(0x40);
@@ -257,7 +222,6 @@ fn anim_group_sequence_rebind_by_tags() {
         vec![this]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -268,7 +232,6 @@ fn anim_group_sequence_id_tag_tread_test() {
         0x004e_edd0,
         animation::anim_group_sequence::id_tag_tread_test(Ptr, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0053_7bd0, 0x00a3_1910])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register_double(0x0053_7bd0, |_, _| ret(0x4444));
@@ -277,7 +240,6 @@ fn anim_group_sequence_id_tag_tread_test() {
         e.mem.set_u32(this + 0x40, 0x3333);
         vec![this, case.word(0), case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -288,7 +250,6 @@ fn anim_group_sequence_rebind_by_names() {
         0x004e_ee00,
         animation::anim_group_sequence::rebind_by_names(Ptr)
     ))
-    .goes_by_address(&[0x0053_7bd0, 0x0043_b1b0, 0x0066_b0d0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let target = e.mem.alloc(0x40);
@@ -316,7 +277,6 @@ fn anim_group_sequence_rebind_by_names() {
         vec![this]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -327,7 +287,6 @@ fn anim_group_sequence_set_flag() {
         0x004e_f970,
         animation::anim_group_sequence::set_flag_20000(Ptr, u32)
     ))
-    .goes_by_address(&[0x0043_b370])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register_double(0x0043_b370, |e, a| {
@@ -340,7 +299,6 @@ fn anim_group_sequence_set_flag() {
         vec![case.word(0), case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -358,7 +316,6 @@ fn anim_group_sequence_global_word() {
         vec![]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -369,7 +326,6 @@ fn anim_group_sequence_get_priority() {
         0x004e_f9a0,
         animation::anim_group_sequence::get_priority(Ptr, u32, Ptr) -> u8
     ))
-    .goes_by_address(&[0x0043_b1b0, 0x0041_3f40, 0x0040_4dc0, 0x005b_5e40])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         let name = case.word(0);
@@ -394,7 +350,6 @@ fn anim_group_sequence_get_priority() {
         vec![this, name, index_out]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -418,7 +373,6 @@ fn anim_group_sequence_clear_interpolators() {
         vec![this]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -429,7 +383,6 @@ fn anim_group_sequence_save_size() {
         0x004e_faa0,
         animation::anim_group_sequence::save_size() -> u16
     ))
-    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0x70, 0x71, 0x72, 0])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -441,7 +394,6 @@ fn anim_group_sequence_save_size() {
         vec![]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -452,7 +404,6 @@ fn anim_group_sequence_save_size_this() {
         0x004e_fb10,
         animation::anim_group_sequence::save_size_this(u32) -> u16
     ))
-    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0x70, 0x71, 0])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -463,7 +414,6 @@ fn anim_group_sequence_save_size_this() {
         vec![case.word(0)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -474,7 +424,6 @@ fn anim_group_sequence_save() {
         0x004e_fb20,
         animation::anim_group_sequence::save(u32, f32)
     ))
-    .goes_by_address(&[0x008d_f040])
     .inputs(&[
         Input::Of(&[0, 0x71, 0x70]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
@@ -502,7 +451,6 @@ fn anim_group_sequence_save() {
         vec![this, case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -513,7 +461,6 @@ fn anim_group_sequence_load() {
         0x004e_fbc0,
         animation::anim_group_sequence::load(u32, f32)
     ))
-    .goes_by_address(&[0x008d_f040])
     .inputs(&[
         Input::Of(&[0, 0x71, 0x70]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
@@ -543,7 +490,6 @@ fn anim_group_sequence_load() {
         vec![this, case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -554,7 +500,6 @@ fn anim_group_sequence_load_from_buffer() {
         0x004e_fd10,
         animation::anim_group_sequence::load_from_buffer(u32, Ptr, f32)
     ))
-    .goes_by_address(&[0x0086_4980])
     .inputs(&[
         Input::Word,
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
@@ -581,7 +526,6 @@ fn anim_group_sequence_load_from_buffer() {
         vec![this, buffer, case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -592,7 +536,6 @@ fn anim_group_sequence_save_game() {
         0x004e_fc90,
         animation::anim_group_sequence::save_game(Ptr, Ptr, f32)
     ))
-    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(&[0x3f80_0000, 0x7f80_0001])])
     .setup(|e, case| {
         let times = case.word(0);
@@ -614,7 +557,6 @@ fn anim_group_sequence_save_game() {
         vec![this, buffer, times]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -625,7 +567,6 @@ fn anim_group_sequence_deactivate() {
         0x004e_fdc0,
         animation::anim_group_sequence::deactivate(Ptr, f32, u32) -> u8
     ))
-    .goes_by_address(&[0x00a5_c570, 0x005f_36f0, 0x0096_11e0, 0x00a3_5030])
     .inputs(&[Input::Of(&[0x17, 0x1a, 0x18]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let kind = case.word(0);
@@ -650,7 +591,6 @@ fn anim_group_sequence_deactivate() {
         vec![this, 0x4040_0000, case.word(2)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     // The group's type is done in place by the native `kind`.
     .ignore_calls(&[0x005f_2440])
     .run()

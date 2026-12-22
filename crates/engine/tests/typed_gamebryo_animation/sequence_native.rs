@@ -192,9 +192,6 @@ fn load_binary_reads_the_name_reference_and_object_names() {
         });
         vec![t, stream]
     })
-    .goes_by_address(&[0x00a5_d610])
-    .goes_by_address(&[0x00a6_45b0, 0x00a6_4ce0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -262,8 +259,6 @@ fn destructor_releases_controllers_and_frees_names() {
         }
         vec![t]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -308,8 +303,6 @@ fn add_appends_a_name_copy_and_the_controller() {
         let controller = if case.word(3) == 1 { counted(e, 1) } else { 0 };
         vec![t, name, controller]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -355,7 +348,6 @@ fn link_object_links_text_keys_and_controllers() {
         });
         vec![t, 0x9000]
     })
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -414,9 +406,6 @@ fn constructor_sets_up_arrays_and_copies_the_name() {
         };
         vec![t, name, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -433,7 +422,6 @@ fn deleting_destructor_deletes_on_bit_0() {
         e.register(SIZED_DELETE, |_, _| Ret::default());
         vec![0x5000, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }

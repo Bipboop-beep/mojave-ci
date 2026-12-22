@@ -140,23 +140,6 @@ const CALLEES: &[u32] = &[
     0x00fd_f060,
 ];
 
-/// The other families' typed functions this unit's code reaches through `typed_call!`: they go
-/// by address in these tests (their stand-ins answer), and their own families' tests run them.
-const OTHER_FAMILIES: &[u32] = &[
-    0x0043_d450,
-    0x0045_cd60,
-    0x0055_9450,
-    0x0068_15c0,
-    0x0072_6070,
-    0x0082_56d0,
-    0x0084_e3a0,
-    0x0043_c4b0,
-    0x0050_4e60,
-    0x0050_8100,
-    0x004a_ae30,
-    0x0058_6150,
-];
-
 /// The numbers of each argument's values, as `Input::Of` cases: the first `n` of them.
 static INDEX: [u32; 24] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
@@ -231,7 +214,6 @@ impl InBlackjackArena for Diff {
         inputs.push(Input::Of(extra));
         self.family(&engine_typed::interface::INTERFACE)
             .ignore_calls(IGNORED_IN_PLACE)
-            .goes_by_address(OTHER_FAMILIES)
             .inputs(&inputs)
             .max_cases(24)
             .max_calls(max_calls)
@@ -496,7 +478,6 @@ fn blackjack_unnamed_00731710_diff() {
         interface::blackjack_menu::fn_00731710(Ptr) -> Ptr
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 400)
-    .goes_by_address(&[0x0063_3c90])
     .run()
     .assert_same();
 }
@@ -535,20 +516,6 @@ fn blackjack_scalar_deleting_destructor_diff() {
         interface::blackjack_menu::black_jack_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_blackjack(&[Arg::Object, Arg::Word], &[0], put_blackjack, 800)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0040_6d30,
-        0x0044_a670,
-        0x0045_0b80,
-        0x0045_a5e0,
-        0x0057_2160,
-        0x0066_b0d0,
-        0x0096_9b20,
-        0x00b5_d180,
-        0x00ec_5fce,
-        0x00a1_c520,
-    ])
-    .goes_by_address(&[0x0050_4e00])
     .run()
     .assert_same();
 }
@@ -557,7 +524,6 @@ fn blackjack_scalar_deleting_destructor_diff() {
 fn blackjack_unnamed_00731d30_diff() {
     Diff::new(entry!(0x00731d30, interface::blackjack_menu::fn_00731d30()))
         .in_blackjack(&[], &[0], put_blackjack, 400)
-        .goes_by_address(&[0x00a0_12d0])
         .run()
         .assert_same();
 }
@@ -569,7 +535,6 @@ fn blackjack_unnamed_007324f0_diff() {
         interface::blackjack_menu::fn_007324f0(Ptr, u32) -> Ptr
     ))
     .in_blackjack(&[Arg::Object, Arg::Ptr], &[0], put_blackjack, 400)
-    .goes_by_address(&[0x006e_5cc0])
     .run()
     .assert_same();
 }
@@ -657,7 +622,6 @@ fn blackjack_set_tile_text_alpha_diff() {
         put_blackjack,
         800,
     )
-    .goes_by_address(&[0x0063_17a0, 0x007b_52d0, 0x00a0_12d0])
     .run()
     .assert_same();
 }
@@ -713,7 +677,6 @@ fn blackjack_unnamed_00739970_diff() {
         interface::blackjack_menu::fn_00739970(Ptr, u8)
     ))
     .in_blackjack(&[Arg::Object, Arg::Byte], &[0], put_blackjack, 400)
-    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -736,7 +699,6 @@ fn blackjack_unnamed_007399f0_diff() {
         interface::blackjack_menu::fn_007399f0(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 800)
-    .goes_by_address(&[0x0043_b4a0, 0x0043_d410, 0x0045_0f90, 0x00a5_9c60])
     .run()
     .assert_same();
 }
@@ -748,7 +710,6 @@ fn blackjack_unnamed_00739ad0_diff() {
         interface::blackjack_menu::fn_00739ad0(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 400)
-    .goes_by_address(&[0x0045_0f90])
     .run()
     .assert_same();
 }
@@ -760,8 +721,6 @@ fn blackjack_unnamed_0073ab40_diff() {
         interface::blackjack_menu::fn_0073ab40(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 800)
-    .goes_by_address(&[0x0040_3df0, 0x0044_a670, 0x00a0_1350])
-    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -773,8 +732,6 @@ fn blackjack_set_bet_chips_diff() {
         interface::blackjack_menu::black_jack_menu_set_bet_chips(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
-    .goes_by_address(&[0x0043_d410, 0x00a5_9c60])
-    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -786,23 +743,6 @@ fn blackjack_prepare_3d_elements_diff() {
         interface::blackjack_menu::black_jack_menu_prepare_3d_elements(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 5000)
-    .goes_by_address(&[
-        0x0043_d410,
-        0x0044_1110,
-        0x0044_7080,
-        0x0045_0b80,
-        0x0045_0f90,
-        0x0066_b0d0,
-        0x0084_d030,
-        0x00a5_9c60,
-        0x00a5_9d30,
-        0x00a5_c570,
-        0x00a5_ecb0,
-        0x00aa_13e0,
-        0x00b5_ca70,
-    ])
-    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
-    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -820,29 +760,6 @@ fn blackjack_create_diff() {
         put_blackjack,
         5000,
     )
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_3df0,
-        0x0045_3a70,
-        0x0048_3710,
-        0x0057_5610,
-        0x0096_9b40,
-        0x0096_9b80,
-        0x00a0_1b00,
-        0x00a0_3c90,
-        0x00a0_9030,
-    ])
-    .goes_by_address(&[
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0048_39c0,
-        0x004b_7210,
-        0x005a_6260,
-        0x0093_73f0,
-    ])
-    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
-    .goes_by_address(&[0x00ad_8830])
-    .goes_by_address(&[0x0085_3130])
     .run()
     .assert_same();
 }
@@ -871,37 +788,12 @@ fn blackjack_do_idle_diff() {
         interface::blackjack_menu::black_jack_menu_do_idle(Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0090_5820])
     .in_blackjack(
         &[Arg::Object],
         &[1, 2, 3, 4, 7, 8, 9, 0xa, 0xb, 0xc, 0xd],
         put_blackjack,
         5000,
     )
-    .goes_by_address(&[
-        0x0040_3df0,
-        0x0043_b4a0,
-        0x0043_d410,
-        0x0044_1110,
-        0x0044_a670,
-        0x0045_0f90,
-        0x0045_3a70,
-        0x0047_0470,
-        0x0047_b220,
-        0x0048_3710,
-        0x0063_3c90,
-        0x006e_5cc0,
-        0x0070_0320,
-        0x0082_5c00,
-        0x00a0_1290,
-        0x00a0_12d0,
-        0x00a0_1350,
-        0x00a5_9c60,
-        0x00a5_9d30,
-    ])
-    .goes_by_address(&[0x0040_8da0, 0x0091_4ae0])
-    .goes_by_address(&[0x0047_aab0, 0x004d_5c60, 0x0094_4460])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -913,19 +805,6 @@ fn blackjack_unnamed_00731800_diff() {
         interface::blackjack_menu::fn_00731800(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0044_a670,
-        0x0045_0b80,
-        0x0045_a5e0,
-        0x0057_2160,
-        0x0066_b0d0,
-        0x0096_9b20,
-        0x00b5_d180,
-        0x00ec_5fce,
-        0x00a1_c520,
-    ])
-    .goes_by_address(&[0x0050_4e00])
     .run()
     .assert_same();
 }
@@ -934,21 +813,6 @@ fn blackjack_unnamed_00731800_diff() {
 fn blackjack_unnamed_00733500_diff() {
     Diff::new(entry!(0x00733500, interface::blackjack_menu::fn_00733500()))
         .in_blackjack(&[], &[0], put_blackjack, 800)
-        .goes_by_address(&[
-            0x0045_0b80,
-            0x0045_c670,
-            0x0045_cec0,
-            0x004a_0fd0,
-            0x0057_dd70,
-            0x0063_3c90,
-            0x0066_29f0,
-            0x0066_b0d0,
-            0x00b6_c0d0,
-            0x00b6_bee0,
-        ])
-        .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
-        .goes_by_address(&[0x00bc_5c20])
-        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -960,7 +824,6 @@ fn blackjack_unnamed_00737e50_diff() {
         interface::blackjack_menu::fn_00737e50(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
-    .goes_by_address(&[0x0043_d410, 0x0045_0f90, 0x00a5_9c60])
     .run()
     .assert_same();
 }
@@ -972,7 +835,6 @@ fn blackjack_unnamed_00738270_diff() {
         interface::blackjack_menu::fn_00738270(Ptr)
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
-    .goes_by_address(&[0x0043_d410, 0x0045_0f90, 0x00a5_9c60])
     .run()
     .assert_same();
 }
@@ -984,15 +846,6 @@ fn blackjack_set_bet_tiles_diff() {
         interface::blackjack_menu::black_jack_menu_set_bet_tiles(u8)
     ))
     .in_blackjack(&[Arg::Byte], &[0], put_blackjack, 800)
-    .goes_by_address(&[
-        0x0040_3df0,
-        0x0063_17a0,
-        0x0070_0320,
-        0x007b_52d0,
-        0x00a0_1290,
-        0x00a0_12d0,
-        0x00a0_1350,
-    ])
     .run()
     .assert_same();
 }
@@ -1005,9 +858,6 @@ fn blackjack_unnamed_007393f0_diff() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
-    .goes_by_address(&[0x0063_3c90, 0x006e_5cc0])
-    .goes_by_address(&[0x0091_4ae0])
-    .goes_by_address(&[0x0094_4460])
     .run()
     .assert_same();
 }
@@ -1024,9 +874,6 @@ fn blackjack_unnamed_00739090_diff() {
         put_blackjack,
         1000,
     )
-    .goes_by_address(&[0x0063_3c90, 0x006e_5cc0])
-    .goes_by_address(&[0x0091_4ae0, 0x00ec_7d40])
-    .goes_by_address(&[0x0094_4460])
     .run()
     .assert_same();
 }
@@ -1043,7 +890,6 @@ fn blackjack_swap_card_textures_diff() {
         put_blackjack,
         1000,
     )
-    .goes_by_address(&[0x0043_b4a0, 0x0044_1110, 0x00a5_9d30])
     .run()
     .assert_same();
 }
@@ -1055,17 +901,6 @@ fn blackjack_init_casino_data_diff() {
         interface::blackjack_menu::black_jack_menu_init_casino_data(Ptr) -> bool
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 5000)
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0044_a670,
-        0x0045_68c0,
-        0x0045_cec0,
-        0x0063_3c90,
-        0x006e_5cc0,
-    ])
-    .goes_by_address(&[0x0040_8da0, 0x0050_4e00, 0x0050_4e20, 0x0091_4ae0])
-    .goes_by_address(&[0x0044_7080])
-    .goes_by_address(&[0x004b_7240])
     .run()
     .assert_same();
 }
@@ -1077,7 +912,6 @@ fn blackjack_update_tile_alpha_diff() {
         interface::blackjack_menu::black_jack_menu_update_tile_alpha(Ptr, i32)
     ))
     .in_blackjack(&[Arg::Object, Arg::TileId], &[0], put_blackjack, 2000)
-    .goes_by_address(&[0x0063_17a0, 0x007b_52d0, 0x00a0_12d0])
     .run()
     .assert_same();
 }

@@ -45,7 +45,6 @@ fn misc_save_binary_jump_forwards() {
         shader::misc::shader_property_save_binary(Ptr<_>, u32)
     ))
     .common()
-    .goes_by_address(&[0x00a8_15c0])
     .setup(|e, _| super::base_property::stream(e, 0))
     .run()
     .assert_same();

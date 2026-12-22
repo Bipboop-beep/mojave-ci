@@ -2,7 +2,7 @@
 //! their translations in the seeded world of [`super::actor_p3_world`].
 
 use super::actor_p3_world::{
-    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, GOES_BY_ADDRESS, PROCESS, SPARE,
+    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, PROCESS, SPARE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD};
@@ -15,7 +15,6 @@ fn actor_p3_speeds_and_percentages() {
         0x0089_3530,
         actor_p3::actor_get_fatigue_percentage(Ptr<Actor>) -> f32
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world(0x0089_3530, &[Arg::This])
     .run()
     .assert_same();
@@ -23,17 +22,14 @@ fn actor_p3_speeds_and_percentages() {
         0x0089_3590,
         actor_p3::actor_get_health_percentage(Ptr<Actor>) -> f32
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world(0x0089_3590, &[Arg::This])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_0a90, actor_p3::fn_008a0a90(u32) -> f64))
-        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0a90, &[Arg::ValueOwner])
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_0ad0, actor_p3::fn_008a0ad0(u32) -> f64))
-        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0ad0, &[Arg::ValueOwner])
         .run()
         .assert_same();
@@ -41,7 +37,6 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0b10,
         actor_p3::actor_get_current_speed(Ptr<Actor>) -> f32
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0b10, &[Arg::This])
     .run()
     .assert_same();
@@ -49,7 +44,6 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0c20,
         actor_p3::fn_008a0c20(Ptr<Actor>) -> f32
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0c20, &[Arg::This])
     .run()
     .assert_same();
@@ -57,15 +51,11 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0c60,
         actor_p3::fn_008a0c60(Ptr<Actor>) -> f32
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0c60, &[Arg::This])
-    .goes_by_address(&[0x004d_1180])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_0cd0, actor_p3::fn_008a0cd0(u32) -> f64))
-        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0cd0, &[Arg::ValueOwner])
-        .goes_by_address(&[0x0057_7250])
         .run()
         .assert_same();
 }
@@ -154,7 +144,6 @@ fn actor_p3_head_tracking_and_dialogue() {
         actor_p3::fn_008a2fa0(Ptr<Actor>, Ptr) -> u32
     ))
     .in_world(0x008a_2fa0, &[Arg::This, Arg::Ptr])
-    .goes_by_address(&[0x004a_b230, 0x00c7_57b0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_30f0, actor_p3::fn_008a30f0() -> u32))
@@ -200,7 +189,6 @@ fn actor_p3_head_tracking_and_dialogue() {
         .assert_same();
     Diff::new(entry!(0x008a_3c50, actor_p3::fn_008a3c50(Ptr<Actor>, u32)))
         .in_world(0x008a_3c50, &[Arg::This, Arg::Word])
-        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -209,7 +197,6 @@ fn actor_p3_head_tracking_and_dialogue() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .in_world(0x008a_3ed0, &[Arg::This])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -217,7 +204,6 @@ fn actor_p3_head_tracking_and_dialogue() {
         actor_p3::fn_008a40e0(Ptr<Actor>, u32) -> u8
     ))
     .in_world(0x008a_40e0, &[Arg::This, Arg::Word])
-    .goes_by_address(&[0x004a_b230])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_46a0, actor_p3::fn_008a46a0(Ptr) -> u8))
@@ -239,7 +225,6 @@ fn actor_p3_head_tracking_and_dialogue() {
         actor_p3::fn_008a46c0(Ptr<Actor>, Ptr<Actor>) -> f32
     ))
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         quiet(e, 0x008a_46c0);

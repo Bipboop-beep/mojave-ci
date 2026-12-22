@@ -54,8 +54,7 @@ mod hkadetectragdollpenetration_animation_contacts {
                 });
 
                 args![detector, found, pose, hits].to_vec()
-            })
-            .goes_by_address(&[0x00da_0b30,0x00cf_24a0]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -95,8 +94,7 @@ mod hkafootstepanalysisinfo_animation_contacts {
                 });
 
                 args![owner, 2u32, 0.5f32, 1.0f32, 2.0f32, 1u32, 2u32, 3u32, 4u32, 5u32+case.word(0)].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00e4_0800]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -192,9 +190,7 @@ mod hkafootstepanalysisinfo_dispatch {
 
     #[test]
     fn hka_footstep_analysis_info() {
-        Diff::new(entry!(0x00e4_0800, hkafootstepanalysisinfo_dispatch::hka_footstep_analysis_info(Ptr, u32, f32, f32, f32, u32, u32, u32, u32, u32) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750,0x00cb_10d0,0x00c9_08c0,0x00cb_1090]).allow_nan_payloads()
+        Diff::new(entry!(0x00e4_0800, hkafootstepanalysisinfo_dispatch::hka_footstep_analysis_info(Ptr, u32, f32, f32, f32, u32, u32, u32, u32, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -296,7 +292,6 @@ mod hkafootstepanalysisinfo_dispatch {
             0x00e4_0fd0,
             hkafootstepanalysisinfo_dispatch::container_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -418,7 +413,6 @@ mod hkameshbinding_dispatch {
             0x00e3_4820,
             hkameshbinding_dispatch::hka_mesh_binding_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -472,7 +466,6 @@ mod hkameshbinding_dispatch {
             e.mem.set_u32(this + 8, 0xbbbb + case.word(0));
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00cb_0c00])
         .run()
         .assert_same();
     }
@@ -685,7 +678,6 @@ args![anim].to_vec()
                 Ptr, f32, Ptr, u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00e2_f7c0, 0x0056_11c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -758,7 +750,6 @@ args![anim].to_vec()
             )
         ))
         .control_words(&[0x007f, 0x027f])
-        .goes_by_address(&[0x00e2_f7c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -826,7 +817,6 @@ args![anim].to_vec()
             )
         ))
         .control_words(&[0x007f, 0x027f])
-        .goes_by_address(&[0x0056_11c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1072,7 +1062,6 @@ mod hkakeyframehierarchyutility_keyframe_limits {
             store_vec(e, v, [3.0, 4.0, 0.0, 0.0]);
             args![v, 2.0f32 + case.word(0) as f32].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -1123,7 +1112,6 @@ mod hkakeyframehierarchyutility_keyframe_limits {
                 let (inner, outer) = [(2f32, 8f32), (5., 8.), (0.01, 2.3), (2., 5.)][case.word(0) as usize];
                 args![v, inner, outer].to_vec()
             })
-            .goes_by_address(&[0x00ec_6040])
             .run()
             .assert_same();
     }
@@ -1157,7 +1145,6 @@ mod hkakeyframehierarchyutility_keyframe_limits {
             let rig = two_bones(e, &[1.0, 1.0 - case.word(0) as f32], None);
             args![rig.cursor, rig.list, rig.weights, rig.parent, rig.out].to_vec()
         })
-        .goes_by_address(&[0x00c6_6320, 0x00cb_2850])
         .run()
         .assert_same();
     }
@@ -1248,7 +1235,6 @@ mod hkaabbutil_link {
             0x00cb_ec90,
             hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_21e0, 0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1473,7 +1459,6 @@ mod hkakeyframehierarchyutility_link {
             0x00d6_b8e0,
             hkakeyframehierarchyutility_link::apply_key_frame(f32, Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1498,7 +1483,6 @@ mod hkakeyframehierarchyutility_link {
             control(e, rig.controls, 0.0, 0.0, 1000.0 + case.word(0) as f32);
             args![0.5f32, rig.target, rig.list, rig.controls, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00d6_b510, 0x00d6_b330, 0x00d6_bec0])
         .run()
         .assert_same();
     }
@@ -1591,8 +1575,6 @@ mod hkalookatiksolver_look_at {
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e, case| head_turn(e,case.word(0) as f32))
-        .goes_by_address(&[0x00cb_2450,0x00c7_4a70,0x00ce_0ca0,0x00c6_6320])
-        .goes_by_address(&[0x00ec_9f70, 0x00ec_a1d0, 0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -2313,7 +2295,7 @@ args![p(tree), p(query), p(0), p(0), p(cursor), 9-case.word(0)].to_vec()
 
     #[test]
     fn hk_aabb_tree_query_utils_query_tree_collision_uint() {
-        Diff::new(entry!(0x00d1_d5a0, hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_uint(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_d5a0, hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_uint(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2419,7 +2401,7 @@ args![p(a), p(b), p(pairs)].to_vec()
 
     #[test]
     fn hk_aabb_tree_query_utils_query_tree_collision_ov2_uint() {
-        Diff::new(entry!(0x00d1_d890, hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_ov2_uint(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_d890, hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_ov2_uint(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2602,7 +2584,7 @@ mod hkaanimation_movement {
 
     #[test]
     fn hka_animation_hka_animation() {
-        Diff::new(entry!(0x00e2_f500, hkaanimation_movement::hka_animation_hka_animation(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00e4_e420]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e2_f500, hkaanimation_movement::hka_animation_hka_animation(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2659,7 +2641,7 @@ args![p(this), p(source)].to_vec()
 
     #[test]
     fn track_assign_into_an_empty_track_constructs_every_annotation() {
-        Diff::new(entry!(0x00e2_f680, hkaanimation_movement::track_assign_into_an_empty_track_constructs_every_annotation(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e2_f680, hkaanimation_movement::track_assign_into_an_empty_track_constructs_every_annotation(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2712,7 +2694,7 @@ args![p(this), p(source)].to_vec()
         s.e.mem.set_u32(this + 4, 0);
         s.e.mem.set_u32(this + 0xc, 0x8000_0000);
 args![p(this), p(source)].to_vec()
-}).goes_by_address(&[0x00cb_0c30, 0x00cb_0bd0])
+})
 .run().assert_same();
     }
 }
@@ -2891,7 +2873,6 @@ mod hkaanimation_numeric {
                 let out = e.mem.alloc(12 * 8);
                 args![p(this), 1.0f32+case.word(0) as f32, 2.0f32, p(out), 8].to_vec()
             })
-            .goes_by_address(&[0x00cb_0c30])
             .run()
             .assert_same();
     }
@@ -3255,7 +3236,6 @@ mod hkadefaultanimatedreferenceframe_reference_frame {
                 let out = e.mem.alloc(0x30);
                 args![this, 2.5f32+case.word(0) as f32, out].to_vec()
             })
-            .goes_by_address(&[0x00cb_2450]).goes_by_address(&[0x00ec_62c0])
             .run()
             .assert_same();
     }
@@ -3328,8 +3308,7 @@ mod hkadefaultanimatedreferenceframe_reference_frame {
                 let out = e.mem.alloc(0x30);
 
                 args![this, 0.5f32, 1.0f32, 1i32-case.word(0) as i32, out].to_vec()
-            })
-            .goes_by_address(&[0x00c6_6320]).run()
+            }).run()
             .assert_same();
     }
 
@@ -3433,7 +3412,6 @@ mod hkadefaultanimatedreferenceframe_reference_frame {
 
                 args![this, options].to_vec()
             })
-            .goes_by_address(&[0x00e4_1220,0x00c8_5750,0x00c9_08c0,0x00e4_1bf0]).goes_by_address(&[0x00c7_4ac0])
             .run()
             .assert_same();
     }
@@ -3487,7 +3465,6 @@ mod hkadefaultanimatedreferenceframe_reference_frame {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x0056_11c0])
         .run()
         .assert_same();
     }
@@ -3671,7 +3648,7 @@ mod hkaanimationcontainerclass_sweep {
 
     #[test]
     fn container_destructor_releases_the_five_arrays_in_order() {
-        Diff::new(entry!(0x00df_e720, hkaanimationcontainerclass_sweep::container_destructor_releases_the_five_arrays_in_order(Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00df_e720, hkaanimationcontainerclass_sweep::container_destructor_releases_the_five_arrays_in_order(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let others: &[u32] = &[REMOVE_REFERENCE];
 
@@ -3821,7 +3798,6 @@ mod hkalookatiksolver_sweep {
             e.mem.set_u32(LAST_LANE, 0x3f00_0000);
             args![Ptr::<()>::new(at)].to_vec()
         })
-        .goes_by_address(&[0x00ec_9f70, 0x00ec_a0a0])
         .run()
         .assert_same();
     }
@@ -3832,7 +3808,6 @@ mod hkalookatiksolver_sweep {
             0x00ce_01c0,
             hkalookatiksolver_sweep::cartesian_to_spherical_computes_length_and_angles(Ptr)
         ))
-        .goes_by_address(&[0x00ce_0c40, 0x00ce_00f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

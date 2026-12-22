@@ -625,7 +625,6 @@ mod hkgpconvexhull_forward {
             e.mem.set_u32(pool + 0x10, 5 - case.word(0));
             args![pool].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -651,7 +650,6 @@ mod hkgpconvexhull_forward {
             e.mem.set_u32(pool + 0x10, 5 - case.word(0));
             args![pool].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -678,7 +676,6 @@ mod hkgpconvexhull_forward {
             let _blocks = e.mem.u32(pool);
             args![pool].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -705,7 +702,6 @@ mod hkgpconvexhull_forward {
             let _blocks = e.mem.u32(pool);
             args![pool].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1403,7 +1399,7 @@ mod hkgpconvexhull_link {
 
     #[test]
     fn hk_geometry_processing_pool_allocator_vertex_allocate_new_pool() {
-        Diff::new(entry!(0x00d7_c2a0, hkgpconvexhull_link::hk_geometry_processing_pool_allocator_vertex_allocate_new_pool(Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_c2a0, hkgpconvexhull_link::hk_geometry_processing_pool_allocator_vertex_allocate_new_pool(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1419,7 +1415,7 @@ args![pool].to_vec()
 
     #[test]
     fn hk_geometry_processing_pool_allocator_triangle_allocate_new_pool() {
-        Diff::new(entry!(0x00d7_c340, hkgpconvexhull_link::hk_geometry_processing_pool_allocator_triangle_allocate_new_pool(Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_c340, hkgpconvexhull_link::hk_geometry_processing_pool_allocator_triangle_allocate_new_pool(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);

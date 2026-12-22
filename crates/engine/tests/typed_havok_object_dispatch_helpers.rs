@@ -74,7 +74,7 @@ mod support_98_the_next_good_triangle_skips_degenerate_ones_and_changes_subpart_
 
     #[test]
     fn the_next_good_triangle_skips_degenerate_ones_and_changes_subpart() {
-        Diff::new(entry!(0x00dc_cc30, support_98_the_next_good_triangle_skips_degenerate_ones_and_changes_subpart_agent::the_next_good_triangle_skips_degenerate_ones_and_changes_subpart(u32, u32) -> u32)).goes_by_address(&[0x00ce_b8d0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_cc30, support_98_the_next_good_triangle_skips_degenerate_ones_and_changes_subpart_agent::the_next_good_triangle_skips_degenerate_ones_and_changes_subpart(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x011b_2000, 0x0104_d000, 0x0104_e000, 0x0101_1000] {
@@ -224,7 +224,6 @@ mod support_98_read_boolean_callback {
         Diff::new(
             entry!(0x00dc_c4a0, support_98_read_boolean_callback::read_boolean(u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00dc_c1b0, 0x00cb_0fd0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -319,7 +318,7 @@ mod support_98_read_boolean_callback {
 
     #[test]
     fn read_until() {
-        Diff::new(entry!(0x00dc_c600, support_98_read_boolean_callback::read_until(u32, u32, i32, u32) -> i32)).goes_by_address(&[0x00dc_c1b0,0x00cb_1550]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_c600, support_98_read_boolean_callback::read_until(u32, u32, i32, u32) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 let text: &[u8] = b"abc;
 let capacity: i32 = def";
 let delimiter: u32 = 8;
@@ -451,7 +450,6 @@ mod support_98_run_group_36_callback {
             let angle = e.mem.alloc(4);
             args![a, b, c, d, axis, angle].to_vec()
         })
-        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }
@@ -1024,7 +1022,7 @@ args![this].to_vec()
 
     #[test]
     fn a_table_word_is_answered_through_the_interface() {
-        Diff::new(entry!(0x00dc_cd00, support_98_runs_the_callee_unless_the_object_is_null_group::a_table_word_is_answered_through_the_interface(u32, u32) -> u32)).goes_by_address(&[0x00dc_d410]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_cd00, support_98_runs_the_callee_unless_the_object_is_null_group::a_table_word_is_answered_through_the_interface(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x011b_2000, 0x0104_d000, 0x0104_e000, 0x0101_1000] {
@@ -1052,7 +1050,7 @@ args![object + 0x10, 0x8000_0000u32+2*case.word(0)].to_vec()
 
     #[test]
     fn a_vertex_is_scaled_transformed_and_merged_into_the_bounds() {
-        Diff::new(entry!(0x00dc_cd50, support_98_runs_the_callee_unless_the_object_is_null_group::a_vertex_is_scaled_transformed_and_merged_into_the_bounds(u32, u32, u32, u32))).goes_by_address(&[0x00c7_f640]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_cd50, support_98_runs_the_callee_unless_the_object_is_null_group::a_vertex_is_scaled_transformed_and_merged_into_the_bounds(u32, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x011b_2000, 0x0104_d000, 0x0104_e000, 0x0101_1000] {
@@ -1075,7 +1073,7 @@ args![vertex, scale, bounds, 0x1111u32].to_vec()
 
     #[test]
     fn the_bounding_box_covers_every_triangle_and_the_margin() {
-        Diff::new(entry!(0x00dc_cdd0, support_98_runs_the_callee_unless_the_object_is_null_group::the_bounding_box_covers_every_triangle_and_the_margin(u32, u32, f32, u32))).goes_by_address(&[0x00dc_cd50]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_cdd0, support_98_runs_the_callee_unless_the_object_is_null_group::the_bounding_box_covers_every_triangle_and_the_margin(u32, u32, f32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x011b_2000, 0x0104_d000, 0x0104_e000, 0x0101_1000] {
@@ -1279,7 +1277,7 @@ mod support_98_box_corners_become_sortable_integers_sdk {
 
     #[test]
     fn records_are_sorted_by_their_first_word_through_temporary_blocks() {
-        Diff::new(entry!(0x00db_06c0, support_98_box_corners_become_sortable_integers_sdk::records_are_sorted_by_their_first_word_through_temporary_blocks(u32, u32))).goes_by_address(&[0x00c8_5750,0x00da_0010]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00db_06c0, support_98_box_corners_become_sortable_integers_sdk::records_are_sorted_by_their_first_word_through_temporary_blocks(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _calls = sorting_environment(e);
@@ -1368,7 +1366,6 @@ mod support_98_mode_six_frees_the_welding_array_sdk {
                 u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1386,7 +1383,7 @@ mod support_98_mode_six_frees_the_welding_array_sdk {
 
     #[test]
     fn a_subpart_is_appended_with_room_made_when_full() {
-        Diff::new(entry!(0x00dc_d270, support_98_mode_six_frees_the_welding_array_sdk::a_subpart_is_appended_with_room_made_when_full(u32, u32))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_d270, support_98_mode_six_frees_the_welding_array_sdk::a_subpart_is_appended_with_room_made_when_full(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _log = environment(e, false);
@@ -1443,7 +1440,7 @@ mod support_98_the_constructor_initializes_both_sub_records_and_sets_the_default
 
     #[test]
     fn the_constructor_initializes_both_sub_records_and_sets_the_defaults() {
-        Diff::new(entry!(0x00dd_4bf0, support_98_the_constructor_initializes_both_sub_records_and_sets_the_defaults_sdk::the_constructor_initializes_both_sub_records_and_sets_the_defaults(u32, u32) -> u32)).goes_by_address(&[0x00dd_5150]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_4bf0, support_98_the_constructor_initializes_both_sub_records_and_sets_the_defaults_sdk::the_constructor_initializes_both_sub_records_and_sets_the_defaults(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x0101_6000, 0x0101_d000, 0x0101_8000, 0x0101_1000] {
@@ -1464,7 +1461,7 @@ mod support_98_the_constructor_initializes_both_sub_records_and_sets_the_default
         let this = e.mem.alloc(0x70);
         e.mem.set_u32(this + 4, 99);
 args![this, 7u32].to_vec()
-}).goes_by_address(&[0x00dd_50f0])
+})
 .run().assert_same();
     }
 }
@@ -1535,7 +1532,7 @@ mod support_98_a_leading_sign_and_point_are_a_number_service {
 
     #[test]
     fn a_leading_sign_and_point_are_a_number() {
-        Diff::new(entry!(0x00dc_c3b0, support_98_a_leading_sign_and_point_are_a_number_service::a_leading_sign_and_point_are_a_number(u32) -> f32)).goes_by_address(&[0x00dc_c1b0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_c3b0, support_98_a_leading_sign_and_point_are_a_number_service::a_leading_sign_and_point_are_a_number(u32) -> f32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let text: &[u8] = if case.word(0)==0 {b"-.5"} else {b"1.5"};
 
@@ -1615,7 +1612,7 @@ mod support_98_a_leading_sign_and_point_are_a_number_service {
         let ( reader, _) = (reader, stream);
         set_up_number_reading(e);
 args![reader].to_vec()
-}).goes_by_address(&[0x00ec_df2d])
+})
 .run().assert_same();
     }
 }
@@ -1702,7 +1699,6 @@ mod support_98_lists_the_indices_whose_bits_are_set_traversal {
                 let (input, data) = (s.input, 0x3000u32);
                 args![input, 1u32, data, 2u32, 0x77u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750]).goes_by_address(&[0x00da_4aa0])
             .run()
             .assert_same();
     }

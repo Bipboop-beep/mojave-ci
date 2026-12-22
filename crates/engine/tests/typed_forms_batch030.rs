@@ -87,7 +87,6 @@ fn camera_path_prefers_first_eligible_descendant() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x0050_0940, 0x0068_0c30, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -128,14 +127,10 @@ fn changed_forms_clear_reload_and_skip_unresolved_ids() {
         0x0059_0120,
         shared_queries::load_changed_forms(Ptr, u32)
     ))
-    // Run the same base loader on both sides so its internal save-kind checks
-    // stay distinct from this list's own changed-bit test.
-    .goes_by_address(&[0x0048_4da0, 0x0058_ffd0, 0x0048_39c0, 0x0059_0010])
     .family(&leaf::LEAVES)
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .family(&engine_typed::scripts::SCRIPTS)
     .family(&engine_typed::sky::SKY)
-    .goes_by_address(&[0x0086_4980, 0x0086_48a0, 0x0085_3130])
     .local_at(0x0042_8110, 1, 4)
     .local_at(0x0086_4980, 1, 4)
     .local_at(0x0085_3130, 2, 4)
@@ -187,24 +182,6 @@ fn changed_forms_clear_reload_and_skip_unresolved_ids() {
 fn world_destruction_rechecks_manager_and_clears_owned_cells() {
     use engine_typed::forms::destroy;
     Diff::new(entry!(0x0058_2e30, destroy::destroy_world(Ptr)))
-        .goes_by_address(&[
-            0x0058_7f40,
-            0x0058_7bb0,
-            0x006f_ca70,
-            0x0058_3040,
-            0x0058_3180,
-            0x0058_77e0,
-            0x0058_8c80,
-            0x0048_e2e0,
-            0x0040_37d0,
-            0x0058_9230,
-            0x0045_cec0,
-            0x0046_ffb0,
-            0x0058_9130,
-            0x0057_ce90,
-            0x0059_1300,
-            0x0048_3630,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3]),
@@ -271,13 +248,6 @@ fn world_destruction_rechecks_manager_and_clears_owned_cells() {
 fn impact_comparison_honors_no_decal_and_checks_each_reference() {
     use engine_typed::forms::actor_forms;
     Diff::new(entry!(0x0058_dda0,actor_forms::impact_differs(Ptr,u32)->bool))
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_5270,
-            0x00ec_4835,
-            0x0058_de80,
-            0x0059_32e0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 0x30, 0x47, 0x48, 0x4c, 0x50, 0x54]),
             Input::Flag,
@@ -313,27 +283,8 @@ fn impact_load_legacy_and_current_records() {
     Diff::new(entry!(0x0058_dea0,actor_forms::load_impact(Ptr,Ptr)->bool))
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[
-            0x0047_2660,
-            0x0048_5110,
-            0x0040_1680,
-            0x0058_e3a0,
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0040_3570,
-            0x0040_3d30,
-            0x0048_61f0,
-            0x0058_e250,
-            0x0059_3450,
-            0x0047_27f0,
-            0x0058_9f50,
-            0x0058_e430,
-            0x0047_26f0,
-        ])
         .inputs(&[Input::Of(&[0, 9, 10, 0xffff]), Input::Flag])
         .max_cases(8)
-        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             let impact = e.mem.alloc(0x80);
             let vt = e.mem.alloc(0x138);

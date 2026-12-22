@@ -541,20 +541,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
-            .goes_by_address(&[
-                0x0041_8520,
-                0x0041_cf00,
-                0x0043_6aa0,
-                0x0043_fcd0,
-                0x0093_44a0,
-            ])
-            // The process array's accessors, which the now-native ProcessLists calls reach.
-            .goes_by_address(&[0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
-            // The view tests and switch of the now-native ForceTemp3rdPerson (`00950340`).
-            .goes_by_address(&[0x0057_21e0, 0x0095_0110])
+        self.family(&AI).family(&leaf::LEAVES)
     }
 }
 
@@ -1101,13 +1088,6 @@ fn pc_p4_usability_test() {
 
 const AMMO: u32 = 0xdf4;
 const AMMO_BUFFER: u32 = 4;
-const REMOVE_ARRAY_CALLS: &[u32] = &[
-    0x0042_fb60,
-    0x006a_8500,
-    0x006f_3170,
-    0x0072_ba80,
-    0x0086_9600,
-];
 
 fn ammo_array(e: &mut Engine, player: u32, seed: u32) -> (u32, u32) {
     const ALLOCATE: u32 = 4;
@@ -1159,7 +1139,6 @@ fn pc_p4_rockit_add() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
-    .goes_by_address(&[0x0072_6bf0, 0x0076_1540])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x1000, 0x2000]),
@@ -1191,7 +1170,6 @@ fn pc_p4_rockit_remove() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
-    .goes_by_address(REMOVE_ARRAY_CALLS)
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x1000, 0x2000]),
@@ -1230,7 +1208,6 @@ fn pc_p4_rockit_random() {
         playercharacter_p4::fn_00968f90(Ptr<_>) -> u32
     ))
     .common()
-    .goes_by_address(REMOVE_ARRAY_CALLS)
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         stand_ins(e);
@@ -1333,8 +1310,6 @@ fn pc_p4_combat_clean_up() {
     .common()
     .inputs(&[Input::Of(&SEEDS), Input::Of(&[0, 1, 2, 3, 4, 5])])
     .translation_calls_plainly(&[0x0096_8670])
-    // The combat roster's array and setting calls outside the AI family run their translations.
-    .goes_by_address(&[0x0040_8d60, 0x006d_ad90, 0x0072_ba80])
     .setup(|e, case| {
         stand_ins(e);
         array_vtables(e);
@@ -1421,7 +1396,6 @@ fn pc_p4_combat_clean_up() {
         e.mem.set_u32(0x011e_0f04, e.mem.u32(ACTOR_NODE + 4));
         vec![player]
     })
-    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -1457,7 +1431,6 @@ fn pc_p4_package_starters() {
         playercharacter_p4::fn_00969260(Ptr<_>, u32, u32, u32, u8)
     ))
     .common()
-    .goes_by_address(&[0x0067_77b0])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[1, 2]),
@@ -1484,7 +1457,6 @@ fn pc_p4_package_starters() {
         playercharacter_p4::fn_009694d0(Ptr<_>, u32)
     ))
     .common()
-    .goes_by_address(&[0x0067_77b0])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&[1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -1526,7 +1498,6 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969700(Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),
@@ -1541,7 +1512,6 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969760(Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),
@@ -1817,7 +1787,6 @@ fn pc_p4_sleep_request() {
             }
             vec![player]
         })
-        .goes_by_address(&[0x0057_b0a0])
         .run()
         .assert_same();
 }

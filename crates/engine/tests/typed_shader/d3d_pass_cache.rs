@@ -32,7 +32,6 @@ fn d3d_pass_pools_limits_and_renderer() {
 
     Diff::new(entry!(0x00e8_0620, d3d_pass::init_pass_and_stage_pools()))
         .family(&SHADER)
-        .goes_by_address(&[0x00e7_ec90])
         .setup(|e, _| {
             setup_world(e);
             e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -102,7 +101,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
         d3d_pass::stage_array_set_at(Ptr, u32, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ec_658f, 0x00e7_ecd0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -129,7 +127,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
 
     Diff::new(entry!(0x00e7_fc30, d3d_pass::stage_array_remove_all(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00e7_ecd0])
         .setup(|e, _| {
             setup_world(e);
             e.register(0x00e7_ecd0, |_, _| Ret::default());
@@ -154,7 +151,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
         d3d_pass::stage_pointer_array_delete(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ecd0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -181,7 +177,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
         d3d_pass::stage_array_set_size(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ecd0, 0x00c1_d790])
     .inputs(&[Input::Of(&[0, 1, 4, 6])])
     .setup(|e, c| {
         setup_world(e);
@@ -215,7 +210,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
         d3d_pass::stage_array_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00c1_d790])
     .inputs(&[Input::Of(&[0, 4])])
     .setup(|e, c| {
         setup_world(e);
@@ -282,7 +276,6 @@ fn d3d_pass_stage_arrays_and_chain_nodes() {
 fn d3d_pass_lifecycle_and_rendering() {
     Diff::new(entry!(0x00e8_00f0, d3d_pass::construct(Ptr) -> Ptr))
         .family(&SHADER)
-        .goes_by_address(&[0x00c1_d790])
         .setup(|e, _| {
             setup_world(e);
             e.mem.set_u32(0x011b_f558, 4);
@@ -295,7 +288,6 @@ fn d3d_pass_lifecycle_and_rendering() {
 
     Diff::new(entry!(0x00e7_fea0, d3d_pass::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_10f0, 0x00aa_1460, 0x00e7_ecd0])
         .setup(|e, _| {
             setup_world(e);
             for addr in [0x00aa_10f0, 0x00aa_1460, 0x00e7_ecd0, 0x00aa_4060] {
@@ -319,7 +311,6 @@ fn d3d_pass_lifecycle_and_rendering() {
         d3d_pass::vector_deleting_destructor(Ptr, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00e7_ecd0, 0x00aa_1490, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -341,7 +332,6 @@ fn d3d_pass_lifecycle_and_rendering() {
 
     Diff::new(entry!(0x00e8_0190, d3d_pass::delete_or_recycle(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_10f0, 0x00e7_ecd0, 0x00e7_ec00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
@@ -365,7 +355,6 @@ fn d3d_pass_lifecycle_and_rendering() {
         d3d_pass::set_stage(Ptr, u32, Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f, 0x00c1_d790])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 8]), Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -441,7 +430,6 @@ fn d3d_pass_lifecycle_and_rendering() {
         d3d_pass::setup_rendering_pass(Ptr, u32, u32, u32, u32, u32, u32, u32, u32) -> u8
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_eb00, 0x00e7_dd50])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -637,7 +625,6 @@ fn d3d_program_cache_containers_and_io() {
         0x00e8_e290,
         d3d_program_cache::string_set_realloc(Ptr, u32)
     ))
-    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
     .inputs(&[Input::Of(&[0, 2, 4])])
     .setup(|e, c| {
@@ -659,7 +646,6 @@ fn d3d_program_cache_containers_and_io() {
         e.mem.set_u32(arr + 8, 1);
         vec![arr, c.word(0)]
     })
-    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 
@@ -692,8 +678,6 @@ fn d3d_program_cache_containers_and_io() {
         }
         vec![arr, slot]
     })
-    .goes_by_address(&[0x00a6_3ae0])
-    .goes_by_address(&[0x00a6_44a0])
     .run()
     .assert_same();
 
@@ -702,9 +686,7 @@ fn d3d_program_cache_containers_and_io() {
         d3d_program_cache::resource_set_realloc(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00c1_d790])
     .inputs(&[Input::Of(&[0, 2, 4])])
-    .goes_by_address(&[0x00a4_7600])
     .setup(|e, c| {
         setup_world(e);
         e.register(0x00c1_d790, |e, a| e.mem.alloc(4 * a[0].max(1)).into_ret());
@@ -726,7 +708,6 @@ fn d3d_program_cache_containers_and_io() {
         d3d_program_cache::resource_set_add(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00c1_d790])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
@@ -744,7 +725,6 @@ fn d3d_program_cache_containers_and_io() {
         }
         vec![set, slot]
     })
-    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -753,14 +733,6 @@ fn d3d_program_cache_containers_and_io() {
         d3d_program_cache::save_debug_hlsl_file(Ptr, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        0x00ee_8d20,
-        0x00ec_65a6,
-        0x00ec_6e30,
-        0x00aa_2a00,
-        0x00aa_1ab0,
-        0x00aa_1a20,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -804,7 +776,6 @@ fn d3d_program_cache_containers_and_io() {
         d3d_program_cache::save_gpu_program(Ptr, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ee_9230])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -834,7 +805,6 @@ fn d3d_program_cache_containers_and_io() {
         d3d_program_cache::load_gpu_program(Ptr, u32, u32, u32, u8) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ee_92d0, 0x00aa_1360, 0x00ee_6e3a])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -900,18 +870,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x00e8_e450,
         d3d_program_cache::construct(Ptr, u32, u32, u32, u32, u32, u32, u8, u32, u8) -> Ptr
     ))
-    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
-    .goes_by_address(&[
-        0x00ee_9bf0,
-        0x00ee_8af0,
-        0x00ee_9350,
-        0x0043_8170,
-        0x0043_81b0,
-        0x0048_af90,
-        0x00aa_1360,
-        0x00ec_6bb5,
-    ])
     .inputs(&[
         Input::Of(&[0, 2]),
         Input::Of(&[
@@ -956,7 +915,6 @@ fn d3d_program_cache_lifecycle_and_generate() {
         let dir = if c.word(2) != 0 { path } else { 0 };
         vec![this, 1, dir, c.word(0), prof_slot, path, 6, 1, 8, c.word(2)]
     })
-    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 
@@ -965,7 +923,6 @@ fn d3d_program_cache_lifecycle_and_generate() {
         d3d_program_cache::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ee_9a60, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
@@ -997,9 +954,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         d3d_program_cache::program_desc_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1])])
-    .goes_by_address(&[0x00a4_7600])
     .setup(|e, c| {
         setup_world(e);
         e.register(0x00a4_7600, |_, _| Ret::default());
@@ -1016,16 +971,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x00e8_eb80,
         d3d_program_cache::generate_program(Ptr, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
-    .goes_by_address(&[
-        0x00aa_1070,
-        0x00aa_10f0,
-        0x00aa_13e0,
-        0x00a5_f860,
-        0x00c1_d790,
-        0x00ec_6bb5,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -1101,7 +1047,6 @@ fn d3d_program_cache_lifecycle_and_generate() {
         e.mem.set_cstr(code, b"code");
         vec![this, key_str, code, resources]
     })
-    .goes_by_address(&[0x00a5_3c30, 0x00a4_7600])
     .run()
     .assert_same();
 }

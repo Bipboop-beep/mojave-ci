@@ -124,7 +124,6 @@ trait Common {
 impl Common for Diff {
     fn with_tangents(self) -> Diff {
         self.family(&engine_typed::geometry::GEOMETRY)
-            .goes_by_address(&[QUATERNION_LOG, 0x00a8_8970])
     }
 
     fn inserting_keys(self) -> Diff {
@@ -1141,7 +1140,6 @@ fn bd_key_array_create_and_load() {
     // The rotation key's load: the base part, then three words from the stream.
     Diff::new(entry!(0x00a2_c300, run_00a2bde0::rot_key_load(u32, u32)))
         .common()
-        .goes_by_address(&[0x00a2_9640])
         .setup(|e, _| {
             e.register(0x00a2_9640, |_, _| Ret::default());
             let stream = bd_input_stream(e);
@@ -1154,7 +1152,6 @@ fn bd_key_array_create_and_load() {
     // The float key's load.
     Diff::new(entry!(0x00a2_c9d0, run_00a2bde0::float_key_load(u32, u32)))
         .common()
-        .goes_by_address(&[0x00a3_da20])
         .setup(|e, _| {
             let stream = bd_input_stream(e);
             let key = e.mem.alloc(0x1c);
@@ -1169,8 +1166,6 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::rot_keys_create(u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
-    .goes_by_address(&[0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_read_setup(0x00a2_9640))
     .run()
@@ -1182,7 +1177,6 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::tcb_float_keys_create(u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_read_setup(0))
     .run()
@@ -1208,7 +1202,6 @@ fn bd_key_array_create_and_load() {
     // when there is one, nothing for a failed allocation.
     Diff::new(entry!(0x00a2_be60, run_00a2bde0::tcb_rot_keys_array(u32) -> u32))
         .common()
-        .goes_by_address(&[0x0040_1050])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(bd_array_setup)
         .run()
@@ -1233,7 +1226,6 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::colour_keys_array(u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(bd_array_setup)
     .run()
@@ -1245,8 +1237,6 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::colour_keys_create(u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
-    .goes_by_address(&[0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -1384,7 +1374,6 @@ fn bd_key_equal_and_copy() {
         run_00a2bde0::tcb_rot_key_equal(u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a9_2660])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let four = case.word(2);
@@ -1431,7 +1420,6 @@ fn bd_key_equal_and_copy() {
         }
         vec![first, second]
     })
-    .goes_by_address(&[0x00a2_6b00])
     .run()
     .assert_same();
 
@@ -1556,12 +1544,10 @@ fn bd_key_equal_and_copy() {
         .common()
         .inputs(&[Input::Word, Input::Word])
         .setup(bd_thunk_setup(0x00a2_6b00))
-        .goes_by_address(&[0x00a2_6b00])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_d680, run_00a2bde0::rot_key_equal(u32, u32) -> u32))
         .common()
-        .goes_by_address(&[0x00a9_2660])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let four = case.word(1);
@@ -1852,7 +1838,6 @@ fn bd_key_inserts() {
     .inserting_keys()
     .with_tangents()
     .ignore_calls(&ROTATION_IN_PLACE)
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x40, 0, 7))
     .run()
@@ -1882,7 +1867,6 @@ fn bd_key_inserts() {
         run_00a2bde0::colour_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0, 0))
     .run()
@@ -1913,7 +1897,6 @@ fn bd_key_inserts() {
     ))
     .inserting_keys()
     .ignore_calls(&ROTATION_IN_PLACE)
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0, 4))
     .run()
@@ -1928,7 +1911,6 @@ fn bd_sequence_morph() {
         run_00a2bde0::sequence_morph(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a3_51d0])
     .inputs(&[Input::F32, Input::Word, Input::F32, Input::F32])
     .setup(|e, case| {
         e.register_double(0x00a3_51d0, |_, a| {
@@ -1956,7 +1938,6 @@ fn bd_animation_start_up() {
         run_00a2bde0::animation_start_up(u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00aa_2080])
     .inputs(&[Input::Of(&[0x1234, 0]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -1978,8 +1959,6 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_register()
     ))
     .common()
-    // NiStream's direct registration tests live in typed_nimain::stream.
-    .goes_by_address(&[0x00a6_4900, 0x00a6_4920])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -2006,7 +1985,6 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_unregister()
     ))
     .common()
-    .goes_by_address(&[0x00a6_3520, 0x00a6_3540, 0x00a5_6df0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -2222,7 +2200,6 @@ fn anim_colour_key_value() {
         anim_keys::colour_keys::colour_value(Ptr, f32, Ptr, u32, u32, u32) -> Ptr
     ))
     .common()
-    .goes_by_address(&[0x00a2_96c0])
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 2, 3]),
@@ -2289,7 +2266,6 @@ fn anim_colour_keys_equal() {
         Input::Of(&[0x1234_5678, 0, 0xff, 0xffff_ffff]),
     ])
     .setup(colour_equal_setup)
-    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
     // The jump to it.
@@ -2303,7 +2279,6 @@ fn anim_colour_keys_equal() {
         Input::Of(&[0x1234_5678, 0, 0xff, 0xffff_ffff]),
     ])
     .setup(colour_equal_setup)
-    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }
@@ -2316,7 +2291,6 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::array(u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -2327,7 +2301,6 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::create(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050, 0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2347,7 +2320,6 @@ fn anim_colour_key_insert() {
         anim_keys::colour_keys::insert(f32, Ptr, Ptr) -> bool
     ))
     .inserting_keys()
-    .goes_by_address(&[0x0040_1050, 0x00a2_96c0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(BD_INSERT_TIMES),
@@ -2450,7 +2422,6 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_float_keys(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2477,7 +2448,6 @@ fn anim_key_ops_arrays_and_create() {
     ))
     .common()
     .family(&engine_typed::nimain::NIMAIN)
-    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2492,7 +2462,6 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::array_rotation_keys(u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -2503,7 +2472,6 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_rotation_keys(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050, 0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2529,7 +2497,6 @@ fn anim_key_ops_arrays_and_create() {
     ))
     .common()
     .family(&engine_typed::nimain::NIMAIN)
-    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2570,7 +2537,6 @@ fn anim_key_ops_inserts() {
     ))
     .inserting_keys()
     .ignore_calls(&ROTATION_IN_PLACE)
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0, 4))
     .run()
@@ -2726,7 +2692,6 @@ fn anim_key_ops_tcb_load_and_save() {
     ))
     .common()
     .family(&engine_typed::nimain::NIMAIN)
-    .goes_by_address(&[0x00a3_da20])
     .setup(|e, _| {
         let stream = bd_input_stream(e);
         let key = e.mem.alloc(0x4c);
@@ -3104,7 +3069,6 @@ fn anim_euler_array_and_fill() {
         anim_keys::euler_keys::array(u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -3278,7 +3242,6 @@ fn anim_euler_create() {
         anim_keys::euler_keys::create(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -4100,7 +4063,6 @@ fn anim_keys_016_bez_math_frame_fill_and_curvature() {
         anim_keys::pos_keys::curve_frame(f32, Ptr, Ptr, u32, Ptr, Ptr, Ptr, Ptr)
     ))
     .common()
-    .goes_by_address(&[0x00ec_6040, 0x004a_0c10])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -4189,7 +4151,6 @@ fn anim_keys_016_bez_math_frame_fill_and_curvature() {
         anim_keys::pos_keys::bez_curve_measure(Ptr, u32) -> f32
     ))
     .common()
-    .goes_by_address(&[0x00ec_6040])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0xffff_ffff, 3])])
     .setup(|e, case| {
@@ -4328,7 +4289,6 @@ fn anim_keys_016_bez_inserts_and_rot_fill() {
         anim_keys::rot_keys::bez_fill(Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00a6_dd50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[1, 2, 3])])
     .setup(|e, case| {
@@ -4369,7 +4329,6 @@ fn anim_keys_016_bez_inserts_and_rot_fill() {
     .common()
     .family(&CRT)
     .family(&DISPATCH)
-    .goes_by_address(&[0x00a6_dd50])
     .ignore_calls(&ROTATION_IN_PLACE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 2]), Input::Of(INSERT_T)])

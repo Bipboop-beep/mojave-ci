@@ -210,7 +210,6 @@ fn command_frame(
 fn script_duplicate_all_items() {
     const CALLEES: &[u32] = &[0x0041_8520, 0x004c_d9c0, 0x005d_43c0];
     Diff::new(entry!(0x005b_5500, commands::script_duplicate_all_items(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -221,7 +220,6 @@ fn script_duplicate_all_items() {
 fn script_change_inventory_slot() {
     const CALLEES: &[u32] = &[0x0041_8520, 0x004c_e340, 0x005d_43c0, 0x0095_2c30];
     Diff::new(entry!(0x005b_55a0, commands::script_change_inventory_slot(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 5, false))
         .run()
@@ -232,7 +230,6 @@ fn script_change_inventory_slot() {
 fn script_change_inventory_item() {
     const CALLEES: &[u32] = &[0x0041_8520, 0x004c_e380, 0x005d_43c0, 0x0095_2c30];
     Diff::new(entry!(0x005b_5690, commands::script_change_inventory_item(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 3, false))
         .run()
@@ -244,7 +241,6 @@ fn script_remove_contained_reference() {
     const CALLEES: &[u32] = &[0x0070_2360, 0x0070_4af0, 0x0095_2c30];
     Diff::new(entry!(0x005b_5860, commands::script_remove_contained_reference(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -255,7 +251,6 @@ fn script_remove_contained_reference() {
 fn script_remove_counted_items() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005b_58d0, commands::script_remove_counted_items(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -266,7 +261,6 @@ fn script_remove_counted_items() {
 fn script_set_script_option() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005b_5d40, commands::script_set_script_option(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -277,7 +271,6 @@ fn script_set_script_option() {
 fn script_test_all_cells() {
     const CALLEES: &[u32] = &[0x0045_1530, 0x0045_56d0, 0x0070_3c00];
     Diff::new(entry!(0x005b_71b0, commands::script_test_all_cells(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -288,7 +281,6 @@ fn script_test_all_cells() {
 fn script_set_image_space_override() {
     const CALLEES: &[u32] = &[0x004e_3270, 0x0050_0940, 0x00b8_b500, 0x00b8_cb00];
     Diff::new(entry!(0x005b_7820, commands::script_set_image_space_override(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -299,7 +291,6 @@ fn script_set_image_space_override() {
 fn script_toggle_motion_blur() {
     const CALLEES: &[u32] = &[0x00ba_90a0];
     Diff::new(entry!(0x005b_9fa0, commands::script_toggle_motion_blur(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -311,7 +302,6 @@ fn script_move_pipboy_knob() {
     const CALLEES: &[u32] = &[0x0070_5990, 0x007f_8610];
     Diff::new(entry!(0x005b_b800, commands::script_move_pipboy_knob(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -322,7 +312,6 @@ fn script_move_pipboy_knob() {
 fn script_set_engine_option() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005b_c1a0, commands::script_set_engine_option(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -333,7 +322,6 @@ fn script_set_engine_option() {
 fn script_set_simulation_option() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005b_c200, commands::script_set_simulation_option(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -350,7 +338,6 @@ fn script_show_head_track_target() {
         0x00ec_43fb,
     ];
     Diff::new(entry!(0x005b_c310, commands::script_show_head_track_target(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -361,7 +348,6 @@ fn script_show_head_track_target() {
 fn script_loop_group() {
     const CALLEES: &[u32] = &[0x0049_4740];
     Diff::new(entry!(0x005c_11f0, commands::script_loop_group(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 3, false))
         .run()
@@ -372,7 +358,6 @@ fn script_loop_group() {
 fn script_skip_animation_update() {
     const CALLEES: &[u32] = &[0x008e_eaa0];
     Diff::new(entry!(0x005c_1710, commands::script_skip_animation_update(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -383,7 +368,6 @@ fn script_skip_animation_update() {
 fn script_remove_player_crime_list() {
     const CALLEES: &[u32] = &[0x0041_cf30, 0x0049_3bb0, 0x005c_1ae0, 0x005d_43c0];
     Diff::new(entry!(0x005c_1a50, commands::script_remove_player_crime_list(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -395,7 +379,6 @@ fn script_set_faction_rank() {
     const CALLEES: &[u32] = &[0x0041_81e0, 0x008b_8580, 0x00ec_43fb];
     Diff::new(entry!(0x005c_7e60, commands::script_set_faction_rank(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -407,7 +390,6 @@ fn script_change_faction_rank() {
     const CALLEES: &[u32] = &[0x0041_81e0, 0x008b_86e0, 0x00ec_43fb];
     Diff::new(entry!(0x005c_7f10, commands::script_change_faction_rank(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -419,7 +401,6 @@ fn script_get_faction_reaction() {
     const CALLEES: &[u32] = &[0x0040_8da0, 0x005f_d3b0, 0x0070_3c00];
     Diff::new(entry!(0x005c_7fd0, commands::script_get_faction_reaction(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -436,7 +417,6 @@ fn script_set_open_state() {
         0x005d_43c0,
     ];
     Diff::new(entry!(0x005c_ed30, commands::script_set_open_state(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -448,7 +428,6 @@ fn script_refresh_npc_base_values() {
     const CALLEES: &[u32] = &[0x0060_1c70, 0x0060_3be0, 0x00ec_43fb];
     Diff::new(entry!(0x005d_06a0, commands::script_refresh_npc_base_values(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -461,7 +440,6 @@ fn script_forward_actor_target_pair() {
     Diff::new(entry!(0x005d_0ba0, commands::script_forward_actor_target_pair(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, true))
         .run()
@@ -473,7 +451,6 @@ fn script_set_barter_gold() {
     const CALLEES: &[u32] = &[0x0047_d3f0, 0x0047_e240, 0x0070_3c00, 0x00ec_43fb];
     Diff::new(entry!(0x005d_0d30, commands::script_set_barter_gold(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -486,7 +463,6 @@ fn script_set_equipped_item_health() {
     Diff::new(entry!(0x005d_1290, commands::script_set_equipped_item_health(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -499,7 +475,6 @@ fn script_get_weapon_health() {
     Diff::new(entry!(0x005d_1340, commands::script_get_weapon_health(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -510,7 +485,6 @@ fn script_get_weapon_health() {
 fn script_copy_form_string() {
     const CALLEES: &[u32] = &[0x0040_8da0, 0x0048_9100];
     Diff::new(entry!(0x005d_1890, commands::script_copy_form_string(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -523,7 +497,6 @@ fn script_set_package_duration() {
     Diff::new(entry!(0x005d_1ab0, commands::script_set_package_duration(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, true))
         .run()
@@ -535,7 +508,6 @@ fn script_dispatch_reference_event() {
     const CALLEES: &[u32] = &[0x0043_d4d0, 0x0045_37b0, 0x005d_4c20, 0x0087_a8b0];
     Diff::new(entry!(0x005d_4b90, commands::script_dispatch_reference_event(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -547,7 +519,6 @@ fn script_set_global_time_multiplier() {
     const CALLEES: &[u32] = &[0x005d_5610, 0x0070_3c00, 0x00aa_4db0, 0x00ad_9060];
     Diff::new(entry!(0x005d_5560, commands::script_set_global_time_multiplier(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -558,7 +529,6 @@ fn script_set_global_time_multiplier() {
 fn script_clear_reference_ownership() {
     const CALLEES: &[u32] = &[0x0041_aed0, 0x005d_43c0];
     Diff::new(entry!(0x005d_6d10, commands::script_clear_reference_ownership(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -569,7 +539,6 @@ fn script_clear_reference_ownership() {
 fn script_evaluate_pair_condition() {
     const CALLEES: &[u32] = &[0x005a_4090];
     Diff::new(entry!(0x005d_75a0, commands::script_evaluate_pair_condition(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -580,7 +549,6 @@ fn script_evaluate_pair_condition() {
 fn script_apply_magic_to_target() {
     const CALLEES: &[u32] = &[0x0082_55a0];
     Diff::new(entry!(0x005d_7b50, commands::script_apply_magic_to_target(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         // 005d7b57 reads the receiver's vtable before testing the target.
         .expect_stops(|case| case.word(0) == NO_REFERENCE)
@@ -593,7 +561,6 @@ fn script_apply_magic_to_target() {
 fn script_set_npc_radio() {
     const CALLEES: &[u32] = &[0x0083_5810, 0x0083_5980];
     Diff::new(entry!(0x005d_8100, commands::script_set_npc_radio(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -604,7 +571,6 @@ fn script_set_npc_radio() {
 fn script_set_reference_radio_state() {
     const CALLEES: &[u32] = &[0x0083_59e0];
     Diff::new(entry!(0x005d_8220, commands::script_set_reference_radio_state(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -615,7 +581,6 @@ fn script_set_reference_radio_state() {
 fn script_set_audio_multithreading() {
     const CALLEES: &[u32] = &[0x0045_3a70, 0x005b_b4d0, 0x00ad_7230];
     Diff::new(entry!(0x005d_8320, commands::script_set_audio_multithreading(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -627,7 +592,6 @@ fn script_invoke_with_zero_float() {
     const CALLEES: &[u32] = &[0x004e_0330];
     Diff::new(entry!(0x005d_8730, commands::script_invoke_with_zero_float(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -639,7 +603,6 @@ fn script_apply_float_and_byte_flag() {
     const CALLEES: &[u32] = &[0x004d_ef00];
     Diff::new(entry!(0x005d_8830, commands::script_apply_float_and_byte_flag(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -651,7 +614,6 @@ fn script_change_form_amount() {
     const CALLEES: &[u32] = &[0x0044_4020];
     Diff::new(entry!(0x005d_a1e0, commands::script_change_form_amount(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -669,7 +631,6 @@ fn script_fire_weapon() {
         0x008c_7aa0,
     ];
     Diff::new(entry!(0x005d_a570, commands::script_fire_weapon(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -681,7 +642,6 @@ fn script_update_destructible_flag() {
     const CALLEES: &[u32] = &[0x0045_2370, 0x0047_5400, 0x0048_46e0, 0x0057_6100];
     Diff::new(entry!(0x005d_aae0, commands::script_update_destructible_flag(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         // The real flag test reads this+8. With its double, 007af43a reads this+0x20.
         .expect_stops(|case| case.word(0) == NO_REFERENCE)
@@ -694,7 +654,6 @@ fn script_update_destructible_flag() {
 fn script_reset_reference_state() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005d_ac60, commands::script_reset_reference_state(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -706,8 +665,6 @@ fn script_set_rumble() {
     const CALLEES: &[u32] = &[0x0087_7720, 0x00a2_55b0];
     Diff::new(entry!(0x005d_b110, commands::script_set_rumble(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ec_62c0])
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 3, false))
         .run()
@@ -718,7 +675,6 @@ fn script_set_rumble() {
 fn script_precache_sound() {
     const CALLEES: &[u32] = &[0x0045_3a70, 0x0051_1840, 0x005d_b260, 0x00ad_8100];
     Diff::new(entry!(0x005d_b1b0, commands::script_precache_sound(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -729,7 +685,6 @@ fn script_precache_sound() {
 fn script_toggle_actor_amount() {
     const CALLEES: &[u32] = &[];
     Diff::new(entry!(0x005d_b3f0, commands::script_toggle_actor_amount(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -741,7 +696,6 @@ fn script_remap_water_type() {
     const CALLEES: &[u32] = &[0x0040_1170, 0x0058_0680, 0x005b_5e40];
     Diff::new(entry!(0x005d_e840, commands::script_remap_water_type(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
         .run()
@@ -753,7 +707,6 @@ fn script_reset_xp() {
     const CALLEES: &[u32] = &[0x005b_5e40];
     Diff::new(entry!(0x005d_e9f0, commands::script_reset_xp(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -765,7 +718,6 @@ fn script_change_list_owner_flag() {
     const CALLEES: &[u32] = &[0x0045_7d70];
     Diff::new(entry!(0x005d_fba0, commands::script_change_list_owner_flag(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -777,7 +729,6 @@ fn script_is_loading_menu_enabled() {
     const CALLEES: &[u32] = &[0x0070_3c00, 0x0070_5ea0];
     Diff::new(entry!(0x005d_fc10, commands::script_is_loading_menu_enabled(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
@@ -788,7 +739,6 @@ fn script_is_loading_menu_enabled() {
 fn script_enable_shared_action() {
     const CALLEES: &[u32] = &[0x005f_6110];
     Diff::new(entry!(0x005d_fe30, commands::script_enable_shared_action(ScriptArgs) -> bool))
-        .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
@@ -803,8 +753,6 @@ fn script_get_container_inventory_count() {
     )
     .family_with_doubles(&engine_typed::forms::FORMS)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00ec_62c0])
-    .goes_by_address(CALLEES)
     .inputs(&[Input::Of(CASES)])
     .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
     .run()

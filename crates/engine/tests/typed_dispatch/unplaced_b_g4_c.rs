@@ -10,35 +10,13 @@ use std::rc::Rc;
 
 const SENTINEL: u32 = 0x6b6b_6b6b;
 
-const EXTERNAL_DOUBLES: &[u32] = &[
-    0x0040_1000,
-    0x0044_a2e0,
-    0x0044_a4c0,
-    0x0044_a640,
-    0x00ac_b770,
-    0x00ac_e790,
-    0x00ec_8762,
-    0x00ec_87e1,
-    0x00ec_b65a,
-    0x00ec_eeb8,
-    0x00ec_ef9e,
-    0x00ec_f80b,
-    0x00ed_0883,
-    0x00ed_08c8,
-    0x00ed_0c93,
-    0x00ed_0cb9,
-    0x00ed_1500,
-];
-
 trait G4CDiff {
     fn g4c(self) -> Diff;
 }
 
 impl G4CDiff for Diff {
     fn g4c(self) -> Diff {
-        self.family_with_doubles(&DISPATCH)
-            .goes_by_address(EXTERNAL_DOUBLES)
-            .max_calls(4000)
+        self.family_with_doubles(&DISPATCH).max_calls(4000)
     }
 }
 

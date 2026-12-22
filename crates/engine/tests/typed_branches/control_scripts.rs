@@ -80,7 +80,6 @@ fn writes_from_005dbf70() {
         ]],
         true,
     )
-    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
 }
@@ -125,7 +124,6 @@ fn interpolation_reads_both_vectors_with_a_nonzero_weight() {
         }
         vec![output, a, b, weight]
     })
-    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
 }
@@ -136,7 +134,6 @@ fn log_rounds_an_inexact_double_to_a_float() {
     const ARGUMENTS: &[u32] = &[0.5f32.to_bits(), 2.0f32.to_bits()];
     Diff::new(entry!(0x005d_c460, control::log_f32(f32) -> f32))
         .family(&SCRIPTS)
-        .goes_by_address(&[LOG])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(ARGUMENTS)])
         .setup(|e, c| {

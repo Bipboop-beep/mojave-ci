@@ -155,7 +155,6 @@ fn dismember_link_object() {
             e.register(SKIN_LINK_OBJECT, nothing);
             vec![patterned(e, SIZE), 0x5000 + case.word(0)]
         })
-        .goes_by_address(&[0x00a8_6380])
         .run()
         .assert_same();
 }
@@ -173,7 +172,6 @@ fn dismember_register_streamables() {
         e.register(SKIN_REGISTER_STREAMABLES, |e, _| ret(e.mem.u32(SEED_WORD)));
         vec![patterned(e, SIZE), patterned(e, STREAM_SIZE)]
     })
-    .goes_by_address(&[0x00a8_6460])
     .run()
     .assert_same();
 }
@@ -214,7 +212,6 @@ fn dismember_is_equal() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00a8_64d0])
     .run()
     .assert_same();
 }
@@ -237,7 +234,6 @@ fn dismember_copy_members() {
         let clone = patterned(e, SIZE);
         vec![this, clone, 0x7000 + case.word(1)]
     })
-    .goes_by_address(&[0x00a8_6660])
     .run()
     .assert_same();
 }
@@ -301,8 +297,6 @@ fn dismember_create_clone() {
         e.mem.set_u32(cloning, 0x0b00_0000 + seed);
         vec![this, cloning]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00a5_3c30, 0x00a5_d3a0])
-    .goes_by_address(&[0x00a8_6660])
     .run()
     .assert_same();
     assert!(LOOKUPS.load(Ordering::Relaxed) > 0);
@@ -320,7 +314,6 @@ fn dismember_create_object() {
         clone_world(e, case.word(0));
         vec![]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -340,7 +333,6 @@ fn dismember_load_binary() {
         let stream = stream(e, case.word(0), 1);
         vec![patterned(e, SIZE), stream]
     })
-    .goes_by_address(&[0x00a8_6340])
     .run()
     .assert_same();
 }
@@ -359,7 +351,6 @@ fn dismember_save_binary() {
         let stream = stream(e, case.word(0), case.word(1) as u8);
         vec![instance(e, case.word(0), case.word(2)), stream]
     })
-    .goes_by_address(&[0x00a8_67a0])
     .run()
     .assert_same();
 }
@@ -373,7 +364,6 @@ fn dismember_get_viewer_strings() {
         dismember::get_viewer_strings(Ptr<DismemberSkinInstance>, Ptr<NiTArray>)
     ))
     .family(&geometry::GEOMETRY)
-    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(COUNTS), Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let seed = case.word(1);
@@ -449,9 +439,6 @@ fn dismember_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1 + seed as u16);
         vec![instance(e, case.word(0), seed), strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510])
-    .goes_by_address(&[0x00a8_6920])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     assert!(FORMATS.load(Ordering::Relaxed) > 0);

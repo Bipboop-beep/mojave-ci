@@ -19,7 +19,6 @@ const FORMAT_BGRA16: u32 = 0x011a_a3c0;
 const FORMAT_BUMP16: u32 = 0x011a_a408;
 const FORMAT_BUMPLUMA32: u32 = 0x011a_a450;
 
-const LOCK_TAKE: u32 = 0x0040_fbf0;
 const LIST_ITEM_NEW: u32 = 0x0043_a010;
 const NI_POINTER_ASSIGN: u32 = 0x00a5_f860;
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
@@ -306,13 +305,6 @@ fn lifecycle_and_reader_list() {
         dev_image_converter::construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(super::math_world::STREAM_LIFECYCLE)
-    .goes_by_address(&[
-        LIST_ITEM_NEW,
-        MEMBER_CODEC_CONSTRUCT,
-        TGA_READER_CONSTRUCT,
-        BMP_READER_CONSTRUCT,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -327,8 +319,6 @@ fn lifecycle_and_reader_list() {
 
     Diff::new(entry!(0x00a7_aff0, dev_image_converter::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(super::math_world::STREAM_LIFECYCLE)
-        .goes_by_address(&[LOCK_TAKE, CRT_EMPTY, NI_FREE, POINTER_LIST_REMOVE_ALL])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
@@ -353,14 +343,6 @@ fn lifecycle_and_reader_list() {
         dev_image_converter::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(super::math_world::STREAM_LIFECYCLE)
-    .goes_by_address(&[
-        LOCK_TAKE,
-        CRT_EMPTY,
-        NI_FREE,
-        NI_SIZED_DELETE,
-        POINTER_LIST_REMOVE_ALL,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -384,7 +366,6 @@ fn lifecycle_and_reader_list() {
         dev_image_converter::add_reader(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_ITEM_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -462,7 +443,6 @@ fn format_predicates_and_pixel_bits() {
         dev_image_converter::pixel_bits_construct(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a6_2230])
     .setup(|e, _| {
         setup_world(e);
         let fmt = e.mem.alloc(0x44);
@@ -493,7 +473,6 @@ fn format_predicates_and_pixel_bits() {
         setup_world(e);
         vec![e.mem.alloc(0x10), c.word(0)]
     })
-    .goes_by_address(&[0x00a7_6540])
     .run()
     .assert_same();
 
@@ -512,7 +491,6 @@ fn format_predicates_and_pixel_bits() {
         setup_world(e);
         vec![e.mem.alloc(0x10), c.word(0)]
     })
-    .goes_by_address(&[0x00a7_6540])
     .run()
     .assert_same();
 
@@ -546,12 +524,6 @@ fn file_probing_and_loading() {
         dev_image_converter::can_read_image_file(Ptr, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_FILE_GET_FILE,
-        NI_FILENAME_CONSTRUCT,
-        PATH_STANDARDIZE,
-        CRT_STRCPY_S,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -597,12 +569,6 @@ fn file_probing_and_loading() {
         dev_image_converter::read_image_file_info(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_FILE_GET_FILE,
-        NI_FILENAME_CONSTRUCT,
-        PATH_STANDARDIZE,
-        CRT_STRCPY_S,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_world(e);
@@ -658,12 +624,6 @@ fn file_probing_and_loading() {
         dev_image_converter::read_image_file(Ptr, u32, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_FILE_GET_FILE,
-        NI_FILENAME_CONSTRUCT,
-        PATH_STANDARDIZE,
-        CRT_STRCPY_S,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -731,11 +691,9 @@ fn can_convert_and_platform_selection() {
         dev_image_converter::can_convert_pixel_data(Ptr, u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FORMAT_EQUALS])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])
-    .goes_by_address(&[0x00a6_2230, 0x00a7_65c0])
     .setup(|e, c| {
         setup_world(e);
         let src = e.mem.alloc(0x44);
@@ -957,7 +915,6 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_mipmap_levels(Ptr, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -1000,7 +957,6 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::convert_for_platform(Ptr, u32, u32, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -1035,7 +991,6 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_bump_map(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_world(e);
@@ -1071,7 +1026,6 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_mipmap_pyramid_from_files(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_POINTER_ASSIGN, NI_ALLOC, NI_NEW, CRT_MEMCPY, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_world(e);
@@ -1128,14 +1082,6 @@ fn convert_pixel_data_and_format() {
         dev_image_converter::convert_pixel_data(Ptr, u32, u32, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_POINTER_ASSIGN,
-        NI_ALLOC,
-        NI_NEW,
-        CRT_MEMCPY,
-        FORMAT_EQUALS,
-        0x00b6_6f20,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -1177,18 +1123,9 @@ fn convert_pixel_data_and_format() {
         dev_image_converter::convert_pixel_data_format(Ptr, u32, u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        CRT_MEMCPY,
-        NI_ALLOC,
-        NI_FREE,
-        FORMAT_EQUALS,
-        0x00b6_6f20,
-    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])
-    .goes_by_address(&[0x00a6_2230])
     .setup(|e, c| {
         setup_world(e);
         let mode = c.word(0);
@@ -1410,9 +1347,8 @@ fn convert_pixel_data_and_format() {
 
 #[test]
 fn row_converters_plain_and_bump() {
-    let run_converter = |diff: Diff, gba: &[u32]| {
+    let run_converter = |diff: Diff| {
         diff.family(&NIMAIN)
-            .goes_by_address(gba)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 setup_world(e);
@@ -1448,149 +1384,148 @@ fn row_converters_plain_and_bump() {
         0x00a7_6d70,
         dev_image_converter::convert_rgba16_to_bgra16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_6e90,
         dev_image_converter::convert_bgra16_to_rgba16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_6ea0,
         dev_image_converter::convert_rgb24_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_6f80,
         dev_image_converter::convert_rgb24_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7040,
         dev_image_converter::convert_rgba32_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7110,
         dev_image_converter::convert_rgba32_to_24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_71d0,
         dev_image_converter::convert_rgba32_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_72b0,
         dev_image_converter::convert_16_to_rgb24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7330,
         dev_image_converter::convert_16a_to_rgba32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_73d0,
         dev_image_converter::convert_16_to_rgba32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7460,
         dev_image_converter::convert_24_to_rgba32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7510,
         dev_image_converter::convert_32_to_rgb24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7590,
         dev_image_converter::convert_32a_to_rgba32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7630,
         dev_image_converter::convert_32_to_rgba32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_76b0,
         dev_image_converter::convert_bumpluma32_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7740,
         dev_image_converter::convert_bumpluma32_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7800,
         dev_image_converter::convert_bump16_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_7880,
         dev_image_converter::convert_bump16_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_a160,
         dev_image_converter::convert_rgb24_to_24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[CRT_MEMCPY]))
+    .with(run_converter)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_a1f0,
         dev_image_converter::convert_24_to_rgb24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_converter(d, &[CRT_MEMCPY]))
+    .with(run_converter)
     .run()
     .assert_same();
 }
 
 #[test]
 fn row_converters_palettized() {
-    let run_pal = |diff: Diff, gba: &[u32]| {
+    let run_pal = |diff: Diff| {
         diff.family(&NIMAIN)
-            .goes_by_address(gba)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 setup_world(e);
@@ -1621,56 +1556,56 @@ fn row_converters_palettized() {
         0x00a7_8f70,
         dev_image_converter::convert_pal4_to_24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[NI_ALLOC, NI_FREE]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_90a0,
         dev_image_converter::convert_pal4_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[NI_ALLOC, NI_FREE]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_9310,
         dev_image_converter::convert_pala4_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[NI_ALLOC, NI_FREE]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_95d0,
         dev_image_converter::convert_pal8_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_98c0,
         dev_image_converter::convert_pal8_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_9ae0,
         dev_image_converter::convert_pala8_to_16(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_9e20,
         dev_image_converter::convert_pal8_to_24(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[]))
+    .with(run_pal)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00a7_9ef0,
         dev_image_converter::convert_pala8_to_32(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .with(|d| run_pal(d, &[]))
+    .with(run_pal)
     .run()
     .assert_same();
 }

@@ -82,7 +82,6 @@ fn culling_fade_on_visible() {
     // accumulator's answer; the node's bound and child; the distance multiplier; the LOD adjust; the
     // near and far distances (near below, equal to and above far).
     Diff::new(entry!(0x00b4_e490, fade::on_visible(Ptr<_>, Ptr<_>)))
-        .goes_by_address(&[0x00b6_3090, 0x00b6_3500, 0x00b6_bb30])
         .fade(
             &[
                 Input::Flag,
@@ -113,7 +112,6 @@ fn culling_fade_on_visible() {
 #[test]
 fn culling_fade_on_visible_groups_alphas() {
     Diff::new(entry!(0x00b4_e490, fade::on_visible(Ptr<_>, Ptr<_>)))
-        .goes_by_address(&[0x00b6_3090, 0x00b6_3500, 0x00b6_bb30])
         .fade(
             &[
                 Input::Of(&[1]),
@@ -376,7 +374,6 @@ fn node_stream_and_lod_type() {
         .assert_same();
     Diff::new(entry!(0x00b4_dee0, fade::load_binary(Ptr, u32)))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00a5_dd40])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let value = c.word(0);
@@ -387,7 +384,6 @@ fn node_stream_and_lod_type() {
         .assert_same();
     Diff::new(entry!(0x00b4_def0,fade::register_streamables(Ptr,u32) -> bool))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00a5_e5b0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let value = c.word(0);
@@ -398,7 +394,6 @@ fn node_stream_and_lod_type() {
         .assert_same();
     Diff::new(entry!(0x00b4_df10, fade::save_binary(Ptr, u32)))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00a5_e880])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let value = c.word(0);
@@ -409,7 +404,6 @@ fn node_stream_and_lod_type() {
         .assert_same();
     Diff::new(entry!(0x00b4_df20,fade::is_equal(Ptr,u32) -> u32))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00a5_e600])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let value = c.word(0);
@@ -434,7 +428,6 @@ fn parent_lists_and_moving_sound() {
         .assert_same();
     Diff::new(entry!(0x00b4_e1e0, fade::destroy(Ptr)))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00a5_e930])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             let node = fade_node(e);
@@ -469,7 +462,6 @@ fn fade_construction_and_clone() {
     Diff::new(entry!(0x00b4_e150,fade::construct(Ptr) -> Ptr))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_ecb0, 0x00a5_dc80])
         .setup(|e, _| {
             make_fade(e, true);
             vec![fade_node(e)]
@@ -479,7 +471,6 @@ fn fade_construction_and_clone() {
     Diff::new(entry!(0x00b4_eaa0,fade::create() -> Ptr))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_ecb0, 0x00a5_dc80])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             make_fade(e, c.word(0) != 0);
@@ -490,7 +481,6 @@ fn fade_construction_and_clone() {
     Diff::new(entry!(0x00b4_e3f0,fade::create_clone(Ptr,u32) -> Ptr))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_ecb0, 0x00a5_dc80])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -522,7 +512,6 @@ fn fade_alpha_and_anim_name() {
         .assert_same();
     Diff::new(entry!(0x00b4_e270, fade::init_sdm()))
         .family(&culling::CULLING)
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_c200])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
         .expect_stops(|c| c.word(1) == 0)
         .setup(|e, c| {
@@ -573,7 +562,6 @@ fn fade_alpha_and_anim_name() {
 #[test]
 fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_dfd0, fade::set_range(Ptr, f32, f32)))
-        .goes_by_address(&[0x00b6_bb30])
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
@@ -591,7 +579,6 @@ fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_e030,fade::within_limit(Ptr,Ptr,f32) -> bool))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ec_6040, 0x00b6_bb30])
         .inputs(&[
             Input::Of(&[0, 1, 3, 7, 9, 10, 11, u32::MAX]),
             Input::Of(&[0xbf11_2345, 0x3f81_2345, 0x4120_0012, 0x7fc0_1234]),
@@ -609,7 +596,6 @@ fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_eb10,fade::check_radius(Ptr,Ptr,u32) -> bool))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x0045_7990, 0x00b6_bb30])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 10, 11, u32::MAX]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -653,15 +639,6 @@ fn viewer_distances_flags_and_extra_data() {
     Diff::new(entry!(0x00b4_ed70, fade::viewer_strings(Ptr, Ptr)))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[
-            0x00a5_ea70,
-            0x00a7_d330,
-            0x00a7_d550,
-            0x00a7_d4d0,
-            0x00a7_d370,
-            0x0096_ae90,
-            0x00a5_bdd0,
-        ])
         .inputs(&[Input::Flag; 2])
         .setup(|e, c| {
             let node = fade_node(e);
@@ -708,7 +685,6 @@ fn viewer_distances_flags_and_extra_data() {
             e.register_double(0x00a5_bdd0, move |_, _| ret(extra));
             vec![node, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

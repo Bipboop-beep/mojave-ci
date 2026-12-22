@@ -295,7 +295,6 @@ fn dx9_targets_bits_and_list_walks() {
 
     let configure = |diff: Diff| {
         diff.family(&RENDER)
-            .goes_by_address(&[FORMAT_GET_BITS])
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
@@ -373,7 +372,6 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_implicit_depth_stencil(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[STORE_BUFFER_PAIR, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -401,7 +399,6 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_additional_depth_stencil(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
@@ -435,7 +432,6 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_additional_depth_stencil_body(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -463,13 +459,6 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_implicit_back_buffer(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[
-        FORMAT_NAME,
-        STORE_BUFFER_PAIR,
-        REPORT_MSG,
-        XENON_ERROR_STRING,
-        CONVERT_FORMAT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -573,7 +562,6 @@ fn dx9_destructors_rttis_and_shutdowns() {
 
     let configure = |diff: Diff| {
         diff.family(&RENDER)
-            .goes_by_address(&[NI_SIZED_DELETE])
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
@@ -593,7 +581,6 @@ fn dx9_destructors_rttis_and_shutdowns() {
         dx9_buffer_data::additional_depth_stencil_construct(Ptr) -> Ptr
     ))
     .family(&RENDER)
-    .goes_by_address(&[ALLOCATE_NODE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -614,7 +601,6 @@ fn dx9_destructors_rttis_and_shutdowns() {
         dx9_buffer_data::additional_depth_stencil_destruct(Ptr)
     ))
     .family(&RENDER)
-    .goes_by_address(&[REMOVE_ELEMENT])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_dx9_world(e, 0, 0);
@@ -631,7 +617,6 @@ fn dx9_destructors_rttis_and_shutdowns() {
         dx9_buffer_data::additional_depth_stencil_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&RENDER)
-    .goes_by_address(&[REMOVE_ELEMENT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -649,14 +634,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_buffer_data_create(u32, Ptr, u32, u32) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_OBJECT_NEW,
-        POINTER_ASSIGN,
-        REPORT_MSG,
-        XENON_ERROR_STRING,
-        CONVERT_FORMAT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
@@ -682,14 +659,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_buffer_data_create_cube_face(u32, u32, u32, u32, Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_OBJECT_NEW,
-        POINTER_ASSIGN,
-        REPORT_MSG,
-        XENON_ERROR_STRING,
-        CONVERT_FORMAT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -715,16 +684,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::implicit_buffer_data_create(u32, Ptr, Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[
-        FORMAT_NAME,
-        NI_NEW,
-        NI_OBJECT_NEW,
-        POINTER_ASSIGN,
-        MEMCPY,
-        REPORT_MSG,
-        XENON_ERROR_STRING,
-        CONVERT_FORMAT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -756,7 +715,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::implicit_depth_stencil_create(u32, Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[NI_NEW, CREATE_DEPTH_BUFFER, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -782,14 +740,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::additional_depth_stencil_create(u32, Ptr, u32, u32) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[
-        NI_NEW,
-        ALLOCATE_NODE,
-        REPORT_MSG,
-        XENON_ERROR_STRING,
-        D3D_FORMAT_OF_PIXEL,
-        CONVERT_FORMAT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -823,7 +773,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_stage_construct(Ptr) -> Ptr
     ))
     .family(&RENDER)
-    .goes_by_address(&[POOL_ALLOC_STAGE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_dx9_world(e, 0, 0);
@@ -861,7 +810,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_stage_coord_index(Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[CACHED_STAGE_STATE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -888,7 +836,6 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_stage_destruct(Ptr)
     ))
     .family(&RENDER)
-    .goes_by_address(&[RELEASE_GLOBAL_CONST, POOL_RELEASE_STAGE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

@@ -323,7 +323,6 @@ fn area_bound_scale_by() {
             e.mem.set_f32(factor, case.f32(4));
             vec![value, factor]
         })
-        .goes_by_address(&[0x0056_1240])
         .run()
         .assert_same();
 }
@@ -340,7 +339,6 @@ fn area_bound_copy_box() {
             }
             vec![dirty(e, 0x30), from]
         })
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -519,15 +517,12 @@ fn area_bound_build_walls() {
     .with(wall_locals)
     .trees()
     .family(&CELL_REFS)
-    .goes_by_address(&[0x005d_be10])
-    .goes_by_address(&[0x0062_99a0])
     .inputs(WALL_INPUTS)
     .float_sweep(2 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(walls)
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -730,16 +725,12 @@ fn area_bound_loaded_bounds() {
     .with(box_locals)
     .trees()
     .local_at(0x0045_89c0, 0, 0x10)
-    .goes_by_address(&[0x0045_89c0, 0x0053_7b30, 0x0062_9ab0])
-    .goes_by_address(&[0x0043_7c10, 0x0045_1010, 0x004a_3a40, 0x0062_86d0])
-    .goes_by_address(&[0x0054_1c80])
     .inputs(BOX_INPUTS)
     .float_sweep(4 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(boxes)
-    .goes_by_address(&[0x004a_3f10, 0x0056_ded0])
     .run()
     .assert_same();
 }
@@ -1173,26 +1164,6 @@ fn area_bound_update() {
     .with(update_locals)
     .trees()
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0062_b4e0])
-    .goes_by_address(&[
-        MAP_REMOVE,
-        MAP_CONSTRUCT,
-        MAP_GET,
-        MAP_SET,
-        MAP_NEXT,
-        MAP_DESTRUCT,
-        ARRAY_CONSTRUCT,
-        ARRAY_RESERVE,
-        ARRAY_PUSH_BACK,
-        ARRAY_DESTRUCT,
-        SIMPLE_ARRAY_CONSTRUCT,
-        SIMPLE_ARRAY_DESTRUCT,
-        WARP_ACTOR,
-        0x0062_9ab0,
-        0x0062_9f10,
-    ])
-    .goes_by_address(&[0x005d_be10, 0x005d_bf20, 0x0062_86d0, 0x0062_e120])
-    .goes_by_address(&[0x007c_b2e0])
     .inputs(UPDATE_INPUTS)
     .float_sweep(FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
@@ -1200,7 +1171,6 @@ fn area_bound_update() {
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(touched)
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

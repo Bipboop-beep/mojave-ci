@@ -61,7 +61,6 @@ mod bhkrigidbody_dispatch {
                 Ptr<BhkRigidBody>,
             ) -> f32
         ))
-        .goes_by_address(&[0x00ca_86c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -80,7 +79,6 @@ mod bhkrigidbody_dispatch {
             });
             args![if case.word(0) == 0 { body } else { Ptr::NULL }].to_vec()
         })
-        .goes_by_address(&[0x00ca_9360])
         .run()
         .assert_same();
     }
@@ -130,8 +128,6 @@ mod bhkrigidbody_dispatch {
 
             args![strings, c.word(0)].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90, 0x0096_a610])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -224,8 +220,6 @@ mod bhkrigidbody_link {
 
             args![body, 2i32 + case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x0062_ab20])
-        .goes_by_address(&[0x00a2_9680])
         .run()
         .assert_same();
     }
@@ -236,7 +230,6 @@ mod bhkrigidbody_link {
             0x00c8_f400,
             bhkrigidbody_link::bhk_rigid_body_create_clone(Ptr<BhkRigidBody>, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c8_76f0, 0x00c8_7c30, 0x00c8_f2a0, 0x00c8_7700])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -268,7 +261,6 @@ mod bhkrigidbody_link {
 
             args![this, context].to_vec()
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
     }
@@ -299,7 +291,6 @@ mod bhkrigidbody_object {
         Diff::new(
             entry!(0x00c8_ed70, bhkrigidbody_object::constructs_an_empty_rigid_body() -> u32),
         )
-        .goes_by_address(&[0x00c8_7c30])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -318,7 +309,6 @@ mod bhkrigidbody_object {
 
             args![].to_vec()
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
     }
@@ -581,7 +571,6 @@ mod bhkrigidbody_service {
             0x00c8_dcb0,
             bhkrigidbody_service::bhk_rigid_body_force_add(Ptr<BhkRigidBody>, u32) -> bool
         ))
-        .goes_by_address(&[0x00c8_5ef0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -598,7 +587,6 @@ mod bhkrigidbody_service {
 
             args![body, 0x7777u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c8_5810])
         .run()
         .assert_same();
     }
@@ -615,15 +603,6 @@ mod bhkrigidbody_service {
                 f32,
             )
         ))
-        .goes_by_address(&[
-            0x00c6_6320,
-            0x0056_11c0,
-            0x00c7_4c20,
-            0x00c8_cd20,
-            0x00c8_7a40,
-            0x0056_16d0,
-            0x0056_1800,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -645,7 +624,6 @@ mod bhkrigidbody_service {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x0057_7b50, 0x00a2_9680])
         .run()
         .assert_same();
     }

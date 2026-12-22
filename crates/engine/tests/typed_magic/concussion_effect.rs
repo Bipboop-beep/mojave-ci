@@ -42,7 +42,6 @@ fn get_concussion_finds_the_modifier_once_when_enabled() {
         0x0080_bfa0,
         effect::tes_image_space_modifier_get_concussion() -> u32
     ))
-    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x0118_a000, 0x1000);
@@ -65,8 +64,6 @@ fn copy_constructs_with_caster_spell_effect_and_copies_the_timer() {
         0x0080_bcb0,
         effect::concussion_effect_copy(Ptr<ConcussionEffect>) -> u32
     ))
-    .goes_by_address(&[0x0040_1000])
-    .goes_by_address(&[0x0080_bc70])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -91,7 +88,6 @@ fn check_target_needs_an_actor_answering_false_twice() {
         0x0080_bd60,
         effect::concussion_effect_check_target(Ptr<ConcussionEffect>, u32) -> bool
     ))
-    .goes_by_address(&[0x0082_2b40])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -171,16 +167,6 @@ fn apply_triggers_sound_and_reaction() {
         effect::concussion_effect_check_apply_concussion(Ptr<ConcussionEffect>, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x008b_e870,
-        0x0094_df60,
-        0x0080_bfa0,
-        0x0052_99a0,
-        0x0045_3a70,
-        0x00ad_8830,
-        0x0048_3710,
-    ])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[
         Input::F32,
@@ -218,15 +204,6 @@ fn concussion_plays_the_supplied_handle_only_while_awake() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .family(&engine_typed::bs_audio::BS_AUDIO)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x008b_e870,
-        0x0094_df60,
-        0x0052_99a0,
-        0x0045_3a70,
-        0x00ad_9060,
-        0x0048_3710,
-    ])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
@@ -260,7 +237,6 @@ fn update_adds_time_and_checks_an_actor_target() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3e20, 0x0045_34f0, 0x008b_e870])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .float_sweep(8)

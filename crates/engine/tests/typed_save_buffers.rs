@@ -110,7 +110,6 @@ fn load_form_008a81c0_reads_the_version() {
 fn load_form_008643b0_constructs() {
     Diff::new(entry!(0x008643b0, load_form_buffer::construct(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -131,7 +130,6 @@ fn load_form_00864450_constructs_the_header() {
         load_form_buffer::construct_header(Ptr) -> Ptr
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.register_double(0x0044_dee0, |e, a| {
             e.mem.set_u32(a[0], 0);
@@ -172,7 +170,6 @@ fn load_form_008644b0_reads_the_header_and_the_size() {
         });
         vec![this, file]
     })
-    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -184,7 +181,6 @@ fn load_form_00864540_loads_the_data_from_the_file() {
         load_form_buffer::bgs_load_form_buffer_load_data_from_file(Ptr, u32) -> i32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = e.mem.alloc(0x34);
@@ -202,7 +198,6 @@ fn load_form_00864540_loads_the_data_from_the_file() {
         });
         vec![this, file]
     })
-    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -214,7 +209,6 @@ fn load_form_00864580_skips_the_rest() {
         load_form_buffer::bgs_load_form_buffer_skip_data(Ptr, u32, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0042_4940])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         let this = e.mem.alloc(0x34);
@@ -233,7 +227,6 @@ fn load_form_00864580_skips_the_rest() {
 fn load_form_008645b0_gets_the_form_lazily() {
     Diff::new(entry!(0x008645b0, load_form_buffer::get_form(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0048_39c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let this = e.mem.alloc(0x34);
@@ -330,7 +323,6 @@ fn load_game_00864820_reads_data() {
         0x00864820,
         load_game_buffer::read_data(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let this = e.mem.alloc(0x10);
@@ -354,7 +346,6 @@ fn load_game_00864820_reads_data() {
 fn load_game_008648a0_loads_a_form_id() {
     Diff::new(entry!(0x008648a0, load_game_buffer::load_form_id(Ptr) -> u32))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1460])
         .setup(|e, _| {
             let this = e.mem.alloc(0x10);
             let buffer = e.mem.alloc(8);
@@ -379,7 +370,6 @@ fn load_game_008648e0_loads_a_form_id_into() {
         load_game_buffer::load_form_id_into(Ptr, Ptr) -> bool
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = e.mem.alloc(0x10);
@@ -430,7 +420,6 @@ fn load_game_00864980_loads_raw_data() {
         load_game_buffer::load_raw(Ptr, Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1460])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         let buffer = e.mem.alloc(8);
@@ -453,7 +442,6 @@ fn load_game_00864980_loads_raw_data() {
 fn load_game_00864a60_loads_variable_values() {
     Diff::new(entry!(0x00864a60, load_game_buffer::load_variable(Ptr) -> u32))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Of(&[0xfc, 0xfd, 0xfe, 3])])
         .setup(|e, c| {
             let tag = c.word(0) as u8;
@@ -485,7 +473,6 @@ fn load_game_00864a60_loads_variable_values() {
 #[test]
 fn load_game_008646f0_frees_the_buffer() {
     Diff::new(entry!(0x008646f0, load_game_buffer::fn_008646f0(Ptr)))
-        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             e.register_double(0x0040_1030, |_, _| Ret::default());
             let this = e.mem.alloc(0x10);
@@ -504,7 +491,6 @@ fn load_game_00864740_loads_the_size_and_the_bytes() {
         load_game_buffer::bgs_load_game_buffer_load(Ptr, u32) -> u32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = e.mem.alloc(0x10);
@@ -525,7 +511,6 @@ fn load_game_00864740_loads_the_size_and_the_bytes() {
         });
         vec![this, file]
     })
-    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -537,7 +522,6 @@ fn load_game_00864790_loads_the_bytes() {
         load_game_buffer::bgs_load_game_buffer_load_ov2(Ptr, u32, u32) -> u32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Of(&[0, 4, 0x10]), Input::Flag])
     .setup(|e, c| {
         let this = e.mem.alloc(0x10);
@@ -555,7 +539,6 @@ fn load_game_00864790_loads_the_bytes() {
         });
         vec![this, file, size]
     })
-    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -567,7 +550,6 @@ fn load_game_008649a0_loads_a_string() {
         load_game_buffer::bgs_load_game_buffer_load_string(Ptr, u32) -> u32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000, 0x0040_1460])
     .inputs(&[Input::Of(&[0, 3]), Input::Flag])
     .setup(|e, c| {
         let length = c.word(0) as u16;
@@ -618,7 +600,6 @@ fn load_game_00864a20_loads_a_rotation() {
         load_game_buffer::bgs_load_game_buffer_load_data(Ptr, u32, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1460, 0x004f_0180, 0x0068_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         let buffer = e.mem.alloc(0x20);
@@ -665,7 +646,6 @@ fn sub_buffer_00865570_appends_bytes() {
         load_game_sub_buffer::append_bytes(Ptr, Ptr, u32, u8)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1460, 0x0042_4940])
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Flag])
     .setup(|e, c| {
         e.map(0x011d_e000, 0x1000);
@@ -696,7 +676,6 @@ fn sub_buffer_008656c0_builds_the_bucket_table() {
         0x008656c0,
         load_game_sub_buffer::fn_008656c0(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, c| {
         e.register_double(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
@@ -705,7 +684,6 @@ fn sub_buffer_008656c0_builds_the_bucket_table() {
         e.mem.set_u32(this + 0xc, 0x99);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -717,7 +695,6 @@ fn sub_buffer_00865660_builds_the_derived_map() {
         load_game_sub_buffer::fn_00865660(Ptr, u32) -> Ptr
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, c| {
         e.register_double(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
@@ -725,7 +702,6 @@ fn sub_buffer_00865660_builds_the_derived_map() {
         let this = e.mem.alloc(0x10);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -734,14 +710,12 @@ fn sub_buffer_00865660_builds_the_derived_map() {
 fn sub_buffer_00865200_builds_the_map_with_37_buckets() {
     Diff::new(entry!(0x00865200, load_game_sub_buffer::fn_00865200(Ptr) -> u32))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_3d30])
         .setup(|e, _| {
             e.register_double(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
             e.register_double(0x0040_3d30, |_, _| Ret::default());
             let this = e.mem.alloc(0x10);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -756,8 +730,6 @@ fn sub_buffer_00865840_tears_down_the_map() {
             e.mem.set_u32(this + 8, 0x7000);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -773,8 +745,6 @@ fn sub_buffer_008657e0_tears_down_twice() {
             e.mem.set_u32(this + 8, 0x7000);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -795,8 +765,6 @@ fn sub_buffer_008651d0_constructs_three_elements() {
 fn sub_buffer_00865870_makes_a_map_item() {
     Diff::new(entry!(0x00865870, load_game_sub_buffer::fn_00865870(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             common_doubles(e);
             let this = e.mem.alloc(0x10);
@@ -813,7 +781,6 @@ fn sub_buffer_00865390_walks_an_empty_map() {
         load_game_sub_buffer::load_queued_sub_buffers(Ptr, i32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x004b_9ba0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register_double(0x004b_9ba0, |_, _| ret(0));
@@ -821,7 +788,6 @@ fn sub_buffer_00865390_walks_an_empty_map() {
         let this = e.mem.alloc(0x30);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -830,14 +796,12 @@ fn sub_buffer_00865390_walks_an_empty_map() {
 fn sub_buffer_00865360_loads_all_three_kinds() {
     Diff::new(entry!(0x00865360, load_game_sub_buffer::fn_00865360(Ptr)))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x004b_9ba0])
         .setup(|e, _| {
             e.register_double(0x004b_9ba0, |_, _| ret(0));
             e.register_double(0x0043_8af0, |_, _| Ret::default());
             let this = e.mem.alloc(0x30);
             vec![this]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -849,8 +813,6 @@ fn sub_buffer_00865120_copies_the_buffer() {
         load_game_sub_buffer::fn_00865120(Ptr, Ptr)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0, 0x0072_6070])
-    .goes_by_address(&[0x0040_1000, 0x0040_1460])
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, c| {
         common_doubles(e);
@@ -874,7 +836,6 @@ fn sub_buffer_00865510_saves_the_game() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_save_game(Ptr, Ptr)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1460, 0x0042_4940])
     .setup(|e, _| {
         e.map(0x011d_e000, 0x1000);
         e.set_global::<u32>(0x011d_e134, 0x6000);
@@ -921,7 +882,6 @@ fn sub_buffer_00864f20_warns_for_a_non_reference() {
         load_game_sub_buffer::fn_00864f20(Ptr, Ptr)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -941,7 +901,6 @@ fn sub_buffer_00865020_warns_for_a_non_reference() {
         load_game_sub_buffer::fn_00865020(Ptr, Ptr)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -958,7 +917,6 @@ fn sub_buffer_00865020_warns_for_a_non_reference() {
 fn sub_buffer_00865220_destroys_the_queued_maps() {
     Diff::new(entry!(0x00865220, load_game_sub_buffer::fn_00865220(Ptr)))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x004b_9ba0, 0x00ec_5fce])
         .setup(|e, _| {
             e.register_double(0x004b_9ba0, |_, _| ret(0));
             e.register_double(0x0043_8af0, |_, _| Ret::default());
@@ -966,7 +924,6 @@ fn sub_buffer_00865220_destroys_the_queued_maps() {
             let this = e.mem.alloc(0x30);
             vec![this]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -978,11 +935,6 @@ fn sub_buffer_00864b00_loads_an_animation() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_load_animation(Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x007a_f430, 0x0084_e3a0])
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
-    .goes_by_address(&[0x0081_db60])
-    .goes_by_address(&[0x0044_dee0])
-    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1010,11 +962,6 @@ fn sub_buffer_00864c50_loads_a_char_controller() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_load_char_controller(Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
-    .goes_by_address(&[0x0081_db60])
-    .goes_by_address(&[0x0044_dee0])
-    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1039,11 +986,6 @@ fn sub_buffer_00864d80_loads_havok_data() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_load_havok_data(Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
-    .goes_by_address(&[0x0081_db60])
-    .goes_by_address(&[0x0044_dee0])
-    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1068,9 +1010,6 @@ fn sub_buffer_00864e20_creates_a_load_form_buffer() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_create_load_form_buffer(Ptr, u32) -> u32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0070_37c0])
-    .goes_by_address(&[0x0044_dee0])
-    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         common_doubles(e);
         e.register_double(0x0070_37c0, |_, _| Ret::default());
@@ -1094,8 +1033,6 @@ fn sub_buffer_008652f0_queues_nothing_for_empty_data() {
         )
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0055_9450])
-    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.register_double(0x0044_dee0, |e, a| {
             e.mem.set_u32(a[0], 0);
@@ -1120,7 +1057,6 @@ fn sub_buffer_008655a0_loads_the_game_data() {
         load_game_sub_buffer::bgs_load_game_sub_buffer_load_game(Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0049_bb50])
     .setup(|e, _| {
         e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         e.register_double(0x0040_1460, |e, a| {
@@ -1149,7 +1085,6 @@ fn sub_buffer_008655a0_loads_the_game_data() {
 fn sub_buffer_00865690_scalar_deleting_destructor() {
     Diff::new(entry!(0x00865690, load_game_sub_buffer::fn_00865690(Ptr, u32) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.register_double(0x0043_8af0, |_, _| Ret::default());
@@ -1158,8 +1093,6 @@ fn sub_buffer_00865690_scalar_deleting_destructor() {
             let this = e.mem.alloc(0x10);
             vec![this, 1u32]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1207,8 +1140,6 @@ fn sub_buffer_00865890_clears_the_value_and_frees_the_item() {
         load_game_sub_buffer::fn_00865890(Ptr, u32)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x008c_71b0])
-    .goes_by_address(&[0x006b_8310])
     .setup(|e, _| {
         e.register_double(0x006b_8310, |_, _| Ret::default());
         let this = e.mem.alloc(0x10);
@@ -1224,7 +1155,6 @@ fn sub_buffer_00865890_clears_the_value_and_frees_the_item() {
 fn sub_buffer_008658d0_scalar_deleting_destructor() {
     Diff::new(entry!(0x008658d0, load_game_sub_buffer::fn_008658d0(Ptr, u32) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.register_double(0x0043_8af0, |_, _| Ret::default());
@@ -1233,8 +1163,6 @@ fn sub_buffer_008658d0_scalar_deleting_destructor() {
             let this = e.mem.alloc(0x10);
             vec![this, 1u32]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1243,8 +1171,6 @@ fn sub_buffer_008658d0_scalar_deleting_destructor() {
 fn sub_buffer_00865900_makes_an_item() {
     Diff::new(entry!(0x00865900, load_game_sub_buffer::fn_00865900(Ptr) -> u32))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             if c.word(0) != 0 {
@@ -1268,7 +1194,6 @@ fn sub_buffer_00865900_makes_an_item() {
 fn save_form_008659c0_constructs() {
     Diff::new(entry!(0x008659c0, save_form_buffer::construct(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
-        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -1333,8 +1258,6 @@ fn save_form_00865a30_writes_the_header_and_the_data() {
         save_form_buffer::bgs_save_form_buffer_save(Ptr, Ptr)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
-    .goes_by_address(&[0x0042_4940])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.map(0x011d_e000, 0x1000);
@@ -1370,7 +1293,6 @@ fn save_form_00865ad0_fills_the_header() {
         save_form_buffer::fn_00865ad0(Ptr, u32, u32, u32, u8)
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0044_ddc0])
     .inputs(&[Input::Word, Input::Of(&[0, 0x2b, 0x99])])
     .setup(|e, c| {
         e.map(0x011d_e000, 0x1000);
@@ -1396,7 +1318,6 @@ fn save_form_00865b10_reports_the_overhead() {
         save_form_buffer::bgs_save_form_buffer_get_overhead(Ptr) -> i32
     ))
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0084_e3a0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.map(0x011a2000, 0x1000);

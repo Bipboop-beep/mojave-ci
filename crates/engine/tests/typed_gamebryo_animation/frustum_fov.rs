@@ -141,8 +141,6 @@ fn link_object_replaces_the_interpolator_for_old_files() {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x00a5_7630])
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -202,8 +200,6 @@ fn update_sets_the_frustum_from_the_interpolated_value() {
 fn create_clone_builds_the_controller() {
     Diff::new(entry!(0x00a4_2e90, frustum_fov::create_clone(Ptr, Ptr) -> Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a5_7620])
-        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {
@@ -221,7 +217,6 @@ fn create_clone_builds_the_controller() {
             e.register(0x00a5_7620, |_, _| Ret::default());
             vec![0x100, 0x200]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -230,7 +225,6 @@ fn create_clone_builds_the_controller() {
 fn factory_builds_the_controller() {
     Diff::new(entry!(0x00a4_2ee0, frustum_fov::create() -> Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {
@@ -247,7 +241,6 @@ fn factory_builds_the_controller() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -279,8 +272,6 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![0x500, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -313,8 +304,6 @@ fn scalar_deleting_destructor_releases_and_deletes() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

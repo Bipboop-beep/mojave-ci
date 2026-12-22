@@ -19,8 +19,6 @@ const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const COLOR_DIFFERS: u32 = 0x0043_9090;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const NI_FREE: u32 = 0x00aa_10f0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
@@ -62,7 +60,6 @@ fn material_property_rtti_construct_create_and_defaults() {
 
     Diff::new(entry!(0x00a7_56d0, material_property::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[ALLOCATE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -81,7 +78,6 @@ fn material_property_rtti_construct_create_and_defaults() {
 
     Diff::new(entry!(0x00a7_59e0, material_property::create_default()))
         .family(&NIMAIN)
-        .goes_by_address(&[ALLOCATE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -136,7 +132,6 @@ fn material_property_copy_clone_and_delete() {
         material_property::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[PROPERTY_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0x3fc0_0000, 0x7f80_0001])])
     .setup(|e, c| {
@@ -160,7 +155,6 @@ fn material_property_copy_clone_and_delete() {
         material_property::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -185,7 +179,6 @@ fn material_property_copy_clone_and_delete() {
         material_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, CLONE_MAP_SET_AT, PROPERTY_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .expect_stops(|c| c.word(0) == 1)
@@ -258,7 +251,6 @@ fn material_property_stream_equality_and_viewer_strings() {
         material_property::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_SAVE_BINARY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
@@ -283,7 +275,6 @@ fn material_property_stream_equality_and_viewer_strings() {
         material_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL, COLOR_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -317,7 +308,6 @@ fn material_property_stream_equality_and_viewer_strings() {
         material_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -337,7 +327,6 @@ fn material_property_stream_equality_and_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

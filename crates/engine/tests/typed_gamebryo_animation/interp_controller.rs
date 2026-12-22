@@ -94,7 +94,6 @@ fn load_binary_reads_the_flag_byte_of_middle_versions() {
         e.mem.set_u16(this + 8, case.word(1) as u16);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -152,8 +151,6 @@ fn get_viewer_strings_adds_the_name_and_the_manager_flag() {
         e.mem.set_u16(strings + 0xe, case.word(1) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d370])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -171,7 +168,6 @@ fn link_object_passes_this_and_the_stream() {
         e.register(TIME_CONTROLLER_LINK_OBJECT, |_, _| Ret::default());
         vec![case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x00a6_d500])
     .run()
     .assert_same();
 }

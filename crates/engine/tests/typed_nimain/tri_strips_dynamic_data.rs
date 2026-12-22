@@ -16,11 +16,9 @@ const TRI_BASED_DESTRUCT: u32 = 0x00a8_a990;
 const GEOM_DATA_LOAD: u32 = 0x00a6_7ea0;
 const GEOM_DATA_SAVE: u32 = 0x00a6_8520;
 const BOUND_UNEQUAL: u32 = 0x00a9_26b0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RTTI: u32 = 0x00ff_33a0;
 const FAKE_GET_GROUP: u32 = 0x00ff_33a4;
 const FAKE_READ: u32 = 0x00ff_33a8;
@@ -38,7 +36,6 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
         tri_strips_dynamic_data::create_object() -> Ptr
     ))
     .with(sdd_diff)
-    .goes_by_address(&[NI_NEW, TRI_STRIPS_DATA_DEFAULT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let ok = c.word(0) != 0;
@@ -99,7 +96,6 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
         tri_strips_dynamic_data::is_equal(Ptr, Ptr) -> bool
     ))
     .with(sdd_diff)
-    .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         object_world(e);
@@ -133,7 +129,6 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
         tri_strips_dynamic_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .with(sdd_diff)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE, TRI_BASED_DESTRUCT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         object_world(e);
@@ -151,7 +146,6 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
         tri_strips_dynamic_data::load_binary(Ptr, Ptr)
     ))
     .with(sdd_diff)
-    .goes_by_address(&[GEOM_DATA_LOAD])
     .setup(|e, _| {
         object_world(e);
         register_stream_doubles(e);
@@ -188,7 +182,6 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
         tri_strips_dynamic_data::save_binary(Ptr, Ptr)
     ))
     .with(sdd_diff)
-    .goes_by_address(&[GEOM_DATA_SAVE])
     .setup(|e, _| {
         object_world(e);
         register_stream_doubles(e);
@@ -208,7 +201,6 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
         tri_strips_dynamic_data::get_viewer_strings(Ptr, Ptr)
     ))
     .with(sdd_diff)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
@@ -218,7 +210,6 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

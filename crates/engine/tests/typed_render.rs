@@ -47,21 +47,6 @@ const APPLY_STATES_ANSWER: u32 = RETS + 0x408;
 const CACHED_ANSWER: u32 = RETS + 0x40c;
 const TEXTURE_ANSWER: u32 = RETS + 0x410;
 
-/// The shader family's functions the render family calls (stand-ins in the second world).
-const SHADER_CALLEES: &[u32] = &[
-    0x00e8_9410,
-    0x00e8_9060,
-    0x00e7_de90,
-    0x00c0_3230,
-    0x00b7_c750,
-    0x00b7_c7b0,
-    0x00e8_8780,
-    0x00e8_8930,
-    0x00e9_10a0,
-    0x00e8_8a20,
-    0x00e8_bf90,
-];
-
 /// The globals.
 const RENDERER: u32 = 0x0126_f6c4;
 const DEVICE: u32 = 0x0126_f6c0;
@@ -359,41 +344,17 @@ impl Common for Diff {
             .family(&culling::CULLING)
             .family(&crt::CRT)
             .family(&nimain::NIMAIN)
-            // The draw family's skinned packer and strip lists, which the packing calls: stood in here, run
-            // in the draw family's tests below; its D3DX thunks, which the shader and dispatch families call.
-            .goes_by_address(&[
-                0x00e6_d780,
-                0x00a7_5f10,
-                0x00ee_6dfe,
-                0x00ee_6dec,
-                0x00ee_6df2,
-                0x00ee_6df8,
-                0x00ee_6dd4,
-                0x00ee_6dda,
-                0x00ee_6de0,
-                0x00ee_6dce,
-                0x00ee_6dc8,
-            ])
-            // draw_f's helpers: off until its gate, so by address, as in play; run in typed_draw.
-            .goes_by_address(DRAW_F_HELPERS)
-            // The draw family's shadow-pass test and a lighting property's fade, which the shader family calls: by
-            // address, run in typed_draw and typed_shader.
-            .goes_by_address(&[0x00b6_30f0, 0x00b6_6b80])
             .max_calls(MAX_CALLS)
             .max_cases(200);
         if real_shader {
             d.family(&shader::SHADER)
         } else {
-            d.goes_by_address(SHADER_CALLEES)
+            d
         }
     }
 }
 
 const TWO_WAYS: &[u32] = &[0, 1];
-
-/// draw_f's helpers (`engine_typed::draw_f`): the float maximum and minimum, the class test, the list
-/// node pool's allocation.
-const DRAW_F_HELPERS: &[u32] = &[0x0040_4010, 0x0040_ebd0, 0x0043_b300, 0x0043_a010];
 
 #[test]
 fn bind() {
@@ -932,7 +893,6 @@ fn render_passes() {
     ))
     .common(true)
     .family(&engine_typed::scene::SCENE)
-    .goes_by_address(&[0x005b_f7b0])
     .inputs(&[
         Input::Of(&[0x10, 7, 8, 9, 0xf]),
         Input::Of(&[0, 1, 0x101]),
@@ -1805,7 +1765,6 @@ fn decal_shadow_passes() {
     ))
     .common(true)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x005b_f7b0, 0x00b7_0590, 0x00b7_0680, 0x0044_1130])
     .family(&engine_typed::scene::SCENE)
     .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[
@@ -1898,7 +1857,6 @@ fn decal_refreshes_cached_lights_during_fade() {
     .common(true)
     .family(&engine_typed::scene::SCENE)
     .family_with_doubles(&engine_typed::draw::DRAW)
-    .goes_by_address(&[0x00b7_0390])
     .translation_calls_plainly(&[0x0040_19d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[1, 0x80, 0x0002_0000, 0x0400_0000]), Input::Flag])

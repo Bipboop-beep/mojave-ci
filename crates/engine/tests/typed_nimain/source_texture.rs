@@ -22,7 +22,6 @@ const LOAD_AT_ONCE: u32 = 0x011a_9594;
 const IMAGE_CONVERTER_SLOT: u32 = 0x011f_4a7c;
 const PLATFORM_DIRECTORY: u32 = 0x011f_4a78;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FIXED_STRING_ASSIGN: u32 = 0x00a2_e750;
 const BASE_LOAD_BINARY: u32 = 0x00a4_7350;
 const BASE_LINK_OBJECT: u32 = 0x00a4_7360;
@@ -36,7 +35,6 @@ const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_2130;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
 const PALETTE_SET: u32 = 0x00a6_1c50;
 const PALETTE_GET: u32 = 0x00a6_1b90;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -328,7 +326,6 @@ fn source_texture_renderer_data_preload_upgrade_degrade() {
         source_texture::upgrade(Ptr<NiSourceTexture>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_GET_FILE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -392,7 +389,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::construct(Ptr<NiSourceTexture>) -> Ptr<NiSourceTexture>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_LIST_ADD])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -406,7 +402,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::destruct(Ptr<NiSourceTexture>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -437,7 +432,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -456,7 +450,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::create_object() -> Ptr<NiSourceTexture>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, TEXTURE_LIST_ADD])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -474,12 +467,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::set_filename(Ptr<NiSourceTexture>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -505,14 +492,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::create(Ptr, Ptr, u32, u32) -> Ptr<NiSourceTexture>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        TEXTURE_LIST_ADD,
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -538,14 +517,6 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::create_from_pixel_data(Ptr, Ptr, Ptr) -> Ptr<NiSourceTexture>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        TEXTURE_LIST_ADD,
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -579,7 +550,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::load_pixel_data_from_file(Ptr<NiSourceTexture>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[HAVOK_REF_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -613,7 +583,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::link_object(Ptr<NiSourceTexture>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_LINK_OBJECT, POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -638,7 +607,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::register_streamables(Ptr<NiSourceTexture>, Ptr) -> u8
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_REGISTER_STREAMABLES])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -667,7 +635,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::is_equal(Ptr<NiSourceTexture>, Ptr<NiSourceTexture>) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -698,18 +665,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::load_binary(Ptr<NiSourceTexture>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        BASE_LOAD_BINARY,
-        PALETTE_SET,
-        PALETTE_GET,
-        0x00aa_2a00,
-        0x00ec_8d5f,
-        FILE_ACCESS,
-        FIXED_STRING_ASSIGN,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -779,7 +734,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::save_binary(Ptr<NiSourceTexture>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_SAVE_BINARY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -799,7 +753,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         source_texture::get_viewer_strings(Ptr<NiSourceTexture>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -809,7 +762,6 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![tex, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

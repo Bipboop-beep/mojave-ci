@@ -50,7 +50,6 @@ fn draw_restores_visibility_and_frustum_and_returns_only_borrowed_textures() {
         menu_draw::draw_menu(Ptr, u32, u32, u32)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(CALLS)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -129,7 +128,6 @@ fn draw_restores_visibility_and_frustum_and_returns_only_borrowed_textures() {
         }
         vec![menu, 0x1234, 3, supplied * 0xc00]
     })
-    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }

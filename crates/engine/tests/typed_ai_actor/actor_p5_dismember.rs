@@ -533,50 +533,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins; `008b42e0` the
-/// translation, which `008b3fe0`'s translation calls plainly, the vector's lane `00560d30` and the
-/// extra data list's lookup `00410220`).
-const BY_ADDRESS: &[u32] = &[
-    0x0040_1170,
-    0x0045_6610,
-    0x0046_1130,
-    0x0048_cee0,
-    0x0056_7400,
-    0x0056_0d30,
-    0x0041_0220,
-    0x0043_fcd0,
-    0x0043_9ef0,
-    0x0045_bb20,
-    0x004a_3e00,
-    0x004a_e750,
-    0x0047_6a80,
-    0x0062_c250,
-    0x0044_0460,
-    0x0044_0490,
-    0x00ec_43fb,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x008b_42e0,
-    0x0045_a5e0,
-    0x005e_50f0,
-    0x005e_5130,
-    0x005e_5190,
-    0x005e_5300,
-    0x0066_ec10,
-    0x0087_b440,
-    0x0056_09f0,
-    0x005d_43c0,
-    0x0046_1580,
-    0x0058_cba0,
-    0x004a_3d20,
-    0x004a_d050,
-    0x004a_d270,
-    0x004b_5a20,
-    0x0057_2fc0,
-    0x0057_3090,
-    0x0087_a730,
-];
-
 /// `BGSSaveFormBuffer::GetForm` (`007af430`), which the translations' base form getter
 /// (`004181e0`) calls and the extra data family's native one does in place.
 const IN_PLACE: &[u32] = &[0x007a_f430];
@@ -599,7 +555,6 @@ impl OnWorld for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&multibound::MULTIBOUND)
             .family(&magic::MAGIC)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .stack_bytes(0x100)
             .inputs(&inputs)
@@ -670,8 +625,6 @@ fn actor_p5_dismember_ray_and_node() {
         0x008b_3d70,
         actor_dismember::ray_hit_value(Ptr, f32, f32, f32, f32, f32, f32) -> u32
     ))
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(ray::CALLEES)
     .on_world(&[], |e, w, case| {
         let variant = if answer_of(e, REFERENCE_3D) == 0 {
             2
@@ -688,11 +641,6 @@ fn actor_p5_dismember_ray_and_node() {
         words
     })
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(&[0x00c8_06b0])
-    .goes_by_address(&[0x0052_5340])
-    .goes_by_address(&[0x00c7_f690])
-    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
-    .goes_by_address(&[0x0056_ded0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -729,11 +677,7 @@ fn actor_p5_dismember_part_model() {
         vec![w.actor, case.word(1), reference, w.impact, case.word(2)]
     })
     .translation_calls_plainly(&[0x008b_42e0])
-    .goes_by_address(&[0x005e_3fa0, 0x0044_7080])
     .max_cases(48)
-    .goes_by_address(&[0x0043_fa80])
-    .goes_by_address(&[0x00a5_d2c0])
-    .goes_by_address(&[0x004f_a6f0, 0x005d_8a70])
     .run()
     .assert_same();
 }
@@ -773,8 +717,6 @@ fn actor_p5_dismember_dismember() {
         ]
     })
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(&[0x005f_bf20])
-    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
 }
@@ -790,8 +732,6 @@ fn actor_p5_dismember_pick_and_script() {
         vec![w.actor, hit, 0xaa, 0xbb]
     })
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(&[0x005f_bf20])
-    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -801,8 +741,6 @@ fn actor_p5_dismember_pick_and_script() {
     .on_world(&[Input::Of(&[0, 1, 3, 0x10])], |_, w, case| {
         vec![w.actor, 0x77, case.word(1), 0x66]
     })
-    .goes_by_address(&[0x005f_bf20])
-    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
 }

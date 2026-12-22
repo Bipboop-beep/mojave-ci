@@ -43,12 +43,10 @@ fn replace_or_keep_texture() {
 fn stream_names() {
     Diff::new(entry!(0x00ba_88d0, texture_set::load(Ptr, Ptr)))
         .with_stream_names()
-        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_8970, texture_set::save(Ptr, u32)))
         .with_stream_names()
-        .goes_by_address(&[0x00a6_4160])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -56,7 +54,6 @@ fn stream_names() {
         texture_set::set_filename(Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x0040_37f0])
     .inputs(&[Input::Of(&[0, 5, u32::MAX]), Input::Flag])
     .setup(|e, c| {
         stand_ins(e);
@@ -72,7 +69,6 @@ trait Fixtures {
 impl Fixtures for Diff {
     fn with_stream_names(self) -> Diff {
         self.common()
-            .goes_by_address(&[0x00a5_d610, 0x00a8_9af0, 0x0040_37f0, 0x00aa_10f0])
             .inputs(&[Input::Of(&[u32::MAX, 0, 1, 6])])
             .setup(|e, c| {
                 stand_ins(e);

@@ -210,7 +210,6 @@ mod hkobjectcopier_agent {
             0x00e0_3170,
             hkobjectcopier_agent::write_pod_array(u32, i32, u32, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d6_0600])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -389,7 +388,6 @@ mod hkobjectcopier_agent {
     #[test]
     fn pad_up() {
         Diff::new(entry!(0x00e0_3360, hkobjectcopier_agent::pad_up(u32, Ptr)))
-            .goes_by_address(&[0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -562,7 +560,6 @@ mod hkobjectcopier_agent {
                 w.position.set(5 + case.word(0));
                 args![16u32, w.writer].to_vec()
             })
-            .goes_by_address(&[0x00ec_61c0])
             .run()
             .assert_same();
     }
@@ -573,7 +570,6 @@ mod hkobjectcopier_agent {
             0x00e0_3460,
             hkobjectcopier_agent::write_zero(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d8_6980, 0x00c8_5750, 0x00d6_07b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -747,7 +743,6 @@ mod hkobjectcopier_agent {
             let plain = member(e, 0, 1, 0, 0, 6 - case.word(0));
             args![this, w.archive, plain].to_vec()
         })
-        .goes_by_address(&[0x00ec_61c0])
         .run()
         .assert_same();
     }
@@ -757,18 +752,6 @@ mod hkobjectcopier_agent {
         Diff::new(
             entry!(0x00e0_36b0, hkobjectcopier_agent::save_body(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),
         )
-        .goes_by_address(&[
-            0x00d6_0800,
-            0x00d4_6f00,
-            0x00d4_6f20,
-            0x00d4_6fe0,
-            0x00e0_3100,
-            0x00d8_6980,
-            0x00e0_49c0,
-            0x00e0_3170,
-            0x00e0_3240,
-            0x00d4_70d0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -962,17 +945,6 @@ mod hkobjectcopier_agent {
             0x00e0_3ea0,
             hkobjectcopier_agent::save_extras(Ptr, Ptr, Ptr, Ptr, Ptr, u32, Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x00d4_6d40,
-            0x00c8_5750,
-            0x00c9_0940,
-            0x00d4_6f00,
-            0x00d4_6f20,
-            0x00d4_6fe0,
-            0x00e0_3e20,
-            0x00d6_0800,
-            0x00e0_3360,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1165,7 +1137,6 @@ mod hkobjectcopier_agent {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00db_cdd0])
         .run()
         .assert_same();
     }
@@ -1503,7 +1474,6 @@ mod hknativepackfileutils_dispatch {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00e0_2f60, 0x00e0_3010])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1521,9 +1491,7 @@ mod hknativepackfileutils_dispatch {
 
     #[test]
     fn hk_native_packfile_utils_load() {
-        Diff::new(entry!(0x00dc_0940, hknativepackfileutils_dispatch::hk_native_packfile_utils_load(Ptr, u32, Ptr, i32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00dc_0940, hknativepackfileutils_dispatch::hk_native_packfile_utils_load(Ptr, u32, Ptr, i32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1542,7 +1510,6 @@ mod hknativepackfileutils_dispatch {
 
                 args![data, 0u32, out, 0x400i32-case.word(0) as i32, registry].to_vec()
             })
-            .goes_by_address(&[0x00cb_1260, 0x00cb_1830, 0x00cb_1870])
             .run()
             .assert_same();
     }
@@ -1553,7 +1520,6 @@ mod hknativepackfileutils_dispatch {
             0x00dc_0de0,
             hknativepackfileutils_dispatch::hk_native_packfile_utils_unload(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1564,7 +1530,6 @@ mod hknativepackfileutils_dispatch {
 
             args![loaded, 0x99u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1a90, 0x00a2_9680])
         .run()
         .assert_same();
     }
@@ -1645,7 +1610,6 @@ mod hkmemorysystem_link {
             0x00cb_c220,
             hkmemorysystem_link::hk_memory_system_print_statistics(u32, Ptr)
         ))
-        .goes_by_address(&[0x00cb_c000, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1659,7 +1623,6 @@ mod hkmemorysystem_link {
 
             args![SYSTEM_STREAM, system].to_vec()
         })
-        .goes_by_address(&[0x00d2_c350])
         .run()
         .assert_same();
     }
@@ -1788,7 +1751,7 @@ mod hknativepackfileutils_link {
 
     #[test]
     fn hk_native_packfile_utils_validate_packfile_header() {
-        Diff::new(entry!(0x00dc_0640, hknativepackfileutils_link::hk_native_packfile_utils_validate_packfile_header(u32, u32) -> u32)).goes_by_address(&[0x00dc_0fb0,0x00cb_0fa0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_0640, hknativepackfileutils_link::hk_native_packfile_utils_validate_packfile_header(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1811,13 +1774,13 @@ mod hknativepackfileutils_link {
         e.mem.set_u32(error, 0x1234+case.word(0));
 
 args![data, error].to_vec()
-}).goes_by_address(&[0x00cb_1280])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hk_native_packfile_utils_load_ov2() {
-        Diff::new(entry!(0x00dc_0cd0, hknativepackfileutils_link::hk_native_packfile_utils_load_ov2(Ptr, u32, u32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00dc_0940,0x00d9_ec10]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00dc_0cd0, hknativepackfileutils_link::hk_native_packfile_utils_load_ov2(Ptr, u32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1858,7 +1821,7 @@ args![data, error].to_vec()
         });
 
 args![data, 0u32, registry].to_vec()
-}).goes_by_address(&[0x00dc_07d0, 0x00cb_1930])
+})
 .run().assert_same();
     }
 }
@@ -2015,7 +1978,7 @@ mod hkobjectserialize_link {
 
     #[test]
     fn write_data() {
-        Diff::new(entry!(0x00e0_b850, hkobjectserialize_link::write_data(u32, Ptr, u32, u32, u32, u32, u32, u32, u32) -> i32)).goes_by_address(&[0x00d6_0830,0x00d6_0590]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_b850, hkobjectserialize_link::write_data(u32, Ptr, u32, u32, u32, u32, u32, u32, u32) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         archive_doubles(e);
@@ -2023,13 +1986,13 @@ mod hkobjectserialize_link {
         let tables = tables(e);
 
 args![stream, tables, 1u32, 2u32, 3u32, 4u32, 0x7000u32, 0x40u32+case.word(0), 1u32].to_vec()
-}).goes_by_address(&[0x00d6_09a0, 0x00d6_0960, 0x00d6_0940])
+})
 .run().assert_same();
     }
 
     #[test]
     fn read_object() {
-        Diff::new(entry!(0x00e0_ba10, hkobjectserialize_link::read_object(Ptr, Ptr, Ptr, Ptr, Ptr) -> u64)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00c8_5690]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_ba10, hkobjectserialize_link::read_object(Ptr, Ptr, Ptr, Ptr, Ptr) -> u64)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         install_allocator(e);
@@ -2057,7 +2020,7 @@ args![reader, block_out, size_out, relocations, second_out].to_vec()
 
     #[test]
     fn write_object() {
-        Diff::new(entry!(0x00e0_bd40, hkobjectserialize_link::write_object(u32, u32, u32, u32, u32, u32, Ptr) -> i32)).goes_by_address(&[0x00cc_06f0,0x00c8_5750,0x00c9_08c0,0x00e0_b850,0x00e0_28e0,0x00cc_0780]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_bd40, hkobjectserialize_link::write_object(u32, u32, u32, u32, u32, u32, Ptr) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         install_allocator(e);
@@ -2108,7 +2071,7 @@ args![reader, block_out, size_out, relocations, second_out].to_vec()
         e.mem.set_u32(relocations + 8, NOT_OWNED);
 
 args![stream, rules, 5u32, 6u32, 0x1000u32, 0x2000u32+4*case.word(0), relocations].to_vec()
-}).goes_by_address(&[0x00e0_2bb0, 0x00e0_2a80, 0x00e0_2c70])
+})
 .run().assert_same();
     }
 }
@@ -2144,8 +2107,7 @@ mod hknativepackfileutils_packfile_records {
                     e.mem.set_u32(section + 0x2c, end);
                 }
                 args![data, 0u32].to_vec()
-            })
-            .goes_by_address(&[0x00cb_17f0]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -2536,7 +2498,7 @@ args![this, first, second, 3u32-case.word(0)].to_vec()
 
     #[test]
     fn apply_defaults_for() {
-        Diff::new(entry!(0x00e0_3240, hkobjectcopier_scene::apply_defaults_for(Ptr, Ptr, u32, u32) -> u32)).goes_by_address(&[0x00d4_71c0,0x00d8_6920,0x00e0_3100,0x00d4_6f00,0x00d4_6f20]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_3240, hkobjectcopier_scene::apply_defaults_for(Ptr, Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2709,7 +2671,7 @@ args![this, first, second, 3u32-case.word(0)].to_vec()
         let outer = class(e, b"Outer", 16, &[outer_member]);
         let outer_first = e.mem.u32(outer + 0x20);
 args![outer, outer_first, 0u32, 0x55u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00e0_3240])
+})
 .run().assert_same();
     }
 
@@ -2719,7 +2681,6 @@ args![outer, outer_first, 0u32, 0x55u32+case.word(0)].to_vec()
             0x00e0_4a00,
             hkobjectcopier_scene::hk_relocation_info_add_global(Ptr, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2961,7 +2922,6 @@ mod hkmonitorstream_service {
 
             args![s, 0x100i32 + case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }

@@ -17,47 +17,6 @@ fn localized_files_short_reads_and_formatted_lines() {
     Diff::new(entry!(0x0075_fb90, initialize(Ptr<Credits>)))
         .family(&leaf::LEAVES)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[
-            0x0087_7720,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x00a2_4180,
-            0x00ec_61c0,
-            0x004b_7220,
-            0x004b_7650,
-            0x0040_6d50,
-            0x0040_6d30,
-            0x00b0_0260,
-            0x00af_fc60,
-            0x00af_f240,
-            0x0040_1000,
-            0x0046_2d80,
-            0x0040_1030,
-            0x00aa_13e0,
-            0x00a5_ecb0,
-            0x0066_b0d0,
-            0x0044_0460,
-            0x004b_c3f0,
-            0x0056_c7f0,
-            0x0043_91c0,
-            0x0049_ed90,
-            0x0043_9410,
-            0x005b_d5b0,
-            0x005b_d5c0,
-            0x0040_37b0,
-            0x0040_37f0,
-            0x0040_37d0,
-            0x00ec_a6d3,
-            0x0040_6f60,
-            0x0043_8170,
-            0x0043_81b0,
-            0x00a1_2460,
-            0x00ec_62c0,
-            0x00b5_7e30,
-            0x00a2_9680,
-            0x0043_d410,
-            0x00a5_9c60,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -198,7 +157,6 @@ fn localized_files_short_reads_and_formatted_lines() {
             }
             vec![menu]
         })
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }

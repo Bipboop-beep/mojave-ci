@@ -245,7 +245,6 @@ fn deleting_destructor_deletes_only_on_bit_0() {
         let this = e.mem.alloc(0x48);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -318,7 +317,6 @@ fn clone_copies_the_transform_and_handles() {
         }
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -341,7 +339,6 @@ fn factory_constructs_an_empty_interpolator() {
         }
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -361,7 +358,6 @@ fn equality_needs_base_transform_and_handles() {
         bspline_transform::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0xffff_ffff, 0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c]),
@@ -507,7 +503,6 @@ fn update_evaluates_the_channels_and_keeps_the_time() {
         ))
         .family(&ANIMATION)
         .family(&ANIM_KEYS)
-        .goes_by_address(&[0x00ec_62c0])
         .ignore_calls(&[0x00a6_2660, 0x00a8_9650])
         .allow_nan_payloads()
         .max_calls(MAX_CALLS)
@@ -668,8 +663,6 @@ fn viewer_strings_add_name_transform_and_handles() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

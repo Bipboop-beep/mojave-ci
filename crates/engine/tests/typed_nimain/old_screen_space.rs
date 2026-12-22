@@ -23,7 +23,6 @@ const TEXTURE_NULL_GUARD: u32 = 0x011f_5e80;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -400,7 +399,6 @@ fn sdm_init_and_shutdown() {
 
     Diff::new(entry!(0x00a9_1930, old_screen_space::sdm_shutdown()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
@@ -427,7 +425,6 @@ fn element_array_and_pool_helpers() {
         old_screen_space::element_array_set_size(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 2, 4, 6])])
     .setup(|e, c| {
         setup_world(e);
@@ -451,7 +448,6 @@ fn element_array_and_pool_helpers() {
         old_screen_space::element_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -468,7 +464,6 @@ fn element_array_and_pool_helpers() {
         old_screen_space::screen_element_array_new(u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_world(e);
@@ -521,7 +516,6 @@ fn element_array_and_pool_helpers() {
         old_screen_space::element_pool_destruct(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, D3D_PASS_RELEASE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -558,7 +552,6 @@ fn element_array_and_pool_helpers() {
         old_screen_space::element_pool_grow(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_world(e);
@@ -578,7 +571,6 @@ fn element_array_and_pool_helpers() {
         };
         vec![pool, count]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -595,7 +587,6 @@ fn element_array_and_pool_helpers() {
         e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
-    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -612,7 +603,6 @@ fn element_array_and_pool_helpers() {
         e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
-    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 }
@@ -621,7 +611,6 @@ fn element_array_and_pool_helpers() {
 fn polygon_and_texture_array_set_at() {
     let configure = |diff: Diff, guard: u32| {
         diff.family(&NIMAIN)
-            .goes_by_address(&[CRT_ATEXIT])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, c| {
                 setup_world(e);
@@ -689,7 +678,6 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_DIFFERS, POINTER_ASSIGN])
     .setup(|e, _| {
         setup_world(e);
         make_byte_reader(e, vec![0; 128]);
@@ -704,7 +692,6 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, SCENE_NOTHING])
     .setup(|e, _| {
         setup_world(e);
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
@@ -718,7 +705,6 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, TRI_SHAPE_CONSTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -735,7 +721,6 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE, TRI_BASED_GEOM_DESTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -749,7 +734,6 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, TRI_SHAPE_CONSTRUCT, TRI_SHAPE_COPY_MEMBERS])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -766,15 +750,12 @@ fn screen_geometry_lifecycle_and_io() {
         old_screen_space::screen_geometry_get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
-    .goes_by_address(&[0x0096_ae90])
     .setup(|e, _| {
         setup_world(e);
         let obj = e.mem.alloc(0xc4);
         let strings = make_viewer_strings(e, 8, 4);
         vec![obj, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -786,7 +767,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .setup(|e, _| {
         setup_world(e);
         vec![e.mem.alloc(0x70)]
@@ -799,7 +779,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -816,12 +795,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        POINT_DIFFERS,
-        COLOR_A_DIFFERS,
-        POINT2_DIFFERS,
-        GEOM_DATA_IS_EQUAL,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, c| {
         setup_world(e);
@@ -880,12 +853,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_destruct(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        POOL_ADD_UNIQUE,
-        NI_ALLOC,
-        NI_FREE,
-        TRI_BASED_GEOM_DATA_DESTRUCT,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -914,13 +881,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        POOL_ADD_UNIQUE,
-        NI_SIZED_DELETE,
-        NI_ALLOC,
-        NI_FREE,
-        TRI_BASED_GEOM_DATA_DESTRUCT,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -940,7 +900,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         old_screen_space::screen_geometry_data_get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -950,8 +909,6 @@ fn screen_geometry_data_lifecycle_and_equality() {
         let strings = make_viewer_strings(e, 16, 4);
         vec![data, strings]
     })
-    .goes_by_address(&[0x0096_ae90])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -963,7 +920,6 @@ fn screen_geometry_data_load_and_save_binary() {
         old_screen_space::screen_geometry_data_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[GEOM_DATA_SAVE_BINARY])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -990,14 +946,6 @@ fn screen_geometry_data_load_and_save_binary() {
         old_screen_space::screen_geometry_data_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        CRT_ATEXIT,
-        CONSTRUCT_ARRAY,
-        NI_ALLOC,
-        NI_FREE,
-        GEOM_DATA_LOAD_BINARY,
-        TEXTURE_ARRAY_SET_AT_SCENE,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -1081,7 +1029,6 @@ fn screen_geometry_data_load_and_save_binary() {
         e.mem.set_u16(data + 0x68, 4);
         vec![data, stream]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 }
@@ -1093,7 +1040,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1128,7 +1074,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1144,7 +1089,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, INT_MAP_SET_AT, PROP_STATE_COPY])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1164,7 +1108,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_link_object(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SCENE_NOTHING])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1327,7 +1270,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SCENE_NOTHING])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1348,8 +1290,6 @@ fn screen_polygon_suite() {
         old_screen_space::screen_polygon_get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
-    .goes_by_address(&[0x0096_ae90])
     .setup(|e, _| {
         setup_world(e);
         let rtti = make_rtti(e, b"NiScreenPolygon", 0);
@@ -1357,7 +1297,6 @@ fn screen_polygon_suite() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![poly, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1391,7 +1330,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_DIFFERS, POINTER_ASSIGN])
     .setup(|e, _| {
         setup_world(e);
         make_byte_reader(e, vec![0; 128]);
@@ -1406,7 +1344,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, SCENE_NOTHING])
     .setup(|e, _| {
         setup_world(e);
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
@@ -1420,7 +1357,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_DIFFERS, MATRIX_EQ, NI_FREE, FRUSTUM_IS_EQUAL])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1459,13 +1395,11 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_destruct(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SEQ_ARRAY_REMOVE_ALL, CRT_ATEXIT, CAMERA_DESTRUCT])
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         setup_world(e);
         vec![make_cam_with_arrays(e, c.word(0) == 1)]
     })
-    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -1474,20 +1408,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        SEQ_ARRAY_SET_SIZE,
-        EXTRA_COPY,
-        CELL_COPY_A,
-        CELL_COPY_B,
-        CRT_MEMCPY,
-        CRT_ATEXIT,
-        CRT_STRLEN,
-        CRT_STRCPY,
-        SPIN_LOCK_ENTER,
-        NI_ALLOC,
-        NI_FREE,
-        INT_MAP_SET_AT,
-    ])
     .setup(move |e, _| {
         setup_world(e);
         let src = make_cam_with_arrays(e, true);
@@ -1503,15 +1423,12 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .setup(|e, _| {
         setup_world(e);
         let cam = e.mem.alloc(0x134);
         let strings = make_viewer_strings(e, 8, 4);
         vec![cam, strings]
     })
-    .goes_by_address(&[0x0096_ae90])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -1520,12 +1437,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        CAMERA_UPDATE_BOUND,
-        CAMERA_UPDATE_DATA,
-        CAMERA_CONSTRUCT,
-        POINTER_ARRAY_NEW,
-    ])
     .setup(|e, _| {
         setup_world(e);
         vec![e.mem.alloc(0x134)]
@@ -1538,18 +1449,11 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        SEQ_ARRAY_REMOVE_ALL,
-        NI_SIZED_DELETE,
-        CRT_ATEXIT,
-        CAMERA_DESTRUCT,
-    ])
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         setup_world(e);
         vec![make_cam_with_arrays(e, true), c.word(0)]
     })
-    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -1558,25 +1462,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        SEQ_ARRAY_SET_SIZE,
-        EXTRA_COPY,
-        CELL_COPY_A,
-        CELL_COPY_B,
-        NI_NEW,
-        CRT_MEMCPY,
-        CRT_ATEXIT,
-        CRT_STRLEN,
-        CRT_STRCPY,
-        CAMERA_UPDATE_BOUND,
-        CAMERA_UPDATE_DATA,
-        CAMERA_CONSTRUCT,
-        POINTER_ARRAY_NEW,
-        SPIN_LOCK_ENTER,
-        NI_ALLOC,
-        NI_FREE,
-        INT_MAP_SET_AT,
-    ])
     .setup(move |e, _| {
         setup_world(e);
         let src = make_cam_with_arrays(e, true);
@@ -1591,13 +1476,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        CAMERA_UPDATE_BOUND,
-        CAMERA_UPDATE_DATA,
-        CAMERA_CONSTRUCT,
-        POINTER_ARRAY_NEW,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -1614,21 +1492,6 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_link_object(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        SEQ_ARRAY_REMOVE_ALL,
-        SEQ_ARRAY_SET_SIZE,
-        EXTRA_COPY,
-        CELL_COPY_A,
-        CELL_COPY_B,
-        CELL_LINK,
-        CRT_MEMCPY,
-        CRT_ATEXIT,
-        CRT_STRCPY,
-        NI_ALLOC,
-        NI_FREE,
-        POINTER_ASSIGN,
-        SCENE_NOTHING,
-    ])
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         setup_world(e);

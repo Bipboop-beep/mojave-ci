@@ -849,411 +849,6 @@ const X_SCRIPT: u32 = 0x48;
 const X_SLOT_ACTIVE: u32 = 0x58;
 const X_WORN: u32 = 0x2c;
 const X_WORN_FLAG: u32 = 0x74;
-const INVENTORY_CALLS: &[u32] = &[
-    0x0064_3bf0,
-    APPLY_FACE_PARAMS,
-    0x0043_9410,
-    0x0043_fa80,
-    0x0048_1c80,
-    0x0048_1eb0,
-    0x0048_2a90,
-    0x0048_b920,
-    0x004a_b230,
-    0x005f_65d0,
-    0x0061_a2d0,
-    0x0086_2110,
-    0x0086_4980,
-    0x0048_4d00,
-    0x0048_4d40,
-    0x0086_5e50,
-    0x0086_5df0,
-    0x0087_7a30,
-    0x0040_1000,
-    0x0040_1170,
-    0x0040_13e0,
-    0x0040_1460,
-    0x0040_3550,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3d30,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_6d70,
-    0x0040_6d90,
-    0x0040_8b20,
-    0x0040_8da0,
-    0x0040_e690,
-    0x0040_e980,
-    0x0040_fae0,
-    0x0040_fe20,
-    0x0040_ff60,
-    0x0041_0020,
-    0x0041_0220,
-    0x0041_0360,
-    0x0041_1ec0,
-    0x0041_21e0,
-    0x0041_2380,
-    0x0041_2490,
-    0x0041_26c0,
-    0x0041_27e0,
-    0x0041_3f40,
-    0x0041_69d0,
-    0x0041_8550,
-    0x0041_8600,
-    0x0041_8660,
-    0x0041_86f0,
-    0x0041_8720,
-    0x0041_8750,
-    0x0041_8770,
-    0x0041_8800,
-    0x0041_8830,
-    0x0041_8860,
-    0x0041_8ab0,
-    0x0041_8ba0,
-    0x0041_9700,
-    0x0041_9ad0,
-    0x0041_9ed0,
-    0x0041_9f80,
-    0x0041_9fb0,
-    0x0041_aa20,
-    0x0041_ab70,
-    0x0041_aed0,
-    0x0041_aef0,
-    0x0041_af10,
-    0x0041_afd0,
-    0x0041_b010,
-    0x0041_b2a0,
-    0x0041_b320,
-    0x0041_c7f0,
-    0x0041_c8d0,
-    0x0041_c900,
-    0x0041_c930,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0041_cb70,
-    0x0041_d000,
-    0x0041_d120,
-    0x0041_d280,
-    0x0041_d8a0,
-    0x0042_16f0,
-    0x0042_4960,
-    0x0042_80f0,
-    0x0042_ce10,
-    0x0042_ce90,
-    0x0042_dde0,
-    0x0042_de90,
-    0x0042_dec0,
-    0x0042_e8c0,
-    0x0042_eb40,
-    0x0042_eb60,
-    0x0042_f5a0,
-    0x0043_7bd0,
-    0x0043_7bf0,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_b1b0,
-    0x0043_b230,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_d410,
-    0x0043_d4d0,
-    0x0043_fad0,
-    0x0043_faf0,
-    0x0043_fcd0,
-    0x0044_0460,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_1420,
-    0x0044_59e0,
-    0x0044_6390,
-    0x0044_ddc0,
-    0x0045_0f90,
-    0x0045_2e90,
-    0x0045_3470,
-    0x0045_34f0,
-    0x0045_37b0,
-    0x0045_3a70,
-    0x0045_68c0,
-    0x0045_bc00,
-    0x0045_cec0,
-    0x0046_1560,
-    0x0046_1580,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_5020,
-    0x0047_bcf0,
-    0x0047_bdd0,
-    0x0047_c850,
-    0x0047_ca20,
-    0x0047_cca0,
-    0x0047_ccc0,
-    0x0047_cd40,
-    0x0047_cd90,
-    0x0047_cdd0,
-    0x0047_d1a0,
-    0x0047_d370,
-    0x0047_d390,
-    0x0047_d3b0,
-    0x0047_d3d0,
-    0x0047_d7c0,
-    0x0047_d8b0,
-    0x0047_dd30,
-    0x0047_dd50,
-    0x0047_de40,
-    0x0047_de70,
-    0x0047_dea0,
-    0x0047_ded0,
-    0x0047_dfe0,
-    0x0047_e010,
-    0x0047_e040,
-    0x0047_e1c0,
-    0x0047_e270,
-    0x0047_efb0,
-    0x0047_f060,
-    0x0047_f1e0,
-    0x0047_f2d0,
-    0x0047_f4c0,
-    0x0047_fb50,
-    0x0048_0000,
-    0x0048_0160,
-    0x0048_0180,
-    0x0048_0d10,
-    0x0048_0d30,
-    0x0048_0d90,
-    0x0048_1110,
-    0x0048_1760,
-    0x0048_18b0,
-    0x0048_1bb0,
-    0x0048_1f10,
-    0x0048_26d0,
-    0x0048_2720,
-    0x0048_2910,
-    0x0048_29c0,
-    0x0048_2b00,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_4490,
-    0x0048_4ab0,
-    0x0048_4b90,
-    0x0048_4ce0,
-    0x0048_4d20,
-    0x0048_4e60,
-    0x0048_5d50,
-    0x0048_70f0,
-    0x0048_7240,
-    0x0048_73d0,
-    0x0048_cce0,
-    0x0049_3bb0,
-    0x0049_6940,
-    0x0049_97b0,
-    0x004a_ae30,
-    0x004a_c110,
-    0x004a_d050,
-    0x004a_d270,
-    0x004a_dda0,
-    0x004a_ddc0,
-    0x004b_ca60,
-    0x004b_e060,
-    0x004b_e180,
-    0x004b_e930,
-    0x004b_f0e0,
-    0x004b_fba0,
-    0x004b_ffb0,
-    0x004c_0bd0,
-    0x004c_0bf0,
-    0x004c_0cd0,
-    0x004c_29a0,
-    0x004c_3380,
-    0x004c_37d0,
-    0x004c_69f0,
-    0x004c_8f30,
-    0x004c_94d0,
-    0x004c_bbc0,
-    0x004e_4620,
-    0x004e_a950,
-    0x004e_af60,
-    0x004f_1540,
-    0x004f_3200,
-    0x004f_8960,
-    0x004f_d3c0,
-    0x0050_0940,
-    0x0050_2430,
-    0x0050_3650,
-    0x0050_5000,
-    0x0050_d100,
-    0x0050_eaa0,
-    0x0050_f9a0,
-    0x0050_f9c0,
-    0x0052_aa80,
-    0x0053_7bd0,
-    0x0054_6a40,
-    0x0054_6ca0,
-    0x0054_95f0,
-    0x0055_85e0,
-    0x0055_9450,
-    0x0055_a2f0,
-    0x0056_5210,
-    0x0056_53d0,
-    0x0056_6950,
-    0x0056_7770,
-    0x0056_7790,
-    0x0056_7ad0,
-    0x0056_fac0,
-    0x0057_1760,
-    0x0057_1b50,
-    0x0058_db10,
-    0x0059_8040,
-    0x005a_5f40,
-    0x005a_bf60,
-    0x005a_c1e0,
-    0x005a_c750,
-    0x005b_5e40,
-    0x005b_8fc0,
-    0x005c_90d0,
-    0x005d_1070,
-    0x005d_43c0,
-    0x005d_9f90,
-    0x005d_9ff0,
-    0x005d_d560,
-    0x005d_d590,
-    0x005d_d6f0,
-    0x005e_58f0,
-    0x005f_0cc0,
-    0x005f_0d60,
-    0x005f_1230,
-    0x005f_1f30,
-    0x005f_1fd0,
-    0x005f_20a0,
-    0x0060_1c70,
-    0x0060_2130,
-    0x0060_2150,
-    0x0060_3ad0,
-    0x0060_3b50,
-    0x0060_3be0,
-    0x0060_41d0,
-    0x0060_4780,
-    0x0060_47a0,
-    0x0060_53f0,
-    0x0060_5d20,
-    0x0060_5d50,
-    0x0060_61b0,
-    0x0060_62e0,
-    0x0060_6820,
-    0x0060_72c0,
-    0x0060_7310,
-    0x0060_7350,
-    0x0060_8d80,
-    0x0060_b370,
-    0x0060_ba10,
-    0x0060_ba40,
-    0x0060_bae0,
-    0x0061_30e0,
-    0x0062_86d0,
-    0x0062_9ab0,
-    0x0063_3c90,
-    0x0063_f7b0,
-    0x0064_3c20,
-    0x0064_c5a0,
-    0x0065_1b30,
-    0x0065_21f0,
-    0x0065_3270,
-    0x0065_7820,
-    0x0066_b0d0,
-    0x0066_ec10,
-    0x0066_ef20,
-    0x0066_ef50,
-    0x0067_0f90,
-    0x0067_27b0,
-    0x0067_2800,
-    0x0067_8610,
-    0x0068_15c0,
-    0x0069_3d50,
-    0x006a_7ad0,
-    0x006e_cd40,
-    0x0070_2640,
-    0x0070_2680,
-    0x0070_37c0,
-    0x0070_5000,
-    0x0070_5020,
-    0x0070_52f0,
-    0x0070_9470,
-    0x0071_9b20,
-    0x0072_6070,
-    0x0075_4d90,
-    0x0076_b630,
-    0x007a_f430,
-    0x007c_b2e0,
-    0x0080_41a0,
-    0x0081_5b00,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0083_c7b0,
-    0x0083_c7e0,
-    0x0084_e3a0,
-    0x0085_79b0,
-    0x0085_79e0,
-    0x0086_48a0,
-    0x0086_4a60,
-    0x0086_5f20,
-    0x0086_5ff0,
-    0x0086_7d60,
-    0x0086_7da0,
-    0x0087_b360,
-    0x0087_b3b0,
-    0x0087_f3d0,
-    0x0088_c830,
-    0x0088_d7d0,
-    0x0089_3530,
-    0x0089_4d60,
-    0x008a_1710,
-    0x008a_61b0,
-    0x008a_6650,
-    0x008a_7a90,
-    0x008a_8e50,
-    0x008a_ce90,
-    0x008a_dcf0,
-    0x008b_06d0,
-    0x008b_0b00,
-    0x008b_0bd0,
-    0x008b_3bb0,
-    0x008b_3c30,
-    0x008b_70d0,
-    0x008b_b520,
-    0x008b_c9d0,
-    0x008c_00e0,
-    0x008c_7aa0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x008d_85e0,
-    0x008d_f040,
-    0x008f_21d0,
-    0x0093_36c0,
-    0x0093_44a0,
-    0x0094_42e0,
-    0x0094_4300,
-    0x0095_0b00,
-    0x0095_0b30,
-    0x0095_0bb0,
-    0x0096_11e0,
-    0x0096_6a70,
-    0x0096_a2d0,
-    0x0096_a610,
-    0x0097_fa10,
-    0x0099_62f0,
-    0x009a_4320,
-    0x009d_ace0,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00aa_13e0,
-    0x00ad_8780,
-    0x00ec_43fb,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_7ec0,
-];
 
 macro_rules! read_word {
     ($e:expr, $addr:expr, $off:expr) => {
@@ -5888,7 +5483,6 @@ fn inventory_best_container_weapon() {
         0x0048_2910,
         actor_inventory::best_container_weapon(Ptr<TESContainer>, Ptr) -> u32
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5897,7 +5491,6 @@ fn inventory_best_container_weapon() {
         1 => prepare_most_desirable_weapon_is_the_highest_value(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5905,7 +5498,6 @@ fn inventory_best_container_weapon() {
 #[test]
 fn inventory_race_height() {
     Diff::new(entry!(0x0060_4210, actor_inventory::race_height(Ptr, i32) -> f32))
-        .goes_by_address(INVENTORY_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -5922,7 +5514,6 @@ fn inventory_race_height() {
 #[test]
 fn inventory_race_weight() {
     Diff::new(entry!(0x0060_42d0, actor_inventory::race_weight(Ptr, i32) -> f32))
-        .goes_by_address(INVENTORY_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -5940,7 +5531,6 @@ fn inventory_race_weight() {
 #[test]
 fn inventory_can_hold_type() {
     Diff::new(entry!(0x0048_1f30, actor_inventory::can_hold_type(u8) -> bool))
-        .goes_by_address(INVENTORY_CALLS)
         .inputs(&[Input::Of(&[
             0u32, 1u32, 2u32, 3u32, 4u32, 5u32, 6u32, 7u32, 8u32, 9u32, 10u32, 11u32, 12u32, 13u32,
             14u32, 15u32, 16u32, 17u32, 18u32, 19u32, 20u32, 21u32, 22u32, 23u32, 24u32, 25u32,
@@ -5978,7 +5568,6 @@ fn inventory_best_container_armor() {
         0x0048_29c0,
         actor_inventory::best_container_armor(Ptr<TESContainer>, Ptr, i32) -> u32
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5987,8 +5576,6 @@ fn inventory_best_container_armor() {
         1 => prepare_most_desirable_armor_fills_the_slot(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0af0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5999,8 +5586,6 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         0x0060_6820,
         actor_inventory::tesnpc_linear_face_gen_head_load(Ptr<TESNPC>, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0061_3c50, 0x0056_8ad0])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -6028,7 +5613,6 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         12 => prepare_head_load_logs_a_skin_it_cannot_remap(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d510, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -6039,11 +5623,9 @@ fn inventory_tes_container_free_object_list() {
         0x0048_1700,
         actor_inventory::tes_container_free_object_list(Ptr<TESContainer>)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_clear_and_free_delete_every_item(e))
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6054,8 +5636,6 @@ fn inventory_remove_item() {
         0x0048_1790,
         actor_inventory::remove_item(Ptr<TESContainer>, Ptr<ContainerObject>)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6063,7 +5643,6 @@ fn inventory_remove_item() {
         1 => prepare_remove_unlinks_and_deletes_the_item(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6075,7 +5654,6 @@ fn inventory_add_record_item() {
         actor_inventory::add_record_item(Ptr<TESContainer>, Ptr) -> Ptr<ContainerObject>
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6083,7 +5661,6 @@ fn inventory_add_record_item() {
         1 => prepare_add_from_record_takes_object_then_count(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6094,8 +5671,6 @@ fn inventory_tesnpc_build_object_array() {
         0x0060_5fc0,
         actor_inventory::tesnpc_build_object_array(Ptr<TESNPC>, u32, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0043_f220])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_build_object_array_adds_each_new_part_that_answers_yes(e))
@@ -6109,7 +5684,6 @@ fn inventory_legacy_face_data_size() {
         0x0060_9c70,
         actor_inventory::legacy_face_data_size(Ptr<TESNPC>, u32) -> u16
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6127,7 +5701,6 @@ fn inventory_refresh_first_person_model() {
         0x0060_a890,
         actor_inventory::refresh_first_person_model(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6152,7 +5725,6 @@ fn inventory_tesnpc_replace_ref_model() {
         0x0060_5d70,
         actor_inventory::tesnpc_replace_ref_model(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6160,7 +5732,6 @@ fn inventory_tesnpc_replace_ref_model() {
         1 => prepare_replace_ref_model_rebuilds_once_for_an_actor_and_twice_for_the_player(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004a_c1e0])
     .run()
     .assert_same();
 }
@@ -6171,12 +5742,9 @@ fn inventory_tes_container_init_item() {
         0x0048_1bb0,
         actor_inventory::tes_container_init_item(Ptr<TESContainer>, Ptr)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_item_list_drops_unresolved_items(e))
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6187,7 +5755,6 @@ fn inventory_calculate_health() {
         0x0060_3fc0,
         actor_inventory::calculate_health(Ptr<TESNPC>, bool) -> i32
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6209,7 +5776,6 @@ fn inventory_calculate_fatigue() {
         0x0060_40d0,
         actor_inventory::calculate_fatigue(Ptr<TESNPC>, bool) -> i32
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6229,8 +5795,6 @@ fn inventory_tesnpc_init_worn() {
         0x0060_6050,
         actor_inventory::tesnpc_init_worn(Ptr<TESNPC>, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004b_f220, 0x004c_8c10])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6248,11 +5812,9 @@ fn inventory_apply_worn_items() {
         0x0060_5e70,
         actor_inventory::apply_worn_items(Ptr<TESNPC>, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_worn_items_are_put_on_the_biped_and_the_models_refreshed(e))
-    .goes_by_address(&[0x004a_b250, 0x004a_c1e0])
     .run()
     .assert_same();
 }
@@ -6260,7 +5822,6 @@ fn inventory_apply_worn_items() {
 #[test]
 fn inventory_tesnpc_get_voice_type() {
     Diff::new(entry!(0x0060_46a0, actor_inventory::tesnpc_get_voice_type(Ptr) -> Ptr))
-        .goes_by_address(INVENTORY_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6322,8 +5883,6 @@ fn inventory_merge_container_item() {
         ) -> Ptr<ContainerObject>
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0040_e920])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6334,7 +5893,6 @@ fn inventory_merge_container_item() {
         4 => prepare_add_object_merges_equal_items_or_adds_a_new_one(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6345,13 +5903,11 @@ fn inventory_tesnpc_activate() {
         0x0060_7990,
         actor_inventory::tesnpc_activate(Ptr<TESNPC>, Ptr, Ptr, u32, Ptr, u32) -> bool
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| {
         prepare_activate_quits_vats_and_opens_the_menu_for_the_player_facing_a_vats_target(e)
     })
-    .goes_by_address(&[0x009c_8950])
     .run()
     .assert_same();
 }
@@ -6362,7 +5918,6 @@ fn inventory_tesnpc_init_worn_object() {
         0x0060_61b0,
         actor_inventory::tesnpc_init_worn_object(Ptr<TESNPC>, Ptr, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6372,7 +5927,6 @@ fn inventory_tesnpc_init_worn_object() {
         3 => prepare_init_worn_object_adds_models_by_form_type_and_walks_model_lists(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0db0, 0x0048_0bd0])
     .run()
     .assert_same();
 }
@@ -6384,8 +5938,6 @@ fn inventory_tesnpc_build_default_model_list() {
         actor_inventory::tesnpc_build_default_model_list(Ptr<TESNPC>, u8, u8) -> Ptr
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0048_11e0])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6394,7 +5946,6 @@ fn inventory_tesnpc_build_default_model_list() {
         2 => prepare_default_model_list_collects_the_biped_models_and_the_extra_one(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -6405,8 +5956,6 @@ fn inventory_add_to_changes() {
         0x0048_2770,
         actor_inventory::add_to_changes(Ptr<TESContainer>, u32, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
-    .goes_by_address(&[0x0040_ea20])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6415,8 +5964,6 @@ fn inventory_add_to_changes() {
         2 => prepare_add_to_inventory_changes_and_mark_the_change(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_72e0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6427,7 +5974,6 @@ fn inventory_revert_npc() {
         0x0060_99f0,
         actor_inventory::revert_npc(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6446,7 +5992,6 @@ fn inventory_save_legacy_face_data() {
         0x0060_9d60,
         actor_inventory::save_legacy_face_data(Ptr<TESNPC>, u32)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6464,8 +6009,6 @@ fn inventory_update_face_visibility() {
         0x0060_62e0,
         actor_inventory::update_face_visibility(Ptr<TESNPC>, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004b_f220, 0x004c_8c10])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6494,7 +6037,6 @@ fn inventory_load_npc() {
         actor_inventory::load_npc(Ptr<TESNPC>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6520,8 +6062,6 @@ fn inventory_tesnpc_init_item() {
         actor_inventory::tesnpc_init_item(Ptr<TESNPC>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0047_8be0, 0x0048_cd90])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6531,7 +6071,6 @@ fn inventory_tesnpc_init_item() {
         2 => prepare_init_item_keeps_a_valid_combat_style_and_a_set_height(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -6543,7 +6082,6 @@ fn inventory_inventory_changes_load_game() {
         actor_inventory::inventory_changes_load_game(Ptr<InventoryChanges>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6554,7 +6092,6 @@ fn inventory_inventory_changes_load_game() {
         2 => prepare_load_deletes_entries_whose_form_is_missing(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6565,7 +6102,6 @@ fn inventory_save_npc() {
         0x0060_8f00,
         actor_inventory::save_npc(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6585,7 +6121,6 @@ fn inventory_best_ammunition() {
         actor_inventory::best_ammunition(Ptr<InventoryChanges>, u32, u32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6596,7 +6131,6 @@ fn inventory_best_ammunition() {
         2 => prepare_best_ammunition_is_the_most_desirable_of_container_and_changes(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6608,8 +6142,6 @@ fn inventory_give_items() {
         actor_inventory::give_items(Ptr<TESContainer>, Ptr, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
-    .goes_by_address(&[0x0040_ea20])
     .translation_calls_plainly(&[0x0048_26d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -6621,10 +6153,7 @@ fn inventory_give_items() {
         3 => prepare_give_items_to_a_reference_and_the_player(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0040_6f60])
-    .goes_by_address(&[0x0048_72e0])
     .ignore_calls(&[0x0040_eb10])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6635,8 +6164,6 @@ fn inventory_item_change_load_game() {
         0x004b_e930,
         actor_inventory::item_change_load_game(Ptr<ItemChange>)
     ))
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6660,7 +6187,6 @@ fn inventory_best_slot_armor() {
         actor_inventory::best_slot_armor(Ptr<InventoryChanges>, u32, i32, u8) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -6674,8 +6200,6 @@ fn inventory_best_slot_armor() {
         5 => prepare_best_armor_returns_a_worn_one_that_can_not_be_taken_off(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0af0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6686,8 +6210,6 @@ fn inventory_rebuild_head() {
         0x0060_56f0,
         actor_inventory::rebuild_head(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(&[0x004b_3e60, 0x0061_3970, 0x0061_3b20])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6712,7 +6234,6 @@ fn inventory_merge_changes() {
         actor_inventory::merge_changes(Ptr<InventoryChanges>, u32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6733,8 +6254,6 @@ fn inventory_tesnpc_init_values() {
         0x0060_3be0,
         actor_inventory::tesnpc_init_values(Ptr<TESNPC>, bool)
     ))
-    .goes_by_address(&[0x0040_4040])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -6750,7 +6269,6 @@ fn inventory_tesnpc_init_values() {
         8 => prepare_init_values_does_nothing_without_race_class_or_auto_calc(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0064_8c10])
     .run()
     .assert_same();
 }
@@ -6762,7 +6280,6 @@ fn inventory_add_counted_item() {
         actor_inventory::add_counted_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6782,8 +6299,6 @@ fn inventory_equip_item() {
         actor_inventory::equip_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u8, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0047_b200, 0x004c_0c90])
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -6815,7 +6330,6 @@ fn inventory_equip_item() {
         21 => prepare_equip_ammunition_keeps_an_item_in_the_process(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -6826,7 +6340,6 @@ fn inventory_visible_stack_count() {
         0x004c_8fd0,
         actor_inventory::visible_stack_count(Ptr<InventoryChanges>, u8) -> i32
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6837,8 +6350,6 @@ fn inventory_visible_stack_count() {
         3 => prepare_stack_count_adds_container_objects_and_changes_that_show(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0db0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6849,7 +6360,6 @@ fn inventory_swap_eyes() {
         0x0060_a950,
         actor_inventory::swap_eyes(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6859,8 +6369,6 @@ fn inventory_swap_eyes() {
         3 => prepare_swap_eyes_attaches_a_new_texturing_property_to_unusable_shapes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_b230, 0x00a6_9dd0, 0x00a6_aa40])
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -6871,8 +6379,6 @@ fn inventory_load_legacy_face_data() {
         0x0060_9f60,
         actor_inventory::load_legacy_face_data(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(&[0x0061_41f0, 0x00a6_e870, 0x00a6_e8e0])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6903,7 +6409,6 @@ fn inventory_unequip_item() {
             u32,
         ) -> bool
     ))
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6914,7 +6419,6 @@ fn inventory_unequip_item() {
         3 => prepare_taking_off_without_an_entry_or_a_worn_list_changes_nothing(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -6926,8 +6430,6 @@ fn inventory_copy_template() {
         actor_inventory::copy_template(Ptr, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0047_86e0, 0x0048_d630])
-    .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6939,8 +6441,6 @@ fn inventory_copy_template() {
         4 => prepare_template_copy_builds_a_default_source_for_a_leveled_template(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x006e_5cc0, 0x0065_21e0, 0x0065_29a0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6952,14 +6452,11 @@ fn inventory_best_weapon() {
         actor_inventory::best_weapon(Ptr<InventoryChanges>, u32, u32, i32, u8) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0064_6060, 0x0052_2c80, 0x0064_4540])
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_8f30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| prepare_best_weapon_is_the_one_with_the_highest_rating(e, c.word(0)))
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6971,7 +6468,6 @@ fn inventory_add_object() {
         actor_inventory::add_object(Ptr<InventoryChanges>, u32, u32, i32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6992,7 +6488,6 @@ fn inventory_trim_loaded_stacks() {
         actor_inventory::trim_loaded_stacks(Ptr<InventoryChanges>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -7005,7 +6500,6 @@ fn inventory_trim_loaded_stacks() {
         4 => prepare_load_fix_reconciles_worn_leveled_ammunition(e, 5),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -7020,7 +6514,6 @@ fn inventory_inventory_changes_get_next_oei_fast_inventory_item() {
         ) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7032,7 +6525,6 @@ fn inventory_inventory_changes_get_next_oei_fast_inventory_item() {
         4 => prepare_fast_iteration_returns_the_same_stacks_one_call_at_a_time(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -7044,7 +6536,6 @@ fn inventory_stack_by_index() {
         actor_inventory::stack_by_index(Ptr<InventoryChanges>, i32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7056,7 +6547,6 @@ fn inventory_stack_by_index() {
         4 => prepare_a_stack_owned_by_the_inventory_owner_does_not_copy_its_lists(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -7068,8 +6558,6 @@ fn inventory_add_reference() {
         actor_inventory::add_reference(Ptr<InventoryChanges>, u32, i32, u32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0056_8bd0])
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7095,7 +6583,6 @@ fn inventory_copy_container_objects() {
         )
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -7110,8 +6597,6 @@ fn inventory_copy_container_objects() {
 _=>unreachable!(),
 }
     })
-    .goes_by_address(&[0x0041_8630])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -7137,7 +6622,6 @@ fn inventory_remove_items() {
         ) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7147,8 +6631,6 @@ fn inventory_remove_items() {
         1 => prepare_dropping_a_referenced_list_of_the_entry_returns_what_was_placed(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(&[0x0056_7490])
     .run()
     .assert_same();
 }

@@ -17,7 +17,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const CONSTRUCT_ARRAY: u32 = 0x0040_1050;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_BLOCK_DELETE: u32 = 0x00ff_2360;
 const FAKE_BLOCK_ALLOC: u32 = 0x00ff_2364;
@@ -229,7 +228,6 @@ fn agd_block_helpers_and_accessors() {
         additional_geometry_data::set_data_block_count(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
@@ -342,7 +340,6 @@ fn agd_stream_block_mutation_and_lifecycle() {
     .family(&NIMAIN)
     .family(&CRT)
     .family(&SCENE)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -396,7 +393,6 @@ fn agd_stream_block_mutation_and_lifecycle() {
         additional_geometry_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -410,7 +406,6 @@ fn agd_stream_block_mutation_and_lifecycle() {
     Diff::new(entry!(0x00a7_3080, additional_geometry_data::destruct(Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[NI_FREE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -435,7 +430,6 @@ fn agd_stream_block_mutation_and_lifecycle() {
         additional_geometry_data::set_data_stream_count(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONSTRUCT_ARRAY, 0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -645,7 +639,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::load_binary(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONSTRUCT_ARRAY, NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -724,7 +717,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::stream_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[
@@ -741,7 +733,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![entry, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -750,7 +741,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::block_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         all_viewer_doubles(e);
@@ -767,7 +757,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -787,7 +776,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![agd, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

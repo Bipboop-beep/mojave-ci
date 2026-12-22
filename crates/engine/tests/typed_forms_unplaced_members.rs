@@ -56,20 +56,6 @@ const BUFFER_FLAGS: u32 = 0x17;
 /// Where the stand-in slots are registered.
 const VT_FN: u32 = 0x00ff_e000;
 
-/// The `typed_call!`s into families these Diffs do not name: the allocator, the extra data byte
-/// setter, the save buffer's kind and mask test, the form id save, `__RTDynamicCast` (stood in),
-/// the script-added list's clear. Each has its own test.
-const BY_ADDRESS: &[u32] = &[
-    0x0047_0470,
-    0x0040_1000,
-    0x0040_1030,
-    0x00ec_43fb,
-    0x0042_e680,
-    0x0042_8110,
-    0x0042_80f0,
-    0x0086_5df0,
-];
-
 struct Draw(u32);
 
 impl Draw {
@@ -460,7 +446,6 @@ impl Leveled for Diff {
     fn leveled(self) -> Diff {
         self.family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             // The leveled list's head (`00717e50`) is taken in place.
             .ignore_calls(&[0x0071_7e50])
             .inputs(&[Input::Of(SEEDS)])
@@ -653,9 +638,7 @@ fn copy_leveled_list() {
         0x0048_87a0,
         unplaced_members::copy_leveled_list(u32, u32)
     ))
-    .goes_by_address(&[0x0090_5820])
     .leveled()
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -668,9 +651,7 @@ fn copying_extra_data_stops_when_its_allocation_fails() {
         0x0048_87a0,
         unplaced_members::copy_leveled_list(u32, u32)
     ))
-    .goes_by_address(&[0x0090_5820])
     .leveled()
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[2, 3, 6])])
     .setup(|e, case| {
         let w = world(e, case.word(0));
@@ -702,8 +683,6 @@ fn save_leveled_list() {
     ))
     .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0086_5e50, 0x0086_5f20, 0x0086_5ff0])
     .inputs(&[Input::Of(SEEDS), Input::Of(BUFFER_FLAG_WORDS)])
     .max_cases(SEEDS.len() * BUFFER_FLAG_WORDS.len())
     .setup(|e, case| {

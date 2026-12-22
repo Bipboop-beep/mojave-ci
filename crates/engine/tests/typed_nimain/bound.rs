@@ -5,13 +5,10 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{bound, NIMAIN};
 
-const NI_ALLOC: u32 = 0x00aa_1070;
-
 #[test]
 fn bound_get_viewer_string() {
     Diff::new(entry!(0x00a7_fb20, bound::get_viewer_string(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {

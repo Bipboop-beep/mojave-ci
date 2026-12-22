@@ -126,7 +126,6 @@ fn vb_set_list_destroy_free_and_allocate() {
         d3d_static_geometry::vb_set_free_chip(Ptr, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[ARRAY_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -164,9 +163,7 @@ fn vb_set_list_destroy_free_and_allocate() {
         d3d_static_geometry::vb_set_allocate_chip(Ptr, u32, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
-    .goes_by_address(&[0x00a6_4330])
     .setup(|e, c| {
         setup_static_world(e);
         let mode = c.word(0);
@@ -203,9 +200,7 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_purge(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[MAP_REMOVE_AT, NI_DELETE])
     .inputs(&[Input::Flag])
-    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         setup_static_world(e);
         let group = e.mem.alloc(0x1c);
@@ -281,7 +276,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_release_chip(Ptr, Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[ARRAY_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -316,7 +310,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE, NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -332,7 +325,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_add_object_ext(Ptr, Ptr, u32, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[IS_KIND_OF])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -386,7 +378,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::block_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -402,7 +393,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, MEMSET])
     .setup(|e, _| {
         setup_static_world(e);
         vec![e.mem.alloc(0x1c)]
@@ -429,7 +419,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::vb_set_create(u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -453,7 +442,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_create() -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMSET])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -470,7 +458,6 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_create_chip(Ptr, Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -506,7 +493,6 @@ fn static_group_lifecycle_objects_and_chips() {
         });
         vec![group, data, u32::from(mode == 0)]
     })
-    .goes_by_address(&[0x00a5_3c30, 0x00a6_4330])
     .run()
     .assert_same();
 }
@@ -518,7 +504,6 @@ fn unshared_geometry_group_all() {
         d3d_static_geometry::unshared_group_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -553,7 +538,6 @@ fn unshared_geometry_group_all() {
         d3d_static_geometry::unshared_group_create_chip(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -588,7 +572,6 @@ fn unshared_geometry_group_all() {
         d3d_static_geometry::unshared_group_release_chip(Ptr, Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -644,7 +627,6 @@ fn error_string_and_constant_map_lifecycle() {
         d3d_fragment_shader::constant_map_entry_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ec_5fce])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -665,7 +647,6 @@ fn error_string_and_constant_map_lifecycle() {
         d3d_fragment_shader::constant_map_construct(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a9_be80])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -701,7 +682,6 @@ fn error_string_and_constant_map_lifecycle() {
         d3d_fragment_shader::constant_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -735,7 +715,6 @@ fn fragment_shader_thunks_and_descriptors() {
         d3d_fragment_shader::fragment_shader_initialize(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_0570])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -756,7 +735,6 @@ fn fragment_shader_thunks_and_descriptors() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_05b0])
     .setup(|e, _| {
         e.register(0x00e8_05b0, |_, a| a[0].wrapping_add(3).into_ret());
         vec![0x200, 1, 2, 3, 4, 5, 6, 7]
@@ -771,7 +749,6 @@ fn fragment_shader_thunks_and_descriptors() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e6_fe30])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -828,7 +805,6 @@ fn fragment_shader_thunks_and_descriptors() {
         d3d_fragment_shader::fragment_shader_prepare_geometry(Ptr, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_12f0])
     .setup(|e, _| {
         e.register(0x00e8_12f0, |_, a| a[0].wrapping_add(a[4]).into_ret());
         vec![0x400, 1, 2, 3, 4]
@@ -843,7 +819,6 @@ fn fragment_shader_thunks_and_descriptors() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a8_f3f0])
     .setup(|e, _| {
         e.register(0x00a8_f3f0, |_, a| a[0].wrapping_add(5).into_ret());
         vec![0x500, 1, 2, 3, 4, 5, 6, 7, 8]
@@ -858,7 +833,6 @@ fn fragment_shader_thunks_and_descriptors() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_05f0])
     .setup(|e, _| {
         e.register(0x00e8_05f0, |_, a| a[0].wrapping_add(6).into_ret());
         vec![0x600, 1, 2, 3, 4, 5, 6, 7]
@@ -871,7 +845,6 @@ fn fragment_shader_thunks_and_descriptors() {
         d3d_fragment_shader::fragment_shader_first_pass(Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_0580])
     .setup(|e, _| {
         e.register(0x00e8_0580, |_, a| a[0].wrapping_add(7).into_ret());
         vec![0x700]
@@ -884,7 +857,6 @@ fn fragment_shader_thunks_and_descriptors() {
         d3d_fragment_shader::fragment_shader_next_pass(Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_0590])
     .setup(|e, _| {
         e.register(0x00e8_0590, |_, a| a[0].wrapping_add(8).into_ret());
         vec![0x800]
@@ -1023,7 +995,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_create_declaration(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
     .setup(|e, _| {
         setup_static_world(e);
         e.register(0x00aa_1420, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
@@ -1077,7 +1048,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_append_render_pass(Ptr, Ptr) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ec00, 0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -1102,7 +1072,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_set_gpu_program(Ptr, u32, Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00b7_9950])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -1126,7 +1095,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         ) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a6_9d80, 0x00a9_2960, 0x00e7_ecd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
         setup_static_world(e);
@@ -1185,7 +1153,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -1202,7 +1169,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         e.mem.set_u32(this + 0x40, desc_name);
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00a8_f490])
     .run()
     .assert_same();
 
@@ -1213,7 +1179,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a8_f3e0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
@@ -1247,7 +1212,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_create_constant_map(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, 0x00a9_be80, 0x00c0_6f30, 0x00c0_6ee0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_static_world(e);

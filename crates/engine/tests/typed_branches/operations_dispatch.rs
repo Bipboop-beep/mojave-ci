@@ -522,7 +522,6 @@ fn conditions_from_009fa910() {
         .assert_same();
     Diff::new(entry!(0x009f_d460, operations::query_return_zero(Ptr, u32) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00a3_8de0])
         .with_paths(
             &[
                 &[
@@ -953,7 +952,6 @@ fn conditions_from_009fe0c0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00bc_3d80, operations::hair_shader_property_destruct(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x00bc_39f0])
         .with_paths(
             &[
                 &[
@@ -1975,7 +1973,6 @@ fn queries_from_00b46360() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00ec_3b35, operations::destruct_7()))
-        .goes_by_address(&[0x00ec_3b4f])
         .with_paths(
             &[&[Arguments(&[]), Answer(0x00ec_3b4f, &[Sample(0)])]],
             false,
@@ -1995,7 +1992,6 @@ fn queries_from_00b46360() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_8244, operations::mbscmp(Ptr, Ptr) -> i32))
-        .goes_by_address(&[0x00ec_811d])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -2006,7 +2002,6 @@ fn queries_from_00b46360() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_858a, operations::mbsicmp(Ptr, Ptr) -> i32))
-        .goes_by_address(&[0x00ec_8364])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),

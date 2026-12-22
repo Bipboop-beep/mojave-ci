@@ -197,9 +197,6 @@ fn constructor_copy_and_factory() {
         sun::sun_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family_with_doubles(&magic::MAGIC)
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-    .goes_by_address(&[0x0041_a250])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -217,7 +214,6 @@ fn constructor_copy_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_a0d0, sun::sun_make(u32, u32, u32) -> u32))
         .family_with_doubles(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, false, 0.0);
@@ -232,9 +228,6 @@ fn constructor_copy_and_factory() {
 fn copy_carries_the_fields() {
     Diff::new(entry!(0x0082_9ac0, sun::sun_copy(Ptr) -> u32))
         .family_with_doubles(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000, 0x0041_a250])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[])
         .setup(|e, _| {
             world(e, false, 0.0);
@@ -260,20 +253,8 @@ fn damage_gets_its_inputs() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a1b0, sun::sun_damage(Ptr) -> f64))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_edb0,
-            0x0045_18e0,
-            0x0045_4b10,
-            0x0049_5460,
-            0x0059_5ea0,
-            0x0059_6030,
-            0x0082_5c00,
-            0x008d_6f30,
-            0x0096_6a20,
-        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, false, 2.5);
@@ -285,7 +266,6 @@ fn damage_gets_its_inputs() {
             }
             vec![w.this]
         })
-        .goes_by_address(&[0x0057_5d10])
         .run()
         .assert_same();
 }
@@ -295,19 +275,8 @@ fn is_causing_damage_only_for_the_player_target() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a150, sun::sun_is_causing_damage(Ptr) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_edb0,
-            0x0045_18e0,
-            0x0049_5460,
-            0x0059_5ea0,
-            0x0059_6030,
-            0x0082_5c00,
-            0x008d_6f30,
-            0x0096_6a20,
-        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, true, 2.5);
@@ -325,7 +294,6 @@ fn is_causing_damage_only_for_the_player_target() {
             }
             vec![w.this]
         })
-        .goes_by_address(&[0x0057_5d10])
         .run()
         .assert_same();
 }
@@ -338,29 +306,8 @@ fn update_damages_the_player() {
     let words: &'static [u32] = &[0, 1, 3, 7, 8, 19, 35, 39];
     Diff::new(entry!(0x0082_9bb0, sun::sun_update(Ptr, f32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004d_d130])
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_3e20,
-            0x0044_edb0,
-            0x0045_18e0,
-            0x0045_4b10,
-            0x0047_0440,
-            0x0049_5460,
-            0x0055_b980,
-            0x0059_5ea0,
-            0x0059_6030,
-            0x007d_f1d0,
-            0x0082_5c00,
-            0x008a_7d50,
-            0x008d_6f30,
-            0x0096_6a20,
-            0x0097_3fd0,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x0098_4f60])
         .inputs(&[Input::Of(words), Input::F32])
         .setup(|e, c| {
             let w = world(
@@ -381,7 +328,6 @@ fn update_damages_the_player() {
             let _ = w.reference;
             vec![w.this, c.f32(1).to_bits()]
         })
-        .goes_by_address(&[0x0057_5d10])
         .run()
         .assert_same();
 }
@@ -393,17 +339,6 @@ fn hit_effect_on_is_skipped_or_deleted() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0047_02f0,
-            0x0047_0440,
-            0x0047_0470,
-            0x0055_b980,
-            0x007d_f1d0,
-            0x0097_3fd0,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x0098_4f60])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, false, 2.5);
@@ -441,19 +376,14 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_a3e0, sun::sun_save_game(Ptr, u32)))
             .with_save_version()
-            .goes_by_address(&[0x0082_5c00])
-            .goes_by_address(&[0x0085_79b0])
             .inputs(&[])
             .setup(setup)
-            .goes_by_address(&[0x0085_7a10])
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_a420, sun::sun_load_game(Ptr, u32)))
             .with_save_version()
-            .goes_by_address(&[0x0085_79e0])
             .inputs(&[])
             .setup(setup)
-            .goes_by_address(&[0x0085_7aa0])
             .run()
             .assert_same();
     }

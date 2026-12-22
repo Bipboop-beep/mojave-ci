@@ -3,8 +3,8 @@
 //! What stands in: the light pointer helpers, the node and renderer calls, the settings, the
 //! player's node, the effect list and the allocator. Where the function reaches this family's
 //! own functions the test names the magic family and they run natively; the leaf family's
-//! getters and point builder are named where they are reached; a function whose typed callees
-//! are doubled instead lists them in `goes_by_address`.
+//! getters and point builder are named where they are reached; or its typed
+//! callees are doubled.
 
 use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
@@ -77,9 +77,6 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
         0x0080_e610,
         effect::fn_0080e610(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0080_3d30])
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -96,8 +93,6 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
 #[test]
 fn destructor_destroys_the_light_pointer() {
     Diff::new(entry!(0x0080_e6d0, effect::fn_0080e6d0(Ptr)))
-        .goes_by_address(&[0x0045_cec0])
-        .goes_by_address(&[0x0080_3ed0])
         .setup(|e, _| {
             e.register(POINTER_DESTRUCT, ok);
 
@@ -115,8 +110,6 @@ fn deleting_destructor_frees_the_block_when_asked() {
         effect::light_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1030, 0x0045_cec0])
-    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(POINTER_DESTRUCT, ok);
@@ -125,7 +118,6 @@ fn deleting_destructor_frees_the_block_when_asked() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![e.mem.alloc(0x4c), case.word(0)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -134,9 +126,6 @@ fn deleting_destructor_frees_the_block_when_asked() {
 fn copy_constructs_in_a_new_block() {
     Diff::new(entry!(0x0080_e730, effect::light_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -165,8 +154,6 @@ fn copy_data_assigns_the_light_pointer_of_light_effects() {
         0x0080_e7e0,
         effect::light_effect_copy_data(Ptr, u32)
     ))
-    .goes_by_address(&[0x0080_4090])
-    .goes_by_address(&[0x006e_5cc0, 0x00ec_43fb])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let cast = case.word(0) != 0;
@@ -183,8 +170,6 @@ fn copy_data_assigns_the_light_pointer_of_light_effects() {
 #[test]
 fn start_hands_the_actors_magic_target_to_the_walk() {
     Diff::new(entry!(0x0080_e830, effect::light_effect_start(Ptr)))
-        .goes_by_address(&[0x0080_ee50])
-        .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let has_actor = case.word(0) != 0;
@@ -195,7 +180,6 @@ fn start_hands_the_actors_magic_target_to_the_walk() {
             e.register(0x0080_ee50, ok);
             vec![e.mem.alloc(0x4c)]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -204,7 +188,6 @@ fn start_hands_the_actors_magic_target_to_the_walk() {
 fn update_adds_the_light_only_when_missing() {
     Diff::new(entry!(0x0080_e8a0, effect::light_effect_update(Ptr, f32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_0b80, 0x00b5_b4a0, 0x00b5_c940])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_light = case.word(0) != 0;
@@ -229,8 +212,6 @@ fn update_adds_the_light_only_when_missing() {
 #[test]
 fn finish_detaches_and_hands_the_light_on() {
     Diff::new(entry!(0x0080_e900, effect::light_effect_finish(Ptr)))
-        .goes_by_address(&[0x0080_ed60, 0x0080_ee50])
-        .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let has_actor = case.word(0) != 0;
@@ -242,7 +223,6 @@ fn finish_detaches_and_hands_the_light_on() {
             });
             vec![e.mem.alloc(0x4c)]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -290,14 +270,6 @@ fn detach_rig(
 fn detach_light_removes_it_everywhere_and_counts_down() {
     Diff::new(entry!(0x0080_ed60, effect::light_effect_detach_light(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0045_0b80,
-            0x0057_2a50,
-            0x0066_b0d0,
-            0x0082_2b40,
-            0x0096_11e0,
-            0x00b5_eed0,
-        ])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -317,7 +289,6 @@ fn detach_light_removes_it_everywhere_and_counts_down() {
             );
             vec![this]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -378,14 +349,6 @@ fn attach_best_keeps_the_strictly_greatest_magnitude() {
         effect::light_effect_attach_best_light_effect(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0080_ed60, 0x0080_e970])
-    .goes_by_address(&[
-        0x0049_5460,
-        0x0070_5cf0,
-        0x007d_f1d0,
-        0x0081_0fd0,
-        0x00ec_43fb,
-    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let light_effects = case.word(0) != 0;
@@ -407,9 +370,6 @@ fn attach_best_keeps_the_strictly_greatest_magnitude() {
 fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_ef50, effect::fn_0080ef50(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -433,7 +393,6 @@ fn finish_init_load_game_runs_the_base_then_slot_0x50() {
         0x0080_efd0,
         effect::light_effect_finish_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0080_5760])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -454,7 +413,6 @@ fn finish_load_game_runs_the_base_then_slot_0x50() {
         0x0080_f000,
         effect::light_effect_finish_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0080_67b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -472,8 +430,6 @@ fn finish_load_game_runs_the_base_then_slot_0x50() {
 #[test]
 fn revert_runs_the_base_then_detaches() {
     Diff::new(entry!(0x0080_f030, effect::light_effect_revert(Ptr, u32)))
-        .goes_by_address(&[0x0080_ed60])
-        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0045_34f0, ok);
@@ -581,29 +537,6 @@ fn attach_light_builds_places_and_attaches_the_light() {
     Diff::new(entry!(0x0080_e970, effect::light_effect_attach_light(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_d4d0,
-            0x0045_0b80,
-            0x0045_cec0,
-            0x0049_5460,
-            0x004b_c2e0,
-            0x0056_7400,
-            0x0057_2750,
-            0x0057_2770,
-            0x0063_3c90,
-            0x0066_b0d0,
-            0x006d_2c40,
-            0x007d_f1d0,
-            0x0088_53a0,
-            0x0095_0bb0,
-            0x00aa_13e0,
-            0x00b5_c940,
-        ])
-        .goes_by_address(&[0x005e_3fc0, 0x00a7_d670])
-        .goes_by_address(&[0x004f_d380])
-        .goes_by_address(&[0x0050_dd20])
-        .goes_by_address(&[0x0050_dd20])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, jip_patches::FIXES | jip_patches::INSTALLED]),
@@ -624,9 +557,6 @@ fn attach_light_builds_places_and_attaches_the_light() {
             let this = attach_rig(e, scenario, is_player);
             vec![this]
         })
-        .goes_by_address(&[0x0050_dd50])
-        .goes_by_address(&[0x0059_bb30])
-        .goes_by_address(&[0x004b_c1f0])
         .run()
         .assert_same();
 }

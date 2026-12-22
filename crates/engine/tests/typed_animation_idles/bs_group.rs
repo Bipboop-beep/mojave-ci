@@ -73,7 +73,6 @@ fn group_sequence_constructor_builds_the_base() {
             world_for(e);
             vec![dirty(e, 0x78)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -109,7 +108,6 @@ fn group_sequence_deleting_destructor_deletes_when_asked() {
         world_for(e);
         vec![e.mem.alloc(0x78), case.word(0)]
     })
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -140,7 +138,6 @@ fn reset_frees_the_replay_delays() {
         0x0049_bb70,
         bs_group::fn_0049bb70(Ptr<Animation>, u32)
     ))
-    .goes_by_address(&[0x00a6_e8e0])
     .runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -464,7 +461,6 @@ fn skip_update_stores_the_flag() {
 #[test]
 fn special_idle_auto_builds_the_setting() {
     Diff::new(entry!(0x00f3_9c20, bs_group::animation_special_idle_auto()))
-        .goes_by_address(&[0x0044_f570])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {

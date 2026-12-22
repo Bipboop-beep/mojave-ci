@@ -9,8 +9,7 @@
 //!
 //! Functions of this batch that are called by address while the batch is not yet in
 //! `animation/mod.rs` (`fn_00a57c80`): `translation_calls_plainly` compares their words (the
-//! translation reaches them with a plain Rust call), `goes_by_address` lets the direct run go by
-//! address, and the family is named so the typed version is what the address runs.
+//! translation reaches them with a plain Rust call), and the family is named so the typed version is what the address runs.
 
 use engine as _;
 use engine_core::prelude::*;
@@ -88,7 +87,6 @@ fn register_streamables_answers_the_parent() {
         0x00a4_61c0,
         light_color_controller::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
-    .goes_by_address(&[0x00a5_7780])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x00a5_7780, |_, a| (a[0] ^ a[1]).into_ret());
@@ -106,7 +104,6 @@ fn save_binary_writes_the_flags() {
         light_color_controller::save_binary(Ptr<_>, Ptr<_>)
     ))
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 0x10])])
-    .goes_by_address(&[0x00a5_7c00, 0x00a5_7c70, 0x00a5_7c10])
     .setup(|e, case| {
         e.register(SINGLE_SAVE_BINARY, |_, _| Ret::default());
         let moved = case.word(1);
@@ -186,7 +183,6 @@ fn is_equal_compares_flag_bit_0() {
         light_color_controller::is_equal(Ptr<_>, Ptr<_>) -> u8
     ))
     .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff]), Input::Word, Input::Word])
-    .goes_by_address(&[0x00a5_7c00, 0x00a5_7c70, 0x00a5_7c10])
     .setup(|e, case| {
         let answer = case.word(0);
         e.register_double(SINGLE_IS_EQUAL, move |_, _| answer.into_ret());
@@ -330,7 +326,6 @@ fn update_clamps_the_color_into_the_light() {
         });
         vec![this, update]
     })
-    .goes_by_address(&[0x004b_c280])
     .run()
     .assert_same();
 }
@@ -343,7 +338,6 @@ fn link_object_makes_the_interpolator_of_old_files() {
         0x00a4_d3a0,
         light_color_controller::link_object(Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x00a4_95f0, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -423,8 +417,6 @@ fn link_object_makes_the_interpolator_of_old_files() {
         );
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -456,8 +448,6 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -470,8 +460,6 @@ fn create_clone_copies_the_flags() {
         light_color_controller::create_clone(Ptr<_>, Ptr<_>) -> u32
     ))
     .translation_calls_plainly(&[0x00a5_7c80])
-    .goes_by_address(&[0x00a5_7c80])
-    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Word, Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the flags are written through.
@@ -494,7 +482,6 @@ fn create_clone_copies_the_flags() {
         e.mem.set_u32(this.wrapping_add(0x38), case.word(1));
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -507,7 +494,6 @@ fn create_object_builds_the_controller() {
         light_color_controller::create_object() -> u32
     ))
     .translation_calls_plainly(&[0x00a5_7c80])
-    .goes_by_address(&[0x00a5_7c80])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let success = case.word(0) != 0;
@@ -525,7 +511,6 @@ fn create_object_builds_the_controller() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -542,7 +527,6 @@ fn load_binary_takes_old_flags_or_reads_them() {
         Input::Word,
         Input::Of(&[0, 1, 2, 0x10]),
     ])
-    .goes_by_address(&[0x00a5_7c00, 0x00a5_7c70, 0x00a5_7c10])
     .setup(|e, case| {
         e.register(SINGLE_LOAD_BINARY, |_, _| Ret::default());
         e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
@@ -563,7 +547,6 @@ fn load_binary_takes_old_flags_or_reads_them() {
         let this = e.mem.alloc(0x40);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -614,8 +597,6 @@ fn get_viewer_strings_appends_the_class_name() {
         });
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

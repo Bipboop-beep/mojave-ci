@@ -447,7 +447,6 @@ fn makes_the_projectile_light() {
         projectile::fn_009c3d90(Ptr<Projectile>)
     ))
     .common()
-    .goes_by_address(&[0x0050_d810])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
@@ -653,7 +652,6 @@ fn target_world_point() {
             }
             vec![this, out]
         })
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
 }
@@ -665,7 +663,6 @@ fn aims_at_a_point() {
         projectile::projectile_aim_at_point(Ptr<Projectile>, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x004b_13c0])
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .setup(|e, case| {
         world(e);
@@ -691,7 +688,6 @@ fn aims_at_a_point() {
         ]
     })
     .max_cases(32)
-    .goes_by_address(&[0x004b_1460])
     .run()
     .assert_same();
 }
@@ -703,7 +699,6 @@ fn moves_the_collision_into_the_world() {
         projectile::fn_009c6160(Ptr<Projectile>, u32)
     ))
     .common()
-    .goes_by_address(&[0x0062_1480])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -988,7 +983,6 @@ fn projectile_start_in_the_world() {
             vec![this.addr()]
         })
         .max_cases(16)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1134,7 +1128,6 @@ fn init_3d_scales_and_starts_animations() {
         }
         vec![this.addr()]
     })
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1513,7 +1506,6 @@ fn fills_a_circle_of_points() {
         projectile::fn_009c3f90(u32, i32, f32, f32, f32, f32, f32, f32, f32, f32)
     ))
     .common()
-    .goes_by_address(&[0x004e_4470, 0x004e_44b0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1, 3]),
@@ -1724,7 +1716,6 @@ fn notifies_the_shooter_of_an_impact() {
             stub(e, 0x0048_cee0, 1);
             vec![this.addr()]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1932,7 +1923,6 @@ fn resets_a_projectile_for_a_load() {
         projectile::fn_009c58e0(Ptr<Projectile>, Ptr)
     ))
     .common()
-    .goes_by_address(&[0x0056_2d00])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
@@ -2101,7 +2091,6 @@ fn arms_a_mine() {
         projectile::fn_009c43e0(Ptr<Projectile>, u32, u32) -> bool
     ))
     .common()
-    .goes_by_address(&[0x004f_df20, 0x0058_6150])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2238,8 +2227,7 @@ fn launches_a_projectile() {
             0,
         ]
     })
-    .max_cases(8)
-    .goes_by_address(&[0x00a6_d2d0]).control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f]).run()
+    .max_cases(8).control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f]).run()
     .assert_same();
 }
 

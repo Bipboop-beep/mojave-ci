@@ -125,8 +125,6 @@ fn activator_load_resolves_prompt_and_optional_component_ids() {
         0x0051_0ea0,
     ];
     Diff::new(entry!(0x0051_0a90,objects::load_activator(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let args = reader(
@@ -153,34 +151,26 @@ fn activator_load_resolves_prompt_and_optional_component_ids() {
 #[test]
 fn addon_load_reads_aligned_names_and_old_slot_masks() {
     Diff::new(entry!(0x0051_20a0,objects::load_addon(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EQUIPMENT)
         .inputs(&[MODES])
         .setup(|e, c| reader(e, c.word(0), 0x60, PARTS))
-        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
 #[test]
 fn clothing_load_uses_its_own_model_offsets() {
     Diff::new(entry!(0x0051_5760,objects::load_clothing(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EQUIPMENT)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mut tags = PARTS.to_vec();
             tags.extend([b"SCRI", b"ENAM", b"EITM", b"ANAM", b"EAMT"]);
             reader(e, c.word(0), 0x1a, &tags)
         })
-        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
 #[test]
 fn book_load_handles_description_enchantment_and_sounds() {
     Diff::new(entry!(0x0051_4930,objects::load_book(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(&[0x0048_2d50, 0x0047_a290])
         .inputs(&[MODES])
         .setup(|e, c| {
             doubles(e, &[0x0048_2d50, 0x0047_a290]);
@@ -195,23 +185,12 @@ fn book_load_handles_description_enchantment_and_sounds() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
 #[test]
 fn armor_load_switches_between_template_and_sound_entries() {
-    const EXTRA: &[u32] = &[
-        0x0048_6620,
-        0x0040_1460,
-        0x0096_a2d0,
-        0x0051_3d60,
-        0x0048_3710,
-    ];
     Diff::new(entry!(0x0051_2fd0,objects::load_armor(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EQUIPMENT)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -238,7 +217,6 @@ fn armor_load_switches_between_template_and_sound_entries() {
             doubles(e, &[0x0048_3710, 0x005a_e3d0]);
             args
         })
-        .goes_by_address(&[0x0050_3210, 0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -287,7 +265,6 @@ fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
     ];
     Diff::new(entry!(0x0051_2e60, objects::init_armor(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(INIT)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -309,7 +286,6 @@ fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
             }
             vec![form]
         })
-        .goes_by_address(&[0x0047_b6a0])
         .run()
         .assert_same();
 }
@@ -339,8 +315,6 @@ fn armor_save_writes_template_or_sound_ids_and_restores_byte_order() {
     ];
     Diff::new(entry!(0x0051_3d90, objects::save_armor(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -376,8 +350,6 @@ fn activator_save_skips_null_links_and_copies_prompt_twice() {
     ];
     Diff::new(entry!(0x0051_0f00, objects::save_activator(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -416,8 +388,6 @@ fn container_load_pairs_extra_data_with_the_pending_item() {
         0x004f_ebf0,
     ];
     Diff::new(entry!(0x0051_6580,doors::load_container_record(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -447,10 +417,7 @@ fn container_load_pairs_extra_data_with_the_pending_item() {
 }
 #[test]
 fn door_load_compiles_sounds_and_copies_pending_ids() {
-    const EXTRA: &[u32] = &[0x0048_5d50, 0x0048_39c0, 0x00ec_43fb];
     Diff::new(entry!(0x0051_77f0,doors::load_door(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -479,7 +446,6 @@ fn door_load_compiles_sounds_and_copies_pending_ids() {
             });
             args
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -507,8 +473,6 @@ fn container_save_checks_byte_order_before_and_after_data() {
     ];
     Diff::new(entry!(0x0051_6a20, doors::save_container_record(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -542,8 +506,6 @@ fn door_save_emits_flags_and_each_destination() {
     const EXTRA: &[u32] = &[0x0048_a520, 0x0048_58f0, 0x0087_1a30];
     Diff::new(entry!(0x0051_7c30, doors::save_door(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -574,7 +536,6 @@ fn door_init_resolves_or_removes_missing_head_and_tail() {
     ];
     Diff::new(entry!(0x0051_76b0, doors::init_door(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -615,13 +576,6 @@ fn door_init_resolves_or_removes_missing_head_and_tail() {
         .run()
         .assert_same();
 }
-const DOOR_PARTS: &[u32] = &[
-    0x00ec_43fb,
-    0x0087_1a30,
-    0x0040_7820,
-    0x0040_7840,
-    0x004f_b070,
-];
 fn two_doors(e: &mut Engine, mode: u32) -> Vec<u32> {
     let form = record(e);
     let source = record(e);
@@ -652,8 +606,6 @@ fn door_copy_advances_the_destination_and_keeps_original_component_argument() {
     const EXTRA: &[u32] = &[0x0051_9550, 0x0090_5820, 0x0048_51b0];
     Diff::new(entry!(0x0051_7d70, doors::copy_door(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(DOOR_PARTS)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let args = two_doors(e, c.word(0));
@@ -672,11 +624,8 @@ fn door_copy_advances_the_destination_and_keeps_original_component_argument() {
 }
 #[test]
 fn door_comparison_checks_components_sounds_flags_count_and_membership() {
-    const EXTRA: &[u32] = &[0x0048_5270, 0x005f_65d0];
     Diff::new(entry!(0x0051_7e70,doors::door_differs(Ptr,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(DOOR_PARTS)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -700,7 +649,6 @@ fn door_comparison_checks_components_sounds_flags_count_and_membership() {
             });
             args
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -722,22 +670,16 @@ fn read_item_chunks(e: &mut Engine, mode: u32) -> Vec<u32> {
 #[test]
 fn modification_load_uses_aligned_buffers_and_description() {
     Diff::new(entry!(0x0051_a030,objects::load_item_mod(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(ITEM_READ)
         .inputs(&[MODES])
         .setup(|e, c| read_item_chunks(e, c.word(0)))
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
 #[test]
 fn misc_load_reads_optional_sound_after_pickup_and_putdown() {
     Diff::new(entry!(0x0051_aaa0,objects::load_misc_item(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(ITEM_READ)
         .inputs(&[MODES])
         .setup(|e, c| read_item_chunks(e, c.word(0)))
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -752,8 +694,6 @@ fn misc_save_preserves_the_component_order_and_skips_a_missing_sound() {
     ];
     Diff::new(entry!(0x0051_ae80, objects::save_misc_item(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let form = save_links(e, c.word(0), 0xa8);
@@ -767,7 +707,6 @@ fn misc_save_preserves_the_component_order_and_skips_a_missing_sound() {
 fn produce_save_always_emits_the_four_chances() {
     Diff::new(entry!(0x0048_b5c0, objects::save_produce(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0048_5910, 0x0048_56f0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let part = e.mem.alloc(12);
@@ -788,8 +727,6 @@ fn produce_save_always_emits_the_four_chances() {
 fn tree_load_checks_lengths_and_skips_zero_seeds() {
     const EXTRA: &[u32] = &[0x0041_4290, 0x0040_1080, 0x0040_3d30, 0x0096_a610];
     Diff::new(entry!(0x0051_bbc0,trees::load_tree(Ptr,Ptr)->bool))
-        .goes_by_address(READ)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -830,7 +767,6 @@ fn tree_load_checks_lengths_and_skips_zero_seeds() {
             });
             args
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -851,7 +787,6 @@ fn tree_with_seeds(e: &mut Engine, mode: u32) -> u32 {
 fn tree_random_variant_handles_empty_and_unsigned_remainder() {
     Diff::new(entry!(0x0051_c360,trees::random_variant(Ptr)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[0x0065_8930, 0x0048_7f50])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -877,8 +812,6 @@ fn tree_save_copies_sparse_seeds_and_clamps_the_signed_limit() {
     ];
     Diff::new(entry!(0x0051_bfb0, trees::save_tree(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(SAVE)
-        .goes_by_address(EXTRA)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);

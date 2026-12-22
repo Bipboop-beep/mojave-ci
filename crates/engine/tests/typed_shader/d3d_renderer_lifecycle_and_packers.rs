@@ -103,7 +103,6 @@ fn setup_lifecycle(e: &mut Engine) {
 fn renderer_maps_arrays_and_shutdown() {
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_lifecycle(e);
@@ -168,7 +167,6 @@ fn renderer_maps_arrays_and_shutdown() {
         life::malloc_pointer_array_delete(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE, NI_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_lifecycle(e);
@@ -182,7 +180,6 @@ fn renderer_maps_arrays_and_shutdown() {
 
     Diff::new(entry!(0x00e6_ec20, life::shutdown_direct3d_globals()))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_DELETE])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             setup_lifecycle(e);
@@ -199,7 +196,6 @@ fn renderer_maps_arrays_and_shutdown() {
             e.mem.set_u32(0x0126_f0dc, 1);
             vec![]
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -322,7 +318,6 @@ fn renderer_transform_draw_and_lifecycle() {
 
     Diff::new(entry!(0x00e7_54a0, life::renderer_construct(Ptr) -> Ptr))
         .family_with_doubles(&SHADER)
-        .goes_by_address(&[RENDERER_BASE_CONSTRUCT, NI_ALLOC, MEMSET])
         .setup(|e, _| {
             setup_lifecycle(e);
             vec![e.mem.alloc(0xb80)]
@@ -332,21 +327,6 @@ fn renderer_transform_draw_and_lifecycle() {
 
     Diff::new(entry!(0x00e7_5a70, life::renderer_destruct(Ptr)))
         .family_with_doubles(&SHADER)
-        .goes_by_address(&[
-            NI_FREE,
-            NI_DELETE,
-            MAP_SET,
-            MAP_REMOVE_ALL,
-            MAP_GET_NEXT,
-            UNLOAD_MATERIALS,
-            UNREGISTER_ALL_SHADERS,
-            RELEASE_INIT_RENDERER,
-            RELEASE_DEPTH_BUFFERS,
-            REGISTER_PST_LOADER,
-            DRAW_LIST_REMOVE,
-            SCENE_LIST_REMOVE,
-            RENDERER_BASE_DESTRUCT,
-        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_lifecycle(e);
@@ -419,15 +399,11 @@ fn renderer_transform_draw_and_lifecycle() {
             }
             vec![renderer]
         })
-        .goes_by_address(&[0x00e9_1fd0])
-        .goes_by_address(&[0x00a6_3520])
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 
     Diff::new((0x00e7_6210, life::renderer_create_entry as AbiFn))
         .dx9_ops()
-        .goes_by_address(&[0x00a6_22d0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -511,7 +487,6 @@ fn vertex_packers_and_handler_installer() {
         let is_short = addr < 0x00e7_7b50;
         let dst_stride = if is_short { 8u32 } else { 4u32 };
         diff.family(&SHADER)
-            .goes_by_address(&[MEMCPY, MEMSET])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 4])])
             .setup(move |e, c| {
                 setup_lifecycle(e);
@@ -598,7 +573,6 @@ fn vertex_packers_and_handler_installer() {
 
     Diff::new(entry!(0x00e7_8560, pack::set_packer_handler(u32, u32)))
         .family(&SHADER)
-        .goes_by_address(&[ARRAY_SET_AT])
         .inputs(&[
             Input::Of(&[0, 1, 3, 4, 5, 6, 7, 8]),
             Input::Of(&[0, 1, 2, 4, 5, 9, 16, 20, 25, 29, 32, 33]),

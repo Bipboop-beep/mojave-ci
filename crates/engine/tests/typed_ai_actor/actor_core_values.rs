@@ -224,9 +224,6 @@ fn stand_ins(e: &mut Engine, crt: bool) {
     });
 }
 
-/// The AI members [`relation_stand_ins`] stands in, by address where the family is not named.
-const RELATION_STAND_INS: &[u32] = &[0x008b_7fe0, 0x008a_16d0];
-
 /// The disposition score's faction relation (`008b7fe0`, writing its first local) and weapon test
 /// (`008a16d0`), AI members stood in where the family is not named: the relation's translation
 /// calls the base form, its component's list and the extra data list by address where the native
@@ -448,50 +445,6 @@ fn world(e: &mut Engine, seed: u32, crt: bool) -> World {
     }
 }
 
-/// The other families' typed callees, stand-ins here: their direct branches run in their own
-/// families' tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0064_2a60,
-    0x0047_0470,
-    0x0040_1170,
-    0x0040_6d70,
-    0x0056_4db0,
-    0x0056_7790,
-    0x0041_81e0,
-    0x0042_16f0,
-    0x0041_8520,
-    0x005f_0c40,
-    0x005f_0ba0,
-    0x005f_0cc0,
-    0x0047_ded0,
-    0x0047_d3d0,
-    0x0047_f060,
-    0x0040_8d60,
-    0x004d_1360,
-    0x0042_5fd0,
-    0x0040_3e20,
-    0x0041_0220,
-    0x0043_6aa0,
-    0x0056_af00,
-    0x008d_6f30,
-    0x0049_3bb0,
-    0x0040_1030,
-    0x0041_8a80,
-    0x0066_ef20,
-    0x0097_0a20,
-    0x005d_2780,
-    0x0066_ee10,
-    0x0066_ee50,
-    0x005b_e4d0,
-    0x005d_43c0,
-    0x005b_b4d0,
-    0x0060_8d80,
-    0x0046_1580,
-    0x004a_c110,
-];
-/// The C runtime's typed callees, where the family is not named.
-const CRT_BY_ADDRESS: &[u32] = &[0x00ec_62c0, 0x00ec_43fb, 0x0040_1000];
-
 type Words = fn(&World, &Case) -> Vec<u32>;
 
 /// The common part of every Diff here: the world of the first input's seed, the other inputs
@@ -515,9 +468,6 @@ fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Dif
     let mut inputs = vec![Input::Of(&SEEDS)];
     inputs.extend_from_slice(extra);
     diff.family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0048_bf50])
-        .goes_by_address(&[0x0047_02f0])
         .max_calls(2000)
         .inputs(&inputs)
         .max_cases(32)
@@ -532,25 +482,13 @@ fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Dif
 
 impl Common for Diff {
     fn on_world(self, extra: &[Input], words: Words) -> Diff {
-        common(
-            self.family(&AI).goes_by_address(CRT_BY_ADDRESS),
-            extra,
-            words,
-            false,
-            true,
-        )
+        common(self.family(&AI), extra, words, false, true)
     }
     fn on_world_crt(self, extra: &[Input], words: Words) -> Diff {
         common(self.family(&AI).family(&CRT), extra, words, true, true)
     }
     fn on_world_crt_beside_ai(self, extra: &[Input], words: Words) -> Diff {
-        common(
-            self.family(&CRT).goes_by_address(RELATION_STAND_INS),
-            extra,
-            words,
-            true,
-            false,
-        )
+        common(self.family(&CRT), extra, words, true, false)
     }
     fn integer_only(self) -> Diff {
         self.control_words(&[MAIN_THREAD])
@@ -577,7 +515,6 @@ fn actor_core_base_form_tests() {
     ))
     .on_world(&[], actor_only)
     .integer_only()
-    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_f390, values::base_flag_20(Ptr<_>) -> bool))
@@ -674,7 +611,6 @@ fn actor_core_breath_timer_and_editor_location() {
         values::check_breath_timer(Ptr<_>) -> bool
     ))
     .on_world_crt(&[], actor_only)
-    .goes_by_address(&[0x0064_8a10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -695,7 +631,6 @@ fn actor_core_breath_timer_and_editor_location() {
         values::set_editor_location_here(Ptr<_>)
     ))
     .on_world(&[], actor_only)
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -827,7 +762,6 @@ fn actor_core_value_getters_and_setters() {
         .on_world_crt(&[Input::Of(&INDICES)], |w, case| {
             vec![w.actor + 0xa4, case.word(1)]
         })
-        .goes_by_address(&[0x0040_4040])
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_0690, values::add_modifier(Ptr<_>, u8, f32)))
@@ -835,8 +769,6 @@ fn actor_core_value_getters_and_setters() {
         .on_world(&[Input::Of(&INDICES), Input::Of(&AMOUNTS)], |w, case| {
             vec![w.actor, case.word(1), case.word(2)]
         })
-        .goes_by_address(&[0x004f_5d90, 0x0066_e920])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_06d0, values::slot_394_int(Ptr<_>, u32, i32)))
@@ -867,7 +799,6 @@ fn actor_core_value_getters_and_setters() {
     .on_world_crt(&[Input::Of(&INTS)], |w, case| {
         vec![w.actor, 3, case.word(1), w.other]
     })
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -877,7 +808,6 @@ fn actor_core_value_getters_and_setters() {
     .on_world(&[Input::Of(&AMOUNTS)], |w, case| {
         vec![w.actor, case.word(1), 0x0bad_ba5e]
     })
-    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -896,7 +826,6 @@ fn actor_core_value_getters_and_setters() {
     ))
     .on_world(&[], actor_only)
     .integer_only()
-    .goes_by_address(&[0x004b_fc80])
     .run()
     .assert_same();
 }
@@ -914,7 +843,6 @@ fn actor_core_value_changes_by_float() {
         values::change_value_490(Ptr<_>, u32, f32)
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
-    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
     .run()
     .assert_same();
@@ -923,7 +851,6 @@ fn actor_core_value_changes_by_float() {
         values::change_value(Ptr<_>, u32, f32, u32)
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
-    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .run()
     .assert_same();
@@ -932,10 +859,7 @@ fn actor_core_value_changes_by_float() {
         values::change_modifier(Ptr<_>, u32, f32, u32)
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
-    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
-    .goes_by_address(&[0x004f_5d90])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -943,14 +867,12 @@ fn actor_core_value_changes_by_float() {
         values::damage_value(Ptr<_>, u32, f32, u32)
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
-    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .max_cases(64)
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_1360, values::add_value(Ptr<_>, u32, f32)))
         .ignore_calls(MODIFIER_WALK_IN_PLACE)
-        .goes_by_address(&[0x0066_e920])
         .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
         .run()
         .assert_same();
@@ -965,7 +887,6 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -974,8 +895,6 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
-    .goes_by_address(&[0x0040_4040, 0x004f_5d90, 0x0066_e920])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -984,7 +903,6 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }

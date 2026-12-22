@@ -342,236 +342,6 @@ const WORD_AT_0C: u32 = 0x0084_e3a0;
 const WORLD_SAVES_BEFORE: u32 = 0x0058_5100;
 const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WORLD_SPACE_RECORD_TYPE: u32 = 0x0118_730c;
-const TERRAIN_CALLS: &[u32] = &[
-    0x0043_8af0,
-    GRASS_RECORD_CONSTRUCT,
-    SHADER_PROPERTY_FREE_RENDER_PASSES,
-    NO_LIGHTING_PROPERTY_CONSTRUCT,
-    0x00a7_46e0,
-    0x0043_9410,
-    0x0047_39b0,
-    0x0054_6fb0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1050,
-    0x0040_1080,
-    0x0040_1170,
-    0x0040_13e0,
-    0x0040_1460,
-    0x0040_1500,
-    0x0040_1660,
-    0x0040_1680,
-    0x0040_3d30,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_5430,
-    0x0040_6d00,
-    0x0040_6d90,
-    0x0040_77c0,
-    0x0040_8da0,
-    0x0040_ebd0,
-    0x0040_f2a0,
-    0x0040_fbe0,
-    0x0041_4430,
-    0x0041_6870,
-    0x0042_5fd0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_9f90,
-    0x0043_d410,
-    0x0043_d4d0,
-    0x0044_0460,
-    0x0044_1110,
-    0x0044_2a80,
-    0x0045_2dc0,
-    0x0045_38a0,
-    0x0045_38c0,
-    0x0045_6650,
-    0x0045_78c0,
-    0x0045_7990,
-    0x0045_bb20,
-    0x0045_bc00,
-    0x0045_cb90,
-    0x0045_cd80,
-    0x0046_0140,
-    0x0046_1bc0,
-    0x0046_1c20,
-    0x0046_2230,
-    0x0046_7bb0,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_1c20,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0047_d3f0,
-    0x0048_39c0,
-    0x0048_4020,
-    0x0048_4150,
-    0x0048_4ab0,
-    0x0048_4e60,
-    0x0048_51b0,
-    0x0048_5270,
-    0x0048_55a0,
-    0x0048_5680,
-    0x0048_56f0,
-    0x0048_5710,
-    0x0048_58f0,
-    0x0048_5910,
-    0x0048_5950,
-    0x0048_5990,
-    0x0048_5d50,
-    0x0048_67a0,
-    0x0048_7010,
-    0x0048_cee0,
-    0x0048_e370,
-    0x0048_e4f0,
-    0x0049_ec60,
-    0x004a_0c10,
-    0x004a_3760,
-    0x004a_8ae0,
-    0x004b_9ba0,
-    0x004f_6800,
-    0x004f_d3e0,
-    0x004f_ebb0,
-    0x0050_a550,
-    0x0052_8790,
-    0x0053_2e40,
-    0x0053_2f40,
-    0x0053_2f60,
-    0x0053_3f40,
-    0x0053_3fd0,
-    0x0053_4010,
-    0x0053_4050,
-    0x0053_4080,
-    0x0053_40b0,
-    0x0053_4140,
-    0x0053_4200,
-    0x0053_4240,
-    0x0053_4390,
-    0x0053_45c0,
-    0x0053_5ae0,
-    0x0053_5af0,
-    0x0053_5b90,
-    0x0053_6d80,
-    0x0053_74f0,
-    0x0053_7b10,
-    0x0053_94a0,
-    0x0053_94c0,
-    0x0053_9500,
-    0x0053_9ef0,
-    0x0053_9f20,
-    0x0053_9f40,
-    0x0053_9f50,
-    0x0053_a550,
-    0x0053_a630,
-    0x0053_a7a0,
-    0x0053_a830,
-    0x0053_abb0,
-    0x0053_ace0,
-    0x0053_ae30,
-    0x0053_b450,
-    0x0053_b550,
-    0x0053_ca40,
-    0x0053_ca60,
-    0x0053_d1a0,
-    0x0053_d280,
-    0x0053_d330,
-    0x0053_d8f0,
-    0x0053_da60,
-    0x0053_df00,
-    0x0053_df30,
-    0x0053_f120,
-    0x0053_f180,
-    0x0053_f390,
-    0x0053_fa40,
-    0x0054_0540,
-    0x0054_0570,
-    0x0054_1590,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_5cb0,
-    0x0054_7110,
-    0x0054_95f0,
-    0x0054_da20,
-    0x0054_ddd0,
-    0x0054_de10,
-    0x0054_fb70,
-    0x0055_0200,
-    0x0055_04e0,
-    0x0055_0f60,
-    0x0055_16c0,
-    0x0055_9450,
-    0x0058_40b0,
-    0x0058_4150,
-    0x0058_4530,
-    0x0058_4bc0,
-    0x0058_5ee0,
-    0x0058_5fe0,
-    0x0058_6020,
-    0x0058_6070,
-    0x0058_60c0,
-    0x0058_6150,
-    0x0058_6170,
-    0x0058_6390,
-    0x0058_63d0,
-    0x0058_6400,
-    0x0058_7410,
-    0x0058_75a0,
-    0x0058_7670,
-    0x0058_7c80,
-    0x0058_8120,
-    0x0058_82a0,
-    0x0058_83c0,
-    0x0058_8a90,
-    0x0058_8b00,
-    0x0058_8c50,
-    0x0058_8fa0,
-    0x0058_9850,
-    0x0058_efd0,
-    0x0059_2cf0,
-    0x005a_8060,
-    0x005b_5e40,
-    0x005f_36f0,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x006b_7f20,
-    0x006f_c490,
-    0x006f_ce30,
-    0x006f_ce70,
-    0x006f_ceb0,
-    0x0072_6070,
-    0x0074_0940,
-    0x007a_f430,
-    0x0080_41a0,
-    0x0081_0570,
-    0x0082_56d0,
-    0x0084_4700,
-    0x0084_e3a0,
-    0x0085_3130,
-    0x0087_ce80,
-    0x0089_1170,
-    0x008d_6f30,
-    0x008d_8040,
-    0x0096_11e0,
-    0x0096_a2d0,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a6_6a60,
-    0x00a6_7090,
-    0x00a7_e960,
-    0x00a7_ee30,
-    0x00aa_13e0,
-    0x00b5_4b60,
-    0x00ec_43fb,
-    0x00ec_4835,
-    0x00ec_62c0,
-];
 
 #[derive(Default)]
 struct Reader {
@@ -5021,7 +4791,6 @@ fn terrain_build_secondary_markers() {
         0x0058_83c0,
         world_terrain::build_secondary_markers(Ptr<TESWorldSpace>, u8) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5040,7 +4809,6 @@ fn terrain_build_map_marker_list() {
         0x0058_82a0,
         world_terrain::build_map_marker_list(Ptr<TESWorldSpace>, u8) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5071,7 +4839,6 @@ fn terrain_split_cell_key() {
         0x0058_7520,
         world_terrain::split_cell_key(u32, Ptr, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_cell_key_splits_into_the_coordinates(e))
@@ -5085,7 +4852,6 @@ fn terrain_get_cell_from_key() {
         0x0058_7630,
         world_terrain::get_cell_from_key(Ptr<TESWorldSpace>, u32) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5103,7 +4869,6 @@ fn terrain_mesh_at_position() {
         0x0053_f0e0,
         world_terrain::mesh_at_position(Ptr<TESObjectLAND>, Ptr) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5122,8 +4887,6 @@ fn terrain_find_file_offsets() {
         0x0058_8a90,
         world_terrain::find_file_offsets(Ptr<TESWorldSpace>, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0047_3c70])
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5144,7 +4907,6 @@ fn terrain_overlapping_multibounds() {
         0x0058_7870,
         world_terrain::overlapping_multibounds(Ptr<TESWorldSpace>, Ptr) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5163,7 +4925,6 @@ fn terrain_total_layer_opacity() {
         0x0053_ae30,
         world_terrain::total_layer_opacity(Ptr<TESObjectLAND>, u8, u16) -> f32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5184,7 +4945,6 @@ fn terrain_inherited_climate() {
         0x0058_5fe0,
         world_terrain::inherited_climate(Ptr<TESWorldSpace>) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5203,7 +4963,6 @@ fn terrain_get_land_height() {
         0x0053_f180,
         world_terrain::get_land_height(Ptr<TESObjectLAND>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5222,7 +4981,6 @@ fn terrain_load_partial() {
         0x0058_3360,
         world_terrain::load_partial(Ptr<TESWorldSpace>, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5233,7 +4991,6 @@ fn terrain_load_partial() {
         3 => prepare_load_partial_of_an_empty_record_does_nothing(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5244,7 +5001,6 @@ fn terrain_layer_opacity() {
         0x0053_a830,
         world_terrain::layer_opacity(Ptr<TESObjectLAND>, u8, u16, u16) -> f32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5274,7 +5030,6 @@ fn terrain_get_world_map_data() {
         0x0058_6400,
         world_terrain::get_world_map_data(Ptr<TESWorldSpace>) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5294,7 +5049,6 @@ fn terrain_inherited_image_space() {
         0x0058_6020,
         world_terrain::inherited_image_space(Ptr<TESWorldSpace>) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5313,7 +5067,6 @@ fn terrain_cell_grid_index() {
         0x0058_4530,
         world_terrain::cell_grid_index(Ptr<TESWorldSpace>, Ptr, i32, i32) -> i32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -5340,7 +5093,6 @@ fn terrain_lookup_grass_record() {
         0x0053_ca80,
         world_terrain::lookup_grass_record(Ptr<TESObjectLAND>, i32, i32) -> u32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5363,7 +5115,6 @@ fn terrain_default_opacity() {
         0x0053_a7a0,
         world_terrain::default_opacity(Ptr<TESObjectLAND>, u8, u16) -> f32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5383,7 +5134,6 @@ fn terrain_inherited_distant_water() {
         0x0058_60c0,
         world_terrain::inherited_distant_water(Ptr<TESWorldSpace>) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5402,7 +5152,6 @@ fn terrain_release_cell() {
         0x0058_7760,
         world_terrain::release_cell(Ptr<TESWorldSpace>, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5422,7 +5171,6 @@ fn terrain_inherited_water() {
         0x0058_6070,
         world_terrain::inherited_water(Ptr<TESWorldSpace>) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5441,7 +5189,6 @@ fn terrain_texture_at_position() {
         0x0053_a5e0,
         world_terrain::texture_at_position(Ptr<TESObjectLAND>, Ptr) -> u32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5460,7 +5207,6 @@ fn terrain_clear_offset_map() {
         0x0058_8c80,
         world_terrain::clear_offset_map(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5478,7 +5224,6 @@ fn terrain_delete_world_cells() {
         0x0058_77e0,
         world_terrain::delete_world_cells(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5496,7 +5241,6 @@ fn terrain_dominant_texture() {
         0x0053_a630,
         world_terrain::dominant_texture(Ptr<TESObjectLAND>, u8, u16) -> u32
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5515,7 +5259,6 @@ fn terrain_dominant_texture() {
 #[test]
 fn terrain_is_fixed_ref() {
     Diff::new(entry!(0x0058_7c80, world_terrain::is_fixed_ref(Ptr) -> bool))
-        .goes_by_address(TERRAIN_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5533,7 +5276,6 @@ fn terrain_get_cell_from_cell_coord() {
         0x0058_75a0,
         world_terrain::get_cell_from_cell_coord(Ptr<TESWorldSpace>, i32, i32) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5552,7 +5294,6 @@ fn terrain_set_layer_opacity() {
         0x0053_a8a0,
         world_terrain::set_layer_opacity(Ptr<TESObjectLAND>, u8, u16, u16, f32)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5577,7 +5318,6 @@ fn terrain_cell_by_editor_id() {
         0x0058_8560,
         world_terrain::cell_by_editor_id(Ptr<TESWorldSpace>, Ptr) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5596,7 +5336,6 @@ fn terrain_resize_byte_array() {
         0x0054_0860,
         world_terrain::resize_byte_array(Ptr, u32, i32)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_byte_array_resize_runs_the_range_functions(e))
@@ -5610,7 +5349,6 @@ fn terrain_adjust_cell_offsets() {
         0x0058_57b0,
         world_terrain::adjust_cell_offsets(Ptr<TESWorldSpace>, Ptr, u32)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5631,7 +5369,6 @@ fn terrain_contains_world_point() {
         0x0053_da60,
         world_terrain::contains_world_point(Ptr<TESObjectLAND>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5646,7 +5383,6 @@ fn terrain_clear_persistent_references() {
         0x0058_7f40,
         world_terrain::clear_persistent_references(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_clearing_the_persistent_data_empties_the_lists_and_the_map(e))
@@ -5660,7 +5396,6 @@ fn terrain_delete_multibound_data() {
         0x0058_7bb0,
         world_terrain::delete_multibound_data(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5678,7 +5413,6 @@ fn terrain_save_before_group() {
         0x0058_4d40,
         world_terrain::save_before_group(Ptr<TESWorldSpace>, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5696,7 +5430,6 @@ fn terrain_remove_texture_layer() {
         0x0053_abb0,
         world_terrain::remove_texture_layer(Ptr<TESObjectLAND>, u8, u16)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5716,7 +5449,6 @@ fn terrain_quadrant_extents() {
         0x0053_f390,
         world_terrain::quadrant_extents(Ptr<TESObjectLAND>, Ptr, i32) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5735,7 +5467,6 @@ fn terrain_build_quadrant_materials() {
         0x0053_9960,
         world_terrain::build_quadrant_materials(Ptr<TESObjectLAND>) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5747,13 +5478,6 @@ fn terrain_build_quadrant_materials() {
         4 => prepare_materials_need_loaded_meshes(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x00a5_bc40,
-        0x00b5_7e30,
-        0x00b6_6640,
-        0x00b6_6f50,
-        0x00b6_8660,
-    ])
     .run()
     .assert_same();
 }
@@ -5765,7 +5489,6 @@ fn terrain_add_to_persistent_ref_data() {
         world_terrain::add_to_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5784,7 +5507,6 @@ fn terrain_add_to_persistent_ref_data() {
 #[test]
 fn terrain_ni_point3_unit_cross() {
     Diff::new(entry!(0x0053_d1a0, world_terrain::ni_point3_unit_cross(Ptr, Ptr, Ptr) -> Ptr))
-        .goes_by_address(TERRAIN_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -5804,8 +5526,6 @@ fn terrain_remove_from_persistent_ref_data() {
         0x0058_7e40,
         world_terrain::remove_from_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5828,7 +5548,6 @@ fn terrain_update_mesh() {
         world_terrain::update_mesh(Ptr<TESObjectLAND>, u8, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5840,13 +5559,6 @@ fn terrain_update_mesh() {
         5 => prepare_update_mesh_without_meshes_allocates_the_data_instead(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x00a7_1c40,
-        0x00a6_a150,
-        0x00a6_aa40,
-        0x00b6_6640,
-        0x00b6_8660,
-    ])
     .run()
     .assert_same();
 }
@@ -5857,7 +5569,6 @@ fn terrain_find_land_data_in_file() {
         0x0058_5ee0,
         world_terrain::find_land_data_in_file(Ptr<TESWorldSpace>, i32, i32, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5877,7 +5588,6 @@ fn terrain_save_before_form() {
         0x0058_4be0,
         world_terrain::save_before_form(Ptr<TESWorldSpace>, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5902,7 +5612,6 @@ fn terrain_vertex_world_position() {
         0x0053_b450,
         world_terrain::vertex_world_position(Ptr<TESObjectLAND>, Ptr, u8, u16, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5918,7 +5627,6 @@ fn terrain_vertex_world_position() {
 #[test]
 fn terrain_assign_persistent_refs_to_cell() {
     Diff::new(entry!(0x0058_8150, world_terrain::assign_persistent_refs_to_cell(Ptr<TESWorldSpace>, Ptr)))
-       .goes_by_address(TERRAIN_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -5927,7 +5635,6 @@ fn terrain_assign_persistent_refs_to_cell() {
 1=>prepare_assigning_persistent_refs_to_a_cell_uses_the_fixed_list_and_the_mobile_ones_inside(e, 1),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0054_8230])
        .run().assert_same();
 }
 
@@ -5937,7 +5644,6 @@ fn terrain_swap_default_texture() {
         0x0053_ace0,
         world_terrain::swap_default_texture(Ptr<TESObjectLAND>, u8, u16)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5957,7 +5663,6 @@ fn terrain_build_grass_records() {
         0x0053_bc10,
         world_terrain::build_grass_records(Ptr<TESObjectLAND>) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5978,7 +5683,6 @@ fn terrain_add_cell() {
         0x0058_7670,
         world_terrain::add_cell(Ptr<TESWorldSpace>, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6001,7 +5705,6 @@ fn terrain_find_neighbours() {
         0x0053_d330,
         world_terrain::find_neighbours(Ptr<TESObjectLAND>, Ptr, bool, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6011,7 +5714,6 @@ fn terrain_find_neighbours() {
         3 => prepare_neighbours_without_arrays_are_loaded_on_request(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6022,7 +5724,6 @@ fn terrain_compute_border_normals() {
         0x0053_d8f0,
         world_terrain::compute_border_normals(Ptr<TESObjectLAND>, Ptr, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6033,7 +5734,6 @@ fn terrain_compute_border_normals() {
         3 => prepare_border_normals_respect_the_bounds_and_report_a_complete_ring(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6044,8 +5744,6 @@ fn terrain_create_offset_data() {
         0x0058_8b00,
         world_terrain::create_offset_data(Ptr<TESWorldSpace>, Ptr) -> Ptr<OffsetData>
     ))
-    .goes_by_address(&[0x0047_3c70])
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6062,7 +5760,6 @@ fn terrain_create_offset_data() {
 #[test]
 fn terrain_duplicate_world() {
     Diff::new(entry!(0x0058_4e60, world_terrain::duplicate_world(Ptr<TESWorldSpace>, u8, Ptr) -> Ptr))
-       .goes_by_address(TERRAIN_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -6085,8 +5782,6 @@ fn terrain_vertex_position_and_normal() {
             Ptr,
         ) -> bool
     ))
-    .goes_by_address(&[0x004b_1520])
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6095,7 +5790,6 @@ fn terrain_vertex_position_and_normal() {
         1 => prepare_fractional_position_weighs_the_vertex_normals(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -6111,7 +5805,6 @@ fn terrain_get_ext_cell_data_from_file_by_editor_id() {
             Ptr,
         ) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6121,7 +5814,6 @@ fn terrain_get_ext_cell_data_from_file_by_editor_id() {
         2 => prepare_cell_by_editor_id_ignores_records_that_are_not_cells_or_have_no_editor_id(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_23a0, 0x0047_2890])
     .run()
     .assert_same();
 }
@@ -6132,7 +5824,6 @@ fn terrain_initialize_land_data() {
         0x0054_05a0,
         world_terrain::initialize_land_data(Ptr<LoadedLandData>) -> Ptr<LoadedLandData>
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6147,7 +5838,6 @@ fn terrain_get_min_max_land_height() {
         0x0053_f440,
         world_terrain::get_min_max_land_height(Ptr<TESObjectLAND>, Ptr) -> Ptr
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6168,7 +5858,6 @@ fn terrain_visit_cell_rings() {
         0x0058_85f0,
         world_terrain::visit_cell_rings(Ptr<TESWorldSpace>, Ptr, f32, Ptr, f32, u32, u32)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6193,7 +5882,6 @@ fn terrain_discard_weak_layers() {
         0x0053_a940,
         world_terrain::discard_weak_layers(Ptr<TESObjectLAND>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6213,7 +5901,6 @@ fn terrain_rebuild_triangle_normals() {
         0x0053_df30,
         world_terrain::rebuild_triangle_normals(Ptr<TESObjectLAND>, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4 * 0x200 * 32)
@@ -6223,7 +5910,6 @@ fn terrain_rebuild_triangle_normals() {
         2 => prepare_normals_in_bounds_only_are_rebuilt(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_3800, 0x0052_5340])
     .run()
     .assert_same();
 }
@@ -6235,7 +5921,6 @@ fn terrain_add_multi_bound_ref() {
         world_terrain::add_multi_bound_ref(Ptr<TESWorldSpace>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6245,7 +5930,6 @@ fn terrain_add_multi_bound_ref() {
         2 => prepare_multibound_ref_ignores_references_that_are_not_multibound(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_9940])
     .run()
     .assert_same();
 }
@@ -6256,8 +5940,6 @@ fn terrain_vertex_colour_at_position() {
         0x0053_f570,
         world_terrain::vertex_colour_at_position(Ptr<TESObjectLAND>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x004b_1520])
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6272,7 +5954,6 @@ fn terrain_update_neighbour_normals() {
         0x0053_db20,
         world_terrain::update_neighbour_normals(Ptr<TESObjectLAND>) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(9 * 4 * 0x200 * 32)
@@ -6283,7 +5964,6 @@ fn terrain_update_neighbour_normals() {
         3 => prepare_border_normals_round_to_signed_bytes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6294,7 +5974,6 @@ fn terrain_compare_worlds() {
         0x0058_5250,
         world_terrain::compare_worlds(Ptr<TESWorldSpace>, Ptr) -> bool
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6309,7 +5988,6 @@ fn terrain_compare_worlds() {
         7 => prepare_compare_does_not_equate_nan_heights(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_f5c0])
     .run()
     .assert_same();
 }
@@ -6321,7 +5999,6 @@ fn terrain_get_grass_for_location() {
         world_terrain::get_grass_for_location(Ptr<TESWorldSpace>, f32, f32, f32, f32, Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -6344,7 +6021,6 @@ fn terrain_merge_texture_layers() {
         0x0053_aeb0,
         world_terrain::merge_texture_layers(Ptr<TESObjectLAND>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6363,7 +6039,6 @@ fn terrain_init_item() {
         0x0058_45e0,
         world_terrain::init_item(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6371,7 +6046,6 @@ fn terrain_init_item() {
         1 => prepare_init_item_with_form_flag_8_set_only_initializes_the_cells(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_f210])
     .run()
     .assert_same();
 }
@@ -6382,7 +6056,6 @@ fn terrain_copy_world() {
         0x0058_4fa0,
         world_terrain::copy_world(Ptr<TESWorldSpace>, Ptr)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6401,7 +6074,6 @@ fn terrain_save_world_chunks() {
         0x0058_4170,
         world_terrain::save_world_chunks(Ptr<TESWorldSpace>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6412,7 +6084,6 @@ fn terrain_save_world_chunks() {
         3 => prepare_save_swaps_the_blocks_around_the_write_when_saving_big_endian(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_f080, 0x005a_6b10])
     .run()
     .assert_same();
 }
@@ -6423,8 +6094,6 @@ fn terrain_build_border() {
         0x0053_fa40,
         world_terrain::build_border(Ptr<TESObjectLAND>, bool)
     ))
-    .goes_by_address(TERRAIN_CALLS)
-    .goes_by_address(&[ARRAY_ELEMENT_ADDRESS, 0x00a6_a150, 0x00a6_aa40, 0x00b5_7e30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(0x21 * 0x21 * 64)
@@ -6445,7 +6114,6 @@ fn terrain_init_distant_texture_blending() {
         0x0054_00e0,
         world_terrain::init_distant_texture_blending(Ptr<TESObjectLAND>)
     ))
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -6471,8 +6139,6 @@ fn terrain_get_coord_data() {
         0x0053_b550,
         world_terrain::get_coord_data(Ptr<TESObjectLAND>, Ptr<CoordData>, Ptr, bool) -> bool
     ))
-    .goes_by_address(&[0x004e_8880])
-    .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)

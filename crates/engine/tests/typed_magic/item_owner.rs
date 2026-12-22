@@ -32,22 +32,10 @@ fn owner_case(e: &mut Engine, c: &Case, offset: u32) -> Vec<u32> {
     e.register_double(0x0040_5a00, move |_, _| ret(u32::from(stage == 3)));
     vec![base, source]
 }
-const OWNER_CALLS: &[u32] = &[
-    0x0048_55a0,
-    0x0048_7010,
-    0x0040_56d0,
-    0x0048_5680,
-    0x0048_51b0,
-    0x0040_5b10,
-    0x00ec_43fb,
-    0x0048_5270,
-    0x0040_5a00,
-];
 
 #[test]
 fn magic_form_save() {
     Diff::new(entry!(0x0040_c1d0, methods::magic_form_save(Ptr)))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x18)[..1].to_vec())
         .run()
@@ -57,7 +45,6 @@ fn magic_form_save() {
 #[test]
 fn magic_form_differs() {
     Diff::new(entry!(0x0040_c450, methods::magic_form_differs(Ptr, u32) -> bool))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x18)[..2].to_vec())
         .run()
@@ -67,7 +54,6 @@ fn magic_form_differs() {
 #[test]
 fn magic_form_copy() {
     Diff::new(entry!(0x0040_c510, methods::magic_form_copy(Ptr, u32)))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x18)[..2].to_vec())
         .run()
@@ -77,7 +63,6 @@ fn magic_form_copy() {
 #[test]
 fn magic_object_save() {
     Diff::new(entry!(0x0040_c5f0, methods::magic_object_save(Ptr)))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x30)[..1].to_vec())
         .run()
@@ -87,7 +72,6 @@ fn magic_object_save() {
 #[test]
 fn magic_object_differs() {
     Diff::new(entry!(0x0040_c870, methods::magic_object_differs(Ptr, u32) -> bool))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x30)[..2].to_vec())
         .run()
@@ -97,7 +81,6 @@ fn magic_object_differs() {
 #[test]
 fn magic_object_copy() {
     Diff::new(entry!(0x0040_c930, methods::magic_object_copy(Ptr, u32)))
-        .goes_by_address(OWNER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| owner_case(e, c, 0x30)[..2].to_vec())
         .run()
@@ -170,7 +153,6 @@ fn load_case(e: &mut Engine, c: &Case, offset: u32) -> Vec<u32> {
 fn magic_form_load() {
     Diff::new(entry!(0x0040_c230,methods::magic_form_load(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(LOAD_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 1, 2, 3]),
@@ -184,7 +166,6 @@ fn magic_form_load() {
 fn magic_object_load() {
     Diff::new(entry!(0x0040_c650,methods::magic_object_load(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(LOAD_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 1, 2, 3]),
@@ -237,7 +218,6 @@ fn destroy_effect_setting() {
         0x0048_3630,
     ];
     Diff::new(entry!(0x0040_7230, methods::destroy_effect_setting(Ptr)))
-        .goes_by_address(RELEASE)
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let base = e.mem.alloc(0xb0);
@@ -276,13 +256,10 @@ fn load_object_component() {
         0x0040_9da0,
         methods::load_object_component(Ptr, Ptr, u32)
     ))
-    .goes_by_address(CALLS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
         Input::Flag,
     ])
-    .goes_by_address(&[0x0048_92d0])
-    .goes_by_address(&[0x0048_a7b0])
     .setup(move |e, c| {
         for &addr in CALLS {
             e.register(addr, |_, _| ret(0));
@@ -325,7 +302,6 @@ fn generate_magic_defaults() {
         0x0040_8f60,
     ];
     Diff::new(entry!(0x0040_ca50, methods::generate_magic_defaults()))
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -368,7 +344,6 @@ fn generate_magic_defaults() {
 #[test]
 fn format_string() {
     Diff::new((0x0040_6f60, methods::format_string as engine_core::AbiFn))
-        .goes_by_address(&[0x0040_6f90])
         .inputs(&[Input::Of(&[0, 1, 2, 5, 12]), Input::Word])
         .setup(|e, c| {
             let count = c.word(0);

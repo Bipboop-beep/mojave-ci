@@ -463,417 +463,6 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 const ZONE_MAP_LOOKUP: u32 = 0x0085_3130;
 const ZONE_MAP_NEXT: u32 = 0x006b_7f20;
 const ZONE_MAP_SET_AT: u32 = 0x0084_4700;
-const SCENE_CALLS: &[u32] = &[
-    0x0062_b8d0,
-    0x0062_c3c0,
-    0x0043_8af0,
-    0x00c4_f460,
-    0x00c5_b140,
-    0x00c5_aef0,
-    FADE_NODE_SET_RANGE,
-    FADE_NODE_CHECK_FADE_RADIUS,
-    FADE_NODE_CONSTRUCT,
-    NO_LIGHTING_PROPERTY_CONSTRUCT,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1050,
-    0x0040_1170,
-    0x0040_19b0,
-    0x0040_36b0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_37f0,
-    0x0040_3e20,
-    0x0040_5430,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d90,
-    0x0040_77c0,
-    0x0040_7800,
-    0x0040_7840,
-    0x0040_8840,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_ec80,
-    0x0040_ecb0,
-    0x0040_f700,
-    0x0040_ff60,
-    0x0041_0020,
-    0x0041_0140,
-    0x0041_0220,
-    0x0041_0360,
-    0x0041_21b0,
-    0x0041_2380,
-    0x0041_3f40,
-    0x0041_3fc0,
-    0x0041_6870,
-    0x0041_69f0,
-    0x0041_6a30,
-    0x0041_6a70,
-    0x0041_8520,
-    0x0041_8550,
-    0x0041_8770,
-    0x0041_8890,
-    0x0041_8900,
-    0x0041_9ad0,
-    0x0041_a250,
-    0x0041_a800,
-    0x0041_aed0,
-    0x0041_c580,
-    0x0041_d390,
-    0x0041_fbe0,
-    0x0042_0100,
-    0x0042_0410,
-    0x0042_0810,
-    0x0042_08b0,
-    0x0042_0ba0,
-    0x0042_0dd0,
-    0x0042_0e00,
-    0x0042_0ed0,
-    0x0042_0f00,
-    0x0042_1400,
-    0x0042_1e10,
-    0x0042_2020,
-    0x0042_2120,
-    0x0042_2150,
-    0x0042_26e0,
-    0x0042_5fd0,
-    0x0042_ce10,
-    0x0042_f1d0,
-    0x0043_0830,
-    0x0043_6aa0,
-    0x0043_7b90,
-    0x0043_7c10,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_83e0,
-    0x0043_88a0,
-    0x0043_9090,
-    0x0043_9180,
-    0x0043_91c0,
-    0x0043_9410,
-    0x0043_9680,
-    0x0043_96b0,
-    0x0043_9920,
-    0x0043_a2b0,
-    0x0043_b1b0,
-    0x0043_b230,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b5d0,
-    0x0043_b610,
-    0x0043_c4b0,
-    0x0043_d410,
-    0x0043_d450,
-    0x0043_d4d0,
-    0x0043_fa80,
-    0x0043_fcd0,
-    0x0044_0460,
-    0x0044_0d80,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_4850,
-    0x0044_4ed0,
-    0x0044_8a20,
-    0x0044_8a80,
-    0x0044_8bf0,
-    0x0044_ddc0,
-    0x0045_0b80,
-    0x0045_0f90,
-    0x0045_0ff0,
-    0x0045_11e0,
-    0x0045_16b0,
-    0x0045_18e0,
-    0x0045_23c0,
-    0x0045_23e0,
-    0x0045_2440,
-    0x0045_2480,
-    0x0045_2dc0,
-    0x0045_3470,
-    0x0045_37b0,
-    0x0045_3860,
-    0x0045_3a70,
-    0x0045_43c0,
-    0x0045_4af0,
-    0x0045_6610,
-    0x0045_6fc0,
-    0x0045_8900,
-    0x0045_8b20,
-    0x0045_8be0,
-    0x0045_a190,
-    0x0045_bb20,
-    0x0045_bb80,
-    0x0045_c670,
-    0x0045_cd60,
-    0x0045_ce40,
-    0x0045_ce80,
-    0x0045_cec0,
-    0x0046_0140,
-    0x0046_10d0,
-    0x0046_1130,
-    0x0046_17e0,
-    0x0046_1bc0,
-    0x0046_1c20,
-    0x0046_ffb0,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_6ab0,
-    0x0047_6b70,
-    0x0047_7ba0,
-    0x0047_c850,
-    0x0047_d740,
-    0x0047_d7c0,
-    0x0048_3710,
-    0x0048_4a10,
-    0x0048_4a70,
-    0x0048_7f50,
-    0x0048_af70,
-    0x0048_cee0,
-    0x0049_02f0,
-    0x0049_97b0,
-    0x0049_ed90,
-    0x0049_ee60,
-    0x004a_3760,
-    0x004a_3c90,
-    0x004a_51b0,
-    0x004a_51d0,
-    0x004a_5200,
-    0x004a_61f0,
-    0x004a_7290,
-    0x004a_8a90,
-    0x004a_8ae0,
-    0x004a_ddc0,
-    0x004a_e6a0,
-    0x004b_0460,
-    0x004b_3ae0,
-    0x004b_9ba0,
-    0x004d_52d0,
-    0x004d_5850,
-    0x004e_32c0,
-    0x004e_5df0,
-    0x004f_91b0,
-    0x004f_9230,
-    0x004f_b070,
-    0x004f_bf00,
-    0x004f_d3a0,
-    0x004f_d3c0,
-    0x004f_d3e0,
-    0x0050_0940,
-    0x0050_9420,
-    0x0051_7690,
-    0x0051_94d0,
-    0x0051_9500,
-    0x0052_6f20,
-    0x0052_7080,
-    0x0052_70b0,
-    0x0052_9540,
-    0x0052_9700,
-    0x0052_9990,
-    0x0052_9ea0,
-    0x0052_a8b0,
-    0x0052_a9b0,
-    0x0053_a510,
-    0x0054_1ac0,
-    0x0054_1ae0,
-    0x0054_43e0,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_6930,
-    0x0054_6a40,
-    0x0054_6a90,
-    0x0054_6c20,
-    0x0054_6ca0,
-    0x0054_6fb0,
-    0x0054_79c0,
-    0x0054_8210,
-    0x0054_8230,
-    0x0054_8700,
-    0x0054_8720,
-    0x0054_8880,
-    0x0054_9580,
-    0x0054_95a0,
-    0x0054_95d0,
-    0x0054_95f0,
-    0x0054_9610,
-    0x0054_9690,
-    0x0054_96b0,
-    0x0054_97a0,
-    0x0054_acf0,
-    0x0054_ca90,
-    0x0054_cfd0,
-    0x0054_d090,
-    0x0054_ddd0,
-    0x0055_0340,
-    0x0055_16c0,
-    0x0055_7aa0,
-    0x0055_7d10,
-    0x0055_9450,
-    0x0056_0d80,
-    0x0056_4c10,
-    0x0056_4c60,
-    0x0056_4e60,
-    0x0056_4f00,
-    0x0056_53d0,
-    0x0056_5480,
-    0x0056_5580,
-    0x0056_56d0,
-    0x0056_7790,
-    0x0056_7960,
-    0x0056_79f0,
-    0x0056_7d20,
-    0x0056_7dd0,
-    0x0056_9160,
-    0x0056_c7d0,
-    0x0056_c7f0,
-    0x0056_c880,
-    0x0056_c8f0,
-    0x0056_eab0,
-    0x0056_f140,
-    0x0056_f930,
-    0x0056_fa00,
-    0x0057_0ea0,
-    0x0057_2160,
-    0x0057_28c0,
-    0x0057_29e0,
-    0x0057_3ed0,
-    0x0057_5690,
-    0x0057_5700,
-    0x0057_6660,
-    0x0057_6d30,
-    0x0057_6d50,
-    0x0057_7070,
-    0x0057_7190,
-    0x0057_7c40,
-    0x0057_7e20,
-    0x0057_8060,
-    0x0057_8170,
-    0x0057_8250,
-    0x0057_8300,
-    0x0057_8400,
-    0x0057_84f0,
-    0x0057_85e0,
-    0x0057_8770,
-    0x0057_90b0,
-    0x0057_90d0,
-    0x0057_90f0,
-    0x0057_a3c0,
-    0x0057_a410,
-    0x0057_a870,
-    0x0057_a960,
-    0x0057_ace0,
-    0x0057_ad20,
-    0x0057_b1d0,
-    0x0057_b700,
-    0x0057_bd10,
-    0x0057_bd40,
-    0x0057_bd60,
-    0x0057_bd80,
-    0x0057_c2a0,
-    0x0057_c370,
-    0x0057_cbe0,
-    0x0058_6170,
-    0x0059_e300,
-    0x005a_8060,
-    0x005a_c750,
-    0x005b_5e40,
-    0x005d_43c0,
-    0x005e_39b0,
-    0x005e_3fa0,
-    0x005f_36f0,
-    0x005f_65d0,
-    0x0061_f150,
-    0x0062_0130,
-    0x0062_08d0,
-    0x0062_0b80,
-    0x0063_1620,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0063_f7b0,
-    0x0066_29f0,
-    0x0066_5610,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x006a_1b60,
-    0x006a_7ad0,
-    0x006a_9540,
-    0x006a_b360,
-    0x006b_7f20,
-    0x006e_5cc0,
-    0x006e_cd40,
-    0x006f_a820,
-    0x006f_cfa0,
-    0x0070_3150,
-    0x0070_5210,
-    0x0070_5b10,
-    0x0070_5e80,
-    0x0070_ec90,
-    0x0072_6070,
-    0x007a_f430,
-    0x007b_3fa0,
-    0x0082_56d0,
-    0x0083_25b0,
-    0x0083_c7b0,
-    0x0083_c820,
-    0x0083_c850,
-    0x0084_4700,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0085_3130,
-    0x0086_a830,
-    0x0087_b400,
-    0x0088_1680,
-    0x0088_5a30,
-    0x0089_8280,
-    0x008a_e640,
-    0x008b_8e90,
-    0x008c_1bc0,
-    0x008c_7aa0,
-    0x008c_dd90,
-    0x008d_01e0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x0091_85e0,
-    0x0092_9260,
-    0x0093_06d0,
-    0x0093_5ae0,
-    0x0093_7090,
-    0x0094_4460,
-    0x0094_df60,
-    0x0095_0bb0,
-    0x0096_04f0,
-    0x0096_11e0,
-    0x0096_a2d0,
-    0x0096_d450,
-    0x0096_e570,
-    0x0096_e870,
-    0x0097_07f0,
-    0x009a_4320,
-    0x009d_9f20,
-    0x009d_9f40,
-    0x009e_e040,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a5_bdd0,
-    0x00a6_7090,
-    0x00aa_13e0,
-    0x00ad_73b0,
-    0x00ad_7480,
-    0x00ad_7620,
-    0x00ad_8570,
-    0x00b5_d9f0,
-    0x00c3_6310,
-    0x00ec_43fb,
-    0x00ec_4835,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_7595,
-    0x00ec_75b1,
-    0x00ec_8a19,
-    0x00a6_9e00,
-    0x00a6_aa40,
-];
 
 fn position_words(e: &mut Engine, position: u32) -> [u32; 3] {
     [
@@ -7420,7 +7009,6 @@ fn prepare_attach_3d_attaches_both_roots_of_the_player(e: &mut Engine) -> Vec<u3
 #[test]
 fn scene_equal_float_lanes() {
     Diff::new(entry!(0x004a_4cc0, scene_effects::equal_float_lanes(Ptr, Ptr) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7437,7 +7025,6 @@ fn scene_equal_float_lanes() {
 #[test]
 fn scene_accepts_sound_reference() {
     Diff::new(entry!(0x0057_a2f0, scene_effects::accepts_sound_reference(Ptr) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_accepts_sound_reference_accepts_the_sound_carrying_types(e))
@@ -7450,7 +7037,6 @@ fn scene_bgs_primitive_plane_make_occlusion_plane() {
     Diff::new(
         entry!(0x004a_5f50, scene_effects::bgs_primitive_plane_make_occlusion_plane(Ptr) -> u32),
     )
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7466,7 +7052,6 @@ fn scene_bgs_primitive_plane_make_occlusion_plane() {
 #[test]
 fn scene_bgs_primitive_plane_make_portal() {
     Diff::new(entry!(0x004a_6150, scene_effects::bgs_primitive_plane_make_portal(Ptr) -> u32))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7485,7 +7070,6 @@ fn scene_extra_combat_style_compare() {
         0x0043_7300,
         scene_effects::extra_combat_style_compare(Ptr<ExtraCombatStyle>, Ptr) -> bool
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7505,7 +7089,6 @@ fn scene_temp_ctor() {
         0x0052_a8b0,
         scene_effects::temp_ctor(Ptr<Temp>, f32, f32, Ptr, f32) -> Ptr<Temp>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7517,7 +7100,6 @@ fn scene_temp_ctor() {
 #[test]
 fn scene_bgs_primitive_sphere_is_inside() {
     Diff::new(entry!(0x004a_7240, scene_effects::bgs_primitive_sphere_is_inside(Ptr, Ptr) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .translation_calls_plainly(&[0x004a_7290])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
@@ -7537,7 +7119,6 @@ fn scene_update_faction_rank() {
         0x0043_6f20,
         scene_effects::update_faction_rank(Ptr<ExtraFactionChanges>, Ptr, u8)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7553,7 +7134,6 @@ fn scene_update_faction_rank() {
 #[test]
 fn scene_form_trigger() {
     Diff::new(entry!(0x0052_99a0, scene_effects::form_trigger(Ptr, f32, Ptr) -> Ptr))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -7564,7 +7144,6 @@ fn scene_form_trigger() {
             3 => prepare_form_trigger_with_a_failed_allocation_lists_a_null_pointer(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -7575,7 +7154,6 @@ fn scene_extra_radio_data_compare() {
         0x0043_7290,
         scene_effects::extra_radio_data_compare(Ptr<ExtraRadioData>, Ptr) -> bool
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7597,7 +7175,6 @@ fn scene_construct_faction_changes() {
             Ptr<ExtraFactionChanges>,
         ) -> Ptr<ExtraFactionChanges>
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_faction_changes_constructor_makes_an_empty_list(e))
@@ -7611,7 +7188,6 @@ fn scene_extra_ammo_compare() {
         0x0043_73c0,
         scene_effects::extra_ammo_compare(Ptr<ExtraAmmo>, Ptr) -> bool
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7632,7 +7208,6 @@ fn scene_color_box_vertices() {
         0x004a_64e0,
         scene_effects::color_box_vertices(Ptr, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7649,7 +7224,6 @@ fn scene_construct_daily_topic() {
             Ptr<ExtraSayTopicInfoOnceADay>,
         ) -> Ptr<ExtraSayTopicInfoOnceADay>
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_say_topic_info_once_a_day_constructor_builds_a_list(e))
@@ -7663,12 +7237,10 @@ fn scene_construct_modifier_base() {
         0x0052_9540,
         scene_effects::construct_modifier_base(Ptr<Base>, f32, f32, Ptr) -> Ptr<Base>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_base_constructor_stores_the_arguments_and_quiets_nans(e))
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -7679,7 +7251,6 @@ fn scene_dof_print_info() {
         0x0052_a240,
         scene_effects::dof_print_info(Ptr<Dof>, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7695,7 +7266,6 @@ fn scene_set_or_add_faction_rank() {
         scene_effects::set_or_add_faction_rank(Ptr<ExtraFactionChanges>, Ptr, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7723,7 +7293,6 @@ fn scene_construct_depth_of_field() {
             f32,
         ) -> Ptr<Dof>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7738,7 +7307,6 @@ fn scene_image_space_modifier_instance_stop() {
         0x0052_93f0,
         scene_effects::image_space_modifier_instance_stop(Ptr<Base>)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7753,7 +7321,6 @@ fn scene_image_space_modifier_instance_stop() {
 #[test]
 fn scene_delete_loaded_data() {
     Diff::new(entry!(0x0057_c300, scene_effects::delete_loaded_data(Ptr)))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7768,7 +7335,6 @@ fn scene_delete_loaded_data() {
 #[test]
 fn scene_next_matching_word() {
     Diff::new(entry!(0x0057_c6a0, scene_effects::next_matching_word(Ptr, u32, u32) -> u32))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7785,7 +7351,6 @@ fn scene_next_matching_word() {
 #[test]
 fn scene_tes_object_refr_has_addon_nodes() {
     Diff::new(entry!(0x0057_8400, scene_effects::tes_object_refr_has_addon_nodes(u32) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7806,7 +7371,6 @@ fn scene_extra_friend_hits_remove_old_hits() {
         0x0043_5e40,
         scene_effects::extra_friend_hits_remove_old_hits(Ptr<ExtraFriendHits>)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7826,7 +7390,6 @@ fn scene_construct_default_modifier() {
         0x0052_9490,
         scene_effects::construct_default_modifier(Ptr<Form>) -> Ptr<Form>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7841,7 +7404,6 @@ fn scene_form_ctor() {
         0x0052_9700,
         scene_effects::form_ctor(Ptr<Form>, Ptr, f32, f32, Ptr) -> Ptr<Form>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7856,7 +7418,6 @@ fn scene_rb_print_info() {
         0x0052_a530,
         scene_effects::rb_print_info(Ptr<RadialBlur>, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7868,7 +7429,6 @@ fn scene_rb_print_info() {
 #[test]
 fn scene_bgs_primitive_sphere_make_multi_bound_shape() {
     Diff::new(entry!(0x004a_7aa0, scene_effects::bgs_primitive_sphere_make_multi_bound_shape(Ptr, u32) -> u32))
-       .goes_by_address(SCENE_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -7879,7 +7439,6 @@ fn scene_bgs_primitive_sphere_make_multi_bound_shape() {
 #[test]
 fn scene_visit_valid_nodes() {
     Diff::new(entry!(0x0057_8250, scene_effects::visit_valid_nodes(u32) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7895,7 +7454,6 @@ fn scene_visit_valid_nodes() {
 #[test]
 fn scene_transformed_node_position() {
     Diff::new(entry!(0x0057_bd80, scene_effects::transformed_node_position(Ptr, u32) -> bool))
-       .goes_by_address(SCENE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
@@ -7909,8 +7467,7 @@ fn scene_transformed_node_position() {
 6=>prepare_transformed_node_position_a_single_child_gives_the_centre_and_trees_stop_at_the_first_hit(e, 2),
 7=>prepare_transformed_node_position_a_single_child_gives_the_centre_and_trees_stop_at_the_first_hit(e, 3),
 _=>unreachable!(),
-})
-       .goes_by_address(&[0x00a5_8550]).run().assert_same();
+}).run().assert_same();
 }
 
 #[test]
@@ -7919,7 +7476,6 @@ fn scene_actor_process_check() {
         0x0057_b7c0,
         scene_effects::actor_process_check(Ptr, u32, u8, u32)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7931,8 +7487,6 @@ fn scene_actor_process_check() {
         5 => prepare_actor_process_check_a_reference_without_a_model_asks_its_owner(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8e60])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -7944,7 +7498,6 @@ fn scene_expel_from_faction() {
         scene_effects::expel_from_faction(Ptr<ExtraFactionChanges>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7960,7 +7513,6 @@ fn scene_expel_from_faction() {
 #[test]
 fn scene_tes_object_refr_remove_master_particle_addon_nodes() {
     Diff::new(entry!(0x0057_8170, scene_effects::tes_object_refr_remove_master_particle_addon_nodes(u32) -> bool))
-       .goes_by_address(SCENE_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -7979,7 +7531,6 @@ fn scene_bgs_primitive_sphere_set_color() {
         0x004a_7830,
         scene_effects::bgs_primitive_sphere_set_color(Ptr, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8008,7 +7559,6 @@ fn scene_construct_radial_blur() {
             Ptr,
         ) -> Ptr<RadialBlur>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8023,7 +7573,6 @@ fn scene_destroy_daily_topic() {
         0x0043_75c0,
         scene_effects::destroy_daily_topic(Ptr<ExtraSayTopicInfoOnceADay>)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8038,7 +7587,6 @@ fn scene_destroy_daily_topic() {
 #[test]
 fn scene_form_trigger_if_not_active() {
     Diff::new(entry!(0x0052_9ae0, scene_effects::form_trigger_if_not_active(Ptr, f32, Ptr) -> Ptr))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8048,7 +7596,6 @@ fn scene_form_trigger_if_not_active() {
             2 => prepare_trigger_if_not_active_starts_the_form_otherwise(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -8059,8 +7606,6 @@ fn scene_play_reference_sound() {
         0x0057_a410,
         scene_effects::play_reference_sound(Ptr, u32, u8)
     ))
-    .goes_by_address(&[0x004e_75d0])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8070,8 +7615,6 @@ fn scene_play_reference_sound() {
         3 => prepare_play_reference_sound_stops_an_existing_handle_when_asked_to(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_be90])
-    .goes_by_address(&[0x00ad_8f20, 0x00ad_8830, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -8082,7 +7625,6 @@ fn scene_destroy_swim_breadcrumbs() {
         0x0043_7d10,
         scene_effects::destroy_swim_breadcrumbs(Ptr<ExtraFollowerSwimBreadcrumbs>)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_follower_swim_breadcrumbs_destructor_destroys_every_crumb(e))
@@ -8096,7 +7638,6 @@ fn scene_visit_parent_cells() {
         0x0057_68b0,
         scene_effects::visit_parent_cells(Ptr<TESObjectREFR>)
     ))
-    .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0057_6d30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
@@ -8126,8 +7667,6 @@ fn scene_visit_parent_cells() {
         13 => prepare_visit_parent_cells_offers_a_model_without_target_to_the_world(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_5260, 0x00c8_12d0, 0x00c6_a350])
-    .goes_by_address(&[0x0056_d7e0])
     .run()
     .assert_same();
 }
@@ -8135,8 +7674,6 @@ fn scene_visit_parent_cells() {
 #[test]
 fn scene_tes_object_refr_remove_addon_nodes() {
     Diff::new(entry!(0x0057_8300, scene_effects::tes_object_refr_remove_addon_nodes(u32) -> bool))
-        .goes_by_address(&[0x00c6_9ee0])
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8155,8 +7692,6 @@ fn scene_reference_location_name() {
         0x0057_8870,
         scene_effects::reference_location_name(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8172,7 +7707,6 @@ fn scene_reference_location_name() {
 #[test]
 fn scene_find_or_create_sound_record() {
     Diff::new(entry!(0x0057_a770, scene_effects::find_or_create_sound_record(Ptr) -> u32))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8190,7 +7724,6 @@ fn scene_tes_object_refr_trans_change_callback() {
         0x0057_7450,
         scene_effects::tes_object_refr_trans_change_callback(Ptr, u32)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -8229,17 +7762,6 @@ fn scene_tes_object_refr_trans_change_callback() {
         }
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x0053_f440,
-        0x00c6_bd00,
-        0x0046_23f0,
-        0x0054_abd0,
-        0x0057_b0a0,
-        0x00a6_9e00,
-        0x00a6_aa40,
-    ])
-    .goes_by_address(&[0x00a5_92c0])
-    .goes_by_address(&[0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }
@@ -8250,7 +7772,6 @@ fn scene_bgs_primitive_plane_set_color() {
         0x004a_53e0,
         scene_effects::bgs_primitive_plane_set_color(Ptr, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8269,8 +7790,6 @@ fn scene_randomize_addons() {
         0x0057_84f0,
         scene_effects::randomize_addons(u32, f32)
     ))
-    .goes_by_address(&[0x0062_1b20])
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8286,7 +7805,6 @@ fn scene_randomize_addons() {
 #[test]
 fn scene_form_stop() {
     Diff::new(entry!(0x0052_9c90, scene_effects::form_stop(Ptr)))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8295,7 +7813,6 @@ fn scene_form_stop() {
             2 => prepare_form_stop_without_a_sound_or_a_form(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -8320,7 +7837,6 @@ fn scene_construct_depth_radial_blur() {
             Ptr,
         ) -> Ptr<DepthRadialBlur>
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8335,7 +7851,6 @@ fn scene_tes_object_cell_get_coc_placement_info() {
         0x0054_cfd0,
         scene_effects::tes_object_cell_get_coc_placement_info(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8352,7 +7867,6 @@ fn scene_tes_object_cell_get_coc_placement_info() {
 #[test]
 fn scene_tes_object_refr_add_master_particle_addon_nodes() {
     Diff::new(entry!(0x0057_8060, scene_effects::tes_object_refr_add_master_particle_addon_nodes(u32) -> bool))
-       .goes_by_address(SCENE_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -8362,7 +7876,6 @@ fn scene_tes_object_refr_add_master_particle_addon_nodes() {
 2=>prepare_master_particle_addon_nodes_are_switched_on_and_off(e, 2),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00c5_05c0])
        .run().assert_same();
 }
 
@@ -8372,8 +7885,6 @@ fn scene_tes_object_refr_create_loaded_data() {
         0x0057_c180,
         scene_effects::tes_object_refr_create_loaded_data(Ptr)
     ))
-    .goes_by_address(&[0x0054_71e0])
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8394,7 +7905,6 @@ fn scene_switch_modifier_form() {
         0x0052_9df0,
         scene_effects::switch_modifier_form(Ptr<Form>, Ptr, f32, f32, Ptr) -> bool
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8415,7 +7925,6 @@ fn scene_form_print_info() {
         0x0052_9ec0,
         scene_effects::form_print_info(Ptr<Form>, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8437,7 +7946,6 @@ fn scene_paint_pixel() {
         scene_effects::paint_pixel(Ptr<TESObjectCELL>, i32, i32, Ptr, u32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8456,8 +7964,6 @@ fn scene_paint_pixel() {
 #[test]
 fn scene_play_door_sound() {
     Diff::new(entry!(0x0057_9ac0, scene_effects::play_door_sound(Ptr, u8)))
-        .goes_by_address(&[0x004e_75d0])
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -8483,14 +7989,6 @@ fn scene_play_door_sound() {
             16 => prepare_play_door_sound_stops_by_fading_out(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005f_92d0])
-        .goes_by_address(&[
-            0x00ad_8ce0,
-            0x00ad_88f0,
-            0x00ad_8d10,
-            0x00ad_8ba0,
-            0x00ad_8da0,
-        ])
         .run()
         .assert_same();
 }
@@ -8501,7 +7999,6 @@ fn scene_tes_object_cell_perform_cell_node_attach() {
         0x0054_96b0,
         scene_effects::tes_object_cell_perform_cell_node_attach(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8528,8 +8025,6 @@ fn scene_tes_object_cell_assign_persistent_refs_to_cells_in_world() {
             Ptr,
         )
     ))
-    .goes_by_address(&[0x0058_75a0])
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8550,7 +8045,6 @@ fn scene_merge_faction_changes() {
         scene_effects::merge_faction_changes(Ptr<ExtraFactionChanges>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8559,7 +8053,6 @@ fn scene_merge_faction_changes() {
         2 => prepare_faction_merge_adds_entries_the_map_has_with_a_zero_value(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }
@@ -8570,8 +8063,6 @@ fn scene_tes_object_cell_perform_queued_child_attaches() {
         0x0054_ae30,
         scene_effects::tes_object_cell_perform_queued_child_attaches()
     ))
-    .goes_by_address(&[0x0055_93a0])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_queued_attaches_run_for_entries_whose_3d_moved(e))
@@ -8582,7 +8073,6 @@ fn scene_tes_object_cell_perform_queued_child_attaches() {
 #[test]
 fn scene_box_multibound_shape() {
     Diff::new(entry!(0x004a_6e30, scene_effects::box_multibound_shape(Ptr, Ptr) -> u32))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8591,7 +8081,6 @@ fn scene_box_multibound_shape() {
             1 => prepare_box_multi_bound_shape_by_rotation(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00a5_9540])
         .run()
         .assert_same();
 }
@@ -8599,7 +8088,6 @@ fn scene_box_multibound_shape() {
 #[test]
 fn scene_clear_reference_sounds() {
     Diff::new(entry!(0x0057_ab70, scene_effects::clear_reference_sounds()))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8607,7 +8095,6 @@ fn scene_clear_reference_sounds() {
             1 => prepare_clear_reference_sounds_skips_entries_of_the_same_cell_or_without_target(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0054_5960, 0x0056_9ae0])
         .run()
         .assert_same();
 }
@@ -8625,8 +8112,6 @@ fn scene_append_swim_breadcrumb() {
             u32,
         ) -> bool
     ))
-    .goes_by_address(&[0x0090_5820])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8647,7 +8132,6 @@ fn scene_update_water_zone_map() {
         0x0043_7850,
         scene_effects::update_water_zone_map(Ptr<ExtraWaterZoneMap>, u32, bool)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -8671,7 +8155,6 @@ fn scene_tes_object_refr_is_an_owner() {
     Diff::new(
         entry!(0x0057_85e0, scene_effects::tes_object_refr_is_an_owner(Ptr, u32, bool) -> bool),
     )
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
@@ -8690,7 +8173,6 @@ fn scene_tes_object_refr_is_an_owner() {
         11 => prepare_is_an_owner_never_matches_a_faction_owner_by_value(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -8701,7 +8183,6 @@ fn scene_copy_primitive_bounds() {
         0x0057_ada0,
         scene_effects::copy_primitive_bounds(Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -8726,7 +8207,6 @@ fn scene_copy_primitive_bounds() {
 #[test]
 fn scene_tes_object_refr_add_addon_nodes() {
     Diff::new(entry!(0x0057_7e20, scene_effects::tes_object_refr_add_addon_nodes(u32) -> bool))
-        .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -8750,7 +8230,6 @@ fn scene_paint_canopy_shadow() {
         scene_effects::paint_canopy_shadow(Ptr<TESObjectCELL>, f32, f32, f32, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -8766,7 +8245,6 @@ fn scene_paint_canopy_shadow() {
         8 => prepare_canopy_shadow_is_skipped_for_interiors_missing_names_and_land(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0053_b550, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -8778,7 +8256,6 @@ fn scene_copy_owned_references() {
         scene_effects::copy_owned_references(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8790,7 +8267,6 @@ fn scene_copy_owned_references() {
         5 => prepare_copy_owned_references_stops_at_an_empty_list_entry(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004c_3380, 0x004d_26d0, 0x004b_c550])
     .run()
     .assert_same();
 }
@@ -8798,8 +8274,6 @@ fn scene_copy_owned_references() {
 #[test]
 fn scene_play_dialogue_line() {
     Diff::new(entry!(0x0057_8a80, scene_effects::play_dialogue_line(Ptr, Ptr, u32, u32, u8, u8, u8, u32, u8) -> Ptr))
-       .goes_by_address(&[0x004d_5ad0])
-       .goes_by_address(SCENE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9])])
@@ -8816,16 +8290,12 @@ fn scene_play_dialogue_line() {
 9=>prepare_play_dialogue_line_without_a_dialogue_item_only_returns_the_handle(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00ad_8830, 0x00ad_8e60, 0x00ad_8be0, 0x00ad_8f20])
-.goes_by_address(&[0x0061_f170])
 .run().assert_same();
 }
 
 #[test]
 fn scene_owned_object_check() {
     Diff::new(entry!(0x0057_9690, scene_effects::owned_object_check(Ptr) -> bool))
-       .goes_by_address(&[0x0056_8e50])
-       .goes_by_address(SCENE_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
        .max_calls(4096)
@@ -8855,7 +8325,6 @@ fn scene_owned_object_check() {
 23=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 7),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0050_21a0])
 .run().assert_same();
 }
 
@@ -8865,8 +8334,6 @@ fn scene_set_node_direction() {
         0x0057_6d50,
         scene_effects::set_node_direction(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00ca_36a0, 0x00ca_4120])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8877,8 +8344,6 @@ fn scene_set_node_direction() {
         4 => prepare_set_node_direction_passes_the_transform_to_the_shape_setters(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ca_4120, 0x00ca_36a0])
-    .goes_by_address(&[0x0056_ded0, 0x0056_df80])
     .run()
     .assert_same();
 }
@@ -8889,8 +8354,6 @@ fn scene_clamped_reference_count() {
         0x0057_b240,
         scene_effects::clamped_reference_count(Ptr, u8)
     ))
-    .goes_by_address(&[0x0054_5710])
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8914,7 +8377,6 @@ fn scene_clamped_reference_count() {
 #[test]
 fn scene_copy_talking_object() {
     Diff::new(entry!(0x0043_6780, scene_effects::copy_talking_object(Ptr, Ptr, Ptr) -> Ptr))
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8925,7 +8387,6 @@ fn scene_copy_talking_object() {
             4 => prepare_talking_object_with_an_unknown_process_kind_gets_no_process(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0057_5830])
         .run()
         .assert_same();
 }
@@ -8937,7 +8398,6 @@ fn scene_tes_object_refr_remove_from_all_water() {
         scene_effects::tes_object_refr_remove_from_all_water(Ptr, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8946,8 +8406,6 @@ fn scene_tes_object_refr_remove_from_all_water() {
         1 => prepare_remove_from_all_water_with_the_flag_detaches_the_cell_target(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0063_1370])
-    .goes_by_address(&[0x004e_5fe0])
     .run()
     .assert_same();
 }
@@ -8956,8 +8414,6 @@ fn scene_tes_object_refr_remove_from_all_water() {
 fn scene_pick_cell_reference() {
     Diff::new(entry!(0x0054_afb0, scene_effects::pick_cell_reference(Ptr, Ptr, Ptr) -> Ptr))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0056_8e50])
-        .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8982,7 +8438,6 @@ fn scene_tes_object_cell_remove_reference() {
         0x0054_ca90,
         scene_effects::tes_object_cell_remove_reference(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8996,15 +8451,6 @@ fn scene_tes_object_cell_remove_reference() {
         7 => prepare_removal_clears_the_links_of_occlusion_planes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x0054_5360,
-        0x0054_5670,
-        0x0058_7e40,
-        0x0054_54f0,
-        0x0056_a250,
-        0x0090_5330,
-    ])
-    .goes_by_address(&[0x0054_5590])
     .run()
     .assert_same();
 }
@@ -9015,8 +8461,6 @@ fn scene_bgs_primitive_plane_set_radii() {
         0x004a_55a0,
         scene_effects::bgs_primitive_plane_set_radii(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -9036,8 +8480,6 @@ fn scene_build_box_geometry() {
         0x004a_6640,
         scene_effects::build_box_geometry(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -9057,7 +8499,6 @@ fn scene_bgs_primitive_sphere_build() {
         0x004a_72d0,
         scene_effects::bgs_primitive_sphere_build(Ptr)
     ))
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -9066,9 +8507,6 @@ fn scene_bgs_primitive_sphere_build() {
         1 => prepare_sphere_build_makes_the_geometry_once(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130, 0x00b5_7e30])
-    .goes_by_address(&[0x00a5_b950])
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -9080,7 +8518,6 @@ fn scene_tes_object_cell_add_reference() {
         scene_effects::tes_object_cell_add_reference(Ptr<TESObjectCELL>, Ptr, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -9108,8 +8545,6 @@ fn scene_tes_object_cell_add_reference() {
         18 => prepare_add_reference_keeps_the_kind_lists(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0054_55c0, 0x0058_7d10, 0x0056_a250])
-    .goes_by_address(&[0x0054_5560])
     .run()
     .assert_same();
 }
@@ -9121,7 +8556,6 @@ fn scene_tes_object_cell_attach_reference_3d() {
         scene_effects::tes_object_cell_attach_reference_3d(Ptr<TESObjectCELL>, Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -9131,8 +8565,6 @@ fn scene_tes_object_cell_attach_reference_3d() {
         2 => prepare_attach_3d_attaches_both_roots_of_the_player(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c3_35d0])
-    .goes_by_address(&[0x0056_94c0])
     .run()
     .assert_same();
 }

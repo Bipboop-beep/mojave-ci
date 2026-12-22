@@ -206,7 +206,6 @@ fn packed_is_equal() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00a7_27f0])
     .run()
     .assert_same();
 }
@@ -244,7 +243,6 @@ fn packed_create_object() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00a7_34c0])
     .run()
     .assert_same();
 }
@@ -288,7 +286,6 @@ fn packed_save_binary() {
         let stream = stream(e);
         vec![object(e, case.word(0)), stream]
     })
-    .goes_by_address(&[0x00a7_3370])
     .run()
     .assert_same();
 }
@@ -307,7 +304,6 @@ fn packed_load_binary() {
         let stream = stream(e);
         vec![object(e, case.word(0)), stream]
     })
-    .goes_by_address(&[0x00a7_3160])
     .run()
     .assert_same();
 }
@@ -320,7 +316,6 @@ fn packed_get_viewer_strings() {
         packed_agd::get_viewer_strings(Ptr<PackedAdditionalGeometryData>, Ptr<NiTArray>)
     ))
     .family(&geometry::GEOMETRY)
-    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -359,9 +354,6 @@ fn packed_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1 + case.word(0) as u16);
         vec![object(e, case.word(0)), strings]
     })
-    .goes_by_address(&[0x00a7_3e40])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

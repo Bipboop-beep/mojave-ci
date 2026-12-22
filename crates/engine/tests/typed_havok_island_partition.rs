@@ -151,14 +151,6 @@ mod split {
 
             args![island, world, list, 0u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d2_7f70,
-            0x00d0_74c0,
-            0x00d2_8120,
-            0x00cb_1280,
-            0x00d2_81b0,
-        ])
         .run()
         .assert_same();
     }
@@ -221,11 +213,9 @@ mod agents {
             0x00cb_3ee0,
             agents::remove_fixed_partner_agents(Ptr, Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00cc_0e20])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00d0_81e0, 0x00cf_eca0, 0x00cf_e020])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 

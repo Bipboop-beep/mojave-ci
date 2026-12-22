@@ -9,13 +9,11 @@ use engine_typed::nimain::{screen_elements, NIMAIN};
 const SCREEN_ELEMENTS_RTTI: u32 = 0x011f_5b48;
 const SCREEN_ELEMENTS_SIZE: u32 = 0xc4;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_44a0;
 const TRI_SHAPE_COPY_MEMBERS: u32 = 0x00a7_44c0;
 const TRI_BASED_GEOM_DESTRUCT: u32 = 0x00a8_9760;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const DRAW_INNER_FN: u32 = 0x0356_1000;
@@ -68,7 +66,6 @@ fn screen_elements_all_functions() {
         screen_elements::construct(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -91,7 +88,6 @@ fn screen_elements_all_functions() {
         screen_elements::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRI_BASED_GEOM_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -107,7 +103,6 @@ fn screen_elements_all_functions() {
         screen_elements::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, TRI_SHAPE_CONSTRUCT, TRI_SHAPE_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -123,7 +118,6 @@ fn screen_elements_all_functions() {
         screen_elements::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -132,7 +126,6 @@ fn screen_elements_all_functions() {
         let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 8 }, 8);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -25,10 +25,6 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::ai::{mobile_object, movement, movement_step, AI};
 use engine_typed::distant_terrain::DISTANT_TERRAIN;
 
-/// The game update family's functions these tests reach through `typed_call!`: their own tests run
-/// them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x00b4_e030, 0x0045_cbc0];
-
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
 /// The log (a count, then tag and word pairs) and the stand-ins' answers (one word a tag).
@@ -916,87 +912,6 @@ const IN_PLACE: &[u32] = &[
 
 const START_MENU_FLOAT: u32 = 0x007d_1d00;
 
-/// The other families' typed callees, by address in these tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0062_40d0,
-    0x0062_2570,
-    0x0062_1ad0,
-    0x00c8_dac0,
-    0x00c7_c150,
-    START_MENU_FLOAT,
-    0x0080_f790,
-    0x006d_2c00,
-    0x0048_3710,
-    // The actor value flag test (`magic`), stood in for below.
-    0x0040_6d70,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x004b_4500,
-    0x0063_c8a0,
-    0x0043_9ef0,
-    0x0043_9e90,
-    0x004a_7290,
-    0x004a_3e00,
-    0x008d_6f30,
-    0x0043_fcd0,
-    0x008a_e4c0,
-    0x0088_44f0,
-    0x0070_50d0,
-    0x005f_0c40,
-    0x005f_0c80,
-    0x0041_a250,
-    0x0041_8900,
-    0x004a_e750,
-    0x0045_7990,
-    0x004a_3760,
-    0x008c_71b0,
-    0x00b4_f5c0,
-    0x006d_2c20,
-    0x0068_38b0,
-    0x0065_3270,
-    0x0043_b4f0,
-    0x0053_30e0,
-    0x0062_1270,
-    0x0040_8d60,
-    0x0041_81e0,
-    0x0049_3bb0,
-    0x00c8_21b0,
-    0x0045_72e0,
-    0x0045_87d0,
-    0x0062_96b0,
-    0x0080_fb00,
-    0x0081_2b00,
-    0x0087_cee0,
-    0x00c6_e030,
-    0x00c6_e420,
-    0x00c6_e820,
-    0x00c7_0060,
-    0x00c7_0550,
-    0x00c7_0b60,
-    0x0049_1040,
-    0x0049_1180,
-    0x0049_3900,
-    0x0049_4390,
-    0x0049_4710,
-    0x0049_55c0,
-    0x0062_9670,
-    0x0081_0610,
-    0x0087_ab50,
-    0x00c9_b670,
-    0x004a_de00,
-    0x004d_d130,
-    0x0058_6320,
-    0x005b_9e80,
-    0x005c_0880,
-    0x005c_53d0,
-    0x0092_8d00,
-    0x0058_d630,
-    0x0050_7b00,
-    0x0040_3e20,
-    0x0071_6440,
-];
-
 /// The common part of every test here.
 trait Common {
     fn common(self) -> Diff;
@@ -1011,7 +926,6 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&DISTANT_TERRAIN)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(8000)
             .stack_bytes(0x40)
@@ -1019,7 +933,6 @@ impl Common for Diff {
     fn plain(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(&[0x0062_1270, 0x0062_9670, 0x0055_9450])
             .max_calls(8000)
     }
@@ -1037,9 +950,6 @@ fn move_mobile_object() {
         mobile_object::move_by(Ptr<_>, f32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
-    .goes_by_address(&[0x0043_7bd0, 0x0052_4c90])
-    .goes_by_address(&[0x0057_5700])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES),
@@ -1051,10 +961,6 @@ fn move_mobile_object() {
         let w = world(e, case.word(0), case.word(3) != 0);
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
-    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830, 0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -1066,11 +972,6 @@ fn move_actor() {
         movement::actor_move(Ptr<_>, f32, u32, u32) -> u32
     ))
     .common()
-    // The forms family's random number (`00487f50`), its double logged.
-    .goes_by_address(&[0x0048_7f50])
-    .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
-    .goes_by_address(&[0x0043_7bd0, 0x0052_4c90, 0x0060_8d80])
-    .goes_by_address(&[0x0057_5700])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES[..2]),
@@ -1082,11 +983,6 @@ fn move_actor() {
         let w = world(e, case.word(0), case.word(3) != 0);
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
-    .goes_by_address(&[0x00ad_8830])
-    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830, 0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -1095,34 +991,12 @@ fn move_actor() {
 fn move_step() {
     Diff::new(entry!(0x0088_6cb0, movement_step::step(Ptr<_>, f32, u32)))
         .common()
-        .goes_by_address(&[
-            0x0050_8100,
-            0x0052_5420,
-            0x0055_2490,
-            0x0064_4a50,
-            0x00ca_2ad0,
-            0x00b6_5f60,
-        ])
-        .goes_by_address(&[
-            0x0043_7bd0,
-            0x004a_3a20,
-            0x0052_4c90,
-            0x0056_1580,
-            0x00c8_cce0,
-        ])
-        .goes_by_address(&[0x0051_7630, 0x0057_5700, 0x0087_a730])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(768)
         .setup(|e, case| {
             let w = world(e, case.word(0), case.word(2) != 0);
             vec![w.actor, case.word(1), 0]
         })
-        .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
-        .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0, 0x00c6_c3d0])
-        .goes_by_address(&[0x0052_4ac0, 0x0055_32a0, 0x00c8_04d0])
-        .goes_by_address(&[0x00b4_e030])
-        .goes_by_address(&[0x0062_1480])
-        .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830, 0x0070_c440])
         .run()
         .assert_same();
 }
@@ -1181,7 +1055,6 @@ fn move_step_helpers() {
         let w = world(e, case.word(0), case.word(1) != 0);
         vec![w.actor, w.input]
     })
-    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
     // The constraint handle's target: a proxy (tag 0x7a), a link, or neither.
@@ -1198,7 +1071,6 @@ fn move_step_helpers() {
         .common()
         .inputs(&[Input::Of(&SEEDS[..64]), Input::Of(&BYTES)])
         .setup(|e, case| vec![handle(e, case.word(0), false), case.word(1)])
-        .goes_by_address(&[0x00cb_8fe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1236,7 +1108,6 @@ fn move_step_helpers() {
         movement_step::set_proxy_value(Ptr<_>, u32)
     ))
     .on_handle(&WORDS)
-    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1244,7 +1115,6 @@ fn move_step_helpers() {
         movement_step::set_value_40(Ptr<_>, u32)
     ))
     .on_handle(&WORDS)
-    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_7b70, movement_step::set_byte_5c(Ptr<_>, u8)))
@@ -1493,8 +1363,6 @@ fn move_sleeping_force_next_update_and_faction() {
         movement::is_in_faction(Ptr<_>, u32) -> bool
     ))
     .plain()
-    .goes_by_address(&[0x0042_e800])
-    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&[0x0bad_fac1])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1506,7 +1374,6 @@ fn move_sleeping_force_next_update_and_faction() {
         set_answer(e, 0x7f, r.pick(&[0, changes]));
         vec![w.actor, case.word(1)]
     })
-    .goes_by_address(&[0x0043_7010, 0x0043_7080])
     .run()
     .assert_same();
 }
@@ -1663,25 +1530,7 @@ fn move_pass_with_the_step_in_its_slot() {
         engine_typed::ai::process_lists::movement_pass(Ptr<_>, f32, u8, u32)
     ))
     .common()
-    .goes_by_address(&[
-        0x007d_f1f0,
-        0x005d_e0f0,
-        0x005b_e5c0,
-        0x0096_8670,
-        0x00ca_2ad0,
-        0x00b6_5f60,
-    ])
     .ignore_calls(&[0x0071_7e50])
-    .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
-    .goes_by_address(&[
-        0x0043_7bd0,
-        0x0044_4d00,
-        0x004a_3a20,
-        0x0052_4c90,
-        0x0056_1580,
-        0x00c8_cce0,
-    ])
-    .goes_by_address(&[0x0051_7630, 0x0057_5700, 0x0087_a730])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2]), Input::Flag])
     .max_cases(512)
     .setup(|e, case| {
@@ -1696,18 +1545,6 @@ fn move_pass_with_the_step_in_its_slot() {
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]
     })
-    .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
-    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0, 0x00c6_c3d0])
-    .goes_by_address(&[
-        0x0047_6b70,
-        0x0084_d030,
-        0x0040_3e20,
-        0x0055_32a0,
-        0x00c8_04d0,
-    ])
-    .goes_by_address(&[0x00b4_e030])
-    .goes_by_address(&[0x0062_1480])
-    .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830, 0x0070_c440])
     .run()
     .assert_same();
 }

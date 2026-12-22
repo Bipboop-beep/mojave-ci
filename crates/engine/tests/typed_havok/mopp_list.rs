@@ -16,7 +16,6 @@ fn list_fixture(e: &mut Engine) -> u32 {
 fn mopp_set_rotation() {
     Diff::new(entry!(0x0062_2730, cell_mopp::set_rotation(Ptr, f32)))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x0041_69a0])
         .inputs(&[Input::F32])
         .setup(|e, c| {
             e.map(0x0101_1000, 4096);
@@ -31,7 +30,6 @@ fn mopp_set_rotation() {
 fn mopp_release_list() {
     Diff::new(entry!(0x0062_2780, cell_mopp::release_list(Ptr)))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004b_0220])
         .setup(|e, _| vec![list_fixture(e)])
         .run()
         .assert_same();
@@ -42,7 +40,6 @@ fn mopp_construct_list() {
         .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 0x10000, 0x20005])])
         .setup(|e, c| vec![list_fixture(e), c.word(0), 0x10003])
-        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
@@ -50,7 +47,6 @@ fn mopp_construct_list() {
 fn mopp_delete_list_base() {
     Diff::new(entry!(0x0062_2810, cell_mopp::delete_list_base(Ptr, u32) -> Ptr))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004b_0220, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![list_fixture(e), c.word(0)])
         .run()
@@ -60,7 +56,6 @@ fn mopp_delete_list_base() {
 fn mopp_delete_list() {
     Diff::new(entry!(0x0062_2840, cell_mopp::delete_list(Ptr, u32) -> Ptr))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004b_0220, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![list_fixture(e), c.word(0)])
         .run()
@@ -72,19 +67,10 @@ fn mopp_construct_list_base() {
         .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 0x10000, 0x20005])])
         .setup(|e, c| vec![list_fixture(e), c.word(0), 0x10003])
-        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
 
-pub(super) const SLOT_CALLS: &[u32] = &[
-    0x0060_bef0,
-    0x0063_1820,
-    0x0063_3c90,
-    0x00ec_658f,
-    0x004b_0460,
-    0x006e_5cc0,
-];
 pub(super) fn populate(e: &mut Engine, list: u32) {
     let data = e.mem.alloc(32);
     e.mem.set_u32(list + 4, data);
@@ -127,7 +113,6 @@ fn slot_case(e: &mut Engine, variant: u32) -> Vec<u32> {
 fn set_at() {
     Diff::new(entry!(0x0062_28e0,cell_mopp::set_at(Ptr,u32,u32)->u32))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(SLOT_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| slot_case(e, c.word(0)))
         .run()
@@ -137,7 +122,6 @@ fn set_at() {
 fn assign_slot() {
     Diff::new(entry!(0x0062_2920, cell_mopp::assign_slot(Ptr, u32, u32)))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(SLOT_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| slot_case(e, c.word(0)))
         .run()
@@ -187,7 +171,6 @@ fn place_grid() {
     Diff::new(entry!(0x0062_2590,cell_mopp::place_grid(Ptr,u32,Ptr,u32)->bool))
         .family_with_doubles(&HAVOK)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0099_38b0, 0x0041_69a0, 0x0056_1150, 0x0056_d2c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let world = debug_world(e);
@@ -223,7 +206,6 @@ fn place_grid() {
             e.mem.set_f32(pos + 4, -13.75);
             vec![list, if c.word(0) == 0 { 0 } else { world }, pos, 0]
         })
-        .goes_by_address(&[0x0056_10f0])
         .run()
         .assert_same();
 }

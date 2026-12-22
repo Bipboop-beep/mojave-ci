@@ -96,7 +96,6 @@ fn default_shader_lifecycle_and_pipeline() {
         d3d_default_shader::default_shader_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a8_f440])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -120,7 +119,6 @@ fn default_shader_lifecycle_and_pipeline() {
         d3d_default_shader::default_shader_initialize(Ptr) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_0570, 0x00a2_9680])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -141,7 +139,6 @@ fn default_shader_lifecycle_and_pipeline() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e8_05f0])
     .setup(|e, _| {
         setup_base(e);
         e.register(0x00e8_05f0, |_, _| 0x55u32.into_ret());
@@ -160,7 +157,6 @@ fn default_shader_lifecycle_and_pipeline() {
         d3d_default_shader::default_shader_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460, 0x00a8_f490])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -259,7 +255,6 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::default_shader_open_pass(Ptr, u32, u32, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ec00, 0x00aa_10f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[1, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -286,13 +281,6 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::default_shader_add_texture_stage(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        0x00bc_5c20,
-        0x00e7_ecd0,
-        0x00e8_90c0,
-        0x00ec_658f,
-        0x00c1_d790,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -384,7 +372,6 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::shader_constant_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -404,7 +391,6 @@ fn geometry_group_manager_all_eleven() {
         d3d_geometry_group::create_manager(u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00a7_f810])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -544,7 +530,6 @@ fn geometry_group_manager_all_eleven() {
 
     Diff::new(entry!(0x00e8_8d60, d3d_geometry_group::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_10f0, 0x00a7_f820])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_base(e);
@@ -607,7 +592,6 @@ fn geometry_group_manager_all_eleven() {
         d3d_geometry_group::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00a7_f820, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_base(e);
@@ -625,7 +609,6 @@ fn geometry_group_manager_all_eleven() {
         d3d_geometry_group::create_group(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_1070, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -668,7 +651,6 @@ fn geometry_group_manager_all_eleven() {
         }
         vec![mgr, c.word(0)]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -792,7 +774,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         d3d_hlsl_shaders::pixel_shader_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -950,7 +931,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         d3d_hlsl_shaders::hlsl_pixel_shader_set_shader_constant(Ptr, u32, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_ba10, 0x00a2_9680, 0x00ee_6dd4])
     .inputs(&[Input::Of(&[0, 1, 3, 5, 8, 11]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -998,7 +978,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         ) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_ba10, 0x00a2_9680, 0x00ee_6dd4])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -1119,7 +1098,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         d3d_hlsl_shaders::hlsl_vertex_shader_set_shader_constant(Ptr, u32, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_ba10, 0x00a2_9680, 0x00ee_6dd4])
     .inputs(&[Input::Of(&[1, 3, 5, 8, 11])])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -1152,7 +1130,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         ) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_ba10, 0x00a2_9680, 0x00ee_6dd4])
     .inputs(&[Input::Of(&[0x10, 0x22]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -1266,7 +1243,6 @@ fn d3d_shader_lifecycle_and_setup() {
 
     Diff::new(entry!(0x00e8_06c0, d3d_shader::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00a8_f490])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let empty = setup_base(e);
@@ -1296,7 +1272,6 @@ fn d3d_shader_lifecycle_and_setup() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00e7_db70])
         .run()
         .assert_same();
 
@@ -1305,7 +1280,6 @@ fn d3d_shader_lifecycle_and_setup() {
         d3d_shader::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460, 0x00a8_f490])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let empty = setup_base(e);
@@ -1324,7 +1298,6 @@ fn d3d_shader_lifecycle_and_setup() {
         d3d_shader::setup_transform(Ptr, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e6_fe30])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let w = world(e);

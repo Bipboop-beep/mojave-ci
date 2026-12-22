@@ -30,21 +30,6 @@ use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, record_vectors};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0040_1000,
-    0x0044_a040,
-    0x0044_a540,
-    0x0044_abd0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x0048_3710,
-    0x006e_6da0,
-    0x008c_71b0,
-    0x00ec_7894,
-];
-
 /// The test's counters: `_invalid_parameter_noinfo` and `_CxxThrowException`.
 const COUNTERS: u32 = 0x0300_0000;
 /// The strings' texts, one every 0x40 bytes.
@@ -450,22 +435,18 @@ impl Records for Diff {
 #[test]
 fn record_vectors_iterator_steps() {
     Diff::new(entry!(0x00ab_9f10, record_vectors::next_20(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .steps(0x20)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_9f80, record_vectors::next_2c(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .steps(0x2c)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_9ff0, record_vectors::next_34(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .steps(0x34)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_a060, record_vectors::next_38(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .steps(0x38)
         .run()
         .assert_same();
@@ -474,17 +455,14 @@ fn record_vectors_iterator_steps() {
 #[test]
 fn record_vectors_iterator_advances() {
     Diff::new(entry!(0x00ac_0b80, record_vectors::advance_20(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .advances(0x20)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0c40, record_vectors::advance_2c(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .advances(0x2c)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0d00, record_vectors::advance_34(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .advances(0x34)
         .run()
         .assert_same();
@@ -496,7 +474,6 @@ fn record_vectors_resizes() {
         0x00ab_9eb0,
         record_vectors::resize_20_default(Ptr, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .resizes(0x20, false)
     .run()
     .assert_same();
@@ -504,7 +481,6 @@ fn record_vectors_resizes() {
         0x00ab_b060,
         record_vectors::resize_20(Ptr, u32, record_vectors::ValueWords<8>)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .resizes(0x20, true)
     .run()
     .assert_same();
@@ -512,7 +488,6 @@ fn record_vectors_resizes() {
         0x00ab_b3c0,
         record_vectors::resize_2c(Ptr, u32, record_vectors::ValueWords<11>)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .resizes(0x2c, true)
     .run()
     .assert_same();
@@ -520,7 +495,6 @@ fn record_vectors_resizes() {
         0x00ab_b700,
         record_vectors::resize_34(Ptr, u32, record_vectors::ValueWords<13>)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .resizes(0x34, true)
     .run()
     .assert_same();
@@ -528,9 +502,7 @@ fn record_vectors_resizes() {
         0x00ab_bae0,
         record_vectors::resize_38(Ptr, u32, record_vectors::ValueWords<14>)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .resizes(0x38, true)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -557,7 +529,6 @@ fn record_vectors_erases() {
         0x00ab_b280,
         record_vectors::erase_20(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .erases(0x20)
     .run()
     .assert_same();
@@ -565,7 +536,6 @@ fn record_vectors_erases() {
         0x00ab_b5f0,
         record_vectors::erase_2c(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .erases(0x2c)
     .run()
     .assert_same();
@@ -573,7 +543,6 @@ fn record_vectors_erases() {
         0x00ab_b930,
         record_vectors::erase_34(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .erases(0x34)
     .run()
     .assert_same();
@@ -581,9 +550,7 @@ fn record_vectors_erases() {
         0x00ab_bd10,
         record_vectors::erase_38(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .erases(0x38)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -594,7 +561,6 @@ fn record_vectors_inserts() {
         0x00ab_e310,
         record_vectors::insert_20(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .inserts(0x20, &[1, 0, 2, 4, 0x0800_0000])
     .run()
     .assert_same();
@@ -602,7 +568,6 @@ fn record_vectors_inserts() {
         0x00ab_eb00,
         record_vectors::insert_2c(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .inserts(0x2c, &[1, 0, 2, 4, 0x05d1_745e])
     .run()
     .assert_same();
@@ -610,7 +575,6 @@ fn record_vectors_inserts() {
         0x00ab_f210,
         record_vectors::insert_34(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .inserts(0x34, &[1, 0, 2, 4, 0x04ec_4ec5])
     .run()
     .assert_same();
@@ -618,9 +582,7 @@ fn record_vectors_inserts() {
         0x00ab_fa90,
         record_vectors::insert_38(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .inserts(0x38, &[1, 0, 2, 4, 0x0492_4925])
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -628,23 +590,18 @@ fn record_vectors_inserts() {
 #[test]
 fn record_vectors_copies() {
     Diff::new(entry!(0x00ac_04c0, record_vectors::copy_2c(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .copies(0x2c)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0530, record_vectors::copy_34(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .copies(0x34)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_05b0, record_vectors::copy_38(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .copies(0x38)
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_34c0, record_vectors::construct_20(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case: &Case| {
@@ -665,7 +622,6 @@ fn record_vectors_copies() {
 fn record_vectors_assignments() {
     // The 0x38-byte element's `operator=`: records with none, one and two inner words, and itself.
     Diff::new(entry!(0x00ac_2760, record_vectors::assign_38(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -677,14 +633,12 @@ fn record_vectors_assignments() {
             };
             vec![this, other]
         })
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     Diff::new(entry!(
         0x00ac_1600,
         record_vectors::assign_all_2c(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .assigns_all(0x2c)
     .run()
     .assert_same();
@@ -692,7 +646,6 @@ fn record_vectors_assignments() {
         0x00ac_1670,
         record_vectors::assign_all_34(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .assigns_all(0x34)
     .run()
     .assert_same();
@@ -704,7 +657,6 @@ fn record_vectors_forward_assignments() {
         0x00ac_1780,
         record_vectors::assign_forward_20(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .forwards(0x20)
     .run()
     .assert_same();
@@ -712,7 +664,6 @@ fn record_vectors_forward_assignments() {
         0x00ac_1810,
         record_vectors::assign_forward_2c(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .forwards(0x2c)
     .run()
     .assert_same();
@@ -720,7 +671,6 @@ fn record_vectors_forward_assignments() {
         0x00ac_18c0,
         record_vectors::assign_forward_34(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .forwards(0x34)
     .run()
     .assert_same();
@@ -728,9 +678,7 @@ fn record_vectors_forward_assignments() {
         0x00ac_1980,
         record_vectors::assign_forward_38(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .forwards(0x38)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -741,7 +689,6 @@ fn record_vectors_backward_assignments() {
         0x00ac_3030,
         record_vectors::assign_backward_20(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x20, 3)
     .run()
     .assert_same();
@@ -749,7 +696,6 @@ fn record_vectors_backward_assignments() {
         0x00ac_30c0,
         record_vectors::assign_backward_2c(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x2c, 3)
     .run()
     .assert_same();
@@ -757,7 +703,6 @@ fn record_vectors_backward_assignments() {
         0x00ac_3170,
         record_vectors::assign_backward_34(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x34, 3)
     .run()
     .assert_same();
@@ -765,16 +710,13 @@ fn record_vectors_backward_assignments() {
         0x00ac_3230,
         record_vectors::assign_backward_38(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x38, 3)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00ac_1580,
         record_vectors::assign_back_20(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x20, 0)
     .run()
     .assert_same();
@@ -782,7 +724,6 @@ fn record_vectors_backward_assignments() {
         0x00ac_1ea0,
         record_vectors::assign_back_2c(u32, u32, u32, u8, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x2c, 3)
     .run()
     .assert_same();
@@ -790,7 +731,6 @@ fn record_vectors_backward_assignments() {
         0x00ac_1f60,
         record_vectors::assign_back_34(u32, u32, u32, u8, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x34, 3)
     .run()
     .assert_same();
@@ -798,9 +738,7 @@ fn record_vectors_backward_assignments() {
         0x00ac_2020,
         record_vectors::assign_back_38(u32, u32, u32, u8, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .backwards(0x38, 3)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -811,7 +749,6 @@ fn record_vectors_constructs() {
         0x00ac_39e0,
         record_vectors::construct_all_20(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x20, true)
     .run()
     .assert_same();
@@ -819,7 +756,6 @@ fn record_vectors_constructs() {
         0x00ac_3ac0,
         record_vectors::construct_all_2c(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x2c, true)
     .run()
     .assert_same();
@@ -827,7 +763,6 @@ fn record_vectors_constructs() {
         0x00ac_3bd0,
         record_vectors::construct_all_34(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x34, true)
     .run()
     .assert_same();
@@ -835,9 +770,7 @@ fn record_vectors_constructs() {
         0x00ac_3ce0,
         record_vectors::construct_all_38(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, true)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -848,7 +781,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_1da0,
         record_vectors::construct_range_20(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x20, false)
     .run()
     .assert_same();
@@ -856,7 +788,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_36e0,
         record_vectors::construct_range_20_again(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x20, false)
     .run()
     .assert_same();
@@ -864,7 +795,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_1e20,
         record_vectors::construct_range_2c(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x2c, false)
     .run()
     .assert_same();
@@ -872,7 +802,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_3730,
         record_vectors::construct_range_2c_again(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x2c, false)
     .run()
     .assert_same();
@@ -880,7 +809,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_1ee0,
         record_vectors::construct_range_34(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x34, false)
     .run()
     .assert_same();
@@ -888,7 +816,6 @@ fn record_vectors_construct_forwarders() {
         0x00ac_3780,
         record_vectors::construct_range_34_again(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x34, false)
     .run()
     .assert_same();
@@ -896,18 +823,14 @@ fn record_vectors_construct_forwarders() {
         0x00ac_1fa0,
         record_vectors::construct_range_38(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, false)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00ac_37d0,
         record_vectors::construct_range_38_again(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, false)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -918,7 +841,6 @@ fn record_vectors_fills() {
         0x00ac_2370,
         record_vectors::fill_20(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .fills(0x20)
     .run()
     .assert_same();
@@ -926,7 +848,6 @@ fn record_vectors_fills() {
         0x00ac_2440,
         record_vectors::fill_2c(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .fills(0x2c)
     .run()
     .assert_same();
@@ -934,7 +855,6 @@ fn record_vectors_fills() {
         0x00ac_2540,
         record_vectors::fill_34(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .fills(0x34)
     .run()
     .assert_same();
@@ -942,9 +862,7 @@ fn record_vectors_fills() {
         0x00ac_2650,
         record_vectors::fill_38(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .fills(0x38)
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }

@@ -198,7 +198,6 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869640(Ptr<NiTArray>, u32, u32) -> u32
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0096_ae90])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -212,14 +211,6 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869680(Ptr<NiTArray>, u32, Ptr) -> u32
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[
-        0x004b_0460,
-        0x0060_bef0,
-        0x0063_1820,
-        0x0063_3c90,
-        0x006e_5cc0,
-        0x00ec_658f,
-    ])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -231,7 +222,6 @@ fn misc_arrays_array_operations() {
     // 008696c0: the deallocation.
     Diff::new(entry!(0x0086_96c0, misc_arrays::arrays::fn_008696c0(u32)))
         .family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -245,7 +235,6 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_008696e0(Ptr<NiTArray>, u32)
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[0x0040_1000, 0x0040_1030])
     .inputs(&[Input::Of(&[2, 4, 1, 0])])
     .setup(|e, c| {
         world(e);
@@ -256,7 +245,6 @@ fn misc_arrays_array_operations() {
     // 00869840: four bytes per element, saturating.
     Diff::new(entry!(0x0086_9840, misc_arrays::arrays::fn_00869840(u32) -> u32))
         .family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 3, 0x4000_0000, 0x3fff_ffff])])
         .setup(|e, c| {
             world(e);
@@ -270,13 +258,6 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869870(Ptr<NiTArray>, u32, Ptr)
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[
-        0x004b_0460,
-        0x0063_1820,
-        0x0063_3c90,
-        0x006e_5cc0,
-        0x00ec_658f,
-    ])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -295,17 +276,14 @@ trait ArrayCases {
 
 impl ArrayCases for Diff {
     fn with_array_destructor(self) -> Diff {
-        self.family(&misc_arrays::MISC_ARRAYS)
-            .goes_by_address(&[0x0040_1030, 0x004b_0220])
-            .setup(|e, _| {
-                world(e);
-                vec![array(e, 2, 1, 1, &[0x11])]
-            })
+        self.family(&misc_arrays::MISC_ARRAYS).setup(|e, _| {
+            world(e);
+            vec![array(e, 2, 1, 1, &[0x11])]
+        })
     }
 
     fn with_array_constructor(self) -> Diff {
         self.family(&misc_arrays::MISC_ARRAYS)
-            .goes_by_address(&[0x0040_1000, 0x006b_3eb0])
             .inputs(&[Input::Of(&[0, 3]), Input::Word])
             .setup(|e, c| {
                 world(e);
@@ -315,7 +293,6 @@ impl ArrayCases for Diff {
 
     fn with_deleting_destructor(self) -> Diff {
         self.family(&misc_arrays::MISC_ARRAYS)
-            .goes_by_address(&[0x0040_1030, 0x004b_0220])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 world(e);
@@ -387,7 +364,6 @@ fn misc_arrays_array_classes() {
         misc_arrays::arrays::fn_00869e90(Ptr<NiTArray>, u32, u32) -> Ptr<NiTArray>
     ))
     .with_array_constructor()
-    .goes_by_address(&[0x005e_0ba0])
     .run()
     .assert_same();
     // The five vtable constructors.
@@ -405,7 +381,6 @@ fn misc_arrays_array_classes() {
         .assert_same();
     Diff::new(entry!(0x00869db0, misc_arrays::arrays::fn_00869db0(Ptr, u32, u32) -> Ptr))
         .with_array_constructor()
-        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00869f00, misc_arrays::arrays::fn_00869f00(Ptr, u32, u32) -> Ptr))
@@ -466,8 +441,6 @@ fn misc_arrays_window_procedure() {
     // 0086a020: the model loader's slot, present or not.
     Diff::new(entry!(0x0086_a020, misc_arrays::arrays::fn_0086a020() -> u32))
         .family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0043_c4b0])
-        .goes_by_address(&[0x0043_c4b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -480,21 +453,7 @@ fn misc_arrays_window_procedure() {
         .assert_same();
     // 00869f30: kinds other than 2 do nothing; kind 2 runs the whole shut-down.
     Diff::new(entry!(0x0086_9f30, misc_arrays::arrays::fn_00869f30(u32)))
-        .goes_by_address(&[0x00b0_1130])
         .family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[
-            0x0044_9030,
-            0x0045_3a70,
-            0x0048_3710,
-            0x0082_f9c0,
-            0x0083_04a0,
-            0x0087_7d30,
-            0x00af_f100,
-            0x00b0_0a00,
-        ])
-        .goes_by_address(&[0x0043_c4b0])
-        .goes_by_address(&[0x0086_7090])
-        .goes_by_address(&[0x0070_ad30, 0x0078_d050])
         .inputs(&[Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -516,7 +475,6 @@ fn misc_arrays_window_procedure() {
             }
             vec![c.word(0)]
         })
-        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     // 0086a0a0: the main window procedure, one case per branch.
@@ -524,10 +482,8 @@ fn misc_arrays_window_procedure() {
         0x0086_a0a0,
         misc_arrays::arrays::fn_0086a0a0(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0070_ec00, 0x00a2_3c00])
     .family(&misc_arrays::MISC_ARRAYS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x005b_6cb0])
     .inputs(&[
         Input::Of(&[
             0x281, 0x6, 0x86, 0x84, 0x200, 0x5, 0x105, 0x47, 0x2, 0x14, 0x112, 0x999,
@@ -553,7 +509,6 @@ fn resize_pointer_storage() {
         misc_arrays::arrays::resize_word_set(u32, u32)
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 2, 4, 8])])
     .setup(|e, c| {
         e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));

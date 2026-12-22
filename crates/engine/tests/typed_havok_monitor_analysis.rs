@@ -151,9 +151,7 @@ mod hkmonitorstreamanalyzer_dispatch {
 
     #[test]
     fn the_child_search_tries_the_hint_first_and_then_every_child() {
-        Diff::new(entry!(0x00e0_c690, hkmonitorstreamanalyzer_dispatch::the_child_search_tries_the_hint_first_and_then_every_child(u32, u32, Ptr) -> bool))
-
-            .goes_by_address(&[0x00cb_0fa0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_c690, hkmonitorstreamanalyzer_dispatch::the_child_search_tries_the_hint_first_and_then_every_child(u32, u32, Ptr) -> bool)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -290,9 +288,7 @@ mod hkmonitorstreamanalyzer_dispatch {
 
     #[test]
     fn the_named_child_lookup_can_fall_back_to_the_first_child() {
-        Diff::new(entry!(0x00e0_cb80, hkmonitorstreamanalyzer_dispatch::the_named_child_lookup_can_fall_back_to_the_first_child(u32, u32, u8) -> u32))
-
-            .goes_by_address(&[0x00cb_0fa0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_cb80, hkmonitorstreamanalyzer_dispatch::the_named_child_lookup_can_fall_back_to_the_first_child(u32, u32, u8) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -427,9 +423,7 @@ mod hkmonitorstreamanalyzer_dispatch {
 
     #[test]
     fn the_next_named_child_lookup_starts_after_the_given_child() {
-        Diff::new(entry!(0x00e0_cbe0, hkmonitorstreamanalyzer_dispatch::the_next_named_child_lookup_starts_after_the_given_child(u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00cb_0fa0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_cbe0, hkmonitorstreamanalyzer_dispatch::the_next_named_child_lookup_starts_after_the_given_child(u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1,3])]).setup(|e, c| {
@@ -709,7 +703,6 @@ mod hkmonitorstreamanalyzer_dispatch {
             0x00e0_d0a0,
             hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -857,7 +850,6 @@ mod hkmonitorstreamanalyzer_dispatch {
 
             args![node].to_vec()
         })
-        .goes_by_address(&[0x00dd_eff0])
         .run()
         .assert_same();
     }
@@ -1205,14 +1197,6 @@ mod hkmonitorstreamanalyzer_geometry {
 
             args![stream, array, threads, spus, flags, name, combine].to_vec()
         })
-        .goes_by_address(&[
-            0x00e0_d000,
-            0x00e0_d880,
-            0x00e0_cb80,
-            0x00e0_cbe0,
-            0x00e0_c8e0,
-            0x00e0_d0a0,
-        ])
         .run()
         .assert_same();
     }
@@ -1274,7 +1258,6 @@ mod hkmonitorstreamanalyzer_monitoring {
             });
             args![trees, range, infos, limit, starts].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1305,8 +1288,7 @@ mod hkmonitorstreamanalyzer_native_data {
                     ..Ret::default()
                 });
                 args![parent, name, 1u32-case.word(0), 1u32].to_vec()
-            })
-            .goes_by_address(&[0x00cb_0fa0]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -1422,9 +1404,7 @@ mod hkmonitorstreamanalyzer_object {
 
     #[test]
     fn the_tag_collector_inserts_each_command_word_and_the_names_inside_commands() {
-        Diff::new(entry!(0x00e0_cd20, hkmonitorstreamanalyzer_object::the_tag_collector_inserts_each_command_word_and_the_names_inside_commands(u32, u32, u32)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_cd20, hkmonitorstreamanalyzer_object::the_tag_collector_inserts_each_command_word_and_the_names_inside_commands(u32, u32, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1565,7 +1545,6 @@ mod hkmonitorstreamanalyzer_object {
 
                 args![stream, stream + 4 * 15, 0x66u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00cb_1870])
             .run()
             .assert_same();
     }
@@ -1676,7 +1655,7 @@ mod hkmonitorstreamanalyzer_sdk {
 
     #[test]
     fn the_color_table_finds_a_color_by_name_ignoring_case() {
-        Diff::new(entry!(0x00e0_cc90, hkmonitorstreamanalyzer_sdk::the_color_table_finds_a_color_by_name_ignoring_case(Ptr, u32) -> u32)).goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_cc90, hkmonitorstreamanalyzer_sdk::the_color_table_finds_a_color_by_name_ignoring_case(Ptr, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1922,7 +1901,7 @@ mod hkmonitorstreamanalyzer_service {
 
     #[test]
     fn hk_monitor_stream_analyzer_print_by_type_info_destructor() {
-        Diff::new(entry!(0x00e1_0930, hkmonitorstreamanalyzer_service::hk_monitor_stream_analyzer_print_by_type_info_destructor(Ptr))).goes_by_address(&[0x00c8_5750,0x00e0_d0a0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e1_0930, hkmonitorstreamanalyzer_service::hk_monitor_stream_analyzer_print_by_type_info_destructor(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);

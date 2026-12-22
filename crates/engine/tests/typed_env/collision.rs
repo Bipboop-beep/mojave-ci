@@ -86,7 +86,6 @@ fn inspect_havok() {
         .family(&engine_typed::distant_terrain::DISTANT_TERRAIN)
         .family(&engine_core::typed::leaf::LEAVES)
         .translation_calls_plainly(&[0x0065_3290])
-        .goes_by_address(&[0x004a_e6a0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 6, 10, 23]),
@@ -139,17 +138,6 @@ fn local_point() {
         // The inverse transform calls these matrix helpers directly in the translation.
         .translation_calls_plainly(&[0x0047_6930, 0x0047_6980, 0x0047_69c0])
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[
-            0x004b_5260,
-            0x0043_7c10,
-            0x00c8_d390,
-            0x0045_8620,
-            0x0047_6b70,
-            0x0043_b300,
-            0x00c8_d280,
-            0x0046_1130,
-            0x0052_4c40,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0x8000_0000, 0x4040_0000, 0x7f80_1234]),
@@ -231,7 +219,6 @@ fn local_point() {
             });
             vec![out, node]
         })
-        .goes_by_address(&[0x0056_ded0, 0x0062_4ad0])
         .run()
         .assert_same();
 }
@@ -257,7 +244,6 @@ fn explosion() {
         0x0043_b5f0,
         0x0043_b5d0,
     ])
-    .goes_by_address(&[0x0062_40b0, 0x0062_7920, 0x0056_0dc0, 0x0056_16d0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 3, 6, 9, 10, u32::MAX]),

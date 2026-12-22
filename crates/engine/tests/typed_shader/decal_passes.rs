@@ -113,7 +113,6 @@ fn check(diff: Diff) -> Diff {
     diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[NEW_PASSES_00E80390])
 }
 #[test]
 fn new_pass() {

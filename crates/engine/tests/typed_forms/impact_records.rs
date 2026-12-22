@@ -642,359 +642,6 @@ const WORLD_MODEL_MOD_3: u32 = 0x2B0;
 const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-pub(super) const RECORDS_CALLS: &[u32] = &[
-    CURRENT_LANGUAGE_WORKER,
-    NO_LIGHTING_PROPERTY_CONSTRUCT,
-    0x00a7_46e0,
-    0x0043_9410,
-    0x0048_a520,
-    0x00aa_1070,
-    0x004b_5f60,
-    0x004b_5f70,
-    0x004b_5f80,
-    0x004b_5f90,
-    0x0048_3210,
-    0x0047_b8e0,
-    0x0060_5d40,
-    0x0040_4090,
-    0x0047_4bc0,
-    0x0047_4da0,
-    0x0047_8be0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1050,
-    0x0040_1080,
-    0x0040_1170,
-    0x0040_13e0,
-    0x0040_1460,
-    0x0040_1500,
-    0x0040_1660,
-    0x0040_1680,
-    0x0040_3570,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3d30,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_48e0,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_5430,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_8b20,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_b460,
-    0x0040_ebd0,
-    0x0041_3f40,
-    0x0041_4430,
-    0x0041_6870,
-    0x0041_69a0,
-    0x0041_69d0,
-    0x0041_b6b0,
-    0x0041_b6e0,
-    0x0042_e150,
-    0x0043_6aa0,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_9180,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_b1b0,
-    0x0043_b230,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b4d0,
-    0x0043_b4f0,
-    0x0043_b610,
-    0x0043_c490,
-    0x0043_d450,
-    0x0043_d4d0,
-    0x0043_f8d0,
-    0x0043_fcd0,
-    0x0044_0d80,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_6390,
-    0x0044_8a80,
-    0x0044_a670,
-    0x0044_ddc0,
-    0x0045_0f90,
-    0x0045_1ef0,
-    0x0045_34f0,
-    0x0045_37b0,
-    0x0045_6610,
-    0x0045_6650,
-    0x0045_68c0,
-    0x0045_7990,
-    0x0045_8620,
-    0x0045_bb80,
-    0x0045_cec0,
-    0x0046_00d0,
-    0x0046_1130,
-    0x0046_2230,
-    0x0047_0470,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0047_27f0,
-    0x0047_4af0,
-    0x0047_4d60,
-    0x0047_51d0,
-    0x0047_52e0,
-    0x0047_5a90,
-    0x0047_5ab0,
-    0x0047_68c0,
-    0x0047_6a00,
-    0x0047_6a20,
-    0x0047_6a40,
-    0x0047_6a80,
-    0x0047_6ab0,
-    0x0047_6b20,
-    0x0047_6b70,
-    0x0047_6c70,
-    0x0047_6c90,
-    0x0047_6cb0,
-    0x0047_6dd0,
-    0x0047_6ec0,
-    0x0047_7230,
-    0x0047_72e0,
-    0x0047_7560,
-    0x0047_78a0,
-    0x0047_7a50,
-    0x0047_7f20,
-    0x0047_81b0,
-    0x0047_8570,
-    0x0047_8600,
-    0x0047_8690,
-    0x0047_8e90,
-    0x0047_8f70,
-    0x0047_8fd0,
-    0x0047_9110,
-    0x0047_9140,
-    0x0047_9350,
-    0x0047_a240,
-    0x0047_b560,
-    0x0047_b8a0,
-    0x0047_bd70,
-    0x0048_39c0,
-    0x0048_4530,
-    0x0048_4650,
-    0x0048_4ab0,
-    0x0048_4e60,
-    0x0048_5110,
-    0x0048_51b0,
-    0x0048_5270,
-    0x0048_55a0,
-    0x0048_5680,
-    0x0048_56d0,
-    0x0048_56f0,
-    0x0048_5710,
-    0x0048_5910,
-    0x0048_5990,
-    0x0048_5d50,
-    0x0048_5e00,
-    0x0048_7010,
-    0x0048_7f50,
-    0x0048_9100,
-    0x0048_91d0,
-    0x0048_9240,
-    0x0048_93e0,
-    0x0048_a3d0,
-    0x0048_af40,
-    0x0048_cee0,
-    0x0048_e370,
-    0x0048_ee50,
-    0x0049_5740,
-    0x0049_6500,
-    0x0049_ec60,
-    0x004a_0c10,
-    0x004a_3760,
-    0x004a_8030,
-    0x004a_8a90,
-    0x004a_ae30,
-    0x004a_d010,
-    0x004b_0680,
-    0x004b_1680,
-    0x004b_2800,
-    0x004b_4500,
-    0x004b_45b0,
-    0x004b_4880,
-    0x004b_5260,
-    0x004b_52f0,
-    0x004b_5400,
-    0x004b_5b20,
-    0x004b_5bf0,
-    0x004b_5c80,
-    0x004b_5d10,
-    0x004b_5fa0,
-    0x004b_6360,
-    0x004b_6630,
-    0x004b_6ce0,
-    0x004b_6e90,
-    0x004b_6f90,
-    0x004b_70f0,
-    0x004b_71a0,
-    0x004b_7220,
-    0x004b_7240,
-    0x004b_7580,
-    0x004b_7660,
-    0x004b_9900,
-    0x004b_9950,
-    0x004b_9b20,
-    0x004b_9ba0,
-    0x004b_9cd0,
-    0x004c_0bf0,
-    0x004e_4620,
-    0x004e_af60,
-    0x004f_adc0,
-    0x004f_d380,
-    0x004f_d3c0,
-    0x0050_3650,
-    0x0051_e2a0,
-    0x0051_f4b0,
-    0x0051_f4f0,
-    0x0051_f510,
-    0x0051_f530,
-    0x0051_f550,
-    0x0051_f590,
-    0x0052_0ff0,
-    0x0052_4b40,
-    0x0052_4c90,
-    0x0052_5340,
-    0x0052_5420,
-    0x0052_5430,
-    0x0052_5700,
-    0x0052_5ae0,
-    0x0053_5aa0,
-    0x0053_7bd0,
-    0x0054_95f0,
-    0x0055_9450,
-    0x0056_6950,
-    0x0056_7400,
-    0x0056_fa00,
-    0x0056_fa90,
-    0x0057_a3c0,
-    0x0057_b200,
-    0x0058_13b0,
-    0x0058_1fb0,
-    0x0058_22a0,
-    0x0058_e810,
-    0x0058_f740,
-    0x005a_a500,
-    0x005a_c750,
-    0x005b_5e40,
-    0x005d_43c0,
-    0x005d_9fb0,
-    0x005d_d590,
-    0x005d_d6f0,
-    0x005e_58f0,
-    0x005f_0b00,
-    0x005f_0cc0,
-    0x005f_2370,
-    0x005f_2440,
-    0x005f_3780,
-    0x0060_2130,
-    0x0060_2150,
-    0x0060_3ad0,
-    0x0060_3b50,
-    0x0060_44c0,
-    0x0060_4780,
-    0x0060_47a0,
-    0x0060_7350,
-    0x0060_ba10,
-    0x0061_30c0,
-    0x0061_30e0,
-    0x0061_3100,
-    0x0061_31a0,
-    0x0061_3790,
-    0x0061_3870,
-    0x0061_39b0,
-    0x0061_3a60,
-    0x0061_3ad0,
-    0x0061_3fb0,
-    0x0061_41f0,
-    0x0061_4630,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0064_4a30,
-    0x0064_4a50,
-    0x0064_50c0,
-    0x0064_5dc0,
-    0x0064_6230,
-    0x0064_7810,
-    0x0064_7870,
-    0x0065_2110,
-    0x0065_21e0,
-    0x0065_2900,
-    0x0065_29a0,
-    0x0065_3270,
-    0x0065_37d0,
-    0x0066_28c0,
-    0x0066_3b60,
-    0x0066_b0d0,
-    0x0066_ef20,
-    0x0066_ef50,
-    0x0067_33e0,
-    0x0067_ff10,
-    0x0068_15c0,
-    0x006a_78f0,
-    0x006a_7ad0,
-    0x006b_05d0,
-    0x006b_7f20,
-    0x006d_2c40,
-    0x006d_6d90,
-    0x006f_9a80,
-    0x006f_a820,
-    0x0070_5fc0,
-    0x0072_6070,
-    0x007a_f430,
-    0x007c_b2e0,
-    0x007e_6580,
-    0x0082_1640,
-    0x0082_4060,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0084_4700,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0087_4480,
-    0x0087_af50,
-    0x0088_53a0,
-    0x008a_7f80,
-    0x008d_1eb0,
-    0x008d_6f30,
-    0x008d_8160,
-    0x008d_8520,
-    0x008d_85e0,
-    0x0093_06d0,
-    0x0095_0a60,
-    0x0095_0b00,
-    0x0095_0be0,
-    0x0096_11e0,
-    0x0096_a610,
-    0x0099_e040,
-    0x009a_1260,
-    0x009a_3830,
-    0x009a_51e0,
-    0x009a_54a0,
-    0x009b_c8f0,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a5_bdd0,
-    0x00a5_c570,
-    0x00a6_7090,
-    0x00aa_13e0,
-    0x00ec_43fb,
-    0x00ec_4835,
-    0x00ec_6130,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_7ec0,
-];
 
 const fn tag(name: &[u8; 4]) -> u32 {
     u32::from_le_bytes(*name)
@@ -7612,7 +7259,6 @@ fn prepare_damage_is_ignored_when_it_does_not_apply(e: &mut Engine) -> Vec<u32> 
 #[test]
 fn records_combat_formulas_get_weapon_condition_jam_mult() {
     Diff::new(entry!(0x0064_77b0, impact_records::combat_formulas_get_weapon_condition_jam_mult(i32) -> f32))
-       .goes_by_address(RECORDS_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -7629,7 +7275,6 @@ _=>unreachable!(),
 #[test]
 fn records_jam_multipliers() {
     Diff::new(entry!(0x0064_77e0, impact_records::jam_multipliers(i32) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7649,7 +7294,6 @@ fn records_obj_weap_endian() {
         0x0052_0ff0,
         impact_records::obj_weap_endian(Ptr<ObjWeap>)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_endian_swaps_the_forty_four_words_in_order(e))
@@ -7663,7 +7307,6 @@ fn records_set_race_model_name() {
         0x0061_3ad0,
         impact_records::set_race_model_name(Ptr, i32, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7681,7 +7324,6 @@ fn records_world_model_path() {
         0x0052_2d80,
         impact_records::world_model_path(Ptr<TesObjectWeap>) -> Ptr
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7696,7 +7338,6 @@ fn records_world_model_path() {
 #[test]
 fn records_condition_multiplier() {
     Diff::new(entry!(0x0064_6d40, impact_records::condition_multiplier(f32) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7716,7 +7357,6 @@ fn records_fixed_strings_init_sdm() {
         0x004b_7920,
         impact_records::fixed_strings_init_sdm()
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7731,7 +7371,6 @@ fn records_fixed_strings_init_sdm() {
 #[test]
 fn records_adjusted_form_byte() {
     Diff::new(entry!(0x0064_7730, impact_records::adjusted_form_byte(Ptr, bool) -> u8))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7749,7 +7388,6 @@ fn records_combat_formulas_calc_explosion_power() {
     Diff::new(
         entry!(0x0064_7920, impact_records::combat_formulas_calc_explosion_power(f32, f32) -> f32),
     )
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7770,7 +7408,6 @@ fn records_set_head_part_name() {
         0x0061_39b0,
         impact_records::set_head_part_name(Ptr, i32, i32, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7789,7 +7426,6 @@ fn records_set_body_part_name() {
         0x0061_3a60,
         impact_records::set_body_part_name(Ptr, i32, i32, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7804,7 +7440,6 @@ fn records_set_body_part_name() {
 #[test]
 fn records_release_fixed_strings() {
     Diff::new(entry!(0x004b_8cf0, impact_records::release_fixed_strings()))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| {
@@ -7820,7 +7455,6 @@ fn records_tes_image_space_modifiable_count_form_copy_component() {
         0x0058_21b0,
         impact_records::tes_image_space_modifiable_count_form_copy_component(Ptr, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7835,7 +7469,6 @@ fn records_tes_image_space_modifiable_count_form_copy_component() {
 #[test]
 fn records_tes_image_space_modifiable_count_form_compare_component() {
     Diff::new(entry!(0x0058_2220, impact_records::tes_image_space_modifiable_count_form_compare_component(Ptr, u32) -> bool))
-       .goes_by_address(RECORDS_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -7854,7 +7487,6 @@ fn records_object_at_index() {
         0x004b_6a00,
         impact_records::object_at_index(Ptr, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7873,7 +7505,6 @@ fn records_combat_formulas_get_random_between() {
     Diff::new(
         entry!(0x0064_65f0, impact_records::combat_formulas_get_random_between(f32, f32) -> f32),
     )
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7894,7 +7525,6 @@ fn records_total_actor_health() {
         0x0047_5ab0,
         impact_records::total_actor_health(Ptr<BGSDestructibleObjectForm>, Ptr) -> u32
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7913,7 +7543,6 @@ fn records_count_until_object() {
         0x004b_68a0,
         impact_records::count_until_object(Ptr, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7935,7 +7564,6 @@ fn records_initialize_buckets() {
         0x004b_99b0,
         impact_records::initialize_buckets(Ptr<NiTMap>, u32) -> Ptr<NiTMap>
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_initialize_buckets_builds_the_empty_bucket_array(e))
@@ -7946,7 +7574,6 @@ fn records_initialize_buckets() {
 #[test]
 fn records_round_health_up() {
     Diff::new(entry!(0x0047_6b20, impact_records::round_health_up(f32) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -7973,7 +7600,6 @@ fn records_nimatrix3_make_x_rotation() {
         0x0052_4ac0,
         impact_records::nimatrix3_make_x_rotation(Ptr, f32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7988,7 +7614,6 @@ fn records_allocate_stages() {
         0x0047_8e90,
         impact_records::allocate_stages(Ptr<BGSDestructibleObjectForm>, u8) -> Ptr
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8004,8 +7629,6 @@ fn records_allocate_stages() {
 #[test]
 fn records_strength_penalty() {
     Diff::new(entry!(0x0064_7810, impact_records::strength_penalty(u32, u32, u32) -> f32))
-        .goes_by_address(&[0x0064_7ba0])
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8025,7 +7648,6 @@ fn records_copy_impact_swaps() {
         0x0058_f4c0,
         impact_records::copy_impact_swaps(Ptr, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_swap_copy_replaces_the_maps_and_names(e))
@@ -8036,7 +7658,6 @@ fn records_copy_impact_swaps() {
 #[test]
 fn records_find_class_on_object() {
     Diff::new(entry!(0x004b_5c80, impact_records::find_class_on_object(Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8053,7 +7674,6 @@ fn records_find_class_on_object() {
 #[test]
 fn records_has_morpher_controller() {
     Diff::new(entry!(0x004b_5bf0, impact_records::has_morpher_controller(Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8070,7 +7690,6 @@ fn records_has_morpher_controller() {
 #[test]
 fn records_find_first_collision_object() {
     Diff::new(entry!(0x004b_5260, impact_records::find_first_collision_object(Ptr) -> u32))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8091,7 +7710,6 @@ fn records_compute_cross_product() {
         0x004b_3800,
         impact_records::compute_cross_product(Ptr<NiPoint3>, Ptr, Ptr<NiPoint3>) -> Ptr
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8103,19 +7721,16 @@ fn records_compute_cross_product() {
 #[test]
 fn records_make_triangle() {
     Diff::new(entry!(0x004b_3570, impact_records::make_triangle(f32, f32, f32, f32, f32, f32, f32, f32, f32, Ptr, bool) -> u32))
-       .goes_by_address(RECORDS_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
-       .setup(|e,_| prepare_make_triangle_takes_its_vertices_by_value(e))
-       .goes_by_address(&[0x00a7_4410, 0x00b5_7e30]).run().assert_same();
+       .setup(|e,_| prepare_make_triangle_takes_its_vertices_by_value(e)).run().assert_same();
 }
 
 #[test]
 fn records_form_type_name() {
     Diff::new(entry!(0x004b_1b60, impact_records::form_type_name(u8) -> u32))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8137,7 +7752,6 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
         0x0047_6ec0,
         impact_records::bgs_destructible_object_form_update_damage_stage_nodes(Ptr, u8)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8145,7 +7759,6 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
         1 => prepare_damage_stage_nodes_get_the_stage(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -8153,7 +7766,6 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
 #[test]
 fn records_snap_nodes() {
     Diff::new(entry!(0x004b_3e60, impact_records::snap_nodes(Ptr, Ptr, f32, u32, bool) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .translation_calls_plainly(&[0x004b_4500])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -8176,8 +7788,6 @@ fn records_set_item_values() {
         0x004b_70f0,
         impact_records::set_item_values(Ptr, f32)
     ))
-    .goes_by_address(&[0x0062_1b20])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8200,7 +7810,6 @@ fn records_add_no_lighting_property_recurse() {
         0x004b_6e90,
         impact_records::add_no_lighting_property_recurse(Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8215,7 +7824,6 @@ fn records_add_no_lighting_property_recurse() {
 #[test]
 fn records_build_segment() {
     Diff::new(entry!(0x004b_3890, impact_records::build_segment(Ptr, Ptr, Ptr, Ptr, bool) -> u32))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_segment_builder_makes_a_two_vertex_line(e))
@@ -8226,20 +7834,16 @@ fn records_build_segment() {
 #[test]
 fn records_make_quad_box() {
     Diff::new(entry!(0x004b_2eb0, impact_records::make_quad_box(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, bool) -> u32))
-       .goes_by_address(RECORDS_CALLS)
 
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
-       .setup(|e,_| prepare_make_quad_box_copies_the_eight_corners(e))
-       .goes_by_address(&[0x00a7_4410]).run().assert_same();
+       .setup(|e,_| prepare_make_quad_box_copies_the_eight_corners(e)).run().assert_same();
 }
 
 #[test]
 fn records_un_tint_scenegraph() {
     Diff::new(entry!(0x004b_6630, impact_records::un_tint_scenegraph(Ptr)))
-        .goes_by_address(&[0x00b6_75c0])
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_un_tint_scenegraph_clears_the_effect_data_below_the_node(e))
@@ -8250,7 +7854,6 @@ fn records_un_tint_scenegraph() {
 #[test]
 fn records_swap_platform_language_texture_path() {
     Diff::new(entry!(0x004b_7240, impact_records::swap_platform_language_texture_path(Ptr, Ptr, u32) -> bool))
-       .goes_by_address(RECORDS_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -8265,7 +7868,6 @@ _=>unreachable!(),
 #[test]
 fn records_remove_scabard() {
     Diff::new(entry!(0x004b_5b20, impact_records::remove_scabard(Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8286,8 +7888,6 @@ fn records_read_impact_swaps() {
         0x0058_f180,
         impact_records::read_impact_swaps(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0047_2890, 0x005a_6b10])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8306,8 +7906,6 @@ fn records_tes_race_kill_egt_data() {
         0x0061_3fd0,
         impact_records::tes_race_kill_egt_data(Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
-    .goes_by_address(&[0x0065_0780])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_egt_data_is_dropped_for_models_with_paths(e))
@@ -8318,8 +7916,6 @@ fn records_tes_race_kill_egt_data() {
 #[test]
 fn records_notify_first_match() {
     Diff::new(entry!(0x004b_6ce0, impact_records::notify_first_match(Ptr)))
-        .goes_by_address(&[0x004a_2c20])
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8337,8 +7933,6 @@ fn records_queue_impact_resources() {
         0x0058_ef10,
         impact_records::queue_impact_resources(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0044_3d30, 0x0059_30e0])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_queue_impact_resources_queues_models_and_texture_sets(e))
@@ -8349,8 +7943,6 @@ fn records_queue_impact_resources() {
 #[test]
 fn records_skill_penalty() {
     Diff::new(entry!(0x0064_7870, impact_records::skill_penalty(u32, u32, u32) -> f32))
-        .goes_by_address(&[0x0064_7bd0])
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8367,7 +7959,6 @@ fn records_skill_penalty() {
 #[test]
 fn records_blend_gravity() {
     Diff::new(entry!(0x0064_6660, impact_records::blend_gravity(f32, f32) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8386,7 +7977,6 @@ fn records_tes_race_get_body_mod_texture_name() {
         0x0061_47e0,
         impact_records::tes_race_get_body_mod_texture_name(Ptr, u32, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8401,8 +7991,6 @@ fn records_tes_race_get_body_mod_texture_name() {
 #[test]
 fn records_make_rectangle() {
     Diff::new(entry!(0x004b_3b90, impact_records::make_rectangle(f32, Ptr, bool) -> u32))
-        .goes_by_address(&[0x00b5_7e30])
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -8417,7 +8005,6 @@ fn records_copy_key_values() {
         0x004b_9b20,
         impact_records::copy_key_values(Ptr<NiTMap>, u32, Ptr) -> bool
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8437,8 +8024,6 @@ fn records_tes_object_weap_expel_shell_casing() {
         0x0052_4db0,
         impact_records::tes_object_weap_expel_shell_casing(Ptr<TesObjectWeap>, Ptr)
     ))
-    .goes_by_address(&[0x0068_2c40, 0x0043_9f50])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
@@ -8464,7 +8049,6 @@ fn records_tes_object_weap_expel_shell_casing() {
 #[test]
 fn records_combat_formulas_get_weapon_rate_of_fire() {
     Diff::new(entry!(0x0064_5d00, impact_records::combat_formulas_get_weapon_rate_of_fire(Ptr, Ptr, Ptr) -> f32))
-       .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -8481,7 +8065,6 @@ fn records_collect_damage_nodes() {
         0x0047_7230,
         impact_records::collect_damage_nodes(Ptr<BGSDestructibleObjectForm>, Ptr, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8496,7 +8079,6 @@ fn records_collect_damage_nodes() {
 #[test]
 fn records_owner_value_fraction() {
     Diff::new(entry!(0x0064_6d80, impact_records::owner_value_fraction(Ptr, Ptr) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8516,8 +8098,6 @@ fn records_prepare_object_with_no_lighting_recurse() {
         0x004b_6f90,
         impact_records::prepare_object_with_no_lighting_recurse(Ptr)
     ))
-    .goes_by_address(&[0x0044_1130, 0x00b5_7e30])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8535,7 +8115,6 @@ fn records_prepare_object_with_no_lighting_recurse() {
 #[test]
 fn records_bgs_destructible_object_form_get_destruction_form() {
     Diff::new(entry!(0x0047_5400, impact_records::bgs_destructible_object_form_get_destruction_form(Ptr) -> Ptr))
-       .goes_by_address(RECORDS_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
@@ -8559,8 +8138,6 @@ fn records_retain_default_impact_set() {
         0x0058_ea10,
         impact_records::retain_default_impact_set()
     ))
-    .goes_by_address(&[0x0046_03b0])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8575,8 +8152,6 @@ fn records_retain_default_impact_set() {
 #[test]
 fn records_validate_impact_type() {
     Diff::new(entry!(0x0058_ec00, impact_records::validate_impact_type(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8592,7 +8167,6 @@ fn records_validate_impact_type() {
 #[test]
 fn records_bgs_destructible_object_form_hide_small_debris() {
     Diff::new(entry!(0x0047_7560, impact_records::bgs_destructible_object_form_hide_small_debris(Ptr) -> bool))
-       .goes_by_address(RECORDS_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -8611,7 +8185,6 @@ fn records_normalize_direction() {
         0x0052_5340,
         impact_records::normalize_direction(Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8628,7 +8201,6 @@ fn records_normalize_direction() {
 #[test]
 fn records_form_type_index() {
     Diff::new(entry!(0x004b_1680, impact_records::form_type_index(u8) -> i32))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8662,7 +8234,6 @@ fn records_bgs_destructible_object_form_spawn_debris_at_debris_nodes() {
             u32,
         ) -> i32
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8671,8 +8242,6 @@ fn records_bgs_destructible_object_form_spawn_debris_at_debris_nodes() {
         1 => prepare_debris_is_spawned_at_the_debris_nodes(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c4_55a0])
-    .goes_by_address(&[0x004f_a6f0])
     .run()
     .assert_same();
 }
@@ -8683,7 +8252,6 @@ fn records_resolve_impact_slots() {
         0x0058_edd0,
         impact_records::resolve_impact_slots(Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8698,8 +8266,6 @@ fn records_resolve_impact_slots() {
 #[test]
 fn records_impact_swap_save() {
     Diff::new(entry!(0x0058_f080, impact_records::impact_swap_save(Ptr)))
-        .goes_by_address(&[0x005a_6b10])
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_swap_save_writes_each_pair_and_the_names(e))
@@ -8710,7 +8276,6 @@ fn records_impact_swap_save() {
 #[test]
 fn records_make_tri_point() {
     Diff::new(entry!(0x004b_29b0, impact_records::make_tri_point(f32, Ptr, bool) -> u32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8720,7 +8285,6 @@ fn records_make_tri_point() {
             2 => prepare_a_failed_shape_allocation_gives_a_null_shape(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00a7_4410, 0x00b5_7e30])
         .run()
         .assert_same();
 }
@@ -8731,7 +8295,6 @@ fn records_select_model_for_mods() {
         0x0052_2df0,
         impact_records::select_model_for_mods(Ptr<TesObjectWeap>, u8, bool) -> Ptr
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8756,7 +8319,6 @@ fn records_select_model_for_mods() {
 #[test]
 fn records_swap_platform_language_textures() {
     Diff::new(entry!(0x004b_7660, impact_records::swap_platform_language_textures(Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8778,8 +8340,6 @@ fn records_swap_platform_language_textures() {
 #[test]
 fn records_tes_race_init_item() {
     Diff::new(entry!(0x0061_28c0, impact_records::tes_race_init_item(Ptr)))
-        .goes_by_address(&[0x0048_bc30])
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8787,7 +8347,6 @@ fn records_tes_race_init_item() {
             1 => prepare_init_item_does_nothing_when_told_so(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0048_d400])
         .run()
         .assert_same();
 }
@@ -8804,7 +8363,6 @@ fn records_create_stage_explosions() {
             Ptr,
         ) -> i32
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8812,8 +8370,6 @@ fn records_create_stage_explosions() {
         1 => prepare_explosions_are_created_at_the_accepting_nodes(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c4_55a0])
-    .goes_by_address(&[0x009a_c9c0])
     .run()
     .assert_same();
 }
@@ -8821,7 +8377,6 @@ fn records_create_stage_explosions() {
 #[test]
 fn records_dodge_score() {
     Diff::new(entry!(0x0064_4990, impact_records::dodge_score(Ptr, i32, f32, bool) -> f32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8837,7 +8392,6 @@ fn records_dodge_score() {
 #[test]
 fn records_impact_swap_compare() {
     Diff::new(entry!(0x0058_f5c0, impact_records::impact_swap_compare(Ptr, u32) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8859,7 +8413,6 @@ fn records_resolve_weather() {
         0x0058_20a0,
         impact_records::resolve_weather(Ptr, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8875,7 +8428,6 @@ fn records_resolve_weather() {
 #[test]
 fn records_greatest_value_index() {
     Diff::new(entry!(0x004b_52f0, impact_records::greatest_value_index(Ptr) -> u32))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .max_calls(4096)
@@ -8901,7 +8453,6 @@ fn records_damage_related_references() {
         0x0047_72f0,
         impact_records::damage_related_references()
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8920,8 +8471,6 @@ fn records_impact_swap_init_item() {
         0x0058_f210,
         impact_records::impact_swap_init_item(Ptr, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
-    .goes_by_address(&[MAP_REMOVE_ALL])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_swap_init_item_resolves_the_pairs_and_drops_empty_maps(e))
@@ -8932,8 +8481,6 @@ fn records_impact_swap_init_item() {
 #[test]
 fn records_pick_children() {
     Diff::new(entry!(0x004b_2800, impact_records::pick_children(Ptr, Ptr, Ptr, f32, Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
-        .goes_by_address(&[PICK_OBJECTS])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -8955,10 +8502,8 @@ fn records_bgs_destructible_object_form_init_item() {
         0x0047_8be0,
         impact_records::bgs_destructible_object_form_init_item(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
-    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_init_item_resolves_the_ids_and_logs_what_it_cannot_find(e),
         1 => {
@@ -8990,7 +8535,6 @@ fn records_time_to_matching_stage() {
             Ptr,
         ) -> f32
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9014,11 +8558,8 @@ fn records_bgs_destructible_object_form_load_chunk() {
             Ptr,
         )
     ))
-    .goes_by_address(&[0x0047_2890])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
-    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_a_stage_record_fills_its_stage_and_the_model_chunks_follow(e),
         1 => prepare_a_stage_record_beyond_the_stage_count_is_ignored(e),
@@ -9028,7 +8569,6 @@ fn records_bgs_destructible_object_form_load_chunk() {
         5 => prepare_loading_needs_a_form_and_a_file(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -9038,9 +8578,6 @@ fn records_combat_rating() {
     Diff::new(
         entry!(0x0064_6060, impact_records::combat_rating(Ptr, Ptr, f32, Ptr, Ptr, Ptr) -> f32),
     )
-    .goes_by_address(&[WEAPON_DAMAGE_FIGURE])
-    .goes_by_address(&[0x004c_0c30, 0x0052_2c80])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -9057,7 +8594,6 @@ fn records_combat_rating() {
 #[test]
 fn records_remove_editor_markers() {
     Diff::new(entry!(0x004b_5d10, impact_records::remove_editor_markers(Ptr) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -9092,7 +8628,6 @@ fn records_copy_replacement_stage() {
             Ptr<DestructibleObjectStage>,
         )
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9119,7 +8654,6 @@ fn records_repair_stage_health() {
         0x0047_7090,
         impact_records::repair_stage_health(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9140,8 +8674,6 @@ fn records_copy_weather_layers() {
         0x0058_1630,
         impact_records::copy_weather_layers(Ptr<TESWeather>, u32)
     ))
-    .goes_by_address(&[0x0090_5820])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9160,7 +8692,6 @@ fn records_build_face_nodes() {
         0x0061_3c50,
         impact_records::build_face_nodes(Ptr, u32, u32, u32, u8, u8, u32) -> bool
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_calls(4096)
@@ -9190,7 +8721,6 @@ fn records_build_face_nodes() {
         }
         args
     })
-    .goes_by_address(&[0x00a5_b950, 0x0064_9680, 0x0065_4720, 0x0065_5fa0])
     .run()
     .assert_same();
 }
@@ -9201,8 +8731,6 @@ fn records_tint_scenegraph() {
         0x004b_6360,
         impact_records::tint_scenegraph(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00b6_68b0, 0x00b6_75c0])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -9221,7 +8749,6 @@ fn records_compare_replacement_models() {
         0x0047_8900,
         impact_records::compare_replacement_models(Ptr<BGSDestructibleObjectForm>, Ptr) -> bool
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9243,7 +8770,6 @@ fn records_compare_weather() {
         0x0058_1880,
         impact_records::compare_weather(Ptr<TESWeather>, u32) -> bool
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9256,7 +8782,6 @@ fn records_compare_weather() {
         6 => prepare_compare_checks_sounds_layers_and_blocks(e, 6),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -9267,9 +8792,6 @@ fn records_tes_weather_save() {
         0x0058_13d0,
         impact_records::tes_weather_save(Ptr<TESWeather>)
     ))
-    .goes_by_address(&[0x00b8_ad00])
-    .goes_by_address(RECORDS_CALLS)
-    .goes_by_address(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9287,7 +8809,6 @@ fn records_select_fire_node() {
         0x0052_57a0,
         impact_records::select_fire_node(Ptr<TesObjectWeap>, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9308,7 +8829,6 @@ fn records_copy_destructible_data() {
         0x0047_86e0,
         impact_records::copy_destructible_data(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9328,7 +8848,6 @@ fn records_tes_weather_make_default() {
         0x0058_1c00,
         impact_records::tes_weather_make_default(Ptr<TESWeather>)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -9344,7 +8863,6 @@ fn records_tes_weather_make_default() {
 #[test]
 fn records_knockdown_test() {
     Diff::new(entry!(0x0064_6400, impact_records::knockdown_test(Ptr, i32) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
@@ -9369,8 +8887,6 @@ fn records_tes_object_weap_init_item() {
         impact_records::tes_object_weap_init_item(Ptr<TesObjectWeap>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0048_cd90])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -9392,7 +8908,6 @@ fn records_tes_object_weap_save() {
         0x0052_1730,
         impact_records::tes_object_weap_save(Ptr<TesObjectWeap>)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9403,7 +8918,6 @@ fn records_tes_object_weap_save() {
         4 => prepare_save_swaps_the_blocks_around_the_chunk_on_a_big_endian_save(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_cca0])
     .run()
     .assert_same();
 }
@@ -9414,7 +8928,6 @@ fn records_bgs_destructible_object_form_save() {
         0x0047_7f20,
         impact_records::bgs_destructible_object_form_save(Ptr<BGSDestructibleObjectForm>)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9423,7 +8936,6 @@ fn records_bgs_destructible_object_form_save() {
         2 => prepare_saving_nothing_without_data(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -9434,11 +8946,8 @@ fn records_tes_weather_load() {
         0x0058_0990,
         impact_records::tes_weather_load(Ptr<TESWeather>, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0047_2890, 0x0090_5820, 0x00b8_ad00])
-    .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .goes_by_address(&[0x0048_92d0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_mesh_refuses_other_records(e),
         1 => prepare_mesh_reads_modifiers_textures_and_objects(e),
@@ -9447,7 +8956,6 @@ fn records_tes_weather_load() {
         4 => prepare_mesh_with_a_failed_sound_allocation_reads_into_null(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -9456,7 +8964,6 @@ fn records_tes_weather_load() {
 fn records_combat_formulas_get_weapon_shots_per_second() {
     Diff::new(entry!(0x0064_5dc0, impact_records::combat_formulas_get_weapon_shots_per_second(Ptr, Ptr, bool, Ptr) -> f32))
         .family_with_doubles(&engine_typed::forms::FORMS)
-       .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -9467,7 +8974,6 @@ fn records_combat_formulas_get_weapon_shots_per_second() {
 #[test]
 fn records_compare_races() {
     Diff::new(entry!(0x0061_31c0, impact_records::compare_races(Ptr, u32) -> bool))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -9495,7 +9001,6 @@ fn records_compare_races() {
             18 => prepare_compare_finds_each_kind_of_difference(e, 18),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -9503,7 +9008,6 @@ fn records_compare_races() {
 #[test]
 fn records_copy_race() {
     Diff::new(entry!(0x0061_2c90, impact_records::copy_race(Ptr, u32)))
-        .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -9515,7 +9019,6 @@ fn records_copy_race() {
 #[test]
 fn records_stance_spread() {
     Diff::new(entry!(0x0064_6910, impact_records::stance_spread(Ptr, Ptr, u32, bool, bool, bool, bool) -> f32))
-       .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -9531,8 +9034,6 @@ _=>unreachable!(),
 #[test]
 fn records_combat_formulas_calc_weapon_damage() {
     Diff::new(entry!(0x0064_4ce0, impact_records::combat_formulas_calc_weapon_damage(Ptr, Ptr, f32, f32, u32, bool, Ptr, bool) -> f32))
-       .goes_by_address(&[0x004b_d8d0, 0x0064_79e0])
-       .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -9552,8 +9053,6 @@ fn records_tes_race_get_face_gen_data() {
         impact_records::tes_race_get_face_gen_data(Ptr, u32, u32, u32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x005f_dfa0, 0x0060_44e0])
-    .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -9563,7 +9062,6 @@ fn records_tes_race_get_face_gen_data() {
         2 => prepare_the_players_own_face_keeps_the_race_hair_and_no_parts(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0062_4700])
     .run()
     .assert_same();
 }
@@ -9574,7 +9072,6 @@ fn records_apply_stage_damage() {
         0x0047_5b20,
         impact_records::apply_stage_damage(Ptr<BGSDestructibleObjectForm>, Ptr, f32, u32)
     ))
-    .goes_by_address(RECORDS_CALLS)
     .translation_calls_plainly(&[0x0047_68c0, 0x0047_6a80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

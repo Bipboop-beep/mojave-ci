@@ -143,7 +143,6 @@ fn stage_destructors_and_clear_data() {
         d.family(&forms::FORMS)
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .ignore_calls(super::IN_PLACE)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
@@ -170,7 +169,6 @@ fn stage_destructors_and_clear_data() {
         d.family(&forms::FORMS)
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .ignore_calls(super::IN_PLACE)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, c| {
@@ -202,7 +200,6 @@ fn stage_destructors_and_clear_data() {
     let clear_data = |d: Diff, count_addr: u32, array_addr: u32| {
         d.family(&forms::FORMS)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -240,7 +237,6 @@ fn stage_init_item() {
             .family(&pathing::PATHING)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -454,7 +450,6 @@ fn stage_table_insert_remove_at_and_alloc() {
         d.family(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -491,7 +486,6 @@ fn stage_table_insert_remove_at_and_alloc() {
     let remove_stage = |d: Diff, count_addr: u32, array_addr: u32| {
         d.family(&forms::FORMS)
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -642,7 +636,6 @@ fn alchemy_item_constructor_and_flags() {
         0x0040_2990,
         unplaced_a_001::form_set_listed_flag_wrapper(Ptr, u8)
     ))
-    .goes_by_address(super::LOCKFREE_HELPERS)
     .with(super::forms_cases)
     .inputs(&[
         Input::Of(&[0, 1, 2, 0xff]),
@@ -655,7 +648,6 @@ fn alchemy_item_constructor_and_flags() {
         super::registries(e, false, c.word(2), false, false, form);
         vec![form, c.word(0)]
     })
-    .goes_by_address(super::NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 

@@ -21,7 +21,6 @@ const BOUND_SAVE: u32 = 0x00eb_5410;
 const BOUND_LOAD: u32 = 0x00a6_9ac0;
 
 const TRANSFORM_INVERT: u32 = 0x004b_4880;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const BOUND_MERGE: u32 = 0x00a7_f3f0;
 const BOUND_UPDATE: u32 = 0x00a7_fdd0;
 const BOUND_UNEQUAL: u32 = 0x00a9_26b0;
@@ -149,7 +148,6 @@ fn screen_lod_data_lifecycle_and_cloning() {
         screen_lod_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -166,7 +164,6 @@ fn screen_lod_data_lifecycle_and_cloning() {
         screen_lod_data::set_num_proportions(Ptr, i32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -182,7 +179,6 @@ fn screen_lod_data_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a9_5f20, screen_lod_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -194,7 +190,6 @@ fn screen_lod_data_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a9_5f40, screen_lod_data::duplicate(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -214,7 +209,6 @@ fn screen_lod_data_lifecycle_and_cloning() {
         screen_lod_data::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -237,7 +231,6 @@ fn screen_lod_data_math_bounds_and_io() {
         screen_lod_data::get_lod_level(Ptr, Ptr, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_SQRT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, c| {
@@ -300,7 +293,6 @@ fn screen_lod_data_math_bounds_and_io() {
         screen_lod_data::auto_set_bound(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_MERGE, TRANSFORM_INVERT, BOUND_UPDATE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -331,7 +323,6 @@ fn screen_lod_data_math_bounds_and_io() {
         }
         vec![obj, node]
     })
-    .goes_by_address(&[0x0096_ae90])
     .run()
     .assert_same();
 
@@ -340,7 +331,6 @@ fn screen_lod_data_math_bounds_and_io() {
         screen_lod_data::update_world_data(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_MERGE, TRANSFORM_INVERT, BOUND_UPDATE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -363,7 +353,6 @@ fn screen_lod_data_math_bounds_and_io() {
         screen_lod_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_UNEQUAL])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -384,7 +373,6 @@ fn screen_lod_data_math_bounds_and_io() {
 
     Diff::new(entry!(0x00a9_60a0, screen_lod_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_SAVE, BOUND_SAVE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -401,7 +389,6 @@ fn screen_lod_data_math_bounds_and_io() {
 
     Diff::new(entry!(0x00a9_61d0, screen_lod_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_LOAD, NI_ALLOC, NI_FREE, MEMCPY, BOUND_LOAD])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -426,7 +413,6 @@ fn screen_lod_data_math_bounds_and_io() {
         screen_lod_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, c| {
@@ -438,7 +424,6 @@ fn screen_lod_data_math_bounds_and_io() {
         let strings = make_viewer_strings(e, if c.word(1) != 0 { 0 } else { 8 }, 8);
         vec![obj, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

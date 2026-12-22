@@ -195,7 +195,6 @@ fn byte_swaps() {
         .family(&archives::ARCHIVES)
         .inputs(&[Input::Of(SEEDS)])
         .setup(swap_setup)
-        .goes_by_address(&[0x00ec_3bad])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -205,15 +204,12 @@ fn byte_swaps() {
     .family(&archives::ARCHIVES)
     .inputs(&[Input::Of(SEEDS)])
     .setup(swap_setup)
-    .goes_by_address(&[0x00ec_3bad])
     .run()
     .assert_same();
     Diff::new(entry!(0x00af_d9d0, search_paths::archive_swap_record(u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(&[0x00ec_3bda])
         .inputs(&[Input::Of(SEEDS)])
         .setup(swap_setup)
-        .goes_by_address(&[0x00ec_3bad])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -223,14 +219,12 @@ fn byte_swaps() {
     .family(&archives::ARCHIVES)
     .inputs(&[Input::Of(SEEDS)])
     .setup(swap_setup)
-    .goes_by_address(&[0x00ec_3bad])
     .run()
     .assert_same();
     Diff::new(entry!(0x00af_db80, search_paths::archive_swap_word_8(u32)))
         .family(&archives::ARCHIVES)
         .inputs(&[Input::Of(SEEDS)])
         .setup(swap_setup)
-        .goes_by_address(&[0x00ec_3bad])
         .run()
         .assert_same();
 }
@@ -269,7 +263,6 @@ fn list_construct() {
         search_paths::search_list_construct(Ptr, u32, u32, u8) -> Ptr
     ))
     .family(&archives::ARCHIVES)
-    .goes_by_address(&[0x00aa_1a70, 0x00aa_1b90, 0x00af_e9f0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0x101, 0xff00, 0x7f, 0])])
     .setup(|e, case| {
         stand_ins(e, case.word(1));
@@ -289,7 +282,6 @@ fn list_destruct() {
     Diff::new(entry!(0x00af_dcf0, search_paths::search_list_destruct(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&archives::ARCHIVES)
-        .goes_by_address(&[0x00af_ea20])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             stand_ins(e, case.word(0));
@@ -336,7 +328,6 @@ const ADDED: &[&[u8]] = &[b"", b"Data", b"Dat\\", b"x", b"", b"ab\xdc"];
 fn list_add() {
     Diff::new(entry!(0x00af_dda0, search_paths::search_list_add(Ptr, u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e, case.word(1));
@@ -362,7 +353,6 @@ fn list_add() {
             e.mem.set_cstr(buffer + 1, ADDED[which]);
             vec![this, buffer + 1]
         })
-        .goes_by_address(&[0x00ec_6130, 0x00ec_65a6])
         .run()
         .assert_same();
 }
@@ -400,7 +390,6 @@ fn file_exists() {
             });
             vec![0x0aa0_0000 + case.word(2), case.word(1)]
         })
-        .goes_by_address(&[0x00af_e0d0])
         .run()
         .assert_same();
 }
@@ -447,7 +436,6 @@ fn file_cache() {
             e.mem.set_u32(FILE_CACHE_GUARD, case.word(0));
             vec![]
         })
-        .goes_by_address(&[0x00ec_658f])
         .run()
         .assert_same();
 }
@@ -525,7 +513,6 @@ fn search_path() {
         let out = filled(e, 0x104);
         vec![this, out, 0x2222]
     })
-    .goes_by_address(&[0x00ec_65a6])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b0_13e0, search_paths::search_path_always_true(Ptr, u32) -> bool))
@@ -588,7 +575,6 @@ fn trim_file_name() {
             e.mem.set_cstr(name, NAMES[case.word(0) as usize]);
             vec![name]
         })
-        .goes_by_address(&[0x00ec_8a19])
         .run()
         .assert_same();
 }
@@ -612,7 +598,6 @@ fn wrapper_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
 fn system_file_wrappers() {
     Diff::new(entry!(0x0065_c290, search_paths::system_file_do_get_size(u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(&[0x00af_f000])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e, case.word(0));
@@ -624,7 +609,6 @@ fn system_file_wrappers() {
         entry!(0x0085_26d0, search_paths::system_file_do_read(u32, u32, u32, u32, u32) -> u32),
     )
     .family(&archives::ARCHIVES)
-    .goes_by_address(&[0x00af_ecd0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
     .run()
@@ -633,7 +617,6 @@ fn system_file_wrappers() {
         entry!(0x0085_6350, search_paths::system_file_do_write(u32, u32, u32, u32, u32) -> u32),
     )
     .family(&archives::ARCHIVES)
-    .goes_by_address(&[0x00af_ede0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
     .run()
@@ -644,7 +627,6 @@ fn system_file_wrappers() {
     .family(&archives::ARCHIVES)
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
-    .goes_by_address(&[0x00af_eef0])
     .run()
     .assert_same();
 }

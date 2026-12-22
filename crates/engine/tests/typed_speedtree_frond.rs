@@ -15,18 +15,6 @@ use engine_core::typed::leaf;
 use engine_typed::speedtree::{self, frondengine};
 use engine_typed::{crt, forms, scene};
 
-/// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
-/// differential tests are in `typed_lockfree.rs`.
-const LOCKFREE_HELPERS: &[u32] = &[
-    0x0044_ccd0,
-    0x0044_cd00,
-    0x0044_d580,
-    0x0044_d600,
-    0x0044_d670,
-    0x0044_e010,
-    0x0044_e360,
-];
-
 const NEW: u32 = 0x0040_1000;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const PROXY_ALLOCATE: u32 = 0x0044_d670;
@@ -385,7 +373,6 @@ const ALL_ROUNDING_MODES: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 #[test]
 fn construct_and_destruct() {
     Diff::new(entry!(0x00b1_7fd0, frondengine::construct(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -403,11 +390,9 @@ fn construct_and_destruct() {
             }
             vec![block(e, 0x84, &[0x6b6b_6b6b; 33])]
         })
-        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_81b0, frondengine::destruct(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -419,7 +404,6 @@ fn construct_and_destruct() {
             }
             vec![at]
         })
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -427,7 +411,6 @@ fn construct_and_destruct() {
 #[test]
 fn frond_settings() {
     Diff::new(entry!(0x00b1_8300, frondengine::level(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .family(&speedtree::SPEEDTREE)
         .inputs(&[Input::Of(&[0, 9, u32::MAX])])
         .setup(|e, c| {
@@ -438,7 +421,6 @@ fn frond_settings() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_8320, frondengine::enabled(Ptr) -> u8))
-        .goes_by_address(LOCKFREE_HELPERS)
         .family(&speedtree::SPEEDTREE)
         .inputs(&[Input::Of(&[0, 1, 0xffff_ff82])])
         .setup(|e, c| {
@@ -453,7 +435,6 @@ fn frond_settings() {
 #[test]
 fn parse_settings_and_textures() {
     Diff::new(entry!(0x00b1_8340, frondengine::parse(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -528,9 +509,6 @@ fn parse_settings_and_textures() {
             e.mem.write(data, &bytes);
             vec![at, file]
         })
-        .goes_by_address(&[0x00ec_78e0])
-        .goes_by_address(&[0x00ec_7894])
-        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -538,7 +516,6 @@ fn parse_settings_and_textures() {
 #[test]
 fn formatter_reads_all_argument_words() {
     Diff::new(entry!(0x00b1_8860, frondengine::format_string(Ptr, Ptr, frondengine::FormatArguments) -> Ptr))
-.goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 4, 15])])
         .setup(|e, c| {
@@ -556,7 +533,6 @@ fn formatter_reads_all_argument_words() {
 #[test]
 fn guide_and_vertex_lifetime() {
     Diff::new(entry!(0x00b1_88d0, frondengine::begin_guide(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -566,7 +542,6 @@ fn guide_and_vertex_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_8970, frondengine::construct_guide(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .setup(|e, _| {
             world(e);
@@ -575,7 +550,6 @@ fn guide_and_vertex_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_89f0, frondengine::destroy_guide(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -587,7 +561,6 @@ fn guide_and_vertex_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_8b20, frondengine::construct_vertex(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .setup(|e, _| {
             world(e);
@@ -605,7 +578,6 @@ fn add_point_keeps_raw_matrix_words_and_quiets_weight() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, f32, u32
         )
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[NAN, HALF])])
     .setup(|e, c| {
@@ -631,7 +603,6 @@ const ROUNDING_BY_THREAD: [u16; 2] = [MAIN_THREAD, OTHER_THREADS];
 fn end_guide_rounds_and_selects_texture() {
     for word in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x00b1_8b70, frondengine::end_guide(Ptr, f32)))
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .control_words(&[word])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -655,7 +626,6 @@ fn end_guide_rounds_and_selects_texture() {
                 vec![at, scale]
             })
             .expect_stops(|case| case.word(0) == 4)
-            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
     }
@@ -664,7 +634,6 @@ fn end_guide_rounds_and_selects_texture() {
 #[test]
 fn set_profile_releases_previous_owner() {
     Diff::new(entry!(0x00b1_8f60, frondengine::set_profile(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -679,7 +648,6 @@ fn set_profile_releases_previous_owner() {
             e.mem.set_u32(at + 0x40, previous);
             vec![at, new]
         })
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -687,13 +655,11 @@ fn set_profile_releases_previous_owner() {
 #[test]
 fn compute_builds_levels_for_blades_and_cross_sections() {
     Diff::new(entry!(0x00b1_8fd0, frondengine::compute(Ptr, Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         // The indexed geometry translation lays out the row vector in its own stack frame.
         .translation_calls_plainly(&[0x00b3_2880, 0x00b3_2de0])
         .ignore_calls(&[0x00b3_3bd0, 0x00b3_4d90, 0x00b3_4450, 0x00b1_7f50])
         .local_at(0x00b3_36a0, 0, 0x18)
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 7, 8]), Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -707,8 +673,6 @@ fn compute_builds_levels_for_blades_and_cross_sections() {
             e.mem.set_u32(at + 0x78, 0);
             vec![at, g, 0]
         })
-        .goes_by_address(&[0x00ec_7894])
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -741,29 +705,12 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
         0x00b1_9ad0,
         frondengine::build_blade_geometry(Ptr, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
-    .goes_by_address(&[0x005c_a4f0])
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(geometry_args)
     // An empty guide's unsigned length minus one enters the edge pass without coordinates.
     .expect_stops(|case| case.word(0) == 2)
-    .goes_by_address(&[
-        0x0064_df10,
-        0x0065_d6e0,
-        0x0065_f2b0,
-        0x0065_f550,
-        0x0066_2820,
-    ])
-    .goes_by_address(&[
-        0x0060_bed0,
-        0x0060_c270,
-        0x0065_d3a0,
-        0x0065_e000,
-        0x0065_fa30,
-        0x0065_fe40,
-    ])
     .run()
     .assert_same();
 }
@@ -774,9 +721,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
         0x00b1_b000,
         frondengine::build_cross_section_geometry(Ptr, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
-    .goes_by_address(&[0x005c_a4f0])
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -785,15 +730,6 @@ fn cross_section_rings_and_length_corrected_uvs() {
         e.mem.set_u32(args[0] + 0x40, spline);
         args
     })
-    .goes_by_address(&[
-        0x0064_df10,
-        0x0065_d6e0,
-        0x0065_f2b0,
-        0x0065_f550,
-        0x0066_2820,
-    ])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_dc90])
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fa30, 0x0065_fe40])
     .run()
     .assert_same();
 }
@@ -801,7 +737,6 @@ fn cross_section_rings_and_length_corrected_uvs() {
 #[test]
 fn vec3_float_transfers() {
     Diff::new(entry!(0x00b1_ada0, frondengine::construct_vec3(Ptr, f32, f32, f32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .family(&speedtree::SPEEDTREE)
         .inputs(&[Input::Of(&[0, NAN, 0x8000_0000])])
         .setup(|e, c| vec![block(e, 12, &[1, 2, 3]), c.word(0), ONE, 1])
@@ -811,7 +746,6 @@ fn vec3_float_transfers() {
         0x00b1_add0,
         frondengine::set_vec3(Ptr, f32, f32, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .family(&speedtree::SPEEDTREE)
     .inputs(&[Input::Of(&[0, NAN, 0x8000_0000])])
     .setup(|e, c| vec![block(e, 12, &[1, 2, 3]), ONE, c.word(0), 1])
@@ -822,7 +756,6 @@ fn vec3_float_transfers() {
 #[test]
 fn rotate_x_uses_both_precisions() {
     Diff::new(entry!(0x00b1_ae00, frondengine::rotate_x(Ptr, f32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 0x3fc3_61c3, 0x42c7_7031, NAN])])
@@ -845,7 +778,6 @@ fn blade_strips_use_one_buffer_per_blade() {
         0x00b1_aed0,
         frondengine::add_blade_strips(Ptr, u16, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -868,7 +800,6 @@ fn cross_section_strip_reverses_alternate_rows() {
         0x00b1_b960,
         frondengine::add_cross_section_strip(Ptr, u32, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Of(&[0, 1, 2])])
@@ -894,7 +825,6 @@ fn cross_section_strip_saturates_the_index_buffer_size() {
         0x00b1_b960,
         frondengine::add_cross_section_strip(Ptr, u32, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .control_words(&ROUNDING_BY_THREAD)
     .setup(|e, _| {
@@ -925,7 +855,6 @@ fn profile_mirrors_and_rounds_the_sample_parameter() {
             0x00b1_be50,
             frondengine::build_profile(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .control_words(&[word])
         .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Of(&[ONE, 0x3f82_3999])])
@@ -953,7 +882,6 @@ fn texture_uv_assignment_optionally_flips_odd_words() {
         0x00b1_c6d0,
         frondengine::set_texture_coords(Ptr, Ptr, u8, Ptr, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Flag, Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -973,7 +901,6 @@ fn texture_uv_assignment_optionally_flips_odd_words() {
 #[test]
 fn spline_assignment_copies_each_vector() {
     Diff::new(entry!(0x00b1_c7a0, frondengine::assign_spline(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -990,9 +917,6 @@ fn spline_assignment_copies_each_vector() {
             }
             vec![target, source]
         })
-        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
-        .goes_by_address(&[0x00aa_7830])
-        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -1000,7 +924,6 @@ fn spline_assignment_copies_each_vector() {
 #[test]
 fn guide_lods_keep_large_guides_and_stop_at_the_budget() {
     Diff::new(entry!(0x00b1_c850, frondengine::build_guide_lods(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -1025,7 +948,6 @@ fn guide_lods_keep_large_guides_and_stop_at_the_budget() {
             }
             vec![at]
         })
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1033,7 +955,6 @@ fn guide_lods_keep_large_guides_and_stop_at_the_budget() {
 #[test]
 fn construct_texture_empties_only_name() {
     Diff::new(entry!(0x00b1_d100, frondengine::construct_texture(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .setup(|e, _| {
             world(e);
@@ -1064,19 +985,15 @@ fn assign_args(e: &mut Engine, c: &Case, stride: u32) -> Vec<u32> {
 fn vector_assign_covers_self_clear_overwrite_extend_reallocate() {
     let inputs = &[Input::Of(&[0, 1, 2, 3, 4, 6, 7])];
     Diff::new(entry!(0x00b1_d130, frondengine::assign_point_vector(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| assign_args(e, c, 0x18))
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_d5d0, frondengine::assign_float_vector(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| assign_args(e, c, 4))
-        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -1084,7 +1001,6 @@ fn vector_assign_covers_self_clear_overwrite_extend_reallocate() {
 #[test]
 fn vector_construction_and_proxy_lifetime() {
     Diff::new(entry!(0x00b1_d8a0, frondengine::construct_guide_vector(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1097,7 +1013,6 @@ fn vector_construction_and_proxy_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_e090, frondengine::construct_texture_vector(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1110,14 +1025,12 @@ fn vector_construction_and_proxy_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_da90, frondengine::destroy_guide_vector(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| guide_vector_args(e, c.word(0), c.word(0)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_df10, frondengine::destroy_lod_vector(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .setup(|e, c| lod_vector_args(e, c.word(0), c.word(0)))
@@ -1127,7 +1040,6 @@ fn vector_construction_and_proxy_lifetime() {
         0x00b1_e170,
         frondengine::destroy_texture_vector(Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Flag])
     .setup(|e, c| texture_vector_args(e, c.word(0), c.word(0)))
@@ -1167,7 +1079,6 @@ fn lod_vector_args(e: &mut Engine, count: u32, capacity: u32) -> Vec<u32> {
 #[test]
 fn checked_guide_index() {
     Diff::new(entry!(0x00b1_db00, frondengine::guide_at(Ptr, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1239,28 +1150,24 @@ fn push_args(e: &mut Engine, c: &Case, element: Element) -> Vec<u32> {
 fn push_back_with_and_without_spare_capacity() {
     let inputs = &[Input::Flag, Input::Flag];
     Diff::new(entry!(0x00b1_d980, frondengine::push_vertex(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| push_args(e, c, Element::Vertex))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_db40, frondengine::push_guide(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| push_args(e, c, Element::Guide))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_df80, frondengine::push_lod(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| push_args(e, c, Element::Lod))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_e1e0, frondengine::push_texture(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| push_args(e, c, Element::Texture))
@@ -1270,11 +1177,9 @@ fn push_back_with_and_without_spare_capacity() {
         0x00b1_e640,
         frondengine::push_float_vector(Ptr, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(inputs)
     .setup(|e, c| push_args(e, c, Element::FloatVector))
-    .goes_by_address(&[0x0065_dc90, 0x0065_d3a0])
     .run()
     .assert_same();
 }
@@ -1303,7 +1208,6 @@ fn insert_args(e: &mut Engine, c: &Case, element: Element) -> Vec<u32> {
 fn insert_rebases_the_result_iterator() {
     let inputs = &[Input::Of(&[0, 1, 2, 3, 4, 5])];
     Diff::new(entry!(0x00b1_dc50, frondengine::insert_guide(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| insert_args(e, c, Element::Guide))
@@ -1311,7 +1215,6 @@ fn insert_rebases_the_result_iterator() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_e840, frondengine::insert_vertex(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| insert_args(e, c, Element::Vertex))
@@ -1319,7 +1222,6 @@ fn insert_rebases_the_result_iterator() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_f460, frondengine::insert_lod(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| insert_args(e, c, Element::Lod))
@@ -1327,7 +1229,6 @@ fn insert_rebases_the_result_iterator() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_f6d0, frondengine::insert_texture(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| insert_args(e, c, Element::Texture))
@@ -1342,9 +1243,7 @@ fn insert_guide_copies_handles_each_tail_length() {
         0x00b1_ecf0,
         frondengine::insert_guide_copies(Ptr, u32, u32, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
-    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         world(e);
@@ -1368,7 +1267,6 @@ fn insert_guide_copies_handles_each_tail_length() {
         vec![at, proxy, first + index * 0x38, count, value]
     })
     .expect_stops(|c| c.word(0) == 6)
-    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1376,7 +1274,6 @@ fn insert_guide_copies_handles_each_tail_length() {
 #[test]
 fn erase_single_guide() {
     Diff::new(entry!(0x00b1_dd80, frondengine::erase_guide(Ptr, Ptr, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1409,7 +1306,6 @@ fn erase_args(e: &mut Engine, c: &Case, element: Element) -> Vec<u32> {
 fn erase_empty_partial_and_trailing_ranges() {
     let inputs = &[Input::Of(&[0, 1, 2])];
     Diff::new(entry!(0x00b1_ea20, frondengine::erase_guides(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| erase_args(e, c, Element::Guide))
@@ -1418,7 +1314,6 @@ fn erase_empty_partial_and_trailing_ranges() {
     Diff::new(
         entry!(0x00b1_f800, frondengine::erase_textures(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(inputs)
     .setup(|e, c| erase_args(e, c, Element::Texture))
@@ -1430,28 +1325,24 @@ fn erase_empty_partial_and_trailing_ranges() {
 fn clear_and_tidy_populated_vectors() {
     let inputs = &[Input::Of(&[0, 3])];
     Diff::new(entry!(0x00b1_de20, frondengine::clear_guides(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| guide_vector_args(e, c.word(0), c.word(0)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_e2f0, frondengine::clear_textures(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| texture_vector_args(e, c.word(0), c.word(0)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_f650, frondengine::tidy_lod_vector(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| lod_vector_args(e, c.word(0), c.word(0)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_f9e0, frondengine::tidy_texture_vector(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(inputs)
         .setup(|e, c| texture_vector_args(e, c.word(0), c.word(0)))
@@ -1462,9 +1353,7 @@ fn clear_and_tidy_populated_vectors() {
 #[test]
 fn reserve_textures_resets_all_storage_words() {
     Diff::new(entry!(0x00b1_f920, frondengine::reserve_textures(Ptr, u32) -> bool))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 3, 0x05d1_745e])])
         .setup(|e, c| {
             world(e);
@@ -1474,7 +1363,6 @@ fn reserve_textures_resets_all_storage_words() {
             vec![block(e, 0x18, &[0, 0, 0, 111, 222, 333]), c.word(0)]
         })
         .expect_stops(|c| c.word(0) == 0x05d1_745e)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1482,7 +1370,6 @@ fn reserve_textures_resets_all_storage_words() {
 #[test]
 fn iterator_checks_range_and_counts_signed_distance() {
     Diff::new(entry!(0x00b4_2980, frondengine::construct_guide_iterator(Ptr, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -1502,7 +1389,6 @@ fn iterator_checks_range_and_counts_signed_distance() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_ff00, frondengine::guide_iterator_distance(Ptr, Ptr) -> i32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1523,7 +1409,6 @@ fn copy_point_range_returns_new_end() {
     Diff::new(
         entry!(0x00b2_3e80, frondengine::copy_point_range(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {

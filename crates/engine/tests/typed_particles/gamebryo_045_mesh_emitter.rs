@@ -599,7 +599,6 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         words(e, m + 0x7c, &[0x7f80_0001, HALF, TWO]);
         vec![m, make_viewer_strings(e, 2, 0, 4)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

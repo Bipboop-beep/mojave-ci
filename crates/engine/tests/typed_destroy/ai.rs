@@ -8,84 +8,74 @@ fn destroy_from_0063fa90() {
     Diff::new(entry!(0x0063_fa90, destroy::lip_task_scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .family_with_doubles(&AI)
         .with_destroy(0x0090_5c30)
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x008c_8370, destroy::aitaskmanager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x008c_83a0)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
-    Diff::new(entry!(0x008c_8400, destroy::detection_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8430).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008c_8860, destroy::animation_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8890).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008c_89d0, destroy::actor_update_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8a00).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008c_8b20, destroy::package_update_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8b50).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008c_9050, destroy::actors_script_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_9080).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008c_91a0, destroy::movement_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_91d0).goes_by_address(&[0x00a6_d290]).run().assert_same();
+    Diff::new(entry!(0x008c_8400, destroy::detection_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8430).run().assert_same();
+    Diff::new(entry!(0x008c_8860, destroy::animation_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8890).run().assert_same();
+    Diff::new(entry!(0x008c_89d0, destroy::actor_update_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8a00).run().assert_same();
+    Diff::new(entry!(0x008c_8b20, destroy::package_update_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_8b50).run().assert_same();
+    Diff::new(entry!(0x008c_9050, destroy::actors_script_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_9080).run().assert_same();
+    Diff::new(entry!(0x008c_91a0, destroy::movement_task_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_91d0).run().assert_same();
     Diff::new(
         entry!(0x008c_9ec0, destroy::thread_context_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x008c_9ef0)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
-    Diff::new(entry!(0x008c_a410, destroy::ai_task_message_pool_array_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a350).goes_by_address(&[0x00a6_d290]).run().assert_same();
+    Diff::new(entry!(0x008c_a410, destroy::ai_task_message_pool_array_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a350).run().assert_same();
     Diff::new(
         entry!(0x008c_a540, destroy::message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x008c_a500)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
-    Diff::new(entry!(0x008c_a710, destroy::common_message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a480).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x008d_1620, destroy::bs_player_distance_check_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008d_1650).goes_by_address(&[0x00a6_d290]).run().assert_same();
+    Diff::new(entry!(0x008c_a710, destroy::common_message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a480).run().assert_same();
+    Diff::new(entry!(0x008d_1620, destroy::bs_player_distance_check_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008d_1650).run().assert_same();
     Diff::new(entry!(0x008d_44d0, destroy::creature_scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .with_destroy(0x008d_45f0)
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x008d_9890, destroy::high_process_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x008d_98e0)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x008d_9f70, destroy::muzzle_flash_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x009b_adc0)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x008d_f980, destroy::highprocess_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x008d_f9b0)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x008f_25e0, destroy::highprocess_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x009e_b660)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0090_5690, destroy::highprocess_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x0090_5650)
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
-    Diff::new(entry!(0x0090_5930, destroy::bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_55c0).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x0090_5960, destroy::bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_5910).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x0091_45e0, destroy::middle_high_process_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&AI).with_destroy(0x0091_4610).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x0091_4ab0, destroy::middlehighprocess_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0091_4ae0).goes_by_address(&[0x00a6_d290]).run().assert_same();
-    Diff::new(entry!(0x0091_5790, destroy::middlehighprocess_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).family_with_doubles(&AI).with_destroy(0x0091_57c0).goes_by_address(&[0x00a6_d290]).run().assert_same();
+    Diff::new(entry!(0x0090_5930, destroy::bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_55c0).run().assert_same();
+    Diff::new(entry!(0x0090_5960, destroy::bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_5910).run().assert_same();
+    Diff::new(entry!(0x0091_45e0, destroy::middle_high_process_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&AI).with_destroy(0x0091_4610).run().assert_same();
+    Diff::new(entry!(0x0091_4ab0, destroy::middlehighprocess_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0091_4ae0).run().assert_same();
+    Diff::new(entry!(0x0091_5790, destroy::middlehighprocess_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).family_with_doubles(&AI).with_destroy(0x0091_57c0).run().assert_same();
 }
 
 #[test]
@@ -271,7 +261,6 @@ fn destroy_from_00993c70() {
         .family_with_doubles(&AI)
         .family(&super::DRAW_F)
         .family(&super::CRT)
-        .goes_by_address(&[0x0066_b0d0, 0x0047_0470, 0x0046_ffb0, 0x0045_cec0])
         .inputs(&[super::Input::Of(&[0, 1, 2, 3, 0xffff_fffe, u32::MAX])])
         .setup(|e, c| {
             use engine_typed::ai::detailed_paths::DetailedActorPathHandler as H;

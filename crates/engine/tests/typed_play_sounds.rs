@@ -26,8 +26,7 @@ const SLOT_9C: u32 = 0x7100_009c;
 const LOG: u32 = 0x0300_0000;
 const FLT_MAX: u32 = 0x0102_3850;
 
-/// The `typed_call!` addresses that go by address here: their direct branches run in other tests.
-const BY_ADDRESS: &[u32] = &[0x0084_e3a0]; // leaf: the sound's form id
+// leaf: the sound's form id
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -182,15 +181,6 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 fn play_sounds() {
     Diff::new(entry!(0x004e_ef00, animation::play_sounds::play_sounds(Ptr, Ptr) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[
-            0x0059_8040,
-            0x0063_9aa0,
-            0x006a_7f50,
-            0x0080_41a0,
-            0x00ec_7ec0,
-        ])
-        .goes_by_address(&[0x0050_7b00])
-        .goes_by_address(&[0x0043_b1b0, 0x0050_7b00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             world(e);
@@ -229,8 +219,6 @@ fn play_sounds() {
         .family(&animation::ANIMATION)
         .family(&engine_typed::interface::INTERFACE)
         .ignore_calls(&[0x0055_9450])
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

@@ -8,15 +8,6 @@ use engine_core::{
 };
 use engine_typed::forms::save_maps;
 
-const CHANGE_CALLS: &[u32] = &[
-    0x0047_c850,
-    0x0085_5130,
-    0x0085_5100,
-    0x0085_4e70,
-    0x0040_5430,
-    0x0085_4fe0,
-];
-
 fn change_world(e: &mut Engine, case: u32) -> u32 {
     let map = e.mem.alloc(16);
     let change = e.mem.alloc(8);
@@ -50,7 +41,6 @@ fn change_world(e: &mut Engine, case: u32) -> u32 {
 fn flag_removal_deletes_only_after_the_last_flag() {
     Diff::new(entry!(0x0085_5150,save_maps::clear_flags(Ptr,Ptr,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(CHANGE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let map = change_world(e, c.word(0));
@@ -65,7 +55,6 @@ fn flag_removal_deletes_only_after_the_last_flag() {
 #[test]
 fn force_overrides_a_prebuilt_buffer() {
     Diff::new(entry!(0x0085_5220,save_maps::remove_by_key(Ptr,u32,u8)->bool))
-        .goes_by_address(CHANGE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 0x80])])
         .setup(|e, c| vec![change_world(e, c.word(0)), 0xff00_1234, c.word(1)])
         .run()
@@ -116,7 +105,6 @@ fn drain_world(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
 fn clear_all_change_data() {
     Diff::new(entry!(0x0085_4f60, save_maps::clear_changes(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(DRAIN_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(drain_world)
         .run()
@@ -126,7 +114,6 @@ fn clear_all_change_data() {
 fn interior_lists_borrow_references() {
     Diff::new(entry!(0x0085_5310, save_maps::destroy_interior(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(DRAIN_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(drain_world)
         .run()
@@ -136,7 +123,6 @@ fn interior_lists_borrow_references() {
 fn exterior_lists_own_references() {
     Diff::new(entry!(0x0085_5440, save_maps::destroy_exterior(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(DRAIN_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(drain_world)
         .run()
@@ -146,7 +132,6 @@ fn exterior_lists_own_references() {
 fn numeric_buffers_skip_null_values() {
     Diff::new(entry!(0x0085_55b0, save_maps::destroy_buffers(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(DRAIN_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(drain_world)
         .run()
@@ -199,7 +184,6 @@ const STAT_CALLS: &[u32] = &[
 fn headers_use_the_existing_or_new_sorted_list() {
     Diff::new(entry!(0x0085_5a20, save_maps::add_header(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(STAT_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let (stats, header) = stats_world(e, c.word(0));
@@ -212,8 +196,6 @@ fn headers_use_the_existing_or_new_sorted_list() {
 fn packed_header_preserves_flags_and_appends_size() {
     Diff::new(entry!(0x0085_5970, save_maps::record_size(Ptr, Ptr, u16)))
         .family(&LEAVES)
-        .goes_by_address(STAT_CALLS)
-        .goes_by_address(&[0x0085_5a20])
         .inputs(&[Input::Of(&[0, 0xffff, 0x1324])])
         .setup(|e, c| {
             let (stats, header) = stats_world(e, 0);
@@ -241,7 +223,6 @@ fn stats_free_type_headers_then_extra_descriptions() {
     ];
     Diff::new(entry!(0x0085_5730, save_maps::destroy_stats(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let stats = e.mem.alloc(8);

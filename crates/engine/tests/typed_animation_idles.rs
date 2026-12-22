@@ -206,71 +206,11 @@ impl Common for Diff {
             .family(&dispatch::DISPATCH)
             .family(&draw_f::DRAW_F)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
             // The getter `operator delete` frees through, which the typed one does in place, and
             // the list step `0057cbe0`, which the dispatch family's find walks in place.
             .ignore_calls(&[MEMORY_MANAGER_GETTER, 0x0057_cbe0])
     }
 }
-
-/// The cell_refs family's members the idle runtime's modules call with `typed_call!`: the world
-/// stands in for the model loader's loads (`004471c0`, `00445200`), members of that family, so its
-/// callees go by address.
-const CELL_REFS_CALLEES: &[u32] = &[
-    0x0040_3550,
-    0x0043_b1d0,
-    0x0043_bac0,
-    0x0043_be10,
-    0x0043_c490,
-    0x0044_71c0,
-    0x0044_afe0,
-    0x0044_b030,
-    0x0044_b070,
-    0x0044_f560,
-    0x0045_a5e0,
-    0x0053_7bd0,
-];
-
-/// The forms family's members the idle runtime's modules call with `typed_call!`.
-const FORMS_CALLEES: &[u32] = &[
-    0x0044_a670,
-    0x0045_6610,
-    0x0046_fd50,
-    0x0047_aab0,
-    0x0047_b470,
-    0x0047_d3b0,
-    0x0048_39c0,
-    0x0048_7f50,
-    0x0048_ef40,
-    0x0049_37a0,
-    0x0049_37c0,
-    0x0049_37e0,
-    0x0049_3830,
-    0x0049_38c0,
-    0x0049_c5d0,
-    0x004b_07b0,
-    0x004b_07e0,
-    0x004b_c280,
-    0x004d_8a00,
-    0x004e_e9f0,
-    0x004f_5d90,
-    0x004f_d3c0,
-    0x0050_7b00,
-    0x0050_8100,
-    0x0050_8d90,
-    0x0052_ce40,
-    0x0059_8040,
-    0x005e_39b0,
-    0x005f_4d60,
-    0x005f_5f80,
-    0x005f_f770,
-    0x0085_79b0,
-    0x0085_79e0,
-    0x0085_7a10,
-    0x0085_7bd0,
-    0x0085_f010,
-    0x0086_2110,
-];
 
 /// The families the idle runtime's modules name in their `typed_call!`s, beyond
 /// [`Common::common`]'s.
@@ -286,7 +226,6 @@ fn runtime_beside_forms(diff: Diff) -> Diff {
     diff.common()
         .family(&AI)
         .family(&AI_QUERIES)
-        .goes_by_address(CELL_REFS_CALLEES)
         .family(&distant_terrain::DISTANT_TERRAIN)
         .family(&DRAW)
         .family(&EXTRA_DATA)
@@ -303,7 +242,7 @@ impl Runtime for Diff {
     }
 
     fn save_runtime(self) -> Diff {
-        runtime_beside_forms(self).goes_by_address(FORMS_CALLEES)
+        runtime_beside_forms(self)
     }
 }
 

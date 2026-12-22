@@ -40,7 +40,6 @@ fn animation_bspline_data_is_equal() {
         e.mem.set_u32(other + 0x14, 6);
         vec![this, other]
     })
-    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -68,9 +67,6 @@ fn animation_bspline_data_scalar_deleting_destructor() {
         e.mem.set_u32(this + 0xc, compact);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -111,8 +107,6 @@ fn animation_bspline_data_load_binary() {
         e.mem.set_u32(stream + 0x24c, input);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -182,9 +176,6 @@ fn animation_bspline_data_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a5_d6e0])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

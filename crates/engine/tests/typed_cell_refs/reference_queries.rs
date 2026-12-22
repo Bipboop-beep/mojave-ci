@@ -157,24 +157,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -323,7 +310,6 @@ fn attach_distant_3d_task_post_process_paths() {
         reference_queries::attach_distant_3d_task_post_process(Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x00a6_9e00, 0x00a6_aa40])
     .with_paths(
         &[
             &[
@@ -1479,7 +1465,6 @@ fn tesobjectcell_update_cell_havok_world_paths() {
         0x0055_35f0,
         reference_queries::tesobjectcell_update_cell_havok_world(Ptr)
     ))
-    .goes_by_address(&[0x0062_2590])
     .with_paths(
         &[
             &[
@@ -1788,7 +1773,6 @@ fn model_loader_cancel_replacement_kf_list_paths() {
         0x0044_5430,
         reference_queries::model_loader_cancel_replacement_kf_list(Ptr, u32)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1825,7 +1809,6 @@ fn modelloader_invoke_p_queued_anim_idle_map_paths() {
         0x0044_54d0,
         reference_queries::modelloader_invoke_p_queued_anim_idle_map(Ptr, u32)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1862,7 +1845,6 @@ fn model_loader_cancel_reference_paths() {
         0x0044_5570,
         reference_queries::model_loader_cancel_reference(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1943,7 +1925,6 @@ fn modelloader_invoke_task_manager_before_cancel_paths() {
         0x0044_8420,
         reference_queries::modelloader_invoke_task_manager_before_cancel(Ptr)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -4419,7 +4400,6 @@ fn tes_world_space_load_cell_paths() {
         entry!(0x0058_5b30, reference_queries::tes_world_space_load_cell(Ptr, i32, i32) -> Ptr),
     )
     .family(&LEAVES)
-    .goes_by_address(&[0x0086_1640])
     .with_paths(
         &[
             &[

@@ -100,36 +100,35 @@ impl MethodDiff for Diff {
         } else {
             self
         };
-        d.goes_by_address(targets)
-            .inputs(&[
-                Input::Of(values),
-                Input::Of(if float { REALS } else { &[0] }),
-            ])
-            .setup(move |e, c| {
-                let value = c.word(0);
-                let bits = c.word(1);
-                let mut regions = Vec::new();
-                let mut words = Vec::new();
-                let mut seed = value;
-                for &kind in args {
-                    let v = argument(e, kind, seed, bits);
-                    if let Object(size) = kind {
-                        regions.push((v, size.next_multiple_of(WORD)));
-                    }
-                    seed = seed.wrapping_add(STRIDE);
-                    words.push(v);
+        d.inputs(&[
+            Input::Of(values),
+            Input::Of(if float { REALS } else { &[0] }),
+        ])
+        .setup(move |e, c| {
+            let value = c.word(0);
+            let bits = c.word(1);
+            let mut regions = Vec::new();
+            let mut words = Vec::new();
+            let mut seed = value;
+            for &kind in args {
+                let v = argument(e, kind, seed, bits);
+                if let Object(size) = kind {
+                    regions.push((v, size.next_multiple_of(WORD)));
                 }
-                for &global in globals {
-                    e.map(global, WORD);
-                    e.mem.set_u32(global, if float { bits } else { seed });
-                    regions.push((global, WORD));
-                    seed = seed.wrapping_add(STRIDE);
-                }
-                if !targets.is_empty() {
-                    observe(e, targets, &regions, value, bits);
-                }
-                words
-            })
+                seed = seed.wrapping_add(STRIDE);
+                words.push(v);
+            }
+            for &global in globals {
+                e.map(global, WORD);
+                e.mem.set_u32(global, if float { bits } else { seed });
+                regions.push((global, WORD));
+                seed = seed.wrapping_add(STRIDE);
+            }
+            if !targets.is_empty() {
+                observe(e, targets, &regions, value, bits);
+            }
+            words
+        })
     }
 }
 

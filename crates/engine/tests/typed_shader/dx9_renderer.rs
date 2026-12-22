@@ -726,7 +726,6 @@ fn dx9_group_device_prop_system_desc_and_strings() {
         });
         vec![r, c.word(0), 2, 3]
     })
-    .goes_by_address(&[0x00e7_d9d0])
     .run()
     .assert_same();
 
@@ -1011,7 +1010,6 @@ fn dx9_create_gpu_program_caches() {
         dx9::create_gpu_program_caches(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .dx9_common()
-    .goes_by_address(&[0x00a2_e750, 0x0048_af90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let (r, _, _) = make_renderer(e, &[]);
@@ -1247,7 +1245,6 @@ fn dx9_create_default_pixel_data() {
         0x00e6_c550,
         dx9::create_default_pixel_data(Ptr<_>) -> u8
     ))
-    .goes_by_address(&[0x00a6_22d0])
     .dx9_common()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1494,7 +1491,6 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         dx9::create_rendered_texture_data(Ptr<_>, Ptr, u32) -> bool
     ))
     .dx9_common()
-    .goes_by_address(&[0x00e7_d250])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .expect_stops(|c| c.word(0) == 1)
     .setup(|e, c| {
@@ -1534,7 +1530,6 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         dx9::create_dynamic_texture_data(Ptr<_>, u32) -> bool
     ))
     .dx9_common()
-    .goes_by_address(&[0x00e7_d390])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         texture_world(e, true);

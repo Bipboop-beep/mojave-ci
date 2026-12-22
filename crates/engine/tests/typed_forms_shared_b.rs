@@ -285,7 +285,6 @@ fn actor_data_save_to_buffer() {
         actor_data_factions::save_to_buffer(u32, u32)
     ))
     .b()
-    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(SAVE_KINDS), Input::Of(BASE_FLAGS)])
     .setup(|e, case| {
         world(e);
@@ -305,7 +304,6 @@ fn actor_data_load_from_buffer() {
         actor_data_factions::load_from_buffer(u32, u32)
     ))
     .b()
-    .goes_by_address(&[0x0086_4980])
     .inputs(&[
         Input::Of(SAVE_KINDS),
         Input::Of(BASE_FLAGS),
@@ -515,7 +513,6 @@ fn members_construct_attributes() {
 fn members_construct_description() {
     Diff::new(entry!(0x0048_2c50, component_members::construct_description(u32) -> u32))
         .constructor()
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -585,7 +582,6 @@ fn name_test(e: &mut Engine, case: &Case, at: usize) {
 fn members_icon_text() {
     Diff::new(entry!(0x0048_1230, component_members::icon_text(u32, u32) -> u32))
         .b()
-        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEXES), Input::Of(&[0, 1, 0x0100, 0x0101])])
         .setup(|e, case| {
             world(e);
@@ -602,7 +598,6 @@ fn members_icon_text() {
 fn members_message_icon_text() {
     Diff::new(entry!(0x0048_1280, component_members::message_icon_text(u32, u32) -> u32))
         .b()
-        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEXES), Input::Of(&[0, 1, 0x0100, 0x0101])])
         .setup(|e, case| {
             world(e);
@@ -619,7 +614,6 @@ fn members_message_icon_text() {
 fn members_message_icon_has_name() {
     Diff::new(entry!(0x0048_12d0, component_members::message_icon_has_name(u32) -> u32))
         .b()
-        .goes_by_address(&[0x0040_48e0])
         .inputs(&[Input::Of(&[0, 1, 0xff])])
         .setup(|e, case| {
             world(e);
@@ -634,7 +628,6 @@ fn members_message_icon_has_name() {
 fn members_find_substring() {
     Diff::new(entry!(0x0048_12f0, component_members::find_substring(u32, u32) -> u32))
         .b()
-        .goes_by_address(&[0x00ec_7750])
         .inputs(&[Input::Of(&[0x1234, 0x0300_0010]), Input::Of(&[0, 0x5678])])
         .setup(|e, case| {
             world(e);
@@ -720,7 +713,6 @@ fn list_doubles(e: &mut Engine) {
 fn members_unique_items() {
     Diff::new(entry!(0x0048_2b00, component_members::unique_items(u32) -> u32))
         .b()
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(KEY_LISTS), Input::Flag])
         // A failed allocation leaves a null list, which the add reads for a non-null first item.
         .expect_stops(|case| case.word(1) == 0 && case.word(0) != 0)
@@ -749,7 +741,6 @@ fn members_unique_items() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -820,7 +811,6 @@ fn members_destruct_map_base() {
 fn members_string_map_base_scalar_deleting_destructor() {
     Diff::new(entry!(0x0048_6f10, component_members::string_map_base_scalar_deleting_destructor(u32, u32) -> u32))
     .b()
-    .goes_by_address(&[0x0040_1030, 0x0048_6c80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff])])
     .setup(|e, case| {
         world(e);

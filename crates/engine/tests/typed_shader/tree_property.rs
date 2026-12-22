@@ -77,15 +77,7 @@ pub(super) trait Property {
 }
 impl Property for Diff {
     fn tree(self) -> Self {
-        self.with_shader_doubles().goes_by_address(&[
-            0x00aa_13e0,
-            0x00aa_1460,
-            0x00ec_61c0,
-            0x00b7_1720,
-            0x00b7_1410,
-            0x00a5_a040,
-            0x00bb_39e0,
-        ])
+        self.with_shader_doubles()
     }
     fn with_members(self) -> Self {
         self.tree().inputs(&[Input::Of(&[0, 1, 2])]).setup(|e, c| {
@@ -164,13 +156,6 @@ impl Property for Diff {
     }
     fn with_vertex_streams(self) -> Self {
         self.tree()
-            .goes_by_address(&[
-                0x00a7_2bb0,
-                0x00a7_2ca0,
-                0x00a7_26a0,
-                0x00a5_d3a0,
-                0x0040_1050,
-            ])
             .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Flag])
             .setup(|e, c| {
                 let vt = vtable(e, &[]);
@@ -207,7 +192,6 @@ fn translate_in_range() {
     Diff::new(entry!(0x00bb_2fc0,tree::translate_wind(u32, f32, f32) -> bool))
         .common()
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ee_6e04, 0x00ee_6dd4])
         .inputs(&[
             Input::Of(&[0, 3, 4, u32::MAX]),
             Input::Of(&[0x3f90_1234, 0x7f80_0001]),
@@ -298,7 +282,6 @@ fn members() {
 fn viewer_strings() {
     Diff::new(entry!(0x00bb_3940, tree::leaf_strings(Ptr, u32)))
         .with_viewer_strings(0x00b7_1450)
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     Diff::new(entry!(0x00bb_3390, tree::textured_strings(Ptr, u32)))
@@ -606,7 +589,6 @@ fn leaf_light_selection() {
     Diff::new(entry!(0x00bb_3a50,tree::leaf_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
         .common()
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x00b4_f5c0, 0x00b7_07d0, 0x00b7_0600])
         .inputs(&[
             Input::Flag,
             Input::Of(&[3, 4]),

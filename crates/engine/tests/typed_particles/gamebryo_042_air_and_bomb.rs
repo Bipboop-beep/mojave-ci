@@ -337,7 +337,6 @@ fn air_field_controllers_all_21_functions_match_translation() {
         air_field_ctlrs::air_friction_get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
     .with(configure_viewer)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -345,7 +344,6 @@ fn air_field_controllers_all_21_functions_match_translation() {
         air_field_ctlrs::inherit_velocity_get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
     .with(configure_viewer)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -612,7 +610,6 @@ fn air_field_modifier_all_16_functions_match_translation() {
         let (this, _) = make_air_field_world(e, 1, true, true);
         vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -16,9 +16,6 @@ const HALF_PI_FLOAT: u32 = 0x011a_9444;
 const AXIS_EPSILON: u32 = 0x0109_59f4;
 const ZERO_EPSILON: u32 = 0x0109_afc4;
 
-const CRT_SQRT: u32 = 0x00ec_6040;
-const CRT_ASIN: u32 = 0x00ec_9650;
-const CRT_ACOS: u32 = 0x00ec_a1d0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const FAKE_READ: u32 = 0x00ff_29d0;
@@ -150,7 +147,6 @@ fn matrix3_to_angle_axis() {
         matrix3::to_angle_axis(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_SQRT, CRT_ACOS])
     .control_words(ROUNDING_BY_THREAD)
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -204,7 +200,6 @@ fn matrix3_tridiagonalize_ql_and_eigen_solve() {
         matrix3::tridiagonalize(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_SQRT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -235,7 +230,6 @@ fn matrix3_tridiagonalize_ql_and_eigen_solve() {
         matrix3::ql_algorithm(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_SQRT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -287,7 +281,6 @@ fn matrix3_tridiagonalize_ql_and_eigen_solve() {
         matrix3::eigen_solve_symmetric(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_SQRT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -318,7 +311,6 @@ fn matrix3_euler_angles() {
         matrix3::to_euler_angles_xyz(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_ASIN])
     .control_words(ROUNDING_BY_THREAD)
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
@@ -359,7 +351,6 @@ fn matrix3_euler_angles() {
         matrix3::to_euler_angles_zxy(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CRT_ASIN])
     .control_words(ROUNDING_BY_THREAD)
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
@@ -406,7 +397,6 @@ fn matrix3_euler_angles() {
         matrix3::from_euler_angles_xyz(Ptr, f32, f32, f32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
     .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
@@ -418,7 +408,6 @@ fn matrix3_euler_angles() {
         matrix3::from_euler_angles_zxy(Ptr, f32, f32, f32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
     .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
@@ -430,7 +419,6 @@ fn matrix3_euler_angles() {
         matrix3::from_euler_angles_zyx(Ptr, f32, f32, f32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
     .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
@@ -471,7 +459,6 @@ fn matrix3_snap_viewer_and_binary_io() {
         matrix3::get_viewer_string(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {

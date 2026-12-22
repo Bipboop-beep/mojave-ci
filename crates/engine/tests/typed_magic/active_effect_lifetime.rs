@@ -85,8 +85,6 @@ fn active_effect_constructs() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0041_a250])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag, Input::Word, Input::Flag, Input::Flag])
     // Both magnitude and duration require an effect, even when the spell is empty.
     .expect_stops(|c| c.word(2) == 0)
@@ -142,8 +140,6 @@ fn active_effect_destructs() {
         active_effect::destruct(Ptr<ActiveEffect>)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0046_1310, 0x0047_02f0, 0x0047_0470, 0x0048_3710])
-    .goes_by_address(&[0x0098_4f60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);
@@ -152,7 +148,6 @@ fn active_effect_destructs() {
             .set_u32(this + 0x40, if c.word(0) != 0 { HIT } else { 0 });
         vec![this]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -165,14 +160,6 @@ fn active_effect_deletes() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0046_1310,
-        0x0047_02f0,
-        0x0047_0470,
-        0x0048_3710,
-    ])
-    .goes_by_address(&[0x0098_4f60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);
@@ -181,7 +168,6 @@ fn active_effect_deletes() {
             .set_u32(this + 0x40, if c.word(0) != 0 { HIT } else { 0 });
         vec![this, c.word(2)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }

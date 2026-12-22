@@ -63,7 +63,6 @@ impl ClipCases for Diff {
                 Input::Of(&[6, 7, 0]),
                 Input::Of(&[0xff, 0xff, 1]),
             ])
-            .goes_by_address(&[RT_DYNAMIC_CAST])
             .setup(|e, case| {
                 let this = e.mem.alloc(8);
                 let other = e.mem.alloc(8);
@@ -236,37 +235,6 @@ fn idle_world(e: &mut Engine) {
     });
 }
 
-/// The addresses the idle collection natives reach: every one goes by address here, its own test
-/// covering its direct branch.
-const IDLE_BY_ADDRESS: &[u32] = &[
-    0x00ec_43fb,
-    0x0040_1030,
-    0x0040_1000,
-    0x0040_1460,
-    0x00ec_4835,
-    0x0040_3d30,
-    0x0048_58f0,
-    0x0048_5910,
-    0x0048_5710,
-    0x0084_e3a0,
-    0x0048_4e60,
-    0x0048_5d50,
-    0x0048_39c0,
-    0x005f_f280,
-    0x0047_9ea0,
-    0x0047_9e20,
-    0x005b_5e40,
-    0x008b_2010,
-    0x005f_f430,
-    0x0047_a110,
-    0x007c_b2e0,
-    0x0047_26b0,
-    0x0047_27f0,
-    0x0047_2890,
-    0x0040_1660,
-    0x0040_1680,
-];
-
 /// A collection of `count` idles, its array holding the idles given, its flags, timer and the
 /// cast's answer from the case's words (`flags, count, timer, cast, has file, ...`).
 fn idle_collection(e: &mut Engine, case: &Case) -> u32 {
@@ -331,7 +299,6 @@ fn idle_collection_clear_data_component() {
         0x0047_9810,
         bgs_idle_collection::clear_data_component(u32)
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         idle_world(e);
@@ -351,7 +318,6 @@ fn idle_collection_copy_component() {
         0x0047_9850,
         bgs_idle_collection::copy_component(u32, u32)
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&idle_inputs())
     .setup(|e, case| {
         idle_world(e);
@@ -369,7 +335,6 @@ fn idle_collection_compare_component() {
         0x0047_9930,
         bgs_idle_collection::compare_component(u32, u32) -> bool
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&idle_inputs())
     .setup(|e, case| {
         idle_world(e);
@@ -390,7 +355,6 @@ fn idle_collection_compare_component() {
 #[test]
 fn idle_collection_save() {
     Diff::new(entry!(0x0047_99f0, bgs_idle_collection::save(u32)))
-        .goes_by_address(IDLE_BY_ADDRESS)
         .inputs(&idle_inputs())
         .setup(|e, case| {
             idle_world(e);
@@ -406,7 +370,6 @@ fn idle_collection_init_item() {
         0x0047_9b00,
         bgs_idle_collection::init_item(u32, u32)
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&idle_inputs())
     .setup(|e, case| {
         idle_world(e);
@@ -421,7 +384,6 @@ fn idle_collection_init_item() {
 #[test]
 fn idle_collection_load() {
     Diff::new(entry!(0x0047_9c40, bgs_idle_collection::load(u32, u32)))
-        .goes_by_address(IDLE_BY_ADDRESS)
         .ignore_calls(&[0x0040_1080])
         // The first value of each input is the plain case, so the IDLA case with an even size
         // and the fix-up byte set always runs; the larger target keeps more of the others.
@@ -464,7 +426,6 @@ fn idle_collection_load() {
 fn idle_collection_load_timer_goes_direct() {
     Diff::new(entry!(0x0047_9c40, bgs_idle_collection::load(u32, u32)))
         .family(&FORMS)
-        .goes_by_address(&[chunks::READ_DATA])
         .inputs(&[Input::Of(&[0x544c_4449]), Input::Of(&[0])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x20);
@@ -513,7 +474,6 @@ fn idle_collection_remove_at() {
         0x0047_9ea0,
         bgs_idle_collection::remove_at(u32, u32)
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&[Input::Of(&[1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         idle_world(e);
@@ -537,7 +497,6 @@ fn idle_collection_any_idle_usable() {
         0x0047_9fb0,
         bgs_idle_collection::any_idle_usable(u32, u32, u32) -> bool
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&idle_inputs())
     .setup(|e, case| {
         idle_world(e);
@@ -573,7 +532,6 @@ fn idle_collection_get_idles_for_actor() {
         0x0047_a030,
         bgs_idle_collection::get_idles_for_actor(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(IDLE_BY_ADDRESS)
     .inputs(&idle_inputs())
     .setup(|e, case| {
         idle_world(e);
@@ -595,7 +553,6 @@ fn idle_collection_get_idles_for_actor() {
 #[test]
 fn idle_marker_save() {
     Diff::new(entry!(0x005e_7ed0, bgs_idle_marker::save(u32)))
-        .goes_by_address(&[0x0048_55a0, 0x0047_99f0, 0x0048_5680])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             idle_world(e);
@@ -613,16 +570,6 @@ fn idle_marker_save() {
 /// The equip type's word and the default menu icon table.
 const EQUIP_TYPE: u32 = 4;
 const DEFAULT_MENU_ICONS: u32 = 0x011c_4b54;
-/// `__RTDynamicCast`, the leaf word getter, the word setter, the chunk writer and the string
-/// text, all by address here.
-const EQUIP_BY_ADDRESS: &[u32] = &[
-    0x00ec_43fb,
-    0x0072_6070,
-    0x006e_cd40,
-    0x0048_5910,
-    0x0040_8da0,
-    0x0047_9510,
-];
 
 /// A component of 0x10 bytes whose +4 is the equip type and whose cast answer is at +0x10.
 fn equip_component(e: &mut Engine, equip_type: u32, cast: u32) -> u32 {
@@ -653,7 +600,6 @@ fn equip_world(e: &mut Engine) {
 #[test]
 fn equip_type_save() {
     Diff::new(entry!(0x0047_9350, bgs_equip_type::save(u32)))
-        .goes_by_address(EQUIP_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
         .setup(|e, case| {
             equip_world(e);
@@ -669,7 +615,6 @@ fn equip_type_copy_component() {
         0x0047_9380,
         bgs_equip_type::copy_component(u32, u32)
     ))
-    .goes_by_address(EQUIP_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 5]), Input::Flag])
     .setup(|e, case| {
         equip_world(e);
@@ -687,7 +632,6 @@ fn equip_type_compare_component() {
         0x0047_93d0,
         bgs_equip_type::compare_component(u32, u32) -> bool
     ))
-    .goes_by_address(EQUIP_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 5]), Input::Flag])
     .setup(|e, case| {
         equip_world(e);
@@ -702,7 +646,6 @@ fn equip_type_compare_component() {
 #[test]
 fn equip_type_get_equip_type() {
     Diff::new(entry!(0x0047_9430, bgs_equip_type::get_equip_type(u32) -> u32))
-        .goes_by_address(EQUIP_BY_ADDRESS)
         .ignore_calls(&[0x0040_1170])
         .inputs(&[Input::Of(&[
             0x18,
@@ -762,7 +705,6 @@ fn equip_type_get_equip_type_icon_filename() {
         0x0047_9540,
         bgs_equip_type::get_equip_type_icon_filename(i32) -> u32
     ))
-    .goes_by_address(EQUIP_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 3, 13, 14])])
     .setup(|e, case| {
         equip_world(e);
@@ -788,37 +730,6 @@ const DOM_INSTANCE: u32 = 0x011c_a80c;
 const DOM_OBJECTS: u32 = 0x18;
 const DOM_OBJECT_COUNT: u32 = 0x22;
 const DOM_OBJECT_TABLE: u32 = 0x0118_c360;
-/// The addresses the default object manager natives reach, each by address here.
-const DOM_BY_ADDRESS: &[u32] = &[
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_3d30,
-    0x004f_15a0,
-    0x0048_3370,
-    0x0048_5c10,
-    0x0040_1290,
-    0x0048_4e60,
-    0x0048_5d50,
-    0x0048_39c0,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_2890,
-    0x0047_26f0,
-    0x0040_1680,
-    0x005b_5e40,
-    0x0040_13e0,
-    0x0058_d760,
-    0x0058_d840,
-    0x0058_d820,
-    0x0058_d680,
-    0x0048_3630,
-    0x0084_e3a0,
-    0x0048_5110,
-    0x0048_4ab0,
-    0x0048_55a0,
-    0x0048_5680,
-    0x0048_5710,
-];
 /// The vtable slot `dispose` calls, and its stand-in.
 const SLOT_DELETING_DTOR: u32 = 0x10;
 const DOM_SLOT_DELETING_DTOR: u32 = 0x00ab_0200;
@@ -938,7 +849,6 @@ fn dom_world(e: &mut Engine) {
 #[test]
 fn dom_instance() {
     Diff::new(entry!(0x0058_d680, bgs_default_object_manager::instance() -> u32))
-        .goes_by_address(DOM_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             dom_world(e);
@@ -954,7 +864,6 @@ fn dom_instance() {
 #[test]
 fn dom_dispose() {
     Diff::new(entry!(0x0058_d710, bgs_default_object_manager::dispose()))
-        .goes_by_address(DOM_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             dom_world(e);
@@ -971,7 +880,6 @@ fn dom_dispose() {
 #[test]
 fn dom_constructor() {
     Diff::new(entry!(0x0058_d760, bgs_default_object_manager::constructor(Ptr) -> Ptr))
-        .goes_by_address(DOM_BY_ADDRESS)
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             dom_world(e);
@@ -987,7 +895,6 @@ fn dom_scalar_deleting_destructor() {
         0x0058_d7f0,
         bgs_default_object_manager::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(DOM_BY_ADDRESS)
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         dom_world(e);
@@ -1003,7 +910,6 @@ fn dom_destructor_body() {
         0x0058_d820,
         bgs_default_object_manager::destructor_body(Ptr)
     ))
-    .goes_by_address(DOM_BY_ADDRESS)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         dom_world(e);
@@ -1016,7 +922,6 @@ fn dom_destructor_body() {
 #[test]
 fn dom_clear() {
     Diff::new(entry!(0x0058_d840, bgs_default_object_manager::clear(Ptr)))
-        .goes_by_address(DOM_BY_ADDRESS)
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             dom_world(e);
@@ -1029,7 +934,6 @@ fn dom_clear() {
 #[test]
 fn dom_save() {
     Diff::new(entry!(0x0058_d870, bgs_default_object_manager::save(Ptr)))
-        .goes_by_address(DOM_BY_ADDRESS)
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             dom_world(e);
@@ -1051,7 +955,6 @@ fn dom_save() {
 #[test]
 fn dom_load() {
     Diff::new(entry!(0x0058_d920, bgs_default_object_manager::load(Ptr, Ptr) -> bool))
-        .goes_by_address(DOM_BY_ADDRESS)
         .ignore_calls(&[0x0040_1080])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x64, 0x65]), Input::Flag])
         .setup(|e, case| {
@@ -1075,7 +978,6 @@ fn dom_init_item() {
         0x0058_da10,
         bgs_default_object_manager::init_item(Ptr)
     ))
-    .goes_by_address(DOM_BY_ADDRESS)
     .ignore_calls(&[0x0040_1170])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -1111,7 +1013,6 @@ fn dom_get_default_object() {
         0x0058_db10,
         bgs_default_object_manager::get_default_object(u32) -> u32
     ))
-    .goes_by_address(DOM_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 0x21, 0x30])])
     .setup(|e, case| {
         dom_world(e);
@@ -1169,19 +1070,7 @@ fn debris_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>) -
 #[test]
 fn debris_load() {
     Diff::new(entry!(0x004f_9f10, bgs_debris::load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[
-            0x0048_5110,
-            0x0048_4ab0,
-            0x0044_a670,
-            0x0040_1000,
-            0x0040_1030,
-            0x0084_e3a0,
-        ])
-        .goes_by_address(&[0x0040_1660])
-        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x51, 0x52])])
-        .goes_by_address(&[0x0048_9940])
         .setup(|e, case| {
             let chunks = if case.word(0) == 0x52 {
                 vec![
@@ -1205,20 +1094,7 @@ fn debris_load() {
 #[test]
 fn debris_load_warns_without_last_data() {
     Diff::new(entry!(0x004f_9f10, bgs_debris::load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[
-            0x0048_5110,
-            0x0048_4ab0,
-            0x0044_a670,
-            0x0040_1000,
-            0x0040_1030,
-            0x0084_e3a0,
-        ])
-        .goes_by_address(&[0x0048_8fd0, 0x0048_8ff0])
-        .goes_by_address(&[0x0040_1660])
-        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x52])])
-        .goes_by_address(&[0x0048_9940])
         .setup(|e, _| {
             let (this, file) = debris_world(
                 e,
@@ -1280,10 +1156,6 @@ fn equip_type_generate_default_menu_icons() {
         0x0047_9570,
         bgs_equip_type::generate_default_menu_icons()
     ))
-    .goes_by_address(&[0x0046_03b0])
-    .goes_by_address(&[0x0044_a670, 0x0048_39c0, 0x0040_1000])
-    .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_43fb])
-    .goes_by_address(&[0x0048_9100, 0x0059_0210])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         menu_icon_world(e, 0x258 + 13, case.word(0));
@@ -1359,8 +1231,6 @@ fn entry_point_handle_entry_point() {
         0x005e_58f0,
         bgs_entry_point::handle_entry_point_words as AbiFn,
     ))
-    .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x005e_5b30, 0x005e_5b40])
-    .goes_by_address(&[0x0056_6950])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0x77, 0])])
     .setup(|e, case| {
         let conditions = case.word(0) % 2 == 0;
@@ -1433,14 +1303,6 @@ fn constructible_object_init_item() {
         0x004f_95a0,
         bgs_constructible_object::init_item(Ptr)
     ))
-    .goes_by_address(&[
-        0x0048_4e60,
-        0x0048_5d50,
-        0x0048_39c0,
-        0x0084_e3a0,
-        0x0048_4ab0,
-    ])
-    .goes_by_address(&[0x0040_13e0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 0x10]),
@@ -1454,7 +1316,6 @@ fn constructible_object_init_item() {
         e.mem.set_u32(this + 0xb0, case.word(3));
         vec![this]
     })
-    .goes_by_address(&[0x0051_a9a0])
     .run()
     .assert_same();
 }
@@ -1514,22 +1375,11 @@ fn constructible_object_load() {
         0x004f_96f0,
         bgs_constructible_object::load(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0047_2890])
-    .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
-    .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
-    .goes_by_address(&[0x006e_cd40])
-    .goes_by_address(&[0x0040_1660])
-    .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0, 0x0047_a290])
     .inputs(&[Input::Of(&[0])])
-    .goes_by_address(&[0x0048_92d0])
-    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
         vec![this, file]
     })
-    .goes_by_address(&[0x0047_81e0])
-    .goes_by_address(&[0x0048_cd90])
-    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -1540,12 +1390,7 @@ fn constructible_object_load_of_a_null_object() {
         0x004f_96f0,
         bgs_constructible_object::load(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
-    .goes_by_address(&[0x0048_7050])
-    .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0])])
-    .goes_by_address(&[0x0048_92d0])
-    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, _| {
         let (_, file) = co_load_world(
             e,
@@ -1557,7 +1402,6 @@ fn constructible_object_load_of_a_null_object() {
         );
         vec![0, file]
     })
-    .goes_by_address(&[0x0047_81e0])
     .run()
     .assert_same();
 }
@@ -1565,10 +1409,6 @@ fn constructible_object_load_of_a_null_object() {
 #[test]
 fn constructible_object_save() {
     Diff::new(entry!(0x004f_9a90, bgs_constructible_object::save(Ptr)))
-        .goes_by_address(&[0x0048_cca0])
-        .goes_by_address(&[0x0048_55a0, 0x0048_5680, 0x0048_5910, 0x0084_e3a0])
-        .goes_by_address(&[0x0048_5e00])
-        .goes_by_address(&[0x0047_a240, 0x0048_7010, 0x0048_e370])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             for addr in [
@@ -1596,8 +1436,6 @@ fn constructible_object_save() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x0048_a520])
-        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -1684,14 +1522,7 @@ fn head_part_load() {
         (0x4d41_4e48, &[0x34, 0x12, 0, 0]),
     ];
     Diff::new(entry!(0x005e_7530, bgs_head_part::load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[0x0048_5110, 0x005e_7790])
-        .goes_by_address(&[0x0040_3570, 0x0048_7050])
-        .goes_by_address(&[0x0040_1660])
-        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
                 chunks
@@ -1757,24 +1588,11 @@ fn hp_init_world(e: &mut Engine, ids: &[u32]) -> (u32, Vec<u32>) {
 #[test]
 fn head_part_init_item() {
     Diff::new(entry!(0x005e_77b0, bgs_head_part::init_item(Ptr)))
-        .goes_by_address(&[
-            0x0082_56d0,
-            0x0068_15c0,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x0084_e3a0,
-            0x0072_6070,
-            0x0048_4ab0,
-        ])
-        .goes_by_address(&[0x0040_13e0, 0x0072_6c60])
         .inputs(&[Input::Of(&[0])])
-        .goes_by_address(&[0x0048_aa80])
         .setup(|e, _| {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
             vec![part]
         })
-        .goes_by_address(&[0x0062_4700, 0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1782,17 +1600,6 @@ fn head_part_init_item() {
 #[test]
 fn head_part_save() {
     Diff::new(entry!(0x005e_7480, bgs_head_part::save(Ptr)))
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0048_58f0,
-            0x0048_5910,
-            0x0048_5680,
-            0x0082_56d0,
-            0x0068_15c0,
-            0x0072_6070,
-            0x0084_e3a0,
-        ])
-        .goes_by_address(&[0x0048_7010])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             for addr in [
@@ -1818,7 +1625,6 @@ fn head_part_save() {
             e.mem.set_u32(this + 0x4c, next);
             vec![this]
         })
-        .goes_by_address(&[0x0048_a520, 0x0062_4700])
         .run()
         .assert_same();
 }
@@ -1876,21 +1682,6 @@ fn ex_accessors(e: &mut Engine) {
         });
     }
 }
-
-/// The addresses the explosion natives reach by address.
-const EX_BY_ADDRESS: &[u32] = &[
-    0x0048_4e60,
-    0x0048_5d50,
-    0x0048_39c0,
-    0x0084_e3a0,
-    0x0048_4ab0,
-    0x004f_adc0,
-    0x004f_b070,
-    0x004f_b090,
-    0x004f_b0b0,
-    0x004f_b7a0,
-    0x004f_ad20,
-];
 
 /// The world every explosion Diff shares: the vtables' slots, the accessors and the doubles of
 /// the cast, the file functions and the component loaders.
@@ -1968,7 +1759,6 @@ fn ex_world(e: &mut Engine) {
 #[test]
 fn explosion_get_data() {
     Diff::new(entry!(0x0047_7950, bgs_explosion::get_data(Ptr, u32) -> u32))
-        .goes_by_address(&[0x004f_adc0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2, 0x100, 0xffff_ffff])])
         .setup(|e, case| {
             ex_world(e);
@@ -2015,11 +1805,6 @@ fn explosion_word_accessors() {
 #[test]
 fn explosion_construct() {
     Diff::new(entry!(0x004f_abf0, bgs_explosion::construct(Ptr) -> Ptr))
-        .goes_by_address(&[0x004f_ade0, 0x004f_adc0])
-        .goes_by_address(&[0x0048_30a0, 0x0048_7420, 0x0048_8f50, 0x0050_e820])
-        .goes_by_address(&[0x0041_fd00])
-        .goes_by_address(&[0x0040_2d00, 0x004f_9d90])
-        .goes_by_address(&[0x004f_aa00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2035,8 +1820,6 @@ fn explosion_scalar_deleting_destructor() {
         0x004f_acf0,
         bgs_explosion::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x004f_ad20])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ex_world(e);
@@ -2049,8 +1832,6 @@ fn explosion_scalar_deleting_destructor() {
 #[test]
 fn explosion_destructor_body() {
     Diff::new(entry!(0x004f_ad20, bgs_explosion::destructor_body(Ptr)))
-        .goes_by_address(&[0x0050_e9f0, 0x0059_1300])
-        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2063,7 +1844,6 @@ fn explosion_destructor_body() {
 #[test]
 fn explosion_initialize_data() {
     Diff::new(entry!(0x004f_ade0, bgs_explosion::initialize_data(Ptr)))
-        .goes_by_address(&[0x004f_adc0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2071,7 +1851,6 @@ fn explosion_initialize_data() {
             e.mem.set_u32(this + 0x70, 0x1234);
             vec![this]
         })
-        .goes_by_address(&[0x004f_aa20])
         .run()
         .assert_same();
 }
@@ -2079,10 +1858,6 @@ fn explosion_initialize_data() {
 #[test]
 fn explosion_init_item() {
     Diff::new(entry!(0x004f_ae10, bgs_explosion::init_item(Ptr)))
-        .goes_by_address(EX_BY_ADDRESS)
-        .goes_by_address(&[0x0040_13e0, 0x008a_c890, 0x00ec_43fb])
-        .goes_by_address(&[0x004f_d3c0, 0x0051_6bf0])
-        .goes_by_address(&[0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2098,7 +1873,6 @@ fn explosion_init_item() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x0048_7490, 0x0048_3210])
         .run()
         .assert_same();
 }
@@ -2142,27 +1916,12 @@ fn explosion_load() {
         (UNKNOWN_CHUNK, &[0; 4]),
     ];
     Diff::new(entry!(0x004f_b0d0, bgs_explosion::load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
-        .goes_by_address(&[0x0048_61f0, 0x0048_7050])
-        .goes_by_address(&[0x0048_3170, 0x006e_cd40])
-        .goes_by_address(&[0x0040_1660])
-        .goes_by_address(&[
-            0x0040_1680,
-            0x0047_2660,
-            0x0047_26b0,
-            0x0047_26f0,
-            0x0047_27f0,
-            0x0047_2840,
-        ])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
-        .goes_by_address(&[0x0048_92d0])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
             let (this, file) = ex_load_world(e, case.word(0), chunks, case.word(1) != 0);
             vec![this, file]
         })
-        .goes_by_address(&[0x004f_aaa0])
         .run()
         .assert_same();
 }
@@ -2170,21 +1929,6 @@ fn explosion_load() {
 #[test]
 fn explosion_save() {
     Diff::new(entry!(0x004f_b3b0, bgs_explosion::save(Ptr)))
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0048_5680,
-            0x0048_5910,
-            0x0084_e3a0,
-            0x004f_adc0,
-            0x004f_b070,
-            0x004f_b090,
-            0x004f_b0b0,
-        ])
-        .goes_by_address(&[0x0048_5e20, 0x0048_7450, 0x008a_c890])
-        .goes_by_address(&[0x0040_1500, 0x004f_d3c0, 0x004f_ebf0, 0x0051_6bf0])
-        .goes_by_address(&[0x004f_d380])
-        .goes_by_address(&[0x0047_bd70, 0x0048_7010])
-        .goes_by_address(&[0x0048_91d0, 0x0091_85e0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2203,10 +1947,6 @@ fn explosion_save() {
 #[test]
 fn explosion_copy() {
     Diff::new(entry!(0x004f_b5a0, bgs_explosion::copy(Ptr, u32)))
-        .goes_by_address(&[0x004f_adc0])
-        .goes_by_address(&[0x0040_1460, 0x0048_51b0, 0x00ec_43fb])
-        .goes_by_address(&[0x0057_bd60])
-        .goes_by_address(&[0x004f_d380])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2226,8 +1966,6 @@ fn explosion_copy() {
 #[test]
 fn explosion_compare() {
     Diff::new(entry!(0x004f_b610, bgs_explosion::compare(Ptr, u32) -> bool))
-        .goes_by_address(&[0x004f_adc0])
-        .goes_by_address(&[0x0048_5270, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2248,8 +1986,6 @@ fn explosion_queue_files() {
         0x004f_b6a0,
         bgs_explosion::queue_files(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0045_c6b0, 0x0048_cee0])
-    .goes_by_address(&[0x0044_3d30])
     .inputs(&[Input::Of(&[0]), Input::Of(&[7]), Input::Of(&[8])])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -2284,7 +2020,6 @@ fn explosion_impact_entry() {
             e.mem.set_u32(set, 0x99);
             vec![set, case.word(1)]
         })
-        .goes_by_address(&[0x0058_e8f0])
         .run()
         .assert_same();
 }
@@ -2295,8 +2030,6 @@ fn explosion_impact_entry_of_explosion() {
         0x004f_b7d0,
         bgs_explosion::impact_entry_of_explosion(Ptr, u32) -> u32
     ))
-    .goes_by_address(&[0x004f_b7a0])
-    .goes_by_address(&[0x0051_6bf0])
     .inputs(&[Input::Flag, Input::Of(&[0x13])])
     .setup(|e, case| {
         ex_accessors(e);
@@ -2320,7 +2053,6 @@ fn explosion_get_sound_level_value() {
         0x004f_b810,
         bgs_explosion::get_sound_level_value(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let values = e.mem.alloc(0x10);
@@ -2349,8 +2081,6 @@ fn explosion_clone3d() {
         0x004f_b880,
         bgs_explosion::clone3d(Ptr, u32, u8) -> u32
     ))
-    .goes_by_address(&[0x004f_b970, 0x0044_7080])
-    .goes_by_address(&[0x004a_d050, 0x004a_d270])
     .inputs(&[Input::Of(&[0]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -2443,7 +2173,6 @@ fn encounter_zone_construct() {
         0x0052_5c40,
         bgs_encounter_zone::construct(Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0048_3370, 0x004f_15a0, 0x0052_5d00, 0x0040_3d30])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         e.register(0x0048_3370, |_, _| Ret::default());
@@ -2472,7 +2201,6 @@ fn encounter_zone_scalar_deleting_destructor() {
         0x0052_5cb0,
         bgs_encounter_zone::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0052_5ce0, 0x0048_3630, 0x0040_1030])
     .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x0048_3630, |_, _| Ret::default());
@@ -2489,7 +2217,6 @@ fn encounter_zone_destructor_body() {
         0x0052_5ce0,
         bgs_encounter_zone::destructor_body(Ptr)
     ))
-    .goes_by_address(&[0x0048_3630])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         e.register(0x0048_3630, |_, _| Ret::default());
@@ -2505,7 +2232,6 @@ fn encounter_zone_initialize_data() {
         0x0052_5d00,
         bgs_encounter_zone::initialize_data(Ptr)
     ))
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         e.register(0x0040_3d30, |e, a| {
@@ -2568,17 +2294,12 @@ fn encounter_zone_load() {
         0x0052_5d40,
         bgs_encounter_zone::load(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0047_2890])
-    .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
-    .goes_by_address(&[0x0040_1660])
-    .goes_by_address(&[0x0040_1680, 0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0x61, 0x60]), Input::Flag])
     .setup(move |e, case| {
         let chunks = if case.word(0) == 0x61 { chunks } else { &[] };
         let (this, file) = ez_load_world(e, case.word(0), chunks, case.word(1) != 0);
         vec![this, file]
     })
-    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -2586,14 +2307,6 @@ fn encounter_zone_load() {
 #[test]
 fn encounter_zone_save() {
     Diff::new(entry!(0x0052_5e70, bgs_encounter_zone::save(Ptr)))
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0048_5680,
-            0x0048_5990,
-            0x0084_e3a0,
-            0x0040_1500,
-            0x0050_3210,
-        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             ez_map_globals(e);
@@ -2623,14 +2336,6 @@ fn encounter_zone_save() {
 #[test]
 fn encounter_zone_init_item() {
     Diff::new(entry!(0x0052_5f00, bgs_encounter_zone::init_item(Ptr)))
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x0084_e3a0,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let initialized = case.word(0);
@@ -2675,7 +2380,6 @@ fn encounter_zone_init_item() {
 #[test]
 fn encounter_zone_copy() {
     Diff::new(entry!(0x0052_5fa0, bgs_encounter_zone::copy(Ptr, u32)))
-        .goes_by_address(&[0x00ec_43fb, 0x0048_51b0, 0x0040_1460])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x00ec_43fb, |_, a| {
@@ -2706,7 +2410,6 @@ fn encounter_zone_compare() {
         0x0052_6000,
         bgs_encounter_zone::compare(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x00ec_43fb, 0x0048_5270, 0x00ec_4835])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00ec_43fb, |_, a| a[0].into_ret());
@@ -2746,7 +2449,6 @@ fn encounter_zone_set_times() {
         0x0052_60a0,
         bgs_encounter_zone::set_attach_time(Ptr, u32)
     ))
-    .goes_by_address(&[0x0052_6100, 0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 450, 400, 399]), Input::Of(&[500])])
     .setup(|e, case| {
         ez_map_globals(e);
@@ -2785,7 +2487,6 @@ fn encounter_zone_reset_due() {
         0x0052_6120,
         bgs_encounter_zone::reset_due(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0054_6af0])
     .inputs(&[Input::Of(&[0, 10, 11])])
     .setup(|e, case| {
         e.register_double(0x0054_6af0, move |_, _| 10u32.into_ret());
@@ -2815,7 +2516,6 @@ fn encounter_zone_zone_level() {
         0x0052_6190,
         bgs_encounter_zone::zone_level(Ptr) -> u16
     ))
-    .goes_by_address(&[0x0087_f9f0, 0x0052_6250, 0x0040_3e20])
     .inputs(&[
         Input::Of(&[0, 3, 10, 20, 0xffff]),
         Input::Of(&[10]),
@@ -2880,13 +2580,6 @@ fn encounter_zone_flag_tests() {
 #[test]
 fn encounter_zone_set_level_once() {
     Diff::new(entry!(0x0052_6270, bgs_encounter_zone::set_level_once(Ptr)))
-        .goes_by_address(&[
-            0x0052_6190,
-            0x0052_6160,
-            0x0052_6250,
-            0x0087_f9f0,
-            0x0040_3e20,
-        ])
         .inputs(&[Input::Of(&[0, 5]), Input::Of(&[20]), Input::Flag])
         .setup(|e, case| {
             ez_map_globals(e);
@@ -2912,7 +2605,6 @@ fn encounter_zone_is_ready() {
         0x0052_62a0,
         bgs_encounter_zone::is_ready(Ptr) -> bool
     ))
-    .goes_by_address(&[0x0052_6320, 0x0052_6100, 0x0086_7e30, 0x0043_d4d0])
     .inputs(&[
         Input::Of(&[0, 900, 899]),
         Input::Of(&[0, 5]),
@@ -2938,15 +2630,6 @@ fn encounter_zone_is_ready() {
 #[test]
 fn encounter_zone_create_no_zone() {
     Diff::new(entry!(0x0052_6340, bgs_encounter_zone::create_no_zone()))
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0052_5c40,
-            0x0048_3370,
-            0x004f_15a0,
-            0x0052_5d00,
-            0x0040_3d30,
-            0x0046_03b0,
-        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             ez_map_globals(e);
@@ -3021,9 +2704,6 @@ fn camera_shot(e: &mut Engine) -> u32 {
 #[test]
 fn camera_shot_destructor() {
     Diff::new(entry!(0x0058_be90, bgs_camera_shot::destructor(Ptr)))
-        .goes_by_address(&[0x0058_ce50, 0x0048_3630])
-        .goes_by_address(&[0x0045_cec0])
-        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0058_ce50, |_, _| Ret::default());
@@ -3107,20 +2787,7 @@ fn camera_shot_load() {
         (UNKNOWN_CHUNK, &[0]),
     ];
     Diff::new(entry!(0x0058_c090, bgs_camera_shot::load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
-        .goes_by_address(&[0x0048_61f0])
-        .goes_by_address(&[0x006e_cd40])
-        .goes_by_address(&[0x0040_1660])
-        .goes_by_address(&[
-            0x0040_1680,
-            0x0047_2660,
-            0x0047_26b0,
-            0x0047_26f0,
-            0x0047_27f0,
-        ])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
-        .goes_by_address(&[0x0048_92d0])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };
             let (this, file) = cs_load_world(e, case.word(0), chunks, case.word(1) != 0);
@@ -3133,8 +2800,6 @@ fn camera_shot_load() {
 #[test]
 fn camera_shot_init_item() {
     Diff::new(entry!(0x0058_c550, bgs_camera_shot::init_item(Ptr)))
-        .goes_by_address(&[0x0048_4ab0])
-        .goes_by_address(&[0x0040_13e0])
         .inputs(&[Input::F32, Input::Flag])
         .setup(|e, case| {
             e.map(0x0103_2000, 0x1000);
@@ -3155,7 +2820,6 @@ fn camera_shot_init_item() {
             e.register(CS_NAME, |_, _| 0x0aaeu32.into_ret());
             vec![this]
         })
-        .goes_by_address(&[0x0048_7490])
         .run()
         .assert_same();
 }
@@ -3163,14 +2827,6 @@ fn camera_shot_init_item() {
 #[test]
 fn camera_shot_free_camera() {
     Diff::new(entry!(0x0058_ce50, bgs_camera_shot::free_camera(Ptr)))
-        .goes_by_address(&[0x0055_9450])
-        .goes_by_address(&[
-            0x0045_3a70,
-            0x0045_a5e0,
-            0x0048_3710,
-            0x0066_b0d0,
-            0x00ad_7550,
-        ])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x1000);
@@ -3195,8 +2851,6 @@ fn camera_shot_free_camera() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00ad_8830])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3207,8 +2861,6 @@ fn camera_shot_is_initialized() {
         0x0058_d630,
         bgs_camera_shot::is_initialized(Ptr) -> bool
     ))
-    .goes_by_address(&[0x0055_9450])
-    .goes_by_address(&[0x0048_cee0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -3232,7 +2884,6 @@ fn camera_shot_is_initialized() {
 #[test]
 fn camera_shot_copy_and_compare() {
     Diff::new(entry!(0x0058_bfc0, bgs_camera_shot::copy(Ptr, u32)))
-        .goes_by_address(&[0x0048_51b0, 0x0040_1460])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x00ec_43fb, |_, a| {
@@ -3259,7 +2910,6 @@ fn camera_shot_copy_and_compare() {
         0x0058_c020,
         bgs_camera_shot::compare(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0048_5270, 0x00ec_4835])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00ec_43fb, |_, a| {
@@ -3290,7 +2940,6 @@ fn camera_shot_copy_and_compare() {
 #[test]
 fn camera_shot_byte_swaps() {
     Diff::new(entry!(0x0058_c2e0, bgs_camera_shot::swap_old_data(Ptr)))
-        .goes_by_address(&[0x0040_1080])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0040_1080, |e, a| {
@@ -3307,7 +2956,6 @@ fn camera_shot_byte_swaps() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_c3c0, bgs_camera_shot::swap_data(Ptr)))
-        .goes_by_address(&[0x0040_1080])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0040_1080, |e, a| {
@@ -3328,10 +2976,6 @@ fn camera_shot_byte_swaps() {
 #[test]
 fn camera_shot_save() {
     Diff::new(entry!(0x0058_c4d0, bgs_camera_shot::save(Ptr)))
-        .goes_by_address(&[0x0058_c3c0, 0x0048_55a0, 0x0048_5680])
-        .goes_by_address(&[0x0048_5e20, 0x0048_7450])
-        .goes_by_address(&[0x0040_1500])
-        .goes_by_address(&[0x0048_91d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.map(0x011c_5000, 0x1000);
@@ -3384,7 +3028,6 @@ fn camera_shot_flag_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_cae0, bgs_camera_shot::flag_test_20(Ptr) -> u32))
-        .goes_by_address(&[0x0047_b4d0])
         .inputs(&[Input::Of(&[0x5000])])
         .setup(|e, case| {
             e.register_double(0x0047_b4d0, move |_, a| (a[1] & 0x20).into_ret());
@@ -3397,8 +3040,6 @@ fn camera_shot_flag_helpers() {
 #[test]
 fn camera_shot_point() {
     Diff::new(entry!(0x0058_d510, bgs_camera_shot::shot_point(Ptr, Ptr) -> Ptr))
-        .goes_by_address(&[0x0055_9450])
-        .goes_by_address(&[0x0045_bb80, 0x0063_9b20, 0x006a_9540])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1]),
@@ -3454,7 +3095,6 @@ fn camera_shot_point() {
             let out = e.mem.alloc(0x10);
             vec![this, out]
         })
-        .goes_by_address(&[0x00a5_92c0])
         .run()
         .assert_same();
 }
@@ -3465,31 +3105,6 @@ fn camera_shot_init_camera() {
         0x0058_c5d0,
         bgs_camera_shot::init_camera(Ptr, u32, u32)
     ))
-    .goes_by_address(&[
-        0x0058_cac0,
-        0x0058_cae0,
-        0x0055_9450,
-        0x0047_b4d0,
-        0x0044_7080,
-    ])
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_d410,
-        0x0045_3a70,
-        0x0045_a5e0,
-        0x0045_bbe0,
-        0x0045_bc00,
-        0x0048_3710,
-        0x0048_cee0,
-        0x0065_3270,
-        0x0066_b0d0,
-        0x00a5_9c60,
-        0x00a5_c570,
-        0x00ad_7550,
-    ])
-    .goes_by_address(&[0x0043_c490])
-    .goes_by_address(&[0x0058_cba0, 0x0095_edf0])
-    .goes_by_address(&[0x009c_71c0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -3590,9 +3205,6 @@ fn camera_shot_init_camera() {
         let mode = case.word(3);
         vec![this, target, mode]
     })
-    .goes_by_address(&[0x004b_70f0])
-    .goes_by_address(&[0x00ad_8830])
-    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -3600,26 +3212,6 @@ fn camera_shot_init_camera() {
 #[test]
 fn camera_shot_update() {
     Diff::new(entry!(0x0058_cf60, bgs_camera_shot::update(Ptr, u32)))
-        .goes_by_address(&[0x0058_d510, 0x0058_d4f0, 0x0055_9450])
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_9ef0,
-            0x0043_d410,
-            0x0045_7990,
-            0x0045_bb80,
-            0x0045_bbe0,
-            0x0045_bc00,
-            0x0045_c670,
-            0x004d_ee10,
-            0x004d_ee70,
-            0x0063_c8a0,
-            0x0066_29f0,
-            0x006a_9540,
-            0x0095_0110,
-            0x00a5_9c60,
-            0x00a6_faf0,
-        ])
-        .goes_by_address(&[0x0043_c490, 0x0043_c4b0, 0x0058_ccd0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -3717,8 +3309,6 @@ fn camera_shot_update() {
             let time = case.f32(3).to_bits();
             vec![this, time]
         })
-        .goes_by_address(&[0x00a5_82f0])
-        .goes_by_address(&[0x0043_90c0, 0x0094_a0c0])
         .run()
         .assert_same();
 }

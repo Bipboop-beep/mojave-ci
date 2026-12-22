@@ -10,9 +10,7 @@ const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
 const STATE_DESTRUCT: u32 = 0x00a8_9890;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 #[test]
 fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
@@ -23,7 +21,6 @@ fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_9720, tri_based_geom::construct(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -48,7 +45,6 @@ fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
         tri_based_geom::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_DESTRUCT, STATE_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -66,7 +62,6 @@ fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
         tri_based_geom::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[1, 10])])
     .setup(|e, c| {
@@ -76,7 +71,6 @@ fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
         let strings = make_viewer_strings(e, c.word(0) as u16, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

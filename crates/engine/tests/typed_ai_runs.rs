@@ -97,7 +97,6 @@ fn destroying_a_by_value_object_lays_it_on_the_stack() {
         run_008d05c0::destroy_by_value(Ptr, u32, u32, u32, u32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0048_3710])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -168,16 +167,6 @@ fn timed_rotation_updates_the_rotation_and_scales_the_value() {
         run_008d1b30::timed_rotation(f32, Ptr) -> f32
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_b230,
-        0x0043_d410,
-        0x0047_c860,
-        0x004b_45b0,
-        0x006a_9540,
-        0x0084_d030,
-        0x00a5_9c60,
-    ])
     .inputs(&[Input::F32, Input::Of(&TIMED_VARIANTS)])
     .max_cases(64)
     .setup(|e, case| {
@@ -296,10 +285,8 @@ const CHILD_VARIANTS: [u32; 16] = [
 #[test]
 fn child_test_reads_the_flag_the_part_names_and_the_height() {
     Diff::new(entry!(0x008d_40e0, run_008d40e0::is_child(Ptr, u8) -> bool))
-        .goes_by_address(&[0x004b_75a0, 0x0061_3a20])
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0041_81e0, 0x0056_7400, 0x005f_0cc0])
         .inputs(&[Input::Of(&CHILD_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -406,8 +393,6 @@ const FILL_VARIANTS: [u32; 32] = {
 fn node_fill_sets_only_the_missing_slots() {
     Diff::new(entry!(0x008d_4210, run_008d40e0::fill_missing_nodes(Ptr)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0045_cd60, 0x0065_3270, 0x0086_76d0])
-        .goes_by_address(&[0x004a_de00])
         .inputs(&[Input::Of(&FILL_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -476,7 +461,6 @@ fn object_construct_and_forward_hand_this_on() {
     const REQUIRED_LEVEL: u32 = 0x0064_8b50;
     Diff::new(entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr))
         .family_with_doubles(&AI)
-        .goes_by_address(&[ALLOCATE])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let succeeds = case.word(0) != 0;
@@ -490,12 +474,10 @@ fn object_construct_and_forward_hand_this_on() {
             });
             vec![e.mem.alloc(WORD)]
         })
-        .goes_by_address(&[0x0064_8b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_4380, run_008d40e0::forward(Ptr)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[FREE])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let object = e.mem.alloc(WORD);
@@ -551,7 +533,6 @@ fn object_forwarder_hands_the_value_on() {
         run_008c51f0::forward_to_object(Ptr, u32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x004a_e750, 0x00cb_b150])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         let object = e.mem.alloc(4);
@@ -572,7 +553,6 @@ fn vector_local_builder_forwards_the_result() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004a_3e00, 0x004a_e750, 0x00cb_b150])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x004a_3e00, |_, a| Ret {
@@ -602,9 +582,6 @@ fn summon_dispel_walks_the_effect_list() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f1d0, 0x0080_4210])
-    .goes_by_address(&[0x0068_a810])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&SUMMON_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -733,8 +710,6 @@ fn stage_change_1_swaps_the_effect_and_messages_the_player() {
         run_008c51f0::stage_change_1(u32, u32, f32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
-    .goes_by_address(&[0x0040_8da0, 0x0040_18b0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -762,9 +737,6 @@ fn stage_change_2_swaps_the_effect_and_messages_the_player() {
         run_008c51f0::stage_change_2(u32, u32, f32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
-    .goes_by_address(&[0x0040_8da0])
-    .goes_by_address(&[0x0040_2030])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -792,9 +764,6 @@ fn stage_change_3_swaps_the_effect_and_messages_the_player() {
         run_008c51f0::stage_change_3(u32, u32, f32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
-    .goes_by_address(&[0x0040_8da0])
-    .goes_by_address(&[0x0040_2760])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -823,8 +792,6 @@ fn radiation_stage_change_calls_the_player_step_and_messages() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
-    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -858,7 +825,6 @@ fn radiation_stage_change_calls_the_player_step_and_messages() {
         };
         vec![owner, 3, case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x0077_38c0])
     .run()
     .assert_same();
 }
@@ -902,7 +868,6 @@ fn event_object(e: &mut Engine) -> u32 {
 fn deleting_destructors_close_members_and_delete_on_bit_zero() {
     Diff::new(entry!(0x008c_7790, run_008c7790::delete_this(u32, u32) -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0040_1030, 0x0055_a2d0])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0040_1030] {
@@ -910,12 +875,10 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0), case.word(1)]
         })
-        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_77c0, run_008c7790::destroy(u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0055_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0] {
@@ -923,13 +886,10 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_7830, run_008c7790::delete_second(u32, u32) -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0040_1030, 0x0055_a2d0])
-        .goes_by_address(&[0x0052_d240])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240, 0x0040_1030] {
@@ -937,13 +897,10 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0), case.word(1)]
         })
-        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_7860, run_008c7790::destroy_second(u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0055_a2d0])
-        .goes_by_address(&[0x0052_d240])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240] {
@@ -951,7 +908,6 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
 }
@@ -960,7 +916,6 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
 fn event_table_reset_and_stop_talk_to_the_workers() {
     Diff::new(entry!(0x008c_78c0, run_008c7790::reset(u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x008c_9fb0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = event_object(e);
@@ -977,7 +932,6 @@ fn event_table_reset_and_stop_talk_to_the_workers() {
         .assert_same();
     Diff::new(entry!(0x008c_7990, run_008c7790::stop(u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x008c_7490])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = event_object(e);
@@ -1092,7 +1046,6 @@ fn semaphore_wrappers_and_the_second_flag() {
 fn members_are_destroyed_as_an_array() {
     Diff::new(entry!(0x008c_8110, run_008c7790::destroy_members(u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x00ec_5fce])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x00ec_5fce, |_, _| Ret::default());
@@ -1170,101 +1123,32 @@ fn the_three_sequences_call_their_steps_in_order() {
     for jip in [false, true] {
         Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
             .family_with_doubles(&engine_typed::forms::FORMS)
-            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
-            .goes_by_address(&[0x0047_72f0])
-            .goes_by_address(&[
-                0x0040_8d60,
-                0x0040_fba0,
-                0x0040_fbf0,
-                0x0045_3550,
-                0x0045_37b0,
-                0x0045_3850,
-                0x0045_5640,
-                0x005a_9d60,
-                0x006c_0720,
-                0x006c_3640,
-                0x0071_3d80,
-                0x0086_fd70,
-                0x008c_79e0,
-                0x008c_7d80,
-                0x0096_bcd0,
-                0x0096_c330,
-                0x0096_c7c0,
-                0x0096_cb50,
-                0x0096_cca0,
-                0x0096_cda0,
-                0x0096_d520,
-                0x0096_db30,
-                0x0097_84c0,
-            ])
-            .goes_by_address(&[0x008d_0600])
-            .goes_by_address(&[0x005c_42d0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
                 vec![]
             })
             .max_cases(4)
-            .goes_by_address(&[0x0047_72f0])
-            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
             .family_with_doubles(&engine_typed::forms::FORMS)
-            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
-            .goes_by_address(&[0x0047_72f0])
-            .goes_by_address(&[
-                0x0040_8d60,
-                0x0045_37b0,
-                0x0045_5640,
-                0x005a_9d60,
-                0x006c_0720,
-                0x006c_3640,
-                0x0071_3d80,
-                0x0086_fd70,
-                0x008c_79e0,
-                0x008c_7a70,
-                0x0096_bcd0,
-                0x0096_c7c0,
-                0x0096_cca0,
-                0x0096_cda0,
-                0x0096_d520,
-                0x0097_84c0,
-            ])
-            .goes_by_address(&[0x005c_42d0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
                 vec![]
             })
             .max_cases(4)
-            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
             .family_with_doubles(&engine_typed::forms::FORMS)
-            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
-            .goes_by_address(&[0x0047_72f0])
-            .goes_by_address(&[
-                0x0045_3550,
-                0x0045_37b0,
-                0x0045_3850,
-                0x005a_9d60,
-                0x0071_3d80,
-                0x008c_79e0,
-                0x008c_7a70,
-                0x008d_0600,
-                0x0096_c330,
-                0x0096_cb50,
-                0x0096_db30,
-            ])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
                 vec![]
             })
             .max_cases(4)
-            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
     }
@@ -1283,7 +1167,6 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::construct_listener(Ptr, u32, u32) -> Ptr
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x00c7_41e0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x00c7_41e0, |_, _| Ret::default());
@@ -1297,7 +1180,6 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::delete_listener(Ptr, u32) -> Ptr
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x00c7_05c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.register(0x00c7_05c0, |_, _| Ret::default());
@@ -1305,12 +1187,10 @@ fn listener_constructor_destructor_and_thunk() {
         let this = e.mem.alloc(0x654);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_1160, run_008d10e0::destroy_listener(Ptr)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x00c7_05c0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x00c7_05c0, |_, _| Ret::default());
@@ -1323,14 +1203,12 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::move_this_thunk(Ptr, u32) -> u32
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x00c7_05c0])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.register(0x00c7_05c0, |_, _| Ret::default());
         e.register(0x0055_3380, |_, _| Ret::default());
         vec![case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
 }
@@ -1340,7 +1218,6 @@ fn process_list_add_and_distance_controller() {
     Diff::new(entry!(0x008d_15b0, run_008d10e0::add_to_process_list(u32)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_02f0])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             // 00905330 runs on the process list (011dfe14), whose head holds the item 0x1234;
@@ -1353,7 +1230,6 @@ fn process_list_add_and_distance_controller() {
             e.register(0x0047_02f0, |_, _| Ret::default());
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1369,7 +1245,6 @@ fn process_list_add_and_distance_controller() {
         e.mem.set_u32(this + 0x38, 9);
         vec![this + case.word(0)]
     })
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -1381,17 +1256,6 @@ fn contact_reset_walks_the_entry_list() {
         run_008d10e0::reset_contacts(Ptr, u32, u32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[
-        0x0043_b4d0,
-        0x0043_b540,
-        0x0056_f930,
-        0x0080_7080,
-        0x0080_7770,
-        0x008c_71b0,
-        0x00c7_fa90,
-        0x0055_32a0,
-    ])
-    .goes_by_address(&[0x004b_59f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -1446,7 +1310,6 @@ fn contact_reset_walks_the_entry_list() {
         });
         vec![0x4000, 0x5000, list]
     })
-    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
 }
@@ -1577,26 +1440,9 @@ fn contact_hit_checks_the_owner_and_dispatches() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0043_9180,
-        0x0043_9e90,
-        0x0043_b540,
-        0x0045_7880,
-        0x0045_7990,
-        0x0045_8620,
-        0x0056_f930,
-        0x008c_71b0,
-        0x00c7_fa90,
-    ])
-    .goes_by_address(&[0x004a_3a20])
-    .goes_by_address(&[0x004b_5950, 0x004b_59f0, 0x004b_5a80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
-    .goes_by_address(&[0x004a_3970])
-    .goes_by_address(&[0x0052_5340])
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1606,21 +1452,6 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
     Diff::new(entry!(0x008d_14e0, run_008d10e0::arrow_contact(Ptr, u32)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0043_9180,
-            0x0043_9e90,
-            0x0043_b540,
-            0x0045_7880,
-            0x0045_7990,
-            0x0045_8620,
-            0x0046_0140,
-            0x0056_f930,
-            0x008c_71b0,
-            0x00c7_fa90,
-        ])
-        .goes_by_address(&[0x004a_3a20])
-        .goes_by_address(&[0x004b_5950, 0x004b_59f0, 0x004b_5a80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
             Input::Of(&[0, 1, 2]),
@@ -1642,9 +1473,6 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
             vec![listener, contact]
         })
         .max_cases(16)
-        .goes_by_address(&[0x004a_3970])
-        .goes_by_address(&[0x0052_5340])
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1678,7 +1506,6 @@ fn base_constructor_sets_the_vtable_and_starts_the_member() {
 #[test]
 fn flag_filler_passes_whether_the_word_is_set() {
     Diff::new(entry!(0x008c_fff0, run_008cfbc0::fill_flag(Ptr, Ptr) -> Ptr))
-        .goes_by_address(&[0x0062_2570])
         .family_with_doubles(&AI)
         .inputs(&[Input::Of(&[0, 0x55]), Input::Word])
         .setup(|e, case| {
@@ -1694,10 +1521,7 @@ fn flag_filler_passes_whether_the_word_is_set() {
 #[test]
 fn object_byte_reads_the_objects_byte_between_two_empty_calls() {
     Diff::new(entry!(0x008c_ffa0, run_008cfbc0::object_byte(Ptr) -> u8))
-        .goes_by_address(&[0x0062_2570])
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0062_0b80, 0x00a2_9680])
-        .goes_by_address(&[0x0056_09f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let object = e.mem.alloc(0xc);
@@ -1744,10 +1568,6 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(ray::CALLEES)
-    .goes_by_address(&[0x0046_1130, 0x0062_0b80])
-    .goes_by_address(&[0x0056_09f0])
-    .goes_by_address(&[0x004a_3d20, 0x00c7_f690])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512,
     ])])
@@ -1769,8 +1589,6 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
             u32::from(variant & 1 != 0),
         ]
     })
-    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
-    .goes_by_address(&[0x0056_ded0, 0x0056_df80])
     .run()
     .assert_same();
 }
@@ -1783,19 +1601,6 @@ fn push_scales_the_speed_and_marks_the_arrow() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0062_aea0])
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0048_3710,
-        0x004a_3e00,
-        0x004a_e750,
-        0x005d_bf20,
-        0x0062_7920,
-        0x0081_f1e0,
-    ])
-    .goes_by_address(&[0x004b_5400])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(16)
     .setup(|e, case| {
@@ -1955,7 +1760,6 @@ fn copy_three_words_copies_the_source() {
 fn construct_base_runs_the_base_then_clears_two_words() {
     Diff::new(entry!(0x008c_aab0, run_008caa70::construct_base(Ptr) -> Ptr))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0044_fae0])
         .inputs(&[Input::Of(&[0, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x50);
@@ -1994,7 +1798,6 @@ fn delete_critical_section_forwards_this() {
         run_008caa70::delete_critical_section(Ptr)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0044_fb00])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0044_fb00, |_, _| Ret::default());
@@ -2082,7 +1885,6 @@ fn forward_two_words_hands_each_to_its_callee() {
         run_008caa70::forward_two_words(Ptr, u32, u32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x00cb_2d90])
     .inputs(&[Input::Of(&[0, 4]), Input::Word, Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x40);
@@ -2090,7 +1892,6 @@ fn forward_two_words_hands_each_to_its_callee() {
         e.register(0x004a_3f10, |_, _| Ret::default());
         vec![at(this, case.word(0)), case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
 }
@@ -2099,7 +1900,6 @@ fn forward_two_words_hands_each_to_its_callee() {
 fn cached_layer_asks_once() {
     Diff::new(entry!(0x008c_ddb0, run_008caa70::cached_layer() -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x005d_be10])
         .inputs(&[Input::Of(&[0, 7, 0x42])])
         .setup(|e, case| {
             e.map(0x011d_f000, 0x1000);
@@ -2183,9 +1983,6 @@ fn arrow_constructor_builds_its_process_and_counts() {
     Diff::new(entry!(0x008c_ab20, run_008caa70::construct(Ptr) -> Ptr))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0046_a010])
-        .goes_by_address(&[0x0055_a2f0])
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
             e.map(0x011a_0000, 0x60000);
@@ -2219,22 +2016,8 @@ const DESTRUCTOR_VARIANTS: [u32; 8] = [0, 1, 3, 0xb, 0x1b, 0x13, 0x23, 0x33];
 #[test]
 fn arrow_destructor_releases_the_list_force_and_record() {
     Diff::new(entry!(0x008c_ac60, run_008caa70::destroy(Ptr)))
-        .goes_by_address(&[0x0062_ab60])
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0040_77c0,
-            0x0040_fba0,
-            0x0040_fbf0,
-            0x0042_26e0,
-            0x0043_fcd0,
-            0x0046_10f0,
-            0x0047_02f0,
-            0x005b_e5c0,
-            0x005d_e0f0,
-            0x006f_a820,
-        ])
         .inputs(&[Input::Of(&DESTRUCTOR_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -2298,8 +2081,6 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![this]
         })
-        .goes_by_address(&[0x004b_5260])
-        .goes_by_address(&[0x0055_a430, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -2312,17 +2093,6 @@ fn arrow_deleting_destructor_frees_only_with_bit_0() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0040_77c0,
-        0x0040_fba0,
-        0x0040_fbf0,
-        0x0042_26e0,
-        0x0043_fcd0,
-        0x0046_10f0,
-        0x005b_e5c0,
-        0x005d_e0f0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.map(0x011a_0000, 0x60000);
@@ -2336,7 +2106,6 @@ fn arrow_deleting_destructor_frees_only_with_bit_0() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x0055_a430, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -2378,7 +2147,6 @@ fn map_arrow_data(e: &mut Engine) {
 fn frame_time_step_passes_the_frame_time() {
     Diff::new(entry!(0x008c_b380, run_008caa70::frame_time_step(Ptr, u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0084_d030])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.map(0x011f_6000, 0x1000);
@@ -2399,7 +2167,6 @@ fn fall_reuses_or_builds_a_falling_record() {
     Diff::new(entry!(0x008c_cfb0, run_008caa70::fall(Ptr, Ptr)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x7a00, 0x7b00])])
         .setup(|e, case| {
             map_arrow_data(e);
@@ -2425,8 +2192,6 @@ fn bounce_builds_or_updates_a_bounce_record() {
     Diff::new(entry!(0x008c_cce0, run_008caa70::bounce(Ptr, Ptr, Ptr)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0043_9090])
         .inputs(&[Input::Of(&VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -2467,16 +2232,8 @@ const BONE_SLOTS: u32 = 0x7500_0000;
 #[test]
 fn hit_actor_attaches_the_arrow_to_the_bone() {
     Diff::new(entry!(0x008c_d390, run_008caa70::hit_actor(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0062_bc10])
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_0460,
-            0x0044_0490,
-            0x0045_0b80,
-            0x00b5_b1c0,
-            0x00b5_eeb0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_arrow_data(e);
@@ -2522,7 +2279,6 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             e.register(OTHER_SLOTS + 0x6a4, |_, _| Ret::default());
             vec![this, 0]
         })
-        .goes_by_address(&[0x0043_fa80, 0x00c6_9ee0])
         .run()
         .assert_same();
 }
@@ -2536,17 +2292,7 @@ fn hit_reference_sticks_into_a_reference() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0062_ab20])
-    .goes_by_address(&[
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0046_10f0,
-        0x0062_2290,
-        0x006f_a820,
-    ])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2610,9 +2356,6 @@ fn hit_reference_sticks_into_a_reference() {
         e.register(OTHER_SLOTS + 0xf0, |_, _| Ret::default());
         vec![this, body]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x00c6_a350])
-    .goes_by_address(&[0x0062_a7e0])
     .run()
     .assert_same();
 }
@@ -2625,10 +2368,7 @@ fn hit_ground_sets_the_filter() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_b4f0, 0x0044_0460, 0x0062_2290, 0x0081_0f90])
-    .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, _| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2659,7 +2399,6 @@ fn hit_ground_sets_the_filter() {
         let body = slots_object(e, 0x10, OTHER_SLOTS);
         vec![this, body]
     })
-    .goes_by_address(&[0x0057_5830])
     .run()
     .assert_same();
 }
@@ -2672,17 +2411,7 @@ fn apply_collision_dispatches_by_type() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0043_b4f0,
-        0x0044_0460,
-        0x0062_2290,
-        0x006f_a820,
-        0x0081_0f90,
-    ])
-    .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2726,8 +2455,6 @@ fn apply_collision_dispatches_by_type() {
         });
         vec![this]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0057_5830])
     .run()
     .assert_same();
 }
@@ -2740,23 +2467,7 @@ fn hit_bounce_sends_the_bounce_off() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0040_8820,
-        0x0043_9ef0,
-        0x0043_d410,
-        0x0044_0460,
-        0x0046_1130,
-        0x0047_c850,
-        0x004a_3760,
-        0x004b_4500,
-        0x004b_46a0,
-        0x0062_2290,
-        0x0063_c8a0,
-        0x00a5_9c60,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2843,10 +2554,6 @@ fn hit_bounce_sends_the_bounce_off() {
         let body = slots_object(e, 0x20, OTHER_SLOTS);
         vec![this, body]
     })
-    .goes_by_address(&[0x004b_5260, 0x0052_5340])
-    .goes_by_address(&[0x00c6_a350])
-    .goes_by_address(&[0x0063_1070])
-    .goes_by_address(&[0x0056_15d0, 0x0056_1630])
     .run()
     .assert_same();
 }
@@ -2859,11 +2566,7 @@ fn hit_fall_takes_the_actor_controller_group() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0062_0b80, 0x0062_2290])
-    .goes_by_address(&[0x0057_3ed0])
-    .goes_by_address(&[0x004b_5a20])
     .inputs(&[Input::Of(&[0, 1])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2913,8 +2616,6 @@ fn hit_fall_takes_the_actor_controller_group() {
         e.register(0x0057_3ed0, |_, _| Ret::default());
         vec![this, 0]
     })
-    .goes_by_address(&[0x00c6_a350])
-    .goes_by_address(&[0x0056_15d0])
     .run()
     .assert_same();
 }
@@ -2934,8 +2635,6 @@ fn process_level_move_follows_the_cell() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_11e0, 0x008d_6f30])
-    .goes_by_address(&[0x0044_5750])
     .inputs(&[Input::Of(&LEVEL_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -3003,39 +2702,7 @@ fn place_controller_builds_or_places_the_controller() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_7860,
-        0x0045_43c0,
-        0x004b_ae00,
-        0x0063_3c90,
-        0x0066_ef20,
-        0x0081_0510,
-        0x0081_0530,
-        0x0081_0550,
-        0x0081_0570,
-        0x0081_0590,
-        0x0081_05c0,
-        0x0081_05e0,
-        0x0081_0610,
-        0x0081_0640,
-        0x0081_0660,
-        0x0081_06b0,
-        0x008d_6f30,
-        0x00aa_13e0,
-        0x00c6_d7a0,
-        0x00c6_da50,
-        0x00c6_de10,
-        0x00c7_0c90,
-        0x0064_6660,
-        0x00c7_41e0,
-        0x00b6_b910,
-    ])
-    .goes_by_address(&[0x0052_5420])
-    .goes_by_address(&[0x0085_7230])
-    .goes_by_address(&[0x004a_3a20, 0x0057_b1d0])
-    .goes_by_address(&[0x0055_3300, 0x0056_e950])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
-    .goes_by_address(&[0x0062_1ad0])
     .setup(|e, case| {
         map_controller_data(e);
         let variant = case.word(0);
@@ -3176,9 +2843,6 @@ fn place_controller_builds_or_places_the_controller() {
         vec![this, shooter, case.f32(2).to_bits()]
     })
     .max_cases(16)
-    .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
-    .goes_by_address(&[0x0054_71e0])
-    .goes_by_address(&[0x0056_20e0, 0x0070_c440])
     .run()
     .assert_same();
 }
@@ -3195,18 +2859,6 @@ fn update_ages_fades_and_follows_the_state() {
     Diff::new(entry!(0x008c_b3c0, run_008caa70::update(Ptr, f32)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_9ef0,
-            0x0043_d410,
-            0x0044_0460,
-            0x0045_7990,
-            0x0045_87d0,
-            0x006a_9540,
-            0x0081_06b0,
-            0x0081_0a80,
-            0x00a5_9c60,
-        ])
         .inputs(&[Input::Of(&UPDATE_VARIANTS), Input::F32])
         .max_cases(32)
         .setup(|e, case| {
@@ -3329,10 +2981,6 @@ fn update_ages_fades_and_follows_the_state() {
             });
             vec![this, case.f32(1).to_bits()]
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x0085_f750])
-        .goes_by_address(&[0x004b_54c0])
-        .goes_by_address(&[0x00a5_9400, 0x00a5_9660])
         .run()
         .assert_same();
 }
@@ -3346,16 +2994,6 @@ fn hit_ground_record_records_and_casts() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0043_9180,
-        0x0043_9e90,
-        0x0045_7880,
-        0x0045_7990,
-        0x004f_9bf0,
-        0x0081_5870,
-    ])
-    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::Of(&KINDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -3420,8 +3058,6 @@ fn hit_ground_record_records_and_casts() {
         vec![this, point, normal]
     })
     .max_cases(16)
-    .goes_by_address(&[0x0052_5340])
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -3439,49 +3075,11 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x008c_ba30,
         run_008caa70::hit_target(Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_b660])
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(&[0x0062_05a0])
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     // The native looking getter (00931d70) does in its body what the
     // translation calls 00430830 for.
     .ignore_calls(&[0x0043_0830])
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_3e20,
-        0x0043_9e90,
-        0x0043_9ef0,
-        0x0043_b300,
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0043_b610,
-        0x0043_d410,
-        0x0043_d4d0,
-        0x0043_fcd0,
-        0x0045_bb20,
-        0x0045_bb80,
-        0x0046_1130,
-        0x0047_6a80,
-        0x0048_7f50,
-        0x0049_3bb0,
-        0x004a_0c10,
-        0x004a_3e00,
-        0x004a_e6a0,
-        0x004a_e750,
-        0x004b_4500,
-        0x004b_46a0,
-        0x004b_4880,
-        0x0053_d280,
-        0x0056_0d30,
-        0x006f_a820,
-        0x00a5_9c60,
-        0x00c7_f690,
-        0x00cb_9650,
-    ])
-    .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
-    .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
-    .goes_by_address(&[0x0062_40b0])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {
@@ -3717,11 +3315,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             if variant & 1 != 0 { target } else { 0 },
         ]
     })
-    .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
-    .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
-    .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
-    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
-    .goes_by_address(&[0x004a_0c90, 0x0056_ded0])
     .run()
     .assert_same();
 }
@@ -3734,8 +3327,6 @@ fn remove_arrows_drops_or_deletes_matching_arrows() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x005b_e5c0, 0x0096_8670, 0x00ec_43fb])
-    .goes_by_address(&[0x0085_f810])
     .inputs(&[
         Input::Of(&[0x1a00]),
         Input::Of(&[2, 1]),
@@ -3797,7 +3388,6 @@ fn remove_arrows_drops_or_deletes_matching_arrows() {
         ]
     })
     .max_cases(16)
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3806,14 +3396,6 @@ fn remove_arrows_drops_or_deletes_matching_arrows() {
 fn revert_frees_the_record_on_the_test() {
     Diff::new(entry!(0x008c_f740, run_008ce180::revert(Ptr, u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0045_34f0,
-            0x0047_c850,
-            0x0048_3710,
-            0x0057_1b50,
-        ])
-        .goes_by_address(&[0x0055_f5b0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -3832,7 +3414,6 @@ fn revert_frees_the_record_on_the_test() {
             }
             vec![this, case.word(1)]
         })
-        .goes_by_address(&[0x0055_f240])
         .run()
         .assert_same();
 }
@@ -3868,7 +3449,6 @@ fn move_to_high_replaces_the_process() {
     Diff::new(entry!(0x008c_f7a0, run_008ce180::move_to_high(Ptr) -> bool))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = process_world(e, case.word(0));
@@ -3894,7 +3474,6 @@ fn move_to_middle_high_replaces_the_process() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = process_world(e, case.word(0));
@@ -3917,9 +3496,6 @@ fn move_to_middle_high_replaces_the_process() {
 fn load_3d_names_the_loaded_node() {
     Diff::new(entry!(0x008c_fa40, run_008ce180::load_3d(Ptr, u32) -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0056_b2d0])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_81b0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             let node_answers = case.word(0);
@@ -3939,7 +3515,6 @@ fn load_3d_names_the_loaded_node() {
             e.register(0x0043_81b0, |_, _| Ret::default());
             vec![arrow_without_node(e, ARROW_SLOTS), case.word(1)]
         })
-        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }
@@ -3952,7 +3527,6 @@ fn init_load_game_resolves_the_saved_ids() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0, 0x0096_a970, 0x0096_aaf0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -3980,7 +3554,6 @@ fn init_load_game_resolves_the_saved_ids() {
         e.register(0x0096_a970, |_, _| Ret::default());
         vec![this, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x0055_f5f0])
     .run()
     .assert_same();
 }
@@ -4003,9 +3576,6 @@ fn finish_init_load_game_defers_finishes_or_drops() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0043_fcd0, 0x00ec_43fb])
-    .goes_by_address(&[0x004a_ae30])
-    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, // A record with both form flags and no 3D: the drop path.
         0x09,
@@ -4064,8 +3634,6 @@ fn finish_init_load_game_defers_finishes_or_drops() {
         e.register(0x005b_5e40, |_, _| Ret::default());
         vec![this, 1, 2]
     })
-    .goes_by_address(&[0x0085_f710, 0x004b_66d0, 0x004b_6980])
-    .goes_by_address(&[0x0055_f780])
     .run()
     .assert_same();
 }
@@ -4097,7 +3665,6 @@ fn get_save_size_counts_the_saved_bytes() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_8d60, 0x004f_d3e0])
     .inputs(&[Input::Of(&VARIANTS), Input::Word])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -4123,8 +3690,6 @@ fn get_save_size_counts_the_saved_bytes() {
         }
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x0086_2110])
-    .goes_by_address(&[0x0055_e730])
     .run()
     .assert_same();
 }
@@ -4135,18 +3700,6 @@ fn save_game_writes_the_arrow() {
     Diff::new(entry!(0x008c_e610, run_008ce180::save_game(Ptr, u32)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_8d60,
-            0x0043_fcd0,
-            0x0048_39c0,
-            0x0048_4ce0,
-            0x0048_4d20,
-            0x004f_d3e0,
-            0x0082_5c00,
-            0x00a6_df40,
-        ])
-        .goes_by_address(&[0x004a_8b00])
-        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -4215,8 +3768,6 @@ fn save_game_writes_the_arrow() {
             e.register(0x004b_6810, |_, _| Ret::default());
             vec![this, case.word(1)]
         })
-        .goes_by_address(&[0x0086_2110, 0x004b_66d0, 0x004b_6810])
-        .goes_by_address(&[0x0055_e940])
         .run()
         .assert_same();
 }
@@ -4227,17 +3778,6 @@ fn load_game_reads_the_arrow_back() {
     Diff::new(entry!(0x008c_eb50, run_008ce180::load_game(Ptr, u32, u32)))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_3d30,
-            0x0048_4d00,
-            0x0048_4d40,
-            0x004f_0180,
-            0x0082_5c00,
-        ])
-        .goes_by_address(&[0x004f_d3c0])
-        .goes_by_address(&[0x0085_7bd0])
-        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -4310,8 +3850,6 @@ fn load_game_reads_the_arrow_back() {
             let this = arrow_without_node(e, 0x7600_0000);
             vec![this, case.word(1), case.word(2)]
         })
-        .goes_by_address(&[0x0086_2110])
-        .goes_by_address(&[0x0055_ec40])
         .run()
         .assert_same();
 }

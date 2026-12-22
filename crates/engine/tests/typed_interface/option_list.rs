@@ -74,7 +74,6 @@ fn options_fixture(e: &mut Engine, n: u32) -> u32 {
 #[test]
 fn navigate() {
     Diff::new(entry!(0x007b_4260,options::navigate(u32,i32)->bool))
-        .goes_by_address(&[0x0070_6ff0, 0x0073_ac90, 0x0049_c680, 0x00a0_40a0])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 1, 2, 15, 16]), Input::Of(&[0, 1, 2, 3])])
@@ -134,14 +133,6 @@ fn connect_lists() {
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0040_1030,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x00a0_0940,
-            0x004e_d900,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| lists(e, c.word(0)))
         .run()
@@ -153,14 +144,6 @@ fn refresh_selection() {
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0040_1030,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x00a0_0940,
-            0x004e_d900,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![options_fixture(e, c.word(0))])
         .run()
@@ -172,14 +155,6 @@ fn scroll_options() {
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0040_1030,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x00a0_0940,
-            0x004e_d900,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![options_fixture(e, c.word(0)), (-3i32) as u32])
         .run()
@@ -191,14 +166,6 @@ fn clear_options() {
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0040_1030,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x00a0_0940,
-            0x004e_d900,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![options_fixture(e, c.word(0))])
         .run()
@@ -269,32 +236,12 @@ fn option_creation(e: &mut Engine, case: u32) -> Vec<u32> {
     ]
 }
 
-const CREATION_CALLS: &[u32] = &[
-    0x0040_6f60,
-    0x0040_1000,
-    0x00a1_ddb0,
-    0x0049_c680,
-    0x00ec_62c0,
-    0x0040_4010,
-    0x00a0_1350,
-    0x0070_0320,
-    0x004e_d8c0,
-    0x007b_5330,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x00a0_11b0,
-    0x00a0_12d0,
-    0x00a0_0940,
-    0x00a0_4640,
-];
-
 #[test]
 fn add_option() {
     Diff::new(entry!(0x007b_4650,options::add_option(Ptr,u32,u32,u32,u32)->Ptr))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(CREATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .expect_stops(|c| c.word(0) == 6)
         .setup(|e, c| option_creation(e, c.word(0)))
@@ -308,7 +255,6 @@ fn add_submenu() {
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(CREATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let args = option_creation(e, c.word(0));
@@ -323,19 +269,9 @@ fn add_submenu() {
 #[test]
 fn remove_option() {
     Diff::new(entry!(0x007b_3dd0, options::remove_option(u32, u32)))
-        .goes_by_address(&[0x0070_6ff0, 0x007b_3fa0])
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::scene::SCENE)
         .family(&engine_typed::multibound::MULTIBOUND)
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0040_1030,
-            0x0057_c730,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x00a0_0940,
-            0x00a0_4640,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let case = c.word(0);

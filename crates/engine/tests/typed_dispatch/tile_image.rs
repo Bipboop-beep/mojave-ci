@@ -226,7 +226,6 @@ fn make_node() {
         0x00a1_fd50,
         tile_image::make_node(Ptr<TileImage>) -> Ptr
     ))
-    .goes_by_address(&[0x00b5_5560, 0x00bb_7c30])
     .with(check)
     .setup(|e, _| {
         let this = make_node_engine(e, true, 0x0004_1000);
@@ -240,7 +239,6 @@ fn make_node() {
         0x00a1_fd50,
         tile_image::make_node(Ptr<TileImage>) -> Ptr
     ))
-    .goes_by_address(&[0x00b5_5560, 0x00bb_7c30])
     .with(check)
     .setup(|e, _| {
         let this = make_node_engine(e, false, 0);

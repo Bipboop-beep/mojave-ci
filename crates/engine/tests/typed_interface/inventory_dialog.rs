@@ -331,7 +331,6 @@ const LIST_FILTER: u32 = 0x0073_0bb0;
 const LIST_GET_TILE_FOR: u32 = 0x007a_22d0;
 const LIST_INSERT_AFTER: u32 = 0x007a_7eb0;
 const LIST_INSERT_SORTED: u32 = 0x007a_7eb0;
-const LIST_ITEM_TILE: u32 = 0x007b_5370;
 const LIST_ITEM_TILE_INIT: u32 = 0x0073_ac90;
 const LIST_NUM_UNFILTERED: u32 = 0x0071_ae60;
 const LIST_POP_FRONT: u32 = 0x0063_f7b0;
@@ -741,340 +740,6 @@ const ENTER_AND_LEAVE_WORD_AT_ZERO: u32 = 0x0073_ac90;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_PERCENT: u32 = 0x011a_008c;
-const INTERACTION_CALLS: &[u32] = &[
-    STRING_FORMAT,
-    TEXT_DATA_CONSTRUCT,
-    TOPIC_CONSTRUCT,
-    LIST_ITEM_TILE,
-    TEXT_LIST_REMOVE_HEAD,
-    0x007d_6e90,
-    0x00a0_0940,
-    0x00a0_1530,
-    0x00a0_1b00,
-    0x00a0_3c90,
-    0x00a0_40a0,
-    0x00a0_4620,
-    0x00a0_4640,
-    0x00a0_7530,
-    0x00a0_9030,
-    0x00a0_9080,
-    0x00a0_9130,
-    0x00a0_1860,
-    0x00a1_2fb0,
-    0x00a1_b020,
-    0x00a1_ca20,
-    0x00a1_d910,
-    0x00a1_dc20,
-    0x00a1_dc70,
-    0x00a1_ddb0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1170,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_37f0,
-    0x0040_3d30,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_47f0,
-    0x0040_48e0,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_6d90,
-    0x0040_8b20,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_ebd0,
-    0x0041_0360,
-    0x0041_3f40,
-    0x0041_4430,
-    0x0041_8770,
-    0x0041_8900,
-    0x0041_8ba0,
-    0x0041_9970,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0041_de00,
-    0x0041_de40,
-    0x0041_df00,
-    0x0042_f5a0,
-    0x0043_7b90,
-    0x0043_9ef0,
-    0x0043_d4d0,
-    0x0044_0d80,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_59e0,
-    0x0044_a670,
-    0x0044_ddc0,
-    0x0044_edb0,
-    0x0045_3a70,
-    0x0045_7990,
-    0x0045_7fe0,
-    0x0045_8b50,
-    0x0045_cd60,
-    0x0046_0140,
-    0x0046_1150,
-    0x0046_ffb0,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_9430,
-    0x0047_9540,
-    0x0048_1f10,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_8d50,
-    0x0049_3bb0,
-    0x004a_8f20,
-    0x004b_71d0,
-    0x004b_7210,
-    0x004b_ddd0,
-    0x004b_e060,
-    0x004b_e180,
-    0x004b_e2d0,
-    0x004c_69f0,
-    0x004c_8f30,
-    0x004d_1360,
-    0x004d_5c60,
-    0x004e_4430,
-    0x004e_af60,
-    0x0050_0940,
-    0x0050_1270,
-    0x0050_1830,
-    0x0051_6bf0,
-    0x0052_5430,
-    0x0055_9450,
-    0x0056_7790,
-    0x0057_9200,
-    0x0057_cbe0,
-    0x0058_6150,
-    0x005b_5e40,
-    0x005b_bd60,
-    0x005b_d5b0,
-    0x005b_d5c0,
-    0x005d_43c0,
-    0x005d_4a40,
-    0x005e_3fa0,
-    0x005e_58f0,
-    0x005e_8d40,
-    0x005e_91d0,
-    0x0061_f150,
-    0x0063_17a0,
-    0x0063_f790,
-    0x0063_f7b0,
-    0x0064_7b70,
-    0x0066_ea20,
-    0x0066_ef20,
-    0x0066_ef50,
-    0x0067_2850,
-    0x0067_33e0,
-    0x0068_0c30,
-    0x0068_1490,
-    0x0068_15c0,
-    0x006a_7ad0,
-    0x006e_4ba0,
-    0x006e_cd40,
-    0x0070_0110,
-    0x0070_01f0,
-    0x0070_0320,
-    0x0070_1610,
-    0x0070_1740,
-    0x0070_1760,
-    0x0070_19e0,
-    0x0070_1bd0,
-    0x0070_2140,
-    0x0070_2360,
-    0x0070_2450,
-    0x0070_3d50,
-    0x0070_4170,
-    0x0070_4370,
-    0x0070_4c10,
-    0x0070_52f0,
-    0x0070_5990,
-    0x0070_6f30,
-    0x0070_7be0,
-    0x0070_7e10,
-    0x0070_7e30,
-    0x0070_9c40,
-    0x0070_9d40,
-    0x0071_8630,
-    0x0071_8840,
-    0x0071_8b60,
-    0x0071_9060,
-    0x0071_90e0,
-    0x0071_9ef0,
-    0x0071_a200,
-    0x0071_a320,
-    0x0071_a670,
-    0x0071_aa60,
-    0x0071_aa80,
-    0x0071_ae60,
-    0x0072_42c0,
-    0x0072_42f0,
-    0x0072_6070,
-    0x0072_6c40,
-    0x0073_0490,
-    0x0073_0bb0,
-    0x0073_12e0,
-    0x0073_1360,
-    0x0073_14c0,
-    0x0073_ac90,
-    0x0075_7e20,
-    0x0075_7e30,
-    0x0075_7e80,
-    0x0075_8350,
-    0x0075_8390,
-    0x0075_83b0,
-    0x0075_86e0,
-    0x0075_8a60,
-    0x0075_8a80,
-    0x0075_8ad0,
-    0x0075_8d30,
-    0x0075_8fe0,
-    0x0075_90c0,
-    0x0075_93e0,
-    0x0075_9450,
-    0x0075_98a0,
-    0x0075_9d80,
-    0x0075_9da0,
-    0x0075_9f50,
-    0x0075_a0d0,
-    0x0075_a110,
-    0x0075_ab20,
-    0x0075_abd0,
-    0x0075_aef0,
-    0x0075_b6e0,
-    0x0075_b700,
-    0x0075_b710,
-    0x0075_b750,
-    0x0075_baf0,
-    0x0075_bc80,
-    0x0075_c280,
-    0x0075_cc70,
-    0x0075_cc90,
-    0x0075_d6b0,
-    0x0075_dc80,
-    0x0075_e0b0,
-    0x0075_e240,
-    0x0075_e380,
-    0x0075_e8c0,
-    0x0075_ec60,
-    0x0075_eea0,
-    0x0076_20e0,
-    0x0076_20f0,
-    0x0076_2130,
-    0x0076_2150,
-    0x0076_2160,
-    0x0076_24c0,
-    0x0076_27c0,
-    0x0076_27e0,
-    0x0076_2820,
-    0x0076_2860,
-    0x0076_2ff0,
-    0x0076_38b0,
-    0x0076_3fd0,
-    0x0076_40a0,
-    0x0076_4430,
-    0x0076_4930,
-    0x0076_4e40,
-    0x0076_4ef0,
-    0x0076_5210,
-    0x0076_5340,
-    0x0076_b610,
-    0x0077_8b10,
-    0x0077_ff80,
-    0x0077_ff90,
-    0x0077_ffd0,
-    0x0078_00c0,
-    0x0078_1680,
-    0x0078_1860,
-    0x0078_1b10,
-    0x0078_2a90,
-    0x007a_1910,
-    0x007a_1930,
-    0x007a_22d0,
-    0x007a_62e0,
-    0x007a_7eb0,
-    0x007a_ba00,
-    0x007a_f430,
-    0x007e_1110,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0083_3c20,
-    0x0083_c520,
-    0x0083_c670,
-    0x0083_c7b0,
-    0x0083_c820,
-    0x0083_e0c0,
-    0x0083_e110,
-    0x0083_e170,
-    0x0083_e370,
-    0x0083_e3e0,
-    0x0083_e430,
-    0x0083_e4c0,
-    0x0083_e4f0,
-    0x0083_e620,
-    0x0083_e850,
-    0x0083_ebb0,
-    0x0083_ec30,
-    0x0083_f1a0,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0086_7a20,
-    0x0087_7720,
-    0x0088_1680,
-    0x0089_1d70,
-    0x008a_0c20,
-    0x008a_1710,
-    0x008a_6840,
-    0x008a_6970,
-    0x008a_ded0,
-    0x008b_3ab0,
-    0x008b_b650,
-    0x008b_c590,
-    0x008b_fa40,
-    0x008c_1bc0,
-    0x008d_8160,
-    0x008d_8520,
-    0x008d_85e0,
-    0x0093_3150,
-    0x0093_3840,
-    0x0093_4250,
-    0x0093_44a0,
-    0x0095_0030,
-    0x0095_3ce0,
-    0x0096_11e0,
-    0x0096_55a0,
-    0x0096_6a70,
-    0x0096_6c10,
-    0x0096_7b70,
-    0x0096_87b0,
-    0x0096_8be0,
-    0x0096_a2d0,
-    0x0097_4d90,
-    0x009b_d5c0,
-    0x00a0_0e90,
-    0x00a0_0f30,
-    0x00a0_11b0,
-    0x00a0_11f0,
-    0x00a0_1230,
-    0x00a0_12d0,
-    0x00a0_1350,
-    0x00a0_3da0,
-    0x00a0_8b20,
-    0x00a0_9200,
-    0x00a0_9410,
-    0x00a2_3a50,
-    0x00a2_4660,
-    0x00ad_7550,
-    0x00ad_85a0,
-    0x00ad_8650,
-    0x00ad_9060,
-    0x00ec_43fb,
-    0x00ec_6130,
-    0x00ec_62c0,
-];
 
 fn n054_stub(e: &mut Engine, addresses: &[u32]) {
     for &address in addresses {
@@ -3877,7 +3542,6 @@ fn interaction_container_tiles_ready() {
         0x0075_b710,
         inventory_dialog::container_tiles_ready(Ptr<ContainerMenu>) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3895,7 +3559,6 @@ fn interaction_inventory_tiles_ready() {
         0x0077_ff90,
         inventory_dialog::inventory_tiles_ready(Ptr<InventoryMenu>) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3913,7 +3576,6 @@ fn interaction_dialog_tiles_ready() {
         0x0076_20f0,
         inventory_dialog::dialog_tiles_ready(Ptr<DialogMenu>) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3931,7 +3593,6 @@ fn interaction_dialog_menu_attach_tile_by_id() {
         0x0076_1900,
         inventory_dialog::dialog_menu_attach_tile_by_id(Ptr<DialogMenu>, i32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3948,7 +3609,6 @@ fn interaction_dialog_menu_attach_tile_by_id() {
 #[test]
 fn interaction_object_value_enabled() {
     Diff::new(entry!(0x007d_1360, inventory_dialog::object_value_enabled(Ptr) -> bool))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -3967,7 +3627,6 @@ fn interaction_object_value_enabled() {
 #[test]
 fn interaction_advance_response() {
     Diff::new(entry!(0x0083_e0c0, inventory_dialog::advance_response(Ptr) -> bool))
-        .goes_by_address(INTERACTION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -3985,7 +3644,6 @@ fn interaction_list_box_int_is_enabled() {
         0x0076_4e40,
         inventory_dialog::list_box_int_is_enabled(Ptr<ListBox>) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_highlight_and_is_enabled_need_an_enabled_container(e))
@@ -3999,7 +3657,6 @@ fn interaction_computers_menu_animating_text_manager_force_finish() {
         0x0075_9f50,
         inventory_dialog::computers_menu_animating_text_manager_force_finish(Ptr)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_force_finish_finishes_every_item(e))
@@ -4010,7 +3667,6 @@ fn interaction_computers_menu_animating_text_manager_force_finish() {
 #[test]
 fn interaction_first_empty_slot() {
     Diff::new(entry!(0x0075_7e30, inventory_dialog::first_empty_slot(Ptr, Ptr) -> bool))
-        .goes_by_address(INTERACTION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4028,7 +3684,6 @@ fn interaction_list_box_int_num_unfiltered() {
         0x0076_5340,
         inventory_dialog::list_box_int_num_unfiltered(Ptr<ListBox>) -> i32
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4047,7 +3702,6 @@ fn interaction_list_box_int_get_highlight_target() {
         0x0076_4a70,
         inventory_dialog::list_box_int_get_highlight_target(Ptr<ListBox>, u32) -> u32
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4070,7 +3724,6 @@ fn interaction_list_box_terminal_menu_item_num_unfiltered() {
         0x0075_b020,
         inventory_dialog::list_box_terminal_menu_item_num_unfiltered(Ptr<ListBox>) -> i32
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4085,12 +3738,10 @@ fn interaction_list_box_int_synchronize() {
         0x0076_4930,
         inventory_dialog::list_box_int_synchronize(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_synchronize_numbers_the_unfiltered_items(e))
-    .goes_by_address(&[0x0072_69d0])
     .run()
     .assert_same();
 }
@@ -4102,8 +3753,6 @@ fn interaction_inventory_menu_do_idle() {
         inventory_dialog::inventory_menu_do_idle(Ptr<InventoryMenu>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_cdb0])
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4126,7 +3775,6 @@ fn interaction_container_menu_do_click() {
         0x0075_be80,
         inventory_dialog::container_menu_do_click(Ptr<ContainerMenu>, i32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -4142,7 +3790,6 @@ fn interaction_container_menu_do_click() {
         8 => prepare_jip_o9_skips_the_weightless_test(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -4150,7 +3797,6 @@ fn interaction_container_menu_do_click() {
 #[test]
 fn interaction_inventory_menu_create() {
     Diff::new(entry!(0x0077_fc10, inventory_dialog::inventory_menu_create() -> u32))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4169,7 +3815,6 @@ fn interaction_inventory_menu_do_enter() {
         0x0078_0ff0,
         inventory_dialog::inventory_menu_do_enter(Ptr<InventoryMenu>, i32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4188,7 +3833,6 @@ fn interaction_container_menu_update_item_in_list() {
         0x0075_cc90,
         inventory_dialog::container_menu_update_item_in_list(Ptr<ContainerMenu>, u32, u32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4203,7 +3847,6 @@ fn interaction_container_menu_update_item_in_list() {
 #[test]
 fn interaction_container_menu_create() {
     Diff::new(entry!(0x0075_b310, inventory_dialog::container_menu_create(u32, i32) -> u32))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4223,12 +3866,10 @@ fn interaction_list_box_terminal_menu_item_synchronize() {
         0x0075_aa50,
         inventory_dialog::list_box_terminal_menu_item_synchronize(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_synchronize_numbers_the_unfiltered_tiles(e))
-    .goes_by_address(&[0x0072_69d0])
     .run()
     .assert_same();
 }
@@ -4236,7 +3877,6 @@ fn interaction_list_box_terminal_menu_item_synchronize() {
 #[test]
 fn interaction_inventory_menu_sort_func() {
     Diff::new(entry!(0x0078_24e0, inventory_dialog::inventory_menu_sort_func(u32, u32) -> i32))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4257,7 +3897,6 @@ fn interaction_list_box_int_remove_all() {
         0x0076_46d0,
         inventory_dialog::list_box_int_remove_all(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4269,7 +3908,6 @@ fn interaction_list_box_int_remove_all() {
 #[test]
 fn interaction_blink_cursor() {
     Diff::new(entry!(0x0075_85a0, inventory_dialog::blink_cursor(Ptr)))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4289,7 +3927,6 @@ fn interaction_list_box_terminal_menu_item_remove_all() {
         0x0075_a3b0,
         inventory_dialog::list_box_terminal_menu_item_remove_all(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4308,7 +3945,6 @@ fn interaction_container_menu_init_func() {
         0x0075_d160,
         inventory_dialog::container_menu_init_func(u32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_func_marks_worn_items_and_counts(e))
@@ -4322,7 +3958,6 @@ fn interaction_container_menu_set_filter_mode_title() {
         0x0075_e380,
         inventory_dialog::container_menu_set_filter_mode_title(Ptr<ContainerMenu>, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4341,7 +3976,6 @@ fn interaction_container_menu_do_gamepad() {
         0x0075_d250,
         inventory_dialog::container_menu_do_gamepad(Ptr<ContainerMenu>, i32, u32) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4366,7 +4000,6 @@ fn interaction_inventory_menu_do_gamepad() {
         0x0078_2190,
         inventory_dialog::inventory_menu_do_gamepad(Ptr<InventoryMenu>, i32, u32) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4387,7 +4020,6 @@ fn interaction_list_box_int_set_total_list_height() {
         0x0076_5210,
         inventory_dialog::list_box_int_set_total_list_height(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4406,7 +4038,6 @@ fn interaction_inventory_menu_update_buttons() {
         0x0078_1680,
         inventory_dialog::inventory_menu_update_buttons(Ptr<InventoryMenu>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4428,7 +4059,6 @@ fn interaction_container_menu_display_container_menu_subtitle() {
             u32,
         )
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4438,7 +4068,6 @@ fn interaction_container_menu_display_container_menu_subtitle() {
         2 => prepare_the_subtitle_time_comes_from_the_sound_or_the_text(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8b30])
     .run()
     .assert_same();
 }
@@ -4449,7 +4078,6 @@ fn interaction_container_menu_close() {
         0x0075_b750,
         inventory_dialog::container_menu_close()
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4457,7 +4085,6 @@ fn interaction_container_menu_close() {
         1 => prepare_close_while_pickpocketing_raises_the_alarm(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -4468,7 +4095,6 @@ fn interaction_computers_menu_finish_intro() {
         0x0075_8d30,
         inventory_dialog::computers_menu_finish_intro(Ptr)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4486,7 +4112,6 @@ fn interaction_list_box_terminal_menu_item_get_highlight_target() {
             u32,
         ) -> u32
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4506,8 +4131,6 @@ fn interaction_container_menu_do_enter() {
         0x0075_cd70,
         inventory_dialog::container_menu_do_enter(Ptr<ContainerMenu>, i32, u32)
     ))
-    .goes_by_address(&[0x004b_e200])
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4525,7 +4148,6 @@ fn interaction_computers_menu_display_intro() {
         0x0075_8ad0,
         inventory_dialog::computers_menu_display_intro(Ptr)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_display_intro_writes_one_star_per_hack_point(e))
@@ -4539,7 +4161,6 @@ fn interaction_inventory_menu_init_func() {
         0x0078_2850,
         inventory_dialog::inventory_menu_init_func(u32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_names_a_stack_and_marks_a_worn_item(e))
@@ -4553,7 +4174,6 @@ fn interaction_list_box_int_update_highlight_box_pos() {
         0x0076_4ef0,
         inventory_dialog::list_box_int_update_highlight_box_pos(Ptr<ListBox>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_update_highlight_box_pos_follows_the_highlighted_tile(e))
@@ -4567,7 +4187,6 @@ fn interaction_container_menu_take_all_fn() {
         0x0075_da60,
         inventory_dialog::container_menu_take_all_fn(u32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4588,7 +4207,6 @@ fn interaction_inventory_menu_is_item_repairable() {
         0x0078_1860,
         inventory_dialog::inventory_menu_is_item_repairable(Ptr<InventoryMenu>, u32) -> bool
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4599,7 +4217,6 @@ fn interaction_inventory_menu_is_item_repairable() {
         3 => prepare_repairable_stack_and_group(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_6b20, 0x004b_cdb0])
     .run()
     .assert_same();
 }
@@ -4611,7 +4228,6 @@ fn interaction_container_menu_switch_container() {
         inventory_dialog::container_menu_switch_container(Ptr<ContainerMenu>, u32, u32, i32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4629,7 +4245,6 @@ fn interaction_container_menu_set_container_title() {
         0x0075_e8c0,
         inventory_dialog::container_menu_set_container_title(Ptr<ContainerMenu>, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4648,7 +4263,6 @@ fn interaction_container_menu_play_reactivity_bark() {
         0x0075_ec60,
         inventory_dialog::container_menu_play_reactivity_bark(Ptr<ContainerMenu>, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4658,7 +4272,6 @@ fn interaction_container_menu_play_reactivity_bark() {
         2 => prepare_a_reactivity_bark_with_a_voice_file_takes_the_actor_sound(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -4669,7 +4282,6 @@ fn interaction_inventory_menu_update_inventory_menu() {
         0x0078_2a90,
         inventory_dialog::inventory_menu_update_inventory_menu()
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4688,7 +4300,6 @@ fn interaction_list_box_int_add_item() {
         0x0076_4430,
         inventory_dialog::list_box_int_add_item(Ptr<ListBox>, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4699,7 +4310,6 @@ fn interaction_list_box_int_add_item() {
         3 => prepare_add_item_inserts_sorted_with_a_compare_function(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0072_69d0, 0x0090_5820])
     .run()
     .assert_same();
 }
@@ -4710,7 +4320,6 @@ fn interaction_dialog_menu_do_click() {
         0x0076_24f0,
         inventory_dialog::dialog_menu_do_click(Ptr<DialogMenu>, i32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4731,7 +4340,6 @@ fn interaction_show_note_page() {
         0x0075_90c0,
         inventory_dialog::show_note_page(Ptr, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4751,8 +4359,6 @@ fn interaction_container_menu_update_lists() {
         inventory_dialog::container_menu_update_lists(Ptr<ContainerMenu>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0093_abe0])
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4764,7 +4370,6 @@ fn interaction_container_menu_update_lists() {
 #[test]
 fn interaction_dialog_menu_close() {
     Diff::new(entry!(0x0076_2160, inventory_dialog::dialog_menu_close()))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4781,7 +4386,6 @@ fn interaction_dialog_menu_close() {
 #[test]
 fn interaction_computers_menu_create() {
     Diff::new(entry!(0x0075_7b70, inventory_dialog::computers_menu_create(u32) -> u32))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4792,7 +4396,6 @@ fn interaction_computers_menu_create() {
             3 => prepare_create_deletes_a_menu_of_another_class(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -4804,7 +4407,6 @@ fn interaction_list_available_items() {
         inventory_dialog::list_available_items(Ptr, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4819,7 +4421,6 @@ fn interaction_container_menu_item_select_callback() {
         0x0075_dc80,
         inventory_dialog::container_menu_item_select_callback(i32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4838,7 +4439,6 @@ fn interaction_computers_menu_do_click() {
         0x0075_7f70,
         inventory_dialog::computers_menu_do_click(Ptr, i32, u32)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4848,7 +4448,6 @@ fn interaction_computers_menu_do_click() {
         2 => prepare_clicking_an_item_with_a_note_adds_it_and_runs_its_activation(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -4860,7 +4459,6 @@ fn interaction_computers_menu_animating_text_manager_update() {
         inventory_dialog::computers_menu_animating_text_manager_update(Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4869,8 +4467,6 @@ fn interaction_computers_menu_animating_text_manager_update() {
         1 => prepare_update_spreads_the_typing_sounds_of_a_prompt_line(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
-    .goes_by_address(&[0x00ad_8830, 0x00ae_5680, 0x00ad_8870])
     .run()
     .assert_same();
 }
@@ -4882,7 +4478,6 @@ fn interaction_dialog_menu_load_topics_list() {
         inventory_dialog::dialog_menu_load_topics_list(Ptr<DialogMenu>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4897,7 +4492,6 @@ fn interaction_dialog_menu_do_idle() {
         0x0076_2950,
         inventory_dialog::dialog_menu_do_idle(Ptr<DialogMenu>)
     ))
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4920,8 +4514,6 @@ fn interaction_dialog_menu_load_next_screen() {
         0x0076_2ff0,
         inventory_dialog::dialog_menu_load_next_screen(Ptr<DialogMenu>, u8) -> u32
     ))
-    .goes_by_address(&[0x0090_5820, NEXT_DIALOG_INFO])
-    .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -4940,7 +4532,6 @@ fn interaction_dialog_menu_load_next_screen() {
 #[test]
 fn interaction_dialog_menu_create() {
     Diff::new(entry!(0x0076_1a20, inventory_dialog::dialog_menu_create(u32, u32, u32) -> u32))
-        .goes_by_address(INTERACTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -4952,7 +4543,6 @@ fn interaction_dialog_menu_create() {
             4 => prepare_create_sets_the_menu_up_and_shows_the_tutorial(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0052_9c90])
         .run()
         .assert_same();
 }

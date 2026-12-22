@@ -24,10 +24,6 @@ use engine_core::typed::diff::{
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, head};
 
-/// The forms family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_6650];
-
 /// The case's words the stand-ins read.
 const TEST: u32 = 0x0300_0000;
 const ARRAY: u32 = TEST;
@@ -395,16 +391,6 @@ fn facegen_head_apply_coordinates() {
     .family_with_doubles(&engine_typed::scene::SCENE)
     .family(&leaf::LEAVES)
     .ignore_calls(&MESH_IGNORED)
-    .goes_by_address(&[0x0045_7b80, 0x0053_4550])
-    .goes_by_address(&[
-        0x0040_48e0,
-        0x0045_ceb0,
-        0x0045_cec0,
-        0x0049_ec60,
-        0x004b_9ba0,
-        0x0054_95f0,
-        0x0082_f1f0,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // Strides: 12, 16 and 32 hold a point (12 first: the plain case and its variations take the
@@ -492,9 +478,6 @@ fn facegen_head_apply_coordinates() {
     })
     .max_cases(220)
     .max_calls(100_000)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00a6_7360, 0x00a6_73d0, 0x00a6_7410])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -609,9 +592,6 @@ fn facegen_head_apply_coordinate_texturing() {
     ))
     .family(&leaf::LEAVES)
     .ignore_calls(&TINT_IGNORED)
-    .goes_by_address(&[0x0061_cc40])
-    .goes_by_address(&[0x0040_48e0])
-    .goes_by_address(&[0x0040_48e0])
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
@@ -681,9 +661,6 @@ fn facegen_head_apply_coordinate_texturing() {
     })
     .max_cases(240)
     .max_calls(100_000)
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0060_45f0])
-    .goes_by_address(&[0x0065_db40])
     .run()
     .assert_same();
 }
@@ -769,16 +746,6 @@ fn facegen_head_get_compressed_image() {
     ))
     .family(&leaf::LEAVES)
     .ignore_calls(&IMAGE_IGNORED)
-    .goes_by_address(&[
-        0x0045_4af0,
-        0x00a5_ff10,
-        0x00a7_8090,
-        0x00a7_aff0,
-        0x00a7_b110,
-        0x00b6_b940,
-        0x00b6_bbd0,
-    ])
-    .goes_by_address(&[0x00a7_c190])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&RANGES),
@@ -849,7 +816,6 @@ fn facegen_head_get_compressed_image() {
     })
     .max_cases(400)
     .max_calls(100_000)
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }

@@ -46,7 +46,6 @@ fn tall_grass_initialize() {
         shader::tall_grass::tall_grass_initialize(Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x00e8_0570])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(RECORD, 0x1000);

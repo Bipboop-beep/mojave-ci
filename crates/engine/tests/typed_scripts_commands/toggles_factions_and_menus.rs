@@ -70,7 +70,6 @@ impl CommandDiff for Diff {
     fn toggle(self) -> Diff {
         self.family(&scripts::SCRIPTS)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[DYNAMIC_CAST, 0x0049_5580, 0x0040_8d60])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
             .setup(|e, c| {
                 world(e);
@@ -106,7 +105,6 @@ impl CommandDiff for Diff {
 
     fn relations(self) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(&[0x005f_d430])
             .inputs(&[
                 PARSES,
                 Input::Of(&[0x0301_1000, 0]),
@@ -125,7 +123,6 @@ impl CommandDiff for Diff {
 
     fn faction_flag(self, setter: u32) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(&[setter])
             .inputs(&[
                 PARSES,
                 Input::Of(&[0x0301_1000, 0]),
@@ -141,7 +138,6 @@ impl CommandDiff for Diff {
 
     fn table(self, create: u32) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(&[create])
             .inputs(&[Input::Flag, PARSES, Input::Of(&[0x0301_1000, 0])])
             .setup(move |e, c| {
                 world(e);
@@ -155,7 +151,6 @@ impl CommandDiff for Diff {
 
     fn queued_menu(self) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_1170])
             .inputs(&[Input::Flag, Input::Of(&[0x17, 0x18])])
             .setup(|e, c| {
                 world(e);
@@ -165,7 +160,6 @@ impl CommandDiff for Diff {
                 e.mem.set_u32(reference + 0x20, 0x0301_7000);
                 command_words(e, c.word(0) * reference)
             })
-            .goes_by_address(&[0x0070_9470])
     }
 
     fn interface_count(self) -> Diff {
@@ -177,12 +171,10 @@ impl CommandDiff for Diff {
                 parse(e, c.word(0) != 0, &[c.word(1)]);
                 command_words(e, 0)
             })
-            .goes_by_address(&[0x0070_5830])
     }
 
     fn reputation(self, callee: u32) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(&[callee])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[PARSES, Input::Of(&[0, 1, 2, u32::MAX]), FLOATS])
             .setup(move |e, c| {

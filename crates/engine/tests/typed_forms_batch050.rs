@@ -28,13 +28,6 @@ fn model_chunk_tags_exclude_pnam_and_mods() {
 #[test]
 fn model_load_dispatches_name_flags_and_textures() {
     Diff::new(entry!(0x0048_92d0, models::load_model(Ptr, Ptr)))
-        .goes_by_address(&[
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0048_93c0,
-            0x0048_93e0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -62,7 +55,6 @@ fn model_load_dispatches_name_flags_and_textures() {
 #[test]
 fn model_compare_distinguishes_null_empty_and_different_paths() {
     Diff::new(entry!(0x0048_9480,models::different_model(Ptr,u32)->bool))
-        .goes_by_address(&[0x00ec_43fb])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -92,15 +84,6 @@ fn texture_buffer_checks_table_settings_keys_and_missing_file_warnings() {
         models::decode_textures(Ptr, u32, u32, u32, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[
-        0x0048_98f0,
-        0x0048_98a0,
-        0x0040_8d60,
-        0x0040_1000,
-        0x0048_9860,
-        0x00af_6540,
-        0x0048_98e0,
-    ])
     .inputs(&[MODES])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -148,7 +131,6 @@ fn texture_load_rejects_partial_records_and_reads_complete_chunks() {
         0x0048_9940,
         models::load_textures(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x0040_1660, 0x0040_3d30, 0x0047_2890, 0x0048_9670])
     .inputs(&[Input::Of(&[0, 23, 24, 25, 48])])
     .setup(|e, c| {
         let bytes = c.word(0);
@@ -190,7 +172,6 @@ fn name_list(e: &mut Engine, mode: u32) -> u32 {
 fn models_clear_removes_every_node_before_releasing_texture_array() {
     Diff::new(entry!(0x0048_9b40, models::clear_models(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0063_f7b0, 0x0040_1030, 0x0048_a010])
         .inputs(&[MODES])
         .setup(|e, c| {
             let base = name_list(e, c.word(0));
@@ -225,14 +206,6 @@ fn models_contains_skips_empty_names_and_compares_later_entries() {
 fn models_save_serializes_double_terminated_paths() {
     Diff::new(entry!(0x0048_9ba0, models::save_models(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1030,
-            0x0044_a670,
-            0x0040_6d30,
-            0x0048_56f0,
-            0x0045_34f0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let base = name_list(e, c.word(0));
@@ -253,16 +226,6 @@ fn models_save_serializes_double_terminated_paths() {
 #[test]
 fn models_load_nifz_names_and_nift_arrays() {
     Diff::new(entry!(0x0048_9ce0, models::load_models(Ptr, u32, Ptr)))
-        .goes_by_address(&[
-            0x0047_26b0,
-            0x0048_a0d0,
-            0x0040_1660,
-            0x0040_1000,
-            0x0047_2890,
-            0x0048_9fa0,
-            0x0044_a670,
-            0x0040_1030,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -292,7 +255,6 @@ fn models_load_nifz_names_and_nift_arrays() {
         .run()
         .assert_same();
 }
-const ARRAY_CALLS: &[u32] = &[0x0048_a010, 0x0040_1000, 0x0048_8fd0];
 fn array_world(e: &mut Engine, mode: u32) -> u32 {
     heap(e);
     e.register_double(0x0048_a010, |e, a| {
@@ -307,8 +269,6 @@ fn array_world(e: &mut Engine, mode: u32) -> u32 {
 #[test]
 fn texture_array_copy_allocates_each_source_entry() {
     Diff::new(entry!(0x0048_a2c0, models::copy_texture_array(Ptr, u32)))
-        .goes_by_address(ARRAY_CALLS)
-        .goes_by_address(&[0x0048_99f0])
         .inputs(&[MODES])
         .setup(|e, c| {
             let count = c.word(0);
@@ -336,16 +296,6 @@ fn texture_array_load_tracks_offsets_names_and_swapped_counts() {
         models::load_texture_array(Ptr, u32, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(ARRAY_CALLS)
-    .goes_by_address(&[
-        0x0040_1660,
-        0x0047_2890,
-        0x0040_1460,
-        0x0040_1680,
-        0x0040_1080,
-        0x00ec_43fb,
-        0x0048_9670,
-    ])
     .inputs(&[MODES])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -389,7 +339,6 @@ fn texture_array_load_tracks_offsets_names_and_swapped_counts() {
         });
         vec![array, owner, 123]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -441,14 +390,6 @@ fn swap_list(e: &mut Engine, mode: u32) -> u32 {
 fn swap_pack_records_lengths_ids_and_original_count_swaps() {
     Diff::new(entry!(0x0048_a590,texture_swaps::pack(Ptr,u32,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0050_0940,
-            0x0044_a670,
-            0x0040_1000,
-            0x0040_1500,
-            0x0040_1080,
-            0x0040_1460,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -466,7 +407,6 @@ fn swap_pack_records_lengths_ids_and_original_count_swaps() {
 #[test]
 fn swap_unpack_rejects_truncation_and_accepts_legacy_indices() {
     Diff::new(entry!(0x0048_a7b0,texture_swaps::unpack(Ptr,u32,u32,u32)->bool))
-        .goes_by_address(&[0x0040_1460, 0x0048_ae30])
         .inputs(&[MODES, Input::Of(&[0, 4, 5, 8, 10, 11, 14, 15, 18, 19, 32])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -495,15 +435,6 @@ fn swap_unpack_rejects_truncation_and_accepts_legacy_indices() {
 #[test]
 fn swap_load_routes_numbered_chunks_and_falls_back_to_models() {
     Diff::new(entry!(0x0048_a990, texture_swaps::load(Ptr, Ptr)))
-        .goes_by_address(&[
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0040_3570,
-            0x0048_a7b0,
-            0x0048_9280,
-            0x0048_92d0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -533,7 +464,6 @@ fn swap_load_routes_numbered_chunks_and_falls_back_to_models() {
 fn swap_clear_pops_and_releases_all_entries() {
     Diff::new(entry!(0x0048_ade0, texture_swaps::clear(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0063_f7b0, 0x0040_1030])
         .inputs(&[MODES])
         .setup(|e, c| vec![swap_list(e, c.word(0))])
         .run()
@@ -542,7 +472,6 @@ fn swap_clear_pops_and_releases_all_entries() {
 #[test]
 fn swap_add_updates_existing_or_inserts_new_named_entry() {
     Diff::new(entry!(0x0048_ae30, texture_swaps::add(Ptr, u32, i32, u32)))
-        .goes_by_address(&[0x0048_ad70, 0x0040_1000, 0x0048_af10, 0x0040_6d30])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -569,7 +498,6 @@ fn swap_add_updates_existing_or_inserts_new_named_entry() {
                 if mode == 1 { 0 } else { 123 },
             ]
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -577,16 +505,6 @@ fn swap_add_updates_existing_or_inserts_new_named_entry() {
 fn swap_resolve_removes_missing_head_and_later_entries() {
     Diff::new(entry!(0x0048_aa80, texture_swaps::resolve(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0050_0940,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0090_5330,
-            0x0063_f7b0,
-            0x0040_1030,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -617,15 +535,6 @@ fn swap_resolve_removes_missing_head_and_later_entries() {
 fn swap_apply_reports_invalid_and_unused_indices_and_restores_warnings() {
     Diff::new(entry!(0x0048_afe0, texture_swaps::apply(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0046_e8a0,
-            0x0043_b2b0,
-            0x0048_b380,
-            0x0050_0940,
-            0x006f_9a80,
-            0x0048_b130,
-            0x0048_b460,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -659,20 +568,6 @@ fn swap_apply_reports_invalid_and_unused_indices_and_restores_warnings() {
 fn swap_visit_stops_on_last_match_and_filters_shader_types() {
     Diff::new(entry!(0x0048_b130,texture_swaps::visit_swap_node(u32,u32,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x00b6_6ad0,
-            0x0043_b480,
-            0x0043_b4a0,
-            0x0048_b130,
-            0x0085_3130,
-            0x0059_3220,
-            0x0045_0f90,
-            0x00a5_9d30,
-            0x0044_1110,
-            0x0059_2d20,
-            0x0048_b2f0,
-            0x0040_5430,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
             let mode = c.word(0);

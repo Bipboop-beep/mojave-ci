@@ -929,340 +929,6 @@ const WORD_LIST_REMOVE: u32 = 0x0090_5330;
 const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-const SELECTION_CALLS: &[u32] = &[
-    STRING_FORMAT,
-    ANIMATING_TEXT_CONNECT,
-    START_MENU_CLASS_GETTER,
-    BIND_CONTROL,
-    FN_00A24B70,
-    POINTER_LIST_REMOVE_HEAD,
-    SOUND_LIST_ADD,
-    SOUND_LIST_CLEAR,
-    STRING_UPDATE,
-    FN_007D6E90,
-    0x00a0_0940,
-    0x00a0_1530,
-    0x00a0_1b00,
-    0x00a0_3c90,
-    0x00a0_3d40,
-    0x00a0_3eb0,
-    0x00a0_40a0,
-    0x00a0_7530,
-    0x00a0_7fc0,
-    0x00a0_9030,
-    0x00a0_9080,
-    0x00a0_9130,
-    0x00a0_b110,
-    0x00a0_1860,
-    0x00a1_b020,
-    0x00a1_c520,
-    0x00a1_d910,
-    0x00a1_dc20,
-    0x00a1_dc70,
-    0x00a1_ddb0,
-    XUI_IS_UP,
-    DLC_OPEN,
-    DLC_CALL_WITH_CALLBACK,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1170,
-    0x0040_1460,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_37f0,
-    0x0040_3940,
-    0x0040_3ba0,
-    0x0040_3d30,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_3ea0,
-    0x0040_4010,
-    0x0040_4390,
-    0x0040_48e0,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_6d70,
-    0x0040_8b20,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_ebd0,
-    0x0040_fbe0,
-    0x0041_4430,
-    0x0042_f5a0,
-    0x0043_8390,
-    0x0043_d4d0,
-    0x0044_0490,
-    0x0044_59e0,
-    0x0044_a670,
-    0x0044_ddc0,
-    0x0044_edb0,
-    0x0045_0f90,
-    0x0045_3a70,
-    0x0045_68c0,
-    0x0045_7d70,
-    0x0045_7fe0,
-    0x0045_8110,
-    0x0045_81c0,
-    0x0045_8b50,
-    0x0045_cd60,
-    0x0046_0fb0,
-    0x0046_4f30,
-    0x0047_02f0,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_9100,
-    0x0049_c680,
-    0x004a_1a30,
-    0x004a_4040,
-    0x004a_4080,
-    0x004a_8f20,
-    0x004b_71d0,
-    0x004b_7210,
-    0x004c_69f0,
-    0x004d_5c60,
-    0x004d_c110,
-    0x004e_4430,
-    0x004e_df00,
-    0x0050_0940,
-    0x0050_1270,
-    0x0050_18b0,
-    0x0055_9450,
-    0x0056_7790,
-    0x0056_c7f0,
-    0x0057_cbe0,
-    0x0058_6150,
-    0x005a_00a0,
-    0x005a_5f40,
-    0x005b_5e40,
-    0x005b_6cb0,
-    0x005b_d5b0,
-    0x005d_14d0,
-    0x005d_1530,
-    0x005d_4ee0,
-    0x005d_fa10,
-    0x005e_58f0,
-    0x0060_c9c0,
-    0x0063_f7b0,
-    0x0064_7b70,
-    0x0064_8bc0,
-    0x0066_e950,
-    0x0066_ec10,
-    0x0066_ecf0,
-    0x0066_ef50,
-    0x0068_0890,
-    0x0068_15c0,
-    0x0068_3520,
-    0x006a_abf0,
-    0x006b_3160,
-    0x006e_cd40,
-    0x0070_0110,
-    0x0070_0320,
-    0x0070_21b0,
-    0x0070_2450,
-    0x0070_2680,
-    0x0070_3610,
-    0x0070_3be0,
-    0x0070_3e80,
-    0x0070_3fe0,
-    0x0070_4000,
-    0x0070_50d0,
-    0x0070_5110,
-    0x0070_5990,
-    0x0070_6320,
-    0x0070_6e50,
-    0x0070_6e70,
-    0x0070_6f30,
-    0x0070_79b0,
-    0x0070_79f0,
-    0x0070_7ad0,
-    0x0070_7e10,
-    0x0071_4f70,
-    0x0071_8630,
-    0x0071_8b60,
-    0x0071_9060,
-    0x0071_90e0,
-    0x0071_aa60,
-    0x0071_aa80,
-    0x0072_42c0,
-    0x0072_42f0,
-    0x0072_6070,
-    0x0072_6660,
-    0x0072_69d0,
-    0x0072_6c40,
-    0x0072_6cf0,
-    0x0072_6d50,
-    0x0073_12e0,
-    0x0073_14c0,
-    0x0074_7d00,
-    0x0075_7e80,
-    0x0075_9d80,
-    0x0075_9eb0,
-    0x0075_9f20,
-    0x0075_a0d0,
-    0x0075_f6f0,
-    0x0075_f8c0,
-    0x0076_1460,
-    0x0076_5810,
-    0x0076_5b50,
-    0x0076_6a10,
-    0x0076_6a40,
-    0x0076_6a50,
-    0x0076_6aa0,
-    0x0076_7bb0,
-    0x0076_7ef0,
-    0x0076_8070,
-    0x0076_87b0,
-    0x0076_87d0,
-    0x0076_8810,
-    0x0076_8920,
-    0x0076_8970,
-    0x0076_8aa0,
-    0x0076_94f0,
-    0x0076_9520,
-    0x0076_9700,
-    0x0076_9830,
-    0x0076_9b50,
-    0x0076_a3b0,
-    0x0076_a3d0,
-    0x0076_a3f0,
-    0x0076_a510,
-    0x0076_a730,
-    0x0076_a9d0,
-    0x0076_ac10,
-    0x0076_ae90,
-    0x0076_af60,
-    0x0076_af90,
-    0x0076_b090,
-    0x0076_b200,
-    0x0076_b2a0,
-    0x0076_b300,
-    0x0076_b610,
-    0x0076_b660,
-    0x0078_5180,
-    0x0078_5190,
-    0x0078_51d0,
-    0x0078_5540,
-    0x0078_5830,
-    0x0078_5990,
-    0x0078_67a0,
-    0x0078_69e0,
-    0x0078_6a50,
-    0x0078_6cf0,
-    0x0078_7600,
-    0x0078_7760,
-    0x0078_7780,
-    0x0078_77a0,
-    0x0078_78d0,
-    0x0078_79f0,
-    0x0078_7aa0,
-    0x0078_7b70,
-    0x0078_7d80,
-    0x0078_80a0,
-    0x0078_8a90,
-    0x0078_aa90,
-    0x0078_d020,
-    0x007a_1910,
-    0x007a_62e0,
-    0x007a_7eb0,
-    0x007a_9280,
-    0x007a_92a0,
-    0x007a_af20,
-    0x007a_dcc0,
-    0x007a_f430,
-    0x007c_b2e0,
-    0x007c_b710,
-    0x007c_c5d0,
-    0x007c_c680,
-    0x007c_c6d0,
-    0x007c_e620,
-    0x007c_e7a0,
-    0x007c_f5c0,
-    0x007c_fd00,
-    0x007d_01b0,
-    0x007d_03a0,
-    0x007d_0680,
-    0x007d_0700,
-    0x007d_09c0,
-    0x007d_0b90,
-    0x007d_0bb0,
-    0x007d_0bd0,
-    0x007d_0e40,
-    0x007d_1b30,
-    0x007d_4ce0,
-    0x007d_5f80,
-    0x007d_61e0,
-    0x007d_62e0,
-    0x007d_6550,
-    0x007d_6d70,
-    0x007d_6ff0,
-    0x007d_7630,
-    0x007d_7a80,
-    0x007d_7aa0,
-    0x007d_8040,
-    0x007d_80f0,
-    0x007d_86c0,
-    0x007d_87b0,
-    0x007d_8d60,
-    0x007d_c0a0,
-    0x007e_1110,
-    0x007e_6760,
-    0x007f_7f40,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0082_fa30,
-    0x0083_00c0,
-    0x0083_04a0,
-    0x0083_04c0,
-    0x0084_54f0,
-    0x0084_67b0,
-    0x0084_67e0,
-    0x0084_6af0,
-    0x0084_6b10,
-    0x0084_6b30,
-    0x0084_e3a0,
-    0x0084_ff30,
-    0x0085_0fe0,
-    0x0087_1dc0,
-    0x0087_7720,
-    0x0087_7a30,
-    0x0087_f9f0,
-    0x0088_4350,
-    0x008c_0ec0,
-    0x008d_8520,
-    0x0096_6c60,
-    0x0096_98a0,
-    0x00a0_0e90,
-    0x00a0_0f30,
-    0x00a0_11b0,
-    0x00a0_11f0,
-    0x00a0_1230,
-    0x00a0_1290,
-    0x00a0_12d0,
-    0x00a0_1350,
-    0x00a0_13d0,
-    0x00a0_1440,
-    0x00a0_3da0,
-    0x00a0_8b20,
-    0x00a0_9200,
-    0x00a0_9410,
-    0x00a2_36b0,
-    0x00a2_5920,
-    0x00ad_84e0,
-    0x00ad_9060,
-    0x00af_2640,
-    0x00af_2c90,
-    0x00af_2d70,
-    0x00af_59e0,
-    0x00af_df20,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_62c0,
-    0x00ec_86e1,
-    0x00ec_8d08,
-];
 
 type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 type LabelLog = Rc<RefCell<Vec<(u32, u32)>>>;
@@ -5825,7 +5491,6 @@ fn prepare_n054_flow_hover_picks_the_word_and_sets_the_highlight(
 #[test]
 fn selection_accepts_keyboard_control() {
     Diff::new(entry!(0x007d_03a0, menu_selection::accepts_keyboard_control(u32) -> bool))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[
             0u32,
             1u32,
@@ -5879,7 +5544,6 @@ fn selection_accepts_keyboard_control() {
 #[test]
 fn selection_has_advancement_tiles() {
     Diff::new(entry!(0x0078_5190, menu_selection::has_advancement_tiles(Ptr) -> bool))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5894,7 +5558,6 @@ fn selection_has_advancement_tiles() {
 #[test]
 fn selection_find_help_page() {
     Diff::new(entry!(0x007d_09c0, menu_selection::find_help_page(Ptr, u32) -> u32))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5911,7 +5574,6 @@ fn selection_find_help_page() {
 #[test]
 fn selection_destroy_word_list() {
     Diff::new(entry!(0x0076_b2a0, menu_selection::destroy_word_list(Ptr)))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_word_list_destructor_frees_words_then_the_list(e))
@@ -5925,7 +5587,6 @@ fn selection_is_perk_selected() {
         0x0078_77a0,
         menu_selection::is_perk_selected(Ptr<ListBox>, u32) -> bool
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5946,8 +5607,6 @@ fn selection_start_create_inner() {
         menu_selection::start_create_inner(Ptr<StartMenu>, u8, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x007d_74f0])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -5973,8 +5632,6 @@ fn selection_start_create_inner() {
         16 => prepare_create_inner_uses_the_pause_menu_mode_without_the_xui(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -5985,7 +5642,6 @@ fn selection_check_terminal_tiles() {
         0x0076_6a50,
         menu_selection::check_terminal_tiles(Ptr<HackingMenu>, Ptr) -> bool
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6003,7 +5659,6 @@ fn selection_list_box_bgs_perk_is_enabled() {
         0x0078_7b70,
         menu_selection::list_box_bgs_perk_is_enabled(Ptr<ListBox>) -> bool
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6021,7 +5676,6 @@ fn selection_advancement_perk_update_func() {
         0x0078_6240,
         menu_selection::advancement_perk_update_func(u32, u32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6040,7 +5694,6 @@ fn selection_write_hex_address() {
         0x0076_8970,
         menu_selection::write_hex_address(Ptr, u16, Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_hexadecimal_address(e))
@@ -6054,7 +5707,6 @@ fn selection_terminal_prepare() {
         0x0076_8070,
         menu_selection::terminal_prepare(Ptr<HackingMenu>, u32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6069,7 +5721,6 @@ fn selection_terminal_prepare() {
 #[test]
 fn selection_construct_grid() {
     Diff::new(entry!(0x0076_8810, menu_selection::construct_grid(Ptr, u32) -> Ptr))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6088,7 +5739,6 @@ fn selection_set_perk_text_alpha() {
         0x0078_64e0,
         menu_selection::set_perk_text_alpha(u32, u32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6107,7 +5757,6 @@ fn selection_list_box_bgs_perk_num_unfiltered() {
         0x0078_79f0,
         menu_selection::list_box_bgs_perk_num_unfiltered(Ptr<ListBox>) -> i32
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6128,7 +5777,6 @@ fn selection_list_box_bgs_perk_num_unfiltered() {
 #[test]
 fn selection_count_row_positions() {
     Diff::new(entry!(0x0076_ae90, menu_selection::count_row_positions(Ptr) -> u8))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_row_positions_and_largest_count(e))
@@ -6142,7 +5790,6 @@ fn selection_list_box_bgs_perk_get_highlight_target() {
         0x0078_7260,
         menu_selection::list_box_bgs_perk_get_highlight_target(Ptr<ListBox>, u32) -> u32
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6166,7 +5813,6 @@ fn selection_terminal_make_password_file() {
         0x0076_8aa0,
         menu_selection::terminal_make_password_file(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6182,7 +5828,6 @@ fn selection_terminal_make_password_file() {
 #[test]
 fn selection_copy_grid() {
     Diff::new(entry!(0x0076_b0c0, menu_selection::copy_grid(Ptr, Ptr) -> Ptr))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_grid_construct_copy_and_destroy(e, 1))
@@ -6193,7 +5838,6 @@ fn selection_copy_grid() {
 #[test]
 fn selection_hide_menu_models() {
     Diff::new(entry!(0x007d_0bf0, menu_selection::hide_menu_models()))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_hide_models_sets_the_byte_on_both_models_and_calls_the_manager(e))
@@ -6207,7 +5851,6 @@ fn selection_terminal_find_tile() {
         0x0076_7bb0,
         menu_selection::terminal_find_tile(Ptr<HackingMenu>, u32, u32) -> u32
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6226,7 +5869,6 @@ fn selection_list_box_get_at() {
         0x007a_6fa0,
         menu_selection::list_box_get_at(Ptr<ListBox>, u32, u8) -> Ptr
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6250,7 +5892,6 @@ fn selection_list_box_bgs_perk_synchronize() {
         0x0078_7aa0,
         menu_selection::list_box_bgs_perk_synchronize(Ptr<ListBox>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6265,7 +5906,6 @@ fn selection_change_perk_selection() {
         0x0078_7c40,
         menu_selection::change_perk_selection(Ptr<ListBox>, u32, u32) -> bool
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6287,7 +5927,6 @@ fn selection_change_perk_selection() {
 #[test]
 fn selection_advancement_do_gamepad() {
     Diff::new(entry!(0x0078_5ed0, menu_selection::advancement_do_gamepad(Ptr, u32, u32) -> u8))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6307,7 +5946,6 @@ fn selection_advancement_do_gamepad() {
 #[test]
 fn selection_permute_grid() {
     Diff::new(entry!(0x0076_af90, menu_selection::permute_grid(Ptr, Ptr, Ptr, u8) -> Ptr))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_permuted_grid_takes_the_ordered_cells(e, 1))
@@ -6318,8 +5956,6 @@ fn selection_permute_grid() {
 #[test]
 fn selection_advancement_create() {
     Diff::new(entry!(0x0078_4c80, menu_selection::advancement_create() -> u32))
-        .goes_by_address(&[0x005e_ba00, 0x0090_5820])
-        .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6339,12 +5975,10 @@ fn selection_terminal_scroll_log() {
         0x0076_7ef0,
         menu_selection::terminal_scroll_log(Ptr<HackingMenu>, u32, Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_scroll_log_moves_old_lines_and_adds_new_ones(e))
-    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -6355,7 +5989,6 @@ fn selection_terminal_get_char_hit() {
         0x0076_9700,
         menu_selection::terminal_get_char_hit(Ptr<HackingMenu>) -> i32
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6376,8 +6009,6 @@ fn selection_update_range_slider() {
         0x007d_19c0,
         menu_selection::update_range_slider(Ptr)
     ))
-    .goes_by_address(&[0x004b_d510, 0x004d_c2d0])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6396,7 +6027,6 @@ fn selection_list_box_bgs_perk_remove_all() {
         0x0078_6f90,
         menu_selection::list_box_bgs_perk_remove_all(Ptr<ListBox>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6408,7 +6038,6 @@ fn selection_list_box_bgs_perk_remove_all() {
 #[test]
 fn selection_compare_perks() {
     Diff::new(entry!(0x0078_65d0, menu_selection::compare_perks(u32, u32) -> i32))
-        .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -6430,7 +6059,6 @@ fn selection_advancement_update_point_counter() {
         0x0078_5990,
         menu_selection::advancement_update_point_counter(Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6449,12 +6077,10 @@ fn selection_terminal_do_shutdown() {
         0x0076_a3f0,
         menu_selection::terminal_do_shutdown(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_shutdown_scrolls_and_finishes(e))
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -6465,7 +6091,6 @@ fn selection_start_choose_main_menu() {
         0x007d_0a70,
         menu_selection::start_choose_main_menu()
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6483,7 +6108,6 @@ fn selection_list_box_scroll_to_highlight() {
         0x007a_5e70,
         menu_selection::list_box_scroll_to_highlight(Ptr<ListBox>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6505,7 +6129,6 @@ fn selection_list_box_scroll_to_highlight() {
 #[test]
 fn selection_load_selected_save() {
     Diff::new(entry!(0x007d_3470, menu_selection::load_selected_save()))
-        .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -6528,7 +6151,6 @@ fn selection_start_create_menu_elements() {
         0x007c_c6e0,
         menu_selection::start_create_menu_elements()
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6550,7 +6172,6 @@ fn selection_advancement_set_current_page() {
         0x0078_5830,
         menu_selection::advancement_set_current_page(Ptr, i32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6570,7 +6191,6 @@ fn selection_terminal_update_scrolling_cursor() {
         0x0076_ac10,
         menu_selection::terminal_update_scrolling_cursor(Ptr<HackingMenu>, Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6589,8 +6209,6 @@ fn selection_advancement_apply_perk_effects() {
         0x0078_67a0,
         menu_selection::advancement_apply_perk_effects(Ptr, u32)
     ))
-    .goes_by_address(&[0x005e_b900])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6609,7 +6227,6 @@ fn selection_terminal_flash_cursor() {
         0x0076_a9d0,
         menu_selection::terminal_flash_cursor(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6628,7 +6245,6 @@ fn selection_measure_grid() {
         0x0076_9520,
         menu_selection::measure_grid(Ptr<HackingMenu>, Ptr) -> u32
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6646,8 +6262,6 @@ fn selection_populate_keyboard_controls() {
         0x007d_01b0,
         menu_selection::populate_keyboard_controls(Ptr<StartMenu>)
     ))
-    .goes_by_address(&[0x007d_74f0])
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6665,12 +6279,9 @@ fn selection_terminal_destructor() {
         0x0076_58e0,
         menu_selection::terminal_destructor(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_scalar_deleting_destructor_tears_down_and_frees(e))
-    .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }
@@ -6678,7 +6289,6 @@ fn selection_terminal_destructor() {
 #[test]
 fn selection_start_close() {
     Diff::new(entry!(0x007c_e7a0, menu_selection::start_close(u8)))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6702,7 +6312,6 @@ fn selection_list_box_bgs_perk_restore_list_state() {
         0x0078_7600,
         menu_selection::list_box_bgs_perk_restore_list_state(Ptr<ListBox>, u8)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6722,7 +6331,6 @@ fn selection_restore_skill_focus() {
         0x0078_6a50,
         menu_selection::restore_skill_focus(Ptr<ListBox>, u8)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6738,7 +6346,6 @@ fn selection_restore_skill_focus() {
 #[test]
 fn selection_terminal_create() {
     Diff::new(entry!(0x0076_5b80, menu_selection::terminal_create(u32) -> u32))
-        .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -6749,7 +6356,6 @@ fn selection_terminal_create() {
             3 => prepare_n054_menu_create_for_a_locked_out_terminal_finishes_at_once(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -6760,7 +6366,6 @@ fn selection_list_box_bgs_perk_set_total_list_height() {
         0x0078_80a0,
         menu_selection::list_box_bgs_perk_set_total_list_height(Ptr<ListBox>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6781,7 +6386,6 @@ fn selection_list_box_init_tile_position() {
         0x0072_69d0,
         menu_selection::list_box_init_tile_position(Ptr<ListBox>, Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6799,7 +6403,6 @@ fn selection_list_box_init_tile_position() {
 #[test]
 fn selection_start_choose_help() {
     Diff::new(entry!(0x007d_0770, menu_selection::start_choose_help()))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6823,7 +6426,6 @@ fn selection_list_box_bgs_perk_update_highlight_box_pos() {
         0x0078_7d80,
         menu_selection::list_box_bgs_perk_update_highlight_box_pos(Ptr<ListBox>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6840,7 +6442,6 @@ fn selection_list_box_bgs_perk_update_highlight_box_pos() {
 #[test]
 fn selection_set_key_label() {
     Diff::new(entry!(0x007c_fe40, menu_selection::set_key_label(Ptr, Ptr)))
-        .goes_by_address(SELECTION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6865,7 +6466,6 @@ fn selection_set_key_label() {
 #[test]
 fn selection_construct_terminal_io() {
     Diff::new(entry!(0x0076_b300, menu_selection::construct_terminal_io(Ptr, u32, u32, u32, i32, u8) -> Ptr))
-       .goes_by_address(SELECTION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
@@ -6884,8 +6484,6 @@ fn selection_list_box_bgs_perk_add_item() {
         0x0078_6cf0,
         menu_selection::list_box_bgs_perk_add_item(Ptr<ListBox>, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0090_5820])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6906,7 +6504,6 @@ fn selection_start_confirm_new_game() {
         0x007d_32b0,
         menu_selection::start_confirm_new_game()
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6921,7 +6518,6 @@ fn selection_terminal_do_idle() {
         0x0076_7c90,
         menu_selection::terminal_do_idle(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6936,8 +6532,6 @@ fn selection_terminal_do_idle() {
         7 => prepare_n054_menu_idle_when_finished_waits_for_the_access_time(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -6948,7 +6542,6 @@ fn selection_advancement_init_lists() {
         0x0078_5540,
         menu_selection::advancement_init_lists(Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6963,7 +6556,6 @@ fn selection_terminal_do_intro() {
         0x0076_9830,
         menu_selection::terminal_do_intro(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6984,8 +6576,6 @@ fn selection_remove_dud() {
         0x0076_a730,
         menu_selection::remove_dud(Ptr<HackingMenu>)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7000,7 +6590,6 @@ fn selection_remove_dud() {
 #[test]
 fn selection_start_choose_back() {
     Diff::new(entry!(0x007d_0e40, menu_selection::start_choose_back()))
-        .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .max_calls(4096)
@@ -7039,15 +6628,6 @@ fn selection_start_choose_back() {
             }
             _ => unreachable!(),
         })
-        .goes_by_address(&[
-            0x0076_4e40,
-            0x007d_74f0,
-            0x007d_7580,
-            0x007d_7b50,
-            0x007d_7bd0,
-            0x007d_8810,
-            0x007d_88a0,
-        ])
         .run()
         .assert_same();
 }
@@ -7058,7 +6638,6 @@ fn selection_advancement_do_click() {
         0x0078_5aa0,
         menu_selection::advancement_do_click(Ptr, u32, u32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -7082,7 +6661,6 @@ fn selection_start_do_idle() {
         menu_selection::start_do_idle(Ptr<StartMenu>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
@@ -7107,7 +6685,6 @@ fn selection_start_do_idle() {
         15 => prepare_idle_opens_the_marketplace_once_the_message_menu_has_faded_in(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[CREDITS_MENU_CREATE])
     .run()
     .assert_same();
 }
@@ -7118,7 +6695,6 @@ fn selection_terminal_do_gamepad() {
         0x0076_7610,
         menu_selection::terminal_do_gamepad(Ptr<HackingMenu>, i32, u32) -> bool
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -7143,8 +6719,6 @@ fn selection_delete_highlighted_save() {
         0x007d_3620,
         menu_selection::delete_highlighted_save()
     ))
-    .goes_by_address(&[0x007d_8700])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -7169,8 +6743,6 @@ fn selection_start_do_gamepad() {
         0x007c_efc0,
         menu_selection::start_do_gamepad(Ptr<StartMenu>, i32, u32) -> bool
     ))
-    .goes_by_address(&[0x007d_74f0, 0x007d_7580, 0x007d_7b50])
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -7217,7 +6789,6 @@ fn selection_start_do_click() {
         0x007c_e9b0,
         menu_selection::start_do_click(Ptr<StartMenu>, i32, Ptr)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -7247,14 +6818,6 @@ fn selection_start_do_click() {
         20 => prepare_a_click_on_the_downloads_placeholder_opens_the_marketplace(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x0076_4e40,
-        0x007d_74f0,
-        0x007d_7b50,
-        0x007d_7bd0,
-        0x007d_8810,
-        0x007d_88a0,
-    ])
     .run()
     .assert_same();
 }
@@ -7265,7 +6828,6 @@ fn selection_terminal_do_click() {
         0x0076_6b80,
         menu_selection::terminal_do_click(Ptr<HackingMenu>, i32, u32)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7276,7 +6838,6 @@ fn selection_terminal_do_click() {
         3 => prepare_n054_menu_click_on_a_wrong_word_costs_a_try(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830, 0x00ad_8870])
     .run()
     .assert_same();
 }
@@ -7287,7 +6848,6 @@ fn selection_highlight_hovered_word() {
         0x0076_9b50,
         menu_selection::highlight_hovered_word(Ptr<HackingMenu>)
     ))
-    .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7298,7 +6858,6 @@ fn selection_highlight_hovered_word() {
         3 => prepare_n054_flow_hover_picks_the_word_and_sets_the_highlight(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8d10, 0x00ae_5680, 0x00ad_8870, 0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -7389,10 +6948,8 @@ mod option_callbacks {
     fn options_mode_08() {
         Diff::new(entry!(0x007d_0d40, menu_selection::options_mode_08()))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
-            .goes_by_address(&[0x00a0_0940])
             .run()
             .assert_same();
     }
@@ -7400,10 +6957,8 @@ mod option_callbacks {
     fn options_mode_10() {
         Diff::new(entry!(0x007d_0d70, menu_selection::options_mode_10()))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
-            .goes_by_address(&[0x00a0_0940])
             .run()
             .assert_same();
     }
@@ -7411,10 +6966,8 @@ mod option_callbacks {
     fn options_mode_20() {
         Diff::new(entry!(0x007d_0dc0, menu_selection::options_mode_20()))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
-            .goes_by_address(&[0x00a0_0940])
             .run()
             .assert_same();
     }
@@ -7422,10 +6975,8 @@ mod option_callbacks {
     fn options_mode_40() {
         Diff::new(entry!(0x007d_0df0, menu_selection::options_mode_40()))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
-            .goes_by_address(&[0x00a0_0940])
             .run()
             .assert_same();
     }
@@ -7433,7 +6984,6 @@ mod option_callbacks {
     fn range_7568() {
         Diff::new(entry!(0x007d_20f0, menu_selection::range_7568(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7444,7 +6994,6 @@ mod option_callbacks {
     fn range_7740() {
         Diff::new(entry!(0x007d_2250, menu_selection::range_7740(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7455,7 +7004,6 @@ mod option_callbacks {
     fn range_7598() {
         Diff::new(entry!(0x007d_23b0, menu_selection::range_7598(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7466,17 +7014,6 @@ mod option_callbacks {
     fn volume_6e14() {
         Diff::new(entry!(0x007d_2790, menu_selection::volume_6e14(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_79f0,
-                0x00ad_7b10,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7487,17 +7024,6 @@ mod option_callbacks {
     fn volume_6e20() {
         Diff::new(entry!(0x007d_28b0, menu_selection::volume_6e20(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_7a20,
-                0x00ad_7b40,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7508,17 +7034,6 @@ mod option_callbacks {
     fn volume_6e44() {
         Diff::new(entry!(0x007d_29d0, menu_selection::volume_6e44(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_7ab0,
-                0x00ad_7bd0,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7529,17 +7044,6 @@ mod option_callbacks {
     fn volume_6e2c() {
         Diff::new(entry!(0x007d_2af0, menu_selection::volume_6e2c(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_7a50,
-                0x00ad_7b70,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7550,17 +7054,6 @@ mod option_callbacks {
     fn volume_6e38() {
         Diff::new(entry!(0x007d_2c10, menu_selection::volume_6e38(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_7a80,
-                0x00ad_7ba0,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)
@@ -7571,17 +7064,6 @@ mod option_callbacks {
     fn radio_volume() {
         Diff::new(entry!(0x007d_2d30, menu_selection::radio_volume(Ptr)))
             .family_with_doubles(&INTERFACE)
-            .goes_by_address(&[
-                MENU_FLAGS_TEST,
-                FLOAT_SLOT,
-                SLIDER_STEP,
-                FLOAT_TO_INT,
-                0x0045_3a70,
-                0x004e_d780,
-                FLOAT_AT_OBJECT,
-                0x00ad_7ae0,
-                0x00ad_7c00,
-            ])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
             .setup(slider)

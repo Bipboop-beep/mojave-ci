@@ -115,7 +115,6 @@ fn declaration_lifecycle_and_trivial_methods() {
         d3d_shader_declaration::initialize(Ptr, Ptr, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1420, 0x0040_1050])
     .inputs(&[Input::Of(&[0, 3, 0x1000_0000]), Input::Of(&[0, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -140,7 +139,6 @@ fn declaration_lifecycle_and_trivial_methods() {
 
     Diff::new(entry!(0x00e7_8be0, d3d_shader_declaration::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_1490, 0x00ee_88d0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_base(e);
@@ -168,7 +166,6 @@ fn declaration_lifecycle_and_trivial_methods() {
         d3d_shader_declaration::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460, 0x00aa_1490, 0x00ee_88d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_base(e);
@@ -186,7 +183,6 @@ fn declaration_lifecycle_and_trivial_methods() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[0x00aa_10f0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_base(e);
@@ -471,7 +467,6 @@ fn texture_stage_pool_and_utility_extension() {
         d3d_shader_declaration::stage_pool_grow(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_e880])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -493,7 +488,6 @@ fn texture_stage_pool_and_utility_extension() {
         let pool = e.mem.alloc(0x18);
         vec![pool, c.word(0)]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -502,7 +496,6 @@ fn texture_stage_pool_and_utility_extension() {
         d3d_shader_declaration::create_new_stage(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ecd0, 0x00e7_e880])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -548,7 +541,6 @@ fn texture_stage_pool_and_utility_extension() {
         }
         vec![slot]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -650,7 +642,6 @@ fn shader_interface_methods() {
         d3d_shader_interface::initialize_shader_system(u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_e8d0, 0x00aa_13e0, 0x00a2_9680])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         super::program_factory::setup_world(e);
@@ -676,7 +667,6 @@ fn shader_interface_methods() {
         e.mem.set_u32(renderer + 0x8b8, state);
         vec![renderer]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
     .run()
     .assert_same();
 
@@ -685,7 +675,6 @@ fn shader_interface_methods() {
         d3d_shader_interface::shutdown_shader_system() -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0000, 0x00e7_e8d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -704,7 +693,6 @@ fn shader_interface_methods() {
 
     Diff::new(entry!(0x00e8_1a50, d3d_shader_interface::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00a8_f490])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_base(e);
@@ -749,7 +737,6 @@ fn shader_interface_methods() {
         d3d_shader_interface::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a8_f490, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -835,7 +822,6 @@ fn shader_program_and_vertex_shader_methods() {
         d3d_shader_interface::program_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -859,7 +845,6 @@ fn shader_program_and_vertex_shader_methods() {
         d3d_shader_interface::program_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_base(e);
@@ -944,7 +929,6 @@ fn shader_program_and_vertex_shader_methods() {
         d3d_shader_interface::vertex_shader_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);

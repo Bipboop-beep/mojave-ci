@@ -10,8 +10,6 @@ use engine_typed::nimain::{collision_object, NIMAIN};
 
 const AV_SET_COLLISION: u32 = 0x0062_bc90;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_REG_STREAM: u32 = 0x00ff_6540;
 const FAKE_SAVE_LINK: u32 = 0x00ff_6544;
@@ -45,7 +43,6 @@ fn collision_object_rtti_construct_and_scene_binding() {
         0x00a8_10b0,
         collision_object::set_scene_graph_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -68,7 +65,6 @@ fn collision_object_rtti_construct_and_scene_binding() {
         0x00a8_10d0,
         collision_object::construct(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -102,7 +98,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0ff0, collision_object::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_world(e);
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
@@ -140,7 +135,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_1040, collision_object::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_world(e);
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
@@ -185,7 +179,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         collision_object::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .setup(|e, _| {
         object_world(e);
         object_viewer_doubles(e);
@@ -200,7 +193,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -209,7 +201,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         collision_object::add_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .setup(|e, _| {
         object_world(e);
         object_viewer_doubles(e);
@@ -221,7 +212,6 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -310,7 +310,6 @@ fn scene() {
         .assert_same();
     Diff::new(entry!(0x00c6_1450, callbacks::load_integers(Ptr, Ptr)))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00a7_b4a0])
         .setup(|e, _| {
             let data = e.mem.alloc(0x14);
             let stream = e.mem.alloc(0x260);
@@ -335,7 +334,6 @@ fn scene() {
 #[test]
 fn movies() {
     Diff::new(entry!(0x00ec_16b0, callbacks::play_sequence(u32) -> u32))
-        .goes_by_address(&[0x00ec_2760])
         .family(&DISPATCH)
         .setup(|e, _| {
             e.map(0x0126_f000, 0x1000);

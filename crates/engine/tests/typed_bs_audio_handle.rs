@@ -51,7 +51,6 @@ fn play() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_b3e0, &[0x3f80_00a1]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -65,7 +64,6 @@ fn play_after() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_b4e0, &[0x3f80_00a1, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -76,7 +74,6 @@ fn pause() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_b590, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -87,7 +84,6 @@ fn stop() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_b610, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -98,7 +94,6 @@ fn is_playing() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c910, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -109,7 +104,6 @@ fn fn_00ad8980() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c9a0, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -123,7 +117,6 @@ fn set_static_attenuation() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_b720, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -143,7 +136,6 @@ fn set_volume() {
         Input::Of(&[0, 0x7f80_0001, 0xff80_1234, 0x7fc0_0001]),
     ])
     .setup(fixture(0x00ad_c0d0, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -155,7 +147,6 @@ fn get_volume() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c8b0, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -176,7 +167,6 @@ fn fn_00ad8a50() {
         Input::Of(&[0, 0x7f80_0001, 0xff80_1234, 0x7fc0_0001]),
     ])
     .setup(fixture(0x00ad_b7c0, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -197,7 +187,6 @@ fn set_mod_frequency() {
         Input::Of(&[0, 0x7f80_0001, 0xff80_1234, 0x7fc0_0001]),
     ])
     .setup(fixture(0x00ad_b850, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -212,7 +201,6 @@ fn fn_00ad8ad0() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_b8e0, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -226,7 +214,6 @@ fn fn_00ad8b00() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_b960, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -240,7 +227,6 @@ fn get_duration() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c830, &[]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -263,7 +249,6 @@ fn set_position() {
         0x00ad_b970,
         &[0x3f80_00a1, 0xc000_00b2, 0x4050_00c3],
     ))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -287,7 +272,6 @@ fn fn_00ad8ba0() {
         0x00ad_b9f0,
         &[0x3f80_00a1, 0xc000_00b2, 0x4050_00c3],
     ))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -308,7 +292,6 @@ fn set_min_max() {
         Input::Of(&[0, 0x7f80_0001, 0xff80_1234, 0x7fc0_0001]),
     ])
     .setup(fixture(0x00ad_ba70, &[0x3f80_00a1, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -326,7 +309,6 @@ fn fn_00ad8c20() {
         0x00ad_bb30,
         &[0x3f80_00a1, 0xc000_00b2, 0x4050_00c3, 0x1234, 0xfedc],
     ))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -337,7 +319,6 @@ fn fn_00ad8c70() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_bec0, &[0x3f80_00a1]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -360,7 +341,6 @@ fn fn_00ad8ca0() {
         0x00ad_bf40,
         &[0x3f80_00a1, 0xc000_00b2, 0x4050_00c3],
     ))
-    .goes_by_address(&[0x00ad_9060])
     .control_words(crate::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -372,7 +352,6 @@ fn is_valid() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c7d0, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -383,7 +362,6 @@ fn release() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_bf50, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -397,7 +375,6 @@ fn fn_00ad8d60() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c670, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -411,7 +388,6 @@ fn fade_out_and_release() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c560, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -425,7 +401,6 @@ fn fade_out() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c560, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -439,7 +414,6 @@ fn fn_00ad8e20() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c4e0, &[0x3f80_00a1, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -474,7 +448,6 @@ fn callbacks_replace_the_id_before_manager_lookup() {
                 words.extend_from_slice(tail);
                 words
             })
-            .goes_by_address(&[0x00ad_9060])
             .run()
             .assert_same();
     }
@@ -508,7 +481,6 @@ fn set_completion_callback() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_bfd0, &[CALLBACK, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -518,7 +490,6 @@ fn set_completion_callback() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_bfd0, &[0, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -532,7 +503,6 @@ fn fn_00ad8ec0() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c050, &[CALLBACK, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -542,7 +512,6 @@ fn fn_00ad8ec0() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c050, &[0, 0xc000_00b2]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -556,7 +525,6 @@ fn set_object_to_follow() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c1e0, &[CALLBACK]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -576,7 +544,6 @@ fn fn_00ad8f70() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c260, &[0x3f80_00a1]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -587,7 +554,6 @@ fn fn_00ad8fa0() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c2e0, &[0x3f80_00a1]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -601,7 +567,6 @@ fn set_synch_start_time() {
     .family(&BS_AUDIO)
     .inputs(INPUTS)
     .setup(fixture(0x00ad_c360, &[0x3f80_00a1]))
-    .goes_by_address(&[0x00ad_9060])
     .run()
     .assert_same();
 }
@@ -612,7 +577,6 @@ fn fn_00ad9000() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c3e0, &[]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }
@@ -623,7 +587,6 @@ fn set_priority() {
         .family(&BS_AUDIO)
         .inputs(INPUTS)
         .setup(fixture(0x00ad_c460, &[0x3f80_00a1]))
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
 }

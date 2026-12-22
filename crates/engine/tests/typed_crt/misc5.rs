@@ -416,7 +416,6 @@ fn locimp_world(e: &mut Engine) {
 fn locimp_destructor() {
     Diff::new(entry!(0x00ec_3648, misc5::locimp_destructor(u32)))
         .common()
-        .goes_by_address(&[0x00ec_3504])
         .setup(|e, _| {
             locimp_world(e);
             vec![THIS]
@@ -432,7 +431,6 @@ fn locimp_deleting_destructor() {
         misc5::locimp_deleting_destructor(u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ec_3504])
     .inputs(&[Input::Of(DELETE_FLAGS)])
     .setup(|e, case| {
         locimp_world(e);

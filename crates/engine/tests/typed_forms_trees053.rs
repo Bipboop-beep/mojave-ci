@@ -36,7 +36,6 @@ fn arrays(e: &mut Engine) {
 #[test]
 fn queued_tree_copies_both_arrays_and_saturates_allocation_sizes() {
     Diff::new(entry!(0x0051_d2c0,trees::queue_record(Ptr,u32,u32,u32,u32,u32,u32,u32)->Ptr))
-        .goes_by_address(ALLOC)
         .inputs(&[Input::Of(&[0, 1, 3, 0x4000_0000, u32::MAX])])
         .setup(|e, c| {
             arrays(e);
@@ -85,9 +84,6 @@ fn quad_positions_normals_colors_and_uvs_follow_size_and_orientation() {
     ];
     Diff::new(entry!(0x0051_c490, trees::billboard_data(Ptr, u8, u32)))
         .family(&LEAVES)
-        .goes_by_address(SCOPE)
-        .goes_by_address(ALLOC)
-        .goes_by_address(HELPERS)
         .inputs(&[
             Input::Of(&[0, 1, 0x80]),
             Input::Of(&[
@@ -170,9 +166,6 @@ fn build_tree_checks_dimensions_texture_and_extra_property() {
     ];
     Diff::new(entry!(0x0051_cba0,trees::build_distant_tree(Ptr,u8)->u32))
         .family(&LEAVES)
-        .goes_by_address(SCOPE)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x00b6_6ad0])
         .inputs(&[CASES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -225,9 +218,6 @@ fn distant_tree_handles_rejection_queued_loading_and_immediate_add() {
         trees::create_distant_tree(Ptr, u32, u32, u32, u32, u32, u32, u32, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(SCOPE)
-    .goes_by_address(CALLS)
-    .goes_by_address(&[0x00b5_7e70, 0x00b5_8720, 0x00b5_9ae0])
     .inputs(&[CASES])
     .setup(|e, c| {
         let mode = c.word(0);

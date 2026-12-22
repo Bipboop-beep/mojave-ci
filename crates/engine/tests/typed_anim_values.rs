@@ -38,9 +38,6 @@ const LOWEST: u32 = 0xff7f_ffff;
 const NAN: u32 = 0x7fc0_0000;
 const SNAN: u32 = 0x7f80_0001;
 
-/// `_ftol2_sse` and `_CIsqrt`: the C runtime family's, which these tests leave out (by address, the
-/// translations on both sides).
-const FTOL: u32 = 0x00ec_62c0;
 const SQRT: u32 = 0x00ec_6040;
 /// What the B-spline value functions do in place: `GetDegree3Basis` and the expansion.
 const SPLINE_IN_PLACE: [u32; 2] = [0x00a6_2660, 0x00a8_9650];
@@ -419,7 +416,6 @@ impl Vals for Diff {
     fn vals(self) -> Diff {
         self.family(&animation::ANIMATION)
             .family(&anim_keys::ANIM_KEYS)
-            .goes_by_address(&[FTOL, SQRT, VEC_NORMALIZE])
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
@@ -1792,7 +1788,6 @@ fn values_path_total_length() {
                 vec![o]
             })
             .control_words(&[word])
-            .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
             .run()
             .assert_same();
     });
@@ -1819,7 +1814,6 @@ fn values_path_constant_speed_segment() {
             path::constant_speed_segment(Ptr, f32, Ptr, Ptr, Ptr)
         ))
         .vals()
-        .goes_by_address(&[CI_FMOD])
         .inputs(&inputs(&[
             &[
                 Input::Of(PATH_TIMES),
@@ -1865,7 +1859,6 @@ fn values_path_segment() {
     on_both(|word| {
         Diff::new(entry!(0x00a3_ec30, path::segment(Ptr, f32, Ptr, Ptr, Ptr)))
             .vals()
-            .goes_by_address(&[CI_FMOD])
             .inputs(&inputs(&[
                 &[
                     Input::Of(SEGMENT_TIMES),
@@ -1898,16 +1891,6 @@ fn values_path_update() {
             path::update(Ptr, f32, u32, Ptr) -> bool
         ))
         .vals()
-        // `CalcRefFrame`'s point maths reaches leaves by address: the point constructor (`00416870`)
-        // and, through the C runtime, its control word and status helpers.
-        .goes_by_address(&[
-            CI_FMOD,
-            0x00a6_df40,
-            0x0041_6870,
-            0x00ed_2795,
-            0x00ed_5abb,
-            0x00ed_5ae4,
-        ])
         .ignore_calls(&FLOAT_IN_PLACE)
         .inputs(&inputs(&[
             &[
@@ -1958,7 +1941,6 @@ fn values_path_update() {
             vec![o, c.word(0), 0x1234, out]
         })
         .control_words(&[word])
-        .goes_by_address(&[0x0053_d1a0])
         .run()
         .assert_same();
     });

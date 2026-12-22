@@ -12,17 +12,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::archives::{self, find, records, tables};
 
-/// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
-/// so they go by address to their translations or the stand-ins).
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x00ec_7f1e,
-    0x00aa_1460,
-    0x00ec_6130,
-    0x00ec_65a6,
-    0x00ec_68e4,
-    0x00ec_bc5b,
-    0x00ec_c5f8,
-];
 const LOG: u32 = 0x0300_0000;
 const HEAP: u32 = 0x0310_0000;
 const DISK: u32 = 0x0320_0000;
@@ -296,7 +285,6 @@ fn setup_archive(e: &mut Engine, case: &Case, seed: u32, kept: bool) -> u32 {
 fn destroy() {
     Diff::new(entry!(0x00af_8e60, tables::destroy(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1])])
         .setup(|e, case| vec![setup_archive(e, case, 0, case.word(1) != 0)])
         .run()
@@ -307,7 +295,6 @@ fn destroy() {
 fn build_file_names() {
     Diff::new(entry!(0x00af_8f10, tables::build_file_names(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(FLAGS),
             Input::Of(HEADERS),
@@ -331,7 +318,6 @@ fn build_file_names() {
 fn free_names_and_directories() {
     Diff::new(entry!(0x00af_9230, tables::free_directory_names(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let a = setup_archive(e, case, 0, true);
@@ -350,7 +336,6 @@ fn free_names_and_directories() {
         .assert_same();
     Diff::new(entry!(0x00af_9410, tables::free_directories(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let a = setup_archive(e, case, 0, true);
@@ -373,7 +358,6 @@ fn free_names_and_directories() {
 fn free_file_names() {
     Diff::new(entry!(0x00af_92f0, tables::free_file_names(Ptr, bool)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let a = setup_archive(e, case, 0, true);
@@ -392,7 +376,6 @@ fn free_file_names() {
 fn directory_name() {
     Diff::new(entry!(0x00af_94c0, tables::directory_name(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 0x10, 0x4]),
             Input::Of(HEADERS),
@@ -412,7 +395,6 @@ fn file_name() {
     const AT: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
     Diff::new(entry!(0x00af_96d0, tables::file_name(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 0x20]),
             Input::Of(HEADERS),
@@ -453,7 +435,6 @@ fn entry_at(e: &Engine, a: u32, which: u32) -> u32 {
 fn directory_and_file_of() {
     Diff::new(entry!(0x00af_9ad0, find::directory_of(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -464,7 +445,6 @@ fn directory_and_file_of() {
         .assert_same();
     Diff::new(entry!(0x00af_9b60, find::file_of(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 4, 6])])
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -479,7 +459,6 @@ fn directory_and_file_of() {
 fn name_of() {
     Diff::new(entry!(0x00af_9ba0, find::name_of(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 6]), Input::Of(&[0x20, 0])])
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -521,7 +500,6 @@ fn find_setup(e: &mut Engine, case: &Case) -> (u32, u32) {
 fn find_directory() {
     Diff::new(entry!(0x00af_9c50, find::find_directory(Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .max_cases(2048)
         .inputs(&[
             Input::Of(&[0, 1, 0x10]),
@@ -559,7 +537,6 @@ fn find_file() {
     ];
     Diff::new(entry!(0x00af_a120, find::find_file(Ptr, u32, Ptr, Ptr, Ptr, bool) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .max_cases(4096)
         .inputs(&[
             Input::Of(&[0, 1, 0x20]),
@@ -612,7 +589,6 @@ fn find_and_find_entry() {
     ];
     Diff::new(entry!(0x00af_9bf0, find::find(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&inputs)
         .setup(move |e, case| {
             let (a, dh, fh, path) = setup(e, case);
@@ -625,7 +601,6 @@ fn find_and_find_entry() {
         .assert_same();
     Diff::new(entry!(0x00af_a6e0, find::find_entry(Ptr, Ptr, Ptr, Ptr) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&inputs)
         .setup(move |e, case| {
             let (a, dh, fh, path) = setup(e, case);
@@ -639,7 +614,6 @@ fn find_and_find_entry() {
 fn archive_deletion() {
     Diff::new(entry!(0x00af_c680, records::delete_archive(Ptr, u32) -> Ptr))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let archive = setup_archive(e, c, 0, c.word(1) != 0);
@@ -655,7 +629,6 @@ fn archive_deletion() {
 
     Diff::new(entry!(0x00af_ce80, records::delete_reference(u32, u32) -> Ptr))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(FLAGS), Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let archive = setup_archive(e, c, 0, c.word(1) != 0);
@@ -749,7 +722,6 @@ fn compare_hashes() {
 fn name_collision() {
     Diff::new(entry!(0x00af_a8e0, records::collision(Ptr, Ptr, Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0x30]),
             Input::Of(&[0, 1, 2, 3]),

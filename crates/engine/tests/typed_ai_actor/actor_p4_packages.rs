@@ -457,61 +457,6 @@ fn world(e: &mut Engine, seed: u32, gates: u64) -> World {
     World { actor, package }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins).
-const BY_ADDRESS: &[u32] = &[
-    0x0048_3710,
-    0x006d_2c00,
-    0x0040_1170,
-    0x0049_8910,
-    0x0093_44a0,
-    0x0041_cb10,
-    0x0041_ca90,
-    0x0049_3bb0,
-    0x008d_6f30,
-    0x005f_2370,
-    0x004f_8960,
-    0x0042_ce10,
-    0x0067_8610,
-    0x0067_0ed0,
-    0x0067_0f40,
-    0x0067_0f60,
-    0x0069_3d50,
-    0x0067_0f10,
-    0x0067_0ef0,
-    0x0042_2690,
-    0x0067_2930,
-    0x005f_2420,
-    0x0064_50c0,
-    0x0043_01b0,
-    0x005f_2440,
-    0x0095_0a60,
-    0x0067_0b90,
-    0x0067_0fc0,
-    0x0040_1000,
-    0x0067_1d30,
-    0x00ec_43fb,
-    0x0048_f7f0,
-    0x0049_0400,
-    0x0049_1040,
-    0x0049_4710,
-    0x0049_6080,
-    0x0053_94a0,
-    0x0062_96b0,
-    0x0086_7da0,
-    0x0057_15d0,
-    0x0044_1b00,
-    0x005d_43c0,
-    0x0067_0b30,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x0043_7bd0,
-    0x0043_7bf0,
-    0x0046_f280,
-    0x0057_57d0,
-    0x0082_6b40,
-    0x0082_6b90,
-];
-
 /// The mover omits the empty debug function.
 const IN_PLACE: &[u32] = &[0x0048_3710];
 
@@ -529,7 +474,6 @@ impl OnWorld for Diff {
         inputs.extend_from_slice(extra);
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .inputs(&inputs)
             .max_cases(512)
@@ -564,7 +508,6 @@ fn actor_p4_packages_flee_targets() {
     .on_world(&REMOVE_FLEE, &[], |w, _, case| {
         vec![w.actor, REMOVED_TARGET + case.word(0)]
     })
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -632,7 +575,6 @@ fn actor_p4_packages_weapon_out() {
         0x008a_6840,
         actor_packages::set_weapon_out(Ptr<_>, u8)
     ))
-    .goes_by_address(&[0x0044_7330])
     .on_world(&SET_WEAPON_OUT, &[], |w, gates, _| {
         vec![w.actor, byte(gates, ARG)]
     })
@@ -642,7 +584,6 @@ fn actor_p4_packages_weapon_out() {
         0x008a_6970,
         actor_packages::is_weapon_out(Ptr<_>) -> u8
     ))
-    .goes_by_address(&[0x0044_7330])
     .on_world(&WEAPON_OUT, &[], |w, _, _| vec![w.actor])
     .run()
     .assert_same();
@@ -676,7 +617,6 @@ fn actor_p4_packages_heading_and_doors() {
         &[Input::Of(&HEADINGS)],
         |w, _, case| vec![w.actor, case.word(2)],
     )
-    .goes_by_address(&[0x004b_1480])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -806,23 +746,6 @@ fn actor_p4_packages_new_packages() {
         actor_packages::start_back_up_package(Ptr<_>)
     ))
     .on_world(&BACK_UP_PACKAGE, &[], |w, _, _| vec![w.actor])
-    .goes_by_address(&[
-        0x0067_f1f0,
-        0x0067_ff70,
-        0x0067_2fc0,
-        0x007b_3fa0,
-        0x0068_00b0,
-        0x0068_0110,
-        0x0067_4d70,
-        0x0042_5fd0,
-        0x0043_9ef0,
-        0x004a_0c10,
-        0x0045_bb20,
-        0x0043_9e90,
-        0x0057_5d70,
-        0x006d_7110,
-    ])
-    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }

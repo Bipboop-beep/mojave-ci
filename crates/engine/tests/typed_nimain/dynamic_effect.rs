@@ -10,13 +10,11 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{dynamic_effect, NIMAIN};
 
-const LOCK_TAKE: u32 = 0x0040_fbf0;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
@@ -35,7 +33,6 @@ fn dynamic_effect_rtti_construct_destruct_and_clear_list() {
 
     Diff::new(entry!(0x00a6_9320, dynamic_effect::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -56,7 +53,6 @@ fn dynamic_effect_rtti_construct_destruct_and_clear_list() {
         dynamic_effect::clear_unaffected_nodes(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_TAKE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -74,7 +70,6 @@ fn dynamic_effect_rtti_construct_destruct_and_clear_list() {
 
     Diff::new(entry!(0x00a6_9030, dynamic_effect::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, LIST_REMOVE_ALL, AV_DESTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -95,7 +90,6 @@ fn dynamic_effect_rtti_construct_destruct_and_clear_list() {
         dynamic_effect::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_TAKE, LIST_REMOVE_ALL, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -118,7 +112,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         dynamic_effect::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -157,7 +150,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a6_8ea0, dynamic_effect::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -199,7 +191,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_8f80, dynamic_effect::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -223,7 +214,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_9070, dynamic_effect::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, 0x0043_a080, 0x0066_b0d0, 0x00a8_9af0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0a00_010d, 0x0a00_010e])])
         .setup(|e, c| {
@@ -244,7 +234,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         dynamic_effect::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -259,7 +248,6 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 12, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -281,7 +269,6 @@ fn dynamic_effect_copy_members_and_jip_h05_seam() {
         dynamic_effect::copy_members(Ptr, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[

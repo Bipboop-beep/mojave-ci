@@ -80,7 +80,6 @@ fn binary_extra_data_streamables_is_equal_and_create_object() {
 
     Diff::new(entry!(0x00a7_f8e0, binary_extra_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -102,7 +101,6 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         binary_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, 0x00ec_44d0, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .expect_stops(|c| c.word(0) == 2)
@@ -133,7 +131,6 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         binary_extra_data::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 6])])
     .setup(|e, c| {
@@ -167,7 +164,6 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         binary_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SCENE_NOTHING])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, c| {
@@ -194,7 +190,6 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         binary_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);

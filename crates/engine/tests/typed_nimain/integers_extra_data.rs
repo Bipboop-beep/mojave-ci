@@ -9,7 +9,6 @@ use engine_typed::nimain::{flags, integers_extra_data, texture_data, NIMAIN};
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 fn make_integers(e: &mut Engine, values: Option<&[u32]>, count: u32) -> u32 {
     let this = e.mem.alloc(0x14);
@@ -68,7 +67,6 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
         integers_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -90,7 +88,6 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
         integers_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -112,7 +109,6 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
         }
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -217,14 +213,12 @@ fn array_tags_and_factory() {
     };
     Diff::new(entry!(0x00c5_eed0, texture_data::create() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, 0x0075_3070])
         .inputs(&[Input::Flag])
         .setup(new_tag)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3190, flags::create() -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Flag])
         .setup(new_tag)
         .run()
@@ -232,7 +226,6 @@ fn array_tags_and_factory() {
     Diff::new(entry!(0x00c6_1510, array_tags::create_weights() -> u32))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Flag])
         .setup(new_tag)
         .run()
@@ -240,7 +233,6 @@ fn array_tags_and_factory() {
     Diff::new(entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Flag])
         .setup(new_tag)
         .run()
@@ -288,7 +280,6 @@ fn array_tags_and_factory() {
     Diff::new(entry!(0x00c6_1330, array_tags::construct_with_values(Ptr, u32, u32) -> Ptr))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a9_9980])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             tag_world(e);
@@ -297,13 +288,11 @@ fn array_tags_and_factory() {
             e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
             vec![e.mem.alloc(0x14), c.word(0), e.mem.u32(values + 0x10)]
         })
-        .goes_by_address(&[0x00aa_10f0, 0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_13a0, array_tags::destruct(Ptr)))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             tag_world(e);
@@ -339,7 +328,6 @@ fn array_data() {
     Diff::new(entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(copy_tag)
         .run()
@@ -350,7 +338,6 @@ fn array_data() {
     ))
     .family(&PARTICLES)
     .family(&NIMAIN)
-    .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(copy_tag)
     .run()
@@ -451,7 +438,6 @@ fn named_data_lookup() {
         .family(&SCENE)
         .inputs(cases)
         .setup(move |e, c| vec![object(e, c, 0x0120_2ddc)])
-        .goes_by_address(&[0x00a6_2660])
         .run()
         .assert_same();
     Diff::new(entry!(0x0062_4b70, flags::find(Ptr, u32) -> u32))
@@ -460,7 +446,6 @@ fn named_data_lookup() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[4, 0x8000_000a])])
         .setup(move |e, c| vec![object(e, c, 0x0120_2ddc), c.word(1)])
-        .goes_by_address(&[0x00a6_2660])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_1630, array_tags::find_weights(Ptr) -> Ptr))
@@ -486,7 +471,6 @@ fn flag_values() {
         .assert_same();
     Diff::new(entry!(0x00a9_9d00, flags::delete_integer(Ptr, u32) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             tag_world(e);
@@ -532,7 +516,6 @@ fn flag_values() {
         .family(&NIMAIN)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::ai::AI)
-        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0x15a, 0xa5])])
         .setup(|e, c| {
             tag_world(e);
@@ -576,7 +559,6 @@ fn flag_streams() {
     Diff::new(entry!(0x00c4_30d0, flags::load(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(stream)
@@ -585,7 +567,6 @@ fn flag_streams() {
     Diff::new(entry!(0x00c4_30f0, flags::link(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(stream)
@@ -594,7 +575,6 @@ fn flag_streams() {
     Diff::new(entry!(0x00c4_3110, flags::register(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(stream)
@@ -603,7 +583,6 @@ fn flag_streams() {
     Diff::new(entry!(0x00c4_3140, flags::save(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(stream)
@@ -677,7 +656,6 @@ fn texture(e: &mut Engine, count: u32, capacity: u32) -> u32 {
 #[test]
 fn texture_storage() {
     use engine_typed::{dispatch::DISPATCH, extra_data::EXTRA_DATA};
-    let array_calls = &[0x0072_ba80, 0x006a_8500, 0x00ec_44d0, 0x00ec_63d0];
     Diff::new(entry!(
         0x00c5_f390,
         texture_data::resize_links(u32, u32, u8)
@@ -685,7 +663,6 @@ fn texture_storage() {
     .family(&NIMAIN)
     .family(&DISPATCH)
     .family_with_doubles(&EXTRA_DATA)
-    .goes_by_address(array_calls)
     .inputs(&[
         Input::Of(&[0, 4, 8]),
         Input::Of(&[0, 1, 2, 3, 4, 5, 9]),
@@ -706,7 +683,6 @@ fn texture_storage() {
         .family(&NIMAIN)
         .family(&DISPATCH)
         .family_with_doubles(&EXTRA_DATA)
-        .goes_by_address(array_calls)
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             texture_world(e);
@@ -737,10 +713,8 @@ fn texture_storage() {
 
 #[test]
 fn texture_lifetime() {
-    let base = &[0x0075_3070, 0x0075_30a0, NI_NEW, 0x0072_ba80, 0x006a_8500];
     Diff::new(entry!(0x00c5_ecf0, texture_data::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(base)
         .setup(|e, _| {
             texture_world(e);
             let data = e.mem.alloc(0x1c);
@@ -751,7 +725,6 @@ fn texture_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_ed60, texture_data::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(base)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             texture_world(e);
@@ -770,7 +743,6 @@ fn texture_lifetime() {
     Diff::new(entry!(0x00c5_ee00, texture_data::create_clone(Ptr, u32) -> Ptr))
         .family(&NIMAIN)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(base)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(clones)
         .run()
@@ -781,7 +753,6 @@ fn texture_lifetime() {
     ))
     .family(&NIMAIN)
     .family_with_doubles(&engine_typed::dispatch::DISPATCH)
-    .goes_by_address(base)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(move |e, c| {
         let mut a = clones(e, c);
@@ -794,7 +765,6 @@ fn texture_lifetime() {
         .family(&NIMAIN)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::ai::AI)
-        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             texture_world(e);
@@ -834,7 +804,6 @@ fn texture_streams() {
     Diff::new(entry!(0x00c5_ef50, texture_data::load(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::anim_keys::ANIM_KEYS)
-        .goes_by_address(&[0x00a8_9af0, 0x0084_54f0])
         .inputs(sizes)
         .setup(move |e, c| {
             let mut args = world(e, c);
@@ -867,7 +836,6 @@ fn texture_streams() {
     Diff::new(entry!(0x00c5_f080, texture_data::save(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x00a8_9af0, 0x008d_8b00, 0x0044_e0f0])
         .inputs(sizes)
         .setup(world)
         .run()

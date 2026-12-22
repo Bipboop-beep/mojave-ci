@@ -25,65 +25,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::{Family, Threads};
 use engine_typed::facegen::{self, model};
 
-/// Natives outside this module this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0065_d660,
-    0x0065_d560,
-    0x0065_d460,
-    0x0065_d330,
-    0x0065_d240,
-    0x0065_d1c0,
-    0x0065_d2b0,
-    0x0065_d3e0,
-    0x0065_d4e0,
-    0x0065_d5e0,
-    0x00a6_7050,
-    0x00a7_b440,
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0044_10f0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x004a_f340,
-    0x0060_7340,
-    0x0040_ab30,
-    0x0043_7730,
-    0x0043_b1b0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0043_faf0,
-    0x0054_95f0,
-    0x0043_fad0,
-    0x004a_d050,
-    0x004a_d270,
-    0x004a_ddc0,
-    0x0065_05d0,
-    0x0065_c2c0,
-    0x0065_c630,
-    0x0065_c6a0,
-    0x0065_c700,
-    0x0065_c720,
-    0x0065_c750,
-    0x0065_c7c0,
-    0x0065_cc30,
-    0x0065_cfb0,
-    0x0065_d1c0,
-    0x0065_d240,
-    0x0065_d2b0,
-    0x0065_d330,
-    0x0065_d3a0,
-    0x0065_d3e0,
-    0x0065_d460,
-    0x0065_d4e0,
-    0x0065_d560,
-    0x0065_d5e0,
-    0x0065_d660,
-    0x0065_dae0,
-    0x0065_db40,
-];
-
 /// This module's functions, under the face family's id.
 static MODEL: Family = Family {
     name: "facegen",
@@ -549,7 +490,6 @@ fn facegen_model_egm_and_egt_data() {
         0x0065_9560,
         model::egm_data_new(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1])])
@@ -568,7 +508,6 @@ fn facegen_model_egm_and_egt_data() {
         0x0065_9670,
         model::egt_data_new(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1])])
@@ -584,7 +523,6 @@ fn facegen_model_egm_and_egt_data() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_9600, model::egm_data_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -594,7 +532,6 @@ fn facegen_model_egm_and_egt_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_9710, model::egt_data_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -604,7 +541,6 @@ fn facegen_model_egm_and_egt_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_9780, model::egt_data_load(u32) -> Ptr<_>))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         // The allocation: made, failing.
@@ -620,7 +556,6 @@ fn facegen_model_egm_and_egt_data() {
         0x0065_99d0,
         model::egm_data_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
@@ -634,7 +569,6 @@ fn facegen_model_egm_and_egt_data() {
         0x0065_9ab0,
         model::egt_data_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
@@ -649,7 +583,6 @@ fn facegen_model_egm_and_egt_data() {
 #[test]
 fn facegen_model_mesh_and_texture_data() {
     Diff::new(entry!(0x0065_9800, model::mesh_data_new(Ptr<_>) -> Ptr<_>))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -661,7 +594,6 @@ fn facegen_model_mesh_and_texture_data() {
     // Additional vertices, EGM data: each present or not.
     let shapes = [Input::Flag, Input::Flag];
     Diff::new(entry!(0x0065_98d0, model::mesh_data_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&shapes)
@@ -676,7 +608,6 @@ fn facegen_model_mesh_and_texture_data() {
         0x0065_9c10,
         model::mesh_data_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
@@ -692,7 +623,6 @@ fn facegen_model_mesh_and_texture_data() {
         0x0065_9a00,
         model::texture_data_new(Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .setup(|e, _| {
@@ -702,7 +632,6 @@ fn facegen_model_mesh_and_texture_data() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_9a20, model::texture_data_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag])
@@ -716,7 +645,6 @@ fn facegen_model_mesh_and_texture_data() {
         0x0065_9c40,
         model::texture_data_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
@@ -731,7 +659,6 @@ fn facegen_model_mesh_and_texture_data() {
 #[test]
 fn facegen_model_construct_and_destroy() {
     Diff::new(entry!(0x0065_9ae0, model::model_new(Ptr<_>) -> Ptr<_>))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -742,7 +669,6 @@ fn facegen_model_construct_and_destroy() {
         .assert_same();
     // The mesh data, the texture data: each present or not.
     Diff::new(entry!(0x0065_9b50, model::model_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Flag])
@@ -767,7 +693,6 @@ fn facegen_model_construct_and_destroy() {
         0x0065_9b20,
         model::model_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
@@ -788,7 +713,6 @@ fn facegen_model_construct_and_destroy() {
         0x0065_be60,
         model::extra_data_new(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Flag])
@@ -824,7 +748,6 @@ fn facegen_model_load() {
         0x0065_9c70,
         model::load(Ptr<_>, u32, u32, u32, u32, i32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[
@@ -852,14 +775,12 @@ fn facegen_model_load() {
         };
         vec![this, egm, 0, 0, egt, 0, 0]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0065_a760,
         model::load_texture_data(Ptr<_>, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     // Texture data there, an EGT name, its allocation failing.
@@ -875,11 +796,9 @@ fn facegen_model_load() {
         };
         vec![this, egt]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_a840, model::texture_from_mesh_name(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&[
@@ -902,7 +821,6 @@ fn facegen_model_load() {
             e.mem.set_u32(MESH_NAME, name);
             vec![this]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -985,10 +903,8 @@ fn facegen_model_load_model_mesh() {
         0x0065_9ce0,
         model::load_model_mesh(Ptr<_>, u32, u32, u32, i32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_02f0, 0x0040_37f0, 0x0044_7080])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[1, 0, 2]),
@@ -1001,7 +917,6 @@ fn facegen_model_load_model_mesh() {
     ])
     .setup(load_model_mesh_case)
     .max_cases(200)
-    .goes_by_address(&[0x00a5_b230, 0x00a5_bfa0, 0x00a5_c050])
     .run()
     .assert_same();
 }
@@ -1009,7 +924,6 @@ fn facegen_model_load_model_mesh() {
 #[test]
 fn facegen_model_tri_data() {
     Diff::new(entry!(0x0065_a4c0, model::tri_data_new(Ptr<_>) -> Ptr<_>))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -1019,7 +933,6 @@ fn facegen_model_tri_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_a680, model::tri_data_drop(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -1032,7 +945,6 @@ fn facegen_model_tri_data() {
         0x0065_a650,
         model::tri_data_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1043,7 +955,6 @@ fn facegen_model_tri_data() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_a5a0, model::num_model_vtx(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         // The vertex count; the morphs' counts: none, lower and higher ones, all higher, equal ones.
@@ -1062,70 +973,60 @@ fn facegen_model_tri_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c820, model::vector_48_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c890, model::vector_48_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c8f0, model::vector_90_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c960, model::vector_90_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c9c0, model::vector_a8_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_ca30, model::vector_a8_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_ca90, model::vector_c0_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cb00, model::vector_c0_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cb60, model::morphs_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cbd0, model::morphs_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(vector)
@@ -1174,7 +1075,6 @@ fn facegen_model_create_new_mesh() {
         0x0065_bbc0,
         model::create_new_mesh(Ptr<_>, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     .inputs(&[
@@ -1187,17 +1087,14 @@ fn facegen_model_create_new_mesh() {
         let (this, target) = create_new_mesh_case(e, case);
         vec![this, target]
     })
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_d510, 0x00a5_d680])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0065_a910,
         model::make_mesh(Ptr<_>, u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_a970])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -1213,7 +1110,6 @@ fn facegen_model_create_new_mesh() {
         let coordinates = if case.word(4) == 1 { block(e, 0x40) } else { 0 };
         vec![this, coordinates, target]
     })
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_d510, 0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -1221,7 +1117,6 @@ fn facegen_model_create_new_mesh() {
 #[test]
 fn facegen_model_strided_and_iterators() {
     Diff::new(entry!(0x0065_a620, model::set_consistency(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x80, 0xffff_ffff])])
@@ -1232,7 +1127,6 @@ fn facegen_model_strided_and_iterators() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_b390, model::strided_set(u32, u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         // The index, the stride, the point (its own block, or the array's own words at +4).
@@ -1264,7 +1158,6 @@ fn facegen_model_strided_and_iterators() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_b3e0, model::extra_data_count(u32, bool) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 0x100, 0xff])])
@@ -1281,7 +1174,6 @@ fn facegen_model_strided_and_iterators() {
         0x0065_cf50,
         model::iterator_post_step(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
     // The result: a block of its own, or the iterator itself; the unread word.
@@ -1301,7 +1193,6 @@ fn facegen_model_strided_and_iterators() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_cf90, model::iterator_pre_step(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&MODEL)
         .family(&leaf::LEAVES)
         .setup(|e, _| {

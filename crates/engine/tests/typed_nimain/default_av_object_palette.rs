@@ -26,7 +26,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const MEMSET: u32 = 0x00ec_61c0;
 const SPRINTF: u32 = 0x00ec_623a;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_SET_AV_OBJECT: u32 = 0x00ff_65a0;
 const FAKE_GET_AV_OBJECT: u32 = 0x00ff_65a4;
@@ -90,7 +89,6 @@ fn palette_map_helpers_and_recursion() {
         default_av_object_palette::register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[REGISTER_NOTE])
     .setup(|e, _| {
         setup_palette_world(e);
         vec![e.mem.alloc(0x1c), e.mem.alloc(0x10)]
@@ -168,7 +166,6 @@ fn palette_map_helpers_and_recursion() {
         default_av_object_palette::fixed_string_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_palette_world(e);
@@ -233,7 +230,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMSET, BASE_COPY_MEMBERS])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_palette_world(e);
@@ -274,7 +270,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let cloning = super::math_world::cloning_process(e);
         vec![pal, cloning]
     })
-    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -283,7 +278,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_LOAD_BINARY, NI_ALLOC, NI_FREE])
     .setup(|e, _| {
         setup_palette_world(e);
         let mut words = [1u32, 1, 5, 1].into_iter();
@@ -311,7 +305,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_LINK_OBJECT])
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -327,7 +320,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (_empty, named) = setup_palette_world(e);
@@ -350,16 +342,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         0x00a6_eb60,
         default_av_object_palette::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[MAP_REMOVE_AT])
     .family(&NIMAIN)
-    .goes_by_address(&[
-        BASE_LINK_OBJECT,
-        NI_ALLOC,
-        MEMSET,
-        MAP_SET_AT,
-        MAP_REMOVE_ALL,
-        NI_FREE,
-    ])
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         let obj = e.mem.alloc(0x10);
@@ -378,7 +361,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         object_viewer_doubles(e);
@@ -392,7 +374,6 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![pal, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

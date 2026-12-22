@@ -42,7 +42,6 @@ fn tri_shape_calculate_normals_all_branches_and_rounding() {
         tri_normals::tri_shape_calculate_normals(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CREATE_NORMALS, SCALE_TO_UNIT, MARK_AS_CHANGED])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -102,7 +101,6 @@ fn tri_strips_calculate_normals_all_branches_and_rounding() {
         tri_normals::tri_strips_calculate_normals(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CREATE_NORMALS, SCALE_TO_UNIT, MARK_AS_CHANGED])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         setup_sqrt_table(e);

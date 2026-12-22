@@ -627,7 +627,6 @@ fn mbspbrk_l() {
         stat::mbspbrk_l(Ptr, Ptr, u32) -> Ptr
     ))
     .common()
-    .goes_by_address(&[0x00ec_bf20])
     .max_cases(400)
     .inputs(&[
         Input::Of(&[1, 2, 3, 4, 6, 0, 0xff]),
@@ -651,7 +650,6 @@ fn mbspbrk_l_null() {
         stat::mbspbrk_l(Ptr, Ptr, u32) -> Ptr
     ))
     .common()
-    .goes_by_address(&[0x00ec_bf20])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[1, 3])])
     .setup(|e, case| {
         let locale = locales(e, case.word(2));
@@ -668,7 +666,6 @@ fn mbspbrk_l_null() {
 fn mbspbrk() {
     Diff::new(entry!(0x00ed_76fc, stat::mbspbrk(Ptr, Ptr) -> Ptr))
         .common()
-        .goes_by_address(&[0x00ec_bf20])
         .inputs(&[
             Input::Of(&[1, 2, 3, 8]),
             Input::Of(&[0, 1, 2, 3]),
@@ -844,7 +841,6 @@ fn dtoxmode() {
     let paths: &'static [u32] = paths.leak();
     Diff::new(entry!(0x00ed_7185, stat::dtoxmode(u32, Ptr) -> u32))
         .common()
-        .goes_by_address(&[0x00ec_858a])
         .inputs(&[Input::Of(ATTRIBUTES), Input::Of(paths), Input::Of(&[4, 3])])
         .setup(|e, case| {
             locales(e, case.word(2));
@@ -1057,7 +1053,6 @@ fn stat64i32() {
     let paths: &'static [u32] = paths.leak();
     Diff::new(entry!(0x00ec_923c, stat::stat64i32(Ptr, Ptr) -> i32))
         .by_address()
-        .goes_by_address(&[0x00ec_bf20])
         .max_cases(600)
         .inputs(&[
             Input::Of(paths),

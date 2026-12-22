@@ -55,7 +55,6 @@ fn save_handles_refusal_autosaves_measurement_live_and_buffered_changes() {
     ];
     Diff::new(entry!(0x0085_6ca0,save_writer::save_game(Ptr,Ptr,Ptr,bool)->bool))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let mode = c.word(0);

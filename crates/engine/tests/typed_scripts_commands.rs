@@ -244,8 +244,7 @@ impl ConditionCommand for Diff {
             Input::Flag,
             Input::Of(&[0, 1, 2, 3, 4]),
         ];
-        self.goes_by_address(&[condition_fn])
-            .inputs(&arguments)
+        self.inputs(&arguments)
             .control_words(ROUNDING_BY_THREAD)
             .setup(move |e, c| {
                 world(e);
@@ -341,7 +340,6 @@ fn scripts_parameter_wrappers() {
     // 005d24a0: an object, updated when not null.
     Diff::new(entry!(0x005d_24a0, commands::fn_005d24a0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0054_6b10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -362,7 +360,6 @@ fn scripts_parameter_wrappers() {
             parse(e, case.word(0) != 0, &[case.word(1), 3]);
             script_words(0, 0)
         })
-        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
     // 005d2590: a stat, read by the condition function.
@@ -386,7 +383,6 @@ fn scripts_parameter_wrappers() {
     // 005d4190: the cell test on the TES singleton.
     Diff::new(entry!(0x005d_4190, commands::script_run_cell_test(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0045_9ae0])
         .inputs(&[Input::Flag, Input::Of(&[0, 7])])
         .setup(|e, case| {
             world(e);
@@ -405,7 +401,6 @@ fn scripts_parameter_wrappers() {
 fn scripts_tiny_helpers() {
     Diff::new(entry!(0x005d_2780, commands::fn_005d2780(Ptr<_>) -> u8))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             world(e);
@@ -461,7 +456,6 @@ fn scripts_map_menu_helpers() {
         .assert_same();
     Diff::new(entry!(0x005d_45e0, commands::fn_005d45e0()))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0079_ffb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -481,7 +475,6 @@ fn scripts_alpha_command() {
     Diff::new(entry!(0x005d_23d0, commands::fn_005d23d0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_4010, 0x0040_ebd0, 0x008c_4640])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, case| {
             world(e);
@@ -532,7 +525,6 @@ fn scripts_stop_magic_effect() {
         entry!(0x005d_21e0, commands::script_stop_magic_effect(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0048_cee0, 0x0097_4b80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -558,7 +550,6 @@ fn scripts_stop_magic_effect() {
         parse(e, scenario != 6, &[form_param, (-1.0f32).to_bits()]);
         script_words(this, 0)
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -569,9 +560,6 @@ fn scripts_preload_magic_effect() {
         entry!(0x005d_22d0, commands::script_preload_magic_effect(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0048_cee0, 0x0063_3c90, 0x0044_72a0])
-    .goes_by_address(&[0x0040_c110])
-    .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -599,7 +587,6 @@ fn scripts_preload_magic_effect() {
 #[test]
 fn scripts_trigger_hit_shader() {
     Diff::new(entry!(0x005d_2800, commands::script_trigger_hit_shader_function(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x0052_99a0])
         .family(&scripts::SCRIPTS)
         .inputs(&[Input::Flag, Input::F32, Input::Flag])
         .setup(|e, case| {
@@ -621,8 +608,6 @@ fn scripts_trigger_hit_shader() {
 fn scripts_actor_flag_command() {
     Diff::new(entry!(0x005d_26b0, commands::fn_005d26b0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0041_81e0, 0x0042_1600, 0x0042_16b0, 0x00ec_43fb])
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -651,7 +636,6 @@ fn scripts_actor_flag_command() {
 fn scripts_entity_calls() {
     Diff::new(entry!(0x005d_3c20, commands::fn_005d3c20(Ptr<_>, f32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x00c6_8ec0])
         .inputs(&[Input::F32])
         .setup(|e, case| {
             world(e);
@@ -664,8 +648,6 @@ fn scripts_entity_calls() {
         .assert_same();
     Diff::new(entry!(0x005d_3c70, commands::fn_005d3c70(u32, Ptr<_>)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004a_e750, 0x0065_3270, 0x006f_a820, 0x00ca_86c0])
-        .goes_by_address(&[0x00ca_88c0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -687,8 +669,6 @@ fn scripts_entity_calls() {
         .assert_same();
     Diff::new(entry!(0x005d_3ce0, commands::fn_005d3ce0(u32, f32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004a_e750])
-        .goes_by_address(&[0x00ca_88c0])
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| {
             world(e);
@@ -701,7 +681,6 @@ fn scripts_entity_calls() {
         .assert_same();
     Diff::new(entry!(0x005d_3d10, commands::fn_005d3d10(u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004a_e750, 0x00ca_86c0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -721,7 +700,6 @@ fn scripts_entity_calls() {
 fn scripts_flag_and_value_commands() {
     Diff::new(entry!(0x005d_3d50, commands::fn_005d3d50(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0048_4990, 0x00ba_d4a0])
         .inputs(&[Input::Flag, Input::Of(&[0xffff_ffff, 0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -742,11 +720,9 @@ fn scripts_flag_and_value_commands() {
             parse(e, case.word(0) != 0, &[case.f32(1).to_bits()]);
             script_words(0, 0)
         })
-        .goes_by_address(&[0x004d_c2d0, 0x00ba_d4a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_4740, commands::fn_005d4740(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x00ba_d4a0])
         .family(&scripts::SCRIPTS)
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| {
@@ -757,7 +733,6 @@ fn scripts_flag_and_value_commands() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_47c0, commands::fn_005d47c0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x00ba_d4a0])
         .family(&scripts::SCRIPTS)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -771,7 +746,6 @@ fn scripts_flag_and_value_commands() {
     Diff::new(
         entry!(0x005d_4870, commands::script_toggle_cast_shadows(commands::ScriptArgs) -> bool),
     )
-    .goes_by_address(&[0x00ba_d4a0])
     .family(&scripts::SCRIPTS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xffff_ffff]),
@@ -790,7 +764,6 @@ fn scripts_flag_and_value_commands() {
     .run()
     .assert_same();
     Diff::new(entry!(0x005d_49c0, commands::fn_005d49c0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x00ba_d4a0])
         .family(&scripts::SCRIPTS)
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, case| {
@@ -857,7 +830,6 @@ fn scripts_refraction_command() {
     Diff::new(entry!(0x005d_3f10, commands::fn_005d3f10(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_4010, 0x0040_ebd0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -918,7 +890,6 @@ fn scripts_quest_walkers() {
         // No scripts family: 0060c9c0 is a stand-in here, and a family's member may not be
         // doubled. The function under test runs either way.
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_5600, 0x0060_c9c0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -943,9 +914,6 @@ fn scripts_quest_walkers() {
     Diff::new(entry!(0x005d_4280, commands::script_complete_all_quest_stages(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_5600])
-        .goes_by_address(&[0x005a_8080])
-        .goes_by_address(&[0x005e_c5d0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -978,7 +946,6 @@ fn scripts_quest_walkers() {
             e.mem.set_f64(result, 4.5);
             script_words(0, result)
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -991,7 +958,6 @@ fn scripts_reference_and_event_commands() {
         entry!(0x005d_3ae0, commands::script_reset_3d_state_function(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0042_2aa0, 0x0042_2c20])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1001,14 +967,12 @@ fn scripts_reference_and_event_commands() {
         let this = if case.word(0) != 0 { 0x0040_0000 } else { 0 };
         script_words(this, 0)
     })
-    .goes_by_address(&[0x0055_f970])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x005d_4400, commands::script_flush_persistant_actors(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0097_6030])
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         world(e);
@@ -1036,14 +1000,12 @@ fn scripts_reference_and_event_commands() {
             e.mem.set_u8(tls + 0x268, u8::from(case.word(1) != 0));
             script_words(reference, 0)
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x005d_4510, commands::script_toggle_fog_of_war(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0070_43d0, 0x0070_4420])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1062,7 +1024,6 @@ fn scripts_reference_and_event_commands() {
     .assert_same();
     Diff::new(entry!(0x005d_4580, commands::fn_005d4580(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0079_ffb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -1083,8 +1044,6 @@ fn scripts_reference_and_event_commands() {
 fn scripts_actor_commands() {
     Diff::new(entry!(0x005d_3b90, commands::fn_005d3b90(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0043_d4d0, 0x0045_37b0])
-        .goes_by_address(&[0x00c6_8ec0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
@@ -1105,7 +1064,6 @@ fn scripts_actor_commands() {
     Diff::new(entry!(0x005d_47e0, commands::fn_005d47e0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x008c_0ec0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);

@@ -54,7 +54,6 @@ fn preview_light_handles_missing_node_null_light_and_live_light() {
         .family(&ai::AI)
         .family(&multibound::MULTIBOUND)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[0x007f_c400, 0x00a5_9c60])
         .setup(light_setup)
         .run()
         .assert_same();
@@ -74,7 +73,6 @@ fn terminal_light_handles_missing_node_null_light_and_live_light() {
         .family(&ai::AI)
         .family(&multibound::MULTIBOUND)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[0x007f_c400, 0x00a5_9c60])
         .setup(light_setup)
         .run()
         .assert_same();

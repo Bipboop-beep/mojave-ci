@@ -324,7 +324,6 @@ fn clipping() {
             }
             vec![p]
         })
-        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 

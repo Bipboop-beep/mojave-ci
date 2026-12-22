@@ -46,8 +46,6 @@ fn audio_marker_data_load() {
         extra_data::audio_marker::load(u32, u32) -> bool
     ))
     .local_at(GET_CHUNK_WORD, 1, 4)
-    .goes_by_address(&[0x0048_7050])
-    .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
     .setup(|e, case| {
         let chunks: Vec<u32> = match case.word(0) {
@@ -170,7 +168,6 @@ fn audio_buoy_marker_data_load() {
         0x0058_9890,
         extra_data::audio_marker::buoy_load(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[CHUNK_MMRK, CHUNK_FULL, 0]), Input::Flag])
     .setup(|e, case| {
         e.register(GET_TES_CHUNK, |e, a| ret(e.mem.u32(a[0])));

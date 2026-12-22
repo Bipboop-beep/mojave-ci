@@ -133,9 +133,7 @@ trait Allocators {
 
 impl Allocators for Diff {
     fn allocators(self) -> Diff {
-        self.family(&CRT)
-            .goes_by_address(&[0x00aa_1250, 0x00aa_35a0, 0x00aa_34b0, 0x00aa_36f0])
-            .max_calls(4_000)
+        self.family(&CRT).max_calls(4_000)
     }
 
     /// The aligned kind and another, a block or null, the adjustment byte.
@@ -223,7 +221,6 @@ fn bs_ni_allocator_allocate() {
         sizes(e, case.word(1), case.word(2));
         vec![THIS, SIZES, SIZES + 4, case.word(0), 0x11, 0x22, 0x33, 0x44]
     })
-    .goes_by_address(&[0x00aa_4030])
     .run()
     .assert_same();
 }
@@ -255,7 +252,6 @@ fn bs_ni_allocator_allocate_external() {
         sizes(e, case.word(1), case.word(2));
         vec![THIS, SIZES, SIZES + 4, case.word(0), 0x11, 0x22, 0x33, 0x44]
     })
-    .goes_by_address(&[0x00aa_4030])
     .run()
     .assert_same();
 }
@@ -404,7 +400,6 @@ fn ni_standard_allocator_allocate() {
             0x33,
         ]
     })
-    .goes_by_address(&[0x00aa_1130])
     .run()
     .assert_same();
 }
@@ -430,7 +425,6 @@ fn ni_standard_allocator_deallocate() {
         e.mem.set_u32(OLD, case.word(3));
         vec![THIS, case.word(0), case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x00aa_1190])
     .run()
     .assert_same();
 }
@@ -511,7 +505,6 @@ fn ni_standard_allocator_shutdown() {
         chunks(e, SMALL + 0xff00, 1);
         vec![THIS]
     })
-    .goes_by_address(&[0x00aa_1170, 0x00aa_1190])
     .run()
     .assert_same();
 }
@@ -537,7 +530,6 @@ fn destroy_fixed_allocator() {
             chunks(e, SMALL, case.word(0));
             vec![SMALL]
         })
-        .goes_by_address(&[0x00aa_1170, 0x00aa_1190])
         .run()
         .assert_same();
 }

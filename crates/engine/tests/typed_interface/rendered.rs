@@ -14,7 +14,6 @@ fn idle_observes_last_open_frame_and_callbacks_before_distortion() {
     .family(&engine_typed::scene::SCENE)
     .family(&engine_typed::game_update::GAME_UPDATE)
     .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .goes_by_address(&[0x0070_79f0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 0x102]),
@@ -64,7 +63,6 @@ fn distortion_reschedules_only_above_the_limit() {
     ))
     .family(&engine_typed::game_update::GAME_UPDATE)
     .family(&engine_typed::multibound::MULTIBOUND)
-    .goes_by_address(&[0x00ec_adb8])
     .inputs(&[
         Input::Of(&[0, 0x3f80_0000, 0x4080_0000, 0x40a0_0000, 0x7f80_0001]),
         Input::Of(&[0, 0x4000_0000]),
@@ -122,7 +120,6 @@ fn player_scale_uses_world_bound_radius_and_menu_parent() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::scripts::SCRIPTS)
         .family(&engine_typed::multibound::MULTIBOUND)
-        .goes_by_address(&[0x00b5_ca70])
         .setup(|e, c| {
             e.map(0x0102_1000, 0x1000);
             e.map(0x011f_9000, 0x1000);
@@ -174,7 +171,6 @@ fn overlay_visibility_preserves_already_hidden_and_absent_menus() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x00a0_9030])
         .setup(overlay_setup)
         .run()
         .assert_same();
@@ -183,7 +179,6 @@ fn overlay_visibility_preserves_already_hidden_and_absent_menus() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x00a0_9030])
         .setup(overlay_setup)
         .run()
         .assert_same();
@@ -224,7 +219,6 @@ fn shutdown_plays_the_returned_sound_and_releases_the_local_handle() {
             e.register_double(0x00ad_8830, |_, _| Default::default());
             vec![]
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -241,16 +235,6 @@ fn rendered_menu_initialization_releases_screen_texture_after_scanlines() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&animation::ANIMATION)
         .family(&game_update::GAME_UPDATE)
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x00b6_60d0,
-            0x0066_b0d0,
-            0x004a_1040,
-            0x00b5_5840,
-            0x005b_5e40,
-            0x007f_c2b0,
-            0x0045_cec0,
-        ])
         .setup(|e, c| {
             let menu = e.mem.alloc(0xd8);
             let block = if c.word(0) == 0 {
@@ -312,22 +296,6 @@ fn light_allocation_size(_: &mut engine_core::Engine, words: &[u32]) -> Option<u
 fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
     use engine_core::extend::{jip_patches, Owner, SiteSlot};
     use engine_typed::{ai, cell_refs, extra_data, game_update, multibound, scene};
-    const CALLS: &[u32] = &[
-        0x007f_c6f0,
-        0x0043_8170,
-        0x0043_81b0,
-        0x00aa_13e0,
-        0x00a7_d670,
-        0x0066_b0d0,
-        0x0044_0460,
-        0x00b5_c940,
-        0x00a5_9c60,
-        0x0045_0f90,
-        0x00a5_b950,
-        0x0065_3270,
-        0x0043_b1b0,
-        0x005b_5e40,
-    ];
     Diff::new(entry!(0x007f_c400,rendered::create_menu_light(Ptr,u32,Ptr)->bool))
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -342,7 +310,6 @@ fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
         .family(&multibound::MULTIBOUND)
         .family_with_doubles(&scene::SCENE)
         .family_with_doubles(&cell_refs::CELL_REFS)
-        .goes_by_address(CALLS)
         .setup(|e, c| {
             let mode = c.word(0);
             let installed = c.word(1) & jip_patches::INSTALLED != 0;
@@ -447,7 +414,6 @@ fn screen_light_combines_base_pulse_burst_and_hold() {
     .family(&interface::INTERFACE)
     .family(&game_update::GAME_UPDATE)
     .family(&sky::SKY)
-    .goes_by_address(&[0x004e_44d0, 0x00a5_9c60])
     .setup(|e, c| {
         for page in [0x011f_4000, 0x011d_b000, 0x0101_1000] {
             e.map(page, 0x1000);

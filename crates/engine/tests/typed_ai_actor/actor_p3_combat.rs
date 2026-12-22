@@ -2,7 +2,7 @@
 //! their translations in the seeded world of [`super::actor_p3_world`].
 
 use super::actor_p3_world::{
-    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, GOES_BY_ADDRESS, PROCESS, SPARE,
+    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, PROCESS, SPARE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, MAIN_THREAD};
@@ -23,12 +23,10 @@ fn actor_p3_hits() {
         0x0089_90a0,
         actor_p3::actor_handle_blocked_attack(Ptr<Actor>, u32, f32, Ptr<Actor>, u32)
     ))
-    .goes_by_address(&[0x004b_dcc0])
     .in_world(
         0x0089_90a0,
         &[Arg::This, Arg::Word, Arg::Float, Arg::Ptr, Arg::Word],
     )
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -36,7 +34,6 @@ fn actor_p3_hits() {
         actor_p3::fn_00899200(Ptr<Actor>, u8, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0052_4c40, 0x004b_dcc0])
     .in_world(0x0089_9200, &[Arg::This, Arg::Byte, Arg::Byte])
     .run()
     .assert_same();
@@ -44,19 +41,16 @@ fn actor_p3_hits() {
         0x0089_9cb0,
         actor_p3::actor_combat_hit(Ptr<Actor>, Ptr<Actor>, u8, Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_dcc0])
     .in_world(
         0x0089_9cb0,
         &[Arg::This, Arg::Ptr, Arg::Byte, Arg::Ptr, Arg::Byte],
     )
-    .goes_by_address(&[0x0083_97f0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0089_a760,
         actor_p3::actor_hit_me(Ptr<Actor>, Ptr<HitData>, u8)
     ))
-    .goes_by_address(&[0x004b_dcc0])
     .in_world(0x0089_a760, &[Arg::This, Arg::Ptr, Arg::Byte])
     .run()
     .assert_same();
@@ -66,9 +60,7 @@ fn actor_p3_hits() {
         0x0089_a760,
         actor_p3::actor_hit_me(Ptr<Actor>, Ptr<HitData>, u8)
     ))
-    .goes_by_address(&[0x004b_dcc0])
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
     .setup(|e, _| {
         quiet(e, 0x0089_a760);
         let [hit, node, cell, time] = SPARE;
@@ -101,7 +93,6 @@ fn actor_p3_hits() {
         });
         vec![ACTOR, hit, 0]
     })
-    .goes_by_address(&[0x00a2_55b0])
     .run()
     .assert_same();
     assert!(RUMBLES.load(Ordering::Relaxed) > 0, "the hit never rumbled");
@@ -109,7 +100,6 @@ fn actor_p3_hits() {
         0x008a_4af0,
         actor_p3::actor_hit_me_ov2(Ptr<Actor>, Ptr<Actor>, f32, f32, u32, u32)
     ))
-    .goes_by_address(&[0x0052_4c40, 0x004b_dcc0])
     .in_world(
         0x008a_4af0,
         &[
@@ -133,7 +123,6 @@ fn actor_p3_kill_and_resurrect() {
         actor_p3::fn_0089d6f0(Ptr<Actor>, f32, f32, Ptr<Actor>) -> u32
     ))
     .in_world(0x0089_d6f0, &[Arg::This, Arg::Float, Arg::Float, Arg::Ptr])
-    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -141,11 +130,6 @@ fn actor_p3_kill_and_resurrect() {
         actor_p3::actor_kill(Ptr<Actor>, Ptr<Actor>, f32)
     ))
     .in_world(0x0089_d900, &[Arg::This, Arg::Ptr, Arg::Float])
-    .goes_by_address(&[0x0055_32a0])
-    .goes_by_address(&[0x00ca_20e0])
-    .goes_by_address(&[0x00ca_2ad0])
-    .goes_by_address(&[0x00ad_8930, 0x00ad_8d10, 0x00ad_88f0, 0x00ad_8830])
-    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
@@ -158,7 +142,6 @@ fn actor_p3_kill_and_resurrect() {
         actor_p3::actor_resurrect(Ptr<Actor>, u8, u8, u8)
     ))
     .in_world(0x0089_f780, &[Arg::This, Arg::Byte, Arg::Byte, Arg::Byte])
-    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_fb80, actor_p3::fn_0089fb80(Ptr<Actor>, u8)))
@@ -219,7 +202,6 @@ fn actor_p3_kill_and_resurrect() {
     Diff::new(entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<Actor>)))
         .in_world(0x008a_03a0, &[Arg::This])
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-        .goes_by_address(&[0x0070_14e0])
         .run()
         .assert_same();
 }
@@ -228,7 +210,6 @@ fn actor_p3_kill_and_resurrect() {
 #[test]
 fn actor_p3_combat_state() {
     Diff::new(entry!(0x008a_05f0, actor_p3::fn_008a05f0(Ptr<Actor>)))
-        .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
         .in_world(0x008a_05f0, &[Arg::This])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -239,19 +220,16 @@ fn actor_p3_combat_state() {
     ))
     .in_world(0x008a_0680, &[Arg::This, Arg::Word, Arg::Word])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x0043_5de0, 0x006d_bde0, 0x006a_7ad0, 0x0084_54f0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x008a_06c0,
         actor_p3::actor_stop_combat(Ptr<Actor>, Ptr<Actor>)
     ))
-    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_06c0, &[Arg::This, Arg::Ptr])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_08c0, actor_p3::fn_008a08c0(Ptr) -> u8))
-        .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
         .in_world(0x008a_08c0, &[Arg::Ptr])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -260,7 +238,6 @@ fn actor_p3_combat_state() {
         0x008a_08e0,
         actor_p3::actor_clear_in_combat(Ptr<Actor>, u8)
     ))
-    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_08e0, &[Arg::This, Arg::Byte])
     .control_words(&[MAIN_THREAD])
     .run()
@@ -269,7 +246,6 @@ fn actor_p3_combat_state() {
         0x008a_0960,
         actor_p3::actor_restore_full_health_and_conditions(Ptr<Actor>)
     ))
-    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_0960, &[Arg::This])
     .run()
     .assert_same();
@@ -287,13 +263,11 @@ fn actor_p3_life_state() {
     ))
     .in_world(0x008a_1800, &[Arg::This, Arg::Word])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_1a40, actor_p3::fn_008a1a40(Ptr<Actor>, u32)))
         .in_world(0x008a_1a40, &[Arg::This, Arg::Word])
         .control_words(&[MAIN_THREAD])
-        .goes_by_address(&[0x0057_b520])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -302,7 +276,6 @@ fn actor_p3_life_state() {
     ))
     .in_world(0x008a_1a70, &[Arg::This])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x0057_b520, 0x00c8_03a0, 0x00c8_0ce0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -322,10 +295,6 @@ fn actor_p3_life_state() {
             Arg::Byte,
         ],
     )
-    .goes_by_address(&[0x0061_b320])
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_89b0, 0x00ad_8b30])
-    .goes_by_address(&[0x0057_4900])
-    .goes_by_address(&[0x0061_f170])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -366,15 +335,6 @@ fn actor_p3_life_state() {
             Arg::Byte,
         ],
     )
-    .goes_by_address(&[
-        0x00ad_8ce0,
-        0x00ad_9030,
-        0x00ad_89b0,
-        0x00ad_8870,
-        0x00ad_8b30,
-    ])
-    .goes_by_address(&[0x0057_4900])
-    .goes_by_address(&[0x004d_5a90])
     .run()
     .assert_same();
     // The playback delay and the lip sync word at the thread's precision (008a29ed..008a29f3,
@@ -400,7 +360,6 @@ fn actor_p3_life_state() {
         ) -> f32
     ))
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
     .setup(|e, _| {
         quiet(e, 0x008a_20d0);
         let [lip_sync, animation, node, _] = SPARE;
@@ -438,15 +397,6 @@ fn actor_p3_life_state() {
         });
         vec![ACTOR, 0x0d00, 0x0e00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     })
-    .goes_by_address(&[
-        0x00ad_8ce0,
-        0x00ad_9030,
-        0x00ad_8be0,
-        0x00ad_8f20,
-        0x00ad_8870,
-        0x00ad_8b30,
-    ])
-    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     assert!(
@@ -476,8 +426,6 @@ fn actor_p3_life_state() {
         ) -> f32
     ))
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
-    .goes_by_address(&[0x0057_4900])
     .setup(|e, _| {
         quiet(e, 0x008a_20d0);
         let [lip_sync, animation, node, per_unit] = SPARE;
@@ -499,14 +447,6 @@ fn actor_p3_life_state() {
         });
         vec![ACTOR, 0x0d00, 0x0e00, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]
     })
-    .goes_by_address(&[
-        0x00ad_8ce0,
-        0x00ad_9030,
-        0x00ad_8be0,
-        0x00ad_8f20,
-        0x00ad_8870,
-        0x00ad_8b30,
-    ])
     .run()
     .assert_same();
     assert!(
@@ -527,7 +467,6 @@ fn weapon_drop_checks_the_process_for_a_drawn_weapon() {
     CHECKS.store(0, Ordering::Relaxed);
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
         .family_with_doubles(&engine_typed::ai::AI)
-        .goes_by_address(GOES_BY_ADDRESS)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet(e, 0x0089_f580);

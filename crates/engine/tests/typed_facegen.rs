@@ -195,7 +195,6 @@ impl Common for Diff {
             // The geometry data's vertex count (`004a8ae0`, its word at +8): the typed morph reads it
             // in place.
             .ignore_calls(&[0x004a_8ae0])
-            .goes_by_address(&[0x00a6_7410])
             .local_at(0x00a6_7410, 1, 0xc)
             .allow_nan_payloads()
             .max_cases(160)
@@ -217,7 +216,6 @@ fn facegen_differential_apply_morph() {
         morph::differential_apply(Ptr<_>, u32, u32, f32)
     ))
     .common()
-    .goes_by_address(&[0x0054_95f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&WEIGHTS),
@@ -249,7 +247,6 @@ fn facegen_statistical_apply_morph() {
         morph::statistical_apply(Ptr<_>, u32, u32, f32)
     ))
     .common()
-    .goes_by_address(&[0x0054_95f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&WEIGHTS),
@@ -296,7 +293,6 @@ fn facegen_statistical_apply_morph() {
 fn facegen_copy_base() {
     Diff::new(entry!(0x0065_3340, morph::copy_base(u32, u32)))
         .common()
-        .goes_by_address(&[0x0049_ec60, 0x0054_95f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[12, 32]),
@@ -818,7 +814,6 @@ fn facegen_keyframe_merge_morph_data_from() {
         let weight = if denormal { 0.5 } else { case.f32(3) };
         vec![first, second, weight.to_bits(), case.word(4), case.word(5)]
     })
-    .goes_by_address(&[0x0040_eb10])
     .run()
     .assert_same();
 }

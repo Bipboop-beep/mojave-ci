@@ -298,7 +298,6 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::process::PROCESS)
         .family_with_doubles(&engine_typed::scene::SCENE)
         .family_with_doubles(&engine_typed::scene_node::SCENE_NODE)
-        .goes_by_address(&[ITEM_REFILL_0043A080])
 }
 #[test]
 fn construct() {
@@ -533,7 +532,6 @@ fn viewer_strings() {
             e.mem.set_u16(strings + 0xe, if overwrite { 2 } else { 4 });
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

@@ -596,286 +596,6 @@ const WORLD_TLS_ECHO: u32 = 0x268;
 const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
-const EXECUTE_CALLS: &[u32] = &[
-    N045_ROTATION_TO_VECTOR,
-    0x0043_fa80,
-    0x004a_3f70,
-    0x004b_ddd0,
-    0x0060_3790,
-    0x0061_a2d0,
-    0x0040_1000,
-    0x0040_1050,
-    0x0040_1170,
-    0x0040_30b0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3d30,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_46f0,
-    0x0040_48e0,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_77c0,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_ebd0,
-    0x0040_fbe0,
-    0x0040_ff60,
-    0x0041_0360,
-    0x0041_3f40,
-    0x0041_6870,
-    0x0041_81e0,
-    0x0041_8520,
-    0x0041_8ab0,
-    0x0041_ab70,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0041_e340,
-    0x0042_2920,
-    0x0042_2aa0,
-    0x0042_ccc0,
-    0x0042_e760,
-    0x0042_e800,
-    0x0043_0830,
-    0x0043_7bd0,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_8220,
-    0x0043_8230,
-    0x0043_8260,
-    0x0043_8280,
-    0x0043_8390,
-    0x0043_9180,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_b1b0,
-    0x0043_b230,
-    0x0043_b2b0,
-    0x0043_b300,
-    0x0043_c430,
-    0x0043_c490,
-    0x0043_d410,
-    0x0043_d4d0,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_59e0,
-    0x0044_ddc0,
-    0x0045_1110,
-    0x0045_11e0,
-    0x0045_3a70,
-    0x0045_5600,
-    0x0045_5620,
-    0x0045_6510,
-    0x0045_68c0,
-    0x0045_6d00,
-    0x0045_78c0,
-    0x0045_8420,
-    0x0045_8620,
-    0x0045_bb20,
-    0x0045_c670,
-    0x0045_c6b0,
-    0x0045_cd60,
-    0x0045_cec0,
-    0x0046_1130,
-    0x0046_4e10,
-    0x0047_5020,
-    0x0047_dd50,
-    0x0047_de40,
-    0x0047_de70,
-    0x0047_ded0,
-    0x0047_dfe0,
-    0x0048_12f0,
-    0x0048_1610,
-    0x0048_1680,
-    0x0048_2720,
-    0x0048_7f70,
-    0x0048_9100,
-    0x0048_cee0,
-    0x004a_0c10,
-    0x004a_39f0,
-    0x004a_3a20,
-    0x004a_3a40,
-    0x004a_c110,
-    0x004a_fb00,
-    0x004b_4500,
-    0x004d_e2d0,
-    0x004e_2190,
-    0x004e_d780,
-    0x004f_2770,
-    0x004f_b070,
-    0x004f_d3e0,
-    0x004f_f7e0,
-    0x0050_0940,
-    0x0050_2430,
-    0x0050_ebf0,
-    0x0051_6bf0,
-    0x0052_7080,
-    0x0054_6bf0,
-    0x0055_9450,
-    0x0055_b980,
-    0x0055_d310,
-    0x0056_09f0,
-    0x0056_4c60,
-    0x0056_5090,
-    0x0056_50d0,
-    0x0056_5480,
-    0x0056_7e10,
-    0x0056_a9f0,
-    0x0056_c780,
-    0x0056_f930,
-    0x0056_fa00,
-    0x0057_2d30,
-    0x0057_2db0,
-    0x0059_ce80,
-    0x0059_e400,
-    0x005a_2ed0,
-    0x005a_5dc0,
-    0x005a_5e70,
-    0x005a_a500,
-    0x005a_a580,
-    0x005a_a5d0,
-    0x005a_cc70,
-    0x005a_ccb0,
-    0x005b_5e40,
-    0x005b_92e0,
-    0x005b_9e80,
-    0x005b_a8d0,
-    0x005b_b4d0,
-    0x005b_e5c0,
-    0x005c_4b30,
-    0x005c_53d0,
-    0x005c_53f0,
-    0x005c_5420,
-    0x005c_59c0,
-    0x005c_59e0,
-    0x005c_6b40,
-    0x005d_0b80,
-    0x005d_1070,
-    0x005d_1260,
-    0x005d_14d0,
-    0x005d_1530,
-    0x005d_1590,
-    0x005d_1720,
-    0x005d_1740,
-    0x005d_43c0,
-    0x005d_4ee0,
-    0x005d_5120,
-    0x005d_8af0,
-    0x005d_9f70,
-    0x005d_9f90,
-    0x005d_9fb0,
-    0x005d_b4c0,
-    0x005d_be10,
-    0x005d_be40,
-    0x005d_f5b0,
-    0x005e_0560,
-    0x005e_0590,
-    0x005e_05b0,
-    0x005e_05d0,
-    0x005e_0600,
-    0x005e_3fa0,
-    0x005e_c5d0,
-    0x005f_0cc0,
-    0x005f_36f0,
-    0x0060_1800,
-    0x0060_1c70,
-    0x0060_c8e0,
-    0x0060_d700,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0064_fe80,
-    0x0065_2110,
-    0x0065_21f0,
-    0x0065_2440,
-    0x0065_2470,
-    0x0065_29a0,
-    0x0065_2af0,
-    0x0065_2e00,
-    0x0065_3000,
-    0x0065_3270,
-    0x0066_29f0,
-    0x0066_b0d0,
-    0x0067_4f30,
-    0x0067_f3c0,
-    0x0067_f410,
-    0x0068_15c0,
-    0x006a_9540,
-    0x006d_9100,
-    0x006e_5cc0,
-    0x0070_2fc0,
-    0x0070_3c00,
-    0x0070_4af0,
-    0x0070_4f80,
-    0x0070_52f0,
-    0x0070_58c0,
-    0x0070_5b10,
-    0x0070_62a0,
-    0x0070_ec90,
-    0x0072_6070,
-    0x0074_1060,
-    0x0076_4290,
-    0x0079_15e0,
-    0x007a_f430,
-    0x007c_5fb0,
-    0x007c_5fc0,
-    0x007d_6bb0,
-    0x0080_2a00,
-    0x0082_56d0,
-    0x0084_a6d0,
-    0x0084_e3a0,
-    0x0085_03b0,
-    0x0085_0760,
-    0x0085_2080,
-    0x0086_f840,
-    0x0087_7a30,
-    0x0087_f4c0,
-    0x0087_faa0,
-    0x0088_1510,
-    0x0088_b740,
-    0x0088_c650,
-    0x0088_c790,
-    0x008a_ce10,
-    0x008b_bf40,
-    0x008b_c9d0,
-    0x008b_cd20,
-    0x008c_71b0,
-    0x008d_0600,
-    0x008d_3fa0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x0093_06d0,
-    0x0093_1ed0,
-    0x0095_0030,
-    0x0095_3ce0,
-    0x0096_6a70,
-    0x0096_8670,
-    0x0096_9bc0,
-    0x0096_a2d0,
-    0x0096_bbc0,
-    0x0097_3fd0,
-    0x0097_4a50,
-    0x0099_0890,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00aa_13e0,
-    0x00ad_7230,
-    0x00af_f240,
-    0x00af_f950,
-    0x00af_fd10,
-    0x00b0_0260,
-    0x00b5_4000,
-    0x00c5_2020,
-    0x00c7_0830,
-    0x00c8_2870,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_6130,
-    0x00ec_61c0,
-    0x00ec_6da0,
-];
 
 thread_local! {
     static NO_RESET_SEEN: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
@@ -7853,7 +7573,6 @@ fn prepare_place_at_me_offsets_the_centre_along_the_nodes_rotation_variant_4(
 #[test]
 fn execute_change_attribute() {
     Diff::new(entry!(0x005d_1260, quest_commands::change_attribute(i32) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7871,7 +7590,6 @@ fn execute_change_attribute() {
 #[test]
 fn execute_show_character_creation() {
     Diff::new(entry!(0x005d_7150, quest_commands::show_character_creation(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7895,7 +7613,6 @@ fn execute_show_character_creation_alternate() {
     Diff::new(
         entry!(0x005d_71f0, quest_commands::show_character_creation_alternate(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7910,7 +7627,6 @@ fn execute_show_character_creation_alternate() {
 #[test]
 fn execute_rotating_entry() {
     Diff::new(entry!(0x005d_8550, quest_commands::rotating_entry(u32) -> u32))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7928,7 +7644,6 @@ fn execute_rotating_entry() {
 #[test]
 fn execute_report_argument_error() {
     Diff::new(entry!(0x005d_74d0, quest_commands::report_argument_error(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_report_argument_error_calls_error_without_arguments(e))
@@ -7939,7 +7654,6 @@ fn execute_report_argument_error() {
 #[test]
 fn execute_copy_position_words() {
     Diff::new(entry!(0x005c_3420, quest_commands::copy_position_words(Ptr, Ptr) -> Ptr))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_position_copy(e))
@@ -7950,7 +7664,6 @@ fn execute_copy_position_words() {
 #[test]
 fn execute_script_swap_texture_on_ref() {
     Diff::new(entry!(0x005c_f860, quest_commands::script_swap_texture_on_ref(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7969,7 +7682,6 @@ fn execute_script_swap_texture_on_ref() {
             12 => prepare_swap_texture_on_ref_needs_both_texts_and_a_node(e, 5),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x004b_7240])
         .run()
         .assert_same();
 }
@@ -7979,7 +7691,6 @@ fn execute_script_get_default_open_function() {
     Diff::new(
         entry!(0x005c_eb90, quest_commands::script_get_default_open_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7996,7 +7707,6 @@ fn execute_script_get_default_open_function() {
 #[test]
 fn execute_get_event_float() {
     Diff::new(entry!(0x005c_43a0, quest_commands::get_event_float(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8014,7 +7724,6 @@ fn execute_script_show_love_tester_menu() {
     Diff::new(
         entry!(0x005c_f5e0, quest_commands::script_show_love_tester_menu(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8023,7 +7732,6 @@ fn execute_script_show_love_tester_menu() {
         2 => prepare_show_love_tester_menu_picks_the_variant_by_the_parse(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0079_15f0])
     .run()
     .assert_same();
 }
@@ -8033,7 +7741,6 @@ fn execute_script_show_special_book_menu() {
     Diff::new(
         entry!(0x005c_efe0, quest_commands::script_show_special_book_menu(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8042,7 +7749,6 @@ fn execute_script_show_special_book_menu() {
         2 => prepare_show_special_book_menu_picks_the_variant_by_the_parse(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -8050,7 +7756,6 @@ fn execute_script_show_special_book_menu() {
 #[test]
 fn execute_set_player_option() {
     Diff::new(entry!(0x005c_6ad0, quest_commands::set_player_option(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8069,7 +7774,6 @@ fn execute_set_player_option() {
 #[test]
 fn execute_script_add_note_function() {
     Diff::new(entry!(0x005d_5230, quest_commands::script_add_note_function(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8085,8 +7789,6 @@ fn execute_script_add_note_function() {
 #[test]
 fn execute_script_add_achievement() {
     Diff::new(entry!(0x005d_3b20, quest_commands::script_add_achievement(ScriptArgs) -> bool))
-        .goes_by_address(&[AWARDS_QUERY_INSTANCE, AWARDS_UNLOCK])
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8102,7 +7804,6 @@ fn execute_script_add_achievement() {
 #[test]
 fn execute_check_cell_argument() {
     Diff::new(entry!(0x005d_17f0, quest_commands::check_cell_argument(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8119,7 +7820,6 @@ fn execute_check_cell_argument() {
 #[test]
 fn execute_script_save_game() {
     Diff::new(entry!(0x005c_5440, quest_commands::script_save_game(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8135,7 +7835,6 @@ fn execute_script_save_game() {
 #[test]
 fn execute_save_game_extra() {
     Diff::new(entry!(0x005c_54d0, quest_commands::save_game_extra(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8151,7 +7850,6 @@ fn execute_save_game_extra() {
 fn execute_open_barter_menu() {
     Diff::new(entry!(0x005c_eeb0, quest_commands::open_barter_menu(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8172,7 +7870,6 @@ fn execute_open_barter_menu() {
 #[test]
 fn execute_check_cell_ownership() {
     Diff::new(entry!(0x005d_1760, quest_commands::check_cell_ownership(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8188,7 +7885,6 @@ fn execute_check_cell_ownership() {
 #[test]
 fn execute_script_copy_save_games() {
     Diff::new(entry!(0x005c_55d0, quest_commands::script_copy_save_games(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8208,7 +7904,6 @@ fn execute_script_mod_pc_attribute_function() {
     Diff::new(
         entry!(0x005d_11b0, quest_commands::script_mod_pc_attribute_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8218,7 +7913,6 @@ fn execute_script_mod_pc_attribute_function() {
         3 => prepare_mod_pc_attribute_adds_to_the_players_attributes_5_to_11(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0093_a7c0])
     .run()
     .assert_same();
 }
@@ -8227,7 +7921,6 @@ fn execute_script_mod_pc_attribute_function() {
 fn execute_script_show_caravan_menu() {
     Diff::new(entry!(0x005c_f250, quest_commands::script_show_caravan_menu(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8239,7 +7932,6 @@ fn execute_script_show_caravan_menu() {
             5 => prepare_show_caravan_menu_opens_on_the_menu_target(e, 5),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -8247,7 +7939,6 @@ fn execute_script_show_caravan_menu() {
 #[test]
 fn execute_set_actor_options() {
     Diff::new(entry!(0x005d_7a30, quest_commands::set_actor_options(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8262,8 +7953,6 @@ fn execute_set_actor_options() {
 #[test]
 fn execute_update_base_form() {
     Diff::new(entry!(0x005d_4cc0, quest_commands::update_base_form(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
-        .goes_by_address(&[FORM_TYPE_CHECKED_METHOD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8288,8 +7977,6 @@ fn execute_update_base_form() {
 #[test]
 fn execute_script_set_combat_action_cost_function() {
     Diff::new(entry!(0x005d_5780, quest_commands::script_set_combat_action_cost_function(ScriptArgs) -> bool))
-       .goes_by_address(&[0x0097_abd0])
-       .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
@@ -8307,7 +7994,6 @@ fn execute_script_toggle_decal_rendering() {
     Diff::new(
         entry!(0x005d_7850, quest_commands::script_toggle_decal_rendering(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8322,7 +8008,6 @@ fn execute_script_toggle_decal_rendering() {
 #[test]
 fn execute_place_at_player() {
     Diff::new(entry!(0x005c_4a70, quest_commands::place_at_player(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -8340,7 +8025,6 @@ fn execute_place_at_player() {
 #[test]
 fn execute_set_processing_flag() {
     Diff::new(entry!(0x005d_6a60, quest_commands::set_processing_flag(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8352,7 +8036,6 @@ fn execute_set_processing_flag() {
             5 => prepare_set_processing_flag_sets_the_processing_byte_of_an_actor(e, 5),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8360,7 +8043,6 @@ fn execute_set_processing_flag() {
 #[test]
 fn execute_script_toggle_char_controller_shape_function() {
     Diff::new(entry!(0x005b_9260, quest_commands::script_toggle_char_controller_shape_function(ScriptArgs) -> bool))
-       .goes_by_address(EXECUTE_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5])])
@@ -8381,7 +8063,6 @@ fn execute_script_get_is_form_type_function() {
     Diff::new(
         entry!(0x005c_4940, quest_commands::script_get_is_form_type_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8398,7 +8079,6 @@ fn execute_script_get_is_form_type_function() {
 #[test]
 fn execute_set_player_flags() {
     Diff::new(entry!(0x005d_13e0, quest_commands::set_player_flags(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8416,7 +8096,6 @@ fn execute_set_player_flags() {
 #[test]
 fn execute_script_stop_magic_shader() {
     Diff::new(entry!(0x005d_2130, quest_commands::script_stop_magic_shader(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8431,7 +8110,6 @@ fn execute_script_stop_magic_shader() {
             }
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8442,7 +8120,6 @@ fn execute_script_set_angle_base() {
         0x005c_0b10,
         quest_commands::script_set_angle_base(Ptr, u8, f32)
     ))
-    .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -8456,7 +8133,6 @@ fn execute_script_set_angle_base() {
         6 => prepare_script_set_angle_base_converts_degrees_and_updates_the_node(e, 6),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_bd00])
     .run()
     .assert_same();
 }
@@ -8464,7 +8140,6 @@ fn execute_script_set_angle_base() {
 #[test]
 fn execute_picked_reference() {
     Diff::new(entry!(0x005d_f5d0, quest_commands::picked_reference(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8473,8 +8148,6 @@ fn execute_picked_reference() {
             1 => prepare_picked_reference_answers_the_picked_reference(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_f510, 0x005d_f560])
-        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
         .run()
         .assert_same();
 }
@@ -8482,7 +8155,6 @@ fn execute_picked_reference() {
 #[test]
 fn execute_script_add_card_to_player() {
     Diff::new(entry!(0x005c_f3d0, quest_commands::script_add_card_to_player(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8499,7 +8171,6 @@ fn execute_script_add_card_to_player() {
 #[test]
 fn execute_update_extra_data() {
     Diff::new(entry!(0x005c_8340, quest_commands::update_extra_data(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8509,7 +8180,6 @@ fn execute_update_extra_data() {
             3 => prepare_update_extra_data_command_needs_a_reference_that_answers_true(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0043_70f0])
         .run()
         .assert_same();
 }
@@ -8519,7 +8189,6 @@ fn execute_transfer_actor_process_values() {
     Diff::new(
         entry!(0x005c_fdf0, quest_commands::transfer_actor_process_values(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8547,7 +8216,6 @@ fn execute_transfer_actor_process_values() {
 #[test]
 fn execute_restore_actor_health() {
     Diff::new(entry!(0x005c_6b60, quest_commands::restore_actor_health(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
@@ -8568,7 +8236,6 @@ fn execute_restore_actor_health() {
 #[test]
 fn execute_script_show_quests_function() {
     Diff::new(entry!(0x005c_3bf0, quest_commands::script_show_quests_function() -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8583,7 +8250,6 @@ fn execute_script_show_quests_function() {
 #[test]
 fn execute_disable_all_actors() {
     Diff::new(entry!(0x005c_47e0, quest_commands::disable_all_actors(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8591,7 +8257,6 @@ fn execute_disable_all_actors() {
             1 => prepare_disable_all_actors_skips_the_reference_flagged_ones_and_non_actors(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -8599,7 +8264,6 @@ fn execute_disable_all_actors() {
 #[test]
 fn execute_script_toggle_decal_debug() {
     Diff::new(entry!(0x005d_7610, quest_commands::script_toggle_decal_debug(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8615,7 +8279,6 @@ fn execute_script_toggle_decal_debug() {
 #[test]
 fn execute_set_package_flag() {
     Diff::new(entry!(0x005c_dad0, quest_commands::set_package_flag(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8629,7 +8292,6 @@ fn execute_set_package_flag() {
             7 => prepare_set_package_flag_sets_the_package_flag_by_package_type(e, 7),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8637,7 +8299,6 @@ fn execute_set_package_flag() {
 #[test]
 fn execute_script_add_perk_function() {
     Diff::new(entry!(0x005d_4d90, quest_commands::script_add_perk_function(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -8649,7 +8310,6 @@ fn execute_script_add_perk_function() {
             4 => prepare_add_perk_does_nothing_without_a_perk_or_an_actor(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8657,7 +8317,6 @@ fn execute_script_add_perk_function() {
 #[test]
 fn execute_script_toggle_cell_node() {
     Diff::new(entry!(0x005c_5680, quest_commands::script_toggle_cell_node(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8676,8 +8335,6 @@ fn execute_script_toggle_cell_node() {
             12 => prepare_toggle_cell_node_rejects_other_indices_and_ignores_the_default(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0054_68f0])
-        .goes_by_address(&[0x004e_6370])
         .run()
         .assert_same();
 }
@@ -8687,7 +8344,6 @@ fn execute_script_send_sherlock_debug_page() {
     Diff::new(
         entry!(0x005d_5020, quest_commands::script_send_sherlock_debug_page(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8704,7 +8360,6 @@ fn execute_script_send_sherlock_debug_page() {
 #[test]
 fn execute_set_quest_objective() {
     Diff::new(entry!(0x005d_7c20, quest_commands::set_quest_objective(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8724,7 +8379,6 @@ fn execute_set_quest_objective() {
 #[test]
 fn execute_script_disable_function() {
     Diff::new(entry!(0x005c_45e0, quest_commands::script_disable_function(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8739,7 +8393,6 @@ fn execute_script_disable_function() {
             8 => prepare_disable_with_an_enable_state_parent_only_logs_a_warning(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8747,7 +8400,6 @@ fn execute_script_disable_function() {
 #[test]
 fn execute_copy_npc_data() {
     Diff::new(entry!(0x005c_6c80, quest_commands::copy_npc_data(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8759,7 +8411,6 @@ fn execute_copy_npc_data() {
             5 => prepare_copy_npc_command_needs_both_casts_an_actor_and_an_argument(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0060_3be0])
         .run()
         .assert_same();
 }
@@ -8767,7 +8418,6 @@ fn execute_copy_npc_data() {
 #[test]
 fn execute_set_life_state() {
     Diff::new(entry!(0x005d_0760, quest_commands::set_life_state(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
@@ -8789,7 +8439,6 @@ fn execute_set_life_state() {
 #[test]
 fn execute_set_base_name() {
     Diff::new(entry!(0x005d_1920, quest_commands::set_base_name(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8808,7 +8457,6 @@ fn execute_set_base_name() {
 #[test]
 fn execute_script_dump_model_map() {
     Diff::new(entry!(0x005c_6430, quest_commands::script_dump_model_map(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8817,7 +8465,6 @@ fn execute_script_dump_model_map() {
             2 => prepare_model_map_dump_writes_the_loaders_and_the_face_gen_maps(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0044_3270])
         .run()
         .assert_same();
 }
@@ -8825,7 +8472,6 @@ fn execute_script_dump_model_map() {
 #[test]
 fn execute_script_set_camera_fov() {
     Diff::new(entry!(0x005c_5840, quest_commands::script_set_camera_fov(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8842,8 +8488,6 @@ fn execute_script_set_camera_fov() {
 #[test]
 fn execute_set_securitron_face() {
     Diff::new(entry!(0x005c_f680, quest_commands::set_securitron_face(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0043_7f90])
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8861,7 +8505,6 @@ fn execute_set_securitron_face() {
 #[test]
 fn execute_script_is_player_in_region() {
     Diff::new(entry!(0x005c_f490, quest_commands::script_is_player_in_region(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -8879,7 +8522,6 @@ fn execute_script_is_player_in_region() {
 #[test]
 fn execute_script_enable_function() {
     Diff::new(entry!(0x005c_43d0, quest_commands::script_enable_function(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8892,7 +8534,6 @@ fn execute_script_enable_function() {
             6 => prepare_enable_with_an_enable_state_parent_only_logs_a_warning(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -8900,13 +8541,11 @@ fn execute_script_enable_function() {
 #[test]
 fn execute_reset_dialogue_flags() {
     Diff::new(entry!(0x005d_8930, quest_commands::reset_dialogue_flags() -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| {
             prepare_reset_dialogue_flags_resets_every_element_of_every_item_of_every_topic(e)
         })
-        .goes_by_address(&[0x0061_f280])
         .run()
         .assert_same();
 }
@@ -8916,7 +8555,6 @@ fn execute_script_set_default_open_function() {
     Diff::new(
         entry!(0x005c_ebf0, quest_commands::script_set_default_open_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8927,7 +8565,6 @@ fn execute_script_set_default_open_function() {
         4 => prepare_set_default_open_sets_the_bit_records_the_change_and_the_open_state(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_aec0, 0x0057_2d50])
     .run()
     .assert_same();
 }
@@ -8935,8 +8572,6 @@ fn execute_script_set_default_open_function() {
 #[test]
 fn execute_script_force_combat_group_strategy_function() {
     Diff::new(entry!(0x005d_67f0, quest_commands::script_force_combat_group_strategy_function(ScriptArgs) -> bool))
-       .goes_by_address(&[0x0098_62e0, 0x0098_fdd0])
-       .goes_by_address(EXECUTE_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8])])
@@ -8952,14 +8587,12 @@ fn execute_script_force_combat_group_strategy_function() {
 8=>prepare_force_combat_group_strategy_sets_clears_and_reports(e, 4),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0055_d520, 0x0099_0250])
        .run().assert_same();
 }
 
 #[test]
 fn execute_set_flee_location() {
     Diff::new(entry!(0x005d_09e0, quest_commands::set_flee_location(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -8983,7 +8616,6 @@ fn execute_set_flee_location() {
 #[test]
 fn execute_script_play_magic_shader() {
     Diff::new(entry!(0x005d_1b80, quest_commands::script_play_magic_shader(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
@@ -8997,7 +8629,6 @@ fn execute_script_play_magic_shader() {
             6 => prepare_play_magic_shader_does_nothing_without_a_loaded_cell_or_3d(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520, 0x0081_f580])
         .run()
         .assert_same();
 }
@@ -9007,8 +8638,6 @@ fn execute_script_push_actor_away_function() {
     Diff::new(
         entry!(0x005d_6b60, quest_commands::script_push_actor_away_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(EXECUTE_CALLS)
-    .goes_by_address(&[0x005f_5950])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -9029,7 +8658,6 @@ fn execute_script_push_actor_away_function() {
 #[test]
 fn execute_clear_package_flag() {
     Diff::new(entry!(0x005c_dc10, quest_commands::clear_package_flag(ScriptArgs) -> bool))
-       .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
@@ -9044,14 +8672,12 @@ fn execute_clear_package_flag() {
 7=>prepare_clear_package_flag_clears_the_package_flag_unless_the_player_has_too_many_followers(e, 7),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0055_d520, 0x0096_2620, 0x0096_2720])
        .run().assert_same();
 }
 
 #[test]
 fn execute_script_equip_item_function() {
     Diff::new(entry!(0x005d_0060, quest_commands::script_equip_item_function(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -9068,7 +8694,6 @@ fn execute_script_equip_item_function() {
             9 => prepare_equip_item_reports_a_missing_item_and_bad_parameters(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9076,8 +8701,6 @@ fn execute_script_equip_item_function() {
 #[test]
 fn execute_play_movie() {
     Diff::new(entry!(0x005d_15d0, quest_commands::play_movie(ScriptArgs) -> bool))
-        .goes_by_address(&[MOVIE_PLAYER_PLAY])
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -9087,7 +8710,6 @@ fn execute_play_movie() {
             3 => prepare_play_movie_plays_the_movie_between_the_audio_and_io_calls(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -9095,8 +8717,6 @@ fn execute_play_movie() {
 #[test]
 fn execute_change_actor_sex() {
     Diff::new(entry!(0x005c_65a0, quest_commands::change_actor_sex(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0060_3280])
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -9115,8 +8735,6 @@ fn execute_change_actor_sex() {
             12 => prepare_sex_change_falls_back_to_the_player_and_does_nothing_without_one(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0040_6f60])
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -9125,8 +8743,6 @@ fn execute_change_actor_sex() {
 fn execute_unequip_worn_item() {
     Diff::new(entry!(0x005d_0300, quest_commands::unequip_worn_item(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004b_f220, 0x004b_fda0])
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
@@ -9146,7 +8762,6 @@ fn execute_unequip_worn_item() {
             12 => prepare_unequip_worn_item_without_an_item_marks_the_first_extra_list(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9154,7 +8769,6 @@ fn execute_unequip_worn_item() {
 #[test]
 fn execute_script_toggle_combat_debug_function() {
     Diff::new(entry!(0x005d_5850, quest_commands::script_toggle_combat_debug_function(ScriptArgs) -> bool))
-       .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
@@ -9166,7 +8780,6 @@ fn execute_script_toggle_combat_debug_function() {
 #[test]
 fn execute_set_actor_levels() {
     Diff::new(entry!(0x005d_0e30, quest_commands::set_actor_levels(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -9180,15 +8793,6 @@ fn execute_set_actor_levels() {
             7 => prepare_set_actor_levels_forces_the_players_level(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[
-            0x0060_3be0,
-            0x004b_f220,
-            0x004b_fe50,
-            0x004d_1440,
-            0x004d_17a0,
-        ])
-        .goes_by_address(&[0x005f_9e00])
-        .goes_by_address(&[0x008d_5300])
         .run()
         .assert_same();
 }
@@ -9196,7 +8800,6 @@ fn execute_set_actor_levels() {
 #[test]
 fn execute_place_picked_form() {
     Diff::new(entry!(0x005d_f040, quest_commands::place_picked_form(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -9207,16 +8810,6 @@ fn execute_place_picked_form() {
             3 => prepare_place_picked_form_places_the_form_where_the_player_looks(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[
-            0x005d_be60,
-            0x005d_f510,
-            0x005d_f560,
-            0x0046_98a0,
-            0x0056_8bd0,
-            0x0057_5d70,
-        ])
-        .goes_by_address(&[0x0048_72e0])
-        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
         .run()
         .assert_same();
 }
@@ -9227,7 +8820,6 @@ fn execute_script_show_inventory_function() {
         entry!(0x005d_6d40, quest_commands::script_show_inventory_function(ScriptArgs) -> bool),
     )
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -9241,7 +8833,6 @@ fn execute_script_show_inventory_function() {
         6 => prepare_show_inventory_names_forms_without_a_name_slot_text_and_lists_biped_models(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -9249,8 +8840,6 @@ fn execute_script_show_inventory_function() {
 #[test]
 fn execute_script_play_magic_effect() {
     Diff::new(entry!(0x005d_1dc0, quest_commands::script_play_magic_effect(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0068_90b0])
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .max_calls(4096)
@@ -9274,8 +8863,6 @@ fn execute_script_play_magic_effect() {
             10 => prepare_play_magic_effect_destroys_a_model_hit_effect_that_fails(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x0055_d520, 0x0068_9920])
         .run()
         .assert_same();
 }
@@ -9286,8 +8873,6 @@ fn execute_blend_face() {
         0x005d_9bc0,
         quest_commands::blend_face(Ptr, Ptr, i32)
     ))
-    .goes_by_address(&[0x0060_3280])
-    .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9305,7 +8890,6 @@ fn execute_blend_face() {
 #[test]
 fn execute_place_pick_marker() {
     Diff::new(entry!(0x005d_b870, quest_commands::place_pick_marker(ScriptArgs) -> bool))
-        .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
@@ -9319,9 +8903,6 @@ fn execute_place_pick_marker() {
             6 => prepare_place_pick_marker_places_a_marker_at_the_pick(e, 6),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_be60, 0x0046_98a0, 0x0057_5d70])
-        .goes_by_address(&[0x00a5_92c0])
-        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x006d_cd70])
         .run()
         .assert_same();
 }
@@ -9330,8 +8911,6 @@ fn execute_place_pick_marker() {
 fn execute_script_dump_texture_palette() {
     Diff::new(entry!(0x005c_5a70, quest_commands::script_dump_texture_palette(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(EXECUTE_CALLS)
-        .goes_by_address(&[D3D_FORMAT_ID])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .max_calls(0x800 * 32)
@@ -9352,7 +8931,6 @@ fn execute_script_dump_texture_palette() {
             13 => prepare_texture_palette_categories_follow_the_path_variant_7(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00e7_a9a0])
         .run()
         .assert_same();
 }
@@ -9360,8 +8938,6 @@ fn execute_script_dump_texture_palette() {
 #[test]
 fn execute_place_at_reference() {
     Diff::new(entry!(0x005c_4b30, quest_commands::place_at_reference(Ptr, Ptr, i32, i32, i32, f32) -> Ptr))
-       .goes_by_address(&[0x0046_98a0, 0x0056_8bd0, 0x0057_5d70])
-       .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13])])
@@ -9382,8 +8958,6 @@ fn execute_place_at_reference() {
 13=>prepare_place_at_me_offsets_the_centre_along_the_nodes_rotation_variant_4(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x004b_55c0])
-.goes_by_address(&[0x0048_72e0, 0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x0071_7e50])
 .run().assert_same();
 }
 

@@ -734,7 +734,6 @@ fn collect_addon_nodes() {
             scene_array(e, ADDON_NODES, size, size + 1, &mut d);
             vec![info]
         })
-        .goes_by_address(&[0x00c5_11f0])
         .run()
         .assert_same();
 }
@@ -763,7 +762,6 @@ fn collect_from_node() {
         let with_addons = if bits & 1 != 0 { 0x101 } else { 0x100 };
         vec![info, node, with_addons, case.word(1)]
     })
-    .goes_by_address(&[0x00c5_11f0])
     .run()
     .assert_same();
 }
@@ -959,7 +957,6 @@ fn collect_recursive() {
         };
         vec![info, node, data, case.word(2), 0]
     })
-    .goes_by_address(&[0x005d_43c0, 0x00a7_2550, 0x00a7_27b0])
     .run()
     .assert_same();
 }

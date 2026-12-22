@@ -3,19 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::forms::record_loaders;
 
-const COMMON: &[u32] = &[
-    0x0047_2660,
-    0x0048_5110,
-    0x0048_4ab0,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0040_1660,
-    0x0047_2890,
-    0x0048_7050,
-    0x0048_61f0,
-    0x0040_1680,
-    0x0047_27f0,
-];
 const CASES: Input = Input::Of(&[0, 1, 2, 3, 4, 5, 6]);
 fn record(e: &mut Engine, kind: u32, case: u32, tags: &'static [&'static [u8; 4]]) -> Vec<u32> {
     let form = e.mem.alloc(0x230);
@@ -94,12 +81,7 @@ fn casino_chip_components_and_aligned_swaps() {
         0x0040_3550,
     ];
     Diff::new(entry!(0x0050_3ef0,record_loaders::load_chips(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(PARTS)
-        .goes_by_address(&[0x0040_3570])
         .inputs(&[CASES])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -119,7 +101,6 @@ fn casino_chip_components_and_aligned_swaps() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -127,8 +108,6 @@ fn casino_chip_components_and_aligned_swaps() {
 #[test]
 fn casino_model_and_icon_indices_advance_independently() {
     Diff::new(entry!(0x0050_48d0,record_loaders::load_casino(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[0x0048_93e0, 0x004f_aaa0])
         .inputs(&[CASES])
         .setup(|e, c| {
             e.register_double(0x0048_93e0, |_, _| Ret::default());
@@ -143,7 +122,6 @@ fn casino_model_and_icon_indices_advance_independently() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -160,8 +138,6 @@ fn challenge_loads_linked_forms_and_swaps_data() {
         0x0047_a290,
     ];
     Diff::new(entry!(0x005f_51a0,record_loaders::load_challenge(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(LINKED)
         .inputs(&[CASES])
         .setup(|e, c| {
             for &at in LINKED {
@@ -177,7 +153,6 @@ fn challenge_loads_linked_forms_and_swaps_data() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -185,15 +160,6 @@ fn challenge_loads_linked_forms_and_swaps_data() {
 #[test]
 fn class_accepts_old_and_current_component_layouts() {
     Diff::new(entry!(0x005f_6930,record_loaders::load_class(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[
-            0x0048_6620,
-            0x005f_68d0,
-            0x005f_6c90,
-            0x0048_2d50,
-            0x0048_0130,
-            0x005f_6e20,
-        ])
         .inputs(&[CASES])
         .setup(|e, c| {
             let case = c.word(0);
@@ -219,7 +185,6 @@ fn class_accepts_old_and_current_component_layouts() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -227,10 +192,7 @@ fn class_accepts_old_and_current_component_layouts() {
 #[test]
 fn climate_limits_textures_and_reports_new_weather_warnings() {
     Diff::new(entry!(0x0052_ac90,record_loaders::load_climate(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[0x0046_e8a0, 0x0043_b2b0, 0x0058_2940])
         .inputs(&[CASES])
-        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             let args = record(
                 e,
@@ -250,7 +212,6 @@ fn climate_limits_textures_and_reports_new_weather_warnings() {
             });
             args
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -261,20 +222,6 @@ fn description_cache_hook_and_file_lookup() {
         0x0048_2f40,
         record_loaders::load_description(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[
-        0x0040_48e0,
-        0x0040_37f0,
-        0x0048_4e60,
-        0x0047_39b0,
-        0x0047_23a0,
-        0x0047_2660,
-        0x0040_1170,
-        0x0047_26b0,
-        0x0040_1660,
-        0x0047_2890,
-        0x0048_3080,
-        0x0047_26f0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
         use engine_core::extend::Hook;
@@ -344,12 +291,7 @@ fn description_cache_hook_and_file_lookup() {
 fn flora_script_texture_and_produce_components() {
     const PARTS: &[u32] = &[0x0047_81e0, 0x006e_cd40, 0x0048_cd90, 0x0048_b670];
     Diff::new(entry!(0x0050_8610,record_loaders::load_flora(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(PARTS)
-        .goes_by_address(&[0x0040_3570])
         .inputs(&[Input::Of(&[1, 2, 3, 4, 5])])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -379,13 +321,6 @@ use engine_typed::forms::factions;
 fn faction_change_flags_are_independent() {
     Diff::new(entry!(0x005f_d730, factions::load_changes(Ptr, Ptr)))
         .inputs(&[Input::Of(&[0, 2, 0x8000_0000, 0x8000_0002, 0xffff_ffff])])
-        .goes_by_address(&[
-            0x0048_4da0,
-            0x0048_ca90,
-            0x0042_8110,
-            0x0042_80f0,
-            0x0086_4980,
-        ])
         .setup(|e, c| {
             let form = e.mem.alloc(0x50);
             let buffer = e.mem.alloc(4);
@@ -417,7 +352,6 @@ fn faction_change_flags_are_independent() {
 fn faction_reciprocal_reactions_report_then_repair() {
     Diff::new(entry!(0x005f_d850, factions::check_reactions()))
         .family(&LEAVES)
-        .goes_by_address(&[0x0087_1a30, 0x0040_1170, 0x0048_c1b0, 0x005f_d430])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -480,11 +414,9 @@ fn faction_reciprocal_reactions_report_then_repair() {
             });
             vec![]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
-const RANK_CALLS: &[u32] = &[0x00ec_43fb, 0x006a_9540, 0x009e_32d0, 0x005a_8080];
 fn rank_world(e: &mut Engine, mode: u32) -> Vec<u32> {
     let form = e.mem.alloc(0x50);
     let source = e.mem.alloc(0x50);
@@ -527,8 +459,6 @@ fn rank_world(e: &mut Engine, mode: u32) -> Vec<u32> {
 fn faction_compare_rank_lengths_titles_and_insignia() {
     Diff::new(entry!(0x005f_d000,factions::different(Ptr,Ptr)->bool))
         .family(&LEAVES)
-        .goes_by_address(RANK_CALLS)
-        .goes_by_address(&[0x0048_5270, 0x00ec_4835, 0x0040_48e0, 0x0040_8a80])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -560,17 +490,6 @@ fn faction_compare_rank_lengths_titles_and_insignia() {
 fn faction_copy_uses_original_form_and_distinct_rank_nodes() {
     Diff::new(entry!(0x005f_d210, factions::copy_faction(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(RANK_CALLS)
-        .goes_by_address(&[
-            0x0048_51b0,
-            0x0040_1460,
-            0x0040_e500,
-            0x005f_c860,
-            0x0040_1000,
-            0x005f_cf10,
-            0x0040_37f0,
-            0x0090_5820,
-        ])
         .inputs(&[Input::Of(&[0, 4, 6, 10])])
         .setup(|e, c| {
             let args = rank_world(e, c.word(0));
@@ -611,23 +530,10 @@ use engine_typed::forms::climate_flora;
 
 #[test]
 fn climate_default_weather_success_and_failed_cast() {
-    const CALLS: &[u32] = &[
-        0x0048_9100,
-        0x0052_b260,
-        0x0052_b2c0,
-        0x0052_ac50,
-        0x0047_0470,
-        0x0040_1000,
-        0x0082_4340,
-        0x0048_39c0,
-        0x00ec_43fb,
-        0x0040_1030,
-    ];
     Diff::new(entry!(0x0052_b0f0, climate_flora::default_climate(Ptr)))
         .inputs(&[Input::Of(&[0, 1, 2])])
         // Both implementations write through the null entry if allocation fails.
         .expect_stops(|c| c.word(0) == 0)
-        .goes_by_address(CALLS)
         .setup(|e, c| {
             let mode = c.word(0);
             let form = e.mem.alloc(0x60);
@@ -665,7 +571,6 @@ fn climate_default_weather_success_and_failed_cast() {
             });
             vec![form]
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -673,7 +578,6 @@ fn climate_default_weather_success_and_failed_cast() {
 fn flora_comparison_adjusts_cast_and_tests_low_byte() {
     Diff::new(entry!(0x0050_89d0,climate_flora::flora_differs(Ptr,Ptr)->bool))
         .inputs(&[Input::Of(&[0, 0x100, 0x101])])
-        .goes_by_address(&[0x00ec_43fb, 0x0048_5270])
         .setup(|e, c| {
             let answer = c.word(0);
             e.register_double(0x00ec_43fb, move |_, _| {
@@ -690,39 +594,8 @@ fn flora_comparison_adjusts_cast_and_tests_low_byte() {
 }
 #[test]
 fn flora_harvest_roll_script_allocation_and_player_messages() {
-    const CALLS: &[u32] = &[
-        0x00ec_43fb,
-        0x0050_8d70,
-        0x0086_7ca0,
-        0x0050_8d90,
-        0x0048_7f50,
-        0x0048_26d0,
-        0x0040_1000,
-        0x0041_0360,
-        0x0041_9ad0,
-        0x0041_8800,
-        0x0041_9ed0,
-        0x005a_bf60,
-        0x0041_9f80,
-        0x0055_a2f0,
-        0x0041_8830,
-        0x005a_c1e0,
-        0x0040_37b0,
-        0x0040_8da0,
-        0x0040_3df0,
-        0x0040_6f60,
-        0x0041_a250,
-        0x0045_3a70,
-        0x00ad_7550,
-        0x0041_8900,
-        0x0048_3710,
-        0x0040_37d0,
-        0x0070_6f30,
-        0x0048_4580,
-    ];
     Diff::new(entry!(0x0050_8a40,climate_flora::harvest(Ptr,u32,u32,u32,u32,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -819,8 +692,6 @@ fn flora_harvest_roll_script_allocation_and_player_messages() {
                 3,
             ]
         })
-        .goes_by_address(&[0x00ad_8830])
-        .goes_by_address(&[0x0057_4fa0])
         .run()
         .assert_same();
 }
@@ -828,8 +699,6 @@ fn flora_harvest_roll_script_allocation_and_player_messages() {
 #[test]
 fn reputation_load_reads_icons_and_endian_sensitive_amount() {
     Diff::new(entry!(0x0061_6290,record_loaders::load_reputation(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[0x0048_e3d0, 0x0047_a290, 0x0050_3210])
         .inputs(&[CASES])
         .setup(|e, c| {
             let args = record(
@@ -854,7 +723,6 @@ fn reputation_load_reads_icons_and_endian_sensitive_amount() {
 #[test]
 fn skill_data_swaps_all_five_words_in_order() {
     Diff::new(entry!(0x0061_80a0, record_loaders::swap_skill(Ptr)))
-        .goes_by_address(&[0x0040_1080])
         .setup(|e, _| {
             let data = e.mem.alloc(20);
             for i in 0..5 {
@@ -872,8 +740,6 @@ fn skill_data_swaps_all_five_words_in_order() {
 #[test]
 fn skill_record_checks_type_and_routes_all_four_rank_descriptions() {
     Diff::new(entry!(0x0061_8130,record_loaders::load_skill(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[0x0048_e3d0, 0x0048_2d50, 0x0061_80a0, 0x0040_1080])
         .inputs(&[CASES])
         .setup(|e, c| {
             let args = record(
@@ -902,7 +768,6 @@ fn skill_record_checks_type_and_routes_all_four_rank_descriptions() {
 fn script_chunk_uses_the_attached_form_id_or_emits_nothing() {
     Diff::new(entry!(0x0048_cca0, record_loaders::save_script(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0048_5910])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let script = e.mem.alloc(16);
@@ -926,13 +791,6 @@ use engine_typed::forms::tes_sounds;
 #[test]
 fn brush_sound_uses_walk_without_player_and_prioritizes_sneaking() {
     Diff::new(entry!(0x005e_2a70,tes_sounds::pass_through(i32)->u32))
-        .goes_by_address(&[
-            0x0049_97b0,
-            0x0088_4730,
-            0x005e_2b50,
-            0x0040_6d00,
-            0x0046_16c0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, u32::MAX])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -959,7 +817,6 @@ fn brush_sound_uses_walk_without_player_and_prioritizes_sneaking() {
 #[test]
 fn sound_comparison_skips_padding_and_defers_component_checks_until_fields_match() {
     Diff::new(entry!(0x005e_2d90,tes_sounds::differs(Ptr,u32)->bool))
-        .goes_by_address(&[0x00ec_43fb, 0x0048_5270])
         .inputs(&[
             Input::Of(&[
                 0, 1, 0x44, 0x45, 0x46, 0x47, 0x48, 0x4c, 0x4f, 0x50, 0x59, 0x5a, 0x5c, 0x60, 0x67,
@@ -985,15 +842,6 @@ fn sound_comparison_skips_padding_and_defers_component_checks_until_fields_match
 #[test]
 fn sound_output_reads_the_swap_flag_on_both_sides_of_the_data_chunk() {
     Diff::new(entry!(0x005e_2fa0, tes_sounds::save_sound(Ptr)))
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0048_cea0,
-            0x0048_58f0,
-            0x0040_1500,
-            0x005e_3020,
-            0x0048_5990,
-            0x0048_5680,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -1022,8 +870,6 @@ fn sound_output_reads_the_swap_flag_on_both_sides_of_the_data_chunk() {
 #[test]
 fn sound_input_preserves_legacy_padding_and_replaces_only_the_default_curve() {
     Diff::new(entry!(0x005e_3160,tes_sounds::load_sound(Ptr,Ptr)->bool))
-        .goes_by_address(COMMON)
-        .goes_by_address(&[0x005e_3020, 0x005e_3510, 0x0040_7a90])
         .inputs(&[CASES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -1084,7 +930,6 @@ fn texture_chunk_preserves_null_empty_and_single_prefix_semantics() {
         b"\\0123456789abcdef.dds\0",
     ];
     Diff::new(entry!(0x0048_e3d0, record_loaders::load_texture(Ptr, Ptr)))
-        .goes_by_address(&[0x0040_1660, 0x0047_2890, 0x00ec_6130, 0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let path = PATHS[c.word(0) as usize];

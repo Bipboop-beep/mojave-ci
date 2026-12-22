@@ -12,7 +12,6 @@ fn changed_form_id_added() {
         form_id_changes::bgssaveloadgame_add_changed_form_id(Ptr<_>, u32, u32)
     ))
     .family_with_doubles(&SAVE)
-    .goes_by_address(&[0x0085_3130])
     .inputs(&[
         Input::Of(&[0, 1, 0x100]),
         Input::Of(&[0x0100_1234, 0xff00_0801]),

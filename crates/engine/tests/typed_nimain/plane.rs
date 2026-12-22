@@ -41,7 +41,6 @@ fn plane_get_viewer_string() {
         e.register(NI_SPRINTF, |_, _| Ret::default());
         vec![this, prefix]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

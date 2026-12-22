@@ -82,7 +82,6 @@ fn assign_target_member() {
             });
             vec![e.mem.alloc(36), c.word(0)]
         })
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -175,7 +174,6 @@ impl RemovalCases for Diff {
         self.family(&HAVOK)
             .family(&LEAVES)
             .family(&engine_typed::scene::SCENE)
-            .goes_by_address(&[0x0040_1030, 0x0057_b700, 0x006e_cd40, 0x0087_e9b0])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     }
 }
@@ -351,24 +349,8 @@ fn prepare_pair(e: &mut Engine, n: u32) -> Vec<u32> {
 fn register_contact() {
     Diff::new(entry!(0x0062_0340,zone::register_contact(Ptr,Ptr,u32,u32,u32,bool)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x004b_5820,
-            0x0056_f930,
-            0x0062_0260,
-            0x0061_fd70,
-            0x0062_05c0,
-            0x004b_59f0,
-            0x0056_0dc0,
-            0x004b_5a80,
-            0x004a_e6a0,
-            0x0062_05a0,
-            0x0087_ce80,
-            0x0053_8f40,
-            0x0056_d300,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| prepare_pair(e, c.word(0)))
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }

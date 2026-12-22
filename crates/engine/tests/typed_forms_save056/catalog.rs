@@ -11,14 +11,6 @@ use engine_typed::forms::save_history;
 #[test]
 fn most_recent_save_replaces_the_old_heap_name_and_strips_the_extension() {
     Diff::new(entry!(0x0086_2150, save_history::remember(Ptr, Ptr)))
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0089_05f0,
-            0x0048_12f0,
-            0x0040_6d30,
-            0x0044_a670,
-            0x0040_1000,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -73,14 +65,6 @@ fn most_recent_save_replaces_the_old_heap_name_and_strips_the_extension() {
 fn next_save_number_refreshes_only_absent_lists_and_wraps_the_maximum() {
     Diff::new(entry!(0x0086_22a0,save_history::reset_number(Ptr)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x004f_d380,
-            0x0085_f900,
-            0x0085_fed0,
-            0x0085_fbd0,
-            0x0086_20f0,
-            0x0085_6850,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);

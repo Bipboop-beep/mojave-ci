@@ -17,7 +17,6 @@ impl VelocityCases for Diff {
             .family(&engine_typed::cell_refs::CELL_REFS)
             .family(&engine_typed::distant_terrain::DISTANT_TERRAIN)
             .family(&engine_core::typed::leaf::LEAVES)
-            .goes_by_address(&[0x00c8_cce0, 0x0056_1690, 0x0056_17c0])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
                 Input::Flag,
@@ -92,7 +91,6 @@ impl VelocityCases for Diff {
 fn change_linear() {
     Diff::new(entry!(0x0062_b8d0, velocity::change_linear(Ptr, Ptr, bool)))
         .velocity_cases(false)
-        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -101,7 +99,6 @@ fn change_linear() {
 fn linear_tree() {
     Diff::new(entry!(0x0062_b930, velocity::linear_tree(Ptr, Ptr, bool)))
         .velocity_cases(false)
-        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -113,7 +110,6 @@ fn change_angular() {
         velocity::change_angular(Ptr, Ptr, bool)
     ))
     .velocity_cases(true)
-    .goes_by_address(&[0x004b_4d50])
     .run()
     .assert_same();
 }
@@ -122,7 +118,6 @@ fn change_angular() {
 fn angular_tree() {
     Diff::new(entry!(0x0062_bae0, velocity::angular_tree(Ptr, Ptr, bool)))
         .velocity_cases(true)
-        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }

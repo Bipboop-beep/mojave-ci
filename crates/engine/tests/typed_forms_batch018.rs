@@ -69,7 +69,6 @@ fn ammo_form_and_indexed_list_with_head_fallback() {
             }
             vec![component]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -134,7 +133,6 @@ fn item_extra_owner_rank_global_and_condition() {
     ))
     .family(&FORMS)
     .family(&engine_typed::dispatch::DISPATCH)
-    .goes_by_address(&[0x0041_9700, 0x0041_97d0, 0x0041_98a0, 0x0041_9970])
     .control_words(&[0x027f, 0x007f])
     .inputs(&[
         Input::Of(&[0, 8, 0x2a, 0x12]),
@@ -240,7 +238,6 @@ fn location_selects_stored_actor_acquired_or_linked_reference() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .translation_calls_plainly(&[0x0067_f390])
-        .goes_by_address(&[0x0056_9b80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff]),
             Input::Of(&[0, 1, 2]),

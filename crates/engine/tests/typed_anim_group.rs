@@ -53,12 +53,6 @@ const IN_PLACE: [u32; 6] = [
     0x00ed_27c5,
     0x00ec_605d,
 ];
-/// `strlen` (the forms family's) goes by address: the forms family's own tests run its direct
-/// branch.
-const STRLEN: u32 = 0x0044_a670;
-/// `NiPoint3::Length` (the pathing family's) goes by address too, to its translation on both sides:
-/// its maths is native and the pathing family's own tests compare it.
-const LENGTH: u32 = 0x0045_7990;
 
 const ONE: u32 = 0x3f80_0000;
 const TWO: u32 = 0x4000_0000;
@@ -261,7 +255,6 @@ impl Common for Diff {
             .family(&crt::CRT)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[STRLEN, LENGTH, REALLOCATE])
             .ignore_calls(&in_place)
     }
 }
@@ -912,7 +905,6 @@ fn anim9_fill_priorities() {
         anim_group::fill_priorities(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x0043_b1d0])
     .inputs(&[Input::Of(&[0, 1, 2, 8])])
     .setup(|e, case| {
         world(e);

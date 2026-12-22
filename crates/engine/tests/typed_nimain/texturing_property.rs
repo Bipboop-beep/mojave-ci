@@ -27,7 +27,6 @@ const SLOT_5_MAP_VTABLE: u32 = 0x0109_c4d8;
 const SHADER_MAP_VTABLE: u32 = 0x0109_c4ec;
 const SLOT_7_MAP_VTABLE: u32 = 0x0109_c500;
 
-const ARRAY_ADD: u32 = 0x0096_a610;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const BASE_LINK_OBJECT: u32 = 0x00a4_7360;
 const STANDARDIZE_FILE_PATH: u32 = 0x00a5_7500;
@@ -41,7 +40,6 @@ const TRANSFORM_DIFFERS: u32 = 0x00a8_8c60;
 const TRANSFORM_CONSTRUCT: u32 = 0x00a8_8eb0;
 const TRANSFORM_LOAD: u32 = 0x00a8_8f00;
 const TRANSFORM_SAVE: u32 = 0x00a8_8f80;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -282,7 +280,6 @@ fn texturing_property_small_helpers_and_rtti() {
         texturing_property::viewer_string_clamp_mode(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -299,7 +296,6 @@ fn texturing_property_small_helpers_and_rtti() {
         texturing_property::viewer_string_filter_mode(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
@@ -316,7 +312,6 @@ fn texturing_property_small_helpers_and_rtti() {
         texturing_property::find_map_index_from_name(u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_STRICMP])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -413,7 +408,6 @@ fn texturing_property_map_constructors_destructors_and_equality() {
         texturing_property::map_copy_construct(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_CONSTRUCT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -461,7 +455,6 @@ fn texturing_property_map_constructors_destructors_and_equality() {
         texturing_property::map_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -511,7 +504,6 @@ fn texturing_property_map_constructors_destructors_and_equality() {
         texturing_property::bump_map_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_DIFFERS])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -534,7 +526,6 @@ fn texturing_property_map_constructors_destructors_and_equality() {
         texturing_property::shader_map_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -553,7 +544,6 @@ fn texturing_property_map_constructors_destructors_and_equality() {
         texturing_property::parallax_map_is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_DIFFERS])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -582,7 +572,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::map_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -600,7 +589,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::shader_map_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -618,7 +606,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::shader_map_array_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -630,7 +617,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
 
     Diff::new(entry!(0x00a6_aa40, texturing_property::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e);
@@ -644,16 +630,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::construct_from_file(Ptr, u32, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_ALLOC,
-        NI_NEW,
-        ARRAY_SET_AT,
-        TEXTURE_LIST_ADD,
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -676,7 +652,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -691,7 +666,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
 
     Diff::new(entry!(0x00a6_a0b0, texturing_property::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -714,7 +688,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -728,7 +701,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
 
     Diff::new(entry!(0x00a6_b410, texturing_property::sdm_init()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NI_ALLOC, ARRAY_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -768,13 +740,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        OBJECT_NET_COPY_MEMBERS,
-        ARRAY_SET_AT,
-        NI_ALLOC,
-        NI_FREE,
-        TRANSFORM_CONSTRUCT,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -802,15 +767,6 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         texturing_property::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_ALLOC,
-        NI_FREE,
-        ARRAY_SET_AT,
-        OBJECT_NET_COPY_MEMBERS,
-        TRANSFORM_CONSTRUCT,
-        CLONE_MAP_SET,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -834,7 +790,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::set_decal_map(Ptr, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -868,7 +823,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::link_object(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_LINK_OBJECT, ARRAY_SET_AT, NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -897,7 +851,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_REGISTER_STREAMABLES])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -919,7 +872,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL, TRANSFORM_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -956,7 +908,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -988,7 +939,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_SAVE_BINARY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -1011,7 +961,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::map_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_LOAD])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1040,7 +989,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::map_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_SAVE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -1057,7 +1005,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::bump_map_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_LOAD])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -1072,7 +1019,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::bump_map_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_SAVE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -1087,7 +1033,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::extra_map_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_LOAD])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -1102,7 +1047,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::extra_map_save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRANSFORM_SAVE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -1117,7 +1061,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         texturing_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT, ARRAY_ADD])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         setup_world(e);
@@ -1133,7 +1076,6 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![prop, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

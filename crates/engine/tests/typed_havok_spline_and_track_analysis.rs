@@ -41,7 +41,6 @@ mod hkawaveletcompressedanimationclass_box_query {
 
             args![0x8000u32, 1u32, 2u32, 3u32, 4u32, 5u32, 6u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_00e0])
         .run()
         .assert_same();
     }
@@ -83,7 +82,6 @@ mod hkawaveletcompressedanimationclass_box_query {
 
             args![0x8000u32, 1u32, 2u32, 3u32, 4u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_00e0])
         .run()
         .assert_same();
     }
@@ -193,7 +191,6 @@ mod hkatrackanalysis_dispatch {
             let floats = e.mem.alloc(12);
             args![analysis, transforms, floats].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -271,7 +268,6 @@ mod hkatwojointsiksolver_dispatch {
             let out = vector(e, [9.0; 4]);
             args![out, 0.5f32 + 0.25 * case.word(0) as f32, a, b].to_vec()
         })
-        .goes_by_address(&[0x00cb_2700])
         .run()
         .assert_same();
     }
@@ -515,7 +511,6 @@ mod hkatwojointsiksolver_joint_chain {
                 e.mem.set_f32(setup + 0x24, -0.5+case.word(0) as f32);
                 args![result, setup, pose].to_vec()
             })
-            .goes_by_address(&[0x00c7_f7a0,0x0056_11c0,0x00cd_ad80,0x00c7_4a70,0x00cb_2450,0x00c6_6320,0x00cd_b910]).goes_by_address(&[0x00ec_6040])
             .run()
             .assert_same();
     }
@@ -669,7 +664,7 @@ mod hkawaveletcompressedanimationclass_query {
 
     #[test]
     fn hka_annotation_track_destructor() {
-        Diff::new(entry!(0x00df_b5a0, hkawaveletcompressedanimationclass_query::hka_annotation_track_destructor(Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00cb_0c00]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00df_b5a0, hkawaveletcompressedanimationclass_query::hka_annotation_track_destructor(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -688,7 +683,6 @@ args![this].to_vec()
             0x00df_b720,
             hkawaveletcompressedanimationclass_query::hka_animation_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00df_b5a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -859,13 +853,6 @@ mod hkatrackanalysis_sdk {
             e.mem.set_f32(stats + 0x34, 2.5 + case.word(0) as f32);
             args![stats].to_vec()
         })
-        .goes_by_address(&[
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_02d0,
-            0x00cc_00e0,
-            0x00cc_0320,
-        ])
         .run()
         .assert_same();
     }

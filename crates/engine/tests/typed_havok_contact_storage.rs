@@ -446,7 +446,6 @@ mod hkpshapeinfoclass_dispatch {
             0x00e0_0830,
             hkpshapeinfoclass_dispatch::hkp_shape_info_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00cb_0c00, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -520,7 +519,6 @@ mod hkpshapedisplaybuilder_display_shapes {
 
             args![builder, shape, transform, out].to_vec()
         })
-        .goes_by_address(&[0x00c6_cd60, 0x00c8_5750, 0x00de_1f50])
         .run()
         .assert_same();
     }
@@ -664,7 +662,6 @@ mod hkpshapedisplayviewer_geometry {
                 e.mem.set_u8(out, 0xee);
                 args![object, use_first, out].to_vec()
             })
-            .goes_by_address(&[0x00c6_d840])
             .run()
             .assert_same();
     }
@@ -1088,7 +1085,6 @@ mod hkpsavecontactpointsutil_saved_contacts {
                 ]
                 .to_vec()
             })
-            .goes_by_address(&[0x00dc_d4d0, 0x00d3_2ad0, 0x00dc_df70])
             .run()
             .assert_same();
     }
@@ -1153,7 +1149,6 @@ mod hkpsavecontactpointsutil_saved_contacts {
 
                 args![options, saved, first, second, context, agent].to_vec()
             })
-            .goes_by_address(&[0x00dc_d6a0])
             .run()
             .assert_same();
     }
@@ -1187,7 +1182,6 @@ mod hkpsavecontactpointsutil_saved_contacts {
 
                 args![converter, group, world, selector].to_vec()
             })
-            .goes_by_address(&[0x00c9_1120, 0x00c9_1140])
             .run()
             .assert_same();
     }
@@ -1500,7 +1494,6 @@ mod hkprocessfactory_scene {
             0x00dd_9380,
             hkprocessfactory_scene::hk_process_factory_register_process(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00cb_0a60, 0x00cb_0c10, 0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1605,17 +1598,6 @@ mod hkpsavecontactpointsendianutil_scene {
             0x00e0_6070,
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_entry(Ptr, Ptr, Ptr, u8, Ptr, Ptr)
         ))
-            .goes_by_address(&[
-                0x00dc_d4d0,
-                0x00e0_5eb0,
-                0x00e0_5e50,
-                0x00e0_5e20,
-                0x00e0_5ef0,
-                0x00e0_5f60,
-                0x00e0_5fe0,
-                0x00e0_6010,
-                0x00e0_61c0,
-            ])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
@@ -1667,7 +1649,6 @@ mod hkpsavecontactpointsendianutil_scene {
             0x00e0_61c0,
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_1n_track(Ptr, Ptr)
         ))
-            .goes_by_address(&[0x00e0_6070])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -1714,7 +1695,6 @@ mod hkpsavecontactpointsendianutil_scene {
             0x00e0_62a0,
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_collision_entry(Ptr, Ptr)
         ))
-            .goes_by_address(&[0x00e0_6070])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -2013,7 +1993,6 @@ mod hkpsavecontactpointsutil_scene {
             0x00dc_d950,
             hkpsavecontactpointsutil_scene::hkp_save_contact_points_util_deserialize_1n_track(Ptr, u32, Ptr) -> u32
         ))
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00dc_d950])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2054,13 +2033,6 @@ mod hkpsavecontactpointsutil_scene {
             0x00dc_da40,
             hkpsavecontactpointsutil_scene::serializes_every_entry_of_every_item(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[
-            0x00cd_1e20,
-            0x00dc_e930,
-            0x00dc_d720,
-            0x00c8_5750,
-            0x00dc_ec70,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2091,15 +2063,6 @@ mod hkpsavecontactpointsutil_scene {
                 Ptr, Ptr, i32, Ptr
             )
         ))
-        .goes_by_address(&[
-            0x00dc_e930,
-            0x00dc_d720,
-            0x00cb_1a90,
-            0x00a2_9680,
-            0x00c8_5750,
-            0x00d0_8260,
-            0x00dc_ec70,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2167,7 +2130,6 @@ mod hkpsavecontactpointsutil_scene {
             let _frame = e.next_stack_local(0x2c);
             args![converter, bodies, 1 + case.word(0) as i32, container].to_vec()
         })
-        .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_18f0])
         .run()
         .assert_same();
     }
@@ -2178,7 +2140,6 @@ mod hkpsavecontactpointsutil_scene {
             0x00dc_de10,
             hkpsavecontactpointsutil_scene::hkp_save_contact_points_util_deserialize_entry(Ptr, u32, Ptr, Ptr, Ptr) -> u32
         ))
-            .goes_by_address(&[0x00dc_d4d0, 0x00cb_1260, DESERIALIZE_1N_TRACK, GET_AGENT_1N_TRACK])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
             .setup(|e, case| {
@@ -2239,13 +2200,6 @@ mod hkpsavecontactpointsutil_scene {
             0x00dc_df70,
             hkpsavecontactpointsutil_scene::hkp_save_contact_points_util_serialize_1n_track(Ptr, Ptr, Ptr) -> u32
         ))
-            .goes_by_address(&[
-                0x00dc_d550,
-                0x00c8_5750,
-                0x00c9_08c0,
-                0x00c9_0940,
-                0x00e0_5c20,
-            ])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2954,7 +2908,6 @@ mod hkpshapedisplayviewer_scene {
             e.mem.set_f32(this + 0x68, 2.5 + case.word(0) as f32);
             args![this, handler, world].to_vec()
         })
-        .goes_by_address(&[0x00c8_6490])
         .run()
         .assert_same();
     }
@@ -2965,7 +2918,6 @@ mod hkpshapedisplayviewer_scene {
             0x00d6_57d0,
             hkpshapedisplayviewer_scene::hkp_shape_display_viewer_constructor(Ptr, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00dd_ccb0, 0x00c8_5750, 0x00cb_0fa0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3000,7 +2952,6 @@ mod hkpshapedisplayviewer_scene {
             let at = e.mem.alloc(0x100);
             args![at, processes].to_vec()
         })
-        .goes_by_address(&[0x00cb_1fe0])
         .run()
         .assert_same();
     }
@@ -3031,17 +2982,6 @@ mod hkpshapedisplayviewer_scene {
             );
             args![rig.listener, flagged].to_vec()
         })
-        .goes_by_address(&[
-            0x00d6_52c0,
-            0x00d6_55e0,
-            0x00c8_5750,
-            0x00c6_d840,
-            0x00dd_fb70,
-            0x00dd_fb80,
-            0x00de_0f90,
-            0x00d6_6180,
-        ])
-        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -3231,7 +3171,6 @@ mod hkpsavecontactpointsendianutil_utility {
             0x00e0_5e50,
             hkpsavecontactpointsendianutil_utility::the_second_swapper_swaps_three_dwords_and_hands_the_next(Ptr)
         ))
-            .goes_by_address(&[0x00e0_5de0])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -3363,7 +3302,6 @@ mod hkpserializeddisplaymarkerlistclass_utility {
             0x00df_f010,
             hkpserializeddisplaymarkerlistclass_utility::destructor_releases_the_objects_and_frees_an_owned_array(Ptr)
         ))
-            .goes_by_address(&[0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3650,7 +3588,6 @@ mod hkpshapedisplayviewer_utility {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00d6_6180])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3678,7 +3615,6 @@ mod hkpshapedisplayviewer_utility {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00d6_52c0, 0x00d6_55e0, 0x00d6_6180])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3708,7 +3644,6 @@ mod hkpshapedisplayviewer_utility {
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3737,7 +3672,6 @@ mod hkpshapedisplayviewer_utility {
             0x00d6_5970,
             hkpshapedisplayviewer_utility::registration_registers_the_listeners_and_announces_the_bodies(Ptr, Ptr)
         ))
-            .goes_by_address(&[0x00c9_3820, 0x00c9_3920, 0x00c8_5750, 0x00c9_0940])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3773,7 +3707,6 @@ mod hkpshapedisplayviewer_utility {
             0x00d6_6180,
             hkpshapedisplayviewer_utility::display_id_is_the_property_value_or_an_address_in(Ptr) -> u32
         ))
-            .goes_by_address(&[0x00c6_d840])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {

@@ -1687,7 +1687,6 @@ fn prepare_object_recurse() {
 fn clone_material_recurse() {
     Diff::new(entry!(0x00b5_7c60, manager::clone_material_recurse(u32)))
         .with(check)
-        .goes_by_address(&[OBJECT_00654640])
         .setup(|e, _| {
             b047_engine(e);
             kind_slots(e);
@@ -1730,7 +1729,6 @@ fn clone_material_recurse() {
         .assert_same();
     Diff::new(entry!(0x00b5_7c60, manager::clone_material_recurse(u32)))
         .with(check)
-        .goes_by_address(&[OBJECT_00654640])
         .setup(|e, _| {
             b047_engine(e);
             kind_slots(e);

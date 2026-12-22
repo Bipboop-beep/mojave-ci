@@ -588,7 +588,6 @@ fn add_root_filename_list() {
         idle_manager::add_root_filename_list(u32, u32)
     ))
     .in_world(|w, _| vec![w.root, w.list])
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -613,7 +612,6 @@ fn init_loaded_idles() {
 fn release_all() {
     Diff::new(entry!(0x005f_fd20, idle_manager::release_all(u32)))
         .in_world(manager)
-        .goes_by_address(&[0x0040_37d0, 0x0063_f7b0])
         .run()
         .assert_same();
 }
@@ -633,7 +631,6 @@ fn add_root_idle_array() {
         idle_manager::add_root_idle_array(u32, u32, u32, u8) -> u32
     ))
     .in_world(|w, case| vec![w.manager, w.slashed, w.list, case.word(1) & 0x101])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37f0, 0x0040_4d80, 0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -645,7 +642,6 @@ fn rebuild_root_filename_lists() {
         idle_manager::rebuild_root_filename_lists(u32)
     ))
     .in_world(manager)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -657,7 +653,6 @@ fn add_root_idle_array_of_model() {
         idle_manager::add_root_idle_array_of_model(u32, u32) -> u32
     ))
     .in_world(manager_model)
-    .goes_by_address(&[0x0040_37b0, 0x0040_37f0, 0x0040_4d80, 0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -739,7 +734,6 @@ fn used_item_getters_read_their_statics() {
 fn idle_to_play() {
     Diff::new(entry!(0x0060_0950, idle_manager::idle_to_play(u32, u32, u32) -> u32))
         .in_world(|w, case| vec![w.manager, w.actor, case.word(1)])
-        .goes_by_address(&[0x0057_15d0])
         .run()
         .assert_same();
 }

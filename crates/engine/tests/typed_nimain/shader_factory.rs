@@ -89,7 +89,6 @@ fn shader_factory_singleton_error_and_stub() {
 
     Diff::new((0x00aa_0020, shader_factory::report_error_entry as AbiFn))
         .family(&NIMAIN)
-        .goes_by_address(&[VSPRINTF_S])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             init_factory_world(e);
@@ -124,7 +123,6 @@ fn global_constant_entry_and_map_lifecycle() {
         shader_factory::global_constant_entry_construct(Ptr, Ptr, u32, u32, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ENTRY_SET_DATA])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         init_factory_world(e);
@@ -142,7 +140,6 @@ fn global_constant_entry_and_map_lifecycle() {
         shader_factory::global_constant_entry_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let (empty, named) = init_factory_world(e);
@@ -160,7 +157,6 @@ fn global_constant_entry_and_map_lifecycle() {
         shader_factory::constant_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         init_factory_world(e);
@@ -179,7 +175,6 @@ fn register_release_and_destruct_shader_factory() {
         shader_factory::register_global_shader_constant(Ptr, u32, u32, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, ENTRY_SET_DATA, MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let (_empty, named) = init_factory_world(e);
@@ -217,7 +212,6 @@ fn register_release_and_destruct_shader_factory() {
         0x00aa_04e0,
         shader_factory::release_global_shader_constant(Ptr) -> bool
     ))
-    .goes_by_address(&[MAP_REMOVE_KEY])
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -251,7 +245,6 @@ fn register_release_and_destruct_shader_factory() {
 
     Diff::new(entry!(0x00aa_05a0, shader_factory::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (_empty, named) = init_factory_world(e);
@@ -284,7 +277,6 @@ fn register_release_and_destruct_shader_factory() {
             }
             vec![f]
         })
-        .goes_by_address(&[0x00aa_0250])
         .run()
         .assert_same();
 
@@ -293,7 +285,6 @@ fn register_release_and_destruct_shader_factory() {
         shader_factory::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         init_factory_world(e);

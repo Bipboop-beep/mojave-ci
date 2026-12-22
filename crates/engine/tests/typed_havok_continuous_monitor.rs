@@ -81,7 +81,6 @@ mod hkpcontinuoussimulation_monitoring {
             });
             args![0x4242u32, event, 9.0f32, output].to_vec()
         })
-        .goes_by_address(&[0x00d9_f250, 0x00d0_1700, 0x00c7_61f0])
         .run()
         .assert_same();
     }

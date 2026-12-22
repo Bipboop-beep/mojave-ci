@@ -52,7 +52,6 @@ fn property_load_binary() {
 fn property_get_viewer_strings() {
     Diff::new(entry!(0x00a5_d850, property::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -72,7 +71,6 @@ fn property_get_viewer_strings() {
             e.mem.set_u16(strings + 0xe, 5);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

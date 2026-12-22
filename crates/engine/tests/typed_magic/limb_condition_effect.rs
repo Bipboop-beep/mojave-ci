@@ -38,8 +38,6 @@ fn constructor_sets_the_vtable_and_the_body_part() {
         0x0080_f060,
         effect::fn_0080f060(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0082_ba60])
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -55,10 +53,6 @@ fn constructor_sets_the_vtable_and_the_body_part() {
 fn copy_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_f0a0, effect::limb_condition_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0058_6150])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -85,7 +79,6 @@ fn copy_data_copies_the_body_part_into_limb_effects_only() {
         0x0080_f150,
         effect::limb_condition_effect_copy_data(Ptr, u32)
     ))
-    .goes_by_address(&[0x0082_bbe0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let cast = case.word(0) != 0;
@@ -104,9 +97,6 @@ fn copy_data_copies_the_body_part_into_limb_effects_only() {
 fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_f1a0, effect::fn_0080f1a0(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -127,8 +117,6 @@ fn modify_actor_value_one_limb_or_all_seven() {
         0x0080_f220,
         effect::limb_condition_effect_modify_actor_value(Ptr, u32, f32, u32)
     ))
-    .goes_by_address(&[0x0082_5c00, 0x0040_3e60])
-    .goes_by_address(&[0x0040_3e20])
     .inputs(&[
         Input::Of(&[0xffff_ffff, 0x1a]),
         Input::F32,

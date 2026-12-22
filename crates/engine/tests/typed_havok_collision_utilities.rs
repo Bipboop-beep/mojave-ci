@@ -84,7 +84,6 @@ mod hkpcollisioncallbackutil_agent {
                 u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00d9_2820])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0xb, 0x10])])
@@ -125,7 +124,6 @@ mod hkpcollisioncallbackutil_agent {
             }
             args![VCALL_THIS, constraint].to_vec()
         })
-        .goes_by_address(&[0x00cf_ffb0])
         .run()
         .assert_same();
     }
@@ -138,7 +136,6 @@ mod hkpcollisioncallbackutil_agent {
                 u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00d9_2820])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0xb, 0x10])])
@@ -179,7 +176,6 @@ mod hkpcollisioncallbackutil_agent {
             }
             args![VCALL_THIS, constraint].to_vec()
         })
-        .goes_by_address(&[0x00d0_0060])
         .run()
         .assert_same();
     }
@@ -283,7 +279,7 @@ mod hkpcollidecapsuleutil_callback {
 
     #[test]
     fn hk_collide_capsule_util_clostest_point_caps_vs_caps() {
-        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).goes_by_address(&[0x00d2_2e40]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2,4])]).goes_by_address(&[0x00ec_6040,0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb])
+        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2,4])])
             .setup(|e,case|{
 let end_a: [f32; 3] = [2.0, 0.0, 0.0];
 let reply=SegmentReply {status:u32::from(case.word(0)==1),point:[1.0,0.0,0.0],difference:[0.0,1.0,0.0],squared:1.31};
@@ -319,7 +315,6 @@ args![a, radii.0, b, radii.1, radii.2, out].to_vec()
                 Ptr, f32, Ptr, f32, Ptr, f32, u32, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00d2_2e40])
         .allow_nan_payloads()
         .max_calls(2000)
         .control_words(crate::ROUNDING_BY_THREAD)
@@ -389,7 +384,7 @@ mod hkpcollectioncollectionagent3_collection_pairs {
             .allow_nan_payloads()
             .max_calls(2000)
             .control_words(crate::ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(&[0,5])]).goes_by_address(&[0x00d2_d4b0])
+            .inputs(&[Input::Of(&[0,5])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let stream = e.mem.alloc(32);
@@ -433,8 +428,7 @@ mod hkpcollectioncollectionagent3_collection_pairs {
                 });
 
                 args![agent, 0u32, result, 0u32, case.word(0)].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00d3_51c0,0x00db_00f0,0x00da_5b80]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -504,7 +498,6 @@ mod hkpconstraintchaindrawer_constraint_frames {
 
             args![drawer, chain, handler, 3u32, case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00e1_0a10, 0x00c7_f640, 0x00de_44c0, 0x00de_4530])
         .run()
         .assert_same();
     }
@@ -765,7 +758,7 @@ mod hkpconstraintatom_dispatch {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0,0x77])]).goes_by_address(&[0x00d2_1a60])
+            .inputs(&[Input::Of(&[0,0x77])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -988,7 +981,6 @@ mod hkpcompressedmeshshape_geometry {
             let (_log, piece, array, transform) = (log, piece, array, transform);
             args![piece, 0.7f32, transform, array].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00c7_f640])
         .run()
         .assert_same();
     }
@@ -1046,7 +1038,6 @@ mod hkpcharactermovementutil_link {
             0x00d6_aef0,
             hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x004b_4ab0, 0x00c7_f700, 0x00ec_6040])
         .allow_nan_payloads()
         .max_calls(2000)
         .control_words(crate::ROUNDING_BY_THREAD)
@@ -1135,13 +1126,6 @@ mod hkpcollidecapsuleutil_link {
             ) -> u32
         ))
         .family(&HAVOK)
-        .goes_by_address(&[
-            0x00ec_6040,
-            0x00ed_2808,
-            0x00ed_2795,
-            0x00ed_5ae4,
-            0x00ed_5abb,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x067f, 0x087f, 0x0c7f])
@@ -1252,7 +1236,7 @@ mod hkpconstraintatomutil_link {
 
     #[test]
     fn hkp_simple_contact_constraint_atom_util_expand_one() {
-        Diff::new(entry!(0x00d9_2690, hkpconstraintatomutil_link::hkp_simple_contact_constraint_atom_util_expand_one(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[1,2,4])]).goes_by_address(&[0x00d9_2510, 0x00d9_25b0, 0x00d9_2440, 0x00c8_5750])
+        Diff::new(entry!(0x00d9_2690, hkpconstraintatomutil_link::hkp_simple_contact_constraint_atom_util_expand_one(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[1,2,4])])
             .setup(|e,case|{
 
 
@@ -1679,7 +1663,7 @@ mod hkpcollidablemediator_scene {
 
     #[test]
     fn hkp_collidable_mediator_ctor() {
-        Diff::new(entry!(0x00d9_df50, hkpcollidablemediator_scene::hkp_collidable_mediator_ctor(Ptr, Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d0_7950]).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[1,2,3])]).goes_by_address(&[0x00d1_a330])
+        Diff::new(entry!(0x00d9_df50, hkpcollidablemediator_scene::hkp_collidable_mediator_ctor(Ptr, Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[1,2,3])])
             .setup(|e,case|{
 
 
@@ -1719,7 +1703,6 @@ args![this, list, context].to_vec()
         .max_calls(2000)
         .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 0x10000, 0xffffffff])])
-        .goes_by_address(&[0x00cf_8690])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for lane in 0..4 {
@@ -1844,7 +1827,7 @@ mod hkpconstraintatom_sdk {
 
     #[test]
     fn hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback() {
-        Diff::new(entry!(0x00d2_1e00, hkpconstraintatom_sdk::hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback(Ptr, u32, Ptr, u32, Ptr, u32))).goes_by_address(&[0x00cd_4c70]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2])]).goes_by_address(&[0x00cd_5610])
+        Diff::new(entry!(0x00d2_1e00, hkpconstraintatom_sdk::hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback(Ptr, u32, Ptr, u32, Ptr, u32))).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2])])
             .setup(|e,case|{
 
 
@@ -1863,7 +1846,7 @@ mod hkpconstraintatom_sdk {
         }
         e.mem.set_u32(body_a + 0x50, 0xaaaa_0000);
 args![atom, 0u32, body_a, 0u32, body_b, 0u32].to_vec()
-}).goes_by_address(&[0x00cd_4bf0, 0x00cd_55b0]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -2101,7 +2084,7 @@ mod hkpcollectioncollectionagent3_utility {
 
     #[test]
     fn the_visit_block_holds_the_words_and_the_two_answers() {
-        Diff::new(entry!(0x00d3_4db0, hkpcollectioncollectionagent3_utility::the_visit_block_holds_the_words_and_the_two_answers(u32, u32, Ptr, Ptr, u32, u32, u32))).goes_by_address(&[0x00da_4900]).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[0,0x55])]).setup(|e,case|{
+        Diff::new(entry!(0x00d3_4db0, hkpcollectioncollectionagent3_utility::the_visit_block_holds_the_words_and_the_two_answers(u32, u32, Ptr, Ptr, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[0,0x55])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);

@@ -35,7 +35,6 @@ const QSORT: u32 = 0x00ec_6f20;
 const BSEARCH: u32 = 0x00ec_716d;
 const WORD_SET_REALLOC: u32 = 0x00a3_11e0;
 const FORMAT_PRINTF: u32 = 0x0040_6d00;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 const NEGATIVE_FLOAT_MAX: u32 = 0x0101_5f5c;
 const POSITIVE_FLOAT_MAX: u32 = 0x0101_6970;
@@ -382,7 +381,6 @@ fn get_rtti_construct_create_object_and_register_streamables() {
 
     Diff::new(entry!(0x00a8_1fb0, skin_partition::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             register_ref_globals(e);
@@ -460,7 +458,6 @@ fn destruct_and_scalar_deleting_destructor() {
         skin_partition::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         register_ref_globals(e);
@@ -614,7 +611,6 @@ fn partition_and_skin_partition_binary_io() {
         skin_partition::partition_load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -695,7 +691,6 @@ fn partition_and_skin_partition_binary_io() {
 
     Diff::new(entry!(0x00a8_3c30, skin_partition::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, CONSTRUCT_ARRAY])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             register_heap_and_crt(e);
@@ -726,7 +721,6 @@ fn partition_and_skin_partition_binary_io() {
 
     Diff::new(entry!(0x00a8_3ce0, skin_partition::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(NOTHING_STUB, |_, _| Ret::default());
@@ -798,7 +792,6 @@ fn bone_weight_map_operations_and_destructors() {
         skin_partition::bone_weight_map_delete_item(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_ENTER])
     .inputs(&[Input::Of(&[1, 2])])
     .setup(|e, c| {
         e.map(0x011c_5000, 0x1000);
@@ -820,7 +813,6 @@ fn bone_weight_map_operations_and_destructors() {
         skin_partition::bone_weight_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -839,7 +831,6 @@ fn bone_weight_map_operations_and_destructors() {
         skin_partition::bone_weight_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -890,7 +881,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::influence_set_realloc(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 2, 5])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -905,7 +895,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::u16_set_realloc(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 2, 4])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -939,7 +928,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::bone_set_contains_list(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BSEARCH])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1010,7 +998,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::bone_set_union_into(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .setup(|e, _| {
         register_heap_and_crt(e);
         let a = make_u16_set(e, &[1, 4, 8], 0);
@@ -1025,7 +1012,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::bone_set_contains_triangle(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BSEARCH])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1049,7 +1035,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::find_matching_bone_set(Ptr, Ptr, Ptr, Ptr, u8) -> i32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BSEARCH])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1080,7 +1065,6 @@ fn bone_set_algebra_realloc_and_helpers() {
         skin_partition::add_matching_indices(Ptr, u32, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .setup(|e, _| {
         register_heap_and_crt(e);
         let set = e.mem.alloc(12);
@@ -1101,7 +1085,6 @@ fn partition_build_vertex_map_tri_list_and_fill() {
         skin_partition::partition_build_vertex_map(Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .setup(|e, _| {
         register_heap_and_crt(e);
         let p = e.mem.alloc(PARTITION_SIZE);
@@ -1122,7 +1105,6 @@ fn partition_build_vertex_map_tri_list_and_fill() {
         skin_partition::partition_build_tri_list(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .setup(|e, _| {
         register_heap_and_crt(e);
         let p = e.mem.alloc(PARTITION_SIZE);
@@ -1147,7 +1129,6 @@ fn partition_build_vertex_map_tri_list_and_fill() {
         skin_partition::partition_fill(Ptr, Ptr, Ptr, Ptr, Ptr, u8, u8, u8, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1213,7 +1194,6 @@ fn collect_triangle_weights_and_reduce_influences() {
         skin_partition::reduce_influences(Ptr, Ptr, u8, u8, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMSET, MAP_REMOVE_ALL, QSORT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -1268,7 +1248,6 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         skin_partition::merge_bone_sets(Ptr, u8, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1294,7 +1273,6 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         skin_partition::build_bone_sets(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, QSORT])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_heap_and_crt(e);
@@ -1319,7 +1297,6 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         };
         vec![0, data, lists, sets, words]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -1328,9 +1305,7 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         skin_partition::assign_partitions(Ptr, Ptr, u32, u8, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMSET, QSORT, BSEARCH, INT_MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         register_heap_and_crt(e);
         register_map_vtables(e);
@@ -1363,7 +1338,6 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         };
         vec![this, data, 0, 4, lists, sets, partitions_at, words]
     })
-    .goes_by_address(&[0x0043_8af0, 0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -1372,7 +1346,6 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         skin_partition::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRING_ARRAY_SET_AT])
     .setup(|e, _| {
         register_ref_globals(e);
         object_viewer_doubles(e);

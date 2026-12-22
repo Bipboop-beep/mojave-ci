@@ -83,7 +83,6 @@ fn bsninode_construct() {
             e.register(0x00a5_ecb0, |_, a| ret(a[0]));
             vec![block(e, 0xac, &[])]
         })
-        .goes_by_address(&[0x00a5_ecb0])
         .run()
         .assert_same();
 }
@@ -137,7 +136,6 @@ fn bsninode_build_from_source() {
         0x00c5_f680,
         bsninode::build_from_source(Ptr<NiNode>, Ptr, bool) -> Ptr
     ))
-    .goes_by_address(&[0x0062_bc90])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -262,19 +260,7 @@ fn bsninode_build_from_source() {
         e.mem.set_u16(source + 0x14, 2);
         vec![this, source, u32::from(check)]
     })
-    .goes_by_address(&[
-        0x00a5_ecb0,
-        0x0065_32c0,
-        0x00c5_fb80,
-        0x00a5_ed10,
-        0x00c5_f5a0,
-        0x00a5_e2d0,
-        0x00ec_6cde,
-    ])
     .local_at(SLOT_DETACH, 2, 4)
-    .goes_by_address(&[0x0043_9410, 0x0065_4640])
-    .goes_by_address(&[0x00a5_b950, 0x00a5_bba0, 0x00a5_bca0, 0x00a5_bf50])
-    .goes_by_address(&[0x00a6_d450])
     .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -288,7 +274,6 @@ fn bsninode_destruct() {
             e.register(0x00a5_e930, |_, _| Ret::default());
             vec![block(e, 0xac, &[])]
         })
-        .goes_by_address(&[0x00a5_e930])
         .run()
         .assert_same();
 }
@@ -311,7 +296,6 @@ fn bsninode_create_clone() {
         e.register(SLOT_CLONE_AFTER, |_, _| Ret::default());
         vec![block(e, 0xac, &[]), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00c5_f570, 0x00c5_fb60])
     .run()
     .assert_same();
 }
@@ -327,7 +311,6 @@ fn bsninode_copy_members() {
         e.register(0x00a5_dc80, |_, _| Ret::default());
         vec![block(e, 0xac, &[]), block(e, 0xac, &[]), case.word(0)]
     })
-    .goes_by_address(&[0x00a5_dc80])
     .run()
     .assert_same();
 }
@@ -351,7 +334,6 @@ fn bsninode_name_with_suffix() {
             e.mem.set_cstr(suffix, b"Anim");
             vec![object, suffix]
         })
-        .goes_by_address(&[0x00ec_6130, 0x00aa_3e40, 0x00ec_65a6, 0x00ec_6bd2])
         .run()
         .assert_same();
 }
@@ -368,7 +350,6 @@ fn bsninode_scalar_deleting_destructor() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![block(e, 0xac, &[]), case.word(0)]
     })
-    .goes_by_address(&[0x00c5_faa0, 0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -411,25 +392,20 @@ fn value_node_lifetime() {
     };
     Diff::new(entry!(0x00c4_3660, value_node::construct(Ptr) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_c200, 0x004a_ff00])
         .setup(|e, _| {
             base_node(e);
             vec![value_node_block(e)]
         })
-        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3a30, value_node::create() -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_c200, 0x004a_ff00, 0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(allocation)
-        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_37c0, value_node::create_clone(Ptr, u32) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_c200, 0x004a_ff00, 0x00aa_13e0, 0x00a5_dc80])
         .inputs(&[Input::Flag])
         .setup(move |e, c| {
             allocation(e, c);
@@ -442,12 +418,10 @@ fn value_node_lifetime() {
             e.mem.set_u32(this + 0xb0, 0x2345_6789);
             vec![this, 0x1234]
         })
-        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3850, value_node::copy_members(Ptr, Ptr, u32)))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_dc80])
         .setup(|e, _| {
             e.register(0x00a5_dc80, |e, a| {
                 e.mem.set_u32(a[0] + 0xb0, 0x1234);
@@ -455,12 +429,10 @@ fn value_node_lifetime() {
             });
             vec![value_node_block(e), e.mem.alloc(0xb8), 0x2345]
         })
-        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3cb0, value_node::delete(Ptr, u32) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x004b_0220, 0x004a_4650, 0x00a5_c240, 0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             for body in [0x004b_0220, 0x004a_4650, 0x00a5_c240] {
@@ -473,7 +445,6 @@ fn value_node_lifetime() {
             });
             vec![value_node_block(e), c.word(0)]
         })
-        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
 }
@@ -482,14 +453,6 @@ fn value_node_lifetime() {
 fn value_node_billboard_rotation() {
     Diff::new(entry!(0x00c4_36a0, value_node::from_source(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x0062_bc90])
-        .goes_by_address(&[
-            0x00a5_c200,
-            0x004a_ff00,
-            0x00a5_b950,
-            0x00a5_bba0,
-            0x00a5_e2d0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[4, 5, 0xfffd])])
         .setup(|e, c| {
             base_node(e);
@@ -518,7 +481,6 @@ fn value_node_billboard_rotation() {
             e.mem.set_u16(src + 0xac, c.word(1) as u16);
             vec![value_node_block(e), if c.word(0) == 0 { 0 } else { src }]
         })
-        .goes_by_address(&[0x00a8_6bf0, 0x00ec_6cde, 0x00ed_5abb])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3b90, value_node::update_world_data(Ptr, u32)))

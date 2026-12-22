@@ -280,7 +280,6 @@ mod hknitristripsshape_dispatch {
                 let (shape, _) = (shape, shape + 0x10);
                 args![shape,c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00a7_5f10])
             .run()
             .assert_same();
     }
@@ -532,7 +531,6 @@ mod weaponobject_dispatch {
             weaponobject_dispatch::get_transform_recursive(u32, u32, u32)
         ))
         .family(&HAVOK)
-        .goes_by_address(&[0x00a8_6bf0, 0x0062_c250])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -605,7 +603,6 @@ mod weaponobject_dispatch {
             e.mem.set_u32(first + 0x1c, field);
             args![this, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00a5_9c60, 0x00c6_a350])
         .run()
         .assert_same();
     }
@@ -716,7 +713,7 @@ mod hknitristripsshape_link {
         }
         let this = e.mem.alloc(0xc0);
 args![this, info].to_vec()
-}).goes_by_address(&[0x00ca_47f0,0x00ca_49a0]).goes_by_address(&[0x00d2_1410])
+})
 .run().assert_same();
     }
 }
@@ -1004,7 +1001,6 @@ mod weaponobject_link {
             0x00c8_9050,
             weaponobject_link::weapon_object_update_constraints(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_8a40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1038,8 +1034,6 @@ mod weaponobject_link {
             e.mem.set_u32(inner + 0x10, 1);
             args![0u32, 0x11u32 + case.word(0), root, 1u32].to_vec()
         })
-        .goes_by_address(&[0x00ec_658f])
-        .goes_by_address(&[FIND_BY_TEXT, GET_OBJECT_BY_NAME])
         .run()
         .assert_same();
     }
@@ -1099,7 +1093,6 @@ mod support_21_copies_the_two_words_of_the_inner_object_object {
             support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(u32, u32)
         ))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x00c8_79e0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1358,9 +1351,7 @@ mod support_21_a_triangle_of_the_first_strip_is_scaled_into_the_shape_record {
 
     #[test]
     fn a_triangle_of_the_first_strip_is_scaled_into_the_shape() {
-        Diff::new(entry!(0x00ca_45b0, support_21_a_triangle_of_the_first_strip_is_scaled_into_the_shape_record::a_triangle_of_the_first_strip_is_scaled_into_the_shape(Ptr<TriStripsShape>, u32, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00ca_39a0]).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_45b0, support_21_a_triangle_of_the_first_strip_is_scaled_into_the_shape_record::a_triangle_of_the_first_strip_is_scaled_into_the_shape(Ptr<TriStripsShape>, u32, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1371,7 +1362,6 @@ mod support_21_a_triangle_of_the_first_strip_is_scaled_into_the_shape_record {
                 let key = 0x0010_0001u32-case.word(0);
                 args![this, key, shape].to_vec()
             })
-            .goes_by_address(&[0x00a7_5f10])
             .run()
             .assert_same();
     }
@@ -1545,7 +1535,6 @@ mod hknitristripsshape_service {
             let array = array(e, 4, &[]);
             args![array, 4u32 - case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -1583,7 +1572,7 @@ mod hknitristripsshape_service {
         e.mem.set_u32(shape + 0xa0, 1);
         let ( _, sub) = (shape, shape + 0x10);
 args![sub, 2u32-case.word(0)].to_vec()
-}).goes_by_address(&[0x00a7_5f10])
+})
 .run().assert_same();
     }
 }
@@ -1793,9 +1782,7 @@ mod hkpackednitristripsshape_state {
 
     #[test]
     fn the_transform_setter_copies_the_transform_and_grows_the_box_over_the_vertices() {
-        Diff::new(entry!(0x00ca_36a0, hkpackednitristripsshape_state::the_transform_setter_copies_the_transform_and_grows_the_box_over_the_vertices(u32, u32)))
-
-            .goes_by_address(&[0x00c7_f640]).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_36a0, hkpackednitristripsshape_state::the_transform_setter_copies_the_transform_and_grows_the_box_over_the_vertices(u32, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1882,7 +1869,6 @@ mod hkpackednitristripsshape_state {
                 e.mem.set_u32(this + 0x84, 0x1234+case.word(0));
                 args![this, info].to_vec()
             })
-            .goes_by_address(&[0x00d2_1410])
             .run()
             .assert_same();
     }
@@ -2024,7 +2010,6 @@ mod support_21_a_known_body_is_not_added_state {
             0x00cb_9810,
             support_21_a_known_body_is_not_added_state::a_known_body_is_not_added(u32, u32, u32)
         ))
-        .goes_by_address(&[ADD_BODY_PAIR])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2131,7 +2116,6 @@ mod support_21_creates_the_block_and_tells_the_parent_state {
                 }
                 args![this, flag].to_vec()
             })
-            .goes_by_address(&[0x0056_e0b0, 0x00c9_ecb0])
             .run()
             .assert_same();
     }
@@ -2166,9 +2150,7 @@ mod support_21_folds_the_transformed_points_and_grows_the_box_state {
 
     #[test]
     fn folds_the_transformed_points_and_grows_the_box() {
-        Diff::new(entry!(0x00ca_4280, support_21_folds_the_transformed_points_and_grows_the_box_state::folds_the_transformed_points_and_grows_the_box(Ptr, u32, f32, Ptr)))
-
-            .goes_by_address(&[0x00cb_2160,0x00c7_f640]).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_4280, support_21_folds_the_transformed_points_and_grows_the_box_state::folds_the_transformed_points_and_grows_the_box(Ptr, u32, f32, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2417,9 +2399,7 @@ mod support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_
 
     #[test]
     fn without_nodes_the_attempt_flag_is_raised_and_given_up_after_five() {
-        Diff::new(entry!(0x00ca_2ad0, support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(u32, u32, u32) -> bool))
-
-            .goes_by_address(&[0x00ca_0e60]).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_2ad0, support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(u32, u32, u32) -> bool)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2566,7 +2546,6 @@ mod support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_
                 let this = util(e, &[]);
                 args![this, 0x77u32+case.word(0), 3u32].to_vec()
             })
-            .goes_by_address(&[0x00ca_0f00])
             .run()
             .assert_same();
     }
@@ -2658,7 +2637,6 @@ mod weaponobject_strip_transforms {
             0x00c8_92c0,
             weaponobject_strip_transforms::weapon_object_init(u32, u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x0062_bc90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2696,8 +2674,6 @@ mod weaponobject_strip_transforms {
 
             args![object, 1u32, 2u32, 3u32, collision, 5u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c6_b980, 0x00c8_9050])
-        .goes_by_address(&[0x0065_3290, 0x00a5_c570])
         .run()
         .assert_same();
     }
@@ -2745,7 +2721,7 @@ mod support_21_constructs_a_character_controller_sweep {
 
     #[test]
     fn constructs_a_character_controller() {
-        Diff::new(entry!(0x00c7_41e0, support_21_constructs_a_character_controller_sweep::constructs_a_character_controller(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00c7_41e0, support_21_constructs_a_character_controller_sweep::constructs_a_character_controller(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let (granted, _capacity) = [(0xe0u32, 2u32), (0x30, 0x8000_0000)][0];
 
@@ -2800,8 +2776,7 @@ mod support_21_constructs_a_character_controller_sweep {
                 Ret::default()
             });
 args![this, Ptr::<()>::new(info)].to_vec()
-}).goes_by_address(&[0x00c6_ce80, 0x00ca_9580, 0x00c6_c7a0])
-.goes_by_address(&[0x00c7_3ed0])
+})
 .run().assert_same();
     }
 }

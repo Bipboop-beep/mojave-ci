@@ -39,7 +39,6 @@ fn alloc_cstr(e: &mut Engine, bytes: &[u8]) -> u32 {
 fn alpha_property_lifecycle_and_cloning() {
     Diff::new(entry!(0x00a5_ceb0, alpha_property::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -55,7 +54,6 @@ fn alpha_property_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a5_cef0, alpha_property::create_default()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -108,7 +106,6 @@ fn alpha_property_lifecycle_and_cloning() {
     ))
     .family(&NIMAIN)
     .family(&DISPATCH)
-    .goes_by_address(&[NI_NEW, CLONE_INSERT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .expect_stops(|c| c.word(0) == 3)
@@ -224,7 +221,6 @@ fn alpha_property_streaming_and_equality() {
     ))
     .family(&NIMAIN)
     .family(&ANIMATION)
-    .goes_by_address(&[0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
@@ -270,7 +266,6 @@ fn alpha_property_viewer_strings() {
         alpha_property::get_viewer_string_blend(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, c| {
@@ -290,7 +285,6 @@ fn alpha_property_viewer_strings() {
         alpha_property::get_viewer_string_test(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
@@ -310,7 +304,6 @@ fn alpha_property_viewer_strings() {
         alpha_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, 0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0x00ec, 0x3fff])])
     .setup(|e, c| {
@@ -338,7 +331,6 @@ fn alpha_property_viewer_strings() {
         let strings = make_viewer_strings(e, 4, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

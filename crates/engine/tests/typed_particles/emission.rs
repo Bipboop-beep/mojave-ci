@@ -56,33 +56,6 @@ const NOTHING: u32 = 0x00d0_70a0;
 const STRIP_TRIANGLE: u32 = 0x00a7_5e40;
 const SET_TARGET_BOOL: u32 = 0x00c2_9d60;
 
-/// What these functions call by address on both sides (the families they live in are not named
-/// here): `rand`, `_ftol2`, the run-time type test, the blend's highest index, the timeline keys,
-/// the bool keys (`00a29250`, the animation keys family's, done in place when that is direct), the
-/// empty `Initialize`, the triangle counts, the dispatch family's casts (named on the other threads'
-/// run, by address on the main thread's), and the animation family's interpolator bodies the
-/// update's worlds put in their slots.
-const EMISSION_BY_ADDRESS: &[u32] = &[
-    0x0045_7990,
-    0x004a_3760,
-    0x0053_d280,
-    0x0063_9780,
-    0x00ec_adb8,
-    0x00ec_62c0,
-    0x0043_b300,
-    0x00a3_68f0,
-    0x00a5_2d20,
-    0x00a2_9250,
-    0x00d0_70a0,
-    0x00a7_5f20,
-    0x00a9_23b0,
-    0x0065_3290,
-    0x0065_3270,
-    0x00a3_c6d0,
-    0x00a5_33c0,
-    0x00a5_30a0,
-];
-
 /// [`BY_THREAD`]'s settings with [`EMISSION_BY_ADDRESS`].
 trait Emission {
     fn emission(self, base: fn(Diff) -> Diff) -> Diff;
@@ -90,7 +63,7 @@ trait Emission {
 
 impl Emission for Diff {
     fn emission(self, base: fn(Diff) -> Diff) -> Diff {
-        base(self).goes_by_address(EMISSION_BY_ADDRESS)
+        base(self)
     }
 }
 
@@ -727,7 +700,6 @@ fn particles_emit() {
             args.extend((2..8).map(|i| bits(case, i)));
             args
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -1125,8 +1097,6 @@ fn particles_emit_particles() {
             let ages = block(e, 0xc, &[QUARTER, case.word(2), HALF]);
             vec![em, ONE, case.word(0), ages]
         })
-        .goes_by_address(&[0x0052_4c40])
-        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1312,7 +1282,6 @@ fn particles_volume_position_velocity() {
             let info = block(e, 0x1c, &[HALF, ONE, MINUS_ONE, 0, 0, 0, 0]);
             vec![v, position, info]
         })
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1362,7 +1331,6 @@ fn particles_box_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1379,7 +1347,6 @@ fn particles_sphere_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1396,7 +1363,6 @@ fn particles_cylinder_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1564,11 +1530,6 @@ fn particles_mesh_position_velocity() {
             let (p, v) = position_velocity(e, case, 4);
             vec![m, p, v]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x0052_4c40])
-        .goes_by_address(&[0x0052_5340])
-        .goes_by_address(&[0x00a8_1f90])
-        .goes_by_address(&[0x00a8_4980])
         .run()
         .assert_same();
     }
@@ -1618,8 +1579,6 @@ fn particles_face_emit() {
             let (p, v) = position_velocity(e, case, 6);
             vec![m, g, p, v]
         })
-        .goes_by_address(&[0x0052_4c40, 0x0052_5340])
-        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1659,7 +1618,6 @@ fn particles_face_emit() {
             let (p, v) = position_velocity(e, case, 0);
             vec![m, g, p, v]
         })
-        .goes_by_address(&[0x0052_4c40, 0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1701,7 +1659,6 @@ fn particles_vertex_emit() {
             let (p, v) = position_velocity(e, case, 3);
             vec![m, g, p, v]
         })
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1755,8 +1712,6 @@ fn particles_edge_emit() {
             let (p, v) = position_velocity(e, case, 6);
             vec![m, g, p, v]
         })
-        .goes_by_address(&[0x0052_4c40])
-        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1785,7 +1740,6 @@ fn particles_into_system() {
             let (p, v) = position_velocity(e, case, 4);
             vec![m, g, p, v]
         })
-        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1832,7 +1786,6 @@ fn particles_skinned_refresh() {
         0x00c1_d170,
         mesh_emitter::skinned_refresh(Ptr<_>, Ptr<_>) -> bool
     ))
-    .goes_by_address(&[0x00a8_4980])
     .emission(other_threads)
     .inputs(&[
         Input::Flag,
@@ -1870,23 +1823,6 @@ fn particles_skinned_refresh() {
         };
         vec![this, g]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[
-        0x00a6_cc80,
-        0x00a6_cfe0,
-        0x00a6_d0f0,
-        0x00a6_d220,
-        0x00a6_d290,
-        0x00a6_d450,
-        0x00a6_d5e0,
-        0x00a6_d730,
-        0x00a6_d830,
-        0x00a7_d330,
-        0x00a7_d370,
-        0x00a7_d490,
-        0x00a7_d550,
-    ])
-    .goes_by_address(&[0x00a8_1f90])
     .run()
     .assert_same();
 }

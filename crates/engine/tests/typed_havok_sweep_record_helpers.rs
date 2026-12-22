@@ -74,7 +74,7 @@ args![this, vecs].to_vec()
 
     #[test]
     fn the_better_of_two_directions_is_kept() {
-        Diff::new(entry!(0x00df_9ef0, support_102_appending_a_point_fills_the_three_arrays_callback::the_better_of_two_directions_is_kept(Ptr, Ptr, Ptr, Ptr, Ptr))).goes_by_address(&[0x00df_9b50]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00df_9ef0, support_102_appending_a_point_fills_the_three_arrays_callback::the_better_of_two_directions_is_kept(Ptr, Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -132,8 +132,7 @@ mod support_102_finish_job_by_kind_job_results {
                 });
 
                 args![0u32, 0u32, job, out].to_vec()
-            })
-            .goes_by_address(&[0x00df_9840]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -173,8 +172,7 @@ mod support_102_wrap_job_array_job_results {
                 });
 
                 args![0x4000u32+4*case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00d9_df50,0x00d9_dab0,0x00d0_4e80,0x00c8_5750]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -243,9 +241,7 @@ mod support_102_fill_copies_the_columns_to_their_slots_object {
 
     #[test]
     fn fill_copies_the_columns_to_their_slots() {
-        Diff::new(entry!(0x00df_af80, support_102_fill_copies_the_columns_to_their_slots_object::fill_copies_the_columns_to_their_slots(Ptr, Ptr, Ptr, Ptr)))
-
-            .goes_by_address(&[0x00e2_d440]).allow_nan_payloads()
+        Diff::new(entry!(0x00df_af80, support_102_fill_copies_the_columns_to_their_slots_object::fill_copies_the_columns_to_their_slots(Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -726,7 +722,7 @@ args![0u32, 0u32, source, target].to_vec()
         });
         let out = e.mem.alloc(0x30);
 args![this, 0u32, face, out].to_vec()
-}).goes_by_address(&[0x00cd_7530])
+})
 .run().assert_same();
     }
 }
@@ -778,8 +774,7 @@ mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_tra
                 e.mem.set_u32(job + 0x18, first);
                 e.mem.set_u32(job + 0x34, second);
                 args![0x1234u32+4*case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00df_7760,0x00d0_4e80]).run()
+            }).run()
             .assert_same();
     }
 
@@ -816,7 +811,6 @@ mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_tra
                 e.mem.set_u32(job + 0x50, 0x98);
                 args![0x1234u32+4*case.word(0), job].to_vec()
             })
-            .goes_by_address(&[0x00d0_4e80]).goes_by_address(&[0x00e2_9cd0])
             .run()
             .assert_same();
     }
@@ -858,7 +852,6 @@ mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_tra
 
                 args![0x1234u32+4*case.word(0), job].to_vec()
             })
-            .goes_by_address(&[0x00d0_4e80]).goes_by_address(&[0x00d9_d880])
             .run()
             .assert_same();
     }
@@ -911,8 +904,7 @@ mod support_102_wraps_the_worker_call_in_timer_records_traversal {
                     ..Ret::default()
                 });
                 args![0x4000u32+4*case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00df_6e00,0x00d0_4e80]).run()
+            }).run()
             .assert_same();
     }
 }

@@ -17,7 +17,7 @@ trait FinishDiff {
 
 fn with_constructor(diff: Diff, target: Option<u32>) -> Diff {
     match target {
-        Some(address) => diff.goes_by_address(&[address]),
+        Some(_) => diff,
         None => diff.family(&HAVOK),
     }
 }

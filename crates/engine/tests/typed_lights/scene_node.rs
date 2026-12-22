@@ -39,35 +39,6 @@ const QUEUE_LOCK: u32 = 0x011f_9ea0;
 const RENDERER: u32 = 0x011f_91a8;
 /// The search's compare stand-in.
 const COMPARE: u32 = 0x00ff_3000;
-/// The other families' functions these call with `typed_call!` (stand-ins here; their own tests run
-/// them): the queues' lock, the counted list's add, the shadow drop, the light's constructor,
-/// `SetLight`, shadow flag and `RemoveTriGeom`, the object update, the cast, the culling process's
-/// frustum, the light's luminance at a point and depth map draw, and the shader accumulator.
-const CROSS: [u32; 21] = [
-    // The lights family's light update, cull, property walk, word compare and list removals, and the
-    // shader family's shadow maps (batch 5).
-    0x00b5_d300,
-    0x00b9_ef30,
-    0x00b7_0490,
-    0x00b5_a980,
-    0x00b9_efa0,
-    0x00b9_fcc0,
-    0x00b6_d4c0,
-    0x00b6_d3f0,
-    0x0040_fbf0,
-    0x00a5_a310,
-    0x00b5_c3c0,
-    0x00b9_fda0,
-    0x00b9_dda0,
-    0x00b9_dcb0,
-    0x00ba_01a0,
-    0x00a5_9c60,
-    0x0065_3290,
-    0x00a6_94a0,
-    0x00b9_bc50,
-    0x00b9_f780,
-    0x00b4_f5c0,
-];
 /// What the typed code does in place: `NiPoint3`'s `!=` and `==`, `NiPlane`'s constructor, the
 /// culling process's destructor, the arrays' move (with its `memmove`) and the renderer's getter.
 const IN_PLACE: [u32; 7] = [
@@ -207,10 +178,6 @@ impl Node for Diff {
         // The lights family stays off: its members these reach are stand-ins on both sides.
         self.family(&SCENE_NODE)
             .family(&leaf::LEAVES)
-            .goes_by_address(&CROSS)
-            // The scene family's members the node calls (the rendered texture's target group): off
-            // here, by address.
-            .goes_by_address(crate::SCENE_HELPERS)
             .ignore_calls(&EXE_BODIES)
             .ignore_calls(&IN_PLACE)
             .max_calls(20_000)
@@ -624,7 +591,6 @@ fn scene_node_add_light() {
         };
         vec![w.node, light, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -642,7 +608,6 @@ fn scene_node_add_all_lights_from_node() {
         let w = node_world(e, case.word(0));
         vec![w.node, w.tree, case.f32(1).to_bits()]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -667,7 +632,6 @@ fn scene_node_find_and_cull_light() {
     .node()
     .inputs(&cull_inputs())
     .setup(cull_setup)
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -681,7 +645,6 @@ fn scene_node_find_and_cull_light_recurse() {
     .node()
     .inputs(&seeds_and(&[Input::Of(&[1]), Input::Of(&[0, 1, 0x100])]))
     .setup(cull_setup)
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -698,7 +661,6 @@ fn scene_node_make_dynamic() {
     // allocation would have the exe write the null light's flags: not run.)
     Diff::new(entry!(0x00b5_cd00, lists::make_dynamic(Ptr<_>, u32) -> u32))
         .node()
-        .goes_by_address(&[0x00a7_d670])
         .inputs(&seeds_and(&[
             Input::Of(&[
                 0,
@@ -718,7 +680,6 @@ fn scene_node_make_dynamic() {
             e.set_jip_patches(case.word(1));
             vec![w.node, w.lights[(case.word(2) % 3) as usize]]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -740,7 +701,6 @@ fn scene_node_follow_moved_light() {
 #[test]
 fn scene_node_drop_all_shadow_maps() {
     Diff::new(entry!(0x00b5_b1f0, lists::drop_all_shadow_maps(Ptr<_>)))
-        .goes_by_address(&[0x00b6_d130])
         .node()
         .inputs(&seeds_and(&[Input::Flag]))
         .setup(|e, case| {
@@ -851,7 +811,6 @@ fn scene_node_add_unique() {
             }
             vec![graph, object]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -912,7 +871,6 @@ fn scene_node_set_point_position() {
         let l = block(e, 0x250, &[]);
         vec![l, case.word(0), case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -932,7 +890,6 @@ fn scene_node_compare_luminance() {
         let b = block(e, 0x10, &[0, 0, 0, case.f32(1).to_bits()]);
         vec![block(e, 4, &[a]), block(e, 4, &[b])]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -954,7 +911,6 @@ fn scene_node_indexed_child() {
             e.mem.set_u32(n + 0xb0, case.word(0));
             vec![n]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -967,7 +923,6 @@ fn scene_node_get_rtti() {
             world(e);
             vec![]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1009,7 +964,6 @@ fn scene_node_reserve_slot() {
             ][case.word(0) as usize];
             vec![array(e, count, capacity, buffer)]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1026,7 +980,6 @@ fn scene_node_grow() {
             let a = array(e, 2, 4, case.word(0) != 0);
             vec![a, case.word(2), case.word(1)]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1049,7 +1002,6 @@ fn scene_node_find() {
         let a = array(e, 4, 4, case.word(2) == 0);
         vec![a, case.word(0), case.word(1), COMPARE]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1084,7 +1036,6 @@ fn scene_node_remove_at() {
             // An index below the count (past it the exe's move runs away, as the exe would).
             vec![a, case.word(1).min(count - 1), case.word(2)]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1098,7 +1049,6 @@ fn scene_node_remove_run() {
             world(e);
             vec![array(e, 8, 8, true), case.word(0), case.word(1)]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1112,7 +1062,6 @@ fn scene_node_clear() {
             world(e);
             vec![array(e, 3, 4, case.word(0) == 0), case.word(1)]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1133,7 +1082,6 @@ fn scene_node_move_after() {
                 items[case.word(1) as usize],
             ]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1460,7 +1408,6 @@ fn scene_node_set_sun_light() {
             set_allocations(e, &answers);
             vec![w.node, light]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a7_5c20])
         .run()
         .assert_same();
 }
@@ -1508,7 +1455,6 @@ fn scene_node_update_occlusion_plane_visibility() {
         );
         vec![w.node, camera]
     })
-    .goes_by_address(&[0x00c3_3cf0, 0x00c3_58a0])
     .run()
     .assert_same();
 }
@@ -1521,7 +1467,6 @@ fn scene_node_add_listed_light() {
         0x00b5_eca0,
         node::add_listed_light(Ptr<_>, u32) -> u32
     ))
-    .goes_by_address(&[0x00b6_e110])
     .node()
     .inputs(&seeds_and(&[
         Input::Of(&[0, 1, 2]),
@@ -1789,7 +1734,6 @@ fn scene_node_update_dynamic_shadows() {
         e.mem.set_u32(tls + 0x2b4, 0x55);
         vec![w.node, 0x1234]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00bd_8290])
     .run()
     .assert_same();
 }
@@ -1836,7 +1780,6 @@ fn doomed_world(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn scene_node_destruct() {
     Diff::new(entry!(0x00b5_e5a0, node::destruct(Ptr<_>)))
-        .goes_by_address(&[0x00b4_f2f0, 0x00b6_da10])
         .node()
         .inputs(&seeds_and(&[]))
         .setup(|e, case| vec![doomed_world(e, case.word(0))])
@@ -1850,8 +1793,6 @@ fn scene_node_delete() {
         .node()
         .inputs(&seeds_and(&[Input::Of(&[0, 1, 2, 3])]))
         .setup(|e, case| vec![doomed_world(e, case.word(0)), case.word(1)])
-        .goes_by_address(&[0x00aa_1460, 0x00b4_f2f0, 0x00b6_da10])
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1944,7 +1885,6 @@ fn pointer_list_free_item() {
             let items = numbered_list(e, at, 3);
             vec![at, items[case.word(0) as usize]]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1963,7 +1903,6 @@ fn pointer_list_remove_head() {
         numbered_list(e, at, case.word(0));
         vec![at]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1982,7 +1921,6 @@ fn pointer_list_remove_tail() {
         numbered_list(e, at, case.word(0));
         vec![at]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2003,7 +1941,6 @@ fn pointer_list_remove_at() {
         let item = items[(case.word(1) as usize).min(items.len() - 1)];
         vec![at, block(e, 4, &[item])]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2023,7 +1960,6 @@ fn pointer_list_remove_element() {
         numbered_list(e, at, case.word(0));
         vec![at, block(e, 4, &[0x0e00_0000 + case.word(1)])]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2063,7 +1999,6 @@ fn pointer_list_fence_all_lights() {
     // Lights before, an old fence or none, lights after.
     Diff::new(entry!(0x00b7_18b0, pointer_list::fence_all_lights(Ptr<_>)))
         .node()
-        .goes_by_address(&[0x0043_a010])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);
@@ -2075,7 +2010,6 @@ fn pointer_list_fence_all_lights() {
                 case.word(2),
             )]
         })
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -2097,35 +2031,11 @@ fn pointer_list_remove_fenced_lights() {
             case.word(2),
         ]
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
 
 // ---- The visibility walk's root (`scene_node::visible`) ----
-
-/// What `OnVisible` and `PreOnVisible` call in other families with `typed_call!` (stand-ins here or
-/// their translations; their own tests run the typed ones): the accumulator's set-up slot, the
-/// light's frustum test, `NiNode::OnVisible`, `NiAVObject::Cull`, the shared add, the portal graph's
-/// always-rendered objects, the shader accumulator and `memset`.
-const VISIBLE_CROSS: [u32; 16] = [
-    0x00c4_7980,
-    0x00c4_7a70,
-    0x00c4_8800,
-    0x00c4_7ae0,
-    0x00c4_9700,
-    0x00b9_efa0,
-    0x00b9_fcc0,
-    0x00c4_f360,
-    0x00b9_e970,
-    0x00a5_dbe0,
-    0x00a5_9e00,
-    0x00c4_f320,
-    0x00c5_b5a0,
-    0x00c5_b5d0,
-    0x00b4_f5c0,
-    0x00ec_61c0,
-];
 
 /// The shared add's stand-in: the object's count's low bit is the answer, with garbage above.
 fn add_shared(e: &mut Engine, a: &[u32]) -> Ret {
@@ -2221,8 +2131,6 @@ fn scene_node_pre_on_visible() {
     // and what the removals hand back.
     Diff::new(entry!(0x00b5_e870, visible::pre_on_visible(Ptr<_>, u32)))
         .node()
-        .goes_by_address(&VISIBLE_CROSS)
-        .goes_by_address(&[0x005b_f7b0])
         .inputs(&seeds_and(&[
             Input::Flag,
             Input::Of(&[0, 1, 2]),
@@ -2292,7 +2200,6 @@ fn scene_node_on_visible() {
     // 4 or 6 children (past index 4 culled, a null one).
     Diff::new(entry!(0x00b5_f9b0, visible::on_visible(Ptr<_>, u32)))
         .node()
-        .goes_by_address(&VISIBLE_CROSS)
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 2, 3]),
@@ -2364,8 +2271,6 @@ fn scene_node_on_visible() {
             }
             vec![node, culler]
         })
-        .goes_by_address(&[0x00a7_4480])
-        .goes_by_address(&[0x00c4_9850])
         .run()
         .assert_same();
 }
@@ -2392,7 +2297,6 @@ fn room_items(e: &mut Engine, count: u32) -> (u32, Vec<u32>) {
 fn remove_room_items() {
     Diff::new(entry!(0x00c3_a4b0, pointer_list::remove_room_head(Ptr) -> u32))
         .family(&SCENE_NODE)
-        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
         .inputs(&[Input::Of(&[1, 3])])
         .setup(|e, c| {
             let (at, _) = room_items(e, c.word(0));
@@ -2402,7 +2306,6 @@ fn remove_room_items() {
         .assert_same();
     Diff::new(entry!(0x00c3_a530, pointer_list::remove_room_tail(Ptr) -> u32))
         .family(&SCENE_NODE)
-        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
         .inputs(&[Input::Of(&[1, 3])])
         .setup(|e, c| {
             let (at, _) = room_items(e, c.word(0));
@@ -2412,7 +2315,6 @@ fn remove_room_items() {
         .assert_same();
     Diff::new(entry!(0x00c3_a2e0, pointer_list::clear_room_list(Ptr)))
         .family(&SCENE_NODE)
-        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             let (at, _) = room_items(e, c.word(0));
@@ -2422,7 +2324,6 @@ fn remove_room_items() {
         .assert_same();
     Diff::new(entry!(0x00c3_a250, pointer_list::remove_room_element(Ptr, Ptr) -> u32))
         .family(&SCENE_NODE)
-        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 9])])
         .setup(|e, c| {
             let (at, _) = room_items(e, c.word(0));
@@ -2432,7 +2333,6 @@ fn remove_room_items() {
         .assert_same();
     Diff::new(entry!(0x00c3_a3f0, pointer_list::remove_room_at(Ptr, Ptr) -> u32))
         .family(&SCENE_NODE)
-        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
         .inputs(&[
             Input::Of(&[1, 3]),
             Input::Of(&[0, 1, 2]),

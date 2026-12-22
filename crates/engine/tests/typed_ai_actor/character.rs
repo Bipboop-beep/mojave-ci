@@ -89,78 +89,6 @@ const FACE_TYPE: u32 = 0x77;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
 
-/// The typed callees of other families (and the AI family's, in the tests that leave it unnamed):
-/// by address here, to their stand-ins or translations
-/// (`008c7aa0`'s own reach the setting's value, the thread id and the procedure owner's word;
-/// `Actor`'s reach the package flags, the data handler's clearing test, the sound handle and its
-/// end).
-const BY_ADDRESS: &[u32] = &[
-    0x00a4_1590,
-    0x0040_1030,
-    0x0040_1000,
-    0x0045_6610,
-    0x0064_cc90,
-    0x00ec_43fb,
-    0x0040_77c0,
-    0x0041_8520,
-    0x0040_3e20,
-    0x0040_ebd0,
-    0x00ec_62c0,
-    0x0067_8610,
-    0x0067_a1b0,
-    0x0067_0b90,
-    0x0067_1d30,
-    0x0067_ff70,
-    0x0067_2fc0,
-    0x0068_00b0,
-    0x0068_0110,
-    0x0040_3550,
-    0x0041_c930,
-    0x004e_af60,
-    0x0065_3270,
-    0x004f_0140,
-    0x00a5_c570,
-    0x0045_bad0,
-    0x0043_fcd0,
-    0x0070_5990,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0067_a380,
-    0x0067_a950,
-    0x0042_26e0,
-    0x0048_3710,
-    0x0041_a250,
-    0x008d_3f70,
-    0x008d_3f80,
-    0x008d_3f90,
-    0x0041_8e00,
-    0x0081_0fd0,
-    0x0086_5e50,
-    0x0087_b5c0,
-    0x0086_4980,
-    0x0044_59e0,
-    0x0050_8100,
-    0x0055_f5b0,
-    0x005d_43c0,
-    0x0067_0b30,
-    0x0043_b1b0,
-    0x004a_de00,
-    0x0048_af40,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x0057_9670,
-    0x007b_3fa0,
-    0x0043_81b0,
-    0x0054_6da0,
-    0x0082_6b40,
-    0x0082_6b90,
-    0x0087_a730,
-    0x0067_07c0,
-    0x0063_3c90,
-    0x0067_0fc0,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -636,10 +564,7 @@ trait InWorld {
 
 impl InWorld for Diff {
     fn in_world(self) -> Diff {
-        self.family(&leaf::LEAVES)
-            .family(&AI_QUERIES)
-            .family(&AI)
-            .goes_by_address(BY_ADDRESS)
+        self.family(&leaf::LEAVES).family(&AI_QUERIES).family(&AI)
     }
 
     fn packages(self) -> Diff {
@@ -647,10 +572,7 @@ impl InWorld for Diff {
     }
 
     fn apart(self) -> Diff {
-        self.family(&leaf::LEAVES)
-            .family(&AI_QUERIES)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(ACTOR_PARTS)
+        self.family(&leaf::LEAVES).family(&AI_QUERIES)
     }
 }
 
@@ -750,7 +672,6 @@ fn character_destructors_release_the_3d_and_free_with_bit_0() {
         character::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .apart()
-    .goes_by_address(&[0x008d_2060])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = world_apart(e);
@@ -785,7 +706,6 @@ fn character_armour_clothing_and_damage_values() {
             set_float_field(e, w.actor, 0x1bc, case.word(0));
             vec![w.actor]
         })
-        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_22b0, character::armor_rating(Ptr) -> f32))
@@ -797,7 +717,6 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(ARMOUR_CAP, case.word(2));
             vec![w.actor]
         })
-        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3110, character::clothing_value(Ptr) -> f32))
@@ -809,7 +728,6 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_f64(CLOTHING_CAP_COMPARE, cap);
             vec![w.actor]
         })
-        .goes_by_address(&[0x004b_d400, 0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_24a0, character::hand_to_hand_damage(Ptr) -> i32))
@@ -823,7 +741,6 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(HAND_TO_HAND, case.word(1));
             vec![if case.word(0) != 0 { w.actor } else { 0 }]
         })
-        .goes_by_address(&[0x0064_6310])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3290, character::default_turning_speed(Ptr) -> f32))
@@ -999,7 +916,6 @@ fn character_target_packages() {
             let w = target_package_world(e, case);
             vec![w.actor, target_actor(e)]
         })
-        .goes_by_address(&[0x0067_f140])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1019,7 +935,6 @@ fn character_target_packages() {
         let w = target_package_world(e, case);
         vec![w.actor, target_actor(e), 0x1111, 0x2222, case.word(5)]
     })
-    .goes_by_address(&[0x0067_f140])
     .run()
     .assert_same();
 }
@@ -1044,7 +959,6 @@ fn character_biped_trespassing_and_forwarders() {
             }
             vec![w.actor, case.word(1)]
         })
-        .goes_by_address(&[0x0086_8560])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_2a40, character::update_trespassing(Ptr)))

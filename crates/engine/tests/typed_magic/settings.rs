@@ -20,10 +20,6 @@ use engine_typed::{animation, crt, dispatch, multibound, pathing};
 
 use crate::rtti_records::Rtti;
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0046_ffb0, 0x0047_0470];
-
 /// The stand-ins' log: a count, then `(tag, word)` pairs.
 const LOG: u32 = 0x0300_0000;
 /// Strings, tables and the stand-ins' state.
@@ -75,20 +71,6 @@ const CAST_TYPES: [(u8, u32); 4] = [
     (TYPE_LIGHT, 0x0118_3938),
     (TYPE_SOUND, 0x0118_32fc),
     (TYPE_SHADER, 0x0118_3918),
-];
-
-/// The forms family's functions these reach, by address to the stand-ins.
-const FORMS_BY_ADDRESS: &[u32] = &[
-    0x0048_55a0,
-    0x0048_5680,
-    0x0048_5990,
-    0x0048_5910,
-    0x0048_5110,
-    0x0048_5d50,
-    0x0048_4e60,
-    0x0048_39c0,
-    0x0048_5270,
-    0x0048_4ab0,
 ];
 
 /// The counts the counters start from: zero, small, the ends of the range, and one past 2^24 (the
@@ -461,8 +443,6 @@ impl Settings for Diff {
         self.family(&magic::MAGIC)
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
-            .goes_by_address(FORMS_BY_ADDRESS)
-            .goes_by_address(&[0x0040_3e20])
             .max_calls(2_000)
     }
     fn counter(self, at: u32) -> Diff {
@@ -503,10 +483,6 @@ fn magic_save() {
     Diff::new(entry!(0x0040_7300, setting::save(Ptr<_>)))
         .settings()
         .family(&crt::CRT)
-        .goes_by_address(&[0x0040_1500])
-        .goes_by_address(&[0x0048_7010, 0x0048_e370])
-        .goes_by_address(&[0x0048_7010, 0x0048_e370])
-        .goes_by_address(&[0x0048_2cb0, 0x0048_91d0])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x55, 0xaa, 0xff]),
@@ -644,18 +620,11 @@ fn magic_load() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .settings()
         .family(&crt::CRT)
-        .goes_by_address(&[0x0048_7050])
-        .goes_by_address(&[super::CHUNK_SIZE])
-        .goes_by_address(&[0x0040_1680])
-        .goes_by_address(&[0x0048_2d50])
-        .goes_by_address(&[0x0048_2d50])
-        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
-        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             world(e);
             let this = effect(e, 0x0001_2345, 3);
@@ -669,9 +638,6 @@ fn magic_load() {
             let file = plugin_file(e, c.word(0), c.word(1) != 0, SCRIPTS[c.word(2) as usize]);
             vec![this, file]
         })
-        .goes_by_address(&[0x0047_2890])
-        .goes_by_address(&[0x0048_e3d0])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -898,8 +864,6 @@ fn magic_set_full_name() {
     // The current name (none, "Fire", "fire", "Frost") against the new one (none, "Fire", "Water").
     Diff::new(entry!(0x0040_8570, setting::set_full_name(Ptr<_>, Ptr)))
         .settings()
-        .goes_by_address(&[0x0048_9100])
-        .goes_by_address(&[0x0044_a670])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);
@@ -918,7 +882,6 @@ fn magic_str_cmp() {
     // The string's text and the other (none, "Fire", "fire", "Frost"), case-insensitive or not.
     Diff::new(entry!(0x0040_8a80, setting::str_cmp(Ptr, Ptr, bool) -> i32))
         .settings()
-        .goes_by_address(&[0x00ec_6da0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3]),
@@ -962,7 +925,6 @@ fn magic_set_counter_effects() {
         };
         vec![this, node]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1019,8 +981,6 @@ fn magic_has_flags() {
 fn magic_flag_pair() {
     Diff::new(entry!(0x0040_86a0, setting::flag_pair(Ptr<_>) -> u32))
         .settings()
-        .goes_by_address(&[0x0058_cba0])
-        .goes_by_address(&[0x0058_cba0])
         .inputs(&[Input::Of(&[
             0,
             0x0200_0000,
@@ -1240,7 +1200,6 @@ fn magic_clear_data() {
             list(e, head, c.word(0));
             vec![head]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1256,7 +1215,6 @@ fn magic_destroy() {
             list(e, head, c.word(0));
             vec![head]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1271,7 +1229,6 @@ fn magic_reset() {
             list(e, EFFECT_SETTINGS, c.word(0));
             vec![]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1299,16 +1256,6 @@ fn magic_create_effect() {
         collection::create_effect(u32, u32, Ptr, u32, f32, u32, u32, u32, u32) -> u32
     ))
     .settings()
-    .goes_by_address(&[0x0040_7800, 0x008d_8500])
-    .goes_by_address(&[0x0048_9100, 0x005a_8060])
-    .goes_by_address(&[
-        0x0040_2d30,
-        0x0048_2c50,
-        0x0048_3370,
-        0x0048_8f50,
-        0x0048_e270,
-        0x0096_a2d0,
-    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1336,7 +1283,6 @@ fn magic_create_effect() {
             0x99,
         ]
     })
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -1346,16 +1292,6 @@ fn magic_create_default_effects() {
     // Which of the six form ids are taken already.
     Diff::new(entry!(0x0040_8f60, collection::create_default_effects()))
         .settings()
-        .goes_by_address(&[0x0040_7800, 0x008d_8500])
-        .goes_by_address(&[0x0048_9100, 0x005a_8060])
-        .goes_by_address(&[
-            0x0040_2d30,
-            0x0048_2c50,
-            0x0048_3370,
-            0x0048_8f50,
-            0x0048_e270,
-            0x0096_a2d0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 0x20, 0x15, 0x3f])])
         .setup(|e, c| {
             world(e);
@@ -1369,7 +1305,6 @@ fn magic_create_default_effects() {
             }
             vec![]
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -1385,8 +1320,6 @@ fn magic_save_size() {
         .settings()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0058_cba0])
-        .goes_by_address(&[0x0058_cba0])
         .max_cases(2 * 5 * 2 * 2)
         .inputs(&[
             Input::Flag,
@@ -1421,7 +1354,6 @@ fn magic_save_size() {
             }
             vec![]
         })
-        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }

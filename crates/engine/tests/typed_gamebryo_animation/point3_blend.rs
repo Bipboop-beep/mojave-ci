@@ -94,7 +94,6 @@ fn point3_blend_create() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -102,7 +101,6 @@ fn point3_blend_create() {
 #[test]
 fn point3_blend_save_binary() {
     Diff::new(entry!(0x00a5_5ad0, point3_blend::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a6_9780])
         .setup(|e, _| {
             world(e);
             e.register(0x00a3_7ec0, |_, _| Ret::default());
@@ -138,7 +136,6 @@ fn point3_blend_scalar_deleting_destructor() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![c.word(0), c.word(1)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -173,7 +170,6 @@ fn point3_blend_create_clone() {
         e.mem.set_u8(this + 0x3c, c.word(2) as u8);
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }
@@ -183,7 +179,6 @@ fn point3_blend_load_binary() {
     // The point the stream gives, lane by lane: the invalid point's lanes, NaNs, zeros, ordinary
     // values.
     Diff::new(entry!(0x00a5_5e60, point3_blend::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a5_9be0])
         .inputs(&[
             Input::Of(&[LOWEST, NAN, SNAN, 0, ONE]),
             Input::Of(&[LOWEST, NAN, SNAN, 0, HALF]),
@@ -215,7 +210,6 @@ fn point3_blend_load_binary() {
 fn point3_blend_is_equal() {
     // The base class's answer; whether the points match; two floats.
     Diff::new(entry!(0x00a5_5ec0, point3_blend::is_equal(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -288,8 +282,6 @@ fn point3_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

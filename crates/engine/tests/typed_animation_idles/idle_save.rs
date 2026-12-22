@@ -146,7 +146,6 @@ fn save_buffer_writes_the_three_fields() {
         idle_save::idle_save_buffer(Ptr<AnimIdle>, Ptr, u32)
     ))
     .save_runtime()
-    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -172,7 +171,6 @@ fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
         idle_save::idle_load_buffer(Ptr<AnimIdle>, Ptr, Ptr<Animation>)
     ))
     .save_runtime()
-    .goes_by_address(&[LOAD_BUFFER_FIELD])
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
@@ -595,7 +593,6 @@ fn load_of_a_save_without_an_idle() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -618,7 +615,6 @@ fn load_of_an_unknown_form_logs_and_skips() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -645,7 +641,6 @@ fn load_of_a_block_checks_its_tag_and_length() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }

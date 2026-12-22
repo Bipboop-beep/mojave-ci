@@ -66,56 +66,6 @@ const VT_PROCESS_CTRL: u32 = 0xf010_0030;
 /// Control words covering 24-bit main-thread modes and 53-bit AI-thread mode.
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
 
-/// Other-family `typed_call!` targets reached by `combat_threat_map`; tested here through stand-ins
-/// except in `remove_at_word_map_dispatch`, which runs `PATHING`, `DISPATCH`, and `SAVE` live.
-const NATIVES_BY_ADDRESS: &[u32] = &[
-    0x0045_7910,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_3d30,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_8d60,
-    0x0041_81e0,
-    0x0043_8af0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0045_34f0,
-    0x0045_bb20,
-    0x0045_cec0,
-    0x0048_39c0,
-    0x004a_3760,
-    0x004a_7290,
-    0x004b_9ba0,
-    0x0056_4db0,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0065_3270,
-    0x0066_ca00,
-    0x0069_15d0,
-    0x006a_7f50,
-    0x006b_7f20,
-    0x006e_3850,
-    0x006f_a820,
-    0x0084_4700,
-    0x0085_3130,
-    0x0086_5db0,
-    0x00aa_13e0,
-    0x00ec_43fb,
-    0x006a_78f0,
-    0x0086_5e50,
-    0x0086_5f20,
-    0x0086_5ff0,
-    0x0053_7e90,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0086_4a60,
-    0x0043_5dd0,
-    0x004f_d3c0,
-    0x005d_43c0,
-    0x00aa_10f0,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -570,9 +520,7 @@ trait CtmDiff {
 
 impl CtmDiff for Diff {
     fn ctm(self) -> Diff {
-        self.family_with_doubles(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(NATIVES_BY_ADDRESS)
+        self.family_with_doubles(&AI).family(&leaf::LEAVES)
     }
 }
 
@@ -653,7 +601,6 @@ fn threat_constructors_and_destructors() {
         ) -> Ptr<combat_threat_map::CombatThreat>
     ))
     .ctm()
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[
         Input::Of(&[0, 0x1234]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x8000_0000]),
@@ -680,7 +627,6 @@ fn threat_constructors_and_destructors() {
             -> Ptr<combat_threat_map::CombatThreat>
     ))
     .ctm()
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -780,7 +726,6 @@ fn threat_score_branches_and_rounding() {
         put_vec3(e, p, pt);
         vec![threat, p, 0x55, c.word(1), extra.to_bits(), c.word(3)]
     })
-    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -794,7 +739,6 @@ fn threat_linear_velocity_all_paths() {
     .ctm()
     // `actor_frame::process_char_controller` (`008d8480`) reads `+0x138` in place on the typed side.
     .ignore_calls(&[0x0055_9450])
-    .goes_by_address(&[0x0043_5de0, 0x0044_4d00])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
         Input::Of(&[0, 1]), // process uses char_controller fast-path 0x008d8480 vs vcall
@@ -898,8 +842,6 @@ fn threat_linear_velocity_all_paths() {
         let out = dirty(e, 12);
         vec![threat, out]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0043_5e00, 0x0056_0d50])
     .run()
     .assert_same();
 }
@@ -932,7 +874,6 @@ fn avoid_node_builders_and_serialization() {
         let threat = new_threat(e, reference, rad, 0.0, 0.0, 3.5, vel, 100.0);
         vec![threat, dirty(e, 0x24), 0x88]
     })
-    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -1027,8 +968,6 @@ fn resolve_map_lifecycle_and_expiry() {
         install_lock_hooks(e);
         vec![dirty(e, 0x18)]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00aa_5fc0])
     .run()
     .assert_same();
 
@@ -1109,7 +1048,6 @@ fn resolve_map_lifecycle_and_expiry() {
         };
         vec![map]
     })
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 
@@ -1152,7 +1090,6 @@ fn resolve_map_lifecycle_and_expiry() {
         let reference = new_ref(e, c.word(0), [0.0; 3], 0, 0, 0);
         vec![map, reference]
     })
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -1164,8 +1101,6 @@ fn filtering_and_adding_threats() {
         combat_threat_map::add_threat_from_ref(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
     ))
     .ctm()
-    .goes_by_address(&[0x004f_d360])
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0, 0x0044_4d00, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -1225,9 +1160,6 @@ fn filtering_and_adding_threats() {
         e.mem.set_f32(reference + 0xe4, dur);
         vec![new_custom_map(e, 2, &[]), reference]
     })
-    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
-    .goes_by_address(&[0x0047_7900])
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 
@@ -1241,7 +1173,6 @@ fn filtering_and_adding_threats() {
         )
     ))
     .ctm()
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[
         Input::Of(&[1, 2, 5]),
         Input::Of(&[0x40a0_0000, 0x7f80_0001]),
@@ -1263,9 +1194,6 @@ fn filtering_and_adding_threats() {
         };
         vec![map, reference, 0x4444, c.word(1)]
     })
-    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
-    .goes_by_address(&[0x0047_7900])
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -1326,8 +1254,6 @@ fn map_queries_and_save_load() {
             0.0f32.to_bits(),
         ]
     })
-    .goes_by_address(&[0x0043_5e00])
-    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 
@@ -1341,8 +1267,6 @@ fn map_queries_and_save_load() {
         ) -> Ptr
     ))
     .ctm()
-    .goes_by_address(&[0x0042_ea20])
-    .goes_by_address(&[0x0099_89d0, 0x0043_8b90, 0x006e_3c90])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1409,8 +1333,6 @@ fn map_queries_and_save_load() {
         let other = new_ref(e, 3, [0.0; 3], 0, 0, 0);
         vec![map, p, other, c.word(1)]
     })
-    .goes_by_address(&[0x0043_5e00])
-    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 
@@ -1454,7 +1376,6 @@ fn map_queries_and_save_load() {
         combat_threat_map::load_game(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
     ))
     .ctm()
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Of(&[0, 2, 3])])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -1607,7 +1528,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         )
     ))
     .ctm()
-    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -1625,7 +1545,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
             4.0f32.to_bits(),
         ]
     })
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 
@@ -1667,7 +1586,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         base_world(e, c.word(0));
         vec![dirty(e, 0x10), c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 
@@ -1684,7 +1602,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         base_world(e, c.word(0));
         vec![dirty(e, 0x10), c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 

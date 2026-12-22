@@ -476,9 +476,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family_with_doubles(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
+        self.family_with_doubles(&AI).family(&leaf::LEAVES)
     }
 }
 
@@ -785,7 +783,6 @@ fn pc_p3_perk_lists() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
-    .goes_by_address(&[0x005e_58f0])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0, 7]),
@@ -1241,8 +1238,6 @@ fn pc_p3_aim_offsets() {
     .common()
     // `Actor::GetCurrentWeapon` (008a1710, native) does 00430830's work in place.
     .ignore_calls(&[0x0043_0830])
-    // The 3D getter a family callee asks: its direct branch runs in the game_update family's test.
-    .goes_by_address(&[0x0043_fcd0])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .setup(|e, case| {
         let w = world(e, case.word(0));

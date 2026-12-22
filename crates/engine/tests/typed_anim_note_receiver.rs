@@ -19,14 +19,6 @@ const INTERFACE_DESTRUCT: u32 = 0x004b_0530;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
-/// The `typed_call!` addresses that go by address here: their direct branches run in other tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0087_7a30, // leaf: the array element
-    0x0044_ddc0, // leaf: the note's type
-    0x0040_1030, // draw: the operator delete
-    0x0040_1000, // crt: the operator new
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -79,7 +71,6 @@ fn anim_note_receiver_find_type() {
         0x004b_06b0,
         animation::anim_note_receiver::find_type(u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0065_8930])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 0xff]),
         Input::Of(&[0x100, 0x200, 0x300]),
@@ -90,7 +81,6 @@ fn anim_note_receiver_find_type() {
         vec![this, case.word(0), case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -101,8 +91,6 @@ fn anim_note_receiver_add_type() {
         0x004b_05d0,
         animation::anim_note_receiver::add_type(u32, u32, u32) -> bool
     ))
-    .goes_by_address(&[OPERATOR_NEW])
-    .goes_by_address(&[0x0065_8930, 0x0096_a610])
     .inputs(&[Input::Of(&[1, 3]), Input::Of(&[0x100, 0x400]), Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -114,7 +102,6 @@ fn anim_note_receiver_add_type() {
         vec![this, case.word(0), case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -125,7 +112,6 @@ fn anim_note_receiver_update() {
         0x004b_0730,
         animation::anim_note_receiver::update(u32, u32)
     ))
-    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Of(&[4, 5])])
     .setup(|e, case| {
         array_world(e);
@@ -139,7 +125,6 @@ fn anim_note_receiver_update() {
         vec![this, note]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -150,9 +135,6 @@ fn anim_note_receiver_destructor() {
         0x004b_0480,
         animation::anim_note_receiver::destructor(u32)
     ))
-    .goes_by_address(&[OPERATOR_DELETE])
-    .goes_by_address(&[0x0065_8930])
-    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -167,9 +149,6 @@ fn anim_note_receiver_destructor() {
         vec![this]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004b_07e0])
-    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }
@@ -180,9 +159,6 @@ fn anim_note_receiver_scalar_deleting_destructor() {
         0x004b_0580,
         animation::anim_note_receiver::scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[OPERATOR_DELETE])
-    .goes_by_address(&[0x0065_8930])
-    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -192,9 +168,6 @@ fn anim_note_receiver_scalar_deleting_destructor() {
         vec![this, case.word(0)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004b_07e0])
-    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }
@@ -205,7 +178,6 @@ fn anim_note_receiver_interface_deleting_destructor() {
         0x004b_0550,
         animation::anim_note_receiver::interface_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(OPERATOR_DELETE, |_, _| Ret::default());
@@ -214,8 +186,6 @@ fn anim_note_receiver_interface_deleting_destructor() {
         vec![object, case.word(0)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }
@@ -226,14 +196,12 @@ fn anim_note_receiver_destroy_array() {
         0x004b_05b0,
         animation::anim_note_receiver::destroy_array(Ptr)
     ))
-    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(ARRAY_DESTRUCT, |_, _| Ret::default());
         vec![case.word(0)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -250,7 +218,6 @@ fn anim_note_receiver_construct_type() {
         vec![this, case.word(0), case.word(1)]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }

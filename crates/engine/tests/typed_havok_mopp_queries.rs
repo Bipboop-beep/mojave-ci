@@ -51,7 +51,6 @@ fn values(e: &mut Engine, p: u32, data: &[f32]) {
 #[test]
 fn query_frames_intersects_obb() {
     Diff::new(entry!(0x00e5_cf00,havok::query_frames::intersects_obb(Ptr, Ptr, Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x00e647e0])
         .stack_bytes(16)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -75,7 +74,6 @@ fn query_frames_collect_bounds() {
         0x00e5_cf40,
         havok::query_frames::collect_bounds(u32, u32, u32)
     ))
-    .goes_by_address(&[0x00e64f00])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -95,7 +93,6 @@ fn query_frames_collect_mesh() {
         0x00e5_cf70,
         havok::query_frames::collect_mesh(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00e65e70, 0x00e65d90, 0x00e65ea0])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -117,7 +114,6 @@ fn query_frames_collect_property() {
         0x00e5_cfb0,
         havok::query_frames::collect_property(Ptr, u32)
     ))
-    .goes_by_address(&[0x00e65ee0])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -137,7 +133,6 @@ fn query_frames_query_obb() {
         0x00e5_cfe0,
         havok::query_frames::query_obb(Ptr, Ptr, Ptr, f32, Ptr)
     ))
-    .goes_by_address(&[0x00dd1bf0])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -157,7 +152,6 @@ fn query_frames_query_aabb() {
         0x00e5_d010,
         havok::query_frames::query_aabb(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00dd1da0])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -177,7 +171,6 @@ fn query_frames_modify_aabb() {
         0x00e5_d040,
         havok::query_frames::modify_aabb(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00e67230])
     .stack_bytes(16)
     .allow_nan_payloads()
     .max_calls(2000)
@@ -725,7 +718,6 @@ mod quaternion_group {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let values = [
                 [0.5, 0.5, 0.5, 0.5],
@@ -789,7 +781,6 @@ mod quaternion_group {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let values = [
                 [0.5, 0.5, 0.5, 0.5],
@@ -955,7 +946,6 @@ mod quaternion_link {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040, 0x00ec_62c0])
         .setup(|e, case| {
             e.map(0x0101_0000, 0x2_0000);
             e.map(0x010e_0000, 0x1_0000);
@@ -1015,7 +1005,6 @@ mod quaternion_link {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040, 0x00ec_62c0])
         .setup(|e, case| {
             e.map(0x0101_0000, 0x2_0000);
             e.map(0x010e_0000, 0x1_0000);
@@ -1075,7 +1064,6 @@ mod quaternion_link {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040, 0x00ec_62c0, 0x00ec_a0a0, 0x00ec_9f70])
         .setup(|e, case| {
             e.map(0x0101_0000, 0x2_0000);
             e.map(0x010e_0000, 0x1_0000);
@@ -1187,7 +1175,6 @@ mod subtree {
         ))
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| walker_args(e, &[0x60, 5 + case.word(0) as u8, 0x09, 1, 0x30]))
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1216,7 +1203,6 @@ mod subtree {
                 ],
             )
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1245,7 +1231,6 @@ mod subtree {
                 ],
             )
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1304,7 +1289,6 @@ mod quantize {
             let this = e.mem.alloc(0x40);
             args![this, source, at, 0x1234u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00e6_4870])
         .run()
         .assert_same();
     }
@@ -1354,7 +1338,6 @@ mod quaternion_object {
             0x00e5_2880,
             quaternion_object::unpack_16_scales_the_four_nibbles_and_normalizes(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x0056_11c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1452,7 +1435,6 @@ mod quaternion_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             e.map(0x0101_0000, 0x2_0000);
             e.map(0x010e_0000, 0x1_0000);
@@ -1529,7 +1511,7 @@ mod property_lookup {
     }
     #[test]
     fn first_case_insensitive_match_gives_its_value() {
-        Diff::new(entry!(0x00e6_3ec0, property_lookup::first_case_insensitive_match_gives_its_value(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e6_3ec0, property_lookup::first_case_insensitive_match_gives_its_value(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.register(STRING_CASE_COMPARE, |e, a| {

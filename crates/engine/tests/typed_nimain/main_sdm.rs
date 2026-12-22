@@ -35,24 +35,7 @@ const EXTERNAL_STEPS: &[u32] = &[
 #[test]
 fn main_sdm_init_and_construct() {
     Diff::new(entry!(0x00a8_9cc0, main_sdm::init()))
-        .goes_by_address(&[0x00a8_13c0])
         .family(&NIMAIN)
-        .goes_by_address(&[
-            NI_ALLOC,
-            0x00ec_61c0,
-            0x00a6_42a0,
-            NI_NEW,
-            ARRAY_SET_AT,
-            CONSTRUCT_ARRAY,
-            FIXED_STRING_CONSTRUCT,
-            0x00a2_9680,
-            0x00a8_1520,
-            0x00a6_2110,
-            0x00a7_e930,
-            0x00a8_fd80,
-            0x00a8_fa50,
-            0x00a7_4da0,
-        ])
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -122,7 +105,6 @@ fn main_sdm_init_and_construct() {
 
     Diff::new(entry!(0x00a8_a5f0, main_sdm::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[SET_START_HOOK])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 5])])
         .setup(|e, c| {

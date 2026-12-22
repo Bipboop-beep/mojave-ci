@@ -111,27 +111,6 @@ const DOUBLES: &[u32] = &[
     0x009a_3c50,
     0x00aa_13e0,
 ];
-/// The module's functions that others in it reach with `typed_call!`. The AI family stays off here
-/// (stand-ins answer for its other members), so these go by address and their own tests run them.
-const ROSTER: &[u32] = &[
-    0x0098_5410,
-    0x0098_6560,
-    0x0098_71c0,
-    0x0098_9eb0,
-    0x0098_9f40,
-    0x0098_a110,
-    0x0098_c590,
-    0x0098_de60,
-    0x0098_ed80,
-    0x0098_eec0,
-    0x0098_ef10,
-    0x0098_f1f0,
-    0x0098_f580,
-    0x0098_f7b0,
-];
-
-/// The member array's slot reserve (`007881d0`, interface family) runs its translation.
-const TRANSLATED: &[u32] = &[0x0078_81d0];
 
 /// The settings every Diff here shares.
 trait Roster {
@@ -141,9 +120,6 @@ trait Roster {
 impl Roster for Diff {
     fn roster(self) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(DOUBLES)
-            .goes_by_address(ROSTER)
-            .goes_by_address(TRANSLATED)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(MATRIX), Input::Of(FLOATS)])
             .max_calls(512)

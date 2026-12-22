@@ -877,69 +877,6 @@ impl WalksCase for Diff {
     fn walks_case(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[
-                0x0085_3130,
-                0x00ec_62c0,
-                0x005f_36f0,
-                0x0040_6d90,
-                0x0045_cb90,
-                0x0043_9e90,
-            ])
-            .goes_by_address(&[0x0045_18e0, 0x006b_8310])
-            // The other families' functions run as their translations or stand in.
-            .goes_by_address(&[
-                // bhkNiCollisionObject::Synchronize, run in typed_havok's world_shapes tests.
-                0x00c6_c3d0,
-                0x0057_2230,
-                0x0057_2270,
-                0x0057_2380,
-                0x0088_1c90,
-                0x0087_f4a0,
-                0x0054_1ac0,
-                0x0054_1ae0,
-                0x0042_5fd0,
-                0x0055_0200,
-                0x0043_0830,
-                0x0042_ce10,
-                0x0042_1850,
-                0x0041_df90,
-                0x0041_de40,
-                0x0041_dfd0,
-                0x0041_e310,
-                0x0041_8520,
-                0x0042_cde0,
-                0x0042_e250,
-                0x0041_8770,
-                0x004b_5440,
-                0x0057_cbe0,
-                0x0056_f930,
-                0x00ec_658f,
-                0x00ec_43fb,
-                0x0049_c680,
-                0x0043_b480,
-                0x0043_b4a0,
-                0x0045_6630,
-                0x0043_9ef0,
-                0x004a_7290,
-                0x0048_4610,
-                0x0048_4580,
-                0x0046_9860,
-                0x008d_6f30,
-                0x0041_8460,
-                0x005d_43c0,
-                0x0093_3840,
-                0x0040_1000,
-                // `GetRefPersists`' file, save object test and data handler test.
-                0x0048_4e60,
-                0x0047_c850,
-                0x0042_26e0,
-                // `GetEncounterZone`'s extra data zone and `SetOwner`'s owner set.
-                0x0042_1c30,
-                0x0041_9700,
-                0x0048_1f30,
-                0x00a6_9e00,
-                0x00a6_aa40,
-            ])
             // Read in place: the cell's list, a form's type, the reference's extra list.
             .ignore_calls(&[0x0096_04f0, 0x0040_1170, 0x005d_43c0])
     }
@@ -1032,8 +969,6 @@ fn references_in_range_through_doors() {
         cell_walks::references_in_range_through_doors(u32, u32, f32, u32, f32, u32, u32) -> bool
     ))
     .walks_case()
-    .goes_by_address(&[0x0048_f200])
-    .goes_by_address(&[0x0047_05c0, 0x0048_3710])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(LIMITS),
@@ -1050,7 +985,6 @@ fn references_in_range_through_doors() {
         let cell = if case.word(0) % 11 == 7 { 0 } else { w.cell };
         range_args(e, case, cell)
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1066,8 +1000,6 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
             cell_walks::references_in_range_through_doors(u32, u32, f32, u32, f32, u32, u32) -> bool
         ))
         .walks_case()
-        .goes_by_address(&[0x0048_f200])
-        .goes_by_address(&[0x0047_05c0, 0x0048_3710])
         .control_words(&[control])
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
@@ -1089,7 +1021,6 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
                 0x0071_0000,
             ]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     }
@@ -1149,7 +1080,6 @@ fn range_walk_seeds_reach_every_branch() {
 fn visited_cells_drop() {
     Diff::new(entry!(0x0054_da00, cell_walks::visited_cells_drop(u32)))
         .walks_case()
-        .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e);
@@ -1259,7 +1189,6 @@ fn usable_door_references() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .walks_case()
-    .goes_by_address(&[0x0051_94d0])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1315,7 +1244,6 @@ fn determine_coc_placement() {
         without_nulls(e, &w);
         vec![w.cell, junk(e, 12), junk(e, 12)]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1416,14 +1344,7 @@ fn jip(e: &mut Engine, mode: u32) {
 #[test]
 fn reattach_references() {
     Diff::new(entry!(0x0054_df30, cell_walks::reattach_references(u32) -> u8))
-        .goes_by_address(&[0x004b_f220])
         .walks_case()
-        .goes_by_address(&[0x0086_7e30])
-        .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])
-        .goes_by_address(&[0x005d_43c0])
-        .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0046_1580])
-        .goes_by_address(&[0x0040_1170])
-        .goes_by_address(&[0x0047_1c20])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),
@@ -1437,9 +1358,6 @@ fn reattach_references() {
             jip(e, case.word(1));
             vec![w.cell]
         })
-        .goes_by_address(&[0x0047_5400, 0x0047_7090])
-        .goes_by_address(&[0x004b_1480, 0x004d_0360])
-        .goes_by_address(&[0x0052_7080])
         .run()
         .assert_same();
 }
@@ -1528,45 +1446,6 @@ fn new_marker_reference() {
         cell_walks::new_marker_reference(u32, u32) -> u32
     ))
     .walks_case()
-    // `AddToPersistentRefData`'s translation runs the key helper (`00587440`, called at 00587d99)
-    // as a plain function.
-    // What `AddToPersistentRefData` (`00587d10`) reaches in the other families.
-    .goes_by_address(&[
-        0x0040_77c0,
-        0x0045_38a0,
-        0x0040_1170,
-        0x0096_a2d0,
-        0x0084_4700,
-        0x0045_38c0,
-        0x0041_f020,
-        0x00ec_7595,
-        0x00ec_75b1,
-        0x00a6_9e00,
-        0x00a6_aa40,
-    ])
-    .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[
-        0x0040_3d30,
-        0x0041_21b0,
-        0x0046_f070,
-        0x0047_53d0,
-        0x0048_3370,
-        0x0048_46a0,
-    ])
-    // What the cell's `AddReference` (`00548230`) reaches in the other families.
-    .goes_by_address(&[
-        0x0056_4e60,
-        0x0096_04f0,
-        0x0045_0ff0,
-        0x0040_5430,
-        0x0094_df60,
-        0x0057_28c0,
-        0x0088_5a30,
-        0x0041_d390,
-        0x0040_fbf0,
-        0x004f_1540,
-        0x0040_fba0,
-    ])
     .inputs(&[Input::Of(SEEDS), Input::Of(SOURCES), Input::Flag])
     .expect_stops(|case| case.word(0) % 3 == 2)
     .setup(|e, case| {
@@ -1620,8 +1499,6 @@ fn new_marker_reference() {
         };
         vec![w.cell, source]
     })
-    .goes_by_address(&[0x0057_4b30, 0x005a_e3d0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1636,7 +1513,6 @@ fn marker_takes_items() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .walks_case()
-    .goes_by_address(&[0x0046_f070])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);

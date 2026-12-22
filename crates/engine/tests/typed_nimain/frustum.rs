@@ -15,7 +15,6 @@ fn frustum_get_viewer_string() {
         frustum::get_viewer_string(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {

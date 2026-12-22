@@ -72,7 +72,6 @@ fn texture_codec_block_decoders_and_expand() {
         texture_codec::decode_partial_block(Ptr<NiTextureCodec>, u32, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Of(&[1, 3]), Input::Of(&[1, 2])])
     .setup(|e, c| {
@@ -105,13 +104,6 @@ fn texture_codec_block_decoders_and_expand() {
         texture_codec::expand_compressed_data(Ptr<NiTextureCodec>, Ptr) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_ALLOC,
-        MEMCPY,
-        DECODER_DXT1_COLOR,
-        DECODER_DXT3_ALPHA,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[3, 4, 5, 6])])
     .setup(|e, c| {

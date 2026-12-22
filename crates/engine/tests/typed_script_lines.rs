@@ -15,7 +15,6 @@ use engine_core::extend::{jip_patches, Hook};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
-use engine_typed::crt;
 use engine_typed::script_lines::{self, runner};
 use engine_typed::scripts;
 
@@ -427,12 +426,6 @@ fn extenders(e: &mut Engine, on: bool) {
     }
 }
 
-/// The C runtime's members: `atol` and `atof` stand in ([`world`]), so no test names the family and
-/// each of its members goes by address on both sides.
-fn crt_members() -> Vec<u32> {
-    (crt::CRT.funcs)().iter().map(|f| f.0).collect()
-}
-
 trait Common {
     fn common(self) -> Diff;
 }
@@ -440,18 +433,12 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&script_lines::SCRIPT_LINES)
-            .goes_by_address(&[0x0046_4f30, 0x0046_dce0])
             .family(&scripts::SCRIPTS)
-            .goes_by_address(&crt_members())
             .family(&leaf::LEAVES)
             .allow_nan_payloads()
             // The natives read the console-echo byte in their own bodies; the translation calls
             // 005e23f0 for it.
             .ignore_calls(&[0x005e_23f0])
-            // The command record lookup is the game update family's (typed_game_update.rs).
-            .goes_by_address(&[0x005b_1120])
-            // The form type and its flag 8 test are the dispatch family's, stood in for here.
-            .goes_by_address(&[0x0040_1170, 0x0040_13e0])
     }
 }
 
@@ -502,7 +489,6 @@ fn script_lines_evaluate_line() {
         runner::run_line(Ptr<_>, Ptr<_>, i32, Ptr<_>, Ptr<_>, u32, Ptr<_>, u32, bool, bool) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(lines),
         Input::Flag,
@@ -567,8 +553,6 @@ fn script_lines_evaluate_line_block_handlers() {
         runner::run_line(Ptr<_>, Ptr<_>, i32, Ptr<_>, Ptr<_>, u32, Ptr<_>, u32, bool, bool) -> bool
     ))
     .common()
-    // The block handlers (the game update family's).
-    .goes_by_address(&[0x005c_42a0, 0x005c_4240, 0x005c_a3f0, 0x005c_a200])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
@@ -639,7 +623,6 @@ fn script_lines_parse_line() {
         runner::read_line(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_7000])
     .inputs(&[Input::Of(parsed), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -682,18 +665,7 @@ fn script_lines_run() {
         0x005e_0d20,
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
-    .goes_by_address(&[0x0090_5820])
     .common()
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0047_02f0,
-        0x0096_a2d0,
-    ])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[0x0040_7000])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,
@@ -742,7 +714,6 @@ fn script_lines_run() {
         runner::build_action_list(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_7000])
     .inputs(&[Input::Of(scripts_), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -768,8 +739,6 @@ fn script_lines_run_effect_block_and_profiler() {
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_7000])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,
@@ -839,7 +808,6 @@ fn script_lines_evaluate_set_and_command_paths() {
         runner::run_line(Ptr<_>, Ptr<_>, i32, Ptr<_>, Ptr<_>, u32, Ptr<_>, u32, bool, bool) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(lines),
         Input::Flag,

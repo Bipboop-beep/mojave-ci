@@ -136,7 +136,6 @@ fn init() {
 
         args![0x5000u32, 1u32, 2u32, 3u32].to_vec()
     })
-    .goes_by_address(&[0x00aa_5040])
     .run()
     .assert_same();
 }
@@ -401,7 +400,6 @@ fn setup_shaders() {
         0x00a2_1340,
         tile_3d::setup_shaders(Ptr<Tile3D>, Ptr)
     ))
-    .goes_by_address(&[0x00b5_5560, 0x00bb_7a10, 0x00bb_7c30])
     .with(check)
     .setup(|e, _| {
         engine(e);

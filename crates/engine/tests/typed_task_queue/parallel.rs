@@ -9,14 +9,7 @@ use engine_core::parallel_tasks::{set_thread_count, BSParallelTaskManager};
 const TASK: u32 = 0x0333_0000;
 const DELETE: u32 = 0x0333_0010;
 fn workers(diff: Diff) -> Diff {
-    diff.family(&TASK_QUEUE).goes_by_address(&[
-        0x00c8_0130,
-        0x00c8_0240,
-        0x008c_76a0,
-        0x0040_6d00,
-        0x008c_74b0,
-        0x008c_77c0,
-    ])
+    diff.family(&TASK_QUEUE)
 }
 fn manager(e: &mut Engine, count: u32) -> (u32, u32, u32) {
     let table = block(e, 4, &[DELETE]);
@@ -116,7 +109,6 @@ fn worker_array() {
         }
         vec![block(e, 16, &[u32::MAX; 4])]
     })
-    .goes_by_address(&[0x00aa_6430, 0x00aa_6540, 0x00aa_6550, 0x00aa_6560])
     .run()
     .assert_same();
 

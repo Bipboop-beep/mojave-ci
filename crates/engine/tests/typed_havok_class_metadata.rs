@@ -102,7 +102,6 @@ mod reflection_havok {
             let s = scene(e, c.word(0));
             vec![s.attributes, s.name]
         })
-        .goes_by_address(&[0x00cb_0fa0])
         .run()
         .assert_same();
     }
@@ -139,7 +138,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.index]
             })
-            .goes_by_address(&[0x00d4_6e30])
             .run()
             .assert_same();
     }
@@ -152,8 +150,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.name]
             })
-            .goes_by_address(&[0x00d4_6e30, 0x00d4_6e50])
-            .goes_by_address(&[0x00cb_0fa0])
             .run()
             .assert_same();
     }
@@ -178,7 +174,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.index]
             })
-            .goes_by_address(&[0x00d4_6f00])
             .run()
             .assert_same();
     }
@@ -191,8 +186,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.name]
             })
-            .goes_by_address(&[0x00d4_6f70, 0x00d4_6f80])
-            .goes_by_address(&[0x00cb_0fa0])
             .run()
             .assert_same();
     }
@@ -207,8 +200,6 @@ mod reflection_havok {
             let s = scene(e, c.word(0));
             vec![s.class, s.name]
         })
-        .goes_by_address(&[0x00d4_6f00, 0x00d4_6f20])
-        .goes_by_address(&[0x00cb_0fa0])
         .run()
         .assert_same();
     }
@@ -221,15 +212,13 @@ mod reflection_havok {
             let s = scene(e, c.word(0));
             vec![s.class, s.name]
         })
-        .goes_by_address(&[0x00d4_6f00, 0x00d4_6f20])
-        .goes_by_address(&[0x00cb_0fa0])
         .run()
         .assert_same();
     }
 
     #[test]
     fn hk_class_get_declared_member_index_by_name() {
-        Diff::new(entry!(0x00d4_7080, reflection_havok::hk_class_get_declared_member_index_by_name(Ptr, u32) -> i32)).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3,4])]).setup(|e,c|{let s=scene(e,c.word(0));vec![s.class,s.name]}).goes_by_address(&[0x00d4_6f70,0x00d4_6f80]).goes_by_address(&[0x00cb_0fa0])
+        Diff::new(entry!(0x00d4_7080, reflection_havok::hk_class_get_declared_member_index_by_name(Ptr, u32) -> i32)).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3,4])]).setup(|e,c|{let s=scene(e,c.word(0));vec![s.class,s.name]})
         .run().assert_same();
     }
 
@@ -241,7 +230,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.out]
             })
-            .goes_by_address(&[0x00d4_6d50])
             .run()
             .assert_same();
     }
@@ -254,8 +242,6 @@ mod reflection_havok {
                 let s = scene(e, c.word(0));
                 vec![s.class, s.name]
             })
-            .goes_by_address(&[0x00d4_6ef0, 0x00d4_6ee0])
-            .goes_by_address(&[0x00cb_0fa0])
             .run()
             .assert_same();
     }
@@ -271,17 +257,6 @@ mod reflection_havok {
             let s = scene(e, c.word(0));
             vec![s.class, s.writer]
         })
-        .goes_by_address(&[0x00d8_6920, 0x00d4_7490, 0x00d4_6d50, 0x00d8_6930])
-        .goes_by_address(&[
-            0x00d6_0830,
-            0x00d6_0940,
-            0x00d6_0590,
-            0x00db_7600,
-            0x00d8_68a0,
-            0x00cb_10d0,
-            0x00d6_07b0,
-            0x00d6_0900,
-        ])
         .run()
         .assert_same();
     }

@@ -19,7 +19,6 @@ mod support_92_run_callback {
             0x00d3_9150,
             support_92_run_callback::run(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cd_6520])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -231,8 +230,7 @@ mod support_92_constructor_makes_every_node_a_root_collection {
                 e.mem.set_u32(sizes, sizes_data);
                 e.mem.set_u32(sizes + 8, 4);
                 args![this, sizes].to_vec()
-            })
-            .goes_by_address(&[0x00d2_80e0,0x00c8_5750]).run()
+            }).run()
             .assert_same();
     }
 
@@ -251,8 +249,7 @@ mod support_92_constructor_makes_every_node_a_root_collection {
 
                 let _frame = e.next_stack_local(0x18);
                 args![this, sizes].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -642,7 +639,7 @@ args![solver].to_vec()
         let out = e.mem.alloc(16);
         let (first, second) = (w.planes, w.planes + 0x40);
 args![w.context, first, second, point, out].to_vec()
-}).goes_by_address(&[0x00ec_6040])
+})
 .run().assert_same();
     }
 
@@ -676,7 +673,7 @@ args![w.context, first, second, point, out].to_vec()
         e.mem.set_u32(w.context + 0x30, 1);
         e.mem.set_u32(w.context + 4, p.shape);
 args![w.context].to_vec()
-}).goes_by_address(&[0x00ec_6040])
+})
 .run().assert_same();
     }
 
@@ -868,7 +865,6 @@ mod support_92_grows_and_frees_a_deep_stack_link {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d9_a4c0, 0x00d1_bad0, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1157,7 +1153,6 @@ args![Ptr::<()>::new(array), 0i32, keys.len() as i32 - 1-case.word(0) as i32, 0u
                 u32, u32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1179,14 +1174,13 @@ args![Ptr::<()>::new(array), 0i32, keys.len() as i32 - 1-case.word(0) as i32, 0u
 
             args![f.root, f.root, f.leaves, f.scale, f.offset, f.query, out].to_vec()
         })
-        .goes_by_address(&[0x00d1_b290])
         .run()
         .assert_same();
     }
 
     #[test]
     fn gives_hits_to_the_callback_until_it_answers_nonzero() {
-        Diff::new(entry!(0x00d1_b4d0, support_92_sorts_the_pairs_by_unsigned_first_word_link::gives_hits_to_the_callback_until_it_answers_nonzero(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_b4d0, support_92_sorts_the_pairs_by_unsigned_first_word_link::gives_hits_to_the_callback_until_it_answers_nonzero(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let f = fixture(e, 5, 6);
@@ -1219,7 +1213,6 @@ args![f.root, f.leaves, f.scale, f.offset, f.query, 8u32-case.word(0), 0u32, cal
                 u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d1_b290])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1235,7 +1228,7 @@ args![f.root, f.leaves, f.scale, f.offset, f.query, 8u32-case.word(0), 0u32, cal
 
     #[test]
     fn queries_between_two_profiling_records() {
-        Diff::new(entry!(0x00d1_b850, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_between_two_profiling_records(u32, u32, u32))).goes_by_address(&[0x00d1_b4d0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_b850, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_between_two_profiling_records(u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let f = fixture(e, 5-case.word(0), 6);
@@ -1249,7 +1242,7 @@ args![tree, f.query, out].to_vec()
 
     #[test]
     fn queries_into_the_cursor() {
-        Diff::new(entry!(0x00d1_b930, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_into_the_cursor(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d1_b4d0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_b930, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_into_the_cursor(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let f = fixture(e, 5, 6);
@@ -1263,7 +1256,7 @@ args![tree, f.query, cursor, 5u32-case.word(0)].to_vec()
 
     #[test]
     fn queries_through_the_callback_between_two_records() {
-        Diff::new(entry!(0x00d1_b9b0, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_through_the_callback_between_two_records(u32, u32, u32))).goes_by_address(&[0x00d1_b4d0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_b9b0, support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_through_the_callback_between_two_records(u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let f = fixture(e, 5, 6+case.word(0));
@@ -1313,9 +1306,7 @@ mod support_92_copies_the_source_and_fills_the_array_with_ones_object {
 
     #[test]
     fn copies_the_source_and_fills_the_array_with_ones() {
-        Diff::new(entry!(0x00d1_fa50, support_92_copies_the_source_and_fills_the_array_with_ones_object::copies_the_source_and_fills_the_array_with_ones(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d1_fa50, support_92_copies_the_source_and_fills_the_array_with_ones_object::copies_the_source_and_fills_the_array_with_ones(Ptr, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1538,7 +1529,6 @@ mod support_92_closest_line_points_plane_intersections {
 
             args![p.shape, p.point, p.out, p.context].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -1596,7 +1586,7 @@ mod support_92_builds_the_height_field_constants_query {
 
     #[test]
     fn builds_the_height_field_constants() {
-        Diff::new(entry!(0x00d2_48a0, support_92_builds_the_height_field_constants_query::builds_the_height_field_constants(Ptr, Ptr, u8) -> Ptr)).goes_by_address(&[0x00d9_7440]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_48a0, support_92_builds_the_height_field_constants_query::builds_the_height_field_constants(Ptr, Ptr, u8) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let (q, p, _minus_one) = [(1.0f32, 3.0f32, false), (3.0, 1.0, true)][0];
 
@@ -1755,7 +1745,6 @@ mod support_92_registers_the_three_groups_sdk {
             let queue = e.mem.alloc(0x10);
             args![queue].to_vec()
         })
-        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -1888,7 +1877,6 @@ mod support_92_builds_the_records_and_calls_utility {
                 u32, u32, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d2_f0d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2016,7 +2004,6 @@ mod support_92_keeps_the_constructed_object_when_the_holder_word_is_set_vector {
     #[test]
     fn keeps_the_constructed_object_when_the_holder_word_is_set() {
         Diff::new(entry!(0x00d3_65d0, support_92_keeps_the_constructed_object_when_the_holder_word_is_set_vector::keeps_the_constructed_object_when_the_holder_word_is_set(Ptr, u32, u32, u32, u32) -> u32))
-            .goes_by_address(&[0x00d0_1a60, 0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -2024,7 +2011,6 @@ mod support_92_keeps_the_constructed_object_when_the_holder_word_is_set_vector {
                 let scene = install(e, 0x5c5c+case.word(0));
                 args![scene.info, 0u32, 0u32, 0u32, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00d3_3260, 0x00cf_5640, 0x00d3_5770])
             .run()
             .assert_same();
     }

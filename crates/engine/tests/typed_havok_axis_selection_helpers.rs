@@ -102,9 +102,7 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
     #[test]
     fn add_world_registers_listeners_keeps_a_record_and_announces_every_entity() {
-        Diff::new(entry!(0x00d6_8e60, support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::add_world_registers_listeners_keeps_a_record_and_announces_every_entity(Ptr, u32)))
-
-            .goes_by_address(&[0x00c9_3820,0x00c9_3920,0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_8e60, support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::add_world_registers_listeners_keeps_a_record_and_announces_every_entity(Ptr, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -129,9 +127,7 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
     #[test]
     fn remove_world_frees_an_owned_array_and_moves_the_last_record_in() {
-        Diff::new(entry!(0x00d6_9010, support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::remove_world_frees_an_owned_array_and_moves_the_last_record_in(Ptr, u32)))
-
-            .goes_by_address(&[0x00c9_17a0,0x00c9_18e0,0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_9010, support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::remove_world_frees_an_owned_array_and_moves_the_last_record_in(Ptr, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -139,7 +135,6 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
                 args![this, case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d6_8b20])
             .run()
             .assert_same();
     }
@@ -154,9 +149,7 @@ mod support_96_constructor_sets_the_vtables_and_registers_with_every_world_dispa
 
     #[test]
     fn constructor_sets_the_vtables_and_registers_with_every_world() {
-        Diff::new(entry!(0x00d6_a940, support_96_constructor_sets_the_vtables_and_registers_with_every_world_dispatch::constructor_sets_the_vtables_and_registers_with_every_world(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00dd_ccb0,0x00c9_3920]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_a940, support_96_constructor_sets_the_vtables_and_registers_with_every_world_dispatch::constructor_sets_the_vtables_and_registers_with_every_world(Ptr, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -217,9 +210,7 @@ mod support_96_stores_the_vtables_and_registers_with_each_world_dispatch {
 
     #[test]
     fn stores_the_vtables_and_registers_with_each_world() {
-        Diff::new(entry!(0x00d6_a280, support_96_stores_the_vtables_and_registers_with_each_world_dispatch::stores_the_vtables_and_registers_with_each_world(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00dd_ccb0,0x00c9_3920]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_a280, support_96_stores_the_vtables_and_registers_with_each_world_dispatch::stores_the_vtables_and_registers_with_each_world(Ptr, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -302,7 +293,7 @@ let (a,b,) = ([3.0, 5.0, 4.0, 1.0], [0.0, 5.0, 0.0, 0.5],);
         let holder = e.mem.alloc(8);
         e.mem.set_f32(holder + 4, 7.0 + case.word(0) as f32 * 0.25);
 args![object_a, object_b, holder, 0x1111u32, 0x2222u32].to_vec()
-}).goes_by_address(&[0x00dc_f5b0]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on_link {
@@ -350,7 +341,7 @@ mod support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_hande
 
     #[test]
     fn entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on() {
-        Diff::new(entry!(0x00d8_7ca0, support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on_link::entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on(Ptr, u32))).goes_by_address(&[0x00cb_1e00,0x00c9_c380]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_7ca0, support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on_link::entities_of_both_island_arrays_are_visited_and_each_item_is_handed_on(Ptr, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _log = record(e, &[MAP_CALL, NOTIFY_SLOT]);
@@ -390,7 +381,7 @@ mod support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_hande
         e.put_vtable(0x0900_0000, &[0, NOTIFY_SLOT]);
         e.mem.set_u32(this + 0x40, 0x0900_0000);
 args![this, world].to_vec()
-}).goes_by_address(&[0x00c9_c390])
+})
 .run().assert_same();
     }
 }
@@ -458,7 +449,6 @@ mod support_96_the_member_is_passed_to_the_size_function_object {
                 let target = e.mem.alloc(8);
                 args![0x77u32, target, 5u32-case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d8_6980])
             .run()
             .assert_same();
     }
@@ -541,7 +531,6 @@ mod support_96_prepare_simulation_records_packfile_records {
             args![header, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, 0u32, a11, 0u32, 0u32, a14]
                 .to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -731,7 +720,7 @@ mod support_96_each_entry_loads_the_info_words_and_picks_the_builder_by_atoms_ty
         let _atoms_first = e.mem.u32(e.mem.u32(job));
         let _atoms_second = e.mem.u32(e.mem.u32(job) + 0x1c);
 args![job, info].to_vec()
-}).goes_by_address(&[0x00d7_2190, 0x00d6_f460])
+})
 .run().assert_same();
     }
 }
@@ -932,7 +921,7 @@ args![translation, transform, 1u32-case.word(0)].to_vec()
         let (world, body, position) = query_setup(e);
         let _seen = agent(e, case.word(0)!=0);
 args![world, body, position].to_vec()
-}).goes_by_address(&[0x00cd_8160, 0x00cb_fba0, 0x00cf_a860])
+})
 .run().assert_same();
     }
 
@@ -1099,7 +1088,7 @@ args![Ptr::<()>::new(this), 7u32+case.word(0), 1u8].to_vec()
 
     #[test]
     fn disable_path_removes_the_agent_and_runs_the_world_tail() {
-        Diff::new(entry!(0x00d8_7d70, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::disable_path_removes_the_agent_and_runs_the_world_tail(Ptr, u32))).goes_by_address(&[0x00de_f2b0,0x00c9_1120,0x00c9_1140]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_7d70, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::disable_path_removes_the_agent_and_runs_the_world_tail(Ptr, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let world = make_world(e);
@@ -1117,13 +1106,13 @@ args![Ptr::<()>::new(this), 7u32+case.word(0), 1u8].to_vec()
             ..Ret::default()
         });
 args![THIS, request].to_vec()
-}).goes_by_address(&[0x00cf_dd70, 0x00cc_1160])
+})
 .run().assert_same();
     }
 
     #[test]
     fn enable_path_without_a_filter_holder_reenables_the_pair() {
-        Diff::new(entry!(0x00d8_7e30, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::enable_path_without_a_filter_holder_reenables_the_pair(Ptr, u32))).goes_by_address(&[0x00de_f1e0,0x00c9_13b0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d8_7e30, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::enable_path_without_a_filter_holder_reenables_the_pair(Ptr, u32))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         e.map(0x0000_0000, 0x0002_0000);
@@ -1134,7 +1123,7 @@ args![THIS, request].to_vec()
 
     #[test]
     fn queued_operation_or_direct_notification_depends_on_the_worlds_word() {
-        Diff::new(entry!(0x00d8_7f00, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::queued_operation_or_direct_notification_depends_on_the_worlds_word(Ptr, u32))).goes_by_address(&[0x00c9_1160]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_7f00, support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::queued_operation_or_direct_notification_depends_on_the_worlds_word(Ptr, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let calls = Rc::new(RefCell::new(Vec::new()));
@@ -1262,7 +1251,7 @@ mod support_96_init_adds_each_world_of_the_context_to_the_viewer_before_it_servi
 
     #[test]
     fn init_adds_each_world_of_the_context_to_the_viewer_before_it() {
-        Diff::new(entry!(0x00d6_8fc0, support_96_init_adds_each_world_of_the_context_to_the_viewer_before_it_service::init_adds_each_world_of_the_context_to_the_viewer_before_it(Ptr))).goes_by_address(&[0x00d6_8e60]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_8fc0, support_96_init_adds_each_world_of_the_context_to_the_viewer_before_it_service::init_adds_each_world_of_the_context_to_the_viewer_before_it(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let base = viewer(e, 4);
@@ -1297,9 +1286,7 @@ mod support_96_locators_follow_both_kinds_of_wrapper_state {
 
     #[test]
     fn locators_follow_both_kinds_of_wrapper() {
-        Diff::new(entry!(0x00d8_4d30, support_96_locators_follow_both_kinds_of_wrapper_state::locators_follow_both_kinds_of_wrapper(u32) -> u32))
-
-            .goes_by_address(&[0x00cd_f6d0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d8_4d30, support_96_locators_follow_both_kinds_of_wrapper_state::locators_follow_both_kinds_of_wrapper(u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1370,9 +1357,7 @@ mod support_96_queued_operation_or_direct_notification_depends_on_the_worlds_wor
 
     #[test]
     fn queued_operation_or_direct_notification_depends_on_the_worlds_word() {
-        Diff::new(entry!(0x00d8_7f60, support_96_queued_operation_or_direct_notification_depends_on_the_worlds_word_state::queued_operation_or_direct_notification_depends_on_the_worlds_word(Ptr, u32)))
-
-            .goes_by_address(&[0x00c9_1160]).allow_nan_payloads()
+        Diff::new(entry!(0x00d8_7f60, support_96_queued_operation_or_direct_notification_depends_on_the_worlds_word_state::queued_operation_or_direct_notification_depends_on_the_worlds_word(Ptr, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1512,7 +1497,6 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
                 e.mem.set_u8(holder + 2, 1);
                 args![first, second, holder, 0xaaaau32, 0xbbbbu32].to_vec()
             })
-            .goes_by_address(&[0x00dc_f280])
             .run()
             .assert_same();
     }
@@ -1520,7 +1504,6 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
     #[test]
     fn cross_product_builder_combines_the_two_crosses_with_the_scale() {
         Diff::new(entry!(0x00d6_c080, support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vector::cross_product_builder_combines_the_two_crosses_with_the_scale(u32, u32, u32, u32, u32, f32, f32)))
-            .goes_by_address(&[0x004b_4ab0])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -1648,7 +1631,6 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
                 );
                 args![holder, own, other, 0x77u32, 0x88u32].to_vec()
             })
-            .goes_by_address(&[0x00dc_ee80])
             .run()
             .assert_same();
     }

@@ -37,9 +37,6 @@ fn stream(e: &mut Engine) -> u32 {
 #[test]
 fn save_file_rotation_renames_the_cosave_first_and_reopens_existing_streams() {
     Diff::new(entry!(0x0085_7370,save_files::open_save(Ptr,Ptr,Ptr,u32)->Ptr))
-        .goes_by_address(PATHS)
-        // Re-saving closes the original stream and calls the same entry in new-file mode.
-        .goes_by_address(&[0x0085_7370])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(|e, c| {
             let mode = c.word(0);

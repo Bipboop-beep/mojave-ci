@@ -293,8 +293,6 @@ fn init_as_instance() {
     ))
     .manager()
     .speed_trees()
-    .goes_by_address(&[0x0082_f1f0])
-    .goes_by_address(&[0x004a_d050, 0x004a_d270])
     .inputs(&[
         Input::Of(&[5, 0, 1, 2, 3, 4]),
         Input::Of(&[3, 0, 1]),
@@ -316,7 +314,6 @@ fn init_as_instance() {
         };
         instance_world(e, INSTANCES[case.word(0) as usize], base)
     })
-    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -529,7 +526,6 @@ fn init_from_base() {
     ))
     .manager()
     .speed_trees()
-    .goes_by_address(&[0x0043_b1d0])
     .inputs(&[
         Input::Of(&[7, 0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[2, 3, 4, 6, 7]),
@@ -545,7 +541,6 @@ fn init_from_base() {
         let sizes = [2, 3, 4, 5, 6, 7].map(|i| case.f32(i));
         from_base_world(e, LOADINGS[case.word(0) as usize], case.word(1), sizes)
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }

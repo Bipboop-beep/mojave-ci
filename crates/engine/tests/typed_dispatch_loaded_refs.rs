@@ -50,34 +50,6 @@ const SLOT_94_FN: u32 = 0x7100_0094;
 const SLOT_22C_FN: u32 = 0x7100_022c;
 const LOG: u32 = 0x0300_0000;
 
-/// The `typed_call!` addresses that go by address here: no family is named (the natives run
-/// through their translations), so every one of them is listed; their direct branches run in
-/// other tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0052_6b00, // dispatch: a map's constructor
-    0x0052_6b70, // dispatch: a map's destructor
-    0x0052_6bd0, // dispatch: a map's add
-    0x0052_6c40, // dispatch: a map's remove
-    0x0052_6c90, // dispatch: the collection's constructor
-    0x0052_6d50, // dispatch: the collection's destructor
-    0x0052_6ef0, // dispatch: the collection's deleting destructor
-    0x0052_7080, // dispatch: the extra data lookup
-    0x0052_7270, // dispatch: the item change's init
-    0x0052_7350, // dispatch: the iterator's reset
-    0x0052_7740, // dispatch: the inventory clear
-    0x0052_7770, // dispatch: a NiTMap's constructor
-    0x0052_7840, // dispatch: a NiTMap's destructor body
-    0x0052_77d0, // dispatch: a NiTMapBase's constructor
-    0x0052_78a0, // dispatch: a NiTMapBase's destructor body
-    0x00aa_10f0, // dispatch: NiAlloc's free
-    0x0084_e3a0, // leaf: the form id
-    0x0044_ddc0, // leaf: the form's type
-    0x0072_6070, // leaf: the next link
-    0x007a_f430, // leaf: the base form
-    0x0044_0da0, // leaf: the form's flag
-    0x0044_0d80, // leaf: another flag
-    0x0048_1f30,
-];
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -264,7 +236,6 @@ fn loaded_refs_map_construct() {
             let this = e.mem.alloc(0x18);
             vec![this]
         })
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -275,7 +246,6 @@ fn loaded_refs_map_scalar_deleting_destructor() {
         0x0052_6b40,
         dispatch::loaded_refs::map_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -283,7 +253,6 @@ fn loaded_refs_map_scalar_deleting_destructor() {
         e.mem.set_u32(this, 0x1111);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -301,8 +270,6 @@ fn loaded_refs_map_destruct() {
         e.mem.set_u32(this + 8, 0x4000);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -313,7 +280,6 @@ fn loaded_refs_map_add() {
         0x0052_6bd0,
         dispatch::loaded_refs::map_add(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0082_5c00, 0x0084_4700, 0x0085_3130])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -325,7 +291,6 @@ fn loaded_refs_map_add() {
         e.mem.set_u32(reference + 0xc, 0x1234);
         vec![this, reference]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -336,7 +301,6 @@ fn loaded_refs_map_remove() {
         0x0052_6c40,
         dispatch::loaded_refs::map_remove(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0040_5430, 0x0082_5c00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -347,7 +311,6 @@ fn loaded_refs_map_remove() {
         e.mem.set_u32(reference + 0xc, 0x1234);
         vec![this, reference]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -364,7 +327,6 @@ fn loaded_refs_collection_construct() {
         let this = e.mem.alloc(0xc0);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -384,7 +346,6 @@ fn loaded_refs_collection_destruct() {
         }
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -392,7 +353,6 @@ fn loaded_refs_collection_destruct() {
 #[test]
 fn loaded_refs_collection_new() {
     Diff::new(entry!(0x0052_6e10, dispatch::loaded_refs::collection_new()))
-        .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -402,7 +362,6 @@ fn loaded_refs_collection_new() {
             });
             vec![]
         })
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -421,7 +380,6 @@ fn loaded_refs_collection_delete() {
             .set_u32(COLLECTION_INSTANCE, if case.word(0) != 0 { c } else { 0 });
         vec![]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -432,14 +390,12 @@ fn loaded_refs_collection_scalar_deleting_destructor() {
         0x0052_6ef0,
         dispatch::loaded_refs::collection_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
         let this = e.mem.alloc(0xc0);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -456,7 +412,6 @@ fn loaded_refs_map_of_type() {
         let this = collection(e, &[]);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -467,8 +422,6 @@ fn loaded_refs_extra_data_lookup() {
         0x0052_7080,
         dispatch::loaded_refs::extra_data_lookup(u32, u8) -> u32
     ))
-    .goes_by_address(&[0x0041_0220])
-    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&[0, 1, 0x5d]), Input::Of(&[0x10, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -476,7 +429,6 @@ fn loaded_refs_extra_data_lookup() {
         e.mem.set_u32(reference + 0x200, case.word(0));
         vec![reference, case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -487,7 +439,6 @@ fn loaded_refs_collection_add() {
         0x0052_6f20,
         dispatch::loaded_refs::collection_add(u32, u32)
     ))
-    .goes_by_address(&[0x0040_1170, 0x0040_4eb0, 0x0040_4ee0, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x1b, 0x28, 0x29, 0x2a, 0x2b, 0x51, 0x1c, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -502,8 +453,6 @@ fn loaded_refs_collection_add() {
         }
         vec![this, reference]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -514,7 +463,6 @@ fn loaded_refs_collection_remove() {
         0x0052_70b0,
         dispatch::loaded_refs::collection_remove(u32, u32)
     ))
-    .goes_by_address(&[0x0040_1170, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x1b, 0x28, 0x29, 0x2a, 0x2b, 0x51, 0x1c, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -525,8 +473,6 @@ fn loaded_refs_collection_remove() {
         e.mem.set_u32(reference + 0x20, form);
         vec![this, reference]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -545,7 +491,6 @@ fn loaded_refs_iterator_new() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(0), case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -556,7 +501,6 @@ fn loaded_refs_item_change_init() {
         0x0052_7270,
         dispatch::loaded_refs::item_change_init(u32) -> u32
     ))
-    .goes_by_address(&[0x0076_b630])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -566,7 +510,6 @@ fn loaded_refs_item_change_init() {
         }
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -584,8 +527,6 @@ fn loaded_refs_item_change_cleanup() {
         e.mem.set_u32(this, 0x1234);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004b_c5f0])
     .run()
     .assert_same();
 }
@@ -596,7 +537,6 @@ fn loaded_refs_iterator_new_for_form() {
         0x0052_72d0,
         dispatch::loaded_refs::iterator_new_for_form(u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Of(&[0x28, 0x20]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -606,7 +546,6 @@ fn loaded_refs_iterator_new_for_form() {
         let form = object(e, case.word(0), 0);
         vec![this, form, case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -617,7 +556,6 @@ fn loaded_refs_iterator_reset() {
         0x0052_7350,
         dispatch::loaded_refs::iterator_reset(u32)
     ))
-    .goes_by_address(&[0x004b_9ba0, 0x0050_0940, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x28, 0x29, 0x20]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -627,7 +565,6 @@ fn loaded_refs_iterator_reset() {
         e.mem.set_u32(this, case.word(0));
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -644,7 +581,6 @@ fn loaded_refs_inventory_clear() {
         let this = e.mem.alloc(0x18);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -661,7 +597,6 @@ fn loaded_refs_ni_t_map_construct() {
         let this = e.mem.alloc(0x18);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -672,7 +607,6 @@ fn loaded_refs_ni_t_map_scalar_deleting_destructor() {
         0x0052_77a0,
         dispatch::loaded_refs::ni_t_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -680,7 +614,6 @@ fn loaded_refs_ni_t_map_scalar_deleting_destructor() {
         e.mem.set_u32(this + 8, 0x4000);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -691,14 +624,12 @@ fn loaded_refs_ni_t_map_base_construct() {
         0x0052_77d0,
         dispatch::loaded_refs::ni_t_map_base_construct(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 0x25])])
     .setup(|e, case| {
         world(e);
         let this = e.mem.alloc(0x18);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -716,8 +647,6 @@ fn loaded_refs_ni_t_map_destruct() {
         e.mem.set_u32(this + 8, 0x4000);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -735,8 +664,6 @@ fn loaded_refs_ni_t_map_base_destruct() {
         e.mem.set_u32(this + 8, 0x4000);
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -747,7 +674,6 @@ fn loaded_refs_ni_t_map_base_scalar_deleting_destructor() {
         0x0052_78d0,
         dispatch::loaded_refs::ni_t_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -755,7 +681,6 @@ fn loaded_refs_ni_t_map_base_scalar_deleting_destructor() {
         e.mem.set_u32(this + 8, 0x4000);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -766,14 +691,6 @@ fn loaded_refs_iterator_next() {
         0x0052_73c0,
         dispatch::loaded_refs::iterator_next(u32, u32, u32, u32, u32) -> bool
     ))
-    .goes_by_address(&[
-        0x0040_1170,
-        0x0040_1210,
-        0x0041_8520,
-        0x004b_9ba0,
-        0x006b_7f20,
-    ])
-    .goes_by_address(&[0x005d_43c0])
     .inputs(&[
         // The flags are 0: with others the world's map chain runs out into a null reference.
         Input::Of(&[0]),
@@ -820,7 +737,6 @@ fn loaded_refs_iterator_next() {
         e.mem.set_u32(iter + 0x18, e.mem.u32(map));
         vec![this, iter, 0xa000, 0xa100, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }

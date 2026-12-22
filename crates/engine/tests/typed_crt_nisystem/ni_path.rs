@@ -212,7 +212,6 @@ fn convert_to_absolute() {
 #[test]
 fn get_current_working_directory() {
     Diff::new(entry!(0x00aa_2d10, ni_path::get_current_working_directory(Ptr, u32) -> u32))
-        .goes_by_address(&[GETCWD])
         .inputs(&[Input::Flag, Input::Of(&[0x40, 0x104])])
         .setup(|e, case| {
             world(e, 0);
@@ -283,7 +282,6 @@ fn search_path_get_next_search_path() {
         entry!(0x00aa_2580, ni_path::search_path_get_next_search_path(Ptr, Ptr, u32) -> bool),
     )
     .family(&CRT)
-    .goes_by_address(&[0x00a5_74e0])
     .inputs(&[
         Input::Of(&[2, 8, 15]),
         Input::Flag,
@@ -317,7 +315,6 @@ fn splitpath_s() {
         0x00ec_7f1e,
         ni_path::splitpath_s(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> i32
     ))
-    .goes_by_address(&[0x00ed_5c8d, ERRNO, INVALID_PARAMETER, 0x00ec_8d5f])
     .inputs(&[
         every_path(),
         Input::Flag,

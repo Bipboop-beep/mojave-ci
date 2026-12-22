@@ -65,8 +65,6 @@ fn magic_scalar_delete() {
     Diff::new(entry!(0x0040_2b10, alchemy_item::scalar_delete(Ptr, u32) -> Ptr))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&MEMBER_DESTRUCTORS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff])])
         .setup(|e, c| {
             stand_ins(e, &[0x0040_1030]);
@@ -88,8 +86,6 @@ fn magic_save_items() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .family(&scene::SCENE)
-        .goes_by_address(&[0x0048_5910])
-        .goes_by_address(&[0x0040_1500, 0x0048_5990, 0x0068_0910])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             const SWAP: u32 = 0x011c_54ba;
@@ -235,10 +231,6 @@ fn magic_copy_from() {
         .family(&multibound::MULTIBOUND)
         .family(&pathing::PATHING)
         .family(&game_update::GAME_UPDATE)
-        .goes_by_address(&[0x00ec_43fb, 0x0048_51b0, 0x0047_0470])
-        .goes_by_address(&[0x004e_e4b0])
-        .goes_by_address(&[0x0040_7800, 0x0044_2a80, 0x004f_ebd0, 0x008d_8500])
-        .goes_by_address(&[0x0085_7230])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x4000, !0x4000]),
@@ -277,8 +269,6 @@ fn magic_copy_from() {
             e.mem.set_u32(source + 0x100 + 0xa4, 0);
             vec![this, source]
         })
-        .goes_by_address(&[0x0046_9800])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

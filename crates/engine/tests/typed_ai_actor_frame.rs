@@ -802,80 +802,6 @@ const IN_PLACE: &[u32] = &[
     0x006b_05d0,
 ];
 
-/// The other families' typed callees, by address in these tests.
-const BY_ADDRESS: &[u32] = &[
-    0x006d_2c00,
-    0x0048_3710,
-    // The form type (`dispatch`) and the actor value flag test (`magic`), stood in for below.
-    0x0040_1170,
-    0x0040_6d70,
-    // The queued animation's play: the group tests and the player's first-person animation.
-    0x005f_2540,
-    0x005f_2630,
-    0x005f_2750,
-    0x005f_2440,
-    0x0095_0a60,
-    // The magic target's update.
-    0x0082_3c40,
-    0x0041_a250,
-    0x0041_8980,
-    0x0041_8900,
-    0x0041_a280,
-    0x0096_d490,
-    0x0049_38e0,
-    0x0045_3a70,
-    0x0088_44f0,
-    0x0043_fcd0,
-    0x008a_e4c0,
-    0x005f_0c80,
-    0x0042_1400,
-    0x0042_e040,
-    0x0041_d7b0,
-    0x0067_8610,
-    0x00ec_62c0,
-    0x0047_f060,
-    0x007f_a950,
-    0x0042_16d0,
-    0x0047_cdb0,
-    // The AI family's callees that run here: the base form, the original base, the weight mode,
-    // the essential protection setting, the new package and its procedure, the third person, the
-    // byte +0x104 and the animation group's pack.
-    0x0041_81e0,
-    0x0042_16f0,
-    0x004d_1360,
-    0x0040_8d60,
-    0x0067_0b90,
-    0x0067_77b0,
-    0x004e_af60,
-    0x0049_3bb0,
-    0x005f_2370,
-    // The cell's interior bit (the game update family's), under `GetWorldSpace`.
-    0x0042_5fd0,
-    // The animation family's group update on a sequence (`typed_animation_idles` runs it).
-    0x0049_bdc0,
-    0x0049_1040,
-    0x0049_1180,
-    0x0049_3900,
-    0x0049_4710,
-    0x0049_55c0,
-    0x0049_5740,
-    0x0049_6080,
-    0x0059_f3a0,
-    0x0066_dda0,
-    0x0066_ed60,
-    0x0081_8b10,
-    0x0086_7e30,
-    0x0086_7ef0,
-    0x0057_2380,
-    0x005d_43c0,
-    0x0050_8100,
-    0x0082_6b90,
-    0x0040_3e20,
-    0x0071_6440,
-    0x0058_d630,
-    0x0050_7b00,
-];
-
 /// The common part of every test here, and of those whose bodies make calls the typed side does in
 /// place ([`IN_PLACE`]; a getter that is one of them is compared without it).
 trait Common {
@@ -895,7 +821,6 @@ impl Common for Diff {
         self.family_with_doubles(&AI)
             .family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .max_calls(4000)
     }
     fn in_place(self) -> Diff {
@@ -944,15 +869,12 @@ fn actor_frame_update() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(1024)
         .setup(|e, case| {
             let w = world(e, case.word(0), case.word(2) != 0);
             vec![w.actor, case.word(1)]
         })
-        .goes_by_address(&[0x005f_65d0])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -963,7 +885,6 @@ fn actor_frame_non_player_step_and_animation_step() {
         0x0088_7b90,
         actor_frame::non_player_step(Ptr<_>, f32, u32)
     ))
-    .goes_by_address(&[0x00a6_e8e0])
     .in_place()
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
     .max_cases(1024)
@@ -992,7 +913,6 @@ fn actor_frame_non_player_step_and_animation_step() {
         actor_frame::update_movement_no_world_update(Ptr<_>)
     ))
     .in_place()
-    .goes_by_address(&[0x0049_39d0])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0), case.word(1) != 0).actor])
     .run()
@@ -1052,7 +972,6 @@ fn actor_frame_actor_values() {
         answer(e, w.process, 0x39c, case.word(1));
         vec![w.process, 0x0bad_ba5e, 3, w.actor]
     })
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1099,7 +1018,6 @@ fn actor_frame_tests_and_getters() {
     ))
     .in_place()
     .on_actor()
-    .goes_by_address(&[0x0046_1580])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_4990, actor_frame::refresh_swimming(Ptr<_>)))
@@ -1258,7 +1176,6 @@ fn actor_frame_tests_and_getters() {
         actor_frame::base_allows_knock_down(Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0046_1580])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| vec![world(e, case.word(0), false).actor + 0x30])
     .run()
@@ -1650,7 +1567,6 @@ fn actor_frame_update_merchant_respawn() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[
             Input::Of(&SEEDS[..32]),
             Input::Of(&RESPAWN_CASES),
@@ -1715,15 +1631,12 @@ fn actor_frame_update_due_hour() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&DUE_WAITS)])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
             dead_body_due(e, &w, case.word(1));
             vec![w.actor, 0x3c88_8889]
         })
-        .goes_by_address(&[0x005f_65d0])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

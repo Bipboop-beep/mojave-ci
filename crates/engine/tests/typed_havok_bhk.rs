@@ -95,18 +95,6 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family_with_doubles(&engine_typed::havok::HAVOK)
-            .goes_by_address(&[
-                0x00a5_3c30,
-                0x00aa_0ad0,
-                0x00ba_87d0,
-                0x00c6_57f0,
-                0x00c8_4cc0,
-                0x00c8_76f0,
-                0x00c8_7700,
-                0x00c9_a620,
-                0x00c9_a660,
-                0x00cc_5080,
-            ])
             .max_calls(MAX_CALLS)
     }
 }
@@ -153,8 +141,6 @@ mod phantom_area {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x18)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -163,7 +149,6 @@ mod phantom_area {
     fn aabb_phantom_new() {
         Diff::new(entry!(0x00c9_f5a0, phantom::fn_00c9f5a0() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 counters(e);
                 let block = e.mem.alloc(0x18);
@@ -171,8 +156,6 @@ mod phantom_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -184,7 +167,6 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             counters(e);
@@ -196,8 +178,6 @@ mod phantom_area {
             let this = clone_source(e);
             vec![this, 0x7700]
         })
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -249,15 +229,11 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_load_binary(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -269,13 +245,11 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_save_binary(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -299,7 +273,6 @@ mod phantom_area {
             let cinfo = e.mem.alloc(0x50);
             vec![this, cinfo]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -346,7 +319,6 @@ mod phantom_area {
             e.mem.set_u32(info, 0x1234);
             vec![this, info]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -358,7 +330,6 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(CLASS_NAME_POINTER, 4);
@@ -377,8 +348,6 @@ mod phantom_area {
             e.mem.set_u16(strings + 0xe, 5);
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -411,7 +380,6 @@ mod phantom_area {
             let created = e.mem.alloc(8);
             vec![this, created]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -449,7 +417,6 @@ mod phantom_area {
             let (other, _) = event_setup(e);
             vec![0x7777_0000, 0x1111, other, 0x9999]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -469,7 +436,6 @@ mod phantom_area {
             }
             vec![0x7777_0000, 0x2222, other]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -511,7 +477,6 @@ mod phantom_area {
             let this = listener_setup(e);
             vec![this, 0x1234]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -528,7 +493,6 @@ mod phantom_area {
             let this = listener_setup(e);
             vec![this, 0x55, c.word(2)]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -598,8 +562,6 @@ mod actions_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -619,7 +581,6 @@ mod actions_area {
                 let out = e.mem.alloc(4);
                 vec![this, out]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -640,7 +601,6 @@ mod actions_area {
                 }
                 vec![this, c.word(1)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -687,7 +647,6 @@ mod actions_area {
                     vec![this, world]
                 }
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -710,7 +669,6 @@ mod actions_area {
                 }
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -722,7 +680,6 @@ mod actions_area {
             actions::bhk_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(ACTION_CLASS_NAME_POINTER, 4);
@@ -737,8 +694,6 @@ mod actions_area {
             }
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -780,8 +735,6 @@ mod actions_area {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -803,9 +756,6 @@ mod actions_area {
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -857,7 +807,6 @@ mod actions_area {
             e.mem.set_u32(process, 0x4242);
             vec![this, 0x6000, process]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -869,7 +818,6 @@ mod actions_area {
             actions::bhk_binary_action_link_object(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let first = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
@@ -888,8 +836,6 @@ mod actions_area {
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -917,7 +863,6 @@ mod actions_area {
             }
             vec![this, other]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -941,7 +886,6 @@ mod actions_area {
                 }
                 vec![this, c.word(1)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -965,7 +909,6 @@ mod actions_area {
             e.mem.set_u32(body + 8, 0x7777);
             vec![this, body]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -985,7 +928,6 @@ mod actions_area {
             e.mem.set_u32(body + 8, 0x7777);
             vec![this, body]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1008,8 +950,6 @@ mod actions_area {
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }
@@ -1029,7 +969,6 @@ mod actions_area {
             e.register(SERIALIZABLE_SAVE_BINARY, nothing);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1080,7 +1019,6 @@ mod actions_area {
                 vec![this, world]
             }
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1117,7 +1055,6 @@ mod actions_area {
                 }
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -1129,7 +1066,6 @@ mod actions_area {
             actions::bhk_binary_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             for (address, value) in [
@@ -1149,8 +1085,6 @@ mod actions_area {
             }
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1173,7 +1107,6 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_q_cinfo_size() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1181,7 +1114,6 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1200,8 +1132,6 @@ mod actions_area {
             dashpot_chain(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1213,7 +1143,6 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             const DASHPOT_TABLE: u32 = 0x010c_97e4;
@@ -1222,8 +1151,6 @@ mod actions_area {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(1)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1257,7 +1184,6 @@ mod actions_area {
             let cinfo = e.mem.alloc(0x30);
             vec![this, cinfo]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1266,7 +1192,6 @@ mod actions_area {
     fn dashpot_new() {
         Diff::new(entry!(0x00cc_42a0, actions::fn_00cc42a0() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 for counter in [COUNT_ACTION, COUNT_BINARY_ACTION, COUNT_DASHPOT_CLASS] {
@@ -1279,8 +1204,6 @@ mod actions_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -1292,7 +1215,6 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             for counter in [COUNT_ACTION, COUNT_BINARY_ACTION, COUNT_DASHPOT_CLASS] {
@@ -1308,8 +1230,6 @@ mod actions_area {
             e.register(0x0900_00d0, nothing);
             vec![this, 0x7700]
         })
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1335,9 +1255,6 @@ mod actions_area {
             e.register(STREAM_LOAD_LINK_ID, nothing);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -1363,7 +1280,6 @@ mod actions_area {
             e.register(SERIALIZABLE_SAVE_BINARY, nothing);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1388,7 +1304,6 @@ mod actions_area {
                 }
                 vec![cinfo]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -1427,7 +1342,6 @@ mod actions_area {
             let created = e.mem.alloc(8);
             vec![this, created]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1481,7 +1395,6 @@ mod actions_area {
             }
             vec![this, info]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1493,7 +1406,6 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             for (address, value) in [
@@ -1514,8 +1426,6 @@ mod actions_area {
             }
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1602,8 +1512,6 @@ mod constraints_area {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x18)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1635,7 +1543,6 @@ mod constraints_area {
             }
             vec![c.word(0), cinfo]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1644,7 +1551,6 @@ mod constraints_area {
     fn ball_and_socket_new() {
         Diff::new(entry!(0x00cc_9700, constraints::fn_00cc9700() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -1654,8 +1560,6 @@ mod constraints_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -1695,7 +1599,6 @@ mod constraints_area {
             e.mem.set_u32(info + 0x10, c.word(1));
             vec![this, destination, info]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1722,7 +1625,6 @@ mod constraints_area {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1734,7 +1636,6 @@ mod constraints_area {
             constraints::bhk_ball_and_socket_constraint_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_d450])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             map_counters(e);
@@ -1767,8 +1668,6 @@ mod constraints_area {
             e.mem.set_f32(process + 0x10, 1.0);
             vec![this, process]
         })
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1810,7 +1709,6 @@ mod constraints_area {
             let created = e.mem.alloc(4);
             vec![this, created]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1834,7 +1732,6 @@ mod constraints_area {
                 }
                 vec![this, c.word(1)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -1873,8 +1770,6 @@ mod constraints_area {
             e.register(0x0900_0040, |_, _| answer(0x10));
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -1901,7 +1796,6 @@ mod constraints_area {
             e.register(0x0900_0044, |_, _| answer(0x10));
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1920,7 +1814,6 @@ mod constraints_area {
             e.register(VIEWER_STRINGS_TARGET, |_, a| answer(a[0] + a[1]));
             vec![0x100, 0x20]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1931,8 +1824,6 @@ mod constraints_area {
             0x00cc_8ce0,
             constraints::bhk_ball_socket_constraint_chain_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00d5_3220])
-        .goes_by_address(&[0x00c8_76a0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             const CHAIN_TABLE: u32 = 0x010c_a06c;
@@ -1953,7 +1844,6 @@ mod constraints_area {
             constraints::bhk_ball_socket_constraint_chain_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1961,7 +1851,6 @@ mod constraints_area {
             constraints::bhk_ball_socket_constraint_chain_q_cinfo_size() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1969,7 +1858,6 @@ mod constraints_area {
             constraints::bhk_constraint_chain_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1980,8 +1868,6 @@ mod constraints_area {
             0x00cc_8d80,
             constraints::bhk_constraint_chain_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
-        .goes_by_address(&[0x00d5_3220, 0x00cc_8ce0])
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(CHAIN_DESTRUCTOR, nothing);
@@ -2000,8 +1886,6 @@ mod constraints_area {
                 Ptr, u32
             ) -> Ptr
         ))
-        .goes_by_address(&[0x00d5_3220, 0x00cc_8ce0])
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             const CHAIN_TABLE: u32 = 0x010c_a06c;
@@ -2020,7 +1904,6 @@ mod constraints_area {
     fn chain_new() {
         Diff::new(entry!(0x00cc_8dc0, constraints::fn_00cc8dc0() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 for counter in [COUNT_BASE, COUNT_CHAIN, COUNT_CHAIN_CLASS] {
@@ -2033,8 +1916,6 @@ mod constraints_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2065,7 +1946,6 @@ mod constraints_area {
             0x00cc_8e60,
             constraints::hk_ball_socket_chain_cinfo_load_binary(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00d5_3200, 0x00d5_3d30])
         .inputs(&[Input::Of(&[0, 2, 5, 0xffff_ffff])])
         .setup(|e, c| {
             let (this, _, stream) = chain_stream_setup(e, c.word(0));
@@ -2076,7 +1956,6 @@ mod constraints_area {
             e.register(0x0900_0040, |_, _| answer(4));
             vec![this, stream]
         })
-        .goes_by_address(&[0x00cf_0f40])
         .run()
         .assert_same();
     }
@@ -2087,7 +1966,6 @@ mod constraints_area {
             0x00cc_8f60,
             constraints::hk_ball_socket_chain_cinfo_save_binary(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00d5_3360])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let (this, _, stream) = chain_stream_setup(e, 2);
@@ -2096,7 +1974,6 @@ mod constraints_area {
             e.register(0x0900_0044, |_, _| answer(4));
             vec![this, stream]
         })
-        .goes_by_address(&[0x00cf_0cf0])
         .run()
         .assert_same();
     }
@@ -2128,7 +2005,6 @@ mod constraints_area {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2139,9 +2015,6 @@ mod constraints_area {
             0x00cc_90d0,
             constraints::bhk_ball_socket_constraint_chain_create_clone(Ptr, u32) -> u32
         ))
-        .goes_by_address(&[0x00d5_3a80])
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00c8_76f0, 0x00c8_7c30, 0x00c8_7700])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             for counter in [COUNT_BASE, COUNT_CHAIN, COUNT_CHAIN_CLASS] {
@@ -2167,8 +2040,6 @@ mod constraints_area {
             0x00cc_91c0,
             constraints::bhk_ball_socket_constraint_chain_copy_cinfo(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d5_3900])
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0x8000_0000, 1, 8])])
         .setup(|e, c| {
             let count = c.word(0);
@@ -2253,7 +2124,6 @@ mod constraints_area {
             e.mem.set_u32(info + 0x10, c.word(1));
             vec![wrapper, destination, info]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2271,7 +2141,6 @@ mod constraints_area {
                 e.mem.set_u32(this + 0x1c, c.word(0));
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2290,7 +2159,6 @@ mod constraints_area {
                 e.mem.set_u32(this + 0x1c, 0x8000_0000);
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2312,7 +2180,6 @@ mod constraints_area {
             e.mem.set_u32(this + 0x1c, 0x8000_0000);
             vec![this, c.word(1)]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2323,7 +2190,6 @@ mod constraints_area {
             0x00cc_9560,
             constraints::bhk_ball_socket_constraint_chain_create_cinfo(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00d5_3900, 0x00cc_91c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let word = e.tls() + SCOPE_WORD;
@@ -2372,7 +2238,6 @@ mod constraints_area {
             let created = e.mem.alloc(4);
             vec![this, created]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -2480,7 +2345,6 @@ mod blend_area {
             blend::bhk_blend_collision_object_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2499,7 +2363,6 @@ mod blend_area {
                 let destination = e.mem.alloc(0x40);
                 vec![this, destination, 0x77]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2510,7 +2373,6 @@ mod blend_area {
             0x00c8_15b0,
             blend::bhk_blend_collision_object_is_equal(Ptr, Ptr) -> bool
         ))
-        .goes_by_address(&[0x00c8_7fb0, 0x00a8_1060])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let base = c.word(0) != 0;
@@ -2534,7 +2396,6 @@ mod blend_area {
     fn blend_constructor() {
         Diff::new(entry!(0x00c8_1600, blend::fn_00c81600(Ptr) -> Ptr))
             .hk()
-            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counter(e);
@@ -2545,7 +2406,6 @@ mod blend_area {
                 e.mem.set_u8(this + 0x14, 5);
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2557,15 +2417,12 @@ mod blend_area {
             blend::bhk_blend_collision_object_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
-        .goes_by_address(&[0x00a8_0fc0])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             map_counter(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x40), c.word(1)]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2577,8 +2434,6 @@ mod blend_area {
             blend::bhk_blend_collision_object_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .expect_stops(|case| case.word(0) == 1)
         .setup(|e, c| {
@@ -2593,7 +2448,6 @@ mod blend_area {
             e.mem.set_u32(this + 0x24, 9);
             vec![this, 0x7700]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2602,8 +2456,6 @@ mod blend_area {
     fn blend_new() {
         Diff::new(entry!(0x00c8_1730, blend::fn_00c81730() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
-            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counter(e);
@@ -2612,7 +2464,6 @@ mod blend_area {
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(allocation));
                 vec![]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2624,7 +2475,6 @@ mod blend_area {
             blend::bhk_blend_collision_object_force_update_world_data(Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_8bf0, 0x00c6_5b00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2654,7 +2504,6 @@ mod blend_area {
             );
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2679,7 +2528,6 @@ mod blend_area {
             0x00c8_18f0,
             blend::bhk_blend_collision_object_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5800, 0x00a8_0fd0])
         .inputs(&[Input::Of(&[8, 7, 0x20])])
         .setup(|e, c| {
             let stream = stream_setup(e, c.word(0));
@@ -2700,7 +2548,6 @@ mod blend_area {
             0x00c8_19f0,
             blend::bhk_blend_collision_object_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5820, 0x00a8_1040])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = stream_setup(e, 8);
@@ -2718,7 +2565,6 @@ mod blend_area {
             0x00c8_19a0,
             blend::bhk_blend_collision_object_link_object(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c6_5810])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             pair_table(e, 0.5, 0.25);
@@ -2736,7 +2582,6 @@ mod blend_area {
             e.mem.set_u32(this + 0x10, hk);
             vec![this, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a8_0ff0])
         .run()
         .assert_same();
     }
@@ -2765,7 +2610,6 @@ mod blend_area {
             e.mem.set_u32(this + 0x20, mode);
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2790,7 +2634,6 @@ mod blend_area {
                     .set_u32(this + 0x24, if c.word(0) == 3 { 0 } else { 0x77 });
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2799,7 +2642,6 @@ mod blend_area {
     fn blend_fn_00c81ae0() {
         Diff::new(entry!(0x00c8_1ae0, blend::fn_00c81ae0(Ptr)))
             .hk()
-            .goes_by_address(&[0x00c6_5b00])
             .inputs(&[Input::Of(&[0, 5])])
             .setup(|e, c| {
                 set_state(e, 0);
@@ -2813,7 +2655,6 @@ mod blend_area {
                 e.mem.set_u32(this + 0x28, c.word(0));
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2854,7 +2695,6 @@ mod blend_area {
                 e.register(0x0900_0003, nothing);
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -2863,7 +2703,6 @@ mod blend_area {
     fn blend_fn_00c81b90() {
         Diff::new(entry!(0x00c8_1b90, blend::fn_00c81b90(Ptr, u32) -> f32))
             .hk()
-            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2907,8 +2746,6 @@ mod blend_area {
                 let name = if case == 3 { 0 } else { 0x4040 };
                 vec![root, name]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[GET_OBJECT_BY_NAME])
             .run()
             .assert_same();
     }
@@ -2920,7 +2757,6 @@ mod blend_area {
             blend::bhk_blend_collision_object_get_first_collision_object(Ptr) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2984,7 +2820,6 @@ mod blend_area {
             };
             vec![root]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -2993,7 +2828,6 @@ mod blend_area {
     fn blend_fn_00c81db0() {
         Diff::new(entry!(0x00c8_1db0, blend::fn_00c81db0(Ptr, u32)))
             .hk()
-            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -3020,7 +2854,6 @@ mod blend_area {
                 }
                 vec![root, if case == 2 { 0x77 } else { 0x55 }]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -3032,7 +2865,6 @@ mod blend_area {
             blend::bhk_blend_collision_object_get_bip_blend_value(Ptr) -> f32
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let own = e.mem.alloc(0x40);
@@ -3048,7 +2880,6 @@ mod blend_area {
             );
             vec![root]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3136,10 +2967,6 @@ mod blend_area {
                 blend::bhk_blend_collision_object_set_bip_transform(Ptr, Ptr, u32)
             ))
             .hk()
-            .goes_by_address(&[0x0045_78c0, 0x0065_3290])
-            .goes_by_address(&[0x004f_0180])
-            .goes_by_address(&[0x00a6_8bf0, 0x00a6_df40])
-            .goes_by_address(&[0x008c_ffa0])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .setup(move |e, _| {
                 if blend == 4 {
@@ -3147,9 +2974,6 @@ mod blend_area {
                 }
                 bip_setup(e, value, body, predicate != 0, c_word, update)
             })
-            .goes_by_address(&[0x0056_0c20])
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x0056_0bc0])
             .run()
             .assert_same();
         }
@@ -3173,8 +2997,6 @@ mod blend_area {
                 blend::bhk_blend_collision_object_set_motion_type(Ptr, u32, u32, bool)
             ))
             .hk()
-            .goes_by_address(&[0x00a2_9680, 0x00a5_c570, 0x00a6_8bf0])
-            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
             .setup(move |e, c| {
                 set_state(e, 0);
@@ -3206,7 +3028,6 @@ mod blend_area {
                 };
                 vec![this, mode, object, c.word(3)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -3218,7 +3039,6 @@ mod blend_area {
             0x00cb_7610,
             blend::bhk_s_p_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c8_7fa0, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(REGISTER_STREAMABLES_THUNK, |_, a| answer(a[0] + a[1]));
@@ -3234,8 +3054,6 @@ mod blend_area {
             0x00c8_25b0,
             blend::bhk_blend_collision_object_add_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_6060])
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let scope = e.tls() + SCOPE_WORD;
@@ -3274,14 +3092,6 @@ mod blend_area {
             }
             vec![this, strings]
         })
-        .goes_by_address(&[
-            0x00a7_d330,
-            0x00a7_d370,
-            0x00a7_d550,
-            0x00a7_d5e0,
-            0x00a8_1160,
-        ])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -3326,7 +3136,6 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3337,8 +3146,6 @@ mod add_rotation_area {
             0x00c8_ff80,
             blend::bhk_blend_collision_object_add_rotation_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5800])
-        .goes_by_address(&[0x00c8_18f0, 0x00a8_0fd0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3358,8 +3165,6 @@ mod add_rotation_area {
             0x00c8_ff90,
             blend::bhk_blend_collision_object_add_rotation_link_object(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c6_5810])
-        .goes_by_address(&[0x00c8_19a0, 0x00a8_0ff0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_5810, nothing);
@@ -3378,8 +3183,6 @@ mod add_rotation_area {
             0x00c8_ffa0,
             blend::bhk_blend_collision_object_add_rotation_register_streamables(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c8_7fa0])
-        .goes_by_address(&[0x00cb_7610, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fa0, |_, a| answer(a[0] ^ a[1]));
@@ -3391,8 +3194,6 @@ mod add_rotation_area {
             0x00c8_ffb0,
             blend::bhk_blend_collision_object_add_rotation_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5820])
-        .goes_by_address(&[0x00c8_19f0, 0x00a8_1040])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3409,8 +3210,6 @@ mod add_rotation_area {
             0x00c8_ffc0,
             blend::bhk_blend_collision_object_add_rotation_is_equal(Ptr, Ptr) -> u8
         ))
-        .goes_by_address(&[0x00c8_7fb0])
-        .goes_by_address(&[0x00c8_15b0, 0x00a8_1060])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fb0, |_, _| true.into_ret());
@@ -3430,7 +3229,6 @@ mod add_rotation_area {
     fn constructor_stores_the_vtable_and_the_default_matrix() {
         Diff::new(entry!(0x00c8_ffd0, blend::fn_00c8ffd0(Ptr) -> Ptr))
             .hk()
-            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 crate::object_count::install(e);
@@ -3439,7 +3237,6 @@ mod add_rotation_area {
                 e.set_global(COUNT_CLASS, 10u32);
                 vec![e.mem.alloc(0x60)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -3451,16 +3248,13 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
-        .goes_by_address(&[0x00a8_0fc0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
                 crate::object_count::install(e);
 e.map(0x0126_7e60,4);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x60), c.word(1)]
-        })
-        .goes_by_address(&[0x00a7_d330]).run()
+        }).run()
         .assert_same();
     }
 
@@ -3471,7 +3265,6 @@ e.map(0x0126_7e60,4);
             blend::bhk_blend_collision_object_add_rotation_update_world_data(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_8bf0, 0x00c8_17d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(BLEND_UPDATE_WORLD_DATA, nothing);
@@ -3493,7 +3286,6 @@ e.map(0x0126_7e60,4);
             });
             vec![this, 0x42]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3533,7 +3325,6 @@ e.map(0x0126_7e60,4);
             e.mem.set_u32(other + 8, 0x4444);
             vec![this, other]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3546,8 +3337,6 @@ e.map(0x0126_7e60,4);
             blend::bhk_blend_collision_object_add_rotation_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[1, 0])])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -3566,7 +3355,6 @@ e.map(0x0126_7e60,4);
             }
             vec![this, 0x7700]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3578,8 +3366,6 @@ e.map(0x0126_7e60,4);
             0x00c9_0240,
             blend::bhk_blend_collision_object_add_rotation_add_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_6060])
-        .goes_by_address(&[0x0096_ae90, 0x00c8_25b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(CLASS_NAME_POINTER, 4);
@@ -3613,21 +3399,6 @@ e.map(0x0126_7e60,4);
             e.mem.set_u16(strings + 0xe, 5);
             vec![this, strings]
         })
-        .goes_by_address(&[
-            0x00a6_cc80,
-            0x00a6_cfe0,
-            0x00a6_d220,
-            0x00a6_d290,
-            0x00a6_d5e0,
-            0x00a6_d730,
-            0x00a6_d830,
-            0x00a7_d330,
-            0x00a7_d370,
-            0x00a7_d550,
-            0x00a7_d5e0,
-            0x00a8_1160,
-        ])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -3777,7 +3548,6 @@ mod blend_controller_area {
             };
             vec![make_array(e, keys, 4)]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3803,7 +3573,6 @@ mod blend_controller_area {
             put_key(e, value, key);
             vec![array, c.word(0), value]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3824,7 +3593,6 @@ mod blend_controller_area {
             e.mem.set_u32(controller + 0x58, 2);
             vec![controller]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3853,7 +3621,6 @@ mod blend_controller_area {
             }
             vec![first, second]
         })
-        .goes_by_address(&[0x00a6_cc80, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3902,7 +3669,6 @@ mod blend_controller_area {
             let out = e.mem.alloc(8);
             vec![controller, time.to_bits(), out, out + 4]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3929,7 +3695,6 @@ mod blend_controller_area {
                 e.mem.set_f32(controller + 0x18, high);
                 vec![controller]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -3958,7 +3723,6 @@ mod blend_controller_area {
             e.mem.set_f32(collision + 0x1c, 0.25);
             vec![controller, collision]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -3989,8 +3753,6 @@ mod blend_controller_area {
             };
             vec![array, new_size]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4006,8 +3768,6 @@ mod blend_controller_area {
                 let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
                 vec![controller]
             })
-            .goes_by_address(&[0x00aa_10f0])
-            .goes_by_address(&[0x00a6_d290, 0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -4019,7 +3779,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_get_r_t_t_i() -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4048,8 +3807,6 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x1234);
             vec![controller]
         })
-        .goes_by_address(&[0x00a5_c480])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4071,7 +3828,6 @@ mod blend_controller_area {
             }
             vec![controller]
         })
-        .goes_by_address(&[0x00a6_d220, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4083,7 +3839,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(HEAP_FREE, |_, _| Ret::default());
@@ -4092,9 +3847,6 @@ mod blend_controller_area {
             let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
             vec![controller, c.word(0)]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     }
@@ -4187,7 +3939,6 @@ mod blend_controller_area {
             let stream = writer_stream(e, c.word(0) != 0);
             vec![controller, stream]
         })
-        .goes_by_address(&[0x00a6_d730, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4199,7 +3950,6 @@ mod blend_controller_area {
             blend_controller::fn_00c9b020() -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4208,7 +3958,6 @@ mod blend_controller_area {
             e.register_double(OPERATOR_NEW, move |_, _| answer(block));
             vec![]
         })
-        .goes_by_address(&[0x00a6_d220, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4234,8 +3983,6 @@ mod blend_controller_area {
                 put_key(e, key, [7.0, 8.0, 9.0]);
                 vec![controller, key]
             })
-            .goes_by_address(&[0x00aa_10f0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -4261,8 +4008,6 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x66);
             vec![source, clone, process]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_cfe0, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4295,8 +4040,6 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x77);
             vec![controller, stream]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d5e0, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4308,7 +4051,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_get_viewer_strings(Ctl, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90, 0x00ec_65a6])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(TIME_CONTROLLER_GET_VIEWER_STRINGS, nothing);
@@ -4343,7 +4085,6 @@ mod blend_controller_area {
             e.mem.set_u16(strings + 0xe, 4);
             vec![controller, strings]
         })
-        .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d510])
         .run()
         .assert_same();
     }
@@ -4408,7 +4149,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_do_hit(Ptr, f32, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0040_1050])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4428,8 +4168,6 @@ mod blend_controller_area {
             put_floats(e, START_TIME, &[0.0625]);
             vec![scene.object, 0.0f32.to_bits(), c.word(0)]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4437,9 +4175,7 @@ mod blend_controller_area {
     #[test]
     fn get_up_keys_two_gains_and_starts_the_controller() {
         Diff::new(entry!(0x00c9_b470, blend_controller::fn_00c9b470(Ptr, f32)))
-            .goes_by_address(&[0x004a_e700])
             .hk()
-            .goes_by_address(&[0x0040_1050])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 constants(e);
@@ -4460,8 +4196,6 @@ mod blend_controller_area {
                 e.mem.set_u16(scene.controller + 8, 0xffff);
                 vec![scene.object, 2.0f32.to_bits()]
             })
-            .goes_by_address(&[0x00aa_10f0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -4473,7 +4207,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_do_knock_down(Ptr, Ptr, u32, f32, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0040_1050, 0x0045_bb20, 0x004a_3e00])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4494,8 +4227,6 @@ mod blend_controller_area {
             let position = e.mem.alloc(12);
             vec![scene.object, position, 0x1234, 3.0f32.to_bits(), c.word(0)]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -4503,10 +4234,7 @@ mod blend_controller_area {
     #[test]
     fn node_get_up_refreshes_the_body_under_the_first_grandchild() {
         Diff::new(entry!(0x00c9_bdf0, blend_controller::fn_00c9bdf0(Ptr, f32)))
-            .goes_by_address(&[0x004a_e700])
             .hk()
-            .goes_by_address(&[0x004a_e750, 0x0044_ddc0])
-            .goes_by_address(&[0x0043_b4f0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(READ_OBJECT_FLAGS, |e, a| {
@@ -4552,7 +4280,6 @@ mod blend_controller_area {
                 e.mem.set_u16(grandchild + 0xa6, 0);
                 vec![parent, 1.0f32.to_bits()]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
     }
@@ -4564,7 +4291,6 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_create_clone(Ctl, Ptr) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -4579,8 +4305,6 @@ mod blend_controller_area {
             let process = e.mem.alloc(4);
             vec![source, process]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220, 0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -4653,8 +4377,6 @@ mod blend_controller_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x14)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -4672,8 +4394,6 @@ mod blend_controller_area {
                     e.mem.set_u32(this + 0x10, 0x2222);
                     vec![this]
                 })
-                .goes_by_address(&[0x00a5_d3a0])
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -4682,7 +4402,6 @@ mod blend_controller_area {
         fn new_builds_the_object_or_answers_zero() {
             Diff::new(entry!(0x00c9_fe30, box_shape::fn_00c9fe30() -> u32))
                 .hk()
-                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     map_counters(e);
@@ -4691,8 +4410,6 @@ mod blend_controller_area {
                     e.register(0x00a5_d3a0, nothing);
                     vec![]
                 })
-                .goes_by_address(&[0x00a5_d3a0])
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -4719,7 +4436,6 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, this);
                 vec![this, clone, process]
             })
-            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -4753,7 +4469,6 @@ mod blend_controller_area {
                 e.mem.set_u8(stream + 0x1e5, c.word(0) as u8);
                 vec![this, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -4780,7 +4495,6 @@ mod blend_controller_area {
                 e.mem.set_u8(stream + 0x1e4, c.word(0) as u8);
                 vec![this, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -4792,7 +4506,6 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_create_clone(Ptr, u32) -> u32
             ))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -4806,8 +4519,6 @@ mod blend_controller_area {
                 let this = object(e, 0x40, &[(0xc4, SLOT_C4)], &[]);
                 vec![this, 0x7700]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -4837,8 +4548,6 @@ mod blend_controller_area {
                 let created = e.mem.alloc(8);
                 vec![this, created]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x004b_4db0])
             .run()
             .assert_same();
         }
@@ -4874,7 +4583,6 @@ mod blend_controller_area {
                     }
                     vec![this, info]
                 })
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -4887,7 +4595,6 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_build_display_geometry(Ptr, Ptr, u32)
             ))
             .hk()
-            .goes_by_address(&[0x0045_8620, 0x00ec_658f])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.map(NAME_GUARD, 4);
@@ -4921,9 +4628,6 @@ mod blend_controller_area {
                 let node = object(e, 0x40, &[(0xdc, 0x0900_00dc)], &[]);
                 vec![this, node, 0]
             })
-            .goes_by_address(&[0x00a5_b950])
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[CREATE_BOX])
             .run()
             .assert_same();
         }
@@ -4936,8 +4640,6 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_get_viewer_strings(Ptr, Ptr)
             ))
             .hk()
-            .goes_by_address(&[0x0045_8620, 0x0096_ae90])
-            .goes_by_address(&[0x00a5_9af0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.map(CLASS_NAME_POINTER, 4);
@@ -4979,14 +4681,6 @@ mod blend_controller_area {
                 e.mem.set_u16(strings + 0xe, 5);
                 vec![this, strings]
             })
-            .goes_by_address(&[
-                0x00a7_d330,
-                0x00a7_d370,
-                0x00a7_d4d0,
-                0x00a7_d550,
-                0x00a7_d5e0,
-            ])
-            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -5154,8 +4848,6 @@ mod blend_controller_area {
                 let stream = e.mem.alloc(0x100);
                 vec![this, stream]
             })
-            .goes_by_address(&[0x00a5_d610])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5175,8 +4867,6 @@ mod blend_controller_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x10)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5188,7 +4878,6 @@ mod blend_controller_area {
                 bc::bhk_breakable_constraint_get_r_t_t_i() -> u32
             ))
             .hk()
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5200,7 +4889,6 @@ mod blend_controller_area {
                 bc::bhk_breakable_constraint_link_object(Ptr<bc::BhkBreakableConstraint>, Ptr)
             ))
             .hk()
-            .goes_by_address(&[0x00a8_9af0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(CREATE_CINFO_SLOT, |e, a| {
@@ -5214,8 +4902,6 @@ mod blend_controller_area {
                 e.mem.set_u32(this, 0x7001_3000);
                 vec![this, 0x2000]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
             .run()
             .assert_same();
         }
@@ -5239,7 +4925,6 @@ mod blend_controller_area {
                 e.mem.set_u16(this + 4, 0x1234);
                 vec![this, c.word(0)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5251,7 +4936,6 @@ mod blend_controller_area {
                 bc::bhk_breakable_constraint_scalar_deleting_destructor(Ptr, u32) -> Ptr
             ))
             .hk()
-            .goes_by_address(&[0x00aa_1460])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 const BREAKABLE_TABLE: u32 = 0x010c_98bc;
@@ -5261,8 +4945,6 @@ mod blend_controller_area {
                 e.register(0x00aa_1460, nothing);
                 vec![e.mem.alloc(0x10), c.word(0)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5271,7 +4953,6 @@ mod blend_controller_area {
         fn fn_00cc4900_allocates_and_constructs_a_constraint() {
             Diff::new(entry!(0x00cc_4900, bc::fn_00cc4900() -> Ptr))
                 .hk()
-                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     counters(e);
@@ -5283,8 +4964,6 @@ mod blend_controller_area {
                     });
                     vec![]
                 })
-                .goes_by_address(&[0x00a5_d3a0])
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -5301,7 +4980,6 @@ mod blend_controller_area {
                     }
                     vec![this]
                 })
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -5328,7 +5006,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, CHILD_OBJECT]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5344,8 +5021,6 @@ mod blend_controller_area {
                     Ptr,
                 )
             ))
-            .goes_by_address(&[0x00cf_4a30, 0x00d4_df30, 0x00cc_49b0])
-            .goes_by_address(&[0x00c8_5750, 0x00c8_a1b0])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 install_common(e);
@@ -5388,7 +5063,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![cinfo]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5403,7 +5077,6 @@ mod blend_controller_area {
                 ) -> Ptr
             ))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 counters(e);
@@ -5427,8 +5100,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, process]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5466,7 +5137,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, created]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5480,8 +5150,6 @@ mod blend_controller_area {
                     Ptr,
                 )
             ))
-            .goes_by_address(&[0x00cf_4af0, 0x00cc_49b0])
-            .goes_by_address(&[0x00c8_a230])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 install_common(e);
@@ -5530,8 +5198,6 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo, cinfo_vtable);
                 vec![cinfo, stream]
             })
-            .goes_by_address(&[0x00cf_4bc0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5546,8 +5212,6 @@ mod blend_controller_area {
                     Ptr,
                 )
             ))
-            .goes_by_address(&[0x00cf_4790])
-            .goes_by_address(&[0x0096_ae90, 0x00c8_9ac0, 0x00c8_a560, 0x00cf_4840])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.register(GET_VIEWER_STRING_FLOAT, |_, _| answer(0x1111));
@@ -5602,8 +5266,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![cinfo, array]
             })
-            .goes_by_address(&[0x00a7_d370, 0x00a7_d4d0, 0x00a7_d550, 0x00a7_d5e0])
-            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -5622,7 +5284,6 @@ mod blend_controller_area {
                 e.mem.set_u32(this, CINFO_VTABLE);
                 vec![this, c.word(0)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5649,7 +5310,6 @@ mod blend_controller_area {
                 let child = if c.word(0) == 0 { CHILD_OBJECT } else { 0 };
                 vec![this, child]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5668,7 +5328,6 @@ mod blend_controller_area {
                 e.mem.set_u32(this + 0x18, c.word(0));
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5758,8 +5417,6 @@ mod blend_controller_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x14)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5780,7 +5437,6 @@ mod blend_controller_area {
                 let cinfo = e.mem.alloc(8);
                 vec![tree.this, cinfo]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5812,7 +5468,6 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, tree.this);
                 vec![tree.this, clone, 0x3000]
             })
-            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -5831,8 +5486,6 @@ mod blend_controller_area {
                 e.register(SHAPE_LOAD_BINARY, nothing);
                 vec![tree.this, e.mem.alloc(0x100)]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a6_45b0])
             .run()
             .assert_same();
         }
@@ -5858,8 +5511,6 @@ mod blend_controller_area {
                 e.register(SHAPE_LINK_OBJECT, nothing);
                 vec![tree.this, e.mem.alloc(0x100)]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a6_3430])
             .run()
             .assert_same();
         }
@@ -5878,7 +5529,6 @@ mod blend_controller_area {
                 e.register(BASE_REGISTER_STREAMABLES, |_, a| answer(a[0] ^ a[1]));
                 vec![tree.this, 0x2000]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5901,7 +5551,6 @@ mod blend_controller_area {
                 e.register(SHAPE_SAVE_BINARY, nothing);
                 vec![tree.this, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5919,7 +5568,6 @@ mod blend_controller_area {
                 e.register(0x7000_00d4, nothing);
                 vec![tree.this, 0x1111, 0x2222]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5940,7 +5588,6 @@ mod blend_controller_area {
                 }
                 vec![tree.this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5964,7 +5611,6 @@ mod blend_controller_area {
                 let other = crate::can_share::other(e, c.word(0) == 2);
                 vec![tree.this, other]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -5981,7 +5627,6 @@ mod blend_controller_area {
                     e.register_double(INTERLOCKED_DECREMENT, move |_, _| answer(left));
                     vec![tree.this]
                 })
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -6001,7 +5646,6 @@ mod blend_controller_area {
                 e.register_double(INTERLOCKED_DECREMENT, |_, _| answer(1));
                 vec![tree.this, c.word(0)]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6014,7 +5658,6 @@ mod blend_controller_area {
                 bv_tree_shape::bhk_bv_tree_shape_get_viewer_strings(Bv, Ptr)
             ))
             .hk()
-            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.map(BV_TREE_SHAPE_RTTI, 4);
@@ -6040,8 +5683,6 @@ mod blend_controller_area {
                 e.mem.set_u16(strings + 0xe, 5);
                 vec![tree.this, strings]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -6123,8 +5764,6 @@ mod blend_controller_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x18)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6146,8 +5785,6 @@ mod blend_controller_area {
                 }
                 vec![this]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6156,7 +5793,6 @@ mod blend_controller_area {
         fn new_allocates_0x18_bytes_and_constructs() {
             Diff::new(entry!(0x00cc_2410, csp::fn_00cc2410() -> Ptr))
                 .hk()
-                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     map_counters(e);
@@ -6165,8 +5801,6 @@ mod blend_controller_area {
                     e.register_double(OPERATOR_NEW, move |_, _| answer(block));
                     vec![]
                 })
-                .goes_by_address(&[0x00a5_d3a0])
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -6178,7 +5812,6 @@ mod blend_controller_area {
                 csp::bhk_caching_shape_phantom_create_clone(Bhk, Ptr) -> Ptr
             ))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -6192,8 +5825,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, 0x3000]
             })
-            .goes_by_address(&[0x00a5_d3a0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6238,7 +5869,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, cinfo]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6330,7 +5960,6 @@ mod blend_controller_area {
                 });
                 vec![scene.this, scene.input, scene.output]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6343,7 +5972,6 @@ mod blend_controller_area {
                 csp::bhk_caching_shape_phantom_get_viewer_strings(Bhk, Ptr)
             ))
             .hk()
-            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.register(SHAPE_PHANTOM_GET_VIEWER_STRINGS, nothing);
@@ -6372,8 +6000,6 @@ mod blend_controller_area {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, array]
             })
-            .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d5e0])
-            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -6528,8 +6154,6 @@ mod blend_controller_area {
                 crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00a5_d3d0])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6548,8 +6172,6 @@ mod blend_controller_area {
                 quiet(e, &[LOAD, READ_CINFO]);
                 vec![slot_object(e, &[(0xac, READ_CINFO)]), 0x2000]
             })
-            .goes_by_address(&[0x00a5_d610])
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6585,7 +6207,6 @@ mod blend_controller_area {
                     _ => vec![no_base, b],
                 }
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6602,7 +6223,6 @@ mod blend_controller_area {
                     });
                     vec![this, c.word(1)]
                 })
-                .goes_by_address(&[0x00a7_d330])
                 .run()
                 .assert_same();
         }
@@ -6669,7 +6289,6 @@ mod blend_controller_area {
                 );
                 vec![this, 0x7777, process]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6692,7 +6311,6 @@ mod blend_controller_area {
                 e.register(0x0900_0004, |_, _| 7u32.into_ret());
                 vec![this, 0x4242]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6704,7 +6322,6 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_link_object(Ptr, u32)
             ))
             .hk()
-            .goes_by_address(&[0x00a8_9af0])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let cinfo = e.mem.alloc(0x20);
@@ -6725,8 +6342,6 @@ mod blend_controller_area {
                 });
                 vec![this, 0x5000]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
             .run()
             .assert_same();
         }
@@ -6752,8 +6367,6 @@ mod blend_controller_area {
                 e.register(NI_OBJECT_REGISTER_STREAMABLES, |_, _| 1u32.into_ret());
                 vec![this, 0x6000]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a8_1fe0])
             .run()
             .assert_same();
         }
@@ -6773,7 +6386,6 @@ mod blend_controller_area {
                 quiet(e, &[0x0900_0002]);
                 vec![this, 0x7000]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6785,7 +6397,6 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_get_viewer_strings(Ptr, u32)
             ))
             .hk()
-            .goes_by_address(&[ARRAY_SET_AT])
             .inputs(&[Input::Of(&[0])])
             .setup(|e, _| {
                 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -6801,7 +6412,6 @@ mod blend_controller_area {
                 e.mem.set_u16(strings + 8, CAPACITY);
                 vec![this, strings]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6829,7 +6439,6 @@ mod blend_controller_area {
                 }
                 vec![this.addr()]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6857,7 +6466,6 @@ mod blend_controller_area {
                 }
                 vec![this.addr()]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6886,7 +6494,6 @@ mod blend_controller_area {
             })
             // A null `this` skips the store (00c899d4) but the base link reads its +8 (00c87cd6).
             .expect_stops(|c| c.word(0) == 2)
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6931,7 +6538,6 @@ mod blend_controller_area {
                 }
                 vec![this.addr()]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -6970,7 +6576,6 @@ mod blend_controller_area {
                 );
                 vec![this, if c.word(0) == 1 { 0 } else { world }]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7001,7 +6606,6 @@ mod blend_controller_area {
                 let new_data = if c.word(0) < 2 { e.mem.alloc(0x20) } else { 0 };
                 vec![cinfo.addr(), new_data]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7023,7 +6627,6 @@ mod blend_controller_area {
                 let entity = if c.word(0) < 2 { 0xa1 } else { 0 };
                 vec![instance, entity]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7045,7 +6648,6 @@ mod blend_controller_area {
                 let entity = if c.word(0) < 2 { 0xb1 } else { 0 };
                 vec![instance, entity]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7077,7 +6679,6 @@ mod blend_controller_area {
                 }
                 vec![this, cinfo.addr()]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7099,7 +6700,6 @@ mod blend_controller_area {
                 }
                 vec![if c.word(0) == 2 { 0 } else { this }, 0x11]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7121,7 +6721,6 @@ mod blend_controller_area {
                 }
                 vec![if c.word(0) == 2 { 0 } else { this }, 0x22]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7162,7 +6761,6 @@ mod blend_controller_area {
                 let object = if c.word(0) == 1 { current } else { 0x1234 };
                 vec![this, object]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7192,7 +6790,6 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo + 0x10, 0xe2);
                 vec![this, if c.word(0) == 0 { cinfo + 4 } else { 0 }]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7221,7 +6818,6 @@ mod blend_controller_area {
                 e.mem.set_u32(this + 8, instance);
                 vec![this]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7240,7 +6836,6 @@ mod blend_controller_area {
                     .set_u32(this + 0x30, if c.word(0) == 0 { 0x77 } else { 0x78 });
                 vec![this, entity, 0]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7257,7 +6852,6 @@ mod blend_controller_area {
                 let (this, entity) = entity_fixture(e);
                 vec![this, entity, 1]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7269,7 +6863,6 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_process_entity_b(Ptr, Ptr, bool) -> bool
             ))
             .hk()
-            .goes_by_address(&[0x00a2_9680, 0x00cb_1280])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let (this, entity) = entity_fixture(e);
@@ -7310,7 +6903,6 @@ mod blend_controller_area {
                 }
                 vec![this, entity, 1]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7333,7 +6925,6 @@ mod blend_controller_area {
                 let data = if c.word(0) == 0 { e.mem.alloc(0x20) } else { 0 };
                 vec![cinfo.addr(), data, 0xdead]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7357,8 +6948,6 @@ mod blend_controller_area {
                 e.mem.set_u32(reader + 0x10, 0x0102_0304);
                 vec![cinfo, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
-            .goes_by_address(&[0x00a6_4670])
             .run()
             .assert_same();
         }
@@ -7384,7 +6973,6 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo + 8, 0x0a0b_0c0d);
                 vec![cinfo, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7411,7 +6999,6 @@ mod blend_controller_area {
                 e.mem.set_u32(reader + 0x10, c.word(0));
                 vec![0, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7436,7 +7023,6 @@ mod blend_controller_area {
                 };
                 vec![motor, stream]
             })
-            .goes_by_address(&[0x00a7_d330])
             .run()
             .assert_same();
         }
@@ -7450,8 +7036,6 @@ mod blend_controller_area {
                     u32,
                 )
             ))
-            .goes_by_address(&[0x00cf_4790])
-            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 reference_doubles(e);
@@ -7484,8 +7068,6 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo.addr() + 0x10, 0xe2);
                 vec![cinfo.addr(), list]
             })
-            .goes_by_address(&[0x00a7_d4d0, 0x00a7_d5e0])
-            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }

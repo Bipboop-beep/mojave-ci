@@ -51,10 +51,6 @@ use engine_typed::multibound::MULTIBOUND;
 mod rtti_records;
 use rtti_records::Rtti;
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0046_ffb0, 0x0047_0470];
-
 /// Where the stand-in slots are registered: `VT_FN + slot`.
 const VT_FN: u32 = 0x00ff_4000;
 /// A vtable's stand-in answers sit this far past it, at the same slot offset.
@@ -242,71 +238,6 @@ enum Kind {
     /// `thiscall(list, slot)`: empties the list (both its words), so a loop until empty ends.
     Remove,
 }
-
-/// The callees that stand in, with the words each may answer and what else it does.
-/// Every callee this file doubles: with SAVE not named, the typed calls into it go by address.
-const DOUBLED: &[u32] = &[
-    0x00401030, 0x00469860, 0x0046ffb0, 0x00470470, 0x004839c0, 0x004b1500, 0x00564db0, 0x005ae3d0,
-    0x005b5e40, 0x00670b90, 0x006759e0, 0x006777b0, 0x006f99e0, 0x007b3fa0, 0x00800000, 0x00840f70,
-    0x00841120, 0x00844700, 0x00844a70, 0x00845230, 0x00845260, 0x008452e0, 0x00845300, 0x008453a0,
-    0x00845430, 0x00845460, 0x00845580, 0x008455b0, 0x00845610, 0x00845690, 0x008456c0, 0x008456e0,
-    0x00845720, 0x00845760, 0x00845880, 0x008458b0, 0x00845960, 0x00845a20, 0x00845a80, 0x00845b30,
-    0x00845b60, 0x00845b90, 0x00845c00, 0x00845c60, 0x00845c90, 0x00845cc0, 0x00845d00, 0x00845d20,
-    0x00845d40, 0x00845d70, 0x00845d80, 0x00845de0, 0x00845e50, 0x00845ee0, 0x00845f70, 0x00845fc0,
-    0x00846080, 0x00846190, 0x008461e0, 0x008462c0, 0x00846300, 0x00846330, 0x008463c0, 0x00846400,
-    0x00846440, 0x00846490, 0x008464f0, 0x00846520, 0x008465b0, 0x00846690, 0x00846710, 0x008467b0,
-    0x008467e0, 0x00846820, 0x00846900, 0x00846a20, 0x00846ad0, 0x00846af0, 0x00846b10, 0x00846b30,
-    0x00846b60, 0x00846be0, 0x00846c50, 0x00846c90, 0x00846d20, 0x00846d80, 0x00846de0, 0x00846e00,
-    0x00846e70, 0x00846f30, 0x008471f0, 0x008473c0, 0x008473f0, 0x00847420, 0x00847450, 0x00847480,
-    0x00847500, 0x00847540, 0x00847570, 0x00847590, 0x00847660, 0x00847850, 0x00847cd0, 0x00847d00,
-    0x00847d50, 0x00847d70, 0x00847d90, 0x00847db0, 0x00847dd0, 0x00847df0, 0x00848ca0, 0x00848cf0,
-    0x00848d10, 0x00848d30, 0x00848d50, 0x00848d90, 0x00848dd0, 0x00848df0, 0x00848e10, 0x00848e40,
-    0x00848e70, 0x00849220, 0x00849240, 0x00849280, 0x00849540, 0x00849590, 0x008495b0, 0x008495d0,
-    0x00849730, 0x00849a50, 0x00849a70, 0x00849a90, 0x00849b10, 0x00849c00, 0x00849c80, 0x00849ca0,
-    0x00849cc0, 0x00849ce0, 0x00849d00, 0x0084a360, 0x0084a3a0, 0x0084a520, 0x0084a580, 0x0084a5b0,
-    0x0084a6d0, 0x0084a700, 0x0084a740, 0x0084a780, 0x0084a7c0, 0x0084a810, 0x0084a840, 0x0084a880,
-    0x0084a9c0, 0x0084a9f0, 0x0084aa30, 0x0084aa90, 0x0084aad0, 0x0084ab00, 0x0084b450, 0x0084b470,
-    0x0084b490, 0x0084b4b0, 0x0084b4e0, 0x0084b510, 0x0084b540, 0x0084b570, 0x0084b5a0, 0x0084b650,
-    0x0084b6c0, 0x0084b750, 0x0084b8b0, 0x0084b990, 0x0084b9c0, 0x0084ba20, 0x0084ba50, 0x0084ba70,
-    0x0084baa0, 0x0084bad0, 0x0084bb00, 0x0084bb30, 0x0084bb50, 0x0084bc20, 0x0084bcd0, 0x0084be40,
-    0x0084bfb0, 0x0084c030, 0x0084c110, 0x0084c190, 0x0084c270, 0x0084c2a0, 0x0084c330, 0x0084c490,
-    0x0084c580, 0x0084c5a0, 0x0084cbd0, 0x0084cbf0, 0x0084cc40, 0x0084cc90, 0x0084cd40, 0x0084ced0,
-    0x0084cf30, 0x0084d050, 0x0084d070, 0x0084d160, 0x0084d240, 0x0084d270, 0x0084d2a0, 0x0084d310,
-    0x0084d3f0, 0x0084d450, 0x0084d480, 0x0084d4b0, 0x0084d8c0, 0x0084da90, 0x0084dab0, 0x0084dd70,
-    0x0084dda0, 0x0084df90, 0x0084dff0, 0x0084e320, 0x0084e340, 0x0084e3c0, 0x0084e420, 0x0084e460,
-    0x0084e4f0, 0x0084e580, 0x0084e700, 0x0084e730, 0x0084e800, 0x0084e830, 0x0084e850, 0x0084e8c0,
-    0x0084e930, 0x0084eac0, 0x0084eaf0, 0x0084eb20, 0x0084eb50, 0x0084eb80, 0x0084f330, 0x0084f840,
-    0x0084f860, 0x0084f880, 0x0084f8c0, 0x00850330, 0x00850360, 0x008503b0, 0x00850720, 0x00850760,
-    0x008509a0, 0x008509f0, 0x00850a40, 0x00850a90, 0x00850b40, 0x00850ba0, 0x00850bf0, 0x00850c20,
-    0x00850d60, 0x00850ea0, 0x00850ed0, 0x00850fe0, 0x008510e0, 0x00851110, 0x00851230, 0x00851250,
-    0x008512f0, 0x00851330, 0x00851540, 0x008515f0, 0x00851620, 0x00851680, 0x008518d0, 0x00851980,
-    0x00851a20, 0x00851a60, 0x00851aa0, 0x00851b00, 0x00851cb0, 0x00851cd0, 0x00851d10, 0x00851d30,
-    0x00851d50, 0x00851d70, 0x00851d90, 0x00851ef0, 0x00851f10, 0x00851f30, 0x00851f50, 0x00851f60,
-    0x00851f90, 0x00851fc0, 0x00851ff0, 0x00852030, 0x00852060, 0x00852080, 0x00852810, 0x00852840,
-    0x00852870, 0x00852a10, 0x00852a70, 0x00852ae0, 0x00852b60, 0x00852c00, 0x00852cd0, 0x00852d20,
-    0x00852e40, 0x00852fa0, 0x00852fd0, 0x00853000, 0x00853030, 0x00853060, 0x00853090, 0x008530c0,
-    0x008531b0, 0x00853210, 0x00853240, 0x00853270, 0x008532e0, 0x00853340, 0x00853370, 0x008533e0,
-    0x00853440, 0x00853470, 0x008534a0, 0x008534d0, 0x00853500, 0x00853570, 0x008535e0, 0x00853640,
-    0x00853670, 0x008536d0, 0x00853810, 0x00853880, 0x008538b0, 0x008539e0, 0x00853a30, 0x00853b90,
-    0x00853dc0, 0x00853de0, 0x00853e10, 0x008547f0, 0x00854810, 0x00854830, 0x00854880, 0x00854900,
-    0x00854920, 0x00854960, 0x00854af0, 0x00854b10, 0x00854b80, 0x00854bc0, 0x00854c10, 0x00854c80,
-    0x00854cb0, 0x00854ce0, 0x00854d50, 0x00854db0, 0x00854de0, 0x008579b0, 0x00857a10, 0x00857aa0,
-    0x00863840, 0x008643b0, 0x00864450, 0x00864490, 0x008644b0, 0x00864520, 0x00864580, 0x008645b0,
-    0x008645f0, 0x00864610, 0x00864660, 0x008646b0, 0x008646f0, 0x00864720, 0x00864740, 0x00864790,
-    0x008647f0, 0x00864820, 0x008648a0, 0x008648e0, 0x00864940, 0x00864980, 0x008649a0, 0x00864a20,
-    0x00864a60, 0x00864f20, 0x00865020, 0x00865120, 0x008651d0, 0x00865200, 0x00865220, 0x00865360,
-    0x00865390, 0x00865510, 0x00865570, 0x008655a0, 0x00865660, 0x00865690, 0x008656c0, 0x00865730,
-    0x008657e0, 0x00865840, 0x00865870, 0x00865890, 0x008658d0, 0x00865900, 0x00865980, 0x008659a0,
-    0x008659c0, 0x00865a30, 0x00865aa0, 0x00865ad0, 0x00865b10, 0x00865b40, 0x00865b80, 0x00865bd0,
-    0x00865c10, 0x00865c40, 0x00865c80, 0x00865ce0, 0x00865db0, 0x00865df0, 0x00865e50, 0x00865e70,
-    0x00865ee0, 0x00865f20, 0x00865f60, 0x00865ff0, 0x008660b0, 0x00866140, 0x008661e0, 0x00866690,
-    0x00867510, 0x008675e0, 0x008676d0, 0x008677d0, 0x00867840, 0x00867890, 0x00867950, 0x00867a20,
-    0x00867c60, 0x00867ca0, 0x00867d20, 0x00867da0, 0x00878250, 0x00878430, 0x008784b0, 0x008784d0,
-    0x00878530, 0x00878560, 0x00878590, 0x008785b0, 0x008a6ce0, 0x008a81c0, 0x008c6ca0, 0x008d9fa0,
-    0x00905330, 0x00907510, 0x00914c60, 0x00937030, 0x00937160, 0x00937730, 0x009378d0, 0x009379c0,
-    0x00937ab0, 0x00937b30, 0x00937b50, 0x00937c60, 0x00937d50, 0x009a5eb0, 0x009a5f20, 0x01183108,
-    0x011841cc, 0x011846a0, 0x011863d4,
-];
 
 const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0040_1030, UNREAD, Kind::Plain), // the free
@@ -513,10 +444,6 @@ const REACH_DOUBLES: &[(u32, Kind)] = &[
     (0x0093_70b0, Kind::Plain),
 ];
 
-/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
-/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
-/// (`006b9130`), the float setter (`004f5d90`) and the save/load game's position (`00825c00`).
-const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90, 0x0082_5c00];
 /// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
 /// goes into the list (`005ae3d0`) and not into the fast slots.
 const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
@@ -1209,16 +1136,11 @@ impl InWorld for Diff {
     fn in_world(self, seeds: &'static [u32], words: fn(&mut World) -> Vec<u32>) -> Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(DOUBLED)
             .family(&AI_QUERIES)
             .family(&DISPATCH)
             .family(&MULTIBOUND)
             .family(&CRT)
             .ignore_calls(IN_PLACE)
-            // The forms family's form for an id (`LowProcess`'s loads ask it as a typed call): by
-            // address here, to its double.
-            .goes_by_address(&[0x0048_39c0, 0x0067_4d70, 0x0067_0b90, 0x0067_2dd0])
-            .goes_by_address(MODIFIER_LIST_OTHERS)
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -1424,7 +1346,6 @@ fn current_package() {
         let package = w.one_of(&[0, FORM_A, FORM_B]);
         vec![w.process(), package, w.word()]
     })
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1533,7 +1454,6 @@ fn other_process(w: &mut World) -> Vec<u32> {
 #[test]
 fn copy() {
     Diff::new(entry!(0x008d_0660, base_process::copy(Ptr, Ptr)))
-        .goes_by_address(&[0x0066_e920])
         .in_world(&MOST, other_process)
         .run()
         .assert_same();
@@ -1555,8 +1475,6 @@ fn save_and_load() {
         base_process::load_game(Ptr, u32, u32, u32)
     ))
     .in_world(&MOST, |w| w.process_and(3))
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1596,7 +1514,6 @@ fn save_and_load_of_a_buffer() {
         base_process::load_game_buffer(Ptr, u32)
     ))
     .in_world(&MANY, |w| w.with_buffer(false))
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1606,8 +1523,6 @@ fn save_and_load_of_a_buffer() {
     .in_world(&MANY, |w| w.with_buffer(false))
     // The package's typed `InitLoadGame_ov2` reads flag 0 (`008c6b00`) in place.
     .ignore_calls(&[0x008c_6b00])
-    // `TESObjectREFR::SetTargeted`, the cell references' (their test runs it).
-    .goes_by_address(&[0x0056_4db0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1624,7 +1539,6 @@ fn save_and_load_of_a_buffer() {
     .in_world(&MANY, |w| w.with_buffer(false))
     // The package's typed `FinishLoadGame` reads and clears flag 0 (`008c6b00`, `008c6920`) in place.
     .ignore_calls(&[0x008c_6b00, 0x008c_6920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_1070, base_process::revert_buffer(Ptr, u32)))
@@ -1660,8 +1574,6 @@ fn low_process_values_and_life() {
     Diff::new(entry!(0x0090_6fe0, low_process::destructor(Ptr)))
         .in_world(&MANY, |w| w.process_and(0))
         .ignore_calls(LOW_IN_PLACE)
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1673,8 +1585,6 @@ fn low_process_values_and_life() {
         vec![w.process(), flags]
     })
     .ignore_calls(LOW_IN_PLACE)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     // `MiddleLowProcess`'s, which call them first.
@@ -1698,8 +1608,6 @@ fn low_process_values_and_life() {
     Diff::new(entry!(0x0092_ca00, middle_low_process::destructor(Ptr)))
         .in_world(&MANY, |w| w.process_and(0))
         .ignore_calls(LOW_IN_PLACE)
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1708,8 +1616,6 @@ fn low_process_values_and_life() {
     ))
     .in_world(&MANY, |w| w.process_and(1))
     .ignore_calls(LOW_IN_PLACE)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }
@@ -1755,8 +1661,6 @@ fn low_process_save_and_load() {
     Diff::new(entry!(0x0091_0310, low_process::revert(Ptr, u32, u32)))
         .in_world(&MANY, revert_words)
         .ignore_calls(LOW_IN_PLACE)
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1782,8 +1686,6 @@ fn low_process_save_and_load() {
     ))
     .in_world(&MANY, revert_words)
     .ignore_calls(LOW_IN_PLACE)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }
@@ -1800,9 +1702,6 @@ fn low_process_load_first_seeds() {
     .in_world(&ALL_FIRST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1816,9 +1715,6 @@ fn low_process_load_last_seeds() {
     .in_world(&ALL_LAST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1832,9 +1728,6 @@ fn middle_low_process_load_first_seeds() {
     .in_world(&ALL_FIRST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1848,9 +1741,6 @@ fn middle_low_process_load_last_seeds() {
     .in_world(&ALL_LAST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1866,15 +1756,11 @@ fn low_process_save_and_load_of_a_buffer() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .in_world(&MOST, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
-        .goes_by_address(&[0x0066_e920])
-        .goes_by_address(&[0x0067_d920])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_0a60, low_process::revert_buffer(Ptr, u32)))
         .in_world(&MANY, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1891,8 +1777,6 @@ fn low_process_save_and_load_of_a_buffer() {
     ))
     .in_world(&MANY, World::low_buffer)
     .ignore_calls(LOW_IN_PLACE)
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1901,8 +1785,6 @@ fn low_process_save_and_load_of_a_buffer() {
     ))
     .in_world(&MANY, World::low_buffer)
     .ignore_calls(LOW_IN_PLACE)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }
@@ -1947,7 +1829,6 @@ fn package_record() {
         let package = w.one_of(&[0, FORM_A, FORM_B]);
         vec![w.package(), package, w.word()]
     })
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_6130, actor_package::move_to(Ptr, Ptr)))
@@ -1987,8 +1868,6 @@ fn package_save_and_load() {
         .assert_same();
     Diff::new(entry!(0x008c_6320, actor_package::load_game(Ptr, u32, u32)))
         .in_world(&MOST, |w| w.package_and(2))
-        .goes_by_address(&[0x0085_79e0])
-        .goes_by_address(&[0x0067_d920])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2019,7 +1898,6 @@ fn package_save_and_load_of_a_buffer() {
         actor_package::load_game_buffer(Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.with_buffer(true))
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2029,8 +1907,6 @@ fn package_save_and_load_of_a_buffer() {
     .in_world(&MOST, |w| w.with_buffer(true))
     // The typed version reads flag 0 (`008c6b00`) in place.
     .ignore_calls(&[0x008c_6b00])
-    // `TESObjectREFR::SetTargeted`, the cell references' (their test runs it).
-    .goes_by_address(&[0x0056_4db0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2040,7 +1916,6 @@ fn package_save_and_load_of_a_buffer() {
     .in_world(&MOST, |w| w.with_buffer(true))
     // The typed version reads and clears flag 0 (`008c6b00`, `008c6920`) in place.
     .ignore_calls(&[0x008c_6b00, 0x008c_6920])
-    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }

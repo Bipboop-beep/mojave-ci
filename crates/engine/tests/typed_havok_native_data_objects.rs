@@ -97,9 +97,7 @@ mod hkdataobjectnative_dispatch {
 
     #[test]
     fn get_variant_with_most_derived_class() {
-        Diff::new(entry!(0x00db_b140, hkdataobjectnative_dispatch::get_variant_with_most_derived_class(u32, u32, u32, u32) -> u64))
-
-            .goes_by_address(&[0x00d4_70f0,0x00d4_6d40,0x00cb_1600,0x00cc_00e0]).allow_nan_payloads()
+        Diff::new(entry!(0x00db_b140, hkdataobjectnative_dispatch::get_variant_with_most_derived_class(u32, u32, u32, u32) -> u64)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0x7000,0x7001])]).setup(|e, c| {
@@ -121,7 +119,6 @@ mod hkdataobjectnative_dispatch {
                 let _pair = |object: u32, class: u32| u64::from(class) << 32 | u64::from(object);
                 args![c.word(0),0x2000u32,instance_registry,name_registry].to_vec()
             })
-            .goes_by_address(&[0x00cc_01c0, 0x00cc_0120])
             .run()
             .assert_same();
     }
@@ -232,7 +229,6 @@ mod hkdataobjectnative_native_data {
             });
             args![this, 0x1234u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d8_71a0, 0x00d8_7370, 0x00d8_7220])
         .run()
         .assert_same();
     }
@@ -275,7 +271,6 @@ mod hkdataobjectnative_native_data {
             });
             args![this, 0x1234u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d8_71a0, 0x00d8_7370, 0x00d8_7270])
         .run()
         .assert_same();
     }
@@ -318,7 +313,6 @@ mod hkdataobjectnative_native_data {
             });
             args![this, 0x1234u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d8_71a0, 0x00d8_7370, 0x00d8_7250])
         .run()
         .assert_same();
     }
@@ -349,7 +343,6 @@ mod hkdataobjectnative_query {
             )
                 -> Ptr<HkDataArrayNative>
         ))
-        .goes_by_address(&[0x00dc_1c50])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -505,7 +498,6 @@ mod hkdataobjectnative_service {
                 Ptr,
             ) -> u32
         ))
-        .goes_by_address(&[0x00db_a680, 0x00d4_70d0, 0x00c8_5750, 0x00db_b260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -539,7 +531,6 @@ mod hkdataobjectnative_service {
             e.mem.set_u32(world + 8, class_registry);
             args![world, 0x9000u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1280])
         .run()
         .assert_same();
     }
@@ -636,7 +627,6 @@ mod hkdataobjectnative_state {
                 Ptr<HkDataClassNative>,
             ) -> u32
         ))
-        .goes_by_address(&[0x00d4_6d50, 0x00d4_6d40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -665,7 +655,6 @@ mod hkdataobjectnative_state {
                 Ptr,
             ) -> Ptr
         ))
-        .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -699,7 +688,6 @@ mod hkdataobjectnative_state {
                 Ptr<HkDataObjectNative>,
             ) -> u32
         ))
-        .goes_by_address(&[0x00d4_6d40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -722,7 +710,6 @@ mod hkdataobjectnative_state {
             0x00db_bc20,
             hkdataobjectnative_state::hk_data_array_native_get_class(Ptr<HkDataArrayNative>) -> u32
         ))
-        .goes_by_address(&[0x00d4_6d40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -773,7 +760,6 @@ mod hkdataobjectnative_variant {
             e.mem.set_u32(array + 28, 28 - case.word(0));
             args![array, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00db_b260])
         .run()
         .assert_same();
     }
@@ -841,8 +827,6 @@ mod hkdataobjectnative_variant {
             });
             args![this, 0x1234u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d8_71a0, 0x00d8_7370, 0x00d8_7200, 0x00c8_5750])
-        .goes_by_address(&[0x00db_bb90])
         .run()
         .assert_same();
     }
@@ -891,7 +875,6 @@ mod hkdataobjectnative_variant {
             });
             args![this, 0x1234u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d8_71a0, 0x00d8_7370, 0x00d8_7360, 0x00db_b260])
         .run()
         .assert_same();
     }

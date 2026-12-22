@@ -100,11 +100,9 @@ mod hkpconvexlistagent_agent {
             )
         ))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00da_c2b0, 0x00da_c450])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d3_47d0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -180,11 +178,9 @@ mod hkpconvexlistagent_agent {
                 Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00da_c2b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d3_4790])
         .setup(|e, case| {
             let flagged = case.word(0) != 0;
 
@@ -227,8 +223,6 @@ mod hkpconvexlistagent_agent {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 6])])
-        .goes_by_address(&[0x00da_4430])
-        .goes_by_address(&[0x00da_d640])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -253,7 +247,6 @@ mod hkpconvexlistagent_agent {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0x5000, 0x9000])])
-        .goes_by_address(&[0x00cf_bbe0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -393,7 +386,6 @@ mod hkpconvexlistagent_forward {
             let (a1, a2, cast_collector) = (0x1001u32, 0x1002u32, 0x3333u32);
             args![a1, a2, input, cast_collector, start].to_vec()
         })
-        .goes_by_address(&[0x00d3_3ca0])
         .run()
         .assert_same();
     }
@@ -451,7 +443,6 @@ mod hkpconvexlistagent_forward {
             let (a1, a2, cast_collector) = (0x1001u32, 0x1002u32, 0x3333u32);
             args![0u32, a1, a2, input, cast_collector, start].to_vec()
         })
-        .goes_by_address(&[0x00d3_3da0])
         .run()
         .assert_same();
     }
@@ -464,7 +455,7 @@ mod hkpconvexlistagent_geometry {
 
     #[test]
     fn hkp_symmetric_agent_linear_cast_convex_list_process_collision() {
-        Diff::new(entry!(0x00d3_4c10, hkpconvexlistagent_geometry::hkp_symmetric_agent_linear_cast_convex_list_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00d3_3f40])
+        Diff::new(entry!(0x00d3_4c10, hkpconvexlistagent_geometry::hkp_symmetric_agent_linear_cast_convex_list_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])])
             .setup(|e,case|{
 
         e.map(0x0100_0000, 0x0030_0000); let cases = [
@@ -563,7 +554,6 @@ mod hkpconvexlistagent_link {
                 Ptr, Ptr, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[CAST_FORWARD, 0x00da_f8e0, 0x00d3_4810])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -631,7 +621,7 @@ mod hkpconvexlistagent_link {
 
         let input = input(e);
 args![0x11u32, 0x22u32, input, 0x33u32, case.word(0)].to_vec()
-}).goes_by_address(&[0x00d4_3b90])
+})
 .run().assert_same();
     }
 }
@@ -650,7 +640,6 @@ mod hkpconvexlistagent_list_agents {
             )
         ))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[
@@ -773,15 +762,6 @@ mod hkpconvexlistagent_list_agents {
 
             args![agent, a, b, info, result].to_vec()
         })
-        .goes_by_address(&[
-            0x00d3_3670,
-            0x00c8_5750,
-            0x00da_bca0,
-            0x00da_4aa0,
-            0x00d3_3600,
-            0x00d3_3ef0,
-        ])
-        .goes_by_address(&[0x00d4_2020])
         .run()
         .assert_same();
     }

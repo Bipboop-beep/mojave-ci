@@ -68,8 +68,6 @@ fn animation_interpolator_construct() {
         let this = e.mem.alloc(0x0c);
         vec![this]
     })
-    .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -85,8 +83,6 @@ fn animation_interpolator_destruct() {
             e.mem.set_u32(this, 0x1111_1111);
             vec![this]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -128,7 +124,6 @@ fn animation_interpolator_get_active_time_range() {
         e.mem.set_u32(range + 4, case.word(0) ^ 0x8000_0000);
         vec![this, range, range + 4]
     })
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -153,8 +148,6 @@ fn animation_interpolator_get_sequence_interpolator() {
         e.register(SET_UP_DEPENDENCIES, |_, _| Ret::default());
         vec![this, 1, 2]
     })
-    .goes_by_address(&[0x00a5_d680])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -173,9 +166,6 @@ fn animation_interpolator_scalar_deleting_destructor() {
         let this = e.mem.alloc(0x0c);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -202,9 +192,6 @@ fn animation_interpolator_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a5_d6e0])
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

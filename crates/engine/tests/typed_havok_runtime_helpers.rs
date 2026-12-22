@@ -31,13 +31,6 @@ mod support_90_run_callback {
             0x00cf_2180,
             support_90_run_callback::run(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[
-            0x00c7_4c20,
-            0x00c7_4c90,
-            0x00cb_2d90,
-            0x00c7_4ac0,
-            0x00ce_1500,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -274,9 +267,7 @@ mod support_90_constructor_writes_the_final_tables_and_numbers_dispatch {
 
     #[test]
     fn destructor_releases_children_and_frees_the_array() {
-        Diff::new(entry!(0x00cf_5750, support_90_constructor_writes_the_final_tables_and_numbers_dispatch::destructor_releases_children_and_frees_the_array(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_5750, support_90_constructor_writes_the_final_tables_and_numbers_dispatch::destructor_releases_children_and_frees_the_array(Ptr))).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -979,7 +970,6 @@ mod support_90_report_map_error_job_results {
 
             args![0x5555u32].to_vec()
         })
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_00e0])
         .run()
         .assert_same();
     }
@@ -1199,7 +1189,6 @@ mod support_90_quaternion_identity_and_half_turn_link {
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00cb_2700])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1506,7 +1495,6 @@ mod support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object {
     #[test]
     fn small_magnitudes_call_the_library_and_large_ones_clamp() {
         Diff::new(entry!(0x00ce_0c40, support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(f32) -> f32))
-            .goes_by_address(&[0x00ec_9650])
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
@@ -1573,7 +1561,7 @@ mod support_90_the_one_vector_function_handles_new_and_existing_modifiers_query 
 
     #[test]
     fn the_one_vector_function_handles_new_and_existing_modifiers() {
-        Diff::new(entry!(0x00cd_f960, support_90_the_one_vector_function_handles_new_and_existing_modifiers_query::the_one_vector_function_handles_new_and_existing_modifiers(u32, u32, u32, Ptr))).goes_by_address(&[0x00d2_77c0,0x00c8_5750,0x00d2_7960]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cd_f960, support_90_the_one_vector_function_handles_new_and_existing_modifiers_query::the_one_vector_function_handles_new_and_existing_modifiers(u32, u32, u32, Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
         let (side, _vector_at, _ones_at) = [(7u32, 0x20u32, 0x30u32), (8, 0x30, 0x20)][0];
             let owner_answer: bool = true;
@@ -1765,7 +1753,7 @@ mod support_90_an_existing_modifier_is_updated_in_place_scene {
 
     #[test]
     fn an_existing_modifier_is_updated_in_place() {
-        Diff::new(entry!(0x00cd_f850, support_90_an_existing_modifier_is_updated_in_place_scene::an_existing_modifier_is_updated_in_place(u32, u32, u32, u32, Ptr, Ptr))).goes_by_address(&[0x00d2_77c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cd_f850, support_90_an_existing_modifier_is_updated_in_place_scene::an_existing_modifier_is_updated_in_place(u32, u32, u32, u32, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
         let owner_answer: bool = true;
 let found: u32 =  0;
@@ -1877,7 +1865,6 @@ mod class_name_dispatch_sdk {
             0x00cc_0820,
             class_name_dispatch_sdk::dispatch_class_name(Ptr)
         ))
-        .goes_by_address(&[0x00d4_7f90, 0x00d4_6d40])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1984,7 +1971,7 @@ mod support_90_copying_the_words_recounts_the_clear_bits_sdk {
 
     #[test]
     fn copying_the_words_recounts_the_clear_bits() {
-        Diff::new(entry!(0x00cf_4f70, support_90_copying_the_words_recounts_the_clear_bits_sdk::copying_the_words_recounts_the_clear_bits(Ptr, Ptr))).goes_by_address(&[0x00d8_6680]).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cf_4f70, support_90_copying_the_words_recounts_the_clear_bits_sdk::copying_the_words_recounts_the_clear_bits(Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         e.register_double(COUNT_SET_BITS, |e, a| {
@@ -2022,7 +2009,7 @@ mod support_90_initialiser_writes_the_defaults_sdk {
 
     #[test]
     fn destructor_frees_owned_arrays_and_releases_the_pointers() {
-        Diff::new(entry!(0x00ce_5370, support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00ce_5370, support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2178,7 +2165,7 @@ mod support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk 
 
     #[test]
     fn the_record_takes_the_vector_the_unit_float_and_a_zero_vector() {
-        Diff::new(entry!(0x00cf_2410, support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk::the_record_takes_the_vector_the_unit_float_and_a_zero_vector(Ptr, Ptr, Ptr))).goes_by_address(&[0x00cf_2280,0x00cb_2d90]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cf_2410, support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk::the_record_takes_the_vector_the_unit_float_and_a_zero_vector(Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let calls: RecordedCalls = Rc::new(RefCell::new(Vec::new()));

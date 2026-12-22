@@ -135,7 +135,6 @@ impl World for Diff {
             .family(&animation::ANIMATION)
             .family(&ai::AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[ELEMENT_DIFFERS])
     }
 
     fn destructor(self) -> Diff {
@@ -353,7 +352,6 @@ fn form_large_array_delete() {
 fn form_large_primitive_array_delete() {
     Diff::new(entry!(0x0047_0410, containers::form_large_primitive_array_delete(Ptr, u32) -> Ptr))
         .deleting()
-        .goes_by_address(&[0x0046_4f40])
         .run()
         .assert_same();
 }
@@ -441,7 +439,6 @@ fn words_add() {
             stand_ins(e);
             vec![array, item]
         })
-        .goes_by_address(&[0x0061_bd20])
         .run()
         .assert_same();
 }
@@ -515,7 +512,6 @@ fn list_add_head() {
             e.mem.set_u32(item, 0x7600_0000 + case.word(0));
             vec![list, item]
         })
-        .goes_by_address(&[0x0049_fa20])
         .run()
         .assert_same();
 }
@@ -533,7 +529,6 @@ fn simple_array(e: &mut Engine, seed: u32) -> u32 {
 fn point_array_new() {
     Diff::new(entry!(0x0049_f1c0, containers::point_array_new(Ptr) -> Ptr))
         .families()
-        .goes_by_address(&[0x0049_f990])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e);
@@ -547,7 +542,6 @@ fn point_array_new() {
 fn point_array_destruct() {
     Diff::new(entry!(0x0049_f1f0, containers::point_array_destruct(Ptr)))
         .families()
-        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e);
@@ -593,7 +587,6 @@ fn proxy_word() {
 fn proxy_list_count() {
     Diff::new(entry!(0x004a_e6a0, containers::proxy_list_count(Ptr) -> u32))
         .proxy()
-        .goes_by_address(&[0x004a_3a40])
         .run()
         .assert_same();
 }
@@ -689,7 +682,6 @@ fn object_array_set_at_grow() {
         containers::object_array_set_at_grow(Ptr, u32, Ptr) -> u32
     ))
     .families()
-    .goes_by_address(&[0x0060_bef0])
     .inputs(&[Input::Of(SEEDS), Input::Of(INDEXES), Input::Of(&[0, 2])])
     .setup(|e, case| {
         stand_ins(e);

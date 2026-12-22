@@ -161,24 +161,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -346,7 +333,6 @@ fn extra_securitron_face_apply_face_paths() {
         reference_updates::extra_securitron_face_apply_face(Ptr, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x00a5_fd70])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero])],
@@ -474,7 +460,6 @@ fn queued_tree_model_queue_me_paths() {
         0x0043_d910,
         reference_updates::queued_tree_model_queue_me(Ptr)
     ))
-    .goes_by_address(&[0x0043_cc60])
     .with_paths(
         &[
             &[
@@ -1424,7 +1409,6 @@ fn queued_anim_idle_queue_me_paths() {
         0x0043_e690,
         reference_updates::queued_anim_idle_queue_me(Ptr)
     ))
-    .goes_by_address(&[0x0043_cc60])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1726,7 +1710,6 @@ fn test_string_copy_into_paths() {
     Diff::new(entry!(0x004d_5ad0, reference_updates::test_string_copy_into(Ptr) -> bool))
         .family(&CELL_REFS)
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_6f60])
         .with_paths(
             &[
                 &[
@@ -2038,7 +2021,6 @@ fn exteriorcellloader_update_offset_paths() {
         ],
         true,
     )
-    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_a150, 0x00a6_aa40])
     .run()
     .assert_same();
 }

@@ -13,19 +13,6 @@ fn cell_test_uses_interior_or_grid_and_saves_every_fiftieth_call() {
         0x0086_1f20,
         save_diagnostics::test_all_cells(Ptr, u32)
     ))
-    .goes_by_address(&[
-        0x0045_3980,
-        0x005f_36f0,
-        0x0045_9470,
-        0x0054_b5b0,
-        0x0057_5d70,
-        0x008d_6f30,
-        0x0043_0830,
-        0x0046_98a0,
-        0x0057_5830,
-        0x0040_6d00,
-        0x0085_6ca0,
-    ])
     .inputs(&[
         Input::Of(&[3, 4, 5, 6]),
         Input::Of(&[0, 49, 50, (-50i32) as u32, i32::MAX as u32]),
@@ -90,19 +77,6 @@ fn corrupt_transform_restores_actor_extra_or_default_and_rechecks_original_angle
         save_diagnostics::repair_transform(Ptr, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[
-        0x0043_0830,
-        0x0086_2430,
-        0x005b_5e40,
-        0x0057_5830,
-        0x0057_57d0,
-        0x0057_3800,
-        0x005d_43c0,
-        0x0041_0220,
-        0x0057_5700,
-        0x0041_b320,
-        0x00ec_43fb,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         Input::Of(&[0, 1, 2, 3]),

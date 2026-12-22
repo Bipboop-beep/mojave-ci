@@ -18,7 +18,6 @@ const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const QSORT: u32 = 0x00ec_6f20;
 const SPRINTF: u32 = 0x00ec_623a;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_READ: u32 = 0x00ff_64c0;
 const FAKE_WRITE: u32 = 0x00ff_64c4;
@@ -58,7 +57,6 @@ fn skin_instance_factory_streaming_link_and_post_link() {
         skin_instance::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_skin_instance_world(e);
@@ -86,7 +84,6 @@ fn skin_instance_factory_streaming_link_and_post_link() {
 
     Diff::new(entry!(0x00a8_6380, skin_instance::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, NI_ALLOC])
         .inputs(&[Input::Of(&[0x0a01_0064, 0x0a01_0065])])
         .setup(|e, c| {
             setup_skin_instance_world(e);
@@ -103,7 +100,6 @@ fn skin_instance_factory_streaming_link_and_post_link() {
         skin_instance::post_link_object(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINTER_ASSIGN])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_skin_instance_world(e);
@@ -131,7 +127,6 @@ fn skin_instance_factory_streaming_link_and_post_link() {
 
     Diff::new(entry!(0x00a8_67a0, skin_instance::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_skin_instance_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -232,7 +227,6 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         let mode = c.word(0);
         e.register_double(CLONE_MAP_GET_AT, move |_, a| {
@@ -259,7 +253,6 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         skin_instance::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[INT_MAP_SET_AT])
     .setup(|e, _| {
         setup_skin_instance_world(e);
         let pvt = e.mem.alloc(8);
@@ -286,7 +279,6 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         skin_instance::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, INT_MAP_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_skin_instance_world(e);
@@ -313,7 +305,6 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         e.mem.set_u32(cloning, block);
         vec![this, cloning]
     })
-    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -322,7 +313,6 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         skin_instance::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, QSORT, STRINGS_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_skin_instance_world(e);

@@ -267,7 +267,7 @@ mod bhkragdollpenetrationutil_agent {
 
     #[test]
     fn bhk_ragdoll_penetration_util_create_skeleton_for_ragdoll() {
-        Diff::new(entry!(0x00ca_21c0, bhkragdollpenetrationutil_agent::bhk_ragdoll_penetration_util_create_skeleton_for_ragdoll(Ptr, Ptr, Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00ce_5070,0x00cb_1410,0x00c6_6320,0x00cb_1600,0x00cc_01c0,0x00cc_00e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ca_21c0, bhkragdollpenetrationutil_agent::bhk_ragdoll_penetration_util_create_skeleton_for_ragdoll(Ptr, Ptr, Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -285,7 +285,7 @@ mod bhkragdollpenetrationutil_agent {
 
         let util = e.new_object::<BhkRagdollPenetrationUtil>();
 args![util, scene.bodies, scene.parents, scene.extras].to_vec()
-}).goes_by_address(&[0x00cb_0a60, 0x00cb_0c10, 0x00ec_65a6, 0x00ec_6bd2, 0x00cb_0c30])
+})
 .run().assert_same();
     }
 }
@@ -426,7 +426,6 @@ mod bhkragdollconstraint_conversion {
                 let this = e.mem.alloc(0x10);
                 args![this, 0x55u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).goes_by_address(&[0x00aa_13e0, 0x00c8_9730])
             .run()
             .assert_same();
     }
@@ -514,8 +513,6 @@ mod bhkragdollconstraint_conversion {
             e.mem.set_u32(this + 4, data);
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x004a_3970, 0x00a5_9af0, 0x0096_ae90])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -784,7 +781,7 @@ mod bhkragdollpenetrationutil_dispatch {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x0065_3290, 0x0042_fc00])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -831,7 +828,6 @@ mod bhkragdollpenetrationutil_dispatch {
                 Ptr, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5ef0, 0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -849,9 +845,7 @@ mod bhkragdollpenetrationutil_dispatch {
 
     #[test]
     fn emptying_the_penetration_array_destroys_items_and_frees_owned_buffers() {
-        Diff::new(entry!(0x00ca_1fb0, bhkragdollpenetrationutil_dispatch::emptying_the_penetration_array_destroys_items_and_frees_owned_buffers(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750,0x00d1_fa10]).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_1fb0, bhkragdollpenetrationutil_dispatch::emptying_the_penetration_array_destroys_items_and_frees_owned_buffers(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -937,7 +931,6 @@ mod bhkrigidbodyt_dispatch {
             e.mem.set_f32(process + 0x10, 1.0);
             args![this, 0x7000u32 + case.word(0), process].to_vec()
         })
-        .goes_by_address(&[0x00c8_f2a0])
         .run()
         .assert_same();
     }
@@ -1166,7 +1159,6 @@ mod bhkragdolllimitsconstraint_group {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_cdb0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1184,7 +1176,6 @@ mod bhkragdolllimitsconstraint_group {
 
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_a230])
         .run()
         .assert_same();
     }
@@ -1197,7 +1188,6 @@ mod bhkragdolllimitsconstraint_group {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_cdb0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1215,7 +1205,6 @@ mod bhkragdolllimitsconstraint_group {
 
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_a280])
         .run()
         .assert_same();
     }
@@ -1347,13 +1336,6 @@ mod bhkragdollconstraint_link {
             e.mem.set_u32(this + 4, data);
             args![this, reader].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_a230,
-            0x00c8_a330,
-            0x00cd_ea70,
-            0x00cd_eab0,
-            0x00cd_ea90,
-        ])
         .run()
         .assert_same();
     }
@@ -1720,16 +1702,6 @@ args![0x1234u32+case.word(0), source, list].to_vec()
                 Ptr<BhkRagdollPenetrationUtil>,
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00cd_9fe0,
-            0x00ce_18d0,
-            0x00c8_6430,
-            0x00c9_c1d0,
-            0x00c7_c030,
-            0x00d1_fb00,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1752,9 +1724,6 @@ args![0x1234u32+case.word(0), source, list].to_vec()
 
             args![rig.util].to_vec()
         })
-        .goes_by_address(&[0x00a2_9680])
-        .goes_by_address(&[0x00aa_4d80])
-        .goes_by_address(&[0x00d1_fa20])
         .run()
         .assert_same();
     }
@@ -1767,7 +1736,6 @@ args![0x1234u32+case.word(0), source, list].to_vec()
                 Ptr<BhkRagdollPenetrationUtil>,
             )
         ))
-        .goes_by_address(&[0x00ca_2020])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1790,7 +1758,7 @@ args![0x1234u32+case.word(0), source, list].to_vec()
 
     #[test]
     fn the_destructor_body_clears_and_ends_with_the_interface_vtable() {
-        Diff::new(entry!(0x00ca_2140, bhkragdollpenetrationutil_link::the_destructor_body_clears_and_ends_with_the_interface_vtable(Ptr<BhkRagdollPenetrationUtil>))).goes_by_address(&[0x00ca_20e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ca_2140, bhkragdollpenetrationutil_link::the_destructor_body_clears_and_ends_with_the_interface_vtable(Ptr<BhkRagdollPenetrationUtil>))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1831,8 +1799,6 @@ mod bhkragdollconstraint_object {
     #[test]
     fn factory_builds_the_object_or_answers_null() {
         Diff::new(entry!(0x00cc_67a0, bhkragdollconstraint_object::factory_builds_the_object_or_answers_null() -> Ptr))
-
-            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1850,7 +1816,6 @@ mod bhkragdollconstraint_object {
                 e.mem.set_u32(block + 0xc, 0x1234);
                 args![].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0])
             .run()
             .assert_same();
     }
@@ -1913,8 +1878,6 @@ mod bhkragdolllimitsconstraint_object {
     #[test]
     fn new_builds_the_object_and_counts_it_or_answers_zero() {
         Diff::new(entry!(0x00cc_60b0, bhkragdolllimitsconstraint_object::new_builds_the_object_and_counts_it_or_answers_zero() -> u32))
-
-            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1928,7 +1891,6 @@ mod bhkragdolllimitsconstraint_object {
 
                 args![].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0])
             .run()
             .assert_same();
     }
@@ -1936,8 +1898,6 @@ mod bhkragdolllimitsconstraint_object {
     #[test]
     fn bhk_ragdoll_limits_constraint_create_clone() {
         Diff::new(entry!(0x00cc_6140, bhkragdolllimitsconstraint_object::bhk_ragdoll_limits_constraint_create_clone(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1959,7 +1919,6 @@ mod bhkragdolllimitsconstraint_object {
 
                 args![this, 0x7700u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_76f0, 0x00aa_13e0, 0x00c8_9730, 0x00c8_7700])
             .run()
             .assert_same();
     }
@@ -1992,7 +1951,6 @@ mod bhkragdolllimitsconstraint_object {
 
                 args![this, array].to_vec()
             })
-            .goes_by_address(&[0x0096_ae90, 0x00a7_d550])
             .run()
             .assert_same();
     }
@@ -2099,9 +2057,6 @@ mod bhkragdollpenetrationutil_object {
 
                 args![util].to_vec()
             })
-            .goes_by_address(&[0x00ec_62f6])
-            .goes_by_address(&[0x00aa_4d80])
-            .goes_by_address(&[0x00d1_fa20])
             .run()
             .assert_same();
     }
@@ -2315,7 +2270,6 @@ mod bhkrigidbodyt_object {
             store_vector(e, position, [10.0, 20.0, 30.0 + case.word(0) as f32, 0.0]);
             args![this, position].to_vec()
         })
-        .goes_by_address(&[0x00c8_d170])
         .run()
         .assert_same();
     }
@@ -2326,7 +2280,6 @@ mod bhkrigidbodyt_object {
             0x00cb_3570,
             bhkrigidbodyt_object::bhk_rigid_body_t_set_pos_rot(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_6320, 0x0056_11c0, 0x00c8_d1d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2353,9 +2306,7 @@ mod bhkrigidbodyt_object {
 
     #[test]
     fn bhk_rigid_body_t_create_display_geometry() {
-        Diff::new(entry!(0x00cb_3650, bhkrigidbodyt_object::bhk_rigid_body_t_create_display_geometry(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00cb_2d90,0x00c8_d2f0, 0x00a5_b950]).allow_nan_payloads()
+        Diff::new(entry!(0x00cb_3650, bhkrigidbodyt_object::bhk_rigid_body_t_create_display_geometry(Ptr, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2367,8 +2318,6 @@ mod bhkrigidbodyt_object {
                 let this = body_t(e, &[], [0.0; 4], [1.5, 2.5, 3.5, 4.5+case.word(0) as f32]);
                 args![this, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a5_ecb0, 0x0045_8620])
-            .goes_by_address(&[0x0062_4b10])
 .run()
             .assert_same();
     }
@@ -2420,15 +2369,6 @@ mod bhkrigidbodyt_object {
             e.mem.set_u32(word, 9 + case.word(0));
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_f870,
-            0x0096_ae90,
-            0x0045_8620,
-            0x00a6_e190,
-            0x00a5_9af0,
-            0x00a7_d330,
-        ])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -2503,7 +2443,6 @@ mod bhkserializable_object {
             0x00c8_7600,
             bhkserializable_object::bhk_serializable_copy_members(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00a5_d450])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -2641,7 +2580,6 @@ mod bhkprismaticconstraint_record {
             e.mem.set_u32(word, 0x42 + case.word(0));
             args![this, target, process].to_vec()
         })
-        .goes_by_address(&[0x00c8_a1b0])
         .run()
         .assert_same();
     }
@@ -2655,7 +2593,6 @@ mod bhkprismaticconstraint_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00d4_f850])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2675,7 +2612,6 @@ mod bhkprismaticconstraint_record {
             e.mem.set_u8(stream + 0x1e5, 1 - case.word(0) as u8);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_a230, 0x00c8_cdb0, 0x00c8_a330])
         .run()
         .assert_same();
     }
@@ -2800,8 +2736,6 @@ mod bhkrefobject_sdk {
             e.mem.set_u32(this + 8, object);
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90, 0x0040_6d00, 0x00a5_d6e0, 0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -2887,7 +2821,7 @@ mod bhkragdollpenetrationutil_service {
 
     #[test]
     fn the_node_walk_hands_physics_objects_to_the_gatherer_and_recurses() {
-        Diff::new(entry!(0x00ca_1f00, bhkragdollpenetrationutil_service::the_node_walk_hands_physics_objects_to_the_gatherer_and_recurses(Ptr, u32, u32, u32))).goes_by_address(&[0x00ca_11e0, 0x00ca_1f00]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x0065_3290])
+        Diff::new(entry!(0x00ca_1f00, bhkragdollpenetrationutil_service::the_node_walk_hands_physics_objects_to_the_gatherer_and_recurses(Ptr, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case|{
 
 
@@ -2947,7 +2881,7 @@ mod bhkrigidbodyt_service {
 
     #[test]
     fn allocates_an_aligned_block_and_constructs_it() {
-        Diff::new(entry!(0x00cb_39d0, bhkrigidbodyt_service::allocates_an_aligned_block_and_constructs_it() -> Ptr)).goes_by_address(&[0x00cb_3860]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_39d0, bhkrigidbodyt_service::allocates_an_aligned_block_and_constructs_it() -> Ptr)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3054,7 +2988,6 @@ mod bhkserializable_state {
             e.mem.set_u32(stream + 0x250, file);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00a8_9af0])
         .run()
         .assert_same();
     }

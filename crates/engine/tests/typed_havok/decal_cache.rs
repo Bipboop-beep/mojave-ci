@@ -43,13 +43,6 @@ fn cache_world(e: &mut Engine, n: u32) -> u32 {
 #[test]
 fn cached_caster() {
     Diff::new(entry!(0x0062_2a70,decal::cached_caster(f32,u8)->u32))
-        .goes_by_address(&[
-            0x0062_2ba0,
-            0x0062_2bb0,
-            0x0055_3300,
-            0x005d_be10,
-            0x0062_2c80,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 0x3fc00000, 0x3fc00001, 0x7f801234]),
@@ -66,7 +59,6 @@ fn cached_caster() {
 #[test]
 fn construct_caster() {
     Diff::new(entry!(0x0062_2c80,decal::construct_caster(Ptr,f32,u32)->Ptr))
-        .goes_by_address(&[0x0062_0ff0, 0x0063_3c90, 0x0062_2d60])
         .inputs(&[Input::Of(&[0, 0x3fc00000, 0x7f801234])])
         .setup(|e, c| vec![cache_world(e, 0), c.word(0), 0x4455])
         .run()
@@ -76,7 +68,6 @@ fn construct_caster() {
 #[test]
 fn clear_cached_casters() {
     Diff::new(entry!(0x0062_2bc0, decal::clear_cached_casters()))
-        .goes_by_address(&[0x0062_2c50])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             cache_world(e, c.word(0));
@@ -89,7 +80,6 @@ fn clear_cached_casters() {
 #[test]
 fn delete_caster() {
     Diff::new(entry!(0x0062_2c50,decal::delete_caster(Ptr,u32)->Ptr))
-        .goes_by_address(&[0x0062_2d00, 0x0087_e9b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![cache_world(e, 0), c.word(0)])
         .run()
@@ -99,7 +89,6 @@ fn delete_caster() {
 #[test]
 fn destroy_caster() {
     Diff::new(entry!(0x0062_2d00, decal::destroy_caster(Ptr)))
-        .goes_by_address(&[0x0045_cec0, 0x0062_11b0])
         .max_cases(1)
         .setup(|e, _| vec![cache_world(e, 0)])
         .run()
@@ -154,7 +143,6 @@ fn hit_object() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::magic::MAGIC)
-        .goes_by_address(&[0x004b_59d0, 0x004b_5a50])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| hit_data(e, c.word(0)))
         .run()
@@ -184,7 +172,6 @@ fn copy_hit_vectors() {
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&engine_typed::magic::MAGIC)
-    .goes_by_address(&[0x0045_8620])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mut args = hit_data(e, c.word(0));
@@ -217,7 +204,6 @@ fn choose_layers() {
             e.map(0x0126_7000, 8192);
             vec![0, c.word(0)]
         })
-        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }

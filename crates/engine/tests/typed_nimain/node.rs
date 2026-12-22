@@ -22,8 +22,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
 const CHILD_ARRAY_SET_AT: u32 = 0x004b_0310;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const NI_FREE: u32 = 0x00aa_10f0;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
 
 const FAKE_CHILD_APPLY: u32 = 0x00ff_29a0;
@@ -79,7 +77,6 @@ fn node_apply_transform() {
         node::apply_transform(Ptr, Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_MULTIPLY, 0x0068_15c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -176,7 +173,6 @@ fn node_apply_transform_distinguishes_24_bit_and_53_bit_rounding() {
 #[test]
 fn node_purge_cloning_and_streaming() {
     Diff::new(entry!(0x00a5_dc30, node::purge_renderer_data(Ptr, u32)))
-        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .family(&CELL_REFS)
         .control_words(&[MAIN_THREAD])
@@ -196,7 +192,6 @@ fn node_purge_cloning_and_streaming() {
 
     Diff::new(entry!(0x00a5_dc80, node::copy_members(Ptr, u32, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00b5_7ea0, 0x00a5_3c30])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -220,7 +215,6 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_dce0, node::process_clone(Ptr, u32)))
-        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
@@ -243,7 +237,6 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_dd40, node::load_binary(Ptr, u32)))
-        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0020_0005, 0x0000_0005])])
@@ -273,7 +266,6 @@ fn node_purge_cloning_and_streaming() {
         0x00a5_e5b0,
         node::register_streamables(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x00a5_3c30])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
@@ -294,7 +286,6 @@ fn node_purge_cloning_and_streaming() {
 
     Diff::new(entry!(0x00a5_e600, node::is_equal(Ptr, u32) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE, 0x00a5_3c30, MATRIX_EQ, POINT_DIFFERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
@@ -351,7 +342,6 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_e880, node::save_binary(Ptr, u32)))
-        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .family(&SCENE)
         .control_words(&[MAIN_THREAD])
@@ -379,7 +369,6 @@ fn node_link_viewer_insert_and_create_clone() {
     Diff::new(entry!(0x00a5_e9d0, node::link_object(Ptr, u32)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[CHILD_ARRAY_SET_SIZE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0x0401_0007, 0x0401_0008])])
         .setup(|e, c| {
@@ -402,7 +391,6 @@ fn node_link_viewer_insert_and_create_clone() {
 
     Diff::new(entry!(0x00a5_ea70, node::get_viewer_strings(Ptr, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -424,7 +412,6 @@ fn node_link_viewer_insert_and_create_clone() {
             let strings = make_viewer_strings(e, 1, 3);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 
@@ -433,7 +420,6 @@ fn node_link_viewer_insert_and_create_clone() {
         node::child_array_insert_at(Ptr, u32, Ptr) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CHILD_ARRAY_SET_SIZE, CHILD_ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -485,7 +471,6 @@ fn node_link_viewer_insert_and_create_clone() {
 
     Diff::new(entry!(0x00a5_edc0, node::insert_child_at(Ptr, u32, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_ATTACH_PARENT, CHILD_ARRAY_SET_SIZE, CHILD_ARRAY_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -516,7 +501,6 @@ fn node_link_viewer_insert_and_create_clone() {
 
     Diff::new(entry!(0x00a5_efa0, node::create_clone(Ptr, u32) -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOCATE, AV_CONSTRUCT, 0x00b5_7ea0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .expect_stops(|c| c.word(0) == 0)
@@ -546,7 +530,6 @@ fn node_link_viewer_insert_and_create_clone() {
 
     Diff::new(entry!(0x00a5_f030, node::create_object() -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOCATE, AV_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -625,7 +608,6 @@ fn value_node_streams() {
         .family(&SCENE)
         .family(&NIMAIN)
         .family(&ANIM_KEYS)
-        .goes_by_address(&[CLONE_MAP_LOOKUP])
         .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
         .setup(channels)
         .run()
@@ -634,7 +616,6 @@ fn value_node_streams() {
         .family(&SCENE)
         .family(&NIMAIN)
         .family(&ANIM_KEYS)
-        .goes_by_address(&[CLONE_MAP_LOOKUP])
         .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
         .setup(channels)
         .run()
@@ -643,7 +624,6 @@ fn value_node_streams() {
         .family(&SCENE)
         .family(&NIMAIN)
         .family(&ANIM_KEYS)
-        .goes_by_address(&[CLONE_MAP_LOOKUP])
         .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
         .setup(channels)
         .run()
@@ -652,7 +632,6 @@ fn value_node_streams() {
         .family(&SCENE)
         .family(&NIMAIN)
         .family(&ANIM_KEYS)
-        .goes_by_address(&[CLONE_MAP_LOOKUP])
         .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
         .setup(channels)
         .run()
@@ -664,7 +643,6 @@ fn value_node_equality_and_viewer() {
     Diff::new(entry!(0x00c4_39b0, value_node::equal(Ptr, Ptr) -> bool))
         .family(&SCENE)
         .family(&NIMAIN)
-        .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             object_world(e);
@@ -689,13 +667,11 @@ fn value_node_equality_and_viewer() {
             }
             vec![this, other]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070, 0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);
@@ -709,7 +685,6 @@ fn value_node_equality_and_viewer() {
             e.mem.set_u32(this + 0xac, c.word(0));
             vec![this, make_viewer_strings(e, 8, 2)]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -720,7 +695,6 @@ fn particle_manager_viewer() {
     Diff::new(entry!(0x00c5_1570, manager::viewer(Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&NIMAIN)
-        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
         .setup(|e, _| {
             object_world(e);
             all_viewer_doubles(e);
@@ -728,7 +702,6 @@ fn particle_manager_viewer() {
             e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
             vec![e.mem.alloc(0xb8), make_viewer_strings(e, 3, 2)]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

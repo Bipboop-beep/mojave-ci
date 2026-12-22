@@ -54,7 +54,6 @@ mod bsfurnituremarker_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a7_b3b0])
             .run()
             .assert_same();
         }
@@ -77,7 +76,6 @@ mod bsfurnituremarker_cases {
                 let argument = c.word(0);
                 args![0x1000u32, argument].to_vec()
             })
-            .goes_by_address(&[0x00a7_b290])
             .run()
             .assert_same();
         }
@@ -277,7 +275,6 @@ mod bsfurnituremarker_cases {
                 });
                 args![this, 0u32, full].to_vec()
             })
-            .goes_by_address(&[0x00c5_4cc0])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -322,7 +319,6 @@ mod bsfurnituremarker_cases {
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00a7_b2e0, 0x00a5_b950])
             .run()
             .assert_same();
         }
@@ -351,7 +347,6 @@ mod bsfurnituremarker_cases {
 
                 args![this, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00a7_b300, 0x00aa_1460])
             .run()
             .assert_same();
         }
@@ -374,7 +369,6 @@ mod bsfurnituremarker_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00a7_b2e0, 0x00a5_b950])
                 .run()
                 .assert_same();
         }
@@ -413,7 +407,6 @@ mod bsfurnituremarker_cases {
                     });
                     args![object].to_vec()
                 })
-                .goes_by_address(&[GET_EXTRA_DATA])
                 .run()
                 .assert_same();
         }
@@ -553,7 +546,6 @@ mod bsfurnituremarker_cases {
 
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a7_b2c0, 0x0044_adf0, 0x00a6_9780])
             .run()
             .assert_same();
         }
@@ -568,7 +560,6 @@ mod bsfurnituremarker_cases {
                 e.register(EXTRA_DATA_IS_EQUAL, |_, a| word(a[1] & 0xff));
                 args![0x1000u32, 0x2002u32].to_vec()
             })
-            .goes_by_address(&[0x00a7_b3d0])
             .run()
             .assert_same();
         }
@@ -615,14 +606,6 @@ mod bsfurnituremarker_cases {
                 e.mem.set_u16(data + 0x1c, 1507);
                 args![this, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[
-                0x00a7_b580,
-                0x00a7_d330,
-                0x0096_a610,
-                0x00a7_d510,
-                0x00a5_9af0,
-                0x00a7_d550,
-            ])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -742,8 +725,6 @@ mod bsmasterparticlesystem_cases {
                     e.register(CONSTRUCTOR_00C5DA70, |_, a| word(a[0]));
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0])
-                .goes_by_address(&[0x00c5_da70])
                 .run()
                 .assert_same();
         }
@@ -772,8 +753,6 @@ mod bsmasterparticlesystem_cases {
 
                 args![this, new].to_vec()
             })
-            .goes_by_address(&[0x00a5_dd40, 0x00a3_0370])
-            .goes_by_address(&[STREAM_READ_MULTIPLE_LINK_IDS])
             .run()
             .assert_same();
         }
@@ -809,12 +788,6 @@ mod bsmasterparticlesystem_cases {
 
                 args![this, new].to_vec()
             })
-            .goes_by_address(&[0x00a5_e9d0, 0x0096_ae90])
-            .goes_by_address(&[0x00c4_c920])
-            .goes_by_address(&[
-                STREAM_GET_NUMBER_OF_LINK_IDS,
-                STREAM_GET_OBJECT_FROM_LINK_ID,
-            ])
             .run()
             .assert_same();
         }
@@ -838,7 +811,6 @@ mod bsmasterparticlesystem_cases {
 
                 args![this, old].to_vec()
             })
-            .goes_by_address(&[0x00a5_c6a0, 0x00c5_de70])
             .run()
             .assert_same();
         }
@@ -944,7 +916,6 @@ mod bsmultibound_cases {
 
                 args![object].to_vec()
             })
-            .goes_by_address(&[0x00a5_d3a0, 0x0066_b0d0])
             .run()
             .assert_same();
         }
@@ -973,7 +944,6 @@ mod bsmultibound_cases {
 
                 args![object].to_vec()
             })
-            .goes_by_address(&[0x0066_b0d0, 0x00a5_d3d0])
             .run()
             .assert_same();
         }
@@ -1009,7 +979,6 @@ mod bsmultibound_cases {
                 e.set(source, BSMultiBound::spShape, shape);
                 args![source, 77u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x0066_b0d0, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -1027,8 +996,6 @@ mod bsmultibound_cases {
 
                 args![object, 0x4000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_d610])
-            .goes_by_address(&[STREAM_AFTER_LOAD])
             .run()
             .assert_same();
         }
@@ -1050,8 +1017,6 @@ mod bsmultibound_cases {
 
                 args![object, 0x4000u32].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0, 0x0066_b0d0])
-            .goes_by_address(&[NI_STREAM_GET_OBJECT_FROM_LINK_ID])
             .run()
             .assert_same();
         }
@@ -1079,7 +1044,6 @@ mod bsmultibound_cases {
 
                 args![object, 0x4000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_d2f0])
             .run()
             .assert_same();
         }
@@ -1101,7 +1065,6 @@ mod bsmultibound_cases {
 
                 args![object, stream].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0])
             .run()
             .assert_same();
         }
@@ -1132,7 +1095,6 @@ mod bsmultibound_cases {
                 }
                 args![a, b].to_vec()
             })
-            .goes_by_address(&[0x00a5_d470])
             .run()
             .assert_same();
         }
@@ -1150,7 +1112,6 @@ mod bsmultibound_cases {
                     }
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x0066_b0d0])
                 .run()
                 .assert_same();
         }
@@ -1168,7 +1129,6 @@ mod bsmultibound_cases {
 
                 args![object, 0x8000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_d6e0])
             .run()
             .assert_same();
         }
@@ -1217,7 +1177,6 @@ mod bsmultibound_cases {
 
                 args![object, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x0066_b0d0, 0x00a5_d3d0, OPERATOR_DELETE_SIZED])
             .run()
             .assert_same();
         }
@@ -1425,7 +1384,6 @@ mod bsmultiboundaabb_cases {
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
         }
@@ -1443,8 +1401,6 @@ mod bsmultiboundaabb_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0])
-                .goes_by_address(&[0x00a5_d3a0])
                 .run()
                 .assert_same();
         }
@@ -1468,7 +1424,6 @@ mod bsmultiboundaabb_cases {
                 });
                 vec![source, 0x5555]
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00c3_7f70])
             .run()
             .assert_same();
         }
@@ -1499,8 +1454,6 @@ mod bsmultiboundaabb_cases {
 
                 args![this, 0x55u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0])
-            .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -1536,7 +1489,6 @@ mod bsmultiboundaabb_cases {
                 test_vtable(e, &[(SLOT_SET_CENTER, SET_CENTER_DOUBLE)]);
                 args![this, target, 0x77u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_d450])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1563,8 +1515,6 @@ mod bsmultiboundaabb_cases {
 
                 args![this, Ptr::<()>::new(0x99)].to_vec()
             })
-            .goes_by_address(&[0x00a5_9be0])
-            .goes_by_address(&[0x00a5_d610])
             .run()
             .assert_same();
         }
@@ -1592,8 +1542,6 @@ mod bsmultiboundaabb_cases {
 
                 args![this, Ptr::<()>::new(0x98)].to_vec()
             })
-            .goes_by_address(&[0x00a6_9780])
-            .goes_by_address(&[0x00a8_9af0])
             .run()
             .assert_same();
         }
@@ -1623,7 +1571,6 @@ mod bsmultiboundaabb_cases {
                 }
                 args![a, b].to_vec()
             })
-            .goes_by_address(&[0x00a5_d470])
             .run()
             .assert_same();
         }
@@ -1655,8 +1602,6 @@ mod bsmultiboundaabb_cases {
 
                 args![this, Ptr::<()>::new(0x500)].to_vec()
             })
-            .goes_by_address(&[0x00a7_d330, 0x0096_a610, 0x00a5_9af0])
-            .goes_by_address(&[0x00a5_d6e0])
             .run()
             .assert_same();
         }
@@ -1711,7 +1656,6 @@ mod bsmultiboundaabb_cases {
                 );
                 args![this, inside].to_vec()
             })
-            .goes_by_address(&[0x00ec_6cde])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1749,7 +1693,6 @@ mod bsmultiboundaabb_cases {
                 });
                 args![this, ball].to_vec()
             })
-            .goes_by_address(&[FABS])
             .run()
             .assert_same();
         }
@@ -1808,7 +1751,6 @@ mod bsmultiboundaabb_cases {
                 });
                 args![this, bound].to_vec()
             })
-            .goes_by_address(&[POINT_SUBTRACT, POINT_ADD, FABS, 0x0043_9180])
             .run()
             .assert_same();
         }
@@ -1837,7 +1779,6 @@ mod bsmultiboundaabb_cases {
                 let (_shape, bound) = bound_of_kind(e, [x, 0.0, 0.0], [half, 0.25, 0.25], 1);
                 args![this, bound].to_vec()
             })
-            .goes_by_address(&[0x0043_9ef0, 0x00ec_6cde])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1863,7 +1804,6 @@ mod bsmultiboundaabb_cases {
                 let out = e.mem.alloc(16);
                 args![this, Ptr::<()>::new(out)].to_vec()
             })
-            .goes_by_address(&[0x0045_7990])
             .run()
             .assert_same();
         }
@@ -1900,7 +1840,6 @@ mod bsmultiboundaabb_cases {
                 let inside = point(e, x, 0.5, -0.5);
                 args![this, inside].to_vec()
             })
-            .goes_by_address(&[0x0043_9ef0, 0x00ec_6cde])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1932,7 +1871,6 @@ mod bsmultiboundaabb_cases {
                 let this = aabb(e, [0.0; 3], [half, 1.0, 1.0]);
                 args![this, x, -0.5f32, 0.5f32].to_vec()
             })
-            .goes_by_address(&[0x0043_9ef0, 0x00ec_6cde])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -2000,7 +1938,6 @@ mod bsmultiboundaabb_cases {
                 e.register_double(GET_TRI_LIST, move |_, _a| ret(list));
                 args![this, lines, triangles, 1u32, 2u32, 3u32, 4u32].to_vec()
             })
-            .goes_by_address(&[0x00c3_9270, 0x0043_9ef0, 0x00a7_b850])
             .run()
             .assert_same();
         }
@@ -2067,7 +2004,6 @@ mod bsmultiboundcapsule_cases {
             ))
             .family(&MULTIBOUND)
             .setup(|_, _| args![0x1000u32, 0x2000u32].to_vec())
-            .goes_by_address(&[0x00a8_9af0])
             .run()
             .assert_same();
         }
@@ -2122,7 +2058,6 @@ mod bsmultiboundcapsule_cases {
                 e.mem.set_u32(this + RADIUS, c.word(0));
                 vec![this, 0x66]
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -2138,7 +2073,6 @@ mod bsmultiboundcapsule_cases {
                 });
                 vec![e.mem.alloc(CAPSULE_SIZE), 0x66]
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00c6_0e00])
             .run()
             .assert_same();
         }
@@ -2160,7 +2094,6 @@ mod bsmultiboundcapsule_cases {
                     });
                     vec![]
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
                 .run()
                 .assert_same();
         }
@@ -2176,7 +2109,6 @@ mod bsmultiboundcapsule_cases {
                 e.register(SIZED_DELETE, nothing);
                 vec![e.mem.alloc(CAPSULE_SIZE), c.word(0)]
             })
-            .goes_by_address(&[0x00a5_d3d0, 0x00aa_1460])
             .run()
             .assert_same();
         }
@@ -2205,8 +2137,6 @@ mod bsmultiboundcapsule_cases {
 
                 args![0x100u32, 0x200u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_9be0, 0x00a2_6df0])
-            .goes_by_address(&[0x00a5_d610])
             .run()
             .assert_same();
         }
@@ -2236,9 +2166,6 @@ mod bsmultiboundcapsule_cases {
                 e.call(0x00c6_0e70, &args![0x100u32, 0x200u32]);
                 args![0x100u32, 0x200u32].to_vec()
             })
-            .goes_by_address(&[0x00a6_9780])
-            .goes_by_address(&[0x00a8_9af0])
-            .goes_by_address(&[0x00a3_da50])
             .run()
             .assert_same();
         }
@@ -2254,7 +2181,6 @@ mod bsmultiboundcapsule_cases {
                     });
                     vec![0x100, 0x200 + c.word(0)]
                 })
-                .goes_by_address(&[0x00a5_d2f0])
                 .run()
                 .assert_same();
         }
@@ -2291,7 +2217,6 @@ mod bsmultiboundcapsule_cases {
                 }
                 vec![a, b]
             })
-            .goes_by_address(&[0x00a5_d470])
             .run()
             .assert_same();
         }
@@ -2345,8 +2270,6 @@ mod bsmultiboundcapsule_cases {
                 });
                 args![this, 0x900u32].to_vec()
             })
-            .goes_by_address(&[0x00a7_d330, 0x0096_a610, 0x00a5_9af0, 0x00a7_d550])
-            .goes_by_address(&[0x00a5_d6e0])
             .run()
             .assert_same();
         }
@@ -2617,13 +2540,12 @@ mod edges {
             let (a, b) = bounds(e);
             vec![a, b, 0x1234]
         })
-        .goes_by_address(&[0x00a5_d450, 0x0066_b0d0])
         .run()
         .assert_same();
     }
     #[test]
     fn bs_multi_bound_capsule_bs_multi_bound_capsule_direct() {
-        Diff::new(entry!(0x00c6_0d50,bsmultiboundcapsule::bs_multi_bound_capsule_bs_multi_bound_capsule(Ptr) -> Ptr)).family(&MULTIBOUND).setup(|e,_|{let (a,_)=bounds(e);vec![a]}).goes_by_address(&[0x00a5_d3a0])
+        Diff::new(entry!(0x00c6_0d50,bsmultiboundcapsule::bs_multi_bound_capsule_bs_multi_bound_capsule(Ptr) -> Ptr)).family(&MULTIBOUND).setup(|e,_|{let (a,_)=bounds(e);vec![a]})
         .run().assert_same();
     }
     #[test]
@@ -2652,7 +2574,6 @@ mod edges {
             });
             vec![a, b, 0x1234]
         })
-        .goes_by_address(&[0x00a5_d450])
         .run()
         .assert_same();
     }
@@ -2674,7 +2595,6 @@ mod edges {
             e.mem.set_f32(b, 1.0);
             vec![a, b]
         })
-        .goes_by_address(&[0x00c3_9270])
         .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -2690,7 +2610,6 @@ mod edges {
             let (a, b) = marker(e);
             vec![a, b]
         })
-        .goes_by_address(&[0x00a6_9780])
         .run()
         .assert_same();
     }
@@ -2733,7 +2652,6 @@ mod edges {
             e.mem.set_u16(a + 12, c.word(0) as u16);
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_9be0, 0x00a3_0370])
         .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -2746,7 +2664,6 @@ mod edges {
                 let (a, _) = marker(e);
                 vec![a]
             })
-            .goes_by_address(&[0x00a5_b950])
             .run()
             .assert_same();
     }
@@ -2761,7 +2678,6 @@ mod edges {
             let (a, _) = marker(e);
             vec![a]
         })
-        .goes_by_address(&[0x00a7_b300])
         .run()
         .assert_same();
     }
@@ -2793,7 +2709,6 @@ mod edges {
             });
             vec![a, b]
         })
-        .goes_by_address(&[0x00a7_b4a0, 0x00a2_6df0, 0x00a5_9be0, 0x00a3_0370])
         .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -2816,7 +2731,6 @@ mod edges {
             });
             vec![source, 0x5555]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00c5_e560])
         .run()
         .assert_same();
     }
@@ -2834,8 +2748,6 @@ mod edges {
             let (a, b) = master(e);
             vec![a, b]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_dc80])
-        .goes_by_address(&[0x00c5_da70])
         .run()
         .assert_same();
     }
@@ -2850,7 +2762,6 @@ mod edges {
             let (a, b) = master(e);
             vec![a, b, 0x1234]
         })
-        .goes_by_address(&[0x00a5_dc80])
         .run()
         .assert_same();
     }
@@ -2890,7 +2801,6 @@ mod edges {
             });
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_e5b0])
         .run()
         .assert_same();
     }
@@ -2931,7 +2841,6 @@ mod edges {
             });
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_e880, 0x00a3_03a0, 0x0044_adf0])
         .run()
         .assert_same();
     }
@@ -2992,7 +2901,6 @@ mod edges {
             }
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_e600])
         .run()
         .assert_same();
     }
@@ -3029,14 +2937,6 @@ mod edges {
             }
             vec![a, b]
         })
-        .goes_by_address(&[
-            0x00a5_ea70,
-            0x00a7_d330,
-            0x0096_a610,
-            0x00a7_d510,
-            0x00a7_d490,
-            0x00a7_d5a0,
-        ])
         .run()
         .assert_same();
     }

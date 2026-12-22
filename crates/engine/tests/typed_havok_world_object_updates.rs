@@ -182,7 +182,6 @@ mod bhkworld_world {
             0x00c6_8050,
             bhkworld_world::bhk_tasklet_manager_callback_bhk_thread_state_create_thread_memory(Ptr)
         ))
-        .goes_by_address(&[0x00cb_bfc0, 0x00cb_b930])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -222,7 +221,6 @@ mod bhkworld_world {
             0x00c6_87b0,
             bhkworld_world::bhk_world_create_cinfo(Ptr<BhkWorld>, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c6_81c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -286,7 +284,6 @@ mod bhkworld_world {
 
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00c6_74d0])
         .run()
         .assert_same();
     }
@@ -301,7 +298,6 @@ mod bhkworld_world {
                 Ptr,
             ) -> bool
         ))
-        .goes_by_address(&[0x0062_bc90])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)

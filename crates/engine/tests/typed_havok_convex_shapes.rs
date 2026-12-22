@@ -36,7 +36,6 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family_with_doubles(&engine_typed::havok::HAVOK)
-            .goes_by_address(&[0x00aa_0ad0, 0x00c8_4cc0, 0x00c8_76f0, 0x00c8_7700])
     }
 }
 
@@ -124,7 +123,6 @@ mod convex_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -172,7 +170,6 @@ mod convex_shape {
                 .set_u8(stream + 0x1e5, if c.word(0) == 0 { 1 } else { 0 });
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -201,7 +198,6 @@ mod convex_shape {
             });
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -213,7 +209,6 @@ mod convex_shape {
             convex_shape::bhk_convex_shape_get_viewer_strings(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(CLASS_TEXT, 4);
@@ -247,8 +242,6 @@ mod convex_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![this, list]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -308,7 +301,6 @@ mod convex_sweep_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -351,8 +343,6 @@ mod convex_sweep_shape {
             e.mem.set_u8(stream + 0x1e5, 0);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
     }
@@ -377,7 +367,6 @@ mod convex_sweep_shape {
     fn constructor_builds_the_shape_chain() {
         Diff::new(entry!(0x00cc_f5d0, convex_sweep_shape::fn_00ccf5d0() -> Ptr))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(0x00a5_d3a0, nothing);
@@ -387,7 +376,6 @@ mod convex_sweep_shape {
                 }
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -396,7 +384,6 @@ mod convex_sweep_shape {
     fn constructor_answers_null_when_the_allocation_fails() {
         Diff::new(entry!(0x00cc_f5d0, convex_sweep_shape::fn_00ccf5d0() -> Ptr))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, nothing);
                 e.register(0x00a5_d3a0, nothing);
@@ -446,7 +433,6 @@ mod convex_sweep_shape {
             convex_sweep_shape::bhk_convex_sweep_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const CONVEX_SWEEP_SHAPE: u32 = 0x010c_aaf4;
@@ -459,7 +445,6 @@ mod convex_sweep_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -599,7 +584,6 @@ mod cylinder_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -616,7 +600,6 @@ mod cylinder_shape {
             construction_doubles(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -628,7 +611,6 @@ mod cylinder_shape {
             cylinder_shape::bhk_cylinder_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const CYLINDER_SHAPE: u32 = 0x010c_a834;
@@ -643,7 +625,6 @@ mod cylinder_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -696,7 +677,6 @@ mod cylinder_shape {
             }
             vec![this, e.mem.alloc(0x50)]
         })
-        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -705,13 +685,11 @@ mod cylinder_shape {
     fn factory_constructs_in_the_block_it_got() {
         Diff::new(entry!(0x00cc_d250, cylinder_shape::fn_00ccd250() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 allocator_doubles(e);
                 construction_doubles(e);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -720,7 +698,6 @@ mod cylinder_shape {
     fn factory_answers_zero_without_memory() {
         Diff::new(entry!(0x00cc_d250, cylinder_shape::fn_00ccd250() -> u32))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(HEAP_ALLOCATE, nothing);
                 vec![]
@@ -735,7 +712,6 @@ mod cylinder_shape {
             0x00cc_d2c0,
             cylinder_shape::bhk_cylinder_shape_copy_members(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -796,7 +772,6 @@ mod cylinder_shape {
             cylinder_shape::bhk_cylinder_shape_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             allocator_doubles(e);
@@ -805,7 +780,6 @@ mod cylinder_shape {
             e.register(0x0900_00c4, nothing);
             vec![this, c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -832,7 +806,6 @@ mod cylinder_shape {
             }
             vec![this, e.mem.alloc(8)]
         })
-        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -912,7 +885,6 @@ mod cylinder_shape {
             e.register(0x0900_00dc, nothing);
             vec![this, c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -956,7 +928,6 @@ mod cylinder_shape {
             cylinder_shape::bhk_cylinder_shape_get_viewer_strings(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             viewer_doubles(e);
@@ -996,10 +967,6 @@ mod cylinder_shape {
             let strings = strings_header(e, 0, 3, 2);
             vec![this, strings]
         })
-        .goes_by_address(&[0x004a_3970])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d550])
-        .goes_by_address(&[0x004b_4db0])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1201,7 +1168,6 @@ mod convex_list_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1219,7 +1185,6 @@ mod convex_list_shape {
                 }
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1293,7 +1258,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const CONVEX_LIST_SHAPE: u32 = 0x010c_abdc;
@@ -1308,7 +1272,6 @@ mod convex_list_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1317,7 +1280,6 @@ mod convex_list_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_f890, list::fn_00ccf890() -> Ptr))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(0x00a5_d3a0, nothing);
@@ -1327,7 +1289,6 @@ mod convex_list_shape {
                 }
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1338,7 +1299,6 @@ mod convex_list_shape {
             0x00cc_f900,
             list::bhk_convex_list_shape_copy_members(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
@@ -1472,7 +1432,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             mark_scope(e);
@@ -1488,7 +1447,6 @@ mod convex_list_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -1643,7 +1601,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_load_binary(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(STREAM_READ_LINK_IDS, nothing);
@@ -1667,7 +1624,6 @@ mod convex_list_shape {
             });
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -1699,7 +1655,6 @@ mod convex_list_shape {
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
         .run()
         .assert_same();
     }
@@ -1711,7 +1666,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_save_binary(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
@@ -1750,7 +1704,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_get_viewer_strings(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             mark_scope(e);
@@ -1779,8 +1732,6 @@ mod convex_list_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![this, list]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d550])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1941,7 +1892,6 @@ mod convex_transform_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1956,7 +1906,6 @@ mod convex_transform_shape {
                 counters(e);
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1995,14 +1944,12 @@ mod convex_transform_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_ea70, tf::fn_00ccea70() -> Ptr))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(0x00a5_d3a0, nothing);
                 counters(e);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2013,7 +1960,6 @@ mod convex_transform_shape {
             0x00cc_eae0,
             tf::bhk_convex_transform_shape_copy_members(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -2072,7 +2018,6 @@ mod convex_transform_shape {
                 .set_u8(stream + 0x1e5, if c.word(0) == 0 { 1 } else { 0 });
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -2127,7 +2072,6 @@ mod convex_transform_shape {
             e.mem.set_u32(this + 0xc, cinfo);
             vec![this, 0x5000u32]
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -2180,7 +2124,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2194,7 +2137,6 @@ mod convex_transform_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -2310,7 +2252,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0045_8620, 0x00a5_ecb0, 0x00aa_13e0])
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2342,7 +2283,6 @@ mod convex_transform_shape {
             let (this, _, _) = transform_shape(e, child);
             vec![this, parent, c.word(1)]
         })
-        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
     }
@@ -2354,7 +2294,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_get_viewer_strings(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2389,8 +2328,6 @@ mod convex_transform_shape {
             e.mem.set_u16(list + 0xe, 1);
             vec![this, list]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -2402,7 +2339,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const CONVEX_TRANSFORM_SHAPE: u32 = 0x010c_aa0c;
@@ -2417,7 +2353,6 @@ mod convex_transform_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -2617,7 +2552,6 @@ mod convex_vertices_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -2632,7 +2566,6 @@ mod convex_vertices_shape {
                 counters(e);
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2665,14 +2598,12 @@ mod convex_vertices_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_dd00, cv::fn_00ccdd00() -> Ptr))
             .hk()
-            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(0x00a5_d3a0, nothing);
                 counters(e);
                 vec![]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2683,7 +2614,6 @@ mod convex_vertices_shape {
             0x00cc_dd70,
             cv::bhk_convex_vertices_shape_copy_members(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -2723,7 +2653,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_load_binary(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(SHAPE_LOAD_BINARY, nothing);
@@ -2751,7 +2680,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2765,7 +2693,6 @@ mod convex_vertices_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -2868,7 +2795,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_get_viewer_strings(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let word = scope_word(e);
@@ -2895,8 +2821,6 @@ mod convex_vertices_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![e.mem.alloc(0x100), list]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -2963,7 +2887,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_save_binary(Ptr, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
@@ -3041,7 +2964,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .goes_by_address(&[0x00a2_9680, 0x00ec_62c0])
         .inputs(&[Input::Of(&[0, 2]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -3115,7 +3037,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const CONVEX_VERTICES_SHAPE: u32 = 0x010c_a924;
@@ -3130,7 +3051,6 @@ mod convex_vertices_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }

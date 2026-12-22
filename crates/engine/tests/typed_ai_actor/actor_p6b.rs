@@ -83,76 +83,6 @@ const PHYSICS: u32 = 22;
 const EXTRA_TEST: u32 = 23;
 const HITS: u32 = 24;
 
-/// The other families' typed callees, by address in these tests (stand-ins).
-const BY_ADDRESS: &[u32] = &[
-    0x00c7_8090,
-    0x00c7_5910,
-    0x00c7_59f0,
-    0x00c7_b6a0,
-    0x00c7_5580,
-    0x0041_ce50,
-    0x0047_eb90,
-    0x0049_bdc0,
-    0x0040_3e20,
-    0x0041_8a80,
-    0x0040_8d60,
-    0x0041_4430,
-    0x0041_81e0,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0041_cf00,
-    0x0041_d700,
-    0x0042_2480,
-    0x0042_2550,
-    0x0043_6aa0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0045_43c0,
-    0x0045_7990,
-    0x0045_bb80,
-    0x0046_0140,
-    0x0049_3bb0,
-    0x004a_0c10,
-    0x004a_3760,
-    0x004e_af60,
-    0x0050_0940,
-    0x0056_f930,
-    0x005f_2420,
-    0x0067_a380,
-    0x0067_ac50,
-    0x0069_6c30,
-    0x006a_7f50,
-    0x0071_9b20,
-    0x0084_d030,
-    0x008c_71b0,
-    0x008d_6f30,
-    0x0093_44a0,
-    0x00a5_9d30,
-    0x00ba_8ab0,
-    0x0045_8e20,
-    0x0048_f7f0,
-    0x0049_1040,
-    0x0059_ce80,
-    0x0081_9a70,
-    0x005f_4d60,
-    0x0043_8220,
-    0x0047_bcf0,
-    0x0052_4d10,
-    0x0055_2490,
-    0x005d_43c0,
-    0x004a_3fb0,
-    0x004a_39f0,
-    0x004a_3a20,
-    0x004a_46b0,
-    0x005b_a130,
-    0x004a_3a70,
-    0x004a_3bc0,
-    0x004b_5820,
-    0x004b_59f0,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -495,7 +425,6 @@ impl OnWorld for Diff {
     ) -> Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .inputs(inputs)
             .setup(move |e, case| {
                 let w = world(e);
@@ -646,7 +575,6 @@ fn actor_p6_combat_and_commands() {
             vec![w.actor, w.other, case.word(2)]
         },
     )
-    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -841,9 +769,6 @@ fn ragdoll_range_rounding_by_thread() {
             .set_f32(RAGDOLL_RANGE + SETTING_VALUE, case.word(0) as f32);
         vec![w.actor, 1, 0]
     })
-    .goes_by_address(&[0x00c7_a8d0])
-    .goes_by_address(&[0x00c7_47d0])
-    .goes_by_address(&[0x0056_1500])
     .run()
     .assert_same();
 }
@@ -876,7 +801,6 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
         .on_world(&[Input::Of(&[0x011a_9ea4])], |e, _, case| {
             vec![ragdoll(e), case.word(0)]
         })
-        .goes_by_address(&[0x0056_1500])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_d610, actor_p6b::set_byte_243(Ptr, u8)))
@@ -998,9 +922,6 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
             vec![w.actor, case.word(1), 0x0bad_5eed]
         },
     )
-    .goes_by_address(&[0x00c7_a8d0])
-    .goes_by_address(&[0x00c7_47d0])
-    .goes_by_address(&[0x0056_1500])
     .run()
     .assert_same();
 }
@@ -1119,9 +1040,6 @@ fn actor_p6_vats_rays() {
             vec![w.actor, 0x0bad_0001, case.word(4)]
         },
     )
-    .goes_by_address(&[0x004a_3f70, 0x004b_3890])
-    .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
     // 0: a target, 1: its 3D (2: without a bound), 2: the step count, 3: the hits each cast finds
@@ -1184,9 +1102,6 @@ fn actor_p6_vats_rays() {
             ]
         },
     )
-    .goes_by_address(&[0x004a_3f70, 0x004b_3890])
-    .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }

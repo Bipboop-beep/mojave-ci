@@ -150,24 +150,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -1269,7 +1256,6 @@ fn tesnpc_update_operator_new_paths() {
         actor_forms::tesnpc_update_operator_new(Ptr, u32)
     ))
     .family(&FORMS)
-    .goes_by_address(&[0x00a6_9dd0])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1504,7 +1490,6 @@ fn tes_response_get_audio_filename_paths() {
         actor_forms::tes_response_get_audio_filename(Ptr, u32, u32, u32, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero, Bits(1), Bits(1), Sample(4)])],
@@ -1695,7 +1680,6 @@ fn tes_use_item_package_data_save_game_paths() {
         0x0067_b000,
         actor_forms::tes_use_item_package_data_save_game(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
@@ -1937,7 +1921,6 @@ fn tes_follow_package_data_save_game_paths() {
         0x0067_bf40,
         actor_forms::tes_follow_package_data_save_game(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[

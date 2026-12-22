@@ -274,7 +274,6 @@ mod hkpentity_sdk {
             engine_core::typed::diff::Input::Of(&[0, 2]),
             engine_core::typed::diff::Input::Of(&[0, 1, 2, 3]),
         ])
-        .goes_by_address(&[0x00cb_5420, 0x00cb_6e70])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -316,7 +315,6 @@ mod hkpentity_sdk {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 8])])
-        .goes_by_address(&[0x00d0_6cb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -343,13 +341,11 @@ mod hkpentity_sdk {
             0x00c9_c5b0,
             hkpentity_sdk::listener_add_makes_the_block_and_reuses_null_entries(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .max_calls(2000)
         .inputs(&[
             engine_core::typed::diff::Input::Of(&[7, 99]),
             engine_core::typed::diff::Input::Of(&[0, 1, 2]),
         ])
-        .goes_by_address(&[0x00d0_6cb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -428,7 +424,6 @@ mod hkpentity_service {
             0x00c9_c7c0,
             hkpentity_service::constraints_are_copied_into_the_array_masters_first(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_c380, 0x00c8_5750, 0x00c9_08c0])
         .max_calls(2000)
         .inputs(&[
             engine_core::typed::diff::Input::Of(&[1, 2]),
@@ -521,7 +516,6 @@ mod hkpentity_service {
             0x00c9_c8f0,
             hkpentity_service::hkp_entity_deallocate_internal_arrays(Ptr)
         ))
-        .goes_by_address(&[0x00c9_c140, 0x00c8_5750])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -640,13 +634,11 @@ mod hkpentity_state {
             0x00c9_c700,
             hkpentity_state::listener_arrays_reuse_null_entries_and_grow_when_full(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .max_calls(2000)
         .inputs(&[
             engine_core::typed::diff::Input::Of(&[0x77, 0x88]),
             engine_core::typed::diff::Input::Of(&[0, 1, 2]),
         ])
-        .goes_by_address(&[0x00d0_6cb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);

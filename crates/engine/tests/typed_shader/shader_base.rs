@@ -82,7 +82,6 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
         .family_with_doubles(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x00af_e830])
 }
 #[test]
 fn make_path() {
@@ -95,7 +94,6 @@ fn make_path() {
             let path = e.mem.alloc(0x104);
             args![0x0e00_0000u32, path].to_vec()
         })
-        .goes_by_address(&[0x00ec_825b])
         .run()
         .assert_same();
     Diff::new(entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)))

@@ -182,14 +182,6 @@ fn spline_basis_curve_derivatives() {
         let [a, b, _, _, _, _, _, x] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, 1.5f32, 2i32, x].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_3830,
-        0x00e5_3a80,
-        0x00e5_3160,
-        0x00e5_3180,
-        0x00e5_33a0,
-        0x00e5_31a0,
-    ])
     .run()
     .assert_same();
 }
@@ -204,7 +196,6 @@ fn spline_basis_curve_point() {
         let [a, b, _, _, _, _, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, a, b, 1.5f32].to_vec()
     })
-    .goes_by_address(&[0x00e5_3830, 0x00e5_38a0, 0x00e5_33a0, 0x00e5_31a0])
     .run()
     .assert_same();
 }
@@ -220,7 +211,6 @@ fn spline_basis_sample_curve() {
         let [a, b, c, d, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, 5i32, c, d].to_vec()
     })
-    .goes_by_address(&[0x00e5_4630, 0x00e5_3180])
     .run()
     .assert_same();
 }
@@ -236,17 +226,6 @@ fn spline_distance_closest() {
         let [a, b, _, _, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, b + 96, 8i32, 3i32, 0.01f32, 0.01f32].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_4630,
-        0x00e5_4b20,
-        0x00e5_3160,
-        0x00e5_44c0,
-        0x00e5_31d0,
-        0x00e5_4ae0,
-        0x00e5_4b50,
-        0x00e5_35a0,
-        0x00e5_4ad0,
-    ])
     .run()
     .assert_same();
 }
@@ -264,7 +243,6 @@ fn spline_distance_distances() {
         let [a, b, c, d, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, b, 5i32, 3i32, a, b, d, c, 8i32, 3i32, 0.01f32, 0.01f32, 0u8].to_vec()
     })
-    .goes_by_address(&[0x00e5_4630, 0x00e5_32b0, 0x00e5_4ae0])
     .run()
     .assert_same();
 }
@@ -280,7 +258,6 @@ fn spline_distance_uniform() {
         let [a, b, c, _, _, _, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, b, a, 5i32, b, c, 0.1f32].to_vec()
     })
-    .goes_by_address(&[0x00e5_4630, 0x00e5_4b20])
     .run()
     .assert_same();
 }
@@ -296,7 +273,6 @@ fn spline_distance_individual() {
         let [a, b, c, d, _, _, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, b, a, 5i32, b, c, d].to_vec()
     })
-    .goes_by_address(&[0x00e5_4630, 0x00e5_4b20])
     .run()
     .assert_same();
 }
@@ -312,7 +288,6 @@ fn spline_distance_search() {
         let [a, b, _, _, _, _, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, b, a, 5i32, b, 0.1f32].to_vec()
     })
-    .goes_by_address(&[0x00e5_4cb0, 0x00e5_4630, 0x00e5_4b20])
     .run()
     .assert_same();
 }
@@ -328,7 +303,6 @@ fn spline_arrays_chord_parameters() {
         let [_, b, _, d, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, b, d].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e5_32b0, 0x00e5_4ae0])
     .run()
     .assert_same();
 }
@@ -344,7 +318,6 @@ fn spline_arrays_repeat_knots() {
         let [a, _, _, _, _, _, _, _] = spline_fixture(e, case.word(0));
         args![a, 9i32].to_vec()
     })
-    .goes_by_address(&[0x00e5_4840, 0x00c8_5750])
     .run()
     .assert_same();
 }
@@ -360,7 +333,6 @@ fn spline_arrays_compact_knots() {
         let [a, _, _, _, _, _, _, _] = spline_fixture(e, case.word(0));
         args![a, 9i32].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750])
     .run()
     .assert_same();
 }
@@ -376,7 +348,6 @@ fn spline_arrays_spans_covered() {
         let [a, _, c, _, _, _, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, a, 5i32, c, 0.05f32].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e5_3830, 0x00e5_48f0, 0x00ec_61c0])
     .run()
     .assert_same();
 }
@@ -392,7 +363,6 @@ fn spline_input_by_chords() {
         let [_, b, _, _, u, v, w, _] = spline_fixture(e, case.word(0));
         args![5i32, b, 2i32, 0.2f32, w, u, v].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e5_68f0, 0x00e5_7d60])
     .run()
     .assert_same();
 }
@@ -408,7 +378,6 @@ fn spline_input_by_parameters() {
         let [_, b, c, _, u, v, w, _] = spline_fixture(e, case.word(0));
         args![5i32, b, c, 2i32, 0.2f32, w, u, v].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e5_7d60])
     .run()
     .assert_same();
 }
@@ -428,7 +397,6 @@ fn spline_input_fit_arrays() {
         let [_, b, c, _, u, v, w, x] = spline_fixture(e, case.word(0));
         args![6i32, c + 64, b + 64, 2i32, 0.2f32, w, u, x, v].to_vec()
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e5_3160, 0x00e5_3590, 0x00e5_8310])
     .run()
     .assert_same();
 }
@@ -444,7 +412,6 @@ fn spline_input_fit_points() {
         let [_, b, c, _, u, v, w, x] = spline_fixture(e, case.word(0));
         args![6i32, c + 64, b + 64, 2i32, 0.2f32, w, u, x, v].to_vec()
     })
-    .goes_by_address(&[0x00e5_8440])
     .run()
     .assert_same();
 }
@@ -459,15 +426,6 @@ fn spline_removal_trial() {
         let [a, b, _, _, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, 1.0f32, 4i32, 1i32].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_3160,
-        0x00e5_3180,
-        0x00e5_33a0,
-        0x00e5_32b0,
-        0x00e5_3350,
-        0x00e5_3260,
-        0x00e5_4ba0,
-    ])
     .run()
     .assert_same();
 }
@@ -483,7 +441,6 @@ fn spline_removal_errors() {
         let [a, b, _, d, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, d, 4i32, 5i32].to_vec()
     })
-    .goes_by_address(&[0x00e5_48f0, 0x00e5_47d0, 0x00e5_52f0])
     .run()
     .assert_same();
 }
@@ -499,15 +456,6 @@ fn spline_removal_remove() {
         let [a, b, _, _, _, _, _, _] = spline_fixture(e, case.word(0));
         args![5i32, 3i32, a, b, 1.0f32, 4i32, 1i32, 1i32, 1.0f32].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_3160,
-        0x00e5_3180,
-        0x00e5_33a0,
-        0x00e5_32b0,
-        0x00e5_3350,
-        0x00e5_3260,
-        0x00e5_4ba0,
-    ])
     .run()
     .assert_same();
 }
@@ -530,31 +478,6 @@ fn spline_fit_least_squares() {
         let [a, b, c, _, _, v, _, x] = spline_fixture(e, case.word(0));
         args![x, 5i32, 3i32, v, a, 5i32, b, c, 0.1f32, 0.01f32].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_8b50,
-        0x00e5_4110,
-        0x00e5_8c30,
-        0x00e5_8cf0,
-        0x00c8_5750,
-        0x00e5_3160,
-        0x00e5_3180,
-        0x00e5_33a0,
-        0x00e5_32b0,
-        0x00e5_31a0,
-        0x00e5_3590,
-        0x00e5_8780,
-        0x00e5_7490,
-        0x00e5_87a0,
-        0x00e5_8d90,
-        0x00e5_3580,
-        0x00e5_90f0,
-        0x00c9_08c0,
-        0x00e5_5080,
-        0x00d9_ec10,
-        0x00c7_b0f0,
-        0x00e5_8b90,
-        0x00cc_0760,
-    ])
     .run()
     .assert_same();
 }
@@ -570,14 +493,6 @@ fn spline_fit_reduce() {
         let [a, b, c, d, _, _, w, _] = spline_fixture(e, case.word(0));
         args![w, 3i32, a, b, 5i32, c, d, 0.1f32, 0u32].to_vec()
     })
-    .goes_by_address(&[
-        0x00c8_5750,
-        0x00e5_55f0,
-        0x00e5_4930,
-        0x00e5_47d0,
-        0x00e5_4750,
-        0x00e5_4110,
-    ])
     .run()
     .assert_same();
 }
@@ -594,17 +509,6 @@ fn spline_fit_fit() {
         let [_, b, c, _, u, v, w, _] = spline_fixture(e, case.word(0));
         args![5i32, b, c, 0u8, 2i32, 0.2f32, w, u, v].to_vec()
     })
-    .goes_by_address(&[
-        0x00c8_5750,
-        0x00e5_3160,
-        0x00e5_3180,
-        0x00e5_6a00,
-        0x00e5_7210,
-        0x00e5_7620,
-        0x00e5_7370,
-        0x00e5_5cf0,
-        0x00e5_4fa0,
-    ])
     .run()
     .assert_same();
 }
@@ -622,16 +526,6 @@ fn spline_fit_elevate() {
         let [a, b, _, _, _, _, w, _] = spline_fixture(e, case.word(0));
         args![w, 3i32, a, b, 1i32].to_vec()
     })
-    .goes_by_address(&[
-        0x00e5_3160,
-        0x00e5_4840,
-        0x00c8_5750,
-        0x00e5_3130,
-        0x00e5_3180,
-        0x00e5_33a0,
-        0x00e5_3260,
-        0x00d9_ec10,
-    ])
     .run()
     .assert_same();
 }
@@ -1159,7 +1053,6 @@ mod dense_matrix {
     #[test]
     fn clear_sparse() {
         Diff::new(entry!(0x00e5_8b90, matrix::clear_sparse(Ptr)))
-            .goes_by_address(&[0x00c8_5750])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, case| {
                 let out: Ptr = Ptr::new(e.mem.alloc(44));
@@ -1189,7 +1082,6 @@ mod dense_matrix {
         0x00e5_8cf0,
         matrix::filled(Ptr, i32, i32, u32) -> Ptr
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let out: Ptr = Ptr::new(e.mem.alloc(44));
@@ -1205,7 +1097,6 @@ mod dense_matrix {
         0x00e5_8d90,
         matrix::unfilled(Ptr, i32, i32) -> Ptr
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let out: Ptr = Ptr::new(e.mem.alloc(44));
@@ -1221,7 +1112,6 @@ mod dense_matrix {
         0x00e5_8df0,
         matrix::copy_matrix(Ptr, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00e5_8890, 0x00c8_5750, 0x00c9_08c0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let a = dense(e, [5.0 + case.word(0) as f32, 2.0, -3.0, 4.0, 0.0, 1.0]);
@@ -1238,7 +1128,6 @@ mod dense_matrix {
         0x00e5_8e80,
         matrix::difference(Ptr, Ptr, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00e5_8df0, 0x00e5_87e0])
         .control_words(super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1281,7 +1170,6 @@ mod dense_matrix {
         0x00e5_8c30,
         matrix::append_sparse(Ptr, u32, u32, f32) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let sp = sparse(e);
@@ -1347,14 +1235,6 @@ mod dense_matrix {
             heap(e);
             args![sp, out, a].to_vec()
         })
-        .goes_by_address(&[
-            0x00e5_87a0,
-            0x00e5_8cf0,
-            0x00db_bc00,
-            0x00e5_8a20,
-            0x00c7_b0f0,
-            0x00cc_0760,
-        ])
         .run()
         .assert_same();
     }
@@ -1377,19 +1257,6 @@ mod dense_matrix {
             e.mem.set_u32(b.addr() + 16, 1);
             args![out, sp, a, b, 8i32, 0.001f32].to_vec()
         })
-        .goes_by_address(&[
-            0x00e5_8ea0,
-            0x00e5_8e80,
-            0x00c7_b0f0,
-            0x00e5_8df0,
-            0x00e5_8d90,
-            0x00db_bc00,
-            0x00e5_88a0,
-            0x00e5_8b10,
-            0x00e5_8960,
-            0x00e5_8900,
-            0x00cc_0760,
-        ])
         .run()
         .assert_same();
     }
@@ -1410,16 +1277,6 @@ mod dense_matrix {
             let b = dense(e, [1.0, -1.0, 2.5, 0.25, 4.0, 8.0]);
             args![out, sp, a, b, 8i32, 0.001f32].to_vec()
         })
-        .goes_by_address(&[
-            0x00e5_8d90,
-            0x00e5_87a0,
-            0x00e5_8780,
-            0x00e5_87b0,
-            0x00e5_87c0,
-            0x00e5_8f10,
-            0x00c7_b0f0,
-            0x00cc_0760,
-        ])
         .run()
         .assert_same();
     }
@@ -1779,7 +1636,6 @@ mod vector {
         0x00e5_34c0,
         vector::vector_ceiling_calls_the_crt_from_the_last_component(Ptr, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00ec_9e10])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)

@@ -177,10 +177,7 @@ trait RadioWorld {
 
 impl RadioWorld for Diff {
     fn radio_world(self) -> Self {
-        self.family(&audio::AUDIO)
-            .family(&leaf::LEAVES)
-            .goes_by_address(PLAIN)
-            .goes_by_address(&[0x0045_3a70])
+        self.family(&audio::AUDIO).family(&leaf::LEAVES)
     }
 }
 
@@ -553,7 +550,6 @@ fn radio_008329a0() {
 fn radio_00832ad0() {
     Diff::new(entry!(0x00832ad0, audio::radio::fallout_radio_update(u8) -> bool))
         .radio_world()
-        .goes_by_address(&[0x0083_73f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -609,7 +605,6 @@ fn radio_00832cb0() {
     Diff::new(entry!(0x00832cb0, audio::radio::fn_00832cb0(u32, u32) -> u32))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .radio_world()
-        .goes_by_address(&[0x0094_4460])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -857,8 +852,6 @@ fn radio_00833d00() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .radio_world()
-    .goes_by_address(&[0x0045_8b30])
-    .goes_by_address(&[0x0083_73f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

@@ -12,15 +12,6 @@ const SLOT_UPDATE: u32 = 0x7100_0094;
 const MULTI_TARGET_RTTI: u32 = 0x011f_36bc;
 const TREAD_RTTI: u32 = 0x011f_36e4;
 
-/// The `typed_call!` addresses that go by address here: their direct branches run in other tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0043_b230, // dispatch: the first controller
-    0x0043_d410, // game update: the update data's constructor
-    0x0045_bad0, // multibound: the exact-RTTI test
-    0x004a_8a90, // dispatch: the next controller
-    0x004e_ff50, // dispatch: the object controllers' update
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -34,7 +25,6 @@ fn bip_set_update_state() {
         .inputs(&[Input::Word])
         .setup(|_, case| vec![case.word(0)])
         .family(&animation::ANIMATION)
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -58,7 +48,6 @@ fn bip_copy_point() {
         vec![this, point]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -82,7 +71,6 @@ fn bip_copy_matrix() {
         vec![this, matrix]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -93,13 +81,6 @@ fn bip_update_bip_only() {
         0x004e_fe80,
         animation::bip::update_bip_only(Ptr, f32, Ptr)
     ))
-    .goes_by_address(&[
-        0x0043_b230,
-        0x004a_8a90,
-        0x0045_bad0,
-        0x0043_d410,
-        0x004e_ff50,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001]),
@@ -163,7 +144,6 @@ fn bip_update_bip_only() {
         vec![this, case.word(1), node]
     })
     .family(&animation::ANIMATION)
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }

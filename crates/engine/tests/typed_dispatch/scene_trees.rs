@@ -222,19 +222,6 @@ const IN_PLACE: &[u32] = &[
     0x0055_2380,
 ];
 
-/// The other families' functions the trees call, by address to their translations on both sides
-/// (their own tests compare them; the dispatch file's stand-ins replace a member of the C runtime's
-/// and of the cell family, so neither is named here): `_ftol2`, `memcpy`, `memset`, `atan2`,
-/// `GetProperty` (`00a59d30`) and the node's model getter (`008d83e0`, the AI family's).
-const OTHERS_CALLED: &[u32] = &[
-    0x00ec_62c0,
-    0x00ec_44d0,
-    0x00ec_61c0,
-    0x00ec_9760,
-    0x00a5_9d30,
-    0x008d_83e0,
-];
-
 /// What the tests here add to a comparison.
 trait Trees {
     /// The scene, culling, dispatch and leaf families ([`Common::common`]), the other families'
@@ -246,9 +233,7 @@ trait Trees {
 
 impl Trees for Diff {
     fn trees(self, function: u32) -> Diff {
-        self.common(function)
-            .goes_by_address(OTHERS_CALLED)
-            .ignore_calls(IN_PLACE)
+        self.common(function).ignore_calls(IN_PLACE)
     }
 
     fn then(self, f: impl FnOnce(Diff) -> Diff) -> Diff {
@@ -662,8 +647,6 @@ fn trees_update_passes() {
     ))
     .trees(0x0066_c070)
     .then(check)
-    .goes_by_address(&[0x0045_c620])
-    .goes_by_address(&[0x00a7_55d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -672,8 +655,6 @@ fn trees_update_passes() {
     ))
     .trees(0x0066_bf80)
     .then(check)
-    .goes_by_address(&[0x0045_c620])
-    .goes_by_address(&[0x00a7_55d0])
     .run()
     .assert_same();
 }
@@ -978,7 +959,6 @@ fn speedtree_set_lod_level() {
             0x0044_ab90,
             0x0065_f7f0,
         ])
-        .goes_by_address(&[0x0044_ccd0])
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| {
             for page in [0x0101_2000, 0x010a_5000, 0x011f_8000] {
@@ -1395,7 +1375,6 @@ fn trees_model_map_base_drop() {
             e.mem.set_u32(map + 8, table);
             vec![map]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

@@ -150,24 +150,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -1117,7 +1104,6 @@ fn tessaveloadgame_invoke_file_delete_paths() {
         0x0085_7950,
         record_values::tessaveloadgame_invoke_file_delete(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0085_7370])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero, Sample(2)])],
@@ -6449,7 +6435,6 @@ fn setting_list_add() {
     Diff::new(entry!(0x0044_f770, record_values::add_setting(Ptr, u32)))
         .family_with_doubles(&FORMS)
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
         .local_at(0x005a_e3d0, 1, 4)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0x100, 0x102, 0x110])])
         .setup(|e, c| {
@@ -6473,7 +6458,6 @@ fn setting_list_viewer_strings() {
     Diff::new(entry!(0x0044_f890,record_values::setting_viewer_strings(Ptr,u32)->i32))
         .family_with_doubles(&FORMS)
         .family(&LEAVES)
-        .goes_by_address(&[0x00c3_3280, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Of(&[1, 2, 4]), Input::Word])
         .setup(|e, c| {
             let collection = collection_fixture(e, c.word(0));
@@ -6496,7 +6480,6 @@ fn weight_fields_ammo_rounding_and_unknown_kinds() {
     ];
     Diff::new(entry!(0x0048_ebc0,engine_typed::forms::record_values::form_weight(Ptr,u8)->f32))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x0040_1170, 0x0048_ee50, 0x006b_9130])
         .inputs(&[
             Input::Of(&[
                 0, 0x18, 0x19, 0x1a, 0x1b, 0x1d, 0x1e, 0x1f, 0x28, 0x29, 0x2e, 0x2f, 0x32, 0x67,
@@ -6537,7 +6520,6 @@ fn weight_fields_ammo_rounding_and_unknown_kinds() {
 fn topic_group_checks_kind_cast_and_virtual_answer() {
     use engine_core::abi::RetVal;
     Diff::new(entry!(0x0061_9510,engine_typed::forms::operations::topic_group(Ptr,u32)->u8))
-        .goes_by_address(&[0x0048_4150, 0x0048_39c0, 0x00ec_43fb])
         .inputs(&[
             Input::Of(&[0, 1, 6, 7, 8, u32::MAX]),
             Input::Of(&[0, 1, 2, 3]),
@@ -6570,7 +6552,6 @@ fn topic_group_checks_kind_cast_and_virtual_answer() {
 fn matching_topic_honors_only_the_rejection_byte() {
     use engine_core::abi::RetVal;
     Diff::new(entry!(0x0061_a720,engine_typed::forms::operations::matching_info(Ptr,u32,u32)->u32))
-        .goes_by_address(&[0x0061_a760])
         .inputs(&[Input::Of(&[0, 1, 0x100, 0xff]), Input::Of(&[0, 0x4321])])
         .setup(|e, c| {
             let flag = c.word(0);
@@ -6592,7 +6573,6 @@ fn weather_modifier_chunks_keep_sparse_slot_numbers() {
         engine_typed::forms::image_modifier::save_weather_modifiers(Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0048_5910])
     .inputs(&[Input::Of(&[0, 1, 0x20, 0x2a, 0x3f])])
     .setup(|e, c| {
         let owner = e.mem.alloc(28);

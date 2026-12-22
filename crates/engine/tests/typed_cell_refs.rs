@@ -203,22 +203,6 @@ const DOUBLES: [u32; 18] = [
     0x00c5_aef0, // BSPortalGraph's room add, which the cell's attach makes
 ];
 
-/// The AI family's list remove (`00905330`), which the reference and cell natives call; its own
-/// test runs it.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-
-/// What the accepted cell's pass (`0054bc10`) and the flagged cell's step (`005535f0`) reach in
-/// other families, by address: the doubles above, the cell's grid and its reference list.
-const AFTER_LOAD_STEPS: &[u32] = &[
-    0x0096_e150,
-    0x0056_f700,
-    0x0045_43c0,
-    0x0041_bb10,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0096_04f0,
-];
-
 fn calls_to(e: &Engine, address: u32) -> u32 {
     e.call_log
         .as_ref()
@@ -412,29 +396,6 @@ fn stand_ins(e: &mut Engine) {
         e.register(VT_FN + slot, nothing);
     }
 }
-
-/// The other families' functions the cell's `AttachReference3D` (`00548880`) reaches as typed
-/// calls: the pass's and the load's attaches run them by address.
-const ATTACH_CALLS: &[u32] = &[
-    0x0041_fbe0,
-    0x0042_0810,
-    0x0042_0ed0,
-    0x0042_5fd0,
-    0x0043_b230,
-    0x0043_b300,
-    0x0040_8d60,
-    0x0045_43c0,
-    0x0045_6610,
-    0x0045_6fc0,
-    0x0045_ce40,
-    0x0054_8210,
-    0x005d_43c0,
-    0x0066_29f0,
-    0x0070_ec90,
-    0x0089_1170,
-    0x009d_9f20,
-    0x00a5_bdd0,
-];
 
 /// The queued-attach map (`011ca0f4`, which `AddReference` empties of the reference's 3D at
 /// 005485f8/005485fd through `00405430`), with nothing queued: its hash (slot 4) answers bucket 0
@@ -734,10 +695,6 @@ const SEEDS: &[u32] = &[
     74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
 ];
 
-/// `CombatTimeStamp`'s save and load (`009a5f90`, `009a5ff0`), native in the AI family, which the
-/// buffered extra data's save and load reach by `typed_call!`.
-const COMBAT_TIME_STAMP_SAVE_LOAD: &[u32] = &[0x009a_5f90, 0x009a_5ff0];
-
 /// The pass against its translation, over the seeds' worlds and both values of `flag`.
 #[test]
 fn references_after_load() {
@@ -745,38 +702,13 @@ fn references_after_load() {
         0x0054_bcf0,
         cell_refs::references_after_load(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(loaded_scene::CALLS)
-    .goes_by_address(ATTACH_CALLS)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_c850,
-        0x0043_fcd0,
-        0x0050_d1d0,
-        0x0050_d1f0,
-        0x0050_d210,
-        0x0050_d230,
-        0x00c5_aef0,
-    ])
-    // `00550c60`'s cell lock (the game update family's), a stand-in here.
-    .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
-    // The model loader's queue runs as itself: its other families' calls by address, its in-place
-    // calls ignored.
-    .goes_by_address(&[0x0040_b460, 0x008d_6f30])
-    // The reattach check's ask of the game loader's flag (the extra data family's).
-    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
-    .goes_by_address(&[0x0052_8cb0])
     // Read in place: the game loader's flag, the extra list, the form type, and the cell's list.
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
-    .goes_by_address(&[0x0086_7e30, 0x0096_f400])
-    .goes_by_address(&[0x0063_3c90])
-    .goes_by_address(AFTER_LOAD_STEPS)
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
-    .goes_by_address(&[0x0059_bb30])
-    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -789,39 +721,13 @@ fn references_after_load_with_the_list_in_sight() {
         0x0054_bcf0,
         cell_refs::references_after_load(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(ATTACH_CALLS)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_c850,
-        0x0043_fcd0,
-        0x0050_d1d0,
-        0x0050_d1f0,
-        0x0050_d210,
-        0x0050_d230,
-        0x00c5_aef0,
-    ])
-    .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
-    .goes_by_address(&[0x0040_b460, 0x008d_6f30])
-    .goes_by_address(&[0x0042_ce10])
-    // `GetRefPersists`' file and data handler test, `GetEncounterZone`'s extra data zone.
-    .goes_by_address(&[0x0048_4e60, 0x0042_26e0, 0x0042_1c30])
-    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
-    .goes_by_address(&[0x0052_8cb0])
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
-    .goes_by_address(&[0x0086_7e30, 0x0096_f400])
-    .goes_by_address(&[0x0052_6100])
-    .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[0x0042_1820, 0x0042_1850, 0x0046_10d0, 0x0063_3c90])
-    .goes_by_address(&[0x0042_5fd0, 0x0047_1c20])
-    .goes_by_address(AFTER_LOAD_STEPS)
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
-    .goes_by_address(&[0x0059_bb30])
-    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -965,7 +871,6 @@ fn the_seeds_reach_every_branch() {
 #[test]
 fn init_action_list() {
     Diff::new(entry!(0x005a_c190, cell_refs::init_action_list(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0x0600_0000, 0]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -999,7 +904,6 @@ fn kind_3d_to_40_or_69() {
         0x0057_25b0,
         cell_refs::kind_3d_to_40_or_69(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(KINDS)])
     .setup(|e, case| {
@@ -1276,24 +1180,9 @@ fn model_loader_queue_reference() {
         0x0044_4850,
         cell_refs::queue::queue_reference(u32, u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    // The other families' typed calls: the maps' find and add, the current thread, the interlocked
-    // increment, the owner's thread word, the reference's cell, the class's false body.
-    .goes_by_address(&[
-        0x0044_bd60,
-        0x0052_8b60,
-        0x0040_fc90,
-        0x0040_b460,
-        0x0044_edb0,
-        0x008d_6f30,
-        0x0047_c850,
-    ])
-    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
-    .goes_by_address(&[0x0052_8cb0])
-    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| queue_world(e, case.word(0), case.word(1)))
     .run()
@@ -1426,9 +1315,7 @@ fn task_pointer_assign() {
         0x006f_74f0,
         cell_refs::queue::task_pointer_assign(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x0040_b460])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -1454,7 +1341,6 @@ fn task_pointer_release() {
         0x0044_cbf0,
         cell_refs::queue::task_pointer_release(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1475,9 +1361,7 @@ fn task_pointer_release() {
 #[test]
 fn add_ref() {
     Diff::new(entry!(0x0092_c870, cell_refs::queue::add_ref(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
-        .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 1, 0xffff_ffff])])
         .setup(|e, case| {
             queue_stand_ins(e);
@@ -1491,9 +1375,7 @@ fn add_ref() {
 #[test]
 fn count_queued() {
     Diff::new(entry!(0x0044_4cc0, cell_refs::queue::count_queued(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
-        .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
             queue_stand_ins(e);
@@ -1509,9 +1391,7 @@ fn count_queued() {
 #[test]
 fn count_critical() {
     Diff::new(entry!(0x0044_4ce0, cell_refs::queue::count_critical(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
-        .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
             queue_stand_ins(e);
@@ -1532,9 +1412,7 @@ fn is_3d_critical() {
         0x0057_2350,
         cell_refs::queue::is_3d_critical(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x0047_c850])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         queue_stand_ins(e);
@@ -1692,20 +1570,13 @@ fn attach_world(e: &mut Engine, seed: u32, attach: u32) -> u32 {
 /// reference class's slot 0x224 (`005725b0`, reached in `TES`'s load) reads in place.
 const ATTACH_INLINED: &[u32] = &[0x0044_9130, 0x0040_1170];
 
-/// The other families' typed calls the attach makes: the reference's cell, the class's false body,
-/// the interlocked decrement, the map's removal.
-const ATTACH_BY_ADDRESS: &[u32] = &[0x008d_6f30, 0x0047_c850, 0x0040_19a0, 0x0090_62e0];
-
 /// `QueuedReference::Attach` against its translation, over the seeds' worlds.
 #[test]
 fn queued_reference_attach() {
     Diff::new(entry!(0x0044_0ba0, cell_refs::attach::attach(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
-        .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_0ba0)])
         .run()
@@ -1720,23 +1591,17 @@ fn character_and_player_attach() {
         0x0044_1800,
         cell_refs::attach::character_attach(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(ATTACH_BY_ADDRESS)
     .ignore_calls(ATTACH_INLINED)
-    .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&SEEDS[..24])])
     .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1800)])
     .run()
     .assert_same();
     Diff::new(entry!(0x0044_1c30, cell_refs::attach::player_attach(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
-        .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[Input::Of(&SEEDS[..24])])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1c30)])
         .run()
@@ -1748,12 +1613,9 @@ fn character_and_player_attach() {
 #[test]
 fn queued_reference_post_process() {
     Diff::new(entry!(0x0043_fdf0, cell_refs::attach::post_process(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
-        .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[
             Input::Of(&SEEDS[..32]),
             Input::Of(&[0x0044_0ba0, 0x0044_1800, 0x0044_1c30, TASK_VT_FN + 0x3c]),
@@ -1874,7 +1736,6 @@ fn tes_is_cell_loaded() {
         0x0045_11e0,
         cell_refs::attach::is_cell_loaded(u32, u32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff, 0x100]),
@@ -1904,9 +1765,7 @@ fn loader_reference_done() {
         0x0044_09e0,
         cell_refs::attach::reference_done(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x0090_62e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let task = attach_world(e, 7, 0x0044_0ba0);
@@ -1935,7 +1794,6 @@ trait CountDownCase {
 impl CountDownCase for Diff {
     fn count_down_case(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
-            .goes_by_address(&[0x0040_19a0])
             .inputs(&[Input::Of(&[0, 1, 5, 0x8000_0000, 0x8000_0001])])
             .setup(|e, case| {
                 queue_stand_ins(e);
@@ -1954,7 +1812,6 @@ fn cell_queued_count_goes_down() {
         0x0044_0a10,
         cell_refs::attach::queued_count_down(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .count_down_case()
     .run()
     .assert_same();
@@ -1967,7 +1824,6 @@ fn cell_critical_count_goes_down() {
         0x0044_0a50,
         cell_refs::attach::critical_count_down(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .count_down_case()
     .run()
     .assert_same();
@@ -2421,43 +2277,13 @@ fn tes_load_reference() {
         0x0045_1ef0,
         cell_refs::scene::load_reference(u32, u32, u32, u32, u8)
     ))
-    .goes_by_address(&[
-        0x004b_f220,
-        0x0050_d1d0,
-        0x0050_d1f0,
-        0x0050_d210,
-        0x0050_d230,
-        0x00a6_9e00,
-        0x00a6_aa40,
-    ])
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(ATTACH_CALLS)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_c850, 0x0043_fcd0, 0x0045_0ff0])
-    // The walk's node child count and child (the dispatch family's), on JIP's node.
-    .goes_by_address(&[0x0043_b480, 0x0043_b4a0])
-    // The shadow scene node's queue lock (the dispatch family's) and list node pool (the draw F
-    // family's), and `InitScript`'s extra data lookup (the dispatch family's).
-    .goes_by_address(&[0x0040_fbf0, 0x0043_a010, 0x0041_0220])
-    .goes_by_address(&[
-        0x0040_1170,
-        0x0056_4e60,
-        0x0056_4e40,
-        0x005d_8710,
-        0x0096_11e0,
-    ])
     .ignore_calls(SCENE_INLINED)
     // What the walk does in place.
     .ignore_calls(WALK_INLINED)
-    .goes_by_address(&[0x005a_bf60, 0x0096_f400])
-    .goes_by_address(&[0x0056_51e0, 0x0056_5210])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
     .setup(|e, case| scene_world(e, case.word(0), case.word(1)))
-    .goes_by_address(&[0x0050_ebf0, 0x0084_4700])
-    .goes_by_address(&[0x004d_1960])
-    .goes_by_address(&[0x0059_bb30])
-    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x004a_2020, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -2466,7 +2292,6 @@ fn tes_load_reference() {
 #[test]
 fn answers_true() {
     Diff::new(entry!(0x008d_0360, cell_refs::answers_true(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .run()
@@ -2905,7 +2730,6 @@ fn set_reference_id_on_scenegraph() {
         0x004b_6dc0,
         cell_refs::scenegraph::set_reference_id_on_scenegraph(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
@@ -2929,7 +2753,6 @@ fn get_property() {
         0x00a5_9d30,
         cell_refs::scenegraph::get_property(u32, i32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .ignore_calls(WALK_INLINED)
     .inputs(&[
@@ -3208,12 +3031,9 @@ fn shadow_scene_add_object() {
         0x00b5_eeb0,
         cell_refs::lighting::add_object(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    // The list node pool (the draw F family's), standing in.
-    .goes_by_address(&[0x0043_a010])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let [node, object, _] = lighting_world(e, case.word(0));
@@ -3231,11 +3051,9 @@ fn shadow_scene_update_object_lighting() {
         0x00b5_d9f0,
         cell_refs::lighting::update_object_lighting(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_a010])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2, 0xff, 0x100])])
     .setup(|e, case| {
         let [node, object, _] = lighting_world(e, case.word(0));
@@ -3253,9 +3071,7 @@ fn counted_list_add_tail() {
         0x00a5_a310,
         cell_refs::lighting::list_add_tail(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x0043_a010])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0x108, 0x114])])
     .setup(|e, case| {
         let [node, _, pointer] = lighting_world(e, case.word(0));
@@ -3502,17 +3318,11 @@ const SCRIPT_INLINED: &[u32] = &[0x0040_1170, 0x005d_43c0];
 #[test]
 fn reference_init_script() {
     Diff::new(entry!(0x0056_5730, cell_refs::script::init_script(u32)))
-        .goes_by_address(&[0x004b_f220])
-        .goes_by_address(BATCH_NATIVES)
         .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
-        // The extra data lookup (the dispatch family's) on its translation.
-        .goes_by_address(&[0x0041_0220])
         .ignore_calls(SCRIPT_INLINED)
-        .goes_by_address(&[0x005a_bf60])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![script_world(e, case.word(0))])
-        .goes_by_address(&[0x004d_1960])
         .run()
         .assert_same();
 }
@@ -3525,7 +3335,6 @@ fn the_script_of_a_form() {
         0x0048_26d0,
         cell_refs::script::form_script(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -3549,7 +3358,6 @@ fn reference_has_container() {
         0x0055_d310,
         cell_refs::script::has_container(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[
@@ -3575,7 +3383,6 @@ fn actor_script_form() {
         0x008a_e600,
         cell_refs::script::actor_form_148(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x0700_0000, u32::MAX])])
     .setup(|e, case| {
@@ -3949,7 +3756,6 @@ fn extra_data_new() {
         0x0040_ec80,
         cell_refs::extra_list::extra_data_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x43, 0xff, 0x143])])
     .setup(|e, case| vec![junk(e, 0x18), case.word(0)])
@@ -3963,7 +3769,6 @@ fn extra_data_drop() {
         0x0040_ecb0,
         cell_refs::extra_list::extra_data_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .setup(|e, _| vec![junk(e, 0x18)])
     .run()
@@ -3976,7 +3781,6 @@ fn extra_data_set_next() {
         0x0040_3550,
         cell_refs::extra_list::set_next(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x1234_5678])])
     .setup(|e, case| vec![junk(e, 0x18), case.word(0)])
@@ -4003,7 +3807,6 @@ fn extra_north_rotation_new() {
         0x0040_f680,
         cell_refs::extra_list::north_rotation_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4015,7 +3818,6 @@ fn extra_detach_time_new() {
         0x0040_f6b0,
         cell_refs::extra_list::detach_time_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4027,7 +3829,6 @@ fn extra_base_list_new() {
         0x0040_f740,
         cell_refs::extra_list::base_list_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4039,7 +3840,6 @@ fn extra_data_list_new() {
         0x0041_0360,
         cell_refs::extra_list::data_list_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4051,7 +3851,6 @@ fn extra_lock_data_new() {
         0x0041_1b00,
         cell_refs::extra_list::lock_data_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4063,9 +3862,7 @@ fn extra_reflected_refs_new() {
         0x0041_1b40,
         cell_refs::extra_list::reflected_refs_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
-    .goes_by_address(&[0x0096_a2d0])
     .run()
     .assert_same();
 }
@@ -4076,9 +3873,7 @@ fn extra_reflector_refs_new() {
         0x0041_1be0,
         cell_refs::extra_list::reflector_refs_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
-    .goes_by_address(&[0x0096_a2d0])
     .run()
     .assert_same();
 }
@@ -4089,9 +3884,7 @@ fn extra_water_light_refs_new() {
         0x0041_1c80,
         cell_refs::extra_list::water_light_refs_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
-    .goes_by_address(&[0x0096_a2d0])
     .run()
     .assert_same();
 }
@@ -4102,9 +3895,7 @@ fn extra_lit_water_refs_new() {
         0x0041_1d20,
         cell_refs::extra_list::lit_water_refs_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
-    .goes_by_address(&[0x0096_a2d0])
     .run()
     .assert_same();
 }
@@ -4115,7 +3906,6 @@ fn extra_four_words_new() {
         0x0041_1dc0,
         cell_refs::extra_list::four_words_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4127,7 +3917,6 @@ fn extra_word_16_new() {
         0x0041_1e00,
         cell_refs::extra_list::word_16_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4139,7 +3928,6 @@ fn extra_type_92_new() {
         0x0041_1e40,
         cell_refs::extra_list::type_92_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4151,7 +3939,6 @@ fn extra_type_92_drop() {
         0x0041_1ea0,
         cell_refs::extra_list::type_92_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_junk()
     .run()
     .assert_same();
@@ -4165,7 +3952,6 @@ trait ExtraDeleter {
 impl ExtraDeleter for Diff {
     fn junk_deleted(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
-            .goes_by_address(&REF_LIST_DROPS)
             .inputs(&[Input::Of(FLAGS_WORDS)])
             .setup(|e, case| {
                 extra_stand_ins(e);
@@ -4180,7 +3966,6 @@ fn extra_reflected_refs_delete() {
         0x0041_1bb0,
         cell_refs::extra_list::reflected_refs_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .junk_deleted()
     .run()
     .assert_same();
@@ -4192,7 +3977,6 @@ fn extra_reflector_refs_delete() {
         0x0041_1c50,
         cell_refs::extra_list::reflector_refs_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .junk_deleted()
     .run()
     .assert_same();
@@ -4204,7 +3988,6 @@ fn extra_water_light_refs_delete() {
         0x0041_1cf0,
         cell_refs::extra_list::water_light_refs_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .junk_deleted()
     .run()
     .assert_same();
@@ -4216,7 +3999,6 @@ fn extra_lit_water_refs_delete() {
         0x0041_1d90,
         cell_refs::extra_list::lit_water_refs_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .junk_deleted()
     .run()
     .assert_same();
@@ -4228,7 +4010,6 @@ fn extra_type_92_delete() {
         0x0041_1e70,
         cell_refs::extra_list::type_92_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .junk_deleted()
     .run()
     .assert_same();
@@ -4242,7 +4023,6 @@ fn extra_weapon_mod_flags_any() {
         0x0041_1e20,
         cell_refs::extra_list::weapon_mod_flags_any(u32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family_with_doubles(&CELL_REFS)
     .inputs(&[
         Input::Of(&[0, 1, 0x80, 0xff]),
@@ -4265,7 +4045,6 @@ fn extra_compare() {
         0x0040_f700,
         cell_refs::extra_list::extra_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 2, 3, 4, 6, 7])])
     .setup(|e, case| {
@@ -4295,7 +4074,6 @@ fn extra_base_list_delete() {
         0x0040_f780,
         cell_refs::extra_list::base_list_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_deleted()
     .run()
     .assert_same();
@@ -4307,7 +4085,6 @@ fn extra_data_list_delete() {
         0x0041_0380,
         cell_refs::extra_list::data_list_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_deleted()
     .run()
     .assert_same();
@@ -4332,7 +4109,6 @@ fn extra_base_list_drop() {
         0x0040_f7b0,
         cell_refs::extra_list::base_list_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_list()
     .run()
     .assert_same();
@@ -4344,7 +4120,6 @@ fn extra_data_list_drop() {
         0x0041_03b0,
         cell_refs::extra_list::data_list_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_list()
     .run()
     .assert_same();
@@ -4356,7 +4131,6 @@ fn extra_clear_last_extra_all() {
         0x0040_f860,
         cell_refs::extra_list::clear_last_extra_all(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_list()
     .run()
     .assert_same();
@@ -4368,7 +4142,6 @@ fn extra_items_in_list() {
         0x0040_fe20,
         cell_refs::extra_list::items_in_list(u32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .on_list()
     .run()
     .assert_same();
@@ -4380,7 +4153,6 @@ fn extra_drop_stale_cache() {
         0x0040_f900,
         cell_refs::extra_list::drop_stale_cache()
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -4410,7 +4182,6 @@ fn extra_clear_last_extra() {
         0x0040_f7d0,
         cell_refs::extra_list::clear_last_extra(u32, i32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_cache_kind()
     .run()
     .assert_same();
@@ -4422,7 +4193,6 @@ fn extra_cached_extra() {
         0x0040_f9e0,
         cell_refs::extra_list::cached_extra(u32, i32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_cache_kind()
     .run()
     .assert_same();
@@ -4435,7 +4205,6 @@ fn extra_cache_extra() {
         0x0040_fa40,
         cell_refs::extra_list::cache_extra(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[
         Input::Of(EXTRA_SEEDS),
@@ -4459,7 +4228,6 @@ fn extra_added_at_head() {
         0x0040_f980,
         cell_refs::extra_list::added_at_head(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(KIND_WORDS)])
     .setup(|e, case| {
@@ -4489,7 +4257,6 @@ fn extra_remove_all() {
         0x0040_fae0,
         cell_refs::extra_list::remove_all(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_flag()
     .run()
     .assert_same();
@@ -4501,7 +4268,6 @@ fn extra_remove_all_default() {
         0x0040_fcb0,
         cell_refs::extra_list::remove_all_default(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_flag()
     .run()
     .assert_same();
@@ -4527,7 +4293,6 @@ fn extra_has_extra_type() {
         0x0040_fe80,
         cell_refs::extra_list::has_extra_type(u32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_kind()
     .run()
     .assert_same();
@@ -4539,7 +4304,6 @@ fn extra_remove_extra_of_type() {
         0x0041_0140,
         cell_refs::extra_list::remove_extra_of_type(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_kind()
     .run()
     .assert_same();
@@ -4551,7 +4315,6 @@ fn extra_get_prev_extra_data() {
         0x0041_02d0,
         cell_refs::extra_list::get_prev_extra_data(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .list_and_kind()
     .run()
     .assert_same();
@@ -4565,7 +4328,6 @@ fn extra_set_extra_flag() {
         0x0040_fee0,
         cell_refs::extra_list::set_extra_flag(u32, u8, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[
         Input::Of(EXTRA_SEEDS),
@@ -4590,7 +4352,6 @@ fn extra_add_extra() {
         0x0040_ff60,
         cell_refs::extra_list::add_extra(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .max_cases(EXTRA_SEEDS.len() * EXTRA_KINDS.len())
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(EXTRA_KINDS)])
@@ -4612,7 +4373,6 @@ fn extra_remove_extra() {
         0x0041_0020,
         cell_refs::extra_list::remove_extra(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_list_case()
     .inputs(&[
         Input::Of(EXTRA_SEEDS),
@@ -4711,49 +4471,6 @@ fn the_extra_list_seeds_reach_every_branch() {
 // ---- The extra data family (`extra_data`) -------------------------------------------------------
 
 use engine_typed::extra_data::{self, EXTRA_DATA};
-
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x00c3_c590,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0054_5cb0,
-    0x0054_5b30,
-    0x0054_6930,
-    0x0088_1c90,
-    0x008c_4640,
-    0x008b_6ae0,
-    0x008b_6820,
-    0x008a_dc50,
-    0x0093_6a20,
-    0x0087_f9f0,
-    0x0040_1170,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0045_23e0,
-    0x0045_2440,
-    0x0045_3490,
-    0x0056_f700,
-    0x0057_0f70,
-    0x0059_1300,
-    0x0067_da80,
-    0x0040_39a0,
-    0x0040_1030,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_c0e0,
-    0x0044_bbc0,
-    0x0046_2230,
-    0x004b_5120,
-    0x0058_9500,
-    0x0067_c6c0,
-    0x0096_a2d0,
-];
-
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0046_ffb0, 0x0047_02f0, 0x0047_0470];
 
 /// What the extra data family does in place where its translation calls: the one-instruction
 /// leaves (an extra data's type and next, the next's store, a node's item and next, a handle's word,
@@ -4867,7 +4584,6 @@ impl ExtraDataCase for Diff {
         self.extra_list_case()
             .family(&EXTRA_DATA)
             .ignore_calls(XD_IN_PLACE)
-            .goes_by_address(XT_BY_ADDRESS)
     }
 
     /// For a function the family does in place where others call it: its own address is not ignored.
@@ -4884,7 +4600,6 @@ impl ExtraDataCase for Diff {
         self.extra_list_case()
             .family(&EXTRA_DATA)
             .ignore_calls(&others)
-            .goes_by_address(XT_BY_ADDRESS)
     }
 }
 
@@ -5665,7 +5380,6 @@ const XD_FLOATS: &[u32] = &[
 #[test]
 fn xd_anim_save() {
     Diff::new(entry!(0x0041_8200, extra_data::access::anim_save(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2d)
         .run()
         .assert_same();
@@ -5674,7 +5388,6 @@ fn xd_anim_save() {
 #[test]
 fn xd_animation() {
     Diff::new(entry!(0x0041_8220, extra_data::access::animation(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x10)
         .run()
         .assert_same();
@@ -5683,7 +5396,6 @@ fn xd_animation() {
 #[test]
 fn xd_light() {
     Diff::new(entry!(0x0041_8250, extra_data::access::light(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x29)
         .run()
         .assert_same();
@@ -5692,7 +5404,6 @@ fn xd_light() {
 #[test]
 fn xd_spell_effect_light() {
     Diff::new(entry!(0x0041_8280, extra_data::access::spell_effect_light(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x40)
         .run()
         .assert_same();
@@ -5701,7 +5412,6 @@ fn xd_spell_effect_light() {
 #[test]
 fn xd_lock_data() {
     Diff::new(entry!(0x0041_82b0, extra_data::access::lock_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2a)
         .run()
         .assert_same();
@@ -5710,7 +5420,6 @@ fn xd_lock_data() {
 #[test]
 fn xd_radio_data() {
     Diff::new(entry!(0x0041_82e0, extra_data::access::radio_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x68)
         .run()
         .assert_same();
@@ -5719,7 +5428,6 @@ fn xd_radio_data() {
 #[test]
 fn xd_teleport() {
     Diff::new(entry!(0x0041_8460, extra_data::access::teleport(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2b)
         .run()
         .assert_same();
@@ -5728,7 +5436,6 @@ fn xd_teleport() {
 #[test]
 fn xd_map_marker() {
     Diff::new(entry!(0x0041_8490, extra_data::access::map_marker(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2c)
         .run()
         .assert_same();
@@ -5737,7 +5444,6 @@ fn xd_map_marker() {
 #[test]
 fn xd_audio_marker() {
     Diff::new(entry!(0x0041_84c0, extra_data::access::audio_marker(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x90)
         .run()
         .assert_same();
@@ -5746,7 +5452,6 @@ fn xd_audio_marker() {
 #[test]
 fn xd_audio_buoy_marker() {
     Diff::new(entry!(0x0041_84f0, extra_data::access::audio_buoy_marker(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x91)
         .run()
         .assert_same();
@@ -5755,7 +5460,6 @@ fn xd_audio_buoy_marker() {
 #[test]
 fn xd_container_changes() {
     Diff::new(entry!(0x0041_8520, extra_data::access::container_changes(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x15)
         .run()
         .assert_same();
@@ -5764,7 +5468,6 @@ fn xd_container_changes() {
 #[test]
 fn xd_original_reference() {
     Diff::new(entry!(0x0041_8630, extra_data::access::original_reference(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x20)
         .run()
         .assert_same();
@@ -5773,7 +5476,6 @@ fn xd_original_reference() {
 #[test]
 fn xd_ownership() {
     Diff::new(entry!(0x0041_8660, extra_data::access::ownership(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x21)
         .run()
         .assert_same();
@@ -5782,7 +5484,6 @@ fn xd_ownership() {
 #[test]
 fn xd_global() {
     Diff::new(entry!(0x0041_8690, extra_data::access::global(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x22)
         .run()
         .assert_same();
@@ -5791,7 +5492,6 @@ fn xd_global() {
 #[test]
 fn xd_rank() {
     Diff::new(entry!(0x0041_86c0, extra_data::access::rank(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x23)
         .run()
         .assert_same();
@@ -5800,7 +5500,6 @@ fn xd_rank() {
 #[test]
 fn xd_health() {
     Diff::new(entry!(0x0041_86f0, extra_data::access::health(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x25)
         .run()
         .assert_same();
@@ -5809,7 +5508,6 @@ fn xd_health() {
 #[test]
 fn xd_leveled_item() {
     Diff::new(entry!(0x0041_8720, extra_data::access::leveled_item(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2f)
         .run()
         .assert_same();
@@ -5818,7 +5516,6 @@ fn xd_leveled_item() {
 #[test]
 fn xd_has_leveled_item() {
     Diff::new(entry!(0x0041_8750, extra_data::access::has_leveled_item(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2f)
         .run()
         .assert_same();
@@ -5827,7 +5524,6 @@ fn xd_has_leveled_item() {
 #[test]
 fn xd_count() {
     Diff::new(entry!(0x0041_8770, extra_data::access::count(u32) -> u16))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x24)
         .run()
         .assert_same();
@@ -5836,7 +5532,6 @@ fn xd_count() {
 #[test]
 fn xd_charge() {
     Diff::new(entry!(0x0041_87a0, extra_data::access::charge(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x28)
         .run()
         .assert_same();
@@ -5845,7 +5540,6 @@ fn xd_charge() {
 #[test]
 fn xd_poison() {
     Diff::new(entry!(0x0041_87d0, extra_data::access::poison(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3f)
         .run()
         .assert_same();
@@ -5854,7 +5548,6 @@ fn xd_poison() {
 #[test]
 fn xd_script() {
     Diff::new(entry!(0x0041_8800, extra_data::access::script(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0d)
         .run()
         .assert_same();
@@ -5863,7 +5556,6 @@ fn xd_script() {
 #[test]
 fn xd_script_locals() {
     Diff::new(entry!(0x0041_8830, extra_data::access::script_locals(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0d)
         .run()
         .assert_same();
@@ -5872,7 +5564,6 @@ fn xd_script_locals() {
 #[test]
 fn xd_scale() {
     Diff::new(entry!(0x0041_8860, extra_data::access::scale(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x30)
         .run()
         .assert_same();
@@ -5881,7 +5572,6 @@ fn xd_scale() {
 #[test]
 fn xd_is_ghost() {
     Diff::new(entry!(0x0041_8a80, extra_data::access::is_ghost(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x1f)
         .run()
         .assert_same();
@@ -5890,7 +5580,6 @@ fn xd_is_ghost() {
 #[test]
 fn xd_seed() {
     Diff::new(entry!(0x0041_8b40, extra_data::access::seed(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x31)
         .run()
         .assert_same();
@@ -5899,7 +5588,6 @@ fn xd_seed() {
 #[test]
 fn xd_package_start_location() {
     Diff::new(entry!(0x0041_8b70, extra_data::access::package_start_location(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x18)
         .run()
         .assert_same();
@@ -5908,7 +5596,6 @@ fn xd_package_start_location() {
 #[test]
 fn xd_has_weapon_mods() {
     Diff::new(entry!(0x0041_8ba0, extra_data::access::has_weapon_mods(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x8d)
         .run()
         .assert_same();
@@ -5917,7 +5604,6 @@ fn xd_has_weapon_mods() {
 #[test]
 fn xd_action() {
     Diff::new(entry!(0x0041_95b0, extra_data::access::action(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0e)
         .run()
         .assert_same();
@@ -5929,7 +5615,6 @@ fn xd_remove_original_reference() {
         0x0041_8600,
         extra_data::access::remove_original_reference(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x20)
     .run()
     .assert_same();
@@ -5938,7 +5623,6 @@ fn xd_remove_original_reference() {
 #[test]
 fn xd_sound() {
     Diff::new(entry!(0x0041_8890, extra_data::access::sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x4f)
         .run()
         .assert_same();
@@ -5947,7 +5631,6 @@ fn xd_sound() {
 #[test]
 fn xd_creature_awake_sound() {
     Diff::new(entry!(0x0041_8940, extra_data::access::creature_awake_sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x7d)
         .run()
         .assert_same();
@@ -5956,7 +5639,6 @@ fn xd_creature_awake_sound() {
 #[test]
 fn xd_creature_movement_sound() {
     Diff::new(entry!(0x0041_8980, extra_data::access::creature_movement_sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x8a)
         .run()
         .assert_same();
@@ -5965,7 +5647,6 @@ fn xd_creature_movement_sound() {
 #[test]
 fn xd_weapon_idle_sound() {
     Diff::new(entry!(0x0041_89c0, extra_data::access::weapon_idle_sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x83)
         .run()
         .assert_same();
@@ -5974,7 +5655,6 @@ fn xd_weapon_idle_sound() {
 #[test]
 fn xd_weapon_attack_sound() {
     Diff::new(entry!(0x0041_8a00, extra_data::access::weapon_attack_sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x86)
         .run()
         .assert_same();
@@ -5983,7 +5663,6 @@ fn xd_weapon_attack_sound() {
 #[test]
 fn xd_activate_loop_sound() {
     Diff::new(entry!(0x0041_8a40, extra_data::access::activate_loop_sound(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x87)
         .run()
         .assert_same();
@@ -5995,7 +5674,6 @@ fn xd_set_original_reference() {
         0x0041_8550,
         extra_data::access::set_original_reference(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x20, XD_VALUES)
     .run()
     .assert_same();
@@ -6004,9 +5682,7 @@ fn xd_set_original_reference() {
 #[test]
 fn xd_set_anim_ptr() {
     Diff::new(entry!(0x0041_8c40, extra_data::access::set_anim_ptr(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x10, XD_VALUES)
-        .goes_by_address(&[0x0048_fb50])
         .run()
         .assert_same();
 }
@@ -6014,7 +5690,6 @@ fn xd_set_anim_ptr() {
 #[test]
 fn xd_starting_position() {
     Diff::new(entry!(0x0041_8d50, extra_data::access::starting_position(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
         .max_cases(EXTRA_SEEDS.len() * 2)
         .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1])])
@@ -6032,7 +5707,6 @@ fn xd_starting_position() {
 #[test]
 fn xd_set_lock_ptr() {
     Diff::new(entry!(0x0041_9050, extra_data::access::set_lock_ptr(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x2a, XD_VALUES)
         .run()
         .assert_same();
@@ -6041,7 +5715,6 @@ fn xd_set_lock_ptr() {
 #[test]
 fn xd_set_teleport() {
     Diff::new(entry!(0x0041_9120, extra_data::access::set_teleport(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x2b, XD_VALUES)
         .setup(|e, case| {
             let w = xd_world(e, case.word(0));
@@ -6060,7 +5733,6 @@ fn xd_set_teleport() {
 #[test]
 fn xd_set_map_marker() {
     Diff::new(entry!(0x0041_9250, extra_data::access::set_map_marker(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x2c, XD_VALUES)
         .run()
         .assert_same();
@@ -6069,7 +5741,6 @@ fn xd_set_map_marker() {
 #[test]
 fn xd_set_audio_marker() {
     Diff::new(entry!(0x0041_9380, extra_data::access::set_audio_marker(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x90, XD_VALUES)
         .run()
         .assert_same();
@@ -6078,9 +5749,7 @@ fn xd_set_audio_marker() {
 #[test]
 fn xd_set_audio_buoy_marker() {
     Diff::new(entry!(0x0041_94b0, extra_data::access::set_audio_buoy_marker(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x91, XD_VALUES)
-        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
 }
@@ -6091,7 +5760,6 @@ fn xd_set_container_changes() {
         0x0041_9650,
         extra_data::access::set_container_changes(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x15, XD_VALUES)
     .run()
     .assert_same();
@@ -6103,7 +5771,6 @@ fn xd_set_ownership() {
         0x0041_9700,
         extra_data::access::set_ownership(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x21, XD_VALUES)
     .run()
     .assert_same();
@@ -6115,7 +5782,6 @@ fn xd_set_global() {
         0x0041_97d0,
         extra_data::access::set_global(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x22, XD_VALUES)
     .run()
     .assert_same();
@@ -6124,7 +5790,6 @@ fn xd_set_global() {
 #[test]
 fn xd_set_rank() {
     Diff::new(entry!(0x0041_98a0, extra_data::access::set_rank(u32, i32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x23, XD_VALUES)
         .run()
         .assert_same();
@@ -6136,7 +5801,6 @@ fn xd_set_health() {
         0x0041_9970,
         extra_data::access::set_health(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x25, XD_FLOATS)
     .run()
     .assert_same();
@@ -6145,7 +5809,6 @@ fn xd_set_health() {
 #[test]
 fn xd_set_uses() {
     Diff::new(entry!(0x0041_9a20, extra_data::access::set_uses(u32, u8)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x26, &[0, 1, 0xff, 0x100, 0x1ff])
         .run()
         .assert_same();
@@ -6154,7 +5817,6 @@ fn xd_set_uses() {
 #[test]
 fn xd_set_count() {
     Diff::new(entry!(0x0041_9ad0, extra_data::access::set_count(u32, u16)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x24, &[0, 1, 2, 0x7fff, 0x8000, 0xffff, 0x1_0001])
         .run()
         .assert_same();
@@ -6166,7 +5828,6 @@ fn xd_set_time_left() {
         0x0041_9bb0,
         extra_data::access::set_time_left(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x27, XD_FLOATS)
     .run()
     .assert_same();
@@ -6178,7 +5839,6 @@ fn xd_set_charge() {
         0x0041_9c60,
         extra_data::access::set_charge(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x28, XD_FLOATS)
     .run()
     .assert_same();
@@ -6190,7 +5850,6 @@ fn xd_set_poison() {
         0x0041_9d10,
         extra_data::access::set_poison(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3f, XD_VALUES)
     .run()
     .assert_same();
@@ -6202,7 +5861,6 @@ fn xd_set_item_dropper() {
         0x0041_9dc0,
         extra_data::access::set_item_dropper(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_reference_setter(0x46)
     .run()
     .assert_same();
@@ -6214,7 +5872,6 @@ fn xd_set_script() {
         0x0041_9ed0,
         extra_data::access::set_script(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0d, XD_VALUES)
     .run()
     .assert_same();
@@ -6226,7 +5883,6 @@ fn xd_set_script_locals() {
         0x0041_9f80,
         extra_data::access::set_script_locals(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0d, XD_VALUES)
     .run()
     .assert_same();
@@ -6235,7 +5891,6 @@ fn xd_set_script_locals() {
 #[test]
 fn xd_set_scale() {
     Diff::new(entry!(0x0041_9fb0, extra_data::access::set_scale(u32, f32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x30, XD_FLOATS)
         .run()
         .assert_same();
@@ -6244,7 +5899,6 @@ fn xd_set_scale() {
 #[test]
 fn xd_worn() {
     Diff::new(entry!(0x0041_8ab0, extra_data::access::worn(u32, bool) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x16, &[0, 1, 0x100])
         .run()
         .assert_same();
@@ -6253,7 +5907,6 @@ fn xd_worn() {
 #[test]
 fn xd_weapon_mod_slot_active() {
     Diff::new(entry!(0x0041_8c00, extra_data::access::weapon_mod_slot_active(u32, u8) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x8d, &[0, 1, 2, 4, 7, 0x100])
         .run()
         .assert_same();
@@ -6263,7 +5916,6 @@ fn xd_weapon_mod_slot_active() {
 #[test]
 fn xd_worn_left() {
     Diff::new(entry!(0x0041_8ab0, extra_data::access::worn(u32, bool) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x17, &[0, 1])
         .run()
         .assert_same();
@@ -6275,7 +5927,6 @@ fn xd_set_creature_awake_sound() {
         0x0041_a090,
         extra_data::access::set_creature_awake_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x7d)
     .run()
     .assert_same();
@@ -6287,7 +5938,6 @@ fn xd_set_creature_movement_sound() {
         0x0041_a280,
         extra_data::access::set_creature_movement_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x8a)
     .run()
     .assert_same();
@@ -6299,7 +5949,6 @@ fn xd_set_weapon_idle_sound() {
         0x0041_a3e0,
         extra_data::access::set_weapon_idle_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x83)
     .run()
     .assert_same();
@@ -6311,7 +5960,6 @@ fn xd_set_weapon_attack_sound() {
         0x0041_a540,
         extra_data::access::set_weapon_attack_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x86)
     .run()
     .assert_same();
@@ -6325,7 +5973,6 @@ fn xd_set_radio_data() {
         0x0041_8310,
         extra_data::access::set_radio_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .max_cases(EXTRA_SEEDS.len() * 2)
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Flag])
@@ -6360,7 +6007,6 @@ impl XdOnBlock for Diff {
 #[test]
 fn xd_radio_extra_new() {
     Diff::new(entry!(0x0041_83e0, extra_data::access::radio_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x20, 0x0041_83e0)
         .run()
         .assert_same();
@@ -6369,7 +6015,6 @@ fn xd_radio_extra_new() {
 #[test]
 fn xd_sound_handle_new() {
     Diff::new(entry!(0x0041_88d0, extra_data::access::sound_handle_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_88d0)
         .run()
         .assert_same();
@@ -6378,7 +6023,6 @@ fn xd_sound_handle_new() {
 #[test]
 fn xd_sound_handle_init() {
     Diff::new(entry!(0x0041_a250, extra_data::access::sound_handle_init(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_a250)
         .run()
         .assert_same();
@@ -6387,7 +6031,6 @@ fn xd_sound_handle_init() {
 #[test]
 fn xd_empty_node_new() {
     Diff::new(entry!(0x0041_4010, extra_data::records::empty_node_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_4010)
         .run()
         .assert_same();
@@ -6396,7 +6039,6 @@ fn xd_empty_node_new() {
 #[test]
 fn xd_portal_ref_new() {
     Diff::new(entry!(0x0041_43c0, extra_data::records::portal_ref_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_43c0)
         .run()
         .assert_same();
@@ -6405,7 +6047,6 @@ fn xd_portal_ref_new() {
 #[test]
 fn xd_primitive_new() {
     Diff::new(entry!(0x0041_43f0, extra_data::records::primitive_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x20, 0x0041_43f0)
         .run()
         .assert_same();
@@ -6414,7 +6055,6 @@ fn xd_primitive_new() {
 #[test]
 fn xd_plane_new() {
     Diff::new(entry!(0x0041_4470, extra_data::records::plane_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x30, 0x0041_4470)
         .run()
         .assert_same();
@@ -6423,7 +6063,6 @@ fn xd_plane_new() {
 #[test]
 fn xd_portal_record_new() {
     Diff::new(entry!(0x0041_6ab0, extra_data::records::portal_record_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_6ab0)
         .run()
         .assert_same();
@@ -6432,7 +6071,6 @@ fn xd_portal_record_new() {
 #[test]
 fn xd_radio_data_new() {
     Diff::new(entry!(0x0041_6b40, extra_data::records::radio_data_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x10, 0x0041_6b40)
         .run()
         .assert_same();
@@ -6441,7 +6079,6 @@ fn xd_radio_data_new() {
 #[test]
 fn xd_room_links_new() {
     Diff::new(entry!(0x0041_6b80, extra_data::records::room_links_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x14, 0x0041_6b80)
         .run()
         .assert_same();
@@ -6450,7 +6087,6 @@ fn xd_room_links_new() {
 #[test]
 fn xd_swap_decal() {
     Diff::new(entry!(0x0041_4030, extra_data::records::swap_decal(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x1c, 0x0041_4030)
         .run()
         .assert_same();
@@ -6459,7 +6095,6 @@ fn xd_swap_decal() {
 #[test]
 fn xd_swap_plane() {
     Diff::new(entry!(0x0041_40f0, extra_data::records::swap_plane(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x24, 0x0041_40f0)
         .run()
         .assert_same();
@@ -6471,7 +6106,6 @@ fn xd_swap_word_short() {
         0x0041_41e0,
         extra_data::records::swap_word_short(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x8, 0x0041_41e0)
     .run()
     .assert_same();
@@ -6483,7 +6117,6 @@ fn xd_swap_four_words() {
         0x0041_4220,
         extra_data::records::swap_four_words(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x10, 0x0041_4220)
     .run()
     .assert_same();
@@ -6495,7 +6128,6 @@ fn xd_swap_primitive() {
         0x0041_4290,
         extra_data::records::swap_primitive(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x20, 0x0041_4290)
     .run()
     .assert_same();
@@ -6507,7 +6139,6 @@ fn xd_swap_plane_refs() {
         0x0041_4370,
         extra_data::records::swap_plane_refs(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x10, 0x0041_4370)
     .run()
     .assert_same();
@@ -6516,7 +6147,6 @@ fn xd_swap_plane_refs() {
 #[test]
 fn xd_word_1d8() {
     Diff::new(entry!(0x0041_69d0, extra_data::records::word_1d8(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x1dc, 0x0041_69d0)
         .run()
         .assert_same();
@@ -6525,7 +6155,6 @@ fn xd_word_1d8() {
 #[test]
 fn xd_save_form() {
     Diff::new(entry!(0x0041_81e0, extra_data::access::save_form(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x24, 0x0041_81e0)
         .run()
         .assert_same();
@@ -6534,7 +6163,6 @@ fn xd_save_form() {
 #[test]
 fn xd_weapon_mods_any() {
     Diff::new(entry!(0x0041_8be0, extra_data::access::weapon_mods_any(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x10, 0x0041_8be0)
         .run()
         .assert_same();
@@ -6544,7 +6172,6 @@ fn xd_weapon_mods_any() {
 #[test]
 fn xd_plane_center() {
     Diff::new(entry!(0x0041_3f40, extra_data::records::plane_center(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&EXTRA_DATA)
         .inputs(&[Input::Word])
         .run()
@@ -6554,7 +6181,6 @@ fn xd_plane_center() {
 #[test]
 fn xd_plane_rotation() {
     Diff::new(entry!(0x0041_3f60, extra_data::records::plane_rotation(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0041_3f60)
         .run()
         .assert_same();
@@ -6563,7 +6189,6 @@ fn xd_plane_rotation() {
 #[test]
 fn xd_primitive_color() {
     Diff::new(entry!(0x0041_3f90, extra_data::records::primitive_color(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0041_3f90)
         .run()
         .assert_same();
@@ -6572,7 +6197,6 @@ fn xd_primitive_color() {
 #[test]
 fn xd_primitive_radii() {
     Diff::new(entry!(0x0041_3fc0, extra_data::records::primitive_radii(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0041_3fc0)
         .run()
         .assert_same();
@@ -6584,7 +6208,6 @@ fn xd_plane_set_center() {
         0x0041_69f0,
         extra_data::records::plane_set_center(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copies(0x0041_69f0)
     .run()
     .assert_same();
@@ -6596,7 +6219,6 @@ fn xd_plane_set_size() {
         0x0041_6a30,
         extra_data::records::plane_set_size(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copies(0x0041_6a30)
     .run()
     .assert_same();
@@ -6608,7 +6230,6 @@ fn xd_plane_set_rotation() {
         0x0041_6a70,
         extra_data::records::plane_set_rotation(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copies(0x0041_6a70)
     .run()
     .assert_same();
@@ -6617,7 +6238,6 @@ fn xd_plane_set_rotation() {
 #[test]
 fn xd_sound_handle_copy() {
     Diff::new(entry!(0x0041_8900, extra_data::access::sound_handle_copy(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0041_8900)
         .run()
         .assert_same();
@@ -6627,7 +6247,6 @@ fn xd_sound_handle_copy() {
 #[test]
 fn xd_float_copy() {
     Diff::new(entry!(0x0041_3ff0, extra_data::records::float_copy(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&EXTRA_DATA)
         .inputs(&[Input::Of(&[
             0x3f80_0000,
@@ -6652,7 +6271,6 @@ fn xd_color_new() {
         0x0041_4430,
         extra_data::records::color_new(u32, f32, f32, f32, f32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&EXTRA_DATA)
     .inputs(&[
         Input::Of(&[0]),
@@ -6677,7 +6295,6 @@ fn xd_rotation_matrix() {
         0x0041_68a0,
         extra_data::records::rotation_matrix(u32, f32, f32, f32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[
         Input::Of(&[0]),
@@ -6703,7 +6320,6 @@ fn xd_sincos() {
         0x0041_69a0,
         extra_data::records::sincos(f32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&EXTRA_DATA)
     .inputs(&[
         Input::F32,
@@ -6731,7 +6347,6 @@ fn xd_portal_extra_new() {
         0x0041_6ad0,
         extra_data::records::portal_extra_new(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(&[0]), Input::Word, Input::Word])
     .setup(|e, case| vec![junk(e, 0x18), case.word(1), case.word(2)])
@@ -6746,7 +6361,6 @@ fn xd_plane_set_linked() {
         0x0041_81c0,
         extra_data::records::plane_set_linked(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&EXTRA_DATA)
     .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 3, 7]), Input::Word])
     .setup(|e, case| vec![xd_block(e, 0x110, 0x33), case.word(1), case.word(2)])
@@ -6757,7 +6371,6 @@ fn xd_plane_set_linked() {
 #[test]
 fn xd_teleport_data_delete() {
     Diff::new(entry!(0x0041_9220, extra_data::access::teleport_data_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .family(&engine_typed::lockfree::LOCKFREE)
         .run()
@@ -6767,7 +6380,6 @@ fn xd_teleport_data_delete() {
 #[test]
 fn xd_map_marker_data_delete() {
     Diff::new(entry!(0x0041_9350, extra_data::access::map_marker_data_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -6776,7 +6388,6 @@ fn xd_map_marker_data_delete() {
 #[test]
 fn xd_audio_marker_data_delete() {
     Diff::new(entry!(0x0041_9480, extra_data::access::audio_marker_data_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -6785,7 +6396,6 @@ fn xd_audio_marker_data_delete() {
 #[test]
 fn xd_same_sound_id() {
     Diff::new(entry!(0x0041_a1f0, extra_data::access::same_sound_id(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_compare(0x0041_a1f0)
         .run()
         .assert_same();
@@ -6794,7 +6404,6 @@ fn xd_same_sound_id() {
 #[test]
 fn xd_other_sound_id() {
     Diff::new(entry!(0x0041_a220, extra_data::access::other_sound_id(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_compare(0x0041_a220)
         .run()
         .assert_same();
@@ -6818,14 +6427,7 @@ fn xd_add_extra_copy() {
         0x0041_03d0,
         extra_data::copy::add_extra_copy(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
-    .goes_by_address(&[0x0053_7e90, 0x0096_a2d0, 0x0040_37f0])
-    // The AI family's list append, which its own tests run.
-    .goes_by_address(&[0x0090_5820])
-    .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
-    .goes_by_address(&[0x0040_48e0])
-    .goes_by_address(&[0x0047_1c20, 0x0063_3c90, 0x006f_4ed0])
     .max_cases(1600)
     .inputs(&[Input::Of(XD_COPY_KINDS), Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -6854,9 +6456,6 @@ fn xd_add_extra_copy() {
         }
         vec![w.list, extra]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x005a_e3d0])
-    .goes_by_address(&[0x0040_39c0, 0x0040_3a00, 0x0043_8af0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6865,7 +6464,6 @@ fn xd_add_extra_copy() {
 #[test]
 fn xd_is_copyable_extra() {
     Diff::new(entry!(0x0041_1f20, extra_data::copy::is_copyable_extra(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
         .inputs(&[Input::Of(XD_COPY_KINDS), Input::Flag])
         .setup(|e, case| {
@@ -6889,7 +6487,6 @@ fn xd_remove_all_copyable_extra() {
         0x0041_1fd0,
         extra_data::copy::remove_all_copyable_extra(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Flag])
     .setup(|e, case| vec![xd_world(e, case.word(0)).list, case.word(1)])
@@ -6906,7 +6503,6 @@ fn xd_remove_non_persistent_cell_data() {
         0x0041_20b0,
         extra_data::copy::remove_non_persistent_cell_data(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -6920,7 +6516,6 @@ fn xd_remove_non_persistent_cell_data() {
 #[test]
 fn xd_thread_flag_4() {
     Diff::new(entry!(0x0041_21b0, extra_data::copy::thread_flag_4(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case_but(0x0041_21b0)
         .inputs(&[Input::Of(EXTRA_SEEDS)])
         .setup(|e, case| {
@@ -6958,10 +6553,7 @@ impl XdCopyLists for Diff {
 #[test]
 fn xd_copy_list() {
     Diff::new(entry!(0x0041_1ec0, extra_data::copy::copy_list(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
-        .goes_by_address(&[0x0096_a2d0])
-        .goes_by_address(&[0x0047_1c20, 0x0053_7e90, 0x006f_4ed0])
         .inputs(&[Input::Of(EXTRA_SEEDS), Input::Flag])
         .setup(|e, case| {
             let w = xd_world(e, case.word(0));
@@ -6972,8 +6564,6 @@ fn xd_copy_list() {
             };
             vec![w.list, source]
         })
-        .goes_by_address(&[0x005a_e3d0])
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6984,9 +6574,7 @@ fn xd_copy_list_for_container() {
         0x0041_21e0,
         extra_data::copy::copy_list_for_container(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(true)
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -6997,9 +6585,7 @@ fn xd_duplicate_for_container() {
         0x0041_2380,
         extra_data::copy::duplicate_for_container(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(false)
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -7010,10 +6596,7 @@ fn xd_copy_list_for_reference() {
         0x0041_2490,
         extra_data::copy::copy_list_for_reference(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(true)
-    .goes_by_address(&[0x005a_bf60])
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -7024,7 +6607,6 @@ fn xd_compare_list_for_container() {
         0x0041_26c0,
         extra_data::copy::compare_list_for_container(u32, u32, bool, bool) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -7039,7 +6621,6 @@ fn xd_compare_list_for_container() {
 #[test]
 fn xd_compare_list() {
     Diff::new(entry!(0x0041_27e0, extra_data::copy::compare_list(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
         .inputs(&[Input::Of(EXTRA_SEEDS)])
         .setup(|e, case| {
@@ -7230,30 +6811,11 @@ trait XfCase {
     fn xf_case(self) -> Diff;
 }
 
-/// The forms family's functions the three call as typed calls (the lookup by id, `AddCompileIndex`,
-/// `TESForm::GetFile` and the six chunk adders): their stand-ins here, so by address, their direct
-/// calls in the forms tests.
-const XF_FORMS: &[u32] = &[
-    0x0048_39c0,
-    0x0048_5d50,
-    0x0048_4e60,
-    0x0048_56d0,
-    0x0048_56f0,
-    0x0048_5710,
-    0x0048_58f0,
-    0x0048_5910,
-    0x0048_5990,
-    0x004f_6320,
-    0x004f_66c0,
-    0x004f_6600,
-];
-
 impl XfCase for Diff {
     fn xf_case(self) -> Diff {
         self.extra_data_case()
             .family(&engine_typed::pathing::PATHING)
             .ignore_calls(XF_IN_PLACE)
-            .goes_by_address(XF_FORMS)
     }
 }
 
@@ -7748,29 +7310,12 @@ fn xf_load_chunk() {
         extra_data::load::load_chunk(u32, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case_but(0x0040_1170)
     .family(&engine_typed::pathing::PATHING)
     .ignore_calls(XF_IN_PLACE)
-    .goes_by_address(XF_FORMS)
-    .goes_by_address(&[0x0096_a2d0, 0x0040_37f0])
-    .goes_by_address(&[0x0060_ce80])
-    .goes_by_address(&[0x0067_c690])
-    .goes_by_address(&[0x0040_1680])
-    .goes_by_address(&[
-        0x0047_26b0,
-        0x0047_26f0,
-        0x0047_27f0,
-        0x0063_3c90,
-        0x0066_b0d0,
-    ])
-    // The edge portal load's endian test and triangle swap, the forms and magic families'.
-    .goes_by_address(&[0x0040_1680, 0x0040_7a90])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
-    .goes_by_address(&[0x0047_2890])
-    .goes_by_address(&[0x00c3_35d0])
     .run()
     .assert_same();
 }
@@ -7884,23 +7429,13 @@ fn xf_init_item() {
         0x0041_6be0,
         extra_data::init_item::init_item(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xf_case()
-    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0])
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[0x0040_48e0])
-    .goes_by_address(&[0x0047_1c20])
     .inputs(&[Input::Of(XF_LIST_SEEDS)])
     .setup(|e, case| {
         let words = xf_list_world(e, case.word(0));
         xf_init_classes(e, case.word(0), words[1]);
         words
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0058_f210])
-    .goes_by_address(&[0x005a_e3d0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -7908,22 +7443,9 @@ fn xf_init_item() {
 #[test]
 fn xf_save_list() {
     Diff::new(entry!(0x0041_2970, extra_data::save::save_list(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xf_case()
-        .goes_by_address(&[0x0040_1500])
-        .goes_by_address(&[0x0060_ce80])
-        .goes_by_address(&[
-            0x0040_47f0,
-            0x0040_48e0,
-            0x0043_8c10,
-            0x0058_9560,
-            0x0067_dc80,
-        ])
         .inputs(&[Input::Of(XF_LIST_SEEDS)])
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
-        .goes_by_address(&[0x00a5_8550])
-        .goes_by_address(&[0x0050_3210])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -8330,8 +7852,6 @@ impl XeShapes for Diff {
     /// a world space or one without ([`xe_cell`]), with an extra data of type 0x49 placed or not.
     fn xe_for_ref(self) -> Diff {
         self.extra_data_case()
-            // The cell's interior bit (the game update family's), under `GetWorldSpace`.
-            .goes_by_address(&[0x0042_5fd0])
             .max_cases(EXTRA_SEEDS.len() * 3)
             .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 0x2000, 0x2010])])
             .setup(|e, case| {
@@ -8538,7 +8058,6 @@ fn xe_set_activate_loop_sound() {
         0x0041_a6a0,
         extra_data::setters::set_activate_loop_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x87)
     .run()
     .assert_same();
@@ -8550,7 +8069,6 @@ fn xe_set_sound() {
         0x0041_a800,
         extra_data::setters::set_sound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_sound_setter(0x4f)
     .run()
     .assert_same();
@@ -8562,7 +8080,6 @@ fn xe_set_ghost() {
         0x0041_a960,
         extra_data::setters::set_ghost(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x1f, XE_FLAGS)
     .run()
     .assert_same();
@@ -8574,7 +8091,6 @@ fn xe_set_worn() {
         0x0041_aa20,
         extra_data::setters::set_worn(u32, bool, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x16, 0x17], XE_FLAGS, XE_FLAGS)
     .run()
     .assert_same();
@@ -8586,7 +8102,6 @@ fn xe_set_can_not_wear() {
         0x0041_ab70,
         extra_data::setters::set_can_not_wear(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3e, XE_FLAGS)
     .run()
     .assert_same();
@@ -8595,7 +8110,6 @@ fn xe_set_can_not_wear() {
 #[test]
 fn xe_set_seed() {
     Diff::new(entry!(0x0041_ac30, extra_data::setters::set_seed(u32, u8)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x31, XE_BYTES)
         .run()
         .assert_same();
@@ -8607,7 +8121,6 @@ fn xe_set_package_start_location() {
         0x0041_ad00,
         extra_data::setters::set_package_start_location(u32, u32, u32, u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_start_location()
     .run()
     .assert_same();
@@ -8619,7 +8132,6 @@ fn xe_remove_anim_ptr() {
         0x0041_adf0,
         extra_data::setters::remove_anim_ptr(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x10)
     .run()
     .assert_same();
@@ -8631,7 +8143,6 @@ fn xe_remove_anim_save() {
         0x0041_ae10,
         extra_data::setters::remove_anim_save(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x2d)
     .run()
     .assert_same();
@@ -8640,7 +8151,6 @@ fn xe_remove_anim_save() {
 #[test]
 fn xe_remove_light() {
     Diff::new(entry!(0x0041_ae30, extra_data::setters::remove_light(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x29)
         .run()
         .assert_same();
@@ -8652,7 +8162,6 @@ fn xe_remove_spell_effect_light() {
         0x0041_ae50,
         extra_data::setters::remove_spell_effect_light(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x40)
     .run()
     .assert_same();
@@ -8664,7 +8173,6 @@ fn xe_remove_lock_ptr() {
         0x0041_ae70,
         extra_data::setters::remove_lock_ptr(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x2a)
     .run()
     .assert_same();
@@ -8676,7 +8184,6 @@ fn xe_remove_teleport_ptr() {
         0x0041_ae90,
         extra_data::setters::remove_teleport_ptr(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x2b)
     .run()
     .assert_same();
@@ -8688,7 +8195,6 @@ fn xe_remove_container_changes() {
         0x0041_aeb0,
         extra_data::setters::remove_container_changes(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x15)
     .run()
     .assert_same();
@@ -8700,7 +8206,6 @@ fn xe_remove_ownership() {
         0x0041_aed0,
         extra_data::setters::remove_ownership(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x21)
     .run()
     .assert_same();
@@ -8709,7 +8214,6 @@ fn xe_remove_ownership() {
 #[test]
 fn xe_remove_health() {
     Diff::new(entry!(0x0041_aef0, extra_data::setters::remove_health(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x25)
         .run()
         .assert_same();
@@ -8718,7 +8222,6 @@ fn xe_remove_health() {
 #[test]
 fn xe_remove_count() {
     Diff::new(entry!(0x0041_af10, extra_data::setters::remove_count(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x24)
         .run()
         .assert_same();
@@ -8727,7 +8230,6 @@ fn xe_remove_count() {
 #[test]
 fn xe_remove_poison() {
     Diff::new(entry!(0x0041_af30, extra_data::setters::remove_poison(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3f)
         .run()
         .assert_same();
@@ -8736,7 +8238,6 @@ fn xe_remove_poison() {
 #[test]
 fn xe_remove_script() {
     Diff::new(entry!(0x0041_af50, extra_data::setters::remove_script(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0d)
         .run()
         .assert_same();
@@ -8748,7 +8249,6 @@ fn xe_clear_script_locals() {
         0x0041_afa0,
         extra_data::setters::clear_script_locals(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x0d)
     .run()
     .assert_same();
@@ -8757,7 +8257,6 @@ fn xe_clear_script_locals() {
 #[test]
 fn xe_remove_scale() {
     Diff::new(entry!(0x0041_afd0, extra_data::setters::remove_scale(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x30)
         .run()
         .assert_same();
@@ -8766,7 +8265,6 @@ fn xe_remove_scale() {
 #[test]
 fn xe_remove_ghost() {
     Diff::new(entry!(0x0041_aff0, extra_data::setters::remove_ghost(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x1f)
         .run()
         .assert_same();
@@ -8778,7 +8276,6 @@ fn xe_remove_worn() {
         0x0041_b010,
         extra_data::setters::remove_worn(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x16, 0x17], XE_FLAGS, &[0])
     .run()
     .assert_same();
@@ -8790,7 +8287,6 @@ fn xe_remove_can_not_wear() {
         0x0041_b040,
         extra_data::setters::remove_can_not_wear(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x3e)
     .run()
     .assert_same();
@@ -8802,7 +8298,6 @@ fn xe_remove_package_start_location() {
         0x0041_b060,
         extra_data::setters::remove_package_start_location(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x18)
     .run()
     .assert_same();
@@ -8811,7 +8306,6 @@ fn xe_remove_package_start_location() {
 #[test]
 fn xe_starting_rotation() {
     Diff::new(entry!(0x0041_b080, extra_data::setters::starting_rotation(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xe_start(false)
         .run()
         .assert_same();
@@ -8820,7 +8314,6 @@ fn xe_starting_rotation() {
 #[test]
 fn xe_starting_location() {
     Diff::new(entry!(0x0041_b0d0, extra_data::setters::starting_location(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xe_start(false)
         .run()
         .assert_same();
@@ -8832,7 +8325,6 @@ fn xe_set_starting_rotation() {
         0x0041_b120,
         extra_data::setters::set_starting_rotation(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_start(true)
     .run()
     .assert_same();
@@ -8844,7 +8336,6 @@ fn xe_set_starting_location() {
         0x0041_b180,
         extra_data::setters::set_starting_location(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_start(true)
     .run()
     .assert_same();
@@ -8856,7 +8347,6 @@ fn xe_set_starting_world_or_cell() {
         0x0041_b1e0,
         extra_data::setters::set_starting_world_or_cell(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x49, XD_VALUES)
     .run()
     .assert_same();
@@ -8868,7 +8358,6 @@ fn xe_set_starting_world_or_cell_for_ref() {
         0x0041_b2a0,
         extra_data::setters::set_starting_world_or_cell_for_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_for_ref()
     .run()
     .assert_same();
@@ -8877,7 +8366,6 @@ fn xe_set_starting_world_or_cell_for_ref() {
 #[test]
 fn xe_starting_world_or_cell() {
     Diff::new(entry!(0x0041_b320, extra_data::setters::starting_world_or_cell(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x49)
         .run()
         .assert_same();
@@ -8889,7 +8377,6 @@ fn xe_remove_starting_world_or_cell() {
         0x0041_b350,
         extra_data::setters::remove_starting_world_or_cell(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x49)
     .run()
     .assert_same();
@@ -8898,7 +8385,6 @@ fn xe_remove_starting_world_or_cell() {
 #[test]
 fn xe_action_flags() {
     Diff::new(entry!(0x0041_b370, extra_data::setters::action_flags(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0e)
         .run()
         .assert_same();
@@ -8907,7 +8393,6 @@ fn xe_action_flags() {
 #[test]
 fn xe_has_action_flag() {
     Diff::new(entry!(0x0041_b3a0, extra_data::setters::has_action_flag(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x0e, XE_MASKS)
         .run()
         .assert_same();
@@ -8919,7 +8404,6 @@ fn xe_set_action_flags() {
         0x0041_b3d0,
         extra_data::setters::set_action_flags(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0e, XE_ACTIONS)
     .run()
     .assert_same();
@@ -8931,7 +8415,6 @@ fn xe_add_action_flags() {
         0x0041_b440,
         extra_data::setters::add_action_flags(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0e, XE_MASKS)
     .run()
     .assert_same();
@@ -8943,7 +8426,6 @@ fn xe_remove_action_flags() {
         0x0041_b470,
         extra_data::setters::remove_action_flags(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0e, XE_MASKS)
     .run()
     .assert_same();
@@ -8955,7 +8437,6 @@ fn xe_set_action_ref() {
         0x0041_b4b0,
         extra_data::setters::set_action_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0e, XD_VALUES)
     .run()
     .assert_same();
@@ -8964,7 +8445,6 @@ fn xe_set_action_ref() {
 #[test]
 fn xe_action_ref() {
     Diff::new(entry!(0x0041_b520, extra_data::setters::action_ref(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0e)
         .run()
         .assert_same();
@@ -8973,7 +8453,6 @@ fn xe_action_ref() {
 #[test]
 fn xe_health_perc() {
     Diff::new(entry!(0x0041_b550, extra_data::setters::health_perc(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x7a)
         .run()
         .assert_same();
@@ -8985,7 +8464,6 @@ fn xe_set_health_perc() {
         0x0041_b580,
         extra_data::setters::set_health_perc(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x7a, XD_FLOATS)
     .run()
     .assert_same();
@@ -8994,7 +8472,6 @@ fn xe_set_health_perc() {
 #[test]
 fn xe_health_perc_new() {
     Diff::new(entry!(0x0041_b650, extra_data::setters::health_perc_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x20, 0x0041_b650)
         .run()
         .assert_same();
@@ -9003,7 +8480,6 @@ fn xe_health_perc_new() {
 #[test]
 fn xe_health_perc_delete() {
     Diff::new(entry!(0x0041_b680, extra_data::setters::health_perc_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -9012,7 +8488,6 @@ fn xe_health_perc_delete() {
 #[test]
 fn xe_object_health() {
     Diff::new(entry!(0x0041_b6b0, extra_data::setters::object_health(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x56)
         .run()
         .assert_same();
@@ -9024,7 +8499,6 @@ fn xe_set_object_health() {
         0x0041_b6e0,
         extra_data::setters::set_object_health(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x56, XD_FLOATS)
     .run()
     .assert_same();
@@ -9033,7 +8507,6 @@ fn xe_set_object_health() {
 #[test]
 fn xe_object_health_new() {
     Diff::new(entry!(0x0041_b790, extra_data::setters::object_health_new(u32, f32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xe_block_and(0x0041_b790, XD_FLOATS)
         .run()
         .assert_same();
@@ -9045,7 +8518,6 @@ fn xe_remove_object_health() {
         0x0041_b7c0,
         extra_data::setters::remove_object_health(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x56)
     .run()
     .assert_same();
@@ -9057,7 +8529,6 @@ fn xe_set_cell_3d() {
         0x0041_b7e0,
         extra_data::cell_data::set_cell_3d(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x02, XD_VALUES)
     .run()
     .assert_same();
@@ -9069,9 +8540,7 @@ fn xe_set_havok_world() {
         0x0041_b8d0,
         extra_data::cell_data::set_havok_world(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x01, XD_VALUES)
-    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -9079,7 +8548,6 @@ fn xe_set_havok_world() {
 #[test]
 fn xe_havok_world() {
     Diff::new(entry!(0x0041_b9a0, extra_data::cell_data::havok_world(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x01)
         .run()
         .assert_same();
@@ -9091,9 +8559,7 @@ fn xe_set_cell_mopp() {
         0x0041_ba60,
         extra_data::cell_data::set_cell_mopp(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x01, XD_VALUES)
-    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -9101,7 +8567,6 @@ fn xe_set_cell_mopp() {
 #[test]
 fn xe_cell_mopp() {
     Diff::new(entry!(0x0041_bb10, extra_data::cell_data::cell_mopp(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x01)
         .run()
         .assert_same();
@@ -9113,7 +8578,6 @@ fn xe_set_region_list() {
         0x0041_bbd0,
         extra_data::cell_data::set_region_list(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_owned(0x04, true)
     .run()
     .assert_same();
@@ -9122,7 +8586,6 @@ fn xe_set_region_list() {
 #[test]
 fn xe_region_list() {
     Diff::new(entry!(0x0041_bce0, extra_data::cell_data::region_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x04)
         .run()
         .assert_same();
@@ -9134,7 +8597,6 @@ fn xe_set_music_type() {
         0x0041_bd10,
         extra_data::cell_data::set_music_type(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x07, XD_VALUES)
     .run()
     .assert_same();
@@ -9143,7 +8605,6 @@ fn xe_set_music_type() {
 #[test]
 fn xe_music_type() {
     Diff::new(entry!(0x0041_bde0, extra_data::cell_data::music_type(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x07)
         .run()
         .assert_same();
@@ -9155,7 +8616,6 @@ fn xe_set_terminal_state() {
         0x0041_be10,
         extra_data::cell_data::set_terminal_state(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x50, XE_BYTES)
     .run()
     .assert_same();
@@ -9164,7 +8624,6 @@ fn xe_set_terminal_state() {
 #[test]
 fn xe_terminal_state_new() {
     Diff::new(entry!(0x0041_bef0, extra_data::cell_data::terminal_state_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_block(0x20, 0x0041_bef0)
         .run()
         .assert_same();
@@ -9173,7 +8632,6 @@ fn xe_terminal_state_new() {
 #[test]
 fn xe_terminal_state_empty() {
     Diff::new(entry!(0x0041_bf20, extra_data::cell_data::terminal_state_empty(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xe_terminal_bytes()
         .run()
         .assert_same();
@@ -9182,7 +8640,6 @@ fn xe_terminal_state_empty() {
 #[test]
 fn xe_terminal_state() {
     Diff::new(entry!(0x0041_bf50, extra_data::cell_data::terminal_state(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x50)
         .run()
         .assert_same();
@@ -9194,7 +8651,6 @@ fn xe_set_lock_override() {
         0x0041_bf80,
         extra_data::cell_data::set_lock_override(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x50, XE_BYTES)
     .run()
     .assert_same();
@@ -9203,7 +8659,6 @@ fn xe_set_lock_override() {
 #[test]
 fn xe_lock_override() {
     Diff::new(entry!(0x0041_c060, extra_data::cell_data::lock_override(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x50)
         .run()
         .assert_same();
@@ -9215,7 +8670,6 @@ fn xe_set_acoustic_space() {
         0x0041_c090,
         extra_data::cell_data::set_acoustic_space(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x81, XD_VALUES)
     .run()
     .assert_same();
@@ -9224,7 +8678,6 @@ fn xe_set_acoustic_space() {
 #[test]
 fn xe_acoustic_space() {
     Diff::new(entry!(0x0041_c160, extra_data::cell_data::acoustic_space(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x81)
         .run()
         .assert_same();
@@ -9236,7 +8689,6 @@ fn xe_set_climate() {
         0x0041_c190,
         extra_data::cell_data::set_climate(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x08, XD_VALUES)
     .run()
     .assert_same();
@@ -9245,7 +8697,6 @@ fn xe_set_climate() {
 #[test]
 fn xe_climate() {
     Diff::new(entry!(0x0041_c260, extra_data::cell_data::climate(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x08)
         .run()
         .assert_same();
@@ -9257,7 +8708,6 @@ fn xe_set_image_space() {
         0x0041_c290,
         extra_data::cell_data::set_image_space(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x59, XD_VALUES)
     .run()
     .assert_same();
@@ -9266,7 +8716,6 @@ fn xe_set_image_space() {
 #[test]
 fn xe_image_space() {
     Diff::new(entry!(0x0041_c360, extra_data::cell_data::image_space(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x59)
         .run()
         .assert_same();
@@ -9278,7 +8727,6 @@ fn xe_set_impact_swap() {
         0x0041_c390,
         extra_data::cell_data::set_impact_swap(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x8c, XD_VALUES)
     .run()
     .assert_same();
@@ -9287,7 +8735,6 @@ fn xe_set_impact_swap() {
 #[test]
 fn xe_impact_swap() {
     Diff::new(entry!(0x0041_c460, extra_data::cell_data::impact_swap(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x8c)
         .run()
         .assert_same();
@@ -9299,9 +8746,7 @@ fn xe_set_canopy_shadow_mask() {
         0x0041_c490,
         extra_data::cell_data::set_canopy_shadow_mask(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_canopy_set()
-    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -9309,7 +8754,6 @@ fn xe_set_canopy_shadow_mask() {
 #[test]
 fn xe_canopy_shadow_mask() {
     Diff::new(entry!(0x0041_c580, extra_data::cell_data::canopy_shadow_mask(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xe_canopy_get()
         .run()
         .assert_same();
@@ -9318,9 +8762,7 @@ fn xe_canopy_shadow_mask() {
 #[test]
 fn xe_editor_id_new() {
     Diff::new(entry!(0x0041_c5e0, extra_data::cell_data::editor_id_new(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xe_block_and(0x0041_c5e0, XD_VALUES)
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -9328,7 +8770,6 @@ fn xe_editor_id_new() {
 #[test]
 fn xe_editor_id_delete() {
     Diff::new(entry!(0x0041_c660, extra_data::cell_data::editor_id_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -9340,7 +8781,6 @@ fn xe_editor_id_drop() {
         0x0041_c690,
         extra_data::cell_data::editor_id_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_block(0x20, 0x0041_c690)
     .run()
     .assert_same();
@@ -9352,9 +8792,7 @@ fn xe_set_editor_id() {
         0x0041_c6f0,
         extra_data::cell_data::set_editor_id(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x06, XD_VALUES)
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -9362,7 +8800,6 @@ fn xe_set_editor_id() {
 #[test]
 fn xe_editor_id_text() {
     Diff::new(entry!(0x0041_c7c0, extra_data::cell_data::editor_id_text(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x06)
         .run()
         .assert_same();
@@ -9374,9 +8811,7 @@ fn xe_set_reference_pointer() {
         0x0041_c7f0,
         extra_data::cell_data::set_reference_pointer(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_reference_setter(0x1c)
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -9384,7 +8819,6 @@ fn xe_set_reference_pointer() {
 #[test]
 fn xe_reference_pointer() {
     Diff::new(entry!(0x0041_c8d0, extra_data::cell_data::reference_pointer(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x1c)
         .run()
         .assert_same();
@@ -9396,7 +8830,6 @@ fn xe_remove_reference_pointer() {
         0x0041_c900,
         extra_data::cell_data::remove_reference_pointer(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x1c)
     .run()
     .assert_same();
@@ -9408,7 +8841,6 @@ fn xe_set_package() {
         0x0041_c930,
         extra_data::packages::set_package(u32, u32, i32, u32, u8, u8, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_package()
     .run()
     .assert_same();
@@ -9420,7 +8852,6 @@ fn xe_set_package_target() {
         0x0041_cab0,
         extra_data::packages::set_package_target(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x19, XD_VALUES)
     .run()
     .assert_same();
@@ -9432,7 +8863,6 @@ fn xe_set_package_index() {
         0x0041_cae0,
         extra_data::packages::set_package_index(u32, i32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x19, XD_VALUES)
     .run()
     .assert_same();
@@ -9441,7 +8871,6 @@ fn xe_set_package_index() {
 #[test]
 fn xe_package() {
     Diff::new(entry!(0x0041_cb10, extra_data::packages::package(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x19)
         .run()
         .assert_same();
@@ -9450,7 +8879,6 @@ fn xe_package() {
 #[test]
 fn xe_package_index() {
     Diff::new(entry!(0x0041_cb40, extra_data::packages::package_index(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x19)
         .run()
         .assert_same();
@@ -9459,7 +8887,6 @@ fn xe_package_index() {
 #[test]
 fn xe_package_action_complete() {
     Diff::new(entry!(0x0041_cba0, extra_data::packages::package_action_complete(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x19)
         .run()
         .assert_same();
@@ -9471,7 +8898,6 @@ fn xe_set_package_action_complete() {
         0x0041_cbd0,
         extra_data::packages::set_package_action_complete(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x19, XE_BYTES)
     .run()
     .assert_same();
@@ -9480,7 +8906,6 @@ fn xe_set_package_action_complete() {
 #[test]
 fn xe_package_activated() {
     Diff::new(entry!(0x0041_cc00, extra_data::packages::package_activated(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x19)
         .run()
         .assert_same();
@@ -9489,7 +8914,6 @@ fn xe_package_activated() {
 #[test]
 fn xe_package_done_once() {
     Diff::new(entry!(0x0041_cc30, extra_data::packages::package_done_once(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x19)
         .run()
         .assert_same();
@@ -9501,7 +8925,6 @@ fn xe_remove_package() {
         0x0041_cc60,
         extra_data::packages::remove_package(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x19)
     .run()
     .assert_same();
@@ -9513,7 +8936,6 @@ fn xe_set_trespass_package() {
         0x0041_cc90,
         extra_data::packages::set_trespass_package(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_owned(0x1a, false)
     .run()
     .assert_same();
@@ -9522,7 +8944,6 @@ fn xe_set_trespass_package() {
 #[test]
 fn xe_trespass_package() {
     Diff::new(entry!(0x0041_cd70, extra_data::packages::trespass_package(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x1a)
         .run()
         .assert_same();
@@ -9534,7 +8955,6 @@ fn xe_remove_trespass_package() {
         0x0041_cda0,
         extra_data::packages::remove_trespass_package(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x1a)
     .run()
     .assert_same();
@@ -9546,7 +8966,6 @@ fn xe_forget_trespass_package() {
         0x0041_ce10,
         extra_data::packages::forget_trespass_package(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x1a, XD_VALUES)
     .run()
     .assert_same();
@@ -9559,7 +8978,6 @@ fn xe_add_to_player_crime_list() {
         extra_data::packages::add_to_player_crime_list(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x35, XD_VALUES)
     .run()
     .assert_same();
@@ -9568,7 +8986,6 @@ fn xe_add_to_player_crime_list() {
 #[test]
 fn xe_player_crime_list() {
     Diff::new(entry!(0x0041_cf00, extra_data::packages::player_crime_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x35)
         .run()
         .assert_same();
@@ -9580,10 +8997,7 @@ fn xe_remove_player_crime_list() {
         0x0041_cf30,
         extra_data::packages::remove_player_crime_list(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_crimes()
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x009e_ba00])
     .run()
     .assert_same();
 }
@@ -9594,7 +9008,6 @@ fn xe_remove_leveled_item() {
         0x0041_d000,
         extra_data::packages::remove_leveled_item(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x2f)
     .run()
     .assert_same();
@@ -9603,7 +9016,6 @@ fn xe_remove_leveled_item() {
 #[test]
 fn xe_only_owner_defaults() {
     Diff::new(entry!(0x0041_d030, extra_data::packages::only_owner_defaults(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xe_scan(&[0])
         .run()
         .assert_same();
@@ -9612,7 +9024,6 @@ fn xe_only_owner_defaults() {
 #[test]
 fn xe_is_default_for_container() {
     Diff::new(entry!(0x0041_d120, extra_data::packages::is_default_for_container(u32, u8) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xe_scan(&[0, 1, 2])
         .run()
         .assert_same();
@@ -9624,7 +9035,6 @@ fn xe_set_leveled_item_index() {
         0x0041_d280,
         extra_data::packages::set_leveled_item_index(u32, i32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x2f, XD_VALUES)
     .run()
     .assert_same();
@@ -9636,7 +9046,6 @@ fn xe_set_leveled_item_default() {
         0x0041_d330,
         extra_data::packages::set_leveled_item_default(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x2f, XE_BYTES)
     .run()
     .assert_same();
@@ -9645,7 +9054,6 @@ fn xe_set_leveled_item_default() {
 #[test]
 fn xe_leveled_item_index() {
     Diff::new(entry!(0x0041_d360, extra_data::packages::leveled_item_index(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2f)
         .run()
         .assert_same();
@@ -9657,7 +9065,6 @@ fn xe_set_persistent_cell() {
         0x0041_d390,
         extra_data::packages::set_persistent_cell(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0c, XD_VALUES)
     .run()
     .assert_same();
@@ -9666,7 +9073,6 @@ fn xe_set_persistent_cell() {
 #[test]
 fn xe_persistent_cell() {
     Diff::new(entry!(0x0041_d460, extra_data::packages::persistent_cell(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0c)
         .run()
         .assert_same();
@@ -9678,7 +9084,6 @@ fn xe_set_rag_doll_data() {
         0x0041_d490,
         extra_data::packages::set_rag_doll_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .max_cases(EXTRA_SEEDS.len() * 3)
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 2])])
@@ -9707,7 +9112,6 @@ fn xe_set_rag_doll_data() {
         };
         vec![w.list, reference]
     })
-    .goes_by_address(&[0x0045_bc00])
     .run()
     .assert_same();
 }
@@ -9718,7 +9122,6 @@ fn xe_set_rag_doll_data_from_copy() {
         0x0041_d5b0,
         extra_data::packages::set_rag_doll_data_from_copy(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x14, XD_VALUES)
     .run()
     .assert_same();
@@ -9727,7 +9130,6 @@ fn xe_set_rag_doll_data_from_copy() {
 #[test]
 fn xe_rag_doll_data() {
     Diff::new(entry!(0x0041_d6d0, extra_data::packages::rag_doll_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x14)
         .run()
         .assert_same();
@@ -9739,7 +9141,6 @@ fn xe_add_run_once_package() {
         0x0041_d700,
         extra_data::packages::add_run_once_package(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .max_cases(EXTRA_SEEDS.len() * 5 * XE_BYTES.len())
     .inputs(&[
@@ -9753,7 +9154,6 @@ fn xe_add_run_once_package() {
         words.push(case.word(2));
         words
     })
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -9764,9 +9164,7 @@ fn xe_prune_run_once_packages() {
         0x0041_d7b0,
         extra_data::packages::prune_run_once_packages(u32, i8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_run_once(true)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -9774,7 +9172,6 @@ fn xe_prune_run_once_packages() {
 #[test]
 fn xe_package_time_stamp() {
     Diff::new(entry!(0x0041_d8a0, extra_data::packages::package_time_stamp(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x40, 0x0041_d8a0)
         .run()
         .assert_same();
@@ -9783,7 +9180,6 @@ fn xe_package_time_stamp() {
 #[test]
 fn xe_is_in_run_once_packages() {
     Diff::new(entry!(0x0041_d8c0, extra_data::packages::is_in_run_once_packages(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xe_run_once(false)
         .run()
         .assert_same();
@@ -9795,7 +9191,6 @@ fn xe_remove_run_once_packages() {
         0x0041_d930,
         extra_data::packages::remove_run_once_packages(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x1b)
     .run()
     .assert_same();
@@ -9807,7 +9202,6 @@ fn xe_set_land_normal() {
         0x0041_d950,
         extra_data::packages::set_land_normal(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_with_block(0x13)
     .run()
     .assert_same();
@@ -9816,7 +9210,6 @@ fn xe_set_land_normal() {
 #[test]
 fn xe_enable_state_parent() {
     Diff::new(entry!(0x0041_da10, extra_data::packages::enable_state_parent(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x37)
         .run()
         .assert_same();
@@ -9828,7 +9221,6 @@ fn xe_set_enable_state_parent() {
         0x0041_da40,
         extra_data::packages::set_enable_state_parent(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x37, XD_VALUES)
     .run()
     .assert_same();
@@ -10714,7 +10106,6 @@ fn the_part_3_worlds_reach_every_branch() {
 #[test]
 fn xp_parent_flag_0() {
     Diff::new(entry!(0x0041_db00, extra_data::links::parent_flag_0(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_flag_getter(0x37)
         .run()
         .assert_same();
@@ -10723,7 +10114,6 @@ fn xp_parent_flag_0() {
 #[test]
 fn xp_parent_flags_bit_0() {
     Diff::new(entry!(0x0041_db30, extra_data::links::parent_flags_bit_0(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_flag_leaf(0x0041_db30)
         .run()
         .assert_same();
@@ -10735,7 +10125,6 @@ fn xp_set_parent_flag_0() {
         0x0041_db50,
         extra_data::links::set_parent_flag_0(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x37, XE_BYTES)
     .run()
     .assert_same();
@@ -10747,7 +10136,6 @@ fn xp_set_parent_flags_bit_0() {
         0x0041_db80,
         extra_data::links::set_parent_flags_bit_0(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_flag_leaf_set(0x0041_db80)
     .run()
     .assert_same();
@@ -10758,7 +10146,6 @@ fn xp_should_pop_in_when_enabled_by_parent() {
     Diff::new(
         entry!(0x0041_dbd0, extra_data::links::should_pop_in_when_enabled_by_parent(u32) -> bool),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xp_flag_getter(0x37)
     .run()
     .assert_same();
@@ -10767,7 +10154,6 @@ fn xp_should_pop_in_when_enabled_by_parent() {
 #[test]
 fn xp_parent_flags_bit_1() {
     Diff::new(entry!(0x0041_dc00, extra_data::links::parent_flags_bit_1(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_flag_leaf(0x0041_dc00)
         .run()
         .assert_same();
@@ -10776,7 +10162,6 @@ fn xp_parent_flags_bit_1() {
 #[test]
 fn xp_parent_flag_2() {
     Diff::new(entry!(0x0041_dc20, extra_data::links::parent_flag_2(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_flag_getter(0x37)
         .run()
         .assert_same();
@@ -10785,7 +10170,6 @@ fn xp_parent_flag_2() {
 #[test]
 fn xp_parent_flags_bit_2() {
     Diff::new(entry!(0x0041_dc50, extra_data::links::parent_flags_bit_2(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_flag_leaf(0x0041_dc50)
         .run()
         .assert_same();
@@ -10797,7 +10181,6 @@ fn xp_set_parent_flags() {
         0x0041_dc70,
         extra_data::links::set_parent_flags(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x37, XE_BYTES)
     .run()
     .assert_same();
@@ -10806,7 +10189,6 @@ fn xp_set_parent_flags() {
 #[test]
 fn xp_enable_children() {
     Diff::new(entry!(0x0041_dca0, extra_data::links::enable_children(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x38)
         .run()
         .assert_same();
@@ -10819,7 +10201,6 @@ fn xp_add_enable_child() {
         extra_data::links::add_enable_child(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x38, XP_REFS)
     .run()
     .assert_same();
@@ -10831,9 +10212,7 @@ fn xp_remove_enable_child() {
         0x0041_dda0,
         extra_data::links::remove_enable_child(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x38, XP_REFS)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10841,7 +10220,6 @@ fn xp_remove_enable_child() {
 #[test]
 fn xp_item_dropper() {
     Diff::new(entry!(0x0041_de00, extra_data::links::item_dropper(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x39)
         .run()
         .assert_same();
@@ -10853,7 +10231,6 @@ fn xp_add_dropped_item() {
         0x0041_de40,
         extra_data::links::add_dropped_item(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x39, XD_VALUES)
     .run()
     .assert_same();
@@ -10862,7 +10239,6 @@ fn xp_add_dropped_item() {
 #[test]
 fn xp_first_dropped_of_type_28() {
     Diff::new(entry!(0x0041_df00, extra_data::links::first_dropped_of_type_28(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_dropped()
         .run()
         .assert_same();
@@ -10871,7 +10247,6 @@ fn xp_first_dropped_of_type_28() {
 #[test]
 fn xp_dropped_item_list() {
     Diff::new(entry!(0x0041_df90, extra_data::links::dropped_item_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3a)
         .run()
         .assert_same();
@@ -10883,7 +10258,6 @@ fn xp_remove_dropped_item_list() {
         0x0041_dfd0,
         extra_data::links::remove_dropped_item_list(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x3a)
     .run()
     .assert_same();
@@ -10896,7 +10270,6 @@ fn xp_add_to_dropped_items() {
         extra_data::links::add_to_dropped_items(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x3a, XP_REFS)
     .run()
     .assert_same();
@@ -10908,9 +10281,7 @@ fn xp_remove_dropped_item() {
         0x0041_e0d0,
         extra_data::links::remove_dropped_item(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x3a, XP_REFS)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10918,7 +10289,6 @@ fn xp_remove_dropped_item() {
 #[test]
 fn xp_water_type() {
     Diff::new(entry!(0x0041_e130, extra_data::links::water_type(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x03)
         .run()
         .assert_same();
@@ -10930,7 +10300,6 @@ fn xp_set_water_type() {
         0x0041_e160,
         extra_data::links::set_water_type(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x03, XD_VALUES)
     .run()
     .assert_same();
@@ -10939,7 +10308,6 @@ fn xp_set_water_type() {
 #[test]
 fn xp_teleport_marker() {
     Diff::new(entry!(0x0041_e220, extra_data::links::teleport_marker(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3b)
         .run()
         .assert_same();
@@ -10951,7 +10319,6 @@ fn xp_set_teleport_marker() {
         0x0041_e250,
         extra_data::links::set_teleport_marker(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3b, XD_VALUES)
     .run()
     .assert_same();
@@ -10960,7 +10327,6 @@ fn xp_set_teleport_marker() {
 #[test]
 fn xp_ash_pile_ref() {
     Diff::new(entry!(0x0041_e310, extra_data::links::ash_pile_ref(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x89)
         .run()
         .assert_same();
@@ -10972,7 +10338,6 @@ fn xp_set_ash_pile_ref() {
         0x0041_e340,
         extra_data::links::set_ash_pile_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x89, XD_VALUES)
     .run()
     .assert_same();
@@ -10981,7 +10346,6 @@ fn xp_set_ash_pile_ref() {
 #[test]
 fn xp_linked_ref() {
     Diff::new(entry!(0x0041_e410, extra_data::links::linked_ref(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x51)
         .run()
         .assert_same();
@@ -10993,7 +10357,6 @@ fn xp_set_linked_ref() {
         0x0041_e440,
         extra_data::links::set_linked_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x51, XD_VALUES)
     .run()
     .assert_same();
@@ -11002,7 +10365,6 @@ fn xp_set_linked_ref() {
 #[test]
 fn xp_linked_ref_children() {
     Diff::new(entry!(0x0041_e500, extra_data::links::linked_ref_children(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x52)
         .run()
         .assert_same();
@@ -11015,7 +10377,6 @@ fn xp_add_linked_ref_child() {
         extra_data::links::add_linked_ref_child(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x52, XP_REFS)
     .run()
     .assert_same();
@@ -11027,9 +10388,7 @@ fn xp_remove_linked_ref_child() {
         0x0041_e600,
         extra_data::links::remove_linked_ref_child(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_list(0x52, XP_REFS)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11037,7 +10396,6 @@ fn xp_remove_linked_ref_child() {
 #[test]
 fn xp_open_close_activate_ref() {
     Diff::new(entry!(0x0041_e660, extra_data::links::open_close_activate_ref(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x6c)
         .run()
         .assert_same();
@@ -11049,7 +10407,6 @@ fn xp_set_open_close_activate_ref() {
         0x0041_e690,
         extra_data::links::set_open_close_activate_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x6c, XD_VALUES)
     .run()
     .assert_same();
@@ -11058,7 +10415,6 @@ fn xp_set_open_close_activate_ref() {
 #[test]
 fn xp_open_close_activate_ref_new() {
     Diff::new(entry!(0x0041_e750, extra_data::links::open_close_activate_ref_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0041_e750)
         .run()
         .assert_same();
@@ -11067,7 +10423,6 @@ fn xp_open_close_activate_ref_new() {
 #[test]
 fn xp_activate_parents() {
     Diff::new(entry!(0x0041_e780, extra_data::links::activate_parents(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x53)
         .run()
         .assert_same();
@@ -11076,7 +10431,6 @@ fn xp_activate_parents() {
 #[test]
 fn xp_activate_parent_entry() {
     Diff::new(entry!(0x0041_e7b0, extra_data::links::activate_parent_entry(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_entries(0x53, XP_REFS)
         .run()
         .assert_same();
@@ -11089,9 +10443,7 @@ fn xp_add_activate_parent() {
         extra_data::links::add_activate_parent(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x53, XP_REFS)
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -11102,9 +10454,7 @@ fn xp_remove_activate_parent() {
         0x0041_e960,
         extra_data::links::remove_activate_parent(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x53, XP_REFS)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11112,7 +10462,6 @@ fn xp_remove_activate_parent() {
 #[test]
 fn xp_activate_delay() {
     Diff::new(entry!(0x0041_e9e0, extra_data::links::activate_delay(u32, u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_entries(0x53, XP_REFS)
         .run()
         .assert_same();
@@ -11125,9 +10474,7 @@ fn xp_set_activate_delay() {
         extra_data::links::set_activate_delay(u32, u32, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_delay()
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -11135,7 +10482,6 @@ fn xp_set_activate_delay() {
 #[test]
 fn xp_activate_flag() {
     Diff::new(entry!(0x0041_eb60, extra_data::links::activate_flag(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x53)
         .run()
         .assert_same();
@@ -11147,9 +10493,7 @@ fn xp_set_activate_flag() {
         0x0041_eba0,
         extra_data::links::set_activate_flag(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x53, XE_FLAGS)
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -11157,9 +10501,7 @@ fn xp_set_activate_flag() {
 #[test]
 fn xp_activate_text() {
     Diff::new(entry!(0x0041_ec80, extra_data::links::activate_text(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x53)
-        .goes_by_address(&[0x0040_47f0])
         .run()
         .assert_same();
 }
@@ -11170,9 +10512,7 @@ fn xp_set_activate_text() {
         0x0041_ece0,
         extra_data::links::set_activate_text(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x53, XD_VALUES)
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -11180,7 +10520,6 @@ fn xp_set_activate_text() {
 #[test]
 fn xp_activate_children() {
     Diff::new(entry!(0x0041_eda0, extra_data::links::activate_children(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x54)
         .run()
         .assert_same();
@@ -11193,7 +10532,6 @@ fn xp_add_activate_child() {
         extra_data::links::add_activate_child(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x54, XP_REFS)
     .run()
     .assert_same();
@@ -11205,9 +10543,7 @@ fn xp_remove_activate_child() {
         0x0041_ef20,
         extra_data::links::remove_activate_child(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x54, XP_REFS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -11218,7 +10554,6 @@ fn xp_set_activate_children_timer() {
         0x0041_eff0,
         extra_data::links::set_activate_children_timer(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x54, XD_FLOATS)
     .run()
     .assert_same();
@@ -11227,7 +10562,6 @@ fn xp_set_activate_children_timer() {
 #[test]
 fn xp_activate_children_timer() {
     Diff::new(entry!(0x0041_f020, extra_data::links::activate_children_timer(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x54)
         .run()
         .assert_same();
@@ -11236,7 +10570,6 @@ fn xp_activate_children_timer() {
 #[test]
 fn xp_decal_refs() {
     Diff::new(entry!(0x0041_f050, extra_data::links::decal_refs(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x57)
         .run()
         .assert_same();
@@ -11248,9 +10581,7 @@ fn xp_add_decal() {
         0x0041_f080,
         extra_data::rooms::add_decal(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_decal()
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11258,7 +10589,6 @@ fn xp_add_decal() {
 #[test]
 fn xp_reflected_refs() {
     Diff::new(entry!(0x0041_f140, extra_data::rooms::reflected_refs(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x65)
         .run()
         .assert_same();
@@ -11267,7 +10597,6 @@ fn xp_reflected_refs() {
 #[test]
 fn xp_reflector_refs() {
     Diff::new(entry!(0x0041_f170, extra_data::rooms::reflector_refs(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x66)
         .run()
         .assert_same();
@@ -11279,12 +10608,7 @@ fn xp_set_reflector_flag_1() {
         0x0041_f1a0,
         extra_data::rooms::set_reflector_flag_1(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x66)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11295,12 +10619,7 @@ fn xp_set_reflector_flag_2() {
         0x0041_f330,
         extra_data::rooms::set_reflector_flag_2(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x66)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11311,12 +10630,7 @@ fn xp_set_reflected_flag_1() {
         0x0041_f4c0,
         extra_data::rooms::set_reflected_flag_1(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x65)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11327,12 +10641,7 @@ fn xp_set_reflected_flag_2() {
         0x0041_f650,
         extra_data::rooms::set_reflected_flag_2(u32, u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x65)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11340,7 +10649,6 @@ fn xp_set_reflected_flag_2() {
 #[test]
 fn xp_water_light_refs() {
     Diff::new(entry!(0x0041_f7e0, extra_data::rooms::water_light_refs(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x84)
         .run()
         .assert_same();
@@ -11349,7 +10657,6 @@ fn xp_water_light_refs() {
 #[test]
 fn xp_lit_water_refs() {
     Diff::new(entry!(0x0041_f810, extra_data::rooms::lit_water_refs(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x85)
         .run()
         .assert_same();
@@ -11362,10 +10669,7 @@ fn xp_set_water_light_ref() {
         extra_data::rooms::set_water_light_ref(u32, u32, bool)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x84)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11377,10 +10681,7 @@ fn xp_set_lit_water_ref() {
         extra_data::rooms::set_lit_water_ref(u32, u32, bool)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x85)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11391,7 +10692,6 @@ fn xp_add_primitive() {
         0x0041_fa60,
         extra_data::rooms::add_primitive(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x6b, XD_VALUES)
     .run()
     .assert_same();
@@ -11400,7 +10700,6 @@ fn xp_add_primitive() {
 #[test]
 fn xp_primitive_extra_new() {
     Diff::new(entry!(0x0041_faf0, extra_data::rooms::primitive_extra_new(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_on(0x20, 0x0041_faf0, XD_VALUES)
         .run()
         .assert_same();
@@ -11409,7 +10708,6 @@ fn xp_primitive_extra_new() {
 #[test]
 fn xp_primitive_extra_delete() {
     Diff::new(entry!(0x0041_fb20, extra_data::rooms::primitive_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(1, true)
         .run()
         .assert_same();
@@ -11421,7 +10719,6 @@ fn xp_primitive_extra_drop() {
         0x0041_fb50,
         extra_data::rooms::primitive_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(1, false)
     .run()
     .assert_same();
@@ -11430,7 +10727,6 @@ fn xp_primitive_extra_drop() {
 #[test]
 fn xp_primitive() {
     Diff::new(entry!(0x0041_fbe0, extra_data::rooms::primitive(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x6b)
         .run()
         .assert_same();
@@ -11442,7 +10738,6 @@ fn xp_set_patrol_ref_data() {
         0x0041_fc10,
         extra_data::rooms::set_patrol_ref_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x6f, XD_VALUES)
     .run()
     .assert_same();
@@ -11451,7 +10746,6 @@ fn xp_set_patrol_ref_data() {
 #[test]
 fn xp_patrol_extra_new() {
     Diff::new(entry!(0x0041_fcd0, extra_data::rooms::patrol_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0041_fcd0)
         .run()
         .assert_same();
@@ -11460,9 +10754,7 @@ fn xp_patrol_extra_new() {
 #[test]
 fn xp_patrol_compare() {
     Diff::new(entry!(0x0041_fd20, extra_data::rooms::patrol_compare(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_compare(1)
-        .goes_by_address(&[0x0067_c720])
         .run()
         .assert_same();
 }
@@ -11470,7 +10762,6 @@ fn xp_patrol_compare() {
 #[test]
 fn xp_patrol_extra_delete() {
     Diff::new(entry!(0x0041_fd80, extra_data::rooms::patrol_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(0, true)
         .run()
         .assert_same();
@@ -11482,7 +10773,6 @@ fn xp_patrol_extra_drop() {
         0x0041_fdb0,
         extra_data::rooms::patrol_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(0, false)
     .run()
     .assert_same();
@@ -11494,7 +10784,6 @@ fn xp_patrol_drop_data() {
         0x0041_fe10,
         extra_data::rooms::patrol_drop_data(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(0, false)
     .run()
     .assert_same();
@@ -11503,7 +10792,6 @@ fn xp_patrol_drop_data() {
 #[test]
 fn xp_patrol_data_delete() {
     Diff::new(entry!(0x0041_fe60, extra_data::rooms::patrol_data_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -11512,7 +10800,6 @@ fn xp_patrol_data_delete() {
 #[test]
 fn xp_patrol_ref_data() {
     Diff::new(entry!(0x0041_fe90, extra_data::rooms::patrol_ref_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x6f)
         .run()
         .assert_same();
@@ -11524,7 +10811,6 @@ fn xp_set_occlusion_plane_ref_data() {
         0x0041_fec0,
         extra_data::rooms::set_occlusion_plane_ref_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x76, XD_VALUES)
     .run()
     .assert_same();
@@ -11533,7 +10819,6 @@ fn xp_set_occlusion_plane_ref_data() {
 #[test]
 fn xp_occlusion_extra_new() {
     Diff::new(entry!(0x0041_ff80, extra_data::rooms::occlusion_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0041_ff80)
         .run()
         .assert_same();
@@ -11542,7 +10827,6 @@ fn xp_occlusion_extra_new() {
 #[test]
 fn xp_occlusion_compare() {
     Diff::new(entry!(0x0041_ffb0, extra_data::rooms::occlusion_compare(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_compare(4)
         .run()
         .assert_same();
@@ -11551,7 +10835,6 @@ fn xp_occlusion_compare() {
 #[test]
 fn xp_occlusion_extra_delete() {
     Diff::new(entry!(0x0042_0030, extra_data::rooms::occlusion_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(0, true)
         .run()
         .assert_same();
@@ -11563,7 +10846,6 @@ fn xp_occlusion_extra_drop() {
         0x0042_0060,
         extra_data::rooms::occlusion_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(0, false)
     .run()
     .assert_same();
@@ -11572,7 +10854,6 @@ fn xp_occlusion_extra_drop() {
 #[test]
 fn xp_free_data() {
     Diff::new(entry!(0x0042_00c0, extra_data::rooms::free_data(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(0, false)
         .run()
         .assert_same();
@@ -11581,7 +10862,6 @@ fn xp_free_data() {
 #[test]
 fn xp_occlusion_plane_data() {
     Diff::new(entry!(0x0042_0100, extra_data::rooms::occlusion_plane_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x76)
         .run()
         .assert_same();
@@ -11590,7 +10870,6 @@ fn xp_occlusion_plane_data() {
 #[test]
 fn xp_occlusion_plane_word() {
     Diff::new(entry!(0x0042_0130, extra_data::rooms::occlusion_plane_word(u32, i32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_data_word(0x76, 4)
         .run()
         .assert_same();
@@ -11602,7 +10881,6 @@ fn xp_set_occlusion_plane_word() {
         0x0042_0160,
         extra_data::rooms::set_occlusion_plane_word(u32, u32, i32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_set_data_word()
     .run()
     .assert_same();
@@ -11614,7 +10892,6 @@ fn xp_set_portal_ref_data() {
         0x0042_0210,
         extra_data::rooms::set_portal_ref_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x77, XD_VALUES)
     .run()
     .assert_same();
@@ -11623,7 +10900,6 @@ fn xp_set_portal_ref_data() {
 #[test]
 fn xp_portal_extra_new() {
     Diff::new(entry!(0x0042_02d0, extra_data::rooms::portal_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_02d0)
         .run()
         .assert_same();
@@ -11632,7 +10908,6 @@ fn xp_portal_extra_new() {
 #[test]
 fn xp_portal_compare() {
     Diff::new(entry!(0x0042_0300, extra_data::rooms::portal_compare(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_compare(2)
         .run()
         .assert_same();
@@ -11641,7 +10916,6 @@ fn xp_portal_compare() {
 #[test]
 fn xp_portal_extra_delete() {
     Diff::new(entry!(0x0042_0380, extra_data::rooms::portal_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(0, true)
         .run()
         .assert_same();
@@ -11653,7 +10927,6 @@ fn xp_portal_extra_drop() {
         0x0042_03b0,
         extra_data::rooms::portal_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(0, false)
     .run()
     .assert_same();
@@ -11662,7 +10935,6 @@ fn xp_portal_extra_drop() {
 #[test]
 fn xp_portal_ref_data() {
     Diff::new(entry!(0x0042_0410, extra_data::rooms::portal_ref_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x77)
         .run()
         .assert_same();
@@ -11674,7 +10946,6 @@ fn xp_set_room_ref_data() {
         0x0042_0440,
         extra_data::rooms::set_room_ref_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x7b, XD_VALUES)
     .run()
     .assert_same();
@@ -11683,7 +10954,6 @@ fn xp_set_room_ref_data() {
 #[test]
 fn xp_room_extra_new() {
     Diff::new(entry!(0x0042_0500, extra_data::rooms::room_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_0500)
         .run()
         .assert_same();
@@ -11692,7 +10962,6 @@ fn xp_room_extra_new() {
 #[test]
 fn xp_room_compare() {
     Diff::new(entry!(0x0042_0530, extra_data::rooms::room_compare(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_compare(0)
         .run()
         .assert_same();
@@ -11701,9 +10970,7 @@ fn xp_room_compare() {
 #[test]
 fn xp_room_extra_delete() {
     Diff::new(entry!(0x0042_0600, extra_data::rooms::room_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(2, true)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -11711,9 +10978,7 @@ fn xp_room_extra_delete() {
 #[test]
 fn xp_room_extra_drop() {
     Diff::new(entry!(0x0042_0630, extra_data::rooms::room_extra_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(2, false)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -11721,9 +10986,7 @@ fn xp_room_extra_drop() {
 #[test]
 fn xp_room_drop_data() {
     Diff::new(entry!(0x0042_0690, extra_data::rooms::room_drop_data(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(2, false)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -11731,9 +10994,7 @@ fn xp_room_drop_data() {
 #[test]
 fn xp_room_data_delete() {
     Diff::new(entry!(0x0042_06e0, extra_data::rooms::room_data_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -11741,9 +11002,7 @@ fn xp_room_data_delete() {
 #[test]
 fn xp_room_data_drop() {
     Diff::new(entry!(0x0042_0710, extra_data::rooms::room_data_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_0710)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -11751,7 +11010,6 @@ fn xp_room_data_drop() {
 #[test]
 fn xp_room_list() {
     Diff::new(entry!(0x0042_0770, extra_data::rooms::room_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x7b)
         .run()
         .assert_same();
@@ -11760,7 +11018,6 @@ fn xp_room_list() {
 #[test]
 fn xp_room_data_masked() {
     Diff::new(entry!(0x0042_07b0, extra_data::rooms::room_data_masked(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x7b)
         .run()
         .assert_same();
@@ -11769,7 +11026,6 @@ fn xp_room_data_masked() {
 #[test]
 fn xp_room_ref_data() {
     Diff::new(entry!(0x0042_07e0, extra_data::rooms::room_ref_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x7b)
         .run()
         .assert_same();
@@ -11778,7 +11034,6 @@ fn xp_room_ref_data() {
 #[test]
 fn xp_room_is_master() {
     Diff::new(entry!(0x0042_0810, extra_data::rooms::room_is_master(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_room_data_only()
         .run()
         .assert_same();
@@ -11790,7 +11045,6 @@ fn xp_set_room_is_master() {
         0x0042_0870,
         extra_data::rooms::set_room_is_master(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_room_data(XE_FLAGS)
     .run()
     .assert_same();
@@ -11799,10 +11053,7 @@ fn xp_set_room_is_master() {
 #[test]
 fn xp_master_room() {
     Diff::new(entry!(0x0042_08b0, extra_data::rooms::master_room(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_master()
-        .goes_by_address(&[0x0084_d310])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -11810,9 +11061,7 @@ fn xp_master_room() {
 #[test]
 fn xp_find_master_room() {
     Diff::new(entry!(0x0042_0950, extra_data::rooms::find_master_room(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_find_master()
-        .goes_by_address(&[0x0084_d310])
         .run()
         .assert_same();
 }
@@ -11823,10 +11072,7 @@ fn xp_set_portal_word() {
         0x0042_0a60,
         extra_data::rooms::set_portal_word(u32, i32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_portal_word()
-    .goes_by_address(&[0x0084_d310])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -11837,7 +11083,6 @@ fn xp_portal_set_second_room() {
         0x0042_0ba0,
         extra_data::rooms::portal_set_second_room(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_on(0x110, 0x0042_0ba0, XD_VALUES)
     .run()
     .assert_same();
@@ -11846,7 +11091,6 @@ fn xp_portal_set_second_room() {
 #[test]
 fn xp_portal_word() {
     Diff::new(entry!(0x0042_0bc0, extra_data::rooms::portal_word(u32, i32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_data_word(0x77, 2)
         .run()
         .assert_same();
@@ -11856,7 +11100,6 @@ fn xp_portal_word() {
 fn xp_add_room() {
     Diff::new(entry!(0x0042_0c10, extra_data::rooms::add_room(u32, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(BATCH_NATIVES)
         .xp_room_data(XP_REFS)
         .run()
         .assert_same();
@@ -11866,7 +11109,6 @@ fn xp_add_room() {
 fn xp_add_portal() {
     Diff::new(entry!(0x0042_0ce0, extra_data::rooms::add_portal(u32, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(BATCH_NATIVES)
         .xp_room_data(XP_REFS)
         .run()
         .assert_same();
@@ -11878,9 +11120,7 @@ fn xp_remove_portal() {
         0x0042_0da0,
         extra_data::rooms::remove_portal(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_room_data(XP_REFS)
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11888,7 +11128,6 @@ fn xp_remove_portal() {
 #[test]
 fn xp_portal() {
     Diff::new(entry!(0x0042_0dd0, extra_data::rooms::portal(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x78)
         .run()
         .assert_same();
@@ -11897,9 +11136,7 @@ fn xp_portal() {
 #[test]
 fn xp_set_portal() {
     Diff::new(entry!(0x0042_0e00, extra_data::rooms::set_portal(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x78, XD_VALUES)
-        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .run()
         .assert_same();
 }
@@ -11907,7 +11144,6 @@ fn xp_set_portal() {
 #[test]
 fn xp_room() {
     Diff::new(entry!(0x0042_0ed0, extra_data::rooms::room(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x79)
         .run()
         .assert_same();
@@ -11916,9 +11152,7 @@ fn xp_room() {
 #[test]
 fn xp_set_room() {
     Diff::new(entry!(0x0042_0f00, extra_data::rooms::set_room(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x79, XD_VALUES)
-        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .run()
         .assert_same();
 }
@@ -11929,7 +11163,6 @@ fn xp_set_collision_data() {
         0x0042_0fd0,
         extra_data::rooms::set_collision_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x72, XD_VALUES)
     .run()
     .assert_same();
@@ -11938,7 +11171,6 @@ fn xp_set_collision_data() {
 #[test]
 fn xp_collision_extra_new() {
     Diff::new(entry!(0x0042_1090, extra_data::rooms::collision_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_1090)
         .run()
         .assert_same();
@@ -11947,7 +11179,6 @@ fn xp_collision_extra_new() {
 #[test]
 fn xp_collision_compare() {
     Diff::new(entry!(0x0042_10c0, extra_data::rooms::collision_compare(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_compare(1)
         .run()
         .assert_same();
@@ -11956,7 +11187,6 @@ fn xp_collision_compare() {
 #[test]
 fn xp_collision_extra_delete() {
     Diff::new(entry!(0x0042_1130, extra_data::rooms::collision_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_drop(0, true)
         .run()
         .assert_same();
@@ -11968,7 +11198,6 @@ fn xp_collision_extra_drop() {
         0x0042_1160,
         extra_data::rooms::collision_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_drop(0, false)
     .run()
     .assert_same();
@@ -11977,7 +11206,6 @@ fn xp_collision_extra_drop() {
 #[test]
 fn xp_collision_data() {
     Diff::new(entry!(0x0042_11a0, extra_data::rooms::collision_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x72)
         .run()
         .assert_same();
@@ -11989,7 +11217,6 @@ fn xp_set_actor_package_data() {
         0x0042_11d0,
         extra_data::rooms::set_actor_package_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x70, XD_VALUES)
     .run()
     .assert_same();
@@ -11998,7 +11225,6 @@ fn xp_set_actor_package_data() {
 #[test]
 fn xp_package_extra_new() {
     Diff::new(entry!(0x0042_1280, extra_data::rooms::package_extra_new(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_on(0x20, 0x0042_1280, XD_VALUES)
         .run()
         .assert_same();
@@ -12010,7 +11236,6 @@ fn xp_remove_actor_package_data() {
         0x0042_12e0,
         extra_data::rooms::remove_actor_package_data(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x70)
     .run()
     .assert_same();
@@ -12019,9 +11244,7 @@ fn xp_remove_actor_package_data() {
 #[test]
 fn xp_add_guard() {
     Diff::new(entry!(0x0042_1310, extra_data::rooms::add_guard(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
-        .goes_by_address(&[0x007c_b2e0])
         .max_cases(EXTRA_SEEDS.len() * 3)
         .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -12060,7 +11283,6 @@ fn xp_guard_two_words() {
         0x0042_13c0,
         extra_data::rooms::guard_two_words(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .max_cases(EXTRA_SEEDS.len() * 2)
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 0x8000_0001])])
@@ -12315,7 +11537,6 @@ fn the_part_4_worlds_reach_every_branch() {
 #[test]
 fn xq_merchant_container() {
     Diff::new(entry!(0x0042_1400, extra_data::followers::merchant_container(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3c)
         .run()
         .assert_same();
@@ -12327,7 +11548,6 @@ fn xq_set_merchant_container() {
         0x0042_1430,
         extra_data::followers::set_merchant_container(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3c, XD_VALUES)
     .run()
     .assert_same();
@@ -12339,7 +11559,6 @@ fn xq_lev_crea_modifier() {
         0x0042_14f0,
         extra_data::followers::lev_crea_modifier(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -12365,7 +11584,6 @@ fn xq_set_lev_crea_modifier() {
         0x0042_1540,
         extra_data::followers::set_lev_crea_modifier(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x1e, XQ_LEV_VALUES)
     .run()
     .assert_same();
@@ -12377,7 +11595,6 @@ fn xq_set_no_rumors() {
         0x0042_1600,
         extra_data::followers::set_no_rumors(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x4e, XE_BYTES)
     .run()
     .assert_same();
@@ -12389,7 +11606,6 @@ fn xq_remove_no_rumors() {
         0x0042_16b0,
         extra_data::followers::remove_no_rumors(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x4e)
     .run()
     .assert_same();
@@ -12398,7 +11614,6 @@ fn xq_remove_no_rumors() {
 #[test]
 fn xq_has_leveled_creature() {
     Diff::new(entry!(0x0042_16d0, extra_data::followers::has_leveled_creature(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2e)
         .run()
         .assert_same();
@@ -12407,7 +11622,6 @@ fn xq_has_leveled_creature() {
 #[test]
 fn xq_lev_crea_original_base() {
     Diff::new(entry!(0x0042_16f0, extra_data::followers::lev_crea_original_base(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2e)
         .run()
         .assert_same();
@@ -12416,7 +11630,6 @@ fn xq_lev_crea_original_base() {
 #[test]
 fn xq_leveled_creature_word() {
     Diff::new(entry!(0x0042_1720, extra_data::followers::leveled_creature_word(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x2e)
         .run()
         .assert_same();
@@ -12428,7 +11641,6 @@ fn xq_set_leveled_creature() {
         0x0042_1750,
         extra_data::followers::set_leveled_creature(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x2e], XQ_PAIR, XQ_PAIR)
     .run()
     .assert_same();
@@ -12437,7 +11649,6 @@ fn xq_set_leveled_creature() {
 #[test]
 fn xq_detach_time() {
     Diff::new(entry!(0x0042_1820, extra_data::followers::detach_time(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x0b)
         .run()
         .assert_same();
@@ -12449,7 +11660,6 @@ fn xq_set_detach_time() {
         0x0042_1850,
         extra_data::followers::set_detach_time(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x0b, XD_VALUES)
     .run()
     .assert_same();
@@ -12458,7 +11668,6 @@ fn xq_set_detach_time() {
 #[test]
 fn xq_seen_data() {
     Diff::new(entry!(0x0042_1910, extra_data::followers::seen_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x05)
         .run()
         .assert_same();
@@ -12470,7 +11679,6 @@ fn xq_set_seen_data() {
         0x0042_1940,
         extra_data::followers::set_seen_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_owned(0x05, false)
     .run()
     .assert_same();
@@ -12479,7 +11687,6 @@ fn xq_set_seen_data() {
 #[test]
 fn xq_north_rotation() {
     Diff::new(entry!(0x0042_1a40, extra_data::followers::north_rotation(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x43)
         .run()
         .assert_same();
@@ -12491,7 +11698,6 @@ fn xq_set_north_rotation() {
         0x0042_1a70,
         extra_data::followers::set_north_rotation(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x43, XD_FLOATS)
     .run()
     .assert_same();
@@ -12500,7 +11706,6 @@ fn xq_set_north_rotation() {
 #[test]
 fn xq_x_target() {
     Diff::new(entry!(0x0042_1b40, extra_data::followers::x_target(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x44)
         .run()
         .assert_same();
@@ -12512,7 +11717,6 @@ fn xq_set_x_target() {
         0x0042_1b70,
         extra_data::followers::set_x_target(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x44, XD_VALUES)
     .run()
     .assert_same();
@@ -12521,7 +11725,6 @@ fn xq_set_x_target() {
 #[test]
 fn xq_encounter_zone() {
     Diff::new(entry!(0x0042_1c30, extra_data::followers::encounter_zone(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x74)
         .run()
         .assert_same();
@@ -12533,7 +11736,6 @@ fn xq_set_encounter_zone() {
         0x0042_1c60,
         extra_data::followers::set_encounter_zone(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x74, XD_VALUES)
     .run()
     .assert_same();
@@ -12542,7 +11744,6 @@ fn xq_set_encounter_zone() {
 #[test]
 fn xq_emittance_source() {
     Diff::new(entry!(0x0042_1d20, extra_data::followers::emittance_source(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x67)
         .run()
         .assert_same();
@@ -12554,7 +11755,6 @@ fn xq_set_emittance_source() {
         0x0042_1d50,
         extra_data::followers::set_emittance_source(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x67, XD_VALUES)
     .run()
     .assert_same();
@@ -12563,7 +11763,6 @@ fn xq_set_emittance_source() {
 #[test]
 fn xq_multibound_ref() {
     Diff::new(entry!(0x0042_1e10, extra_data::followers::multibound_ref(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x63)
         .run()
         .assert_same();
@@ -12575,7 +11774,6 @@ fn xq_set_multibound_ref() {
         0x0042_1e40,
         extra_data::followers::set_multibound_ref(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x63, XD_VALUES)
     .run()
     .assert_same();
@@ -12584,7 +11782,6 @@ fn xq_set_multibound_ref() {
 #[test]
 fn xq_multibound_data() {
     Diff::new(entry!(0x0042_1f00, extra_data::followers::multibound_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x62)
         .run()
         .assert_same();
@@ -12596,7 +11793,6 @@ fn xq_set_multibound_data() {
         0x0042_1f30,
         extra_data::followers::set_multibound_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x62, XD_VALUES)
     .run()
     .assert_same();
@@ -12605,7 +11801,6 @@ fn xq_set_multibound_data() {
 #[test]
 fn xq_multi_bound() {
     Diff::new(entry!(0x0042_2020, extra_data::followers::multi_bound(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x61)
         .run()
         .assert_same();
@@ -12617,9 +11812,7 @@ fn xq_set_multi_bound() {
         0x0042_2050,
         extra_data::followers::set_multi_bound(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x61, XD_VALUES)
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -12627,7 +11820,6 @@ fn xq_set_multi_bound() {
 #[test]
 fn xq_occlusion_plane() {
     Diff::new(entry!(0x0042_2120, extra_data::followers::occlusion_plane(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x71)
         .run()
         .assert_same();
@@ -12639,9 +11831,7 @@ fn xq_set_occlusion_plane() {
         0x0042_2150,
         extra_data::followers::set_occlusion_plane(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x71, XD_VALUES)
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -12652,7 +11842,6 @@ fn xq_set_radius() {
         0x0042_2220,
         extra_data::followers::set_radius(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x5c, XD_FLOATS)
     .run()
     .assert_same();
@@ -12661,7 +11850,6 @@ fn xq_set_radius() {
 #[test]
 fn xq_radius_extra_new() {
     Diff::new(entry!(0x0042_22f0, extra_data::followers::radius_extra_new(u32, f32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_on(0x20, 0x0042_22f0, XD_FLOATS)
         .run()
         .assert_same();
@@ -12670,7 +11858,6 @@ fn xq_radius_extra_new() {
 #[test]
 fn xq_radius() {
     Diff::new(entry!(0x0042_2320, extra_data::followers::radius(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x5c)
         .run()
         .assert_same();
@@ -12682,7 +11869,6 @@ fn xq_set_radiation() {
         0x0042_2350,
         extra_data::followers::set_radiation(u32, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x5d, XD_FLOATS)
     .run()
     .assert_same();
@@ -12691,7 +11877,6 @@ fn xq_set_radiation() {
 #[test]
 fn xq_radiation_extra_new() {
     Diff::new(entry!(0x0042_2420, extra_data::followers::radiation_extra_new(u32, f32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xp_on(0x20, 0x0042_2420, XD_FLOATS)
         .run()
         .assert_same();
@@ -12700,7 +11885,6 @@ fn xq_radiation_extra_new() {
 #[test]
 fn xq_radiation() {
     Diff::new(entry!(0x0042_2450, extra_data::followers::radiation(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x5d)
         .run()
         .assert_same();
@@ -12713,7 +11897,6 @@ fn xq_add_follower() {
         extra_data::followers::add_follower(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xq_followers()
     .run()
     .assert_same();
@@ -12722,7 +11905,6 @@ fn xq_add_follower() {
 #[test]
 fn xq_has_follower() {
     Diff::new(entry!(0x0042_2550, extra_data::followers::has_follower(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xq_followers()
         .run()
         .assert_same();
@@ -12731,12 +11913,7 @@ fn xq_has_follower() {
 #[test]
 fn xq_add_friend_hit() {
     Diff::new(entry!(0x0042_2590, extra_data::followers::add_friend_hit(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
-        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
-        // `AddHit` (`00435d40`) runs: its array's append grows it by address.
-        .goes_by_address(&[0x0076_1540])
         .xd_getter(0x45)
-        .goes_by_address(&[0x0043_0000])
         .run()
         .assert_same();
 }
@@ -12744,8 +11921,6 @@ fn xq_add_friend_hit() {
 #[test]
 fn xq_friend_hit_count() {
     Diff::new(entry!(0x0042_2640, extra_data::followers::friend_hit_count(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
-        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -12757,7 +11932,6 @@ fn xq_remove_friend_hits() {
         0x0042_2670,
         extra_data::followers::remove_friend_hits(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x45)
     .run()
     .assert_same();
@@ -12769,9 +11943,7 @@ fn xq_remove_follower() {
         0x0042_2690,
         extra_data::followers::remove_follower(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xq_followers()
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -12779,7 +11951,6 @@ fn xq_remove_follower() {
 #[test]
 fn xq_clearing_data() {
     Diff::new(entry!(0x0042_26e0, extra_data::followers::clearing_data(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x620, 0x0042_26e0)
         .run()
         .assert_same();
@@ -12791,7 +11962,6 @@ fn xq_remove_follower_extra() {
         0x0042_2720,
         extra_data::followers::remove_follower_extra(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x1d)
     .run()
     .assert_same();
@@ -12803,7 +11973,6 @@ fn xq_set_refraction_property() {
         0x0042_2750,
         extra_data::followers::set_refraction_property(u32, u8, f32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x48], XE_BYTES, XD_FLOATS)
     .run()
     .assert_same();
@@ -12812,7 +11981,6 @@ fn xq_set_refraction_property() {
 #[test]
 fn xq_refraction_property_extra() {
     Diff::new(entry!(0x0042_2820, extra_data::followers::refraction_property_extra(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x48)
         .run()
         .assert_same();
@@ -12824,7 +11992,6 @@ fn xq_set_last_finished_sequence() {
         0x0042_2850,
         extra_data::followers::set_last_finished_sequence(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .max_cases(EXTRA_SEEDS.len() * 3)
     .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 15])])
@@ -12845,7 +12012,6 @@ fn xq_set_last_finished_sequence() {
 #[test]
 fn xq_last_finished_sequence() {
     Diff::new(entry!(0x0042_28f0, extra_data::followers::last_finished_sequence(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x41)
         .run()
         .assert_same();
@@ -12857,7 +12023,6 @@ fn xq_remove_last_finished_sequence() {
         0x0042_2920,
         extra_data::followers::remove_last_finished_sequence(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x41)
     .run()
     .assert_same();
@@ -12869,7 +12034,6 @@ fn xq_set_saved_animation() {
         0x0042_2940,
         extra_data::followers::set_saved_animation(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x42, XD_VALUES)
     .run()
     .assert_same();
@@ -12878,7 +12042,6 @@ fn xq_set_saved_animation() {
 #[test]
 fn xq_saved_animation() {
     Diff::new(entry!(0x0042_2a10, extra_data::followers::saved_animation(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x42)
         .run()
         .assert_same();
@@ -12889,7 +12052,6 @@ fn xq_restore_saved_animation() {
     Diff::new(
         entry!(0x0042_2a40, extra_data::followers::restore_saved_animation(u32, u32) -> bool),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x42, XD_VALUES)
     .run()
     .assert_same();
@@ -12901,7 +12063,6 @@ fn xq_remove_saved_animation() {
         0x0042_2aa0,
         extra_data::followers::remove_saved_animation(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x42)
     .run()
     .assert_same();
@@ -12913,7 +12074,6 @@ fn xq_set_saved_havok_data() {
         0x0042_2ac0,
         extra_data::followers::set_saved_havok_data(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3d, XD_VALUES)
     .run()
     .assert_same();
@@ -12922,7 +12082,6 @@ fn xq_set_saved_havok_data() {
 #[test]
 fn xq_saved_havok_data() {
     Diff::new(entry!(0x0042_2b90, extra_data::followers::saved_havok_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_getter(0x3d)
         .run()
         .assert_same();
@@ -12933,7 +12092,6 @@ fn xq_restore_saved_havok_data() {
     Diff::new(
         entry!(0x0042_2bc0, extra_data::followers::restore_saved_havok_data(u32, u32) -> bool),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x3d, XD_VALUES)
     .run()
     .assert_same();
@@ -12945,7 +12103,6 @@ fn xq_remove_saved_havok_data() {
         0x0042_2c20,
         extra_data::followers::remove_saved_havok_data(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x3d)
     .run()
     .assert_same();
@@ -12954,7 +12111,6 @@ fn xq_remove_saved_havok_data() {
 #[test]
 fn xq_byte_at_c() {
     Diff::new(entry!(0x0042_4940, extra_data::classes::byte_at_c(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_4940)
         .run()
         .assert_same();
@@ -12963,9 +12119,7 @@ fn xq_byte_at_c() {
 #[test]
 fn xq_first_string_to() {
     Diff::new(entry!(0x0042_8070, extra_data::classes::first_string_to(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case_but(0x0042_8070)
-        .goes_by_address(&[0x0040_47f0])
         .setup(|e, _| {
             xd_stand_ins(e);
             vec![xd_block(e, 0x20, 0x11), xd_block(e, 0x10, 0x22)]
@@ -12977,9 +12131,7 @@ fn xq_first_string_to() {
 #[test]
 fn xq_second_string_to() {
     Diff::new(entry!(0x0042_80b0, extra_data::classes::second_string_to(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .extra_data_case_but(0x0042_80b0)
-        .goes_by_address(&[0x0040_47f0])
         .setup(|e, _| {
             xd_stand_ins(e);
             vec![xd_block(e, 0x20, 0x11), xd_block(e, 0x10, 0x22)]
@@ -12991,7 +12143,6 @@ fn xq_second_string_to() {
 #[test]
 fn xq_has_any() {
     Diff::new(entry!(0x0042_80f0, extra_data::classes::has_any(u32, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xp_on(0x10, 0x0042_80f0, XD_VALUES)
         .run()
         .assert_same();
@@ -13000,7 +12151,6 @@ fn xq_has_any() {
 #[test]
 fn xq_save_kind_to() {
     Diff::new(entry!(0x0042_8110, extra_data::classes::save_kind_to(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0042_8110)
         .run()
         .assert_same();
@@ -13012,7 +12162,6 @@ fn xq_set_save_kind() {
         0x0042_8130,
         extra_data::classes::set_save_kind(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xp_on(0x20, 0x0042_8130, XD_VALUES)
     .run()
     .assert_same();
@@ -13021,7 +12170,6 @@ fn xq_set_save_kind() {
 #[test]
 fn xq_flags_record_new() {
     Diff::new(entry!(0x0042_c470, extra_data::classes::flags_record_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c470)
         .run()
         .assert_same();
@@ -13030,7 +12178,6 @@ fn xq_flags_record_new() {
 #[test]
 fn xq_lock_extra_new() {
     Diff::new(entry!(0x0042_c4b0, extra_data::classes::lock_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xq_seeded(0x20)
         .run()
         .assert_same();
@@ -13039,7 +12186,6 @@ fn xq_lock_extra_new() {
 #[test]
 fn xq_lock_extra_delete() {
     Diff::new(entry!(0x0042_c550, extra_data::classes::lock_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -13048,7 +12194,6 @@ fn xq_lock_extra_delete() {
 #[test]
 fn xq_teleport_extra_new() {
     Diff::new(entry!(0x0042_c580, extra_data::classes::teleport_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c580)
         .run()
         .assert_same();
@@ -13057,7 +12202,6 @@ fn xq_teleport_extra_new() {
 #[test]
 fn xq_teleport_extra_delete() {
     Diff::new(entry!(0x0042_c5b0, extra_data::classes::teleport_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -13075,7 +12219,6 @@ fn xq_teleport_extra_delete() {
 #[test]
 fn xq_ownership_extra_new() {
     Diff::new(entry!(0x0042_c5e0, extra_data::classes::ownership_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c5e0)
         .run()
         .assert_same();
@@ -13084,7 +12227,6 @@ fn xq_ownership_extra_new() {
 #[test]
 fn xq_global_extra_new() {
     Diff::new(entry!(0x0042_c610, extra_data::classes::global_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c610)
         .run()
         .assert_same();
@@ -13093,7 +12235,6 @@ fn xq_global_extra_new() {
 #[test]
 fn xq_rank_extra_new() {
     Diff::new(entry!(0x0042_c640, extra_data::classes::rank_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c640)
         .run()
         .assert_same();
@@ -13102,7 +12243,6 @@ fn xq_rank_extra_new() {
 #[test]
 fn xq_count_extra_new() {
     Diff::new(entry!(0x0042_c670, extra_data::classes::count_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c670)
         .run()
         .assert_same();
@@ -13111,7 +12251,6 @@ fn xq_count_extra_new() {
 #[test]
 fn xq_health_extra_new() {
     Diff::new(entry!(0x0042_c6a0, extra_data::classes::health_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c6a0)
         .run()
         .assert_same();
@@ -13120,7 +12259,6 @@ fn xq_health_extra_new() {
 #[test]
 fn xq_uses_extra_new() {
     Diff::new(entry!(0x0042_c6d0, extra_data::classes::uses_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c6d0)
         .run()
         .assert_same();
@@ -13129,7 +12267,6 @@ fn xq_uses_extra_new() {
 #[test]
 fn xq_time_left_extra_new() {
     Diff::new(entry!(0x0042_c700, extra_data::classes::time_left_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c700)
         .run()
         .assert_same();
@@ -13138,7 +12275,6 @@ fn xq_time_left_extra_new() {
 #[test]
 fn xq_charge_extra_new() {
     Diff::new(entry!(0x0042_c730, extra_data::classes::charge_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c730)
         .run()
         .assert_same();
@@ -13147,7 +12283,6 @@ fn xq_charge_extra_new() {
 #[test]
 fn xq_script_extra_new() {
     Diff::new(entry!(0x0042_c760, extra_data::classes::script_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c760)
         .run()
         .assert_same();
@@ -13156,7 +12291,6 @@ fn xq_script_extra_new() {
 #[test]
 fn xq_script_extra_delete() {
     Diff::new(entry!(0x0042_c7a0, extra_data::classes::script_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
         .run()
         .assert_same();
@@ -13165,7 +12299,6 @@ fn xq_script_extra_delete() {
 #[test]
 fn xq_scale_extra_new() {
     Diff::new(entry!(0x0042_c7d0, extra_data::classes::scale_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c7d0)
         .run()
         .assert_same();
@@ -13174,7 +12307,6 @@ fn xq_scale_extra_new() {
 #[test]
 fn xq_hot_key_extra_new() {
     Diff::new(entry!(0x0042_c800, extra_data::classes::hot_key_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c800)
         .run()
         .assert_same();
@@ -13183,7 +12315,6 @@ fn xq_hot_key_extra_new() {
 #[test]
 fn xq_reference_pointer_extra_new() {
     Diff::new(entry!(0x0042_c830, extra_data::classes::reference_pointer_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c830)
         .run()
         .assert_same();
@@ -13192,7 +12323,6 @@ fn xq_reference_pointer_extra_new() {
 #[test]
 fn xq_trespass_package_extra_new() {
     Diff::new(entry!(0x0042_c860, extra_data::classes::trespass_package_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c860)
         .run()
         .assert_same();
@@ -13203,7 +12333,6 @@ fn xq_trespass_package_extra_delete() {
     Diff::new(
         entry!(0x0042_c890, extra_data::classes::trespass_package_extra_delete(u32, u32) -> u32),
     )
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -13229,7 +12358,6 @@ fn xq_trespass_package_extra_delete() {
 #[test]
 fn xq_leveled_item_extra_new() {
     Diff::new(entry!(0x0042_c8c0, extra_data::classes::leveled_item_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c8c0)
         .run()
         .assert_same();
@@ -13238,7 +12366,6 @@ fn xq_leveled_item_extra_new() {
 #[test]
 fn xq_poison_extra_new() {
     Diff::new(entry!(0x0042_c900, extra_data::classes::poison_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c900)
         .run()
         .assert_same();
@@ -13247,7 +12374,6 @@ fn xq_poison_extra_new() {
 #[test]
 fn xq_head_track_target_extra_new() {
     Diff::new(entry!(0x0042_c930, extra_data::classes::head_track_target_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c930)
         .run()
         .assert_same();
@@ -13258,7 +12384,6 @@ fn xq_head_track_target_extra_delete() {
     Diff::new(
         entry!(0x0042_c960, extra_data::classes::head_track_target_extra_delete(u32, u32) -> u32),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xd_data_delete()
     .run()
     .assert_same();
@@ -13267,7 +12392,6 @@ fn xq_head_track_target_extra_delete() {
 #[test]
 fn xq_no_rumors_extra_new() {
     Diff::new(entry!(0x0042_c990, extra_data::classes::no_rumors_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c990)
         .run()
         .assert_same();
@@ -13276,7 +12400,6 @@ fn xq_no_rumors_extra_new() {
 #[test]
 fn xq_object_health_extra_new() {
     Diff::new(entry!(0x0042_c9c0, extra_data::classes::object_health_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c9c0)
         .run()
         .assert_same();
@@ -13285,7 +12408,6 @@ fn xq_object_health_extra_new() {
 #[test]
 fn xq_model_swap_extra_new() {
     Diff::new(entry!(0x0042_c9f0, extra_data::classes::model_swap_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_c9f0)
         .run()
         .assert_same();
@@ -13294,7 +12416,6 @@ fn xq_model_swap_extra_new() {
 #[test]
 fn xq_radius_extra_default() {
     Diff::new(entry!(0x0042_ca30, extra_data::classes::radius_extra_default(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_ca30)
         .run()
         .assert_same();
@@ -13303,7 +12424,6 @@ fn xq_radius_extra_default() {
 #[test]
 fn xq_radiation_extra_default() {
     Diff::new(entry!(0x0042_ca60, extra_data::classes::radiation_extra_default(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_ca60)
         .run()
         .assert_same();
@@ -13312,7 +12432,6 @@ fn xq_radiation_extra_default() {
 #[test]
 fn xq_actor_cause_extra_new() {
     Diff::new(entry!(0x0042_ca90, extra_data::classes::actor_cause_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_ca90)
         .run()
         .assert_same();
@@ -13321,9 +12440,7 @@ fn xq_actor_cause_extra_new() {
 #[test]
 fn xq_actor_cause_extra_delete() {
     Diff::new(entry!(0x0042_cb00, extra_data::classes::actor_cause_extra_delete(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_data_delete()
-        .goes_by_address(&[0x0066_e2b0])
         .run()
         .assert_same();
 }
@@ -13334,9 +12451,7 @@ fn xq_actor_cause_extra_drop() {
         0x0042_cb30,
         extra_data::classes::actor_cause_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x20, 0x0042_cb30)
-    .goes_by_address(&[0x0066_e2b0])
     .run()
     .assert_same();
 }
@@ -13344,7 +12459,6 @@ fn xq_actor_cause_extra_drop() {
 #[test]
 fn xq_ammo_extra_new() {
     Diff::new(entry!(0x0042_cba0, extra_data::classes::ammo_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_cba0)
         .run()
         .assert_same();
@@ -13353,7 +12467,6 @@ fn xq_ammo_extra_new() {
 #[test]
 fn xq_package_data_extra_new() {
     Diff::new(entry!(0x0042_cbe0, extra_data::classes::package_data_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_cbe0)
         .run()
         .assert_same();
@@ -13362,7 +12475,6 @@ fn xq_package_data_extra_new() {
 #[test]
 fn xq_record_new() {
     Diff::new(entry!(0x0042_cc10, extra_data::classes::record_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xq_seeded(0x20)
         .run()
         .assert_same();
@@ -13371,7 +12483,6 @@ fn xq_record_new() {
 #[test]
 fn xq_weapon_mod_slots_extra_new() {
     Diff::new(entry!(0x0042_cc40, extra_data::classes::weapon_mod_slots_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_cc40)
         .run()
         .assert_same();
@@ -13382,7 +12493,6 @@ fn xq_weapon_mod_slots_extra_delete() {
     Diff::new(
         entry!(0x0042_cc70, extra_data::classes::weapon_mod_slots_extra_delete(u32, u32) -> u32),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xd_data_delete()
     .run()
     .assert_same();
@@ -13394,7 +12504,6 @@ fn xq_weapon_mod_slots_extra_drop() {
         0x0042_cca0,
         extra_data::classes::weapon_mod_slots_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x20, 0x0042_cca0)
     .run()
     .assert_same();
@@ -13403,7 +12512,6 @@ fn xq_weapon_mod_slots_extra_drop() {
 #[test]
 fn xq_securitron_face_extra_new() {
     Diff::new(entry!(0x0042_ccc0, extra_data::classes::securitron_face_extra_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_on_pattern(0x20, 0x0042_ccc0)
         .run()
         .assert_same();
@@ -13414,7 +12522,6 @@ fn xq_securitron_face_extra_delete() {
     Diff::new(
         entry!(0x0042_cd40, extra_data::classes::securitron_face_extra_delete(u32, u32) -> u32),
     )
-    .goes_by_address(BATCH_NATIVES)
     .xd_data_delete()
     .run()
     .assert_same();
@@ -13426,7 +12533,6 @@ fn xq_securitron_face_extra_drop() {
         0x0042_cd70,
         extra_data::classes::securitron_face_extra_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x20, 0x0042_cd70)
     .run()
     .assert_same();
@@ -13435,7 +12541,6 @@ fn xq_securitron_face_extra_drop() {
 #[test]
 fn xq_list_at_is_empty() {
     Diff::new(entry!(0x0042_cde0, extra_data::classes::list_at_is_empty(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xq_list_word()
         .run()
         .assert_same();
@@ -13444,7 +12549,6 @@ fn xq_list_at_is_empty() {
 #[test]
 fn xq_given_word() {
     Diff::new(entry!(0x0042_ce00, extra_data::classes::given_word() -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xq_given_word()
         .run()
         .assert_same();
@@ -13453,7 +12557,6 @@ fn xq_given_word() {
 #[test]
 fn xq_flag_2_of_244() {
     Diff::new(entry!(0x0042_ce10, extra_data::classes::flag_2_of_244(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xq_flag_word(0x250, 0x0042_ce10, 0x244)
         .run()
         .assert_same();
@@ -13462,7 +12565,6 @@ fn xq_flag_2_of_244() {
 #[test]
 fn xq_buffer_flags_to() {
     Diff::new(entry!(0x0042_ce30, extra_data::classes::buffer_flags_to(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .xd_copies(0x0042_ce30)
         .run()
         .assert_same();
@@ -13474,7 +12576,6 @@ fn xq_set_flag_8_of_28() {
         0x0042_ce50,
         extra_data::classes::set_flag_8_of_28(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xq_set_flag_word(0x30, 0x0042_ce50, 0x28)
     .run()
     .assert_same();
@@ -13483,7 +12584,6 @@ fn xq_set_flag_8_of_28() {
 #[test]
 fn xq_flag_8_of_28() {
     Diff::new(entry!(0x0042_ce90, extra_data::classes::flag_8_of_28(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .xq_flag_word(0x30, 0x0042_ce90, 0x28)
         .run()
         .assert_same();
@@ -13495,7 +12595,6 @@ fn xq_copy_byte_d_to_c() {
         0x0042_dd70,
         extra_data::classes::copy_byte_d_to_c(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x20, 0x0042_dd70)
     .run()
     .assert_same();
@@ -13967,42 +13066,6 @@ fn xs_remove_head(e: &mut Engine, a: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// The other families' functions the cell's `AddReference` (`00548230`) and `RemoveReference`
-/// (`0054ca90`) reach as typed calls when the loader moves a reference between cells.
-const XS_CELL_MOVE_CALLS: &[u32] = &[
-    0x0040_5430,
-    0x0057_28c0,
-    0x0088_5a30,
-    0x0094_df60,
-    0x005f_65d0,
-    0x0056_4e60,
-    0x005d_43c0,
-    0x008d_6f30,
-    0x0046_10d0,
-    0x0042_5fd0,
-    0x0054_1ac0,
-    0x0096_04f0,
-    0x0054_1ae0,
-    0x0045_0ff0,
-    0x0040_77c0,
-];
-
-/// The forms, save and magic families' functions the save and load functions call as typed calls, which
-/// stand in here (so by address).
-const XS_TYPED_STAND_INS: &[u32] = &[
-    0x0047_7bc0,
-    0x0048_39c0,
-    0x0044_a670,
-    0x004f_d3e0,
-    0x0086_5db0,
-    0x0086_5df0,
-    0x0047_cdb0,
-    0x0047_d130,
-    0x0047_e340,
-    0x0082_54c0,
-    0x0082_5550,
-];
-
 /// What the save and load functions do in place where their translations call (on top of the
 /// family's): the save-load object's position, version, blocks and record, the debug switch's
 /// byte, a created form's id, an array's element, a reference's parent cell, a world location's
@@ -14426,9 +13489,7 @@ trait XsCase {
 
 impl XsCase for Diff {
     fn xs_case(self) -> Diff {
-        self.xf_case()
-            .ignore_calls(XS_IN_PLACE)
-            .goes_by_address(XS_TYPED_STAND_INS)
+        self.xf_case().ignore_calls(XS_IN_PLACE)
     }
 
     /// (list, change flags, reference) over the old format's world.
@@ -14460,10 +13521,7 @@ fn xs_save_size() {
         0x0042_2c40,
         extra_data::save_game::save_size(u32, u32, u32) -> u16
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_old()
-    .goes_by_address(&[0x0083_f280])
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -14474,13 +13532,7 @@ fn xs_save_game() {
         0x0042_35e0,
         extra_data::save_game::save_game(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_old()
-    // The persistent cell's interior bit (the game update family's), under `GetWorldSpace`.
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x0083_f3e0])
-    .goes_by_address(&[0x0085_79b0])
-    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -14491,27 +13543,13 @@ fn xs_load_game() {
         0x0042_4960,
         extra_data::save_game::load_game(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[
-        0x0042_5ff0,
-        0x0083_f680,
-        0x0040_37f0,
-        0x0056_9580,
-        0x0090_5330,
-    ])
-    .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
-    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
-    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len() * 3)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 0x1002_1010, u32::MAX])])
     .setup(|e, case| {
         let [list, reference, _] = xs_world(e, case.word(0), false);
         vec![list, case.word(1), 0x5a5a_5a5a, reference]
     })
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -14522,24 +13560,7 @@ fn xs_save_game_buffered() {
         0x0042_6a30,
         extra_data::buffered::save_game_buffered(u32, u32)
     ))
-    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
-    .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
-    .goes_by_address(&[
-        0x005a_9db0,
-        0x0080_6a10,
-        0x0083_fb10,
-        0x0086_5e50,
-        0x0086_5e70,
-        0x0086_5f20,
-        0x0086_5f60,
-        0x0086_5ff0,
-    ])
-    .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
-    // The old friend hits' removal reads a setting and moves the array's items (the game update
-    // and AI families').
-    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
-    .goes_by_address(&[0x0047_5920])
     .run()
     .assert_same();
 }
@@ -14551,37 +13572,7 @@ fn xs_load_game_buffered() {
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
-    .goes_by_address(&[0x004b_f220])
-    .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
-    .goes_by_address(&[
-        0x005a_8b80,
-        0x005a_8bc0,
-        0x005a_9f20,
-        0x005a_bf60,
-        0x0066_e330,
-        0x0080_6a90,
-        0x0083_fbe0,
-        0x0086_48a0,
-        0x0086_48e0,
-        0x0086_4980,
-        0x0086_49a0,
-        0x0086_4a60,
-        0x0086_cf00,
-    ])
-    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
-    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
-    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
-    .goes_by_address(&[
-        0x0043_0000,
-        0x006f_2290,
-        0x004d_1440,
-        0x004d_1610,
-        0x004d_1960,
-    ])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -14592,10 +13583,7 @@ fn xs_fix_up_loaded() {
         0x0042_ceb0,
         extra_data::buffered::fix_up_loaded(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0080_6b00, 0x0083_5fe0, 0x0040_a250])
-    .goes_by_address(&[0x0063_f7b0])
     .max_cases(XS_SEEDS.len() * 2)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -14607,9 +13595,6 @@ fn xs_fix_up_loaded() {
         };
         vec![list, buffer, form]
     })
-    .goes_by_address(&[0x009e_b9c0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -14620,9 +13605,7 @@ fn xs_finish_load_game() {
         0x0042_d9e0,
         extra_data::buffered::finish_load_game(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
-    .goes_by_address(&[0x0080_6b50])
     .run()
     .assert_same();
 }
@@ -14633,10 +13616,7 @@ fn xs_clean_up_loaded() {
         0x0042_dae0,
         extra_data::buffered::clean_up_loaded(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
-    .goes_by_address(&[0x005a_a090])
-    .goes_by_address(&[0x0047_7ce0])
     .run()
     .assert_same();
 }
@@ -14727,30 +13707,13 @@ fn xs_save_game_buffered_jip_arm() {
         0x0042_6a30,
         extra_data::buffered::save_game_buffered(u32, u32)
     ))
-    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[
-        0x005a_9db0,
-        0x0080_6a10,
-        0x0083_fb10,
-        0x0086_5e50,
-        0x0086_5e70,
-        0x0086_5f20,
-        0x0086_5f60,
-        0x0086_5ff0,
-    ])
-    .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
-    // The old friend hits' removal reads a setting and moves the array's items (the game update
-    // and AI families').
-    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
         let [list, _, buffer] = xs_jip_world(e, case.word(0), true);
         vec![list, buffer]
     })
-    .goes_by_address(&[0x0047_5920])
     .run()
     .assert_same();
 }
@@ -14764,28 +13727,7 @@ fn xs_load_game_buffered_jip_arm() {
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
-    .goes_by_address(&[0x004b_f220])
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[
-        0x005a_8b80,
-        0x005a_8bc0,
-        0x005a_9f20,
-        0x005a_bf60,
-        0x0066_e330,
-        0x0080_6a90,
-        0x0083_fbe0,
-        0x0086_48a0,
-        0x0086_48e0,
-        0x0086_4980,
-        0x0086_49a0,
-        0x0086_4a60,
-        0x0086_cf00,
-    ])
-    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
-    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
-    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14793,15 +13735,6 @@ fn xs_load_game_buffered_jip_arm() {
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
-    .goes_by_address(&[
-        0x0043_0000,
-        0x006f_2290,
-        0x004d_1440,
-        0x004d_1610,
-        0x004d_1960,
-    ])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -15027,18 +13960,7 @@ fn xs_load_game_persistent_cell() {
         0x0042_4960,
         extra_data::save_game::load_game(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[
-        0x0042_5ff0,
-        0x0083_f680,
-        0x0040_37f0,
-        0x0056_9580,
-        0x0090_5330,
-    ])
-    .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
-    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
-    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -15046,9 +13968,6 @@ fn xs_load_game_persistent_cell() {
         e.mem.set_u32(XS_FIRST_KIND, 0x0c);
         vec![list, 0, 0x5a5a_5a5a, reference]
     })
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -15061,28 +13980,7 @@ fn xs_load_game_buffered_leveled_creature() {
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
-    .goes_by_address(&[0x004b_f220])
-    .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[
-        0x005a_8b80,
-        0x005a_8bc0,
-        0x005a_9f20,
-        0x005a_bf60,
-        0x0066_e330,
-        0x0080_6a90,
-        0x0083_fbe0,
-        0x0086_48a0,
-        0x0086_48e0,
-        0x0086_4980,
-        0x0086_49a0,
-        0x0086_4a60,
-        0x0086_cf00,
-    ])
-    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
-    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
-    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -15090,15 +13988,6 @@ fn xs_load_game_buffered_leveled_creature() {
         e.mem.set_u32(XS_FIRST_KIND, 0x2e);
         vec![list, buffer]
     })
-    .goes_by_address(&[
-        0x0043_0000,
-        0x006f_2290,
-        0x004d_1440,
-        0x004d_1610,
-        0x004d_1960,
-    ])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -15121,25 +14010,6 @@ const XT_NOTED: &[u32] = &[
     0x0043_0000,
     XT_FREE_FN,
     XT_REF_DELETE_FN,
-];
-
-/// The range's typed calls into the pathing family (an array's buffer freed, the bound object
-/// array's body, the shrink test), the lock-free family's (the teleport data's destructor) and the
-/// forms family's lookup by id, and the save object's false body `TESObjectREFR::GetRefPersists`
-/// asks (the draw family's), which the extra data Diffs do not name: they go by address, to the
-/// translations or the stand-ins.
-const XT_BY_ADDRESS: &[u32] = &[
-    0x004b_9ba0,
-    0x0066_65a0,
-    0x006a_8500,
-    0x006b_3eb0,
-    0x006f_3170,
-    XO_FORM_BY_ID,
-    XR_FORM_FILE,
-    XR_COMPILE_INDEX,
-    XR_TEXT_LENGTH,
-    0x0047_c850,
-    0x0044_dee0,
 ];
 
 /// The world's array vtable's slots (allocate, free, reallocate) and its counted objects' reference
@@ -15608,23 +14478,6 @@ impl XtShapes for Diff {
             .family(&leaf::LEAVES)
             .family(&engine_typed::crt::CRT)
             .ignore_calls(XD_IN_PLACE)
-            .goes_by_address(XT_BY_ADDRESS)
-            .goes_by_address(&[
-                0x0085_3130,
-                0x0084_4700,
-                0x0040_5430,
-                0x004b_9ba0,
-                0x006b_7f20,
-            ])
-            // The extra list's walk and the allocator (the dispatch family's), which the extra
-            // data's own tests run.
-            .goes_by_address(&[
-                0x0041_0220,
-                0x00aa_1070,
-                0x0040_fbf0,
-                0x004f_1540,
-                0x0040_fba0,
-            ])
             .max_cases(EXTRA_SEEDS.len() * 8)
             .inputs(&[
                 Input::Of(EXTRA_SEEDS),
@@ -15996,7 +14849,6 @@ fn xt_drop_saved_state() {
         0x0042_dd90,
         extra_data::more_setters::drop_saved_state(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_with_form()
     .run()
     .assert_same();
@@ -16008,7 +14860,6 @@ fn xt_set_hot_key() {
         0x0042_dde0,
         extra_data::more_setters::set_hot_key(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x4a, XE_BYTES)
     .run()
     .assert_same();
@@ -16020,7 +14871,6 @@ fn xt_hot_key() {
         0x0042_de90,
         extra_data::more_setters::hot_key(u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x4a)
     .run()
     .assert_same();
@@ -16032,7 +14882,6 @@ fn xt_remove_hot_key() {
         0x0042_dec0,
         extra_data::more_setters::remove_hot_key(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x4a)
     .run()
     .assert_same();
@@ -16044,7 +14893,6 @@ fn xt_set_info_general_topic() {
         0x0042_dee0,
         extra_data::more_setters::set_info_general_topic(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x4d, XD_VALUES)
     .run()
     .assert_same();
@@ -16056,10 +14904,7 @@ fn xt_info_general_topic() {
         0x0042_df90,
         extra_data::more_setters::info_general_topic(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_topic_list()
-    .goes_by_address(&[0x0061_f440])
-    .goes_by_address(&[0x005a_e380, 0x0061_e780])
     .run()
     .assert_same();
 }
@@ -16070,9 +14915,7 @@ fn xt_topic_is_empty() {
         0x0042_dff0,
         extra_data::more_setters::topic_is_empty(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_topic(0x0042_dff0, false)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -16083,10 +14926,7 @@ fn xt_topic_forward() {
         0x0042_e010,
         extra_data::more_setters::topic_forward(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_topic(0x0042_e010, true)
-    .goes_by_address(&[0x0061_f440])
-    .goes_by_address(&[0x0061_e780])
     .run()
     .assert_same();
 }
@@ -16097,7 +14937,6 @@ fn xt_remove_info_general_topic() {
         0x0042_e040,
         extra_data::more_setters::remove_info_general_topic(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x4d)
     .run()
     .assert_same();
@@ -16109,10 +14948,7 @@ fn xt_set_talking_actor() {
         0x0042_e060,
         extra_data::more_setters::set_talking_actor(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_left_out_pair(0x55)
-    .goes_by_address(&[0x0047_1c20, 0x0047_53d0, 0x0048_3370, 0x0048_46a0])
-    .goes_by_address(&[0x004f_bf00, 0x0089_8280, 0x0093_5ae0, 0x008d_6f30])
     .run()
     .assert_same();
 }
@@ -16123,7 +14959,6 @@ fn xt_talking_actor() {
         0x0042_e110,
         extra_data::more_setters::talking_actor(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x55)
     .run()
     .assert_same();
@@ -16135,7 +14970,6 @@ fn xt_remove_talking_actor() {
         0x0042_e130,
         extra_data::more_setters::remove_talking_actor(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x55)
     .run()
     .assert_same();
@@ -16147,7 +14981,6 @@ fn xt_set_model_swap() {
         0x0042_e150,
         extra_data::more_setters::set_model_swap(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x5b], XQ_PAIR, XQ_PAIR)
     .run()
     .assert_same();
@@ -16159,7 +14992,6 @@ fn xt_model_swap_new() {
         0x0042_e210,
         extra_data::more_setters::model_swap_new(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_block_two(0x0042_e210, 0x14)
     .run()
     .assert_same();
@@ -16171,7 +15003,6 @@ fn xt_model_swap() {
         0x0042_e250,
         extra_data::more_setters::model_swap(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5b)
     .run()
     .assert_same();
@@ -16183,7 +15014,6 @@ fn xt_remove_model_swap() {
         0x0042_e280,
         extra_data::more_setters::remove_model_swap(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5b)
     .run()
     .assert_same();
@@ -16195,7 +15025,6 @@ fn xt_navmesh_portal() {
         0x0042_e2a0,
         extra_data::more_setters::navmesh_portal(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5a)
     .run()
     .assert_same();
@@ -16207,7 +15036,6 @@ fn xt_set_navmesh_portal() {
         0x0042_e2c0,
         extra_data::more_setters::set_navmesh_portal(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_portal()
     .run()
     .assert_same();
@@ -16219,7 +15047,6 @@ fn xt_set_weapon_mod_slot() {
         0x0042_e380,
         extra_data::more_setters::set_weapon_mod_slot(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x8d, XE_BYTES)
     .run()
     .assert_same();
@@ -16231,7 +15058,6 @@ fn xt_weapon_mod_flags_new() {
         0x0042_e450,
         extra_data::more_setters::weapon_mod_flags_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_e450, XE_BYTES)
     .run()
     .assert_same();
@@ -16243,7 +15069,6 @@ fn xt_or_byte_c() {
         0x0042_e480,
         extra_data::more_setters::or_byte_c(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xq_set_flag_word(0x10, 0x0042_e480, 0xc)
     .run()
     .assert_same();
@@ -16255,7 +15080,6 @@ fn xt_set_weapon_mod_flags() {
         0x0042_e4a0,
         extra_data::more_setters::set_weapon_mod_flags(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x8d, XE_BYTES)
     .run()
     .assert_same();
@@ -16267,7 +15091,6 @@ fn xt_weapon_mod_flags() {
         0x0042_e560,
         extra_data::more_setters::weapon_mod_flags(u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x8d)
     .run()
     .assert_same();
@@ -16279,7 +15102,6 @@ fn xt_set_is_modding() {
         0x0042_e5a0,
         extra_data::more_setters::set_is_modding(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x8e, XE_BYTES)
     .run()
     .assert_same();
@@ -16291,7 +15113,6 @@ fn xt_is_modding_new() {
         0x0042_e650,
         extra_data::more_setters::is_modding_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_e650, XE_BYTES)
     .run()
     .assert_same();
@@ -16303,7 +15124,6 @@ fn xt_set_byte_c() {
         0x0042_e680,
         extra_data::more_setters::set_byte_c(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xq_set_flag_word(0x10, 0x0042_e680, 0xc)
     .run()
     .assert_same();
@@ -16315,7 +15135,6 @@ fn xt_is_modding_delete() {
         0x0042_e6a0,
         extra_data::more_setters::is_modding_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_delete(0x0042_e6a0, 0x10)
     .run()
     .assert_same();
@@ -16327,7 +15146,6 @@ fn xt_is_modding_drop() {
         0x0042_e6d0,
         extra_data::more_setters::is_modding_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x10, 0x0042_e6d0)
     .run()
     .assert_same();
@@ -16339,7 +15157,6 @@ fn xt_remove_is_modding() {
         0x0042_e6f0,
         extra_data::more_setters::remove_is_modding(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x8e)
     .run()
     .assert_same();
@@ -16351,7 +15168,6 @@ fn xt_remove_navmesh_portal() {
         0x0042_e730,
         extra_data::more_setters::remove_navmesh_portal(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5a)
     .run()
     .assert_same();
@@ -16363,7 +15179,6 @@ fn xt_add_faction_changes() {
         0x0042_e760,
         extra_data::more_setters::add_faction_changes(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5e)
     .run()
     .assert_same();
@@ -16375,7 +15190,6 @@ fn xt_faction_changes() {
         0x0042_e800,
         extra_data::more_setters::faction_changes(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5e)
     .run()
     .assert_same();
@@ -16387,7 +15201,6 @@ fn xt_add_dismemberment() {
         0x0042_e820,
         extra_data::more_setters::add_dismemberment(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5f)
     .run()
     .assert_same();
@@ -16399,7 +15212,6 @@ fn xt_dismemberment() {
         0x0042_e8c0,
         extra_data::more_setters::dismemberment(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5f)
     .run()
     .assert_same();
@@ -16411,7 +15223,6 @@ fn xt_remove_dismemberment() {
         0x0042_e8e0,
         extra_data::more_setters::remove_dismemberment(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x5f)
     .run()
     .assert_same();
@@ -16423,7 +15234,6 @@ fn xt_actor_cause() {
         0x0042_e910,
         extra_data::more_setters::actor_cause(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x60)
     .run()
     .assert_same();
@@ -16435,9 +15245,7 @@ fn xt_set_actor_cause() {
         0x0042_e930,
         extra_data::more_setters::set_actor_cause(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x60, XD_VALUES)
-    .goes_by_address(&[0x0066_e2b0])
     .run()
     .assert_same();
 }
@@ -16448,9 +15256,7 @@ fn xt_actor_cause_assign_at() {
         0x0042_ea00,
         extra_data::more_setters::actor_cause_assign_at(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_ea00, XD_VALUES)
-    .goes_by_address(&[0x0066_e2b0])
     .run()
     .assert_same();
 }
@@ -16461,7 +15267,6 @@ fn xt_combat_style() {
         0x0042_ea20,
         extra_data::more_setters::combat_style(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x69)
     .run()
     .assert_same();
@@ -16473,7 +15278,6 @@ fn xt_set_combat_style() {
         0x0042_ea50,
         extra_data::more_setters::set_combat_style(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_left_out_setter(0x69)
     .run()
     .assert_same();
@@ -16485,7 +15289,6 @@ fn xt_combat_style_new() {
         0x0042_eb10,
         extra_data::more_setters::combat_style_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_eb10, XD_VALUES)
     .run()
     .assert_same();
@@ -16497,7 +15300,6 @@ fn xt_ammo() {
         0x0042_eb40,
         extra_data::more_setters::ammo(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x6e)
     .run()
     .assert_same();
@@ -16509,7 +15311,6 @@ fn xt_set_ammo() {
         0x0042_eb60,
         extra_data::more_setters::set_ammo(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_pair(&[0x6e], XQ_PAIR, XQ_PAIR)
     .run()
     .assert_same();
@@ -16521,7 +15322,6 @@ fn xt_ammo_new() {
         0x0042_ec30,
         extra_data::more_setters::ammo_new(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_block_two(0x0042_ec30, 0x14)
     .run()
     .assert_same();
@@ -16533,7 +15333,6 @@ fn xt_set_say_to_info() {
         0x0042_ec70,
         extra_data::more_setters::set_say_to_info(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x75, XD_VALUES)
     .run()
     .assert_same();
@@ -16545,7 +15344,6 @@ fn xt_say_to_topic() {
         0x0042_ed30,
         extra_data::more_setters::say_to_topic(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x75)
     .run()
     .assert_same();
@@ -16557,7 +15355,6 @@ fn xt_say_to_info() {
         0x0042_ed70,
         extra_data::more_setters::say_to_info(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x75)
     .run()
     .assert_same();
@@ -16569,7 +15366,6 @@ fn xt_remove_say_to() {
         0x0042_edb0,
         extra_data::more_setters::remove_say_to(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x75)
     .run()
     .assert_same();
@@ -16581,7 +15377,6 @@ fn xt_say_to_extra() {
         0x0042_ede0,
         extra_data::more_setters::say_to_extra(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x75)
     .run()
     .assert_same();
@@ -16593,7 +15388,6 @@ fn xt_set_say_to_topic() {
         0x0042_ee00,
         extra_data::more_setters::set_say_to_topic(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x75, XD_VALUES)
     // The topic's store (`00437730`) in place here; the map marker's reputation, the same body,
     // stays a call by address in `InitItem`.
@@ -16608,7 +15402,6 @@ fn xt_set_say_to_response() {
         0x0042_eec0,
         extra_data::more_setters::set_say_to_response(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x75, XD_VALUES)
     .run()
     .assert_same();
@@ -16620,7 +15413,6 @@ fn xt_say_to_response() {
         0x0042_eef0,
         extra_data::more_setters::say_to_response(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x75)
     .run()
     .assert_same();
@@ -16633,7 +15425,6 @@ fn xt_add_said_once() {
         extra_data::more_setters::add_said_once(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x73, XD_VALUES)
     .run()
     .assert_same();
@@ -16645,7 +15436,6 @@ fn xt_said_once() {
         0x0042_efe0,
         extra_data::more_setters::said_once(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x73)
     .run()
     .assert_same();
@@ -16657,7 +15447,6 @@ fn xt_remove_said_once() {
         0x0042_f000,
         extra_data::more_setters::remove_said_once(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x73)
     .run()
     .assert_same();
@@ -16669,7 +15458,6 @@ fn xt_update_water_zone() {
         0x0042_f030,
         extra_data::more_setters::update_water_zone(u32, u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_water_update()
     .run()
     .assert_same();
@@ -16681,7 +15469,6 @@ fn xt_water_zone_has() {
         0x0042_f130,
         extra_data::more_setters::water_zone_has(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_water(true)
     .run()
     .assert_same();
@@ -16693,7 +15480,6 @@ fn xt_water_zone_lookup() {
         0x0042_f180,
         extra_data::more_setters::water_zone_lookup(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x7e)
     .run()
     .assert_same();
@@ -16705,7 +15491,6 @@ fn xt_water_zone_map() {
         0x0042_f1d0,
         extra_data::more_setters::water_zone_map(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x7e)
     .run()
     .assert_same();
@@ -16717,7 +15502,6 @@ fn xt_set_ignored_by_sandbox() {
         0x0042_f200,
         extra_data::more_setters::set_ignored_by_sandbox(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x80, XE_BYTES)
     .run()
     .assert_same();
@@ -16729,7 +15513,6 @@ fn xt_ignored_by_sandbox() {
         0x0042_f2d0,
         extra_data::more_setters::ignored_by_sandbox(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x80)
     .run()
     .assert_same();
@@ -16741,7 +15524,6 @@ fn xt_set_patrol_ref_in_use() {
         0x0042_f300,
         extra_data::more_setters::set_patrol_ref_in_use(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x88, XD_VALUES)
     .run()
     .assert_same();
@@ -16753,7 +15535,6 @@ fn xt_patrol_ref_can_be_used_by() {
         0x0042_f3d0,
         extra_data::more_setters::patrol_ref_can_be_used_by(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x88, XD_VALUES)
     .run()
     .assert_same();
@@ -16765,7 +15546,6 @@ fn xt_follower_swim_breadcrumbs() {
         0x0042_f420,
         extra_data::more_setters::follower_swim_breadcrumbs(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_getter(0x8b)
     .run()
     .assert_same();
@@ -16777,7 +15557,6 @@ fn xt_element_assign() {
         0x0042_f4c0,
         extra_data::arrays::element_assign(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_f4c0, true)
     .run()
     .assert_same();
@@ -16789,7 +15568,6 @@ fn xt_refr_map_new() {
         0x0042_f4e0,
         extra_data::arrays::refr_map_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_f4e0, XT_COUNTS)
     .run()
     .assert_same();
@@ -16801,7 +15579,6 @@ fn xt_navmesh_array_delete() {
         0x0042_f510,
         extra_data::arrays::navmesh_array_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_f510, XT_COUNTS, 1)
     .run()
     .assert_same();
@@ -16813,9 +15590,7 @@ fn xt_refr_map_delete() {
         0x0042_f540,
         extra_data::arrays::refr_map_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_f540, true)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -16826,7 +15601,6 @@ fn xt_bound_object_array_new() {
         0x0042_f570,
         extra_data::arrays::bound_object_array_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xd_on_pattern(0x10, 0x0042_f570)
     .run()
     .assert_same();
@@ -16838,7 +15612,6 @@ fn xt_min_word() {
         0x0042_f5a0,
         extra_data::arrays::min_word(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_words(0x0042_f5a0, XD_VALUES)
     .run()
     .assert_same();
@@ -16850,7 +15623,6 @@ fn xt_reallocate() {
         0x0042_f5d0,
         extra_data::arrays::reallocate(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_words(0x0042_f5d0, XT_COUNTS)
     .run()
     .assert_same();
@@ -16862,10 +15634,7 @@ fn xt_set_size() {
         0x0042_f5f0,
         extra_data::arrays::set_size(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_resize()
-    .goes_by_address(&[0x0072_ba80])
-    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }
@@ -16876,7 +15645,6 @@ fn xt_actor_cause_handle_new() {
         0x0042_f730,
         extra_data::arrays::actor_cause_handle_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_f730, XD_VALUES)
     .run()
     .assert_same();
@@ -16888,9 +15656,7 @@ fn xt_actor_cause_handle_drop() {
         0x0042_f760,
         extra_data::arrays::actor_cause_handle_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_f760, false)
-    .goes_by_address(&[0x0066_e2b0])
     .run()
     .assert_same();
 }
@@ -16901,9 +15667,7 @@ fn xt_actor_cause_assign() {
         0x0042_f780,
         extra_data::arrays::actor_cause_assign(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointer_and(0x0042_f780, XT_OBJECT_WORDS)
-    .goes_by_address(&[0x0066_e2b0])
     .run()
     .assert_same();
 }
@@ -16914,7 +15678,6 @@ fn xt_navmesh_array_with() {
         0x0042_f7d0,
         extra_data::arrays::navmesh_array_with(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_f7d0, XT_COUNTS, 1)
     .run()
     .assert_same();
@@ -16926,7 +15689,6 @@ fn xt_navmesh_array_new() {
         0x0042_f800,
         extra_data::arrays::navmesh_array_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_f800, XT_COUNTS, 0)
     .run()
     .assert_same();
@@ -16938,7 +15700,6 @@ fn xt_navmesh_array_drop() {
         0x0042_f830,
         extra_data::arrays::navmesh_array_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_f830, XT_COUNTS, 0)
     .run()
     .assert_same();
@@ -16950,7 +15711,6 @@ fn xt_navmesh_array_add() {
         0x0042_f850,
         extra_data::arrays::navmesh_array_add(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_add()
     .run()
     .assert_same();
@@ -16962,9 +15722,7 @@ fn xt_navmesh_array_remove_at() {
         0x0042_f8a0,
         extra_data::arrays::navmesh_array_remove_at(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_remove_at()
-    .goes_by_address(&[0x0086_9600])
     .run()
     .assert_same();
 }
@@ -16975,7 +15733,6 @@ fn xt_navmesh_array_clear() {
         0x0042_f9c0,
         extra_data::arrays::navmesh_array_clear(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_f9c0, &[0, 1, 0x100], 1)
     .run()
     .assert_same();
@@ -16987,7 +15744,6 @@ fn xt_navmesh_ptr_copy_new() {
         0x0042_fa20,
         extra_data::arrays::navmesh_ptr_copy_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fa20, true)
     .run()
     .assert_same();
@@ -16999,7 +15755,6 @@ fn xt_navmesh_ptr_drop() {
         0x0042_fa40,
         extra_data::arrays::navmesh_ptr_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fa40, false)
     .run()
     .assert_same();
@@ -17011,7 +15766,6 @@ fn xt_navmesh_ptrs_new() {
         0x0042_fa60,
         extra_data::arrays::navmesh_ptrs_new(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_elements(0x0042_fa60, false)
     .run()
     .assert_same();
@@ -17023,7 +15777,6 @@ fn xt_navmesh_ptr_null() {
         0x0042_fb00,
         extra_data::arrays::navmesh_ptr_null(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fb00, false)
     .run()
     .assert_same();
@@ -17035,7 +15788,6 @@ fn xt_navmesh_ptrs_drop() {
         0x0042_fb20,
         extra_data::arrays::navmesh_ptrs_drop(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_elements(0x0042_fb20, true)
     .run()
     .assert_same();
@@ -17047,7 +15799,6 @@ fn xt_move_words() {
         0x0042_fb60,
         extra_data::arrays::move_words(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_move()
     .run()
     .assert_same();
@@ -17059,7 +15810,6 @@ fn xt_reallocate_buffer() {
         0x0042_fc00,
         extra_data::arrays::reallocate_buffer(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_fc00, XT_COUNTS, 2)
     .run()
     .assert_same();
@@ -17071,7 +15821,6 @@ fn xt_navmesh_array_init() {
         0x0042_fcb0,
         extra_data::arrays::navmesh_array_init(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_fcb0, XT_COUNTS, 2)
     .run()
     .assert_same();
@@ -17083,7 +15832,6 @@ fn xt_navmesh_ptr_copy() {
         0x0042_fd40,
         extra_data::arrays::navmesh_ptr_copy(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fd40, true)
     .run()
     .assert_same();
@@ -17095,7 +15843,6 @@ fn xt_navmesh_ptr_set() {
         0x0042_fd70,
         extra_data::arrays::navmesh_ptr_set(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointer_and(0x0042_fd70, XT_OBJECT_WORDS)
     .run()
     .assert_same();
@@ -17107,7 +15854,6 @@ fn xt_navmesh_ptr_release() {
         0x0042_fda0,
         extra_data::arrays::navmesh_ptr_release(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fda0, false)
     .run()
     .assert_same();
@@ -17119,7 +15865,6 @@ fn xt_navmesh_ptr_assign() {
         0x0042_fdc0,
         extra_data::arrays::navmesh_ptr_assign(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_fdc0, true)
     .run()
     .assert_same();
@@ -17142,7 +15887,6 @@ fn xt_navmesh_ptr_assign_from_inside() {
         0x0042_fdc0,
         extra_data::arrays::navmesh_ptr_assign(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .extra_data_case_but(0x0042_fdc0)
     .inputs(&[Input::Of(&[1, 2])])
     .setup(|e, case| {
@@ -17165,7 +15909,6 @@ fn xt_refr_map_base_init() {
         0x0042_fe10,
         extra_data::arrays::refr_map_base_init(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0042_fe10, XT_COUNTS)
     .run()
     .assert_same();
@@ -17174,9 +15917,7 @@ fn xt_refr_map_base_init() {
 #[test]
 fn xt_refr_map_drop() {
     Diff::new(entry!(0x0042_fe80, extra_data::arrays::refr_map_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xt_map(0x0042_fe80, false)
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -17187,9 +15928,7 @@ fn xt_refr_map_base_drop() {
         0x0042_fee0,
         extra_data::arrays::refr_map_base_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_fee0, false)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17200,7 +15939,6 @@ fn xt_navmesh_ptr_equal_of() {
         0x0042_ff10,
         extra_data::arrays::navmesh_ptr_equal_of(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_ff10, true)
     .run()
     .assert_same();
@@ -17212,7 +15950,6 @@ fn xt_navmesh_ptr_equal() {
         0x0042_ff30,
         extra_data::arrays::navmesh_ptr_equal(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointers(0x0042_ff30, true)
     .run()
     .assert_same();
@@ -17224,9 +15961,7 @@ fn xt_bound_object_array_delete() {
         0x0042_ff50,
         extra_data::arrays::bound_object_array_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_ff50, XT_COUNTS, 1)
-    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17237,9 +15972,7 @@ fn xt_bound_object_array_drop() {
         0x0042_ff80,
         extra_data::arrays::bound_object_array_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_ff80, XT_COUNTS, 0)
-    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17250,7 +15983,6 @@ fn xt_navmesh_ptr_delete() {
         0x0042_ffa0,
         extra_data::arrays::navmesh_ptr_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_pointer_and(0x0042_ffa0, XT_COUNTS)
     .run()
     .assert_same();
@@ -17262,9 +15994,7 @@ fn xt_refr_map_base_delete() {
         0x0042_ffd0,
         extra_data::arrays::refr_map_base_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_ffd0, true)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17275,7 +16005,6 @@ fn xt_anim_new() {
         0x0043_00c0,
         extra_data::more_setters::anim_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xe_block_and(0x0043_00c0, XD_VALUES)
     .run()
     .assert_same();
@@ -17287,7 +16016,6 @@ fn xt_seen_data_at_28() {
         0x0055_5bc0,
         extra_data::more_setters::seen_data_at_28(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_holder(0x28, 0x05)
     .run()
     .assert_same();
@@ -17299,7 +16027,6 @@ fn xt_lock_data_at_44() {
         0x0056_9140,
         extra_data::more_setters::lock_data_at_44(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xt_holder(0x44, 0x2a)
     .run()
     .assert_same();
@@ -17678,7 +16405,6 @@ fn xo_sequence_word() {
         0x0043_01b0,
         extra_data::objects::sequence_word(u32, i32) -> u16
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_01b0)
     .inputs(&[Input::Of(&[0, 1, 4, 0x13, 0x14, 0x15, 0x16, u32::MAX])])
     .setup(|e, case| {
@@ -17729,9 +16455,7 @@ fn xo_limbs_delete() {
         0x0043_02a0,
         extra_data::objects::limbs_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_limbs_drop(0x0043_02a0, true)
-    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17739,9 +16463,7 @@ fn xo_limbs_delete() {
 #[test]
 fn xo_limbs_drop_body() {
     Diff::new(entry!(0x0043_02d0, extra_data::objects::limbs_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_limbs_drop(0x0043_02d0, false)
-        .goes_by_address(&[0x0072_ba80])
         .run()
         .assert_same();
 }
@@ -17752,7 +16474,6 @@ fn xo_limb_delete() {
         0x0043_0390,
         extra_data::objects::limb_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0390)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -17766,7 +16487,6 @@ fn xo_limb_delete() {
 #[test]
 fn xo_limb_drop() {
     Diff::new(entry!(0x0043_03c0, extra_data::objects::limb_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_case(0x0043_03c0)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -17783,7 +16503,6 @@ fn xo_limbs_dismembered() {
         0x0043_03e0,
         extra_data::objects::limbs_dismembered(u32, u8) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_03e0)
     .inputs(&[
         Input::Of(&[0, 1, 0x8000, 0xffff, 0x5a5a]),
@@ -17828,9 +16547,7 @@ fn xo_limbs_dismember() {
         0x0043_0410,
         extra_data::objects::limbs_dismember(u32, u32, u8, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0410)
-    .goes_by_address(&[0x007c_b2e0, 0x0060_5fc0])
     .max_cases(4 * 4 * 3 * 2 * 2)
     .inputs(&[
         Input::Of(&EXTRA_SEEDS[..4]),
@@ -17859,7 +16576,6 @@ fn xo_limbs_set_removed() {
         0x0043_05f0,
         extra_data::objects::limbs_set_removed(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_05f0)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -17881,9 +16597,7 @@ fn xo_limbs_identical() {
         0x0043_0660,
         extra_data::objects::limbs_identical(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0660)
-    .goes_by_address(&[0x006a_7ad0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         xo_world(e, 3);
@@ -17924,7 +16638,6 @@ fn xo_starting_position_new() {
         0x0043_0780,
         extra_data::objects::starting_position_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0780)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -17942,7 +16655,6 @@ fn xo_angles_of() {
         0x0043_0830,
         extra_data::objects::angles_of(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0830)
     .inputs(&[Input::Of(XD_VALUES)])
     .setup(|e, case| {
@@ -18023,7 +16735,6 @@ fn no_child_cell(e: &mut Engine, r: u32) {
 
 fn xo_lock_levels_shape(diff: Diff, own: u32) -> Diff {
     diff.xo_case(own)
-        .goes_by_address(&[0x005d_43c0])
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .max_cases(5 * 4 * 5 * 3)
         .inputs(&[
@@ -18050,10 +16761,7 @@ fn xo_lock_level() {
         0x0043_09e0,
         extra_data::objects::lock_level(u32, u32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_09e0)
-    .goes_by_address(&[0x0052_6190])
-    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
     .run()
     .assert_same();
 }
@@ -18064,10 +16772,7 @@ fn xo_lock_base_level() {
         0x0043_0a10,
         extra_data::objects::lock_base_level(u32, u32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_0a10)
-    .goes_by_address(&[0x0052_6190])
-    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
     .run()
     .assert_same();
 }
@@ -18078,7 +16783,6 @@ fn xo_lock_set_locked() {
         0x0043_0a90,
         extra_data::objects::lock_set_locked(u32, bool)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0a90)
     .inputs(&[Input::Of(&[0, 1, 4, 0xff]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -18095,7 +16799,6 @@ fn xo_lock_is_broken() {
         0x0043_0ae0,
         extra_data::objects::lock_is_broken(u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0ae0)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -18116,7 +16819,6 @@ fn xo_lock_bracket() {
         0x0043_0b40,
         extra_data::objects::lock_bracket(i32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0b40)
     .inputs(&[Input::Of(&[
         u32::MAX,
@@ -18144,7 +16846,6 @@ fn xo_lock_bracket_value() {
         0x0043_0bc0,
         extra_data::objects::lock_bracket_value(u32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0bc0)
     .inputs(&[Input::Of(&[0, 1, 4, 5, 6, u32::MAX])])
     .setup(|e, case| {
@@ -18161,7 +16862,6 @@ fn xo_lock_compare() {
         0x0043_0ce0,
         extra_data::objects::lock_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0ce0)
     .inputs(&[Input::Of(XO_WHICH), Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
@@ -18210,7 +16910,6 @@ fn xo_guarded_compare() {
         0x0043_1030,
         extra_data::objects::guarded_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_1030)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
@@ -18246,9 +16945,7 @@ fn xo_guarded_add_guard() {
         0x0043_10d0,
         extra_data::objects::guarded_add_guard(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_10d0)
-    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0x11, 0x33, 0x55]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         xo_world(e, 3);
@@ -18267,7 +16964,6 @@ fn xo_guarded_notify() {
         0x0043_1120,
         extra_data::objects::guarded_notify(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_1120)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(XO_WORDS)])
     .setup(|e, case| {
@@ -18291,7 +16987,6 @@ fn xo_start_location_at() {
         0x0043_26c0,
         extra_data::objects::start_location_at(u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_26c0)
     .inputs(&[
         Input::Of(&[0, 0x1234]),
@@ -18322,9 +17017,7 @@ fn xo_anim_delete() {
         0x0043_00f0,
         extra_data::objects::anim_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_00f0, 0x10, &[0xc], true)
-    .goes_by_address(&[0x0048_fb50])
     .run()
     .assert_same();
 }
@@ -18332,9 +17025,7 @@ fn xo_anim_delete() {
 #[test]
 fn xo_anim_drop() {
     Diff::new(entry!(0x0043_0120, extra_data::objects::anim_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0120, 0x10, &[0xc], false)
-        .goes_by_address(&[0x0048_fb50])
         .run()
         .assert_same();
 }
@@ -18345,7 +17036,6 @@ fn xo_limbs_new() {
         0x0043_0200,
         extra_data::objects::limbs_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_0200, 0x30, &[])
     .run()
     .assert_same();
@@ -18357,7 +17047,6 @@ fn xo_starting_position_compare() {
         0x0043_0850,
         extra_data::objects::starting_position_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_0850, 0x0f, 0x18, &[0, 5, 0x17])
     .run()
     .assert_same();
@@ -18369,7 +17058,6 @@ fn xo_type_49_new() {
         0x0043_08c0,
         extra_data::objects::type_49_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_08c0, 0x10, &[])
     .run()
     .assert_same();
@@ -18381,7 +17069,6 @@ fn xo_light_new() {
         0x0043_08f0,
         extra_data::objects::light_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_08f0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18393,7 +17080,6 @@ fn xo_light_delete() {
         0x0043_0920,
         extra_data::objects::light_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_0920, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -18402,7 +17088,6 @@ fn xo_light_delete() {
 #[test]
 fn xo_light_drop() {
     Diff::new(entry!(0x0043_0950, extra_data::objects::light_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0950, 0x10, &[0xc], false)
         .run()
         .assert_same();
@@ -18414,7 +17099,6 @@ fn xo_lock_new() {
         0x0043_0c70,
         extra_data::objects::lock_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_0c70, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18423,7 +17107,6 @@ fn xo_lock_new() {
 #[test]
 fn xo_lock_drop() {
     Diff::new(entry!(0x0043_0ca0, extra_data::objects::lock_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0ca0, 0x10, &[0xc], false)
         .run()
         .assert_same();
@@ -18435,7 +17118,6 @@ fn xo_follower_new() {
         0x0043_0dd0,
         extra_data::objects::follower_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_0dd0, 0x10, &[])
     .run()
     .assert_same();
@@ -18447,9 +17129,7 @@ fn xo_follower_delete() {
         0x0043_0e70,
         extra_data::objects::follower_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_0e70, 0x10, &[0xc], true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -18457,9 +17137,7 @@ fn xo_follower_delete() {
 #[test]
 fn xo_follower_drop() {
     Diff::new(entry!(0x0043_0ea0, extra_data::objects::follower_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0ea0, 0x10, &[0xc], false)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -18470,7 +17148,6 @@ fn xo_guarded_new() {
         0x0043_0f30,
         extra_data::objects::guarded_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_0f30, 0x1c, &[])
     .run()
     .assert_same();
@@ -18482,9 +17159,7 @@ fn xo_guarded_delete() {
         0x0043_0fa0,
         extra_data::objects::guarded_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_0fa0, 0x1c, &[], true)
-    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -18492,9 +17167,7 @@ fn xo_guarded_delete() {
 #[test]
 fn xo_guarded_drop() {
     Diff::new(entry!(0x0043_0fd0, extra_data::objects::guarded_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0fd0, 0x1c, &[], false)
-        .goes_by_address(&[0x0072_ba80])
         .run()
         .assert_same();
 }
@@ -18505,7 +17178,6 @@ fn xo_type_2e_new() {
         0x0043_11f0,
         extra_data::objects::type_2e_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_11f0, 0x14, &[])
     .run()
     .assert_same();
@@ -18517,7 +17189,6 @@ fn xo_teleport_new() {
         0x0043_1230,
         extra_data::objects::teleport_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1230, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18526,7 +17197,6 @@ fn xo_teleport_new() {
 #[test]
 fn xo_teleport_drop() {
     Diff::new(entry!(0x0043_1260, extra_data::objects::teleport_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_1260, 0x10, &[0xc], false)
         .run()
         .assert_same();
@@ -18538,9 +17208,7 @@ fn xo_teleport_compare() {
         0x0043_12f0,
         extra_data::objects::teleport_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_12f0, 0x2b, 0, &[0, 1, 2])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -18551,7 +17219,6 @@ fn xo_map_marker_new() {
         0x0043_1360,
         extra_data::objects::map_marker_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1360, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18563,7 +17230,6 @@ fn xo_map_marker_delete() {
         0x0043_1390,
         extra_data::objects::map_marker_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1390, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -18575,7 +17241,6 @@ fn xo_map_marker_drop() {
         0x0043_13c0,
         extra_data::objects::map_marker_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_13c0, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -18587,7 +17252,6 @@ fn xo_map_marker_compare() {
         0x0043_1450,
         extra_data::objects::map_marker_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1450, 0x2c, 0, &[0, 1, 2])
     .run()
     .assert_same();
@@ -18599,7 +17263,6 @@ fn xo_audio_marker_new() {
         0x0043_14c0,
         extra_data::objects::audio_marker_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_14c0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18611,7 +17274,6 @@ fn xo_audio_marker_delete() {
         0x0043_14f0,
         extra_data::objects::audio_marker_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_14f0, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -18623,7 +17285,6 @@ fn xo_audio_marker_drop() {
         0x0043_1520,
         extra_data::objects::audio_marker_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1520, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -18635,7 +17296,6 @@ fn xo_audio_marker_compare() {
         0x0043_15b0,
         extra_data::objects::audio_marker_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_15b0, 0x90, 0, &[0, 1, 2])
     .run()
     .assert_same();
@@ -18647,7 +17307,6 @@ fn xo_audio_buoy_new() {
         0x0043_1620,
         extra_data::objects::audio_buoy_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1620, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18659,7 +17318,6 @@ fn xo_audio_buoy_delete() {
         0x0043_1650,
         extra_data::objects::audio_buoy_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1650, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -18671,7 +17329,6 @@ fn xo_audio_buoy_drop() {
         0x0043_1680,
         extra_data::objects::audio_buoy_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1680, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -18683,7 +17340,6 @@ fn xo_audio_buoy_compare() {
         0x0043_1710,
         extra_data::objects::audio_buoy_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1710, 0x91, 0, &[0, 1, 2])
     .ignore_calls(&[0x0040_1290])
     .run()
@@ -18696,7 +17352,6 @@ fn xo_action_new() {
         0x0043_1780,
         extra_data::objects::action_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1780, 0x14, &[])
     .run()
     .assert_same();
@@ -18708,7 +17363,6 @@ fn xo_action_compare() {
         0x0043_17c0,
         extra_data::objects::action_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_17c0, 0x0e, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -18720,7 +17374,6 @@ fn xo_container_changes_new() {
         0x0043_1830,
         extra_data::objects::container_changes_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1830, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18732,9 +17385,7 @@ fn xo_container_changes_delete() {
         0x0043_1860,
         extra_data::objects::container_changes_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1860, 0x10, &[0xc], true)
-    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }
@@ -18745,9 +17396,7 @@ fn xo_container_changes_drop() {
         0x0043_1890,
         extra_data::objects::container_changes_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1890, 0x10, &[0xc], false)
-    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }
@@ -18758,9 +17407,7 @@ fn xo_inventory_changes_delete() {
         0x0043_1920,
         extra_data::objects::inventory_changes_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1920, 0x20, &[], true)
-    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }
@@ -18771,7 +17418,6 @@ fn xo_original_reference_new() {
         0x0043_1950,
         extra_data::objects::original_reference_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1950, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18783,7 +17429,6 @@ fn xo_original_reference_delete() {
         0x0043_1980,
         extra_data::objects::original_reference_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1980, 0x10, &[], true)
     .run()
     .assert_same();
@@ -18795,7 +17440,6 @@ fn xo_original_reference_drop() {
         0x0043_19b0,
         extra_data::objects::original_reference_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_19b0, 0x10, &[], false)
     .run()
     .assert_same();
@@ -18807,7 +17451,6 @@ fn xo_original_reference_compare() {
         0x0043_19d0,
         extra_data::objects::original_reference_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_19d0, 0x20, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -18819,7 +17462,6 @@ fn xo_ownership_new() {
         0x0043_1a40,
         extra_data::objects::ownership_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1a40, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18831,7 +17473,6 @@ fn xo_ownership_compare() {
         0x0043_1a70,
         extra_data::objects::ownership_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1a70, 0x21, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -18843,7 +17484,6 @@ fn xo_global_new() {
         0x0043_1ae0,
         extra_data::objects::global_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1ae0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18855,7 +17495,6 @@ fn xo_global_compare() {
         0x0043_1b10,
         extra_data::objects::global_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1b10, 0x22, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -18867,7 +17506,6 @@ fn xo_rank_new() {
         0x0043_1b80,
         extra_data::objects::rank_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1b80, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -18879,7 +17517,6 @@ fn xo_rank_compare() {
         0x0043_1bb0,
         extra_data::objects::rank_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1bb0, 0x23, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -18891,7 +17528,6 @@ fn xo_count_new() {
         0x0043_1c20,
         extra_data::objects::count_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1c20, 0x10, &[XO_HALVES])
     .run()
     .assert_same();
@@ -18903,7 +17539,6 @@ fn xo_count_compare() {
         0x0043_1c50,
         extra_data::objects::count_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1c50, 0x24, 2, XO_HALVES)
     .run()
     .assert_same();
@@ -18915,7 +17550,6 @@ fn xo_leveled_item_compare() {
         0x0043_1cc0,
         extra_data::objects::leveled_item_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1cc0, 0x2f, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -18927,7 +17561,6 @@ fn xo_health_new() {
         0x0043_1d10,
         extra_data::objects::health_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1d10, 0x10, &[XD_FLOATS])
     .run()
     .assert_same();
@@ -18939,7 +17572,6 @@ fn xo_health_compare() {
         0x0043_1d40,
         extra_data::objects::health_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1d40, 0x25, 4, XO_FLOATS)
     .run()
     .assert_same();
@@ -18951,7 +17583,6 @@ fn xo_health_perc_compare() {
         0x0043_1db0,
         extra_data::objects::health_perc_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1db0, 0x56, 4, XO_FLOATS)
     .run()
     .assert_same();
@@ -18963,7 +17594,6 @@ fn xo_uses_new() {
         0x0043_1e20,
         extra_data::objects::uses_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1e20, 0x10, &[XO_BYTES])
     .run()
     .assert_same();
@@ -18975,7 +17605,6 @@ fn xo_uses_compare() {
         0x0043_1e50,
         extra_data::objects::uses_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1e50, 0x26, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -18987,7 +17616,6 @@ fn xo_time_left_new() {
         0x0043_1ec0,
         extra_data::objects::time_left_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1ec0, 0x10, &[XD_FLOATS])
     .run()
     .assert_same();
@@ -18999,7 +17627,6 @@ fn xo_time_left_compare() {
         0x0043_1ef0,
         extra_data::objects::time_left_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1ef0, 0x27, 4, XO_FLOATS)
     .run()
     .assert_same();
@@ -19011,7 +17638,6 @@ fn xo_charge_new() {
         0x0043_1f60,
         extra_data::objects::charge_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_1f60, 0x10, &[XD_FLOATS])
     .run()
     .assert_same();
@@ -19023,7 +17649,6 @@ fn xo_charge_compare() {
         0x0043_1f90,
         extra_data::objects::charge_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_1f90, 0x28, 4, XO_FLOATS)
     .run()
     .assert_same();
@@ -19035,7 +17660,6 @@ fn xo_script_new() {
         0x0043_2000,
         extra_data::objects::script_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2000, 0x14, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19044,7 +17668,6 @@ fn xo_script_new() {
 #[test]
 fn xo_script_drop() {
     Diff::new(entry!(0x0043_2040, extra_data::objects::script_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_2040, 0x14, &[0x10], false)
         .run()
         .assert_same();
@@ -19056,7 +17679,6 @@ fn xo_script_compare() {
         0x0043_20d0,
         extra_data::objects::script_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_20d0, 0x0d, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -19068,7 +17690,6 @@ fn xo_weapon_mod_flags_compare() {
         0x0043_2140,
         extra_data::objects::weapon_mod_flags_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_2140, 0x8d, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -19080,7 +17701,6 @@ fn xo_modding_item_compare() {
         0x0043_21b0,
         extra_data::objects::modding_item_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_21b0, 0x8e, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -19092,7 +17712,6 @@ fn xo_scale_new() {
         0x0043_2220,
         extra_data::objects::scale_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2220, 0x10, &[XD_FLOATS])
     .run()
     .assert_same();
@@ -19104,7 +17723,6 @@ fn xo_scale_compare() {
         0x0043_2250,
         extra_data::objects::scale_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_2250, 0x30, 4, XO_FLOATS)
     .run()
     .assert_same();
@@ -19116,7 +17734,6 @@ fn xo_ghost_new() {
         0x0043_22c0,
         extra_data::objects::ghost_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_22c0, 0x0c, &[])
     .run()
     .assert_same();
@@ -19128,7 +17745,6 @@ fn xo_worn_new() {
         0x0043_22f0,
         extra_data::objects::worn_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_22f0, 0x0c, &[])
     .run()
     .assert_same();
@@ -19140,7 +17756,6 @@ fn xo_worn_left_new() {
         0x0043_2320,
         extra_data::objects::worn_left_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2320, 0x0c, &[])
     .run()
     .assert_same();
@@ -19152,7 +17767,6 @@ fn xo_cannot_wear_new() {
         0x0043_2350,
         extra_data::objects::cannot_wear_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2350, 0x0c, &[])
     .run()
     .assert_same();
@@ -19164,7 +17778,6 @@ fn xo_hot_key_new() {
         0x0043_2380,
         extra_data::objects::hot_key_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2380, 0x10, &[XO_BYTES])
     .run()
     .assert_same();
@@ -19173,9 +17786,7 @@ fn xo_hot_key_new() {
 #[test]
 fn xo_topic_drop() {
     Diff::new(entry!(0x0043_23b0, extra_data::objects::topic_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_23b0, 0x10, &[0xc], false)
-        .goes_by_address(&[0x0042_5ff0])
         .run()
         .assert_same();
 }
@@ -19186,9 +17797,7 @@ fn xo_topic_delete() {
         0x0043_2440,
         extra_data::objects::topic_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_2440, 0x10, &[0xc], true)
-    .goes_by_address(&[0x0042_5ff0])
     .run()
     .assert_same();
 }
@@ -19199,7 +17808,6 @@ fn xo_topic_new() {
         0x0043_2470,
         extra_data::objects::topic_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2470, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19211,9 +17819,7 @@ fn xo_topic_new_empty() {
         0x0043_24a0,
         extra_data::objects::topic_new_empty(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_24a0, 0x10, &[])
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -19224,7 +17830,6 @@ fn xo_hot_key_compare() {
         0x0043_2540,
         extra_data::objects::hot_key_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_2540, 0x4a, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -19236,7 +17841,6 @@ fn xo_seed_new() {
         0x0043_25b0,
         extra_data::objects::seed_new(u32, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_25b0, 0x10, &[XO_BYTES])
     .run()
     .assert_same();
@@ -19248,7 +17852,6 @@ fn xo_seed_compare() {
         0x0043_25e0,
         extra_data::objects::seed_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_25e0, 0x31, 1, XO_BYTES)
     .run()
     .assert_same();
@@ -19260,7 +17863,6 @@ fn xo_start_location_new() {
         0x0043_2650,
         extra_data::objects::start_location_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2650, 0x20, &[])
     .run()
     .assert_same();
@@ -19272,7 +17874,6 @@ fn xo_start_location_compare() {
         0x0043_2770,
         extra_data::objects::start_location_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_2770, 0x18, 0x14, &[0, 5, 0x13])
     .run()
     .assert_same();
@@ -19284,7 +17885,6 @@ fn xo_reference_pointer_new() {
         0x0043_27e0,
         extra_data::objects::reference_pointer_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_27e0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19296,7 +17896,6 @@ fn xo_package_new() {
         0x0043_2810,
         extra_data::objects::package_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2810, 0x1c, &[])
     .run()
     .assert_same();
@@ -19308,7 +17907,6 @@ fn xo_package_new_with() {
         0x0043_2870,
         extra_data::objects::package_new_with(u32, u32, u32, u32, u8, u8, u8) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(
         0x0043_2870,
         0x1c,
@@ -19324,7 +17922,6 @@ fn xo_trespass_new() {
         0x0043_28d0,
         extra_data::objects::trespass_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_28d0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19333,7 +17930,6 @@ fn xo_trespass_new() {
 #[test]
 fn xo_trespass_drop() {
     Diff::new(entry!(0x0043_2900, extra_data::objects::trespass_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_2900, 0x10, &[0xc], false)
         .run()
         .assert_same();
@@ -19345,7 +17941,6 @@ fn xo_crime_list_new() {
         0x0043_29d0,
         extra_data::objects::crime_list_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_29d0, 0x10, &[])
     .run()
     .assert_same();
@@ -19357,7 +17952,6 @@ fn xo_crime_list_delete() {
         0x0043_2a70,
         extra_data::objects::crime_list_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_2a70, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -19370,7 +17964,6 @@ fn xo_crime_list_new_with() {
         extra_data::objects::crime_list_new_with(u32, u32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2aa0, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19382,7 +17975,6 @@ fn xo_crime_list_drop() {
         0x0043_2b50,
         extra_data::objects::crime_list_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_2b50, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -19394,7 +17986,6 @@ fn xo_leveled_item_new() {
         0x0043_2be0,
         extra_data::objects::leveled_item_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2be0, 0x14, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19406,7 +17997,6 @@ fn xo_persistent_cell_new() {
         0x0043_2c20,
         extra_data::objects::persistent_cell_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2c20, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -19418,7 +18008,6 @@ fn xo_persistent_cell_delete() {
         0x0043_2c60,
         extra_data::objects::persistent_cell_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_2c60, 0x10, &[], true)
     .run()
     .assert_same();
@@ -19430,7 +18019,6 @@ fn xo_persistent_cell_drop() {
         0x0043_2c90,
         extra_data::objects::persistent_cell_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_2c90, 0x10, &[], false)
     .run()
     .assert_same();
@@ -19442,7 +18030,6 @@ fn xo_persistent_cell_drop() {
 /// by address in the extra data Diffs: a form's file, the compile index and the `strlen` wrapper.
 const XR_FORM_FILE: u32 = 0x0048_4e60;
 const XR_COMPILE_INDEX: u32 = 0x0048_5d50;
-const XR_TEXT_LENGTH: u32 = 0x0044_a670;
 /// The world's bits for the persistence of the references the lookup makes ([`give_persistence`]'s,
 /// three a reference), the low bits first.
 const XR_PERSISTS: u32 = CONTROL + 0xa20;
@@ -19884,7 +18471,6 @@ fn xr_rag_doll_new() {
         0x0043_2cb0,
         extra_data::object_refs::rag_doll_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_2cb0, 0x10, &[])
     .run()
     .assert_same();
@@ -19896,7 +18482,6 @@ fn xr_rag_doll_delete() {
         0x0043_2ce0,
         extra_data::object_refs::rag_doll_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_2ce0, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -19908,7 +18493,6 @@ fn xr_rag_doll_drop() {
         0x0043_2d10,
         extra_data::object_refs::rag_doll_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_2d10, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -19920,7 +18504,6 @@ fn xr_encounter_zone_new() {
         0x0043_2e60,
         extra_data::object_refs::encounter_zone_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_2e60, 0x10, &[])
     .run()
     .assert_same();
@@ -19932,7 +18515,6 @@ fn xr_encounter_zone_compare() {
         0x0043_2e90,
         extra_data::object_refs::encounter_zone_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_2e90, 0x74, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -19944,7 +18526,6 @@ fn xr_used_markers_new() {
         0x0043_2f00,
         extra_data::object_refs::used_markers_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_2f00, 0x10, &[])
     .run()
     .assert_same();
@@ -19956,7 +18537,6 @@ fn xr_base_only_drop() {
         0x0043_2f30,
         extra_data::object_refs::base_only_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_2f30, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -19968,7 +18548,6 @@ fn xr_reserved_markers_new() {
         0x0043_2f50,
         extra_data::object_refs::reserved_markers_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_2f50, 0x10, &[])
     .run()
     .assert_same();
@@ -19980,7 +18559,6 @@ fn xr_run_once_new() {
         0x0043_3010,
         extra_data::object_refs::run_once_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3010, 0x10, &[])
     .run()
     .assert_same();
@@ -19992,7 +18570,6 @@ fn xr_distant_data_new() {
         0x0043_3260,
         extra_data::object_refs::distant_data_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3260, 0x18, &[])
     .run()
     .assert_same();
@@ -20004,7 +18581,6 @@ fn xr_enable_parent_new() {
         0x0043_3300,
         extra_data::object_refs::enable_parent_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3300, 0x14, &[])
     .run()
     .assert_same();
@@ -20016,7 +18592,6 @@ fn xr_enable_parent_compare() {
         0x0043_3340,
         extra_data::object_refs::enable_parent_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_3340, 0x37, 5, &[0, 1, 2, 4])
     .run()
     .assert_same();
@@ -20028,7 +18603,6 @@ fn xr_enable_children_new() {
         0x0043_33a0,
         extra_data::object_refs::enable_children_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_33a0, 0x14, &[])
     .run()
     .assert_same();
@@ -20040,9 +18614,7 @@ fn xr_enable_children_delete() {
         0x0043_3410,
         extra_data::object_refs::enable_children_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3410, 0x38, 0, true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20053,9 +18625,7 @@ fn xr_enable_children_drop() {
         0x0043_3440,
         extra_data::object_refs::enable_children_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3440, 0x38, 0, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20066,7 +18636,6 @@ fn xr_random_teleport_new() {
         0x0043_34b0,
         extra_data::object_refs::random_teleport_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_34b0, 0x10, &[])
     .run()
     .assert_same();
@@ -20078,7 +18647,6 @@ fn xr_random_teleport_compare() {
         0x0043_34e0,
         extra_data::object_refs::random_teleport_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_34e0, 0x3b, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -20090,7 +18658,6 @@ fn xr_linked_children_new() {
         0x0043_3530,
         extra_data::object_refs::linked_children_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3530, 0x14, &[])
     .run()
     .assert_same();
@@ -20102,9 +18669,7 @@ fn xr_linked_children_delete() {
         0x0043_35a0,
         extra_data::object_refs::linked_children_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_35a0, 0x52, 0, true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20115,9 +18680,7 @@ fn xr_linked_children_drop() {
         0x0043_35d0,
         extra_data::object_refs::linked_children_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_35d0, 0x52, 0, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20128,7 +18691,6 @@ fn xr_linked_ref_new() {
         0x0043_3640,
         extra_data::object_refs::linked_ref_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3640, 0x10, &[])
     .run()
     .assert_same();
@@ -20140,7 +18702,6 @@ fn xr_linked_ref_compare() {
         0x0043_3670,
         extra_data::object_refs::linked_ref_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_3670, 0x51, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -20152,7 +18713,6 @@ fn xr_ash_pile_new() {
         0x0043_36c0,
         extra_data::object_refs::ash_pile_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_36c0, 0x10, &[])
     .run()
     .assert_same();
@@ -20164,7 +18724,6 @@ fn xr_activate_children_new() {
         0x0043_3790,
         extra_data::object_refs::activate_children_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3790, 0x18, &[])
     .run()
     .assert_same();
@@ -20176,10 +18735,7 @@ fn xr_activate_children_delete() {
         0x0043_3800,
         extra_data::object_refs::activate_children_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3800, 0x54, 8, true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20190,10 +18746,7 @@ fn xr_activate_children_drop() {
         0x0043_3830,
         extra_data::object_refs::activate_children_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3830, 0x54, 8, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20204,9 +18757,7 @@ fn xr_activate_ref_new() {
         0x0043_38b0,
         extra_data::object_refs::activate_ref_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_38b0, 0x20, &[])
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -20217,10 +18768,7 @@ fn xr_activate_ref_delete() {
         0x0043_3940,
         extra_data::object_refs::activate_ref_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3940, 0x53, 8, true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20231,10 +18779,7 @@ fn xr_activate_ref_drop() {
         0x0043_3970,
         extra_data::object_refs::activate_ref_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3970, 0x53, 8, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20245,7 +18790,6 @@ fn xr_activate_ref_find() {
         0x0043_3a00,
         extra_data::object_refs::activate_ref_find(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_3a00, 0x53, 8, true)
     .run()
     .assert_same();
@@ -20257,10 +18801,7 @@ fn xr_activate_ref_compare() {
         0x0043_3a20,
         extra_data::object_refs::activate_ref_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_3a20, 0x53, 8)
-    .goes_by_address(&[0x0040_48e0])
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20272,11 +18813,7 @@ fn xr_activate_ref_copy() {
         extra_data::object_refs::activate_ref_copy(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
-    .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
-    .goes_by_address(&[0x0040_48e0])
-    .goes_by_address(&[0x0040_3a00, 0x0040_39c0])
     .run()
     .assert_same();
 }
@@ -20287,7 +18824,6 @@ fn xr_decal_new() {
         0x0043_3ca0,
         extra_data::object_refs::decal_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_3ca0, 0x14, &[])
     .run()
     .assert_same();
@@ -20299,10 +18835,7 @@ fn xr_decal_delete() {
         0x0043_3d10,
         extra_data::object_refs::decal_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3d10, 0x57, 0x1c, true)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20313,10 +18846,7 @@ fn xr_decal_drop() {
         0x0043_3d40,
         extra_data::object_refs::decal_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3d40, 0x57, 0x1c, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20327,10 +18857,7 @@ fn xr_decal_init_item() {
         0x0043_3db0,
         extra_data::object_refs::decal_init_item(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_3db0, 0x57, 0x1c)
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -20341,13 +18868,7 @@ fn xr_reflector_init_item() {
         0x0043_3ed0,
         extra_data::object_refs::reflector_init_item(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_3ed0, 0x5b, 8)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[0x0047_1c20])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -20359,11 +18880,7 @@ fn xr_lit_water_init_item() {
         extra_data::object_refs::lit_water_init_item(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_4050, 0x5d, 0)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0096_a2d0])
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -20374,9 +18891,7 @@ fn xr_decal_compare() {
         0x0043_41e0,
         extra_data::object_refs::decal_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_41e0, 0x57, 0x1c)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20388,9 +18903,7 @@ fn xr_decal_copy() {
         extra_data::object_refs::decal_copy(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_42b0, 0x57, 0x1c)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20401,9 +18914,7 @@ fn xr_decal_clear() {
         0x0043_43c0,
         extra_data::object_refs::decal_clear(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_43c0, 0x57, 0x1c, false)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20414,7 +18925,6 @@ fn xr_decal_find() {
         0x0043_4410,
         extra_data::object_refs::decal_find(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4410, 0x57, 0x1c, true)
     .run()
     .assert_same();
@@ -20426,9 +18936,7 @@ fn xr_reflected_drop() {
         0x0043_4560,
         extra_data::object_refs::reflected_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_4560, 0x5a, 8, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20439,9 +18947,7 @@ fn xr_reflected_compare() {
         0x0043_4620,
         extra_data::object_refs::reflected_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4620, 0x5a, 8)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20453,9 +18959,7 @@ fn xr_reflected_copy() {
         extra_data::object_refs::reflected_copy(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_46f0, 0x5a, 8)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20466,10 +18970,7 @@ fn xr_reflected_remove() {
         0x0043_4800,
         extra_data::object_refs::reflected_remove(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4800, 0x5a, 8, true)
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -20480,9 +18981,7 @@ fn xr_water_light_drop() {
         0x0043_4950,
         extra_data::object_refs::water_light_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_4950, 0x5c, 0, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20493,9 +18992,7 @@ fn xr_water_light_compare() {
         0x0043_49c0,
         extra_data::object_refs::water_light_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_49c0, 0x5c, 0)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20506,10 +19003,7 @@ fn xr_water_light_copy() {
         0x0043_4a70,
         extra_data::object_refs::water_light_copy(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4a70, 0x5c, 0)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -20520,9 +19014,7 @@ fn xr_reflector_drop() {
         0x0043_4af0,
         extra_data::object_refs::reflector_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_4af0, 0x5b, 8, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20533,9 +19025,7 @@ fn xr_reflector_compare() {
         0x0043_4bb0,
         extra_data::object_refs::reflector_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4bb0, 0x5b, 8)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20547,9 +19037,7 @@ fn xr_reflector_copy() {
         extra_data::object_refs::reflector_copy(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4c80, 0x5b, 8)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20560,9 +19048,7 @@ fn xr_clear_reference_data() {
         0x0043_4d90,
         extra_data::object_refs::clear_reference_data(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4d90, 0x5a, 8, false)
-    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20573,9 +19059,7 @@ fn xr_lit_water_drop() {
         0x0043_4dc0,
         extra_data::object_refs::lit_water_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_4dc0, 0x5d, 0, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20586,9 +19070,7 @@ fn xr_lit_water_compare() {
         0x0043_4e30,
         extra_data::object_refs::lit_water_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4e30, 0x5d, 0)
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20599,10 +19081,7 @@ fn xr_lit_water_copy() {
         0x0043_4ee0,
         extra_data::object_refs::lit_water_copy(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4ee0, 0x5d, 0)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -20614,7 +19093,6 @@ fn xr_water_add() {
         extra_data::object_refs::water_add(u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4f60, 0x5c, 0, true)
     .run()
     .assert_same();
@@ -20626,9 +19104,7 @@ fn xr_water_clear() {
         0x0043_4fa0,
         extra_data::object_refs::water_clear(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4fa0, 0x5c, 0, false)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20639,7 +19115,6 @@ fn xr_merchant_new() {
         0x0043_4fc0,
         extra_data::object_refs::merchant_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_4fc0, 0x10, &[])
     .run()
     .assert_same();
@@ -20651,7 +19126,6 @@ fn xr_merchant_compare() {
         0x0043_4ff0,
         extra_data::object_refs::merchant_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_4ff0, 0x3c, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -20663,7 +19137,6 @@ fn xr_lev_crea_new() {
         0x0043_5040,
         extra_data::object_refs::lev_crea_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_5040, 0x10, &[])
     .run()
     .assert_same();
@@ -20675,7 +19148,6 @@ fn xr_lev_crea_compare() {
         0x0043_5070,
         extra_data::object_refs::lev_crea_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_5070, 0x1e, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -20687,7 +19159,6 @@ fn xr_poison_new() {
         0x0043_5150,
         extra_data::object_refs::poison_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_5150, 0x10, &[XD_VALUES])
     .run()
     .assert_same();
@@ -20699,7 +19170,6 @@ fn xr_poison_compare() {
         0x0043_5180,
         extra_data::object_refs::poison_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_5180, 0x3f, 4, XO_WORDS)
     .run()
     .assert_same();
@@ -20711,7 +19181,6 @@ fn xr_last_sequence_delete() {
         0x0043_5270,
         extra_data::object_refs::last_sequence_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_5270, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -20723,7 +19192,6 @@ fn xr_last_sequence_drop() {
         0x0043_52a0,
         extra_data::object_refs::last_sequence_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_52a0, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -20735,7 +19203,6 @@ fn xr_last_sequence_compare() {
         0x0043_5310,
         extra_data::object_refs::last_sequence_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_5310, 0x41, 0, &[0, 1, 2])
     .run()
     .assert_same();
@@ -20747,7 +19214,6 @@ fn xr_x_target_new() {
         0x0043_5370,
         extra_data::object_refs::x_target_new(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_5370, 0x10, &[])
     .run()
     .assert_same();
@@ -20759,7 +19225,6 @@ fn xr_x_target_delete() {
         0x0043_53a0,
         extra_data::object_refs::x_target_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_53a0, 0x10, &[0xc], true)
     .run()
     .assert_same();
@@ -20771,7 +19236,6 @@ fn xr_x_target_drop() {
         0x0043_53d0,
         extra_data::object_refs::x_target_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_53d0, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -20783,7 +19247,6 @@ fn xr_saved_animation_drop() {
         0x0043_5ac0,
         extra_data::object_refs::saved_animation_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_5ac0, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -20795,7 +19258,6 @@ fn xr_saved_havok_drop() {
         0x0043_5bb0,
         extra_data::object_refs::saved_havok_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xr_drop(0x0043_5bb0, 0x10, &[0xc], false)
     .run()
     .assert_same();
@@ -20828,7 +19290,6 @@ fn xr_rag_doll_data_delete() {
         0x0043_2da0,
         extra_data::object_refs::rag_doll_data_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_2da0)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -20867,7 +19328,6 @@ fn xr_rag_doll_compare() {
         0x0043_2dd0,
         extra_data::object_refs::rag_doll_compare(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_2dd0)
     .max_cases(XO_WHICH.len() * XR_RAG_DOLLS_MINE.len() * XR_RAG_DOLLS_THEIRS.len())
     .inputs(&[
@@ -20914,7 +19374,6 @@ fn xr_marker_used() {
         0x0043_2f80,
         extra_data::object_refs::marker_used(u32, u32) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_2f80)
     .inputs(&[Input::Of(XR_MARKERS), Input::Of(XR_MARKER_INDEXES)])
     .setup(|e, case| {
@@ -20933,7 +19392,6 @@ fn xr_set_marker_used() {
         0x0043_2fc0,
         extra_data::object_refs::set_marker_used(u32, u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_2fc0)
     .max_cases(XR_MARKERS.len() * XR_MARKER_INDEXES.len() * XO_BYTES.len())
     .inputs(&[
@@ -20957,11 +19415,9 @@ fn xr_run_once_delete() {
         0x0043_30b0,
         extra_data::object_refs::run_once_delete(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_30b0)
     .inputs(&[Input::Of(XR_SEEDS), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| vec![xr_run_once(e, case.word(0)), case.word(1)])
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20972,11 +19428,9 @@ fn xr_run_once_drop() {
         0x0043_30e0,
         extra_data::object_refs::run_once_drop(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_30e0)
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8])])
     .setup(|e, case| vec![xr_run_once(e, case.word(0))])
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -20988,7 +19442,6 @@ fn xr_run_once_set() {
         extra_data::object_refs::run_once_set(u32, u32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_31c0)
     .max_cases(8 * XR_ASKED.len() * 2)
     .inputs(&[
@@ -21010,7 +19463,6 @@ fn xr_activate_data_find() {
         0x0043_36f0,
         extra_data::object_refs::activate_data_find(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_36f0)
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8]), Input::Of(XR_ASKED)])
     .setup(|e, case| {
@@ -21027,9 +19479,7 @@ fn xr_delete_entries() {
         0x0043_3750,
         extra_data::object_refs::delete_entries(u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_3750)
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8])])
     .setup(|e, case| vec![xr_list_world(e, case.word(0), 0x54, 8) + 0xc])
     .run()
@@ -21043,7 +19493,6 @@ fn xr_decal_set() {
         extra_data::object_refs::decal_set(u32, u32, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_4480)
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8]), Input::Of(XR_ASKED)])
     .setup(|e, case| {
@@ -21069,7 +19518,6 @@ fn xr_reflected_set() {
         extra_data::object_refs::reflected_set(u32, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_48a0)
     .max_cases(8 * XR_ASKED.len() * 2)
     .inputs(&[
@@ -21095,7 +19543,6 @@ fn xr_lev_crea_multiplier() {
         0x0043_50c0,
         extra_data::object_refs::lev_crea_multiplier(u32) -> f32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_50c0)
     .inputs(&[Input::Of(XR_MODIFIERS), Input::Of(XO_FLOATS)])
     .setup(|e, case| {
@@ -21115,7 +19562,6 @@ fn xr_lev_crea_sign() {
         0x0043_5100,
         extra_data::object_refs::lev_crea_sign(u32) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_5100)
     .inputs(&[Input::Of(XR_MODIFIERS)])
     .setup(|e, case| {
@@ -21134,7 +19580,6 @@ fn xr_last_sequence_new() {
         0x0043_51d0,
         extra_data::object_refs::last_sequence_new(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_51d0)
     // Seed 0's `operator new` fails: the exe hands the null buffer to `strcpy_s` unchecked
     // (`00435228`..`00435245`), whose invalid-parameter report ends the process.
@@ -21365,7 +19810,6 @@ fn xd_cell_objects_constructors() {
         extra_data::cell_objects::fn_0040eda0(u32, u32) -> u32
     ))
     .extra_data_case()
-    .goes_by_address(&[0x0066_b0d0, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         xd_cell_world(e);
@@ -21459,7 +19903,6 @@ fn xd_cell_objects_constructors() {
         extra_data::cell_objects::fn_0040f440(u32, u32, u32) -> u32
     ))
     .extra_data_case()
-    .goes_by_address(&[0x0066_b0d0, 0x0063_3c90])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         xd_cell_world(e);
@@ -21600,7 +20043,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .family_with_doubles(&engine_typed::scene::SCENE)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21611,7 +20053,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .family_with_doubles(&engine_typed::scene::SCENE)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21621,7 +20062,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_cell_impact_swap_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21635,7 +20075,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .family_with_doubles(&engine_typed::scene::SCENE)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21645,8 +20084,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_seen_data_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21656,13 +20093,11 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::fn_0040f2a0(u32, u32) -> u32
     ))
     .extra_data_case()
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         xd_cell_world(e);
         vec![junk(e, 0x20), case.word(1)]
     })
-    .goes_by_address(&[0x0058_f010])
     .run()
     .assert_same();
 }
@@ -21774,7 +20209,6 @@ fn xd_cell_objects_compares() {
         Input::Of(&[0, 1, 2]),
     ])
     .setup(xd_cell_compare_setup)
-    .goes_by_address(&[0x0058_f5c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21905,13 +20339,11 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383b0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
         vec![junk(e, 0x20), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21919,7 +20351,6 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383e0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1000, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
@@ -21932,10 +20363,8 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004386b0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(p3_new_setup)
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21943,7 +20372,6 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_00438820(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1000, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(p3_new_setup)
     .run()
@@ -21959,7 +20387,6 @@ fn p3_map_destructors() {
     .family(&EXTRA_DATA)
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21970,7 +20397,6 @@ fn p3_map_destructors() {
     .translation_calls_plainly(&[])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21978,10 +20404,8 @@ fn p3_map_destructors() {
         extra_data::object_templates::fn_004388a0(u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21990,10 +20414,8 @@ fn p3_map_destructors() {
     ))
     .family(&EXTRA_DATA)
     .translation_calls_plainly(&[])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22005,10 +20427,8 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -22016,10 +20436,8 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -22027,10 +20445,8 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -22038,10 +20454,8 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22053,7 +20467,6 @@ fn p3_map_node_release() {
         extra_data::object_templates::fn_00438940(u32, u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030])
     .setup(|e, _| {
         p3_world(e);
         let node = junk(e, 0x10);
@@ -22070,7 +20483,6 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_00438570(u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22079,7 +20491,6 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_004385c0(u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22088,7 +20499,6 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_00438660(u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22101,7 +20511,6 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_004385a0(u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22110,7 +20519,6 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_004385f0(u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22119,7 +20527,6 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_00438690(u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -22132,7 +20539,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_dismembered_limb_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -22142,7 +20548,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_combat_time_stamp_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -22152,7 +20557,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_uint_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -22177,7 +20581,6 @@ fn p3_array_body_constructor() {
         e.mem.set_u32(this, P3_ARRAY_VTABLE);
         vec![this, case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }
@@ -22189,7 +20592,6 @@ fn p3_array_append() {
         extra_data::object_templates::fn_00438610(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0076_1540])
     .setup(|e, _| {
         p3_world(e);
         let first = e.mem.alloc(0x10);
@@ -22205,7 +20607,6 @@ fn p3_array_append() {
         e.mem.set_u32(value, 0xfeed);
         vec![this, value]
     })
-    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }
@@ -22217,7 +20618,6 @@ fn p3_array_compare_buffer() {
         extra_data::object_templates::bs_simple_array_compare_buffer(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0044_ddc0, 0x006a_7ad0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         p3_world(e);
@@ -22262,7 +20662,6 @@ fn p3_string_init_forwarder() {
         let arg = e.mem.alloc(0x10);
         vec![this, arg]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -22274,14 +20673,6 @@ fn p3_string_set() {
         extra_data::object_templates::bs_string_t_set(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[
-        P3_STRING_CAPACITY,
-        0x0040_1000,
-        0x0040_1030,
-        0x0040_1460,
-        0x0055_9450,
-    ])
-    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         p3_world(e);
@@ -22312,7 +20703,6 @@ fn p3_string_set() {
         });
         vec![this, other]
     })
-    .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
     .run()
     .assert_same();
 }
@@ -22350,7 +20740,6 @@ fn p3_special_render_flags() {
         extra_data::object_templates::extra_special_render_flags_compare(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_f700, 0x0084_e3a0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(p3_render_flags_setup)
     .run()
@@ -22361,8 +20750,6 @@ fn p3_special_render_flags() {
         extra_data::object_templates::extra_special_render_flags_copy(u32, u32)
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0084_e3a0, 0x00ec_43fb])
-    .goes_by_address(&[0x0041_fd00])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         p3_world(e);

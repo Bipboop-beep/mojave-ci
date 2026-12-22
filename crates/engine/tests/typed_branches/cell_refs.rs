@@ -396,7 +396,7 @@ fn conditions_from_0043caa0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0044_21d0, methods::background_clone_thread_background_clone_thread(Ptr, u32) -> Ptr)).goes_by_address(&[0x0044_b350]).with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0,0x3c), Answer(0x00c4_2dd0, &[Sample(2)]), Answer(0x0040_1000, &[Bits(1)]), Answer(0x0044_b350, &[Sample(7)])], &[Arguments(&[At(0), Sample(1)]), Region(0,0x3c), Answer(0x00c4_2dd0, &[Sample(2)]), Answer(0x0040_1000, &[Zero])]], false).run().assert_same();
+    Diff::new(entry!(0x0044_21d0, methods::background_clone_thread_background_clone_thread(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0,0x3c), Answer(0x00c4_2dd0, &[Sample(2)]), Answer(0x0040_1000, &[Bits(1)]), Answer(0x0044_b350, &[Sample(7)])], &[Arguments(&[At(0), Sample(1)]), Region(0,0x3c), Answer(0x00c4_2dd0, &[Sample(2)]), Answer(0x0040_1000, &[Zero])]], false).run().assert_same();
     Diff::new(entry!(0x0044_6990, methods::modelloader_get_p_children(Ptr) -> u32))
         .family(&CELL_REFS)
         .family(&LEAVES)
@@ -1606,7 +1606,6 @@ fn conditions_from_005547c0() {
         0x0057_7ca0,
         methods::tes_object_refr_debug_display_callback(Ptr)
     ))
-    .goes_by_address(&[0x00b6_fc90])
     .with_paths(
         &[
             &[Arguments(&[Zero])],
@@ -2044,7 +2043,6 @@ fn writes_from_00435de0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x004a_3cc0, methods::hk_bool_construct(Ptr) -> Ptr))
-        .goes_by_address(&[0x0062_2570])
         .family(&CELL_REFS)
         .family(&LEAVES)
         .with_paths(

@@ -66,20 +66,6 @@ const TYPE_ALCHEMY_ITEM: u32 = 0x0118_30cc;
 const TYPE_FORM: u32 = 0x0118_3028;
 const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
 
-/// The forms family's functions the group calls, doubled here.
-const FORMS_BY_ADDRESS: [u32; 7] = [
-    0x0050_e820, // TESBoundObject::TESBoundObject
-    0x0048_5e00, // TESForm::SaveData
-    0x0048_5990, // TESForm::__AddChunkData
-    0x0048_4e60, // TESForm::GetFile
-    0x0048_5d50, // TESForm::AddCompileIndex
-    0x0048_39c0, // the form of an id
-    0x0048_61f0, // TESForm::LoadData
-];
-
-/// The form flag 8 test (`dispatch`), stood in for below.
-const FORM_FLAG_TEST: &[u32] = &[0x0040_13e0];
-
 /// The chunk tags of the alchemy item's load, and one it ignores.
 const TAGS: &[u32] = &[
     0x4c44_4f4d, // MODL
@@ -307,10 +293,6 @@ impl Items for Diff {
             .family(&crt::CRT)
             .family(&scripts::SCRIPTS)
             .family(&scene::SCENE)
-            .goes_by_address(&FORMS_BY_ADDRESS)
-            .goes_by_address(&[0x0048_cca0])
-            .goes_by_address(FORM_FLAG_TEST)
-            .goes_by_address(&super::ITEM_COST_CALLS)
     }
 }
 
@@ -350,8 +332,6 @@ fn magic_alchemy_item_new() {
     // Two blocks at different places.
     Diff::new(entry!(0x0040_2b40, alchemy_item::new(u32) -> u32))
         .items()
-        .goes_by_address(&[0x0096_a2d0])
-        .goes_by_address(&[0x0040_2d30])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -367,17 +347,12 @@ fn magic_alchemy_item_new() {
 fn magic_alchemy_item_save_components() {
     Diff::new(entry!(0x0040_2f10, alchemy_item::save_components(u32)))
         .items()
-        .goes_by_address(&[0x0047_9350])
-        .goes_by_address(&[0x0047_a240, 0x0047_b560, 0x0048_e370])
-        .goes_by_address(&[0x0047_a240, 0x0047_b560, 0x0048_e370])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);
             let object = alchemy(e, 3, 0, 0, 0);
             vec![object + 0x30 + c.word(0)]
         })
-        .goes_by_address(&[0x0048_a520])
-        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -387,7 +362,6 @@ fn magic_alchemy_item_save_data() {
     // An addiction item or none, a consumption sound or none, the save byte-swapped or not.
     Diff::new(entry!(0x0040_2f90, alchemy_item::save_data(u32)))
         .items()
-        .goes_by_address(&[0x0040_1500, 0x009a_cce0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -482,9 +456,6 @@ fn magic_alchemy_item_init_item() {
         alchemy_item::init_item(Ptr<AlchemyItem>)
     ))
     .items()
-    .goes_by_address(&[0x009a_cce0])
-    .goes_by_address(&[0x0048_4ab0])
-    .goes_by_address(&[0x0048_4ab0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -492,7 +463,6 @@ fn magic_alchemy_item_init_item() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
     ])
-    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c| {
         world(e);
         let object = alchemy(
@@ -507,9 +477,6 @@ fn magic_alchemy_item_init_item() {
         e.mem.set_u32(FILE, c.word(4) * 0x0300_0800);
         vec![object]
     })
-    .goes_by_address(&[0x0047_8be0])
-    .goes_by_address(&[0x0048_cd90])
-    .goes_by_address(&[0x0047_b6a0])
     .run()
     .assert_same();
 }
@@ -522,13 +489,7 @@ fn magic_alchemy_item_load_chunk() {
         alchemy_item::load_chunk(u32, Ptr<TESFile>, u32)
     ))
     .items()
-    .goes_by_address(&[0x006e_cd40])
-    .goes_by_address(&[super::CHUNK_SIZE])
-    .goes_by_address(&[0x0047_a290])
-    .goes_by_address(&[0x0047_27f0])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
-    .goes_by_address(&[0x0048_92d0])
-    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         e.mem.set_u32(CHUNK_WORD, 0x0100_0042);
@@ -536,9 +497,6 @@ fn magic_alchemy_item_load_chunk() {
         let file = file(e, 4, c.word(1));
         vec![object + 0x30, file, c.word(0)]
     })
-    .goes_by_address(&[0x0047_2890, 0x0047_81e0])
-    .goes_by_address(&[0x0048_cd90])
-    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -563,18 +521,12 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
         alchemy_item::load_chunk(u32, Ptr<TESFile>, u32)
     ))
     .items()
-    .goes_by_address(&[super::CHUNK_SIZE])
-    .goes_by_address(&[0x0047_a290])
     .inputs(&[Input::Of(COMPONENT_TAGS)])
-    .goes_by_address(&[0x0048_92d0])
-    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         let file = file(e, 0xbeef, 3);
         vec![0x30, file, c.word(0)]
     })
-    .goes_by_address(&[0x0047_2890, 0x0047_81e0])
-    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -664,7 +616,6 @@ fn magic_alchemy_item_cost() {
     // the effect list's shapes.
     Diff::new(entry!(0x0040_3660, alchemy_item::cost(u32, u32) -> f64))
         .items()
-        .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040, 0x0040_29d0])
         .inputs(&[
             Input::Of(&[1, 0, 2, 3]),
             Input::Of(&[0, 0xffff_fff9, 0x7fff_ffff, 0x8000_0000, 0x0100_0001]),
@@ -699,7 +650,6 @@ fn magic_alchemy_item_is_water() {
             .set_u32(WATER_ITEM, if c.word(1) != 0 { object } else { list });
         vec![object]
     })
-    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -718,16 +668,11 @@ fn ingredient(e: &mut Engine) -> u32 {
 fn magic_ingredient_item_save_components() {
     Diff::new(entry!(0x0040_9c70, ingredient_item::save_components(u32)))
         .items()
-        .goes_by_address(&[0x0047_9350])
-        .goes_by_address(&[0x0048_e370])
-        .goes_by_address(&[0x0048_e370])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);
             vec![ingredient(e) + 0x30 + c.word(0)]
         })
-        .goes_by_address(&[0x0048_a520])
-        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -737,14 +682,12 @@ fn magic_ingredient_item_save_data() {
     // The save byte-swapped or not.
     Diff::new(entry!(0x0040_9ce0, ingredient_item::save_data(u32)))
         .items()
-        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
             e.mem.set_u8(SAVE_SWAPS, c.word(0).to_le_bytes()[0]);
             vec![ingredient(e) + 0x30]
         })
-        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -754,18 +697,13 @@ fn magic_ingredient_item_init_item() {
     // Flag 8 set or not.
     Diff::new(entry!(0x0040_9d40, ingredient_item::init_item(u32)))
         .items()
-        .goes_by_address(&[0x0048_4ab0])
-        .goes_by_address(&[0x0048_4ab0])
         .inputs(&[Input::Flag])
-        .goes_by_address(&[0x0048_aa80])
         .setup(|e, c| {
             world(e);
             let object = ingredient(e);
             e.mem.set_u32(object + 8, (c.word(0) * 8) | 0x20);
             vec![object]
         })
-        .goes_by_address(&[0x0047_8be0])
-        .goes_by_address(&[0x0048_cd90])
         .run()
         .assert_same();
 }
@@ -779,8 +717,6 @@ fn magic_effect_archetypes_activate() {
         effect_archetype::activate(u32, u32, u32, u32) -> u32
     ))
     .items()
-    .goes_by_address(&[0x0080_41c0])
-    .goes_by_address(&[0x0080_41c0])
     .inputs(&[Input::Flag, Input::Of(&[2, 3]), Input::Flag])
     .setup(|e, c| {
         world(e);

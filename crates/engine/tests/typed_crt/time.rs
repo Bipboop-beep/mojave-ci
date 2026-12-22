@@ -286,14 +286,12 @@ fn time_world(e: &mut Engine, scenario: u32) {
 fn time_tzset_nolock() {
     Diff::new(entry!(0x00ee_24d6, time::tzset_nolock()))
         .common()
-        .goes_by_address(&[0x00ee_63a9])
         .inputs(&[Input::Of(&SCENARIOS)])
         .max_cases(SCENARIO_COUNT)
         .setup(|e, case| {
             time_world(e, case.word(0));
             vec![]
         })
-        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }
@@ -302,7 +300,6 @@ fn time_tzset_nolock() {
 fn time_tzset() {
     Diff::new(entry!(0x00ee_2beb, time::tzset()))
         .common()
-        .goes_by_address(&[0x00ee_63a9])
         .inputs(&[Input::Of(&SCENARIOS), Input::Of(&[0, 1])])
         .max_cases(2 * SCENARIO_COUNT)
         .setup(|e, case| {
@@ -310,7 +307,6 @@ fn time_tzset() {
             e.mem.set_u32(TZSET_DONE, case.word(1));
             vec![]
         })
-        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }
@@ -349,7 +345,6 @@ fn time_loctotime64() {
         time::loctotime64(i32, i32, i32, u32, u32, u32, i32) -> u64
     ))
     .common()
-    .goes_by_address(&[0x00ee_63a9])
     .inputs(&[
         Input::Of(&DATE_INDEXES),
         Input::Of(&[u32::MAX, 0, 1, 2]),
@@ -671,7 +666,6 @@ const NAMES: &[&[u8]] = &[b"TZ", b"tz", b"HOME", b"TZX", b"", b"PATH"];
 fn time_getenv_helper_nolock() {
     Diff::new(entry!(0x00ee_5f3d, time::getenv_helper_nolock(Ptr) -> u32))
         .common()
-        .goes_by_address(&[0x00ee_63a9])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Of(&[0, 1, 2, 3, 5, 6, 7, 8, 9]),
@@ -690,7 +684,6 @@ fn time_getenv_helper_nolock() {
             };
             vec![name]
         })
-        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }

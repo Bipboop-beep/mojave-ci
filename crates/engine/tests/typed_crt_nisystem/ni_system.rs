@@ -157,7 +157,6 @@ fn swap_components() {
         stand_in(e, 0x00aa_1d60, 0x1d60, CONTROL);
         vec![TEXT, case.word(1), BUFFER, sizes.len() as u32]
     })
-    .goes_by_address(&[0x00aa_1d60])
     .run()
     .assert_same();
 }
@@ -340,8 +339,7 @@ trait ByAddress {
 
 impl ByAddress for Diff {
     fn by_address(self) -> Diff {
-        let members: Vec<u32> = (CRT.funcs)().iter().map(|f| f.0).collect();
-        self.goes_by_address(&members)
+        self
     }
 }
 
@@ -607,7 +605,6 @@ const FILENAME_SIZES: &[u32] = &[0, 1, 3, 4, 7, 8, 12, 13, 20, 21, 0x40];
 fn join_filename() {
     Diff::new(entry!(0x00aa_2820, ni_system::join_filename(Ptr, Ptr, u32) -> bool))
         .family(&CRT)
-        .goes_by_address(&[0x00a5_74e0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
@@ -622,7 +619,6 @@ fn join_filename() {
 fn join_filename_jump() {
     Diff::new(entry!(0x00aa_29d0, ni_system::join_filename_jump(Ptr, Ptr, u32) -> bool))
         .family(&CRT)
-        .goes_by_address(&[0x00a5_74e0])
         .inputs(&[
             Input::Of(&[0, 2]),
             Input::Flag,
@@ -656,7 +652,6 @@ fn message_box() {
 fn mem_stream_construct() {
     Diff::new(entry!(0x00aa_2ff0, ni_system::mem_stream_construct(Ptr) -> Ptr))
         .family(&CRT)
-        .goes_by_address(&[0x00aa_1d10])
         .inputs(&[Input::Of(&[0, 0x0571_3800])])
         .setup(|e, case| {
             world(e);
@@ -674,7 +669,6 @@ fn mem_stream_construct() {
             stand_in(e, 0x00aa_1070, 0x1070, CONTROL);
             vec![OBJECT]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

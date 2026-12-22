@@ -71,7 +71,6 @@ fn program_creators_device_and_asm() {
         d3d_program_creators::create_vertex_shader(Ptr, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020])
     .inputs(&[Input::Of(&[0, 0x8000_4005])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, c.word(0));
@@ -85,7 +84,6 @@ fn program_creators_device_and_asm() {
         d3d_program_creators::create_pixel_shader(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020])
     .inputs(&[Input::Of(&[0, 0x8876_086c])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, c.word(0));
@@ -99,7 +97,6 @@ fn program_creators_device_and_asm() {
         d3d_program_creators::asm_recreate_vertex_shader(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x8000_4005])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, c.word(1));
@@ -121,7 +118,6 @@ fn program_creators_device_and_asm() {
         d3d_program_creators::asm_recreate_pixel_shader(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x8000_4005])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, c.word(1));
@@ -143,7 +139,6 @@ fn program_creators_device_and_asm() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_0020])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -164,7 +159,6 @@ fn program_creators_device_and_asm() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_0020])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -185,7 +179,6 @@ fn program_creators_device_and_asm() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_0020])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -206,7 +199,6 @@ fn program_creators_device_and_asm() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_0020])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -231,13 +223,6 @@ fn program_creators_asm_xenon_and_obj_loaders() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[
-        0x00aa_0020,
-        0x00aa_1070,
-        0x00aa_10f0,
-        0x0040_4d80,
-        0x00ee_6e4c,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, 0);
@@ -286,13 +271,6 @@ fn program_creators_asm_xenon_and_obj_loaders() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[
-        0x00aa_0020,
-        0x00aa_1070,
-        0x00aa_10f0,
-        0x0040_4d80,
-        0x00ee_6e52,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, 0);
@@ -333,7 +311,6 @@ fn program_creators_asm_xenon_and_obj_loaders() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_0020, 0x00aa_1070, 0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, 0);
@@ -380,7 +357,6 @@ fn program_creators_asm_xenon_and_obj_loaders() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_0020, 0x00aa_1070])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, 0);
@@ -445,7 +421,6 @@ fn geometry_buffer_data_and_group_methods() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .inputs(&[Input::Of(&[1, 2, 4]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -529,7 +504,6 @@ fn geometry_buffer_data_and_group_methods() {
         d3d_geometry_buffers::buffer_data_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -553,7 +527,6 @@ fn geometry_buffer_data_and_group_methods() {
         d3d_geometry_buffers::buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_base(e);
@@ -613,7 +586,6 @@ fn geometry_buffer_data_and_group_methods() {
         d3d_geometry_buffers::group_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -730,7 +702,6 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::dynamic_group_release_chip(Ptr, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a8_9af0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -755,7 +726,6 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::dynamic_group_add_object(Ptr, u32, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_b300, 0x00a6_7090])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
@@ -813,7 +783,6 @@ fn dynamic_geometry_group_methods() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[0x00b6_01a0, 0x00aa_10f0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_base(e);
@@ -868,7 +837,6 @@ fn dynamic_geometry_group_methods() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_1070])
     .setup(|e, _| {
         setup_base(e);
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
@@ -883,7 +851,6 @@ fn dynamic_geometry_group_methods() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_1070])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -970,7 +937,6 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::dynamic_group_purge(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e9_1fd0, 0x00aa_1460])
     .setup(move |e, _| vec![setup_populated_group(e)])
     .run()
     .assert_same();
@@ -980,7 +946,6 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::dynamic_group_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e9_1fd0, 0x00aa_1460, 0x00b6_01a0, 0x00aa_10f0])
     .setup(move |e, _| vec![setup_populated_group(e)])
     .run()
     .assert_same();
@@ -990,7 +955,6 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::dynamic_group_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e9_1fd0, 0x00aa_1460, 0x00b6_01a0, 0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| vec![setup_populated_group(e), c.word(0)])
     .run()

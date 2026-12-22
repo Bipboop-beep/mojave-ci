@@ -28,18 +28,6 @@ use engine_typed::{crt, forms, scene};
 use rt_fixture::*;
 use speedtreert::CSpeedTreeRT as Tree;
 
-/// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
-/// differential tests are in `typed_lockfree.rs`.
-const LOCKFREE_HELPERS: &[u32] = &[
-    0x0044_ccd0,
-    0x0044_cd00,
-    0x0044_d580,
-    0x0044_d600,
-    0x0044_d670,
-    0x0044_e010,
-    0x0044_e360,
-];
-
 const TREE_LIST: u32 = 0x011f_8bdc;
 const POSITION: u32 = 0x011f_8e9c;
 const DIRECTION: u32 = 0x011f_8eac;
@@ -63,17 +51,6 @@ fn float_ret(st0: f64) -> Ret {
         ..Ret::default()
     }
 }
-
-/// The CRT functions SpeedTree's natives reach through `typed_call!`. A test that doubles `atan2`
-/// (`00ec9760`), a CRT member, names no CRT family, and these go by address in it.
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x0040_1000,
-    0x00ec_9760,
-    0x00ec_6130,
-    0x00ec_62c0,
-    0x00ec_85e3,
-    0x00ec_adb8,
-];
 
 /// The families every tree test names after SpeedTree's (and the CRT's), and the calls it ignores.
 fn tree_families(d: Diff) -> Diff {
@@ -130,7 +107,7 @@ impl TreeDiff for Diff {
     }
 
     fn speedtree_doubling_atan2(self) -> Diff {
-        tree_families(self.family(&SPEEDTREE)).goes_by_address(CRT_BY_ADDRESS)
+        tree_families(self.family(&SPEEDTREE))
     }
 
     fn object_case(
@@ -162,7 +139,6 @@ fn construct_instance() {
         0x00b0_36d0,
         speedtreert::construct_instance(Ptr<Tree>, Ptr<Tree>) -> Ptr<Tree>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .family(&scene::SCENE)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -197,7 +173,6 @@ fn make_instance() {
         0x00b0_5210,
         speedtreert::make_instance(Ptr<Tree>) -> Ptr<Tree>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Of(&[0, 1, 2])], |e, source, c| {
         instance_world(e, source, false);
         if c.word(0) == 0 {
@@ -370,15 +345,9 @@ fn compute() {
         0x00b0_44a0,
         speedtreert::compute(Ptr<Tree>, Ptr, u32, bool) -> u8
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .compute_cases(&[0, 1, 2, 3, 4, 5, 6], None)
     .family(&scene::SCENE)
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-    .goes_by_address(&[0x00aa_7830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
 
@@ -387,15 +356,8 @@ fn compute() {
         0x00b0_44a0,
         speedtreert::compute(Ptr<Tree>, Ptr, u32, bool) -> u8
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .compute_cases(&[3], Some(reached.clone()))
-    .goes_by_address(&[0x00b0_4d40, 0x00b0_8710, 0x00b0_2c90])
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-    .goes_by_address(&[0x00aa_7830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
     assert!(
@@ -411,7 +373,6 @@ fn transform_collision_shapes() {
         0x00b0_4db0,
         speedtreert::transform_collision_shapes(Ptr, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -441,7 +402,6 @@ fn transform_collision_shapes() {
 fn transform_point() {
     for control_word in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x00b0_5000, speedtreert::transform_point(Ptr, Ptr, Ptr) -> Ptr))
-            .goes_by_address(LOCKFREE_HELPERS)
             .speedtree()
             .control_words(&[control_word])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32, Input::F32])
@@ -493,17 +453,14 @@ fn embedded_coords() {
         0x00b0_50d0,
         speedtreert::destruct_embedded_coords(Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| {
         world(e);
         vec![e.mem.alloc(0x54)]
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b0_5130, speedtreert::construct_embedded_coords(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(|e, _| {
             world(e);
@@ -520,7 +477,6 @@ fn delete_transient_data() {
         0x00b0_53e0,
         speedtreert::delete_transient_data(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, tree, c| {
         let engine = e.get(tree, Tree::m_pEngine).addr();
         e.mem.set_u8(engine + 0x21, c.word(0).to_le_bytes()[0]);
@@ -550,7 +506,6 @@ fn load_tree() {
         0x00b0_5420,
         speedtreert::load_tree(Ptr<Tree>, u32) -> u8
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag],
         |e, tree, c| {
@@ -590,9 +545,6 @@ fn load_tree() {
     .local_at(CXX_THROW, 0, 0xc)
     .local_at(0x00ec_78f1, 0, 0xc)
     .ignore_calls(STRING_IN_PLACE)
-    .goes_by_address(&[0x00ec_78e0])
-    .goes_by_address(&[0x00ec_7894])
-    .goes_by_address(&[0x0065_7b50, 0x0065_7f60, 0x0065_fa30])
     .run()
     .assert_same();
 }
@@ -687,7 +639,6 @@ fn load_tree_from_memory() {
         0x00b0_59e0,
         speedtreert::load_tree_from_memory(Ptr<Tree>, u32, u32) -> u8
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag],
         move |e, tree, c| {
@@ -698,9 +649,6 @@ fn load_tree_from_memory() {
     .local_at(0x00b0_ecf0, 4, 1)
     .local_at(FORMAT, 0, 0x1c)
     .ignore_calls(STRING_IN_PLACE)
-    .goes_by_address(&[0x00ec_78e0])
-    .goes_by_address(&[0x00ec_7894])
-    .goes_by_address(&[0x0065_7b50, 0x0065_7f60, 0x0065_fa30])
     .run()
     .assert_same();
     assert_eq!(reached.get(), (1 << 2) | (1 << 3));
@@ -717,7 +665,6 @@ fn load_tree_from_memory() {
 #[test]
 fn construct_file_access() {
     Diff::new(entry!(0x00b0_6090, speedtreert::construct_file_access(Ptr, u32, i32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 3, u32::MAX]), Input::Flag])
         .local_at(0x00b0_ecf0, 4, 1)
@@ -733,7 +680,6 @@ fn construct_file_access() {
             let data = block(e, 4, &[0xba12_3400]);
             vec![out, data, c.word(0)]
         })
-        .goes_by_address(&[0x0065_7b50, 0x0065_fa30])
         .run()
         .assert_same();
 }
@@ -741,7 +687,6 @@ fn construct_file_access() {
 #[test]
 fn parse_bool() {
     Diff::new(entry!(0x00b0_6180, speedtreert::parse_bool(Ptr) -> bool))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -758,7 +703,6 @@ fn parse_bool() {
 #[test]
 fn destruct_file_access() {
     Diff::new(entry!(0x00b0_61e0, speedtreert::destruct_file_access(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(|e, _| {
             world(e);
@@ -768,7 +712,6 @@ fn destruct_file_access() {
             vector(e, access + 4, data, 4);
             vec![access]
         })
-        .goes_by_address(&[0x0065_7f60])
         .run()
         .assert_same();
 }
@@ -779,7 +722,6 @@ fn get_tree_size() {
         0x00b0_6260,
         speedtreert::get_tree_size(Ptr<Tree>, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[], |e, tree, _| {
         let engine = e.get(tree, Tree::m_pEngine).addr();
         words(e, engine + 0x4c, &[SIGNALING_NAN, THIRD]);
@@ -795,7 +737,6 @@ fn set_tree_size() {
         0x00b0_6280,
         speedtreert::set_tree_size(Ptr<Tree>, f32, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag, Input::F32, Input::F32], |e, t, c| {
         let engine = e.get(t, Tree::m_pEngine).addr();
         e.mem.set_u8(engine + 0x21, c.word(0).to_le_bytes()[0]);
@@ -812,7 +753,6 @@ fn branch_wind_level() {
         0x00b0_6440,
         speedtreert::branch_wind_level(Ptr<Tree>) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, t, c| {
         let engine = e.get(t, Tree::m_pEngine).addr();
         e.mem.set_u8(engine + 0x21, c.word(0).to_le_bytes()[0]);
@@ -834,7 +774,6 @@ fn set_branch_lighting_method() {
         0x00b0_6660,
         speedtreert::set_branch_lighting_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&configured(), computed_word)
     .run()
     .assert_same();
@@ -846,7 +785,6 @@ fn set_leaf_lighting_method() {
         0x00b0_6810,
         speedtreert::set_leaf_lighting_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&configured(), computed_word)
     .run()
     .assert_same();
@@ -858,7 +796,6 @@ fn set_frond_lighting_method() {
         0x00b0_69c0,
         speedtreert::set_frond_lighting_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&configured(), computed_word)
     .run()
     .assert_same();
@@ -867,7 +804,6 @@ fn set_frond_lighting_method() {
 #[test]
 fn get_camera() {
     Diff::new(entry!(0x00b0_6b70, speedtreert::get_camera(u32, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -896,7 +832,6 @@ fn tree_list(e: &mut Engine, trees: &[Ptr<Tree>]) {
 fn set_camera() {
     for control_word in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x00b0_6c10, speedtreert::set_camera(u32, u32)))
-            .goes_by_address(LOCKFREE_HELPERS)
             .speedtree_doubling_atan2()
             .control_words(&[control_word])
             .inputs(&[Input::Of(&[8, 9, 0, 1, 2, 3, 4, 5, 6, 7]), Input::F32])
@@ -953,7 +888,6 @@ fn set_camera() {
 #[test]
 fn set_time() {
     Diff::new(entry!(0x00b0_7060, speedtreert::set_time(f32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::F32])
         .setup(|e, c| {
@@ -971,7 +905,6 @@ fn set_leaf_rocking() {
         0x00b0_71c0,
         speedtreert::set_leaf_rocking(Ptr<Tree>, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Word], |_, _, c| c.words())
     .run()
     .assert_same();
@@ -983,7 +916,6 @@ fn set_num_leaf_rocking_groups() {
         0x00b0_71f0,
         speedtreert::set_num_leaf_rocking_groups(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&configured(), computed_word)
     .run()
     .assert_same();
@@ -1002,7 +934,6 @@ fn set_leaf_info_08() {
         0x00b0_7390,
         speedtreert::set_leaf_info_08(Ptr<Tree>, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag, Input::F32], leaf_float_fixture)
     .run()
     .assert_same();
@@ -1014,7 +945,6 @@ fn set_leaf_dimming_scalar() {
         0x00b0_73c0,
         speedtreert::set_leaf_dimming_scalar(Ptr<Tree>, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag, Input::F32], leaf_float_fixture)
     .run()
     .assert_same();
@@ -1026,7 +956,6 @@ fn set_leaf_info_38() {
         0x00b0_7490,
         speedtreert::set_leaf_info_38(Ptr<Tree>, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag, Input::F32], leaf_float_fixture)
     .run()
     .assert_same();
@@ -1038,7 +967,6 @@ fn set_leaf_info_3c() {
         0x00b0_74c0,
         speedtreert::set_leaf_info_3c(Ptr<Tree>, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag, Input::F32], leaf_float_fixture)
     .run()
     .assert_same();
@@ -1066,7 +994,6 @@ fn trunk_width() {
         0x00b0_73f0,
         speedtreert::trunk_width(Ptr<Tree>) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Of(&[0, 1, 2]), Input::F32], trunk_fixture)
     .run()
     .assert_same();
@@ -1078,7 +1005,6 @@ fn trunk_length() {
         0x00b0_7440,
         speedtreert::trunk_length(Ptr<Tree>) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Of(&[0, 1, 2]), Input::F32], trunk_fixture)
     .run()
     .assert_same();
@@ -1096,7 +1022,6 @@ fn leaf_wind_method() {
         0x00b0_74f0,
         speedtreert::leaf_wind_method(Ptr<Tree>) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[], wind_method_fixture)
     .run()
     .assert_same();
@@ -1108,7 +1033,6 @@ fn branch_wind_method() {
         0x00b0_76c0,
         speedtreert::branch_wind_method(Ptr<Tree>) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[], wind_method_fixture)
     .run()
     .assert_same();
@@ -1120,7 +1044,6 @@ fn frond_wind_method() {
         0x00b0_78e0,
         speedtreert::frond_wind_method(Ptr<Tree>) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[], wind_method_fixture)
     .run()
     .assert_same();
@@ -1132,7 +1055,6 @@ fn set_leaf_wind_method() {
         0x00b0_7510,
         speedtreert::set_leaf_wind_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&configured(), computed_word)
     .run()
     .assert_same();
@@ -1159,7 +1081,6 @@ fn set_branch_wind_method() {
         0x00b0_76e0,
         speedtreert::set_branch_wind_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[Input::Flag, Input::Of(&[1, 2, 3]), Input::Flag],
         geometry_wind_fixture,
@@ -1174,7 +1095,6 @@ fn set_frond_wind_method() {
         0x00b0_7900,
         speedtreert::set_frond_wind_method(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[Input::Flag, Input::Of(&[1, 2, 3]), Input::Flag],
         geometry_wind_fixture,
@@ -1189,7 +1109,6 @@ fn set_wind_strength() {
         0x00b0_7b00,
         speedtreert::set_wind_strength(Ptr<Tree>, f32, f32, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[
             Input::Of(&[0, 1, 2, 3]),
@@ -1260,7 +1179,6 @@ fn cpu_leaf_wind_skips_the_rocking_flag() {
         0x00b0_7b00,
         speedtreert::set_wind_strength(Ptr<Tree>, f32, f32, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[], |e, t, _| {
         // The wind engine `00b37470` updates lies over the tree, its `+4` (the strength it
         // stores) on the tree's `m_pWindEngine`. The strength is the address of a second wind
@@ -1282,7 +1200,6 @@ fn resize_wind_matrices() {
         0x00b0_7f20,
         speedtreert::resize_wind_matrices(Ptr, u16)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2, 3, 0x1234_0002])])
     .expect_stops(|c| c.word(0) == 2 && c.word(1) == 3)
@@ -1299,7 +1216,6 @@ fn resize_wind_matrices() {
 #[test]
 fn set_num_wind_matrices() {
     Diff::new(entry!(0x00b0_7db0, speedtreert::set_num_wind_matrices(u16)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 2, 3, 0xff00_0002])])
         .setup(|e, c| {
@@ -1317,7 +1233,6 @@ fn set_local_matrices() {
         0x00b0_8050,
         speedtreert::set_local_matrices(Ptr<Tree>, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[
             Input::Flag,
@@ -1336,7 +1251,6 @@ fn set_local_matrices() {
 #[test]
 fn set_discrete_leaf_lod() {
     Diff::new(entry!(0x00b0_84f0, speedtreert::set_discrete_leaf_lod(u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -1354,7 +1268,6 @@ fn set_lod_distances() {
         0x00b0_8500,
         speedtreert::set_lod_distances(Ptr<Tree>, f32, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::F32, Input::F32], |_, _, c| c.words())
     .max_cases(60)
     .run()
@@ -1369,7 +1282,6 @@ fn get_discrete_frond_lod_level() {
             0x00b0_85a0,
             speedtreert::get_discrete_frond_lod_level(Ptr<Tree>, f32) -> u16
         ))
-        .goes_by_address(LOCKFREE_HELPERS)
         .object_case(
             &[
                 Input::Of(&[4, 0, 1, 3, 11, 0x8000, 0xffff]),
@@ -1407,7 +1319,6 @@ fn frond_lod_count() {
         0x00b0_8730,
         speedtreert::frond_lod_count(Ptr<Tree>) -> u16
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Of(&[0, 3, 0x8000, 0xffff])], |e, t, c| {
         e.mem.set_u32(t.addr() + 0x64, 0x193b_0000 | c.word(0));
         vec![]
@@ -1428,7 +1339,6 @@ fn clear_branch_colors() {
         0x00b0_8750,
         speedtreert::clear_branch_colors(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, t, c| {
         branch_geometry(e, t, c.word(0) == 1);
         stub(e, 0x00ac_2f70, 0);
@@ -1449,7 +1359,6 @@ fn clear_branch_wind() {
         0x00b0_8780,
         speedtreert::clear_branch_wind(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, t, c| {
         let geom = e.get(t, Tree::m_pBranchGeometry).addr();
         word_vector(e, geom + 0x160);
@@ -1465,7 +1374,6 @@ fn clear_branch_wind() {
     .local_at(0x0065_ded0, 1, 8)
     .local_at(0x0065_dfd0, 0, 8)
     .local_at(0x0065_dfd0, 1, 8)
-    .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -1476,7 +1384,6 @@ fn delete_transient_geometry() {
         0x00b0_87d0,
         speedtreert::delete_transient_geometry(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(
         &[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag],
         |e, t, c| {
@@ -1506,7 +1413,6 @@ fn delete_transient_geometry() {
     .local_at(0x0065_ded0, 1, 8)
     .local_at(0x0065_dfd0, 0, 8)
     .local_at(0x0065_dfd0, 1, 8)
-    .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -1517,7 +1423,6 @@ fn delete_leaf_geometry_data() {
         0x00b0_88b0,
         speedtreert::delete_leaf_geometry_data(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, t, c| {
         if c.word(0) == 0 {
             e.set(t, Tree::m_pLeafGeometry, Ptr::NULL);
@@ -1534,7 +1439,6 @@ fn delete_branch_geometry() {
         0x00b0_88d0,
         speedtreert::delete_branch_geometry(Ptr<Tree>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Of(&[0, 1, 2, 3, 4, 5])], |e, t, c| {
         let mode = c.word(0);
         let geom = e.get(t, Tree::m_pBranchGeometry);
@@ -1556,7 +1460,6 @@ fn delete_branch_geometry() {
         }
         vec![]
     })
-    .goes_by_address(&[0x0065_7f60])
     .run()
     .assert_same();
 }
@@ -1567,7 +1470,6 @@ fn get_bounding_box() {
         0x00b0_8c80,
         speedtreert::get_bounding_box(Ptr<Tree>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .object_case(&[Input::Flag], |e, t, c| {
         words(
             e,
@@ -1587,7 +1489,6 @@ fn compute_leaf_static_lighting() {
             0x00b0_8cc0,
             speedtreert::compute_leaf_static_lighting(Ptr<Tree>)
         ))
-        .goes_by_address(LOCKFREE_HELPERS)
         .object_case(&[Input::F32, Input::F32], |e, t, c| {
             let curve = c.f32(0).to_bits();
             let bound = c.f32(1).to_bits();
@@ -1614,7 +1515,6 @@ fn compute_leaf_static_lighting() {
 #[test]
 fn notify_trees() {
     Diff::new(entry!(0x00b0_8ec0, speedtreert::notify_trees(i32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1659,7 +1559,6 @@ fn notify_trees() {
 #[test]
 fn set_error() {
     Diff::new(entry!(0x00b0_9270, speedtreert::set_error(u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {

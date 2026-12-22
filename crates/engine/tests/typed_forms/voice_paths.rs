@@ -10,7 +10,6 @@ use engine_typed::forms::voice_paths;
 #[test]
 fn joins_voice_parts_in_order_and_sets_the_result_after_all_appends() {
     Diff::new(entry!(0x0061_6e20,voice_paths::build_path(Ptr,Ptr,u32,u32,u32,u32,u32)->bool))
-        .goes_by_address(&[0x0040_6d50, 0x0043_8390])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let result = e.mem.alloc(48);
@@ -37,7 +36,6 @@ fn quest_and_topic_share_twenty_five_characters_with_ten_reserved_for_long_quest
         0x0061_72c0,
         voice_paths::quest_topic(u32, u32, Ptr, u32)
     ))
-    .goes_by_address(&[0x0040_46f0, 0x00ec_6130, 0x0040_6d00])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 4, 10, 11, 26]),
@@ -90,20 +88,6 @@ fn quest_and_topic_share_twenty_five_characters_with_ten_reserved_for_long_quest
 fn voice_selection_prefers_speaker_then_actor_form_or_race_and_always_destroys_strings() {
     Diff::new(entry!(0x0061_6fa0,voice_paths::full_path(Ptr,Ptr,u32,u32,u32,Ptr)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_37b0,
-            0x0040_37d0,
-            0x0061_7400,
-            0x0048_4e60,
-            0x0063_9b40,
-            0x0040_1170,
-            0x0091_85e0,
-            0x0061_7270,
-            0x0060_4780,
-            0x0089_1170,
-            0x0040_3df0,
-            0x0061_6e20,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0x2a, 0x2b, 0x16, 1, 0x12a]),
@@ -182,22 +166,6 @@ fn voice_selection_prefers_speaker_then_actor_form_or_race_and_always_destroys_s
 fn response_fields_validate_types_and_warn_for_missing_topic_sound_and_idles() {
     Diff::new(entry!(0x0061_7580, voice_paths::init_response(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x0040_1170,
-            0x00ec_43fb,
-            0x0061_a310,
-            0x0061_9d00,
-            0x0040_37b0,
-            0x0040_37d0,
-            0x0061_e2b0,
-            0x00ec_623a,
-            0x005b_5e40,
-            0x0043_d4d0,
-            0x006e_cd40,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);

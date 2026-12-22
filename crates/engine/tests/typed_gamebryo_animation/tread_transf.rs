@@ -119,7 +119,6 @@ fn factory_builds_an_empty_interpolator_or_answers_null() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -301,7 +300,6 @@ fn channel_posed_asks_its_slot_and_answers_false() {
 #[test]
 fn save_binary_writes_the_links_and_the_data_link() {
     Diff::new(entry!(0x00a4_3600, tread_transf::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a9_5ca0, 0x00a7_24d0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             // The base SaveBinary is a folded thunk to 0x00a724d0; then the link writers.
@@ -337,7 +335,6 @@ fn save_binary_writes_the_links_and_the_data_link() {
             e.register(0x0270_0030, |_, _| Ret::default());
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }
@@ -350,7 +347,6 @@ fn copy_members_rebuilds_the_links_and_shares_names_and_data() {
         tread_transf::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Flag,
@@ -443,7 +439,6 @@ fn destructor_releases_links_and_data_then_runs_the_base() {
 #[test]
 fn load_binary_reads_the_count_then_each_link_and_the_data() {
     Diff::new(entry!(0x00a4_38d0, tread_transf::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00aa_0ac0])
         .inputs(&[Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, case| {
             map_globals(e, 0x3f80_0000);
@@ -471,7 +466,6 @@ fn load_binary_reads_the_count_then_each_link_and_the_data() {
             let this = e.mem.alloc(0x24);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4620, 0x00a6_4df0])
         .run()
         .assert_same();
 }
@@ -480,7 +474,6 @@ fn load_binary_reads_the_count_then_each_link_and_the_data() {
 fn create_clone_copies_into_a_new_object_or_into_null() {
     const DELETE_THIS: u32 = 0x0300_0010;
     Diff::new(entry!(0x00a4_39e0, tread_transf::create_clone(Ptr, Ptr) -> Ptr))
-        .goes_by_address(&[0x00a4_3690])
         .translation_calls_plainly(&[0x00a4_3690])
         .inputs(&[Input::Flag, Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
@@ -513,7 +506,6 @@ fn create_clone_copies_into_a_new_object_or_into_null() {
             }
             vec![this, 0x7000]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -521,7 +513,6 @@ fn create_clone_copies_into_a_new_object_or_into_null() {
 #[test]
 fn scalar_deleting_destructor_frees_only_with_bit_0() {
     Diff::new(entry!(0x00a4_3a50, tread_transf::scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x00a4_3840])
         .translation_calls_plainly(&[0x00a4_3840])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -544,7 +535,6 @@ fn scalar_deleting_destructor_frees_only_with_bit_0() {
             e.register(0x0300_0010, |_, _| Ret::default());
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00aa_1460])
         .run()
         .assert_same();
 }

@@ -238,16 +238,6 @@ pub(super) fn stream_tables(e: &mut Engine, stream: u32) {
     e.mem.set_u32(stream + 0x1f8, 0x100);
 }
 
-pub(super) const STREAM_LIFECYCLE: &[u32] = &[
-    0x00a6_44a0,
-    0x00aa_1070,
-    0x00aa_10f0,
-    0x00ec_61c0,
-    0x00a4_7600,
-    0x00b6_01a0,
-    0x00c1_d790,
-];
-
 /// What `NiStream`'s constructor, destructor and `RemoveAllObjects` (the family's) reach outside it:
 /// the Ni allocation (a fresh block) and free, the register map's `RemoveAll`, and the object and
 /// fixed-string arrays' storage frees (nothing). The clean-up critical section is [`sync_doubles`]';

@@ -19,8 +19,7 @@ mod hklargeblockallocator_allocation_checks {
                     if a[1] == 0x120 { block } else { 0u32 }.into_ret()
                 });
                 args![allocator, 257u32+case.word(0)].to_vec()
-            })
-            .goes_by_address(&[0x00dd_8480]).run()
+            }).run()
             .assert_same();
     }
 
@@ -108,7 +107,6 @@ mod hkleakdetectallocator_allocation_checks {
 
             args![allocator, 1u32, block, 24u32 + 8 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d5_f520, 0x00d5_f570])
         .run()
         .assert_same();
     }
@@ -250,16 +248,13 @@ mod hkinspectprocess_dispatch {
                 let process = process(e, 0);
                 args![process, 0x100u32, 0x200u32, 0x300u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d6_0960, 0x00d6_05d0, 0x00d6_09a0])
             .run()
             .assert_same();
     }
 
     #[test]
     fn find_member_item() {
-        Diff::new(entry!(0x00dd_b450, hkinspectprocess_dispatch::find_member_item(u32, u32, u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00d8_6910,0x00d4_6f20]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_b450, hkinspectprocess_dispatch::find_member_item(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,19,20,25,33])]).setup(|e, c| {
@@ -321,16 +316,13 @@ mod hkinspectprocess_dispatch {
                 e.mem.set_u32(process + 0x24, 3);
                 args![process, 0x10u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d6_0960, 0x00d6_05d0, 0x00d6_09a0])
             .run()
             .assert_same();
     }
 
     #[test]
     fn hk_inspect_process_write_object() {
-        Diff::new(entry!(0x00dd_b770, hkinspectprocess_dispatch::hk_inspect_process_write_object(Ptr, u32, u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750,0x00cc_06f0,0x00d6_07b0,0x00cc_0780]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_b770, hkinspectprocess_dispatch::hk_inspect_process_write_object(Ptr, u32, u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -348,7 +340,6 @@ mod hkinspectprocess_dispatch {
                 let visited = visited_array(e);
                 args![process, 0x100u32, 0x1u32, 0x0abc_de01u32+case.word(0), visited].to_vec()
             })
-            .goes_by_address(&[0x00dc_1680, 0x00e0_bd40, 0x00d6_0960, 0x00d6_05d0, 0x00dd_b770])
             .run()
             .assert_same();
     }
@@ -409,7 +400,6 @@ mod hkkdtree_dispatch {
             0x00d9_7770,
             hkkdtree_dispatch::hk_kd_tree_init_node_array(Ptr, i32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1471,7 +1461,6 @@ mod hkleakdetectallocator_dispatch {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00ec_a38d])
         .run()
         .assert_same();
     }
@@ -1607,7 +1596,6 @@ mod hklocalframe_dispatch {
             0x00df_67d0,
             hklocalframe_dispatch::the_destructor_body_releases_the_children_group_and_storage(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1672,7 +1660,6 @@ mod hklocalframe_dispatch {
             e.mem.set_u32(frame_object + 0x60, 0xb1 + case.word(0));
             args![frame_object].to_vec()
         })
-        .goes_by_address(&[0x00cb_0c00])
         .run()
         .assert_same();
     }
@@ -1938,7 +1925,6 @@ mod hkinspectprocess_link {
             0x00dd_bae0,
             hkinspectprocess_link::hk_inspect_process_consume_command(Ptr, u8)
         ))
-        .goes_by_address(&[0x00dd_8fe0, 0x00dd_b770, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2505,7 +2491,7 @@ mod hkleakdetectallocator_link {
 
     #[test]
     fn hk_leak_detect_allocator_get_memory_snapshot() {
-        Diff::new(entry!(0x00d5_ef20, hkleakdetectallocator_link::hk_leak_detect_allocator_get_memory_snapshot(Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00d2_cab0,0x00da_2b50]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_ef20, hkleakdetectallocator_link::hk_leak_detect_allocator_get_memory_snapshot(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0127_0000, 0x1000);
@@ -2609,7 +2595,7 @@ mod hkleakdetectallocator_link {
         }
         let out = e.mem.alloc(0x20); e.mem.set_u32(out,case.word(0));
 args![object, out].to_vec()
-}).goes_by_address(&[0x00dd_6ec0, 0x00cb_1260])
+})
 .run().assert_same();
     }
 }
@@ -2661,7 +2647,6 @@ mod hkistream_object {
         Diff::new(
             entry!(0x00dc_c6a0, hkistream_object::hk_istream_hk_istream(Ptr, u32, u32) -> Ptr),
         )
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2690,8 +2675,6 @@ mod hkistream_object {
     #[test]
     fn a_word_is_read_up_to_whitespace_and_terminated() {
         Diff::new(entry!(0x00dc_c8e0, hkistream_object::a_word_is_read_up_to_whitespace_and_terminated(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00d6_1cc0,0x00cb_1550,0x00c8_5750,0x00c9_0940,0x00dc_c1b0])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -2785,7 +2768,7 @@ mod hkistream_patching {
 
     #[test]
     fn the_constructors_build_their_readers() {
-        Diff::new(entry!(0x00dc_c6f0, hkistream_patching::the_constructors_build_their_readers(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dc_c6f0, hkistream_patching::the_constructors_build_their_readers(Ptr, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2869,7 +2852,6 @@ mod hklocalframe_sdk {
             0x00df_6710,
             hklocalframe_sdk::the_world_position_applies_each_ancestors_transform(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3047,7 +3029,6 @@ mod hkinspectprocess_service {
             0x00dd_b3a0,
             hkinspectprocess_service::hk_inspect_process_init(Ptr)
         ))
-        .goes_by_address(&[0x00dd_b310])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3079,14 +3060,13 @@ mod hkinspectprocess_service {
             e.mem.set_u32(context + 0x2c, 2 - case.word(0));
             args![sub_object].to_vec()
         })
-        .goes_by_address(&[0x00d6_0960, 0x00d6_05d0, 0x00d6_09a0])
         .run()
         .assert_same();
     }
 
     #[test]
     fn the_constructor_registers_with_the_context_and_the_destructor_undoes_it() {
-        Diff::new(entry!(0x00dd_b670, hkinspectprocess_service::the_constructor_registers_with_the_context_and_the_destructor_undoes_it(Ptr))).goes_by_address(&[0x00dd_b550,0x00cd_1140,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_b670, hkinspectprocess_service::the_constructor_registers_with_the_context_and_the_destructor_undoes_it(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let log: Log = Rc::default();
@@ -3175,7 +3155,6 @@ args![process].to_vec()
             0x00dd_ba20,
             hkinspectprocess_service::hk_inspect_process_step(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00dd_b770])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3281,7 +3260,6 @@ mod hkkdtree_service {
             0x00d9_78d0,
             hkkdtree_service::hk_kd_tree_reset(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d9_7770, 0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3657,7 +3635,6 @@ mod hkleakdetectallocator_service {
             0x00d5_edc0,
             hkleakdetectallocator_service::hk_leak_detect_allocator_danger(Ptr, u32, u32, Ptr)
         ))
-        .goes_by_address(&[0x00da_2b50, 0x00da_2990])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3762,7 +3739,6 @@ mod hkleakdetectallocator_service {
             e.mem.set_cstr(message, b"msg");
             args![object, message, 0x2222u32 + case.word(0), record].to_vec()
         })
-        .goes_by_address(&[0x00cb_0f60])
         .run()
         .assert_same();
     }
@@ -3888,8 +3864,6 @@ mod hkkdtreebuildingutils_traversal {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00df_3110, 0x00df_3160])
-        .goes_by_address(&[0x00df_56a0])
         .run()
         .assert_same();
     }
@@ -3951,7 +3925,6 @@ mod hkkdtreebuildingutils_traversal {
             e.mem.set_u32(tree + 0x1c, 0x88 + case.word(0));
             args![object, tree].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00d9_dab0, 0x00d9_d880])
         .run()
         .assert_same();
     }

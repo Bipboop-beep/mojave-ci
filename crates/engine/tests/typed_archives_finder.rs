@@ -15,22 +15,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::archives::{self, finder, loose, member};
 
-/// The CRT functions the family calls with `typed_call!` (the CRT family is not named here, so
-/// they go by address to the stand-ins or their translations).
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x00ec_6e30,
-    0x00ec_7750,
-    0x00ec_6130,
-    0x00ec_65a6,
-    0x00ec_6bd2,
-    0x00ec_7ec0,
-    0x00ec_bf05,
-    0x00ec_44d0,
-    0x00ec_67aa,
-    0x00ec_8a19,
-    0x00ec_68e4,
-];
-
 /// The stand-ins' answers and counters.
 const CFG: u32 = 0x0310_0000;
 const ALLOCATION_WORKS: u32 = CFG + 0xc;
@@ -448,7 +432,6 @@ fn look_up() {
             let flags = (case.word(0) & 1) | (case.word(2) << 1) | (case.word(3) << 2);
             vec![this, path, flags, 0x30 + case.word(0)]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -471,7 +454,6 @@ fn look_up_any() {
             let path = text(e, LOOKUP_PATHS[case.word(2) as usize]);
             vec![this, path, case.word(0)]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -505,7 +487,6 @@ fn find() {
             };
             vec![this, path, out, case.word(2), case.word(3)]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -552,7 +533,6 @@ fn get_file_ov2() {
             let path = get_file_world(e, case);
             vec![path, case.word(1), 0x500 + case.word(4), 7 + case.word(2)]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -568,7 +548,6 @@ fn get_file() {
             let path = get_file_world(e, case);
             vec![path, case.word(1), 0x600 + case.word(3)]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -646,8 +625,6 @@ fn build_file_list() {
             let (pattern, second, list) = list_world(e, case);
             vec![pattern, second, 0x21 + case.word(4), list]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -665,8 +642,6 @@ fn build_new_file_list() {
             e.mem.set_u32(LIST_REFUSED, u32::from(case.word(3) == 0));
             vec![pattern, second]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -691,7 +666,6 @@ fn plain_file_list() {
             let (pattern, second, list) = list_world(e, case);
             vec![pattern, second, 0x77, list]
         })
-        .goes_by_address(CRT_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -780,7 +754,6 @@ fn hash_name() {
             let out = filled(e, 8);
             vec![name, extension, out]
         })
-        .goes_by_address(&[0x00ec_67aa])
         .run()
         .assert_same();
 }
@@ -804,7 +777,6 @@ fn hash_path() {
             let path = text(e, PATHS[case.word(0) as usize]);
             vec![path, filled(e, 8), filled(e, 8)]
         })
-        .goes_by_address(&[0x00ec_67aa, 0x00ec_65a6, 0x00ec_6bd2, 0x00ec_6130])
         .run()
         .assert_same();
 }
@@ -820,7 +792,6 @@ fn hash_path_by_mode() {
             let path = text(e, PATHS[case.word(0) as usize]);
             vec![filled(e, 8), path, case.word(1)]
         })
-        .goes_by_address(&[0x00ec_67aa, 0x00ec_65a6, 0x00ec_6bd2, 0x00ec_6130])
         .run()
         .assert_same();
 }
@@ -932,7 +903,6 @@ fn loose_files() {
     Diff::new(entry!(0x00b0_1930, loose::add_loose_files(u32, u32, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             stand_ins(e);
@@ -956,9 +926,7 @@ fn loose_files() {
 #[test]
 fn read_partial_buffer() {
     Diff::new(entry!(0x00b0_1800, loose::buffered_read(Ptr, u32, u32) -> u32))
-        .goes_by_address(MEMBER_CALLS)
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[5, 12]),
             Input::Of(&[0, 7, 8, 16, 23, 24]),
@@ -981,7 +949,6 @@ fn read_partial_buffer() {
 fn newer_files_in_subdirectories() {
     Diff::new(entry!(0x00b0_1590, loose::count_newer(u32, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             stand_ins(e);
@@ -1046,13 +1013,6 @@ fn newer_files_in_subdirectories() {
         .assert_same();
 }
 
-const MEMBER_CALLS: &[u32] = &[
-    0x00aa_1570,
-    0x00aa_15a0,
-    0x00aa_1ac0,
-    0x00b4_3fe0,
-    0x00b4_5db0,
-];
 fn member_file(e: &mut Engine, limit: u32) -> (u32, u32) {
     stand_ins(e);
     e.map(0x010a_2000, 0x1000);
@@ -1156,8 +1116,6 @@ fn member_case(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn member_fields() {
     Diff::new(entry!(0x00af_bf60, member::attached(Ptr) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1165,8 +1123,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_c410, member::compressed_attached(Ptr) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1174,8 +1130,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_b780, member::size(Ptr) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1183,8 +1137,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_c0a0, member::unpacked_size(Ptr) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1192,8 +1144,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_c0c0, member::unpacked_length(Ptr) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1201,8 +1151,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_b520, member::destroy(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1210,8 +1158,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_bfe0, member::destroy_compressed(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(member_case)
         .run()
@@ -1219,8 +1165,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_bfa0, member::set_swap(Ptr, bool)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![member_file(e, 32).0, c.word(0)])
         .run()
@@ -1228,8 +1172,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_c620, member::set_compressed_swap(Ptr, bool)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![member_file(e, 32).0, c.word(0)])
         .run()
@@ -1237,8 +1179,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_b5f0, member::open(Ptr, u8, u8) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 19])])
         .setup(|e, c| {
             let file = member_case(e, c)[0];
@@ -1250,8 +1190,6 @@ fn member_fields() {
 
     Diff::new(entry!(0x00af_c060, member::open_compressed(Ptr, u8, u8) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 19])])
         .setup(|e, c| {
             let file = member_case(e, c)[0];
@@ -1265,8 +1203,6 @@ fn member_fields() {
 fn member_position() {
     Diff::new(entry!(0x00af_b670, member::seek(Ptr, u32, u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[
             Input::Of(&[0, 2, 5, 10, 40, 41, 80, 0x8000_0000, 0xffff_fffd]),
             Input::Of(&[0, 1, 2, 7]),
@@ -1277,8 +1213,6 @@ fn member_position() {
 
     Diff::new(entry!(0x00af_bc70, member::transfer_30(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[u32::MAX, 8]), Input::Of(&[u32::MAX, 21, 31])])
         .setup(|e, c| {
             let (file, owner) = member_file(e, 32);
@@ -1291,8 +1225,6 @@ fn member_position() {
 
     Diff::new(entry!(0x00af_bde0, member::transfer_2c(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[u32::MAX, 8]), Input::Of(&[u32::MAX, 21, 31])])
         .setup(|e, c| {
             let (file, owner) = member_file(e, 32);
@@ -1307,8 +1239,6 @@ fn member_position() {
 fn member_reads() {
     Diff::new(entry!(0x00af_b7a0, member::read_at(Ptr, Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[
             Input::Of(&[0, 11, 16, 19, 123, 0x7fff_fffb]),
             Input::Of(&[0, 2, 3, 5, 16, 45]),
@@ -1329,8 +1259,6 @@ fn member_reads() {
 
     Diff::new(entry!(0x00af_bbf0, member::read(Ptr, Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[2, 64]), Input::Of(&[0, 5, 6, 21, 29, 48])])
         .setup(|e, c| vec![member_file(e, c.word(0)).0, filled(e, 64), c.word(1)])
         .run()
@@ -1338,8 +1266,6 @@ fn member_reads() {
 
     Diff::new(entry!(0x00af_bf80, member::read_callback(Ptr, Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[Input::Of(&[2, 64]), Input::Of(&[0, 5, 6, 21, 29, 48])])
         .setup(|e, c| vec![member_file(e, c.word(0)).0, filled(e, 64), c.word(1)])
         .run()
@@ -1369,8 +1295,6 @@ fn constructor_args(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn member_construction() {
     Diff::new(entry!(0x00af_b300, member::construct(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[
             Input::Of(&[0, 0x100]),
             Input::Of(&[6, 41]),
@@ -1385,8 +1309,6 @@ fn member_construction() {
         entry!(0x00af_c430, member::construct_compressed(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
     )
     .family(&archives::ARCHIVES)
-    .goes_by_address(CRT_BY_ADDRESS)
-    .goes_by_address(MEMBER_CALLS)
     .inputs(&[
         Input::Of(&[0, 0x100]),
         Input::Of(&[6, 41]),
@@ -1443,8 +1365,6 @@ fn inflate_args(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn member_inflate() {
     Diff::new(entry!(0x00af_c0e0, member::read_compressed(Ptr, Ptr, u32) -> u32))
         .family_with_doubles(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 0xffff_fffe, 0xffff_fffd, 0xffff_fffc]),
             Input::Of(&[0, 2, 4, 7, 12, 21]),
@@ -1457,8 +1377,6 @@ fn member_inflate() {
 
     Diff::new(entry!(0x00af_c660, member::inflate_callback(Ptr, Ptr, u32) -> u32))
         .family_with_doubles(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(MEMBER_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 0xffff_fffe, 0xffff_fffd, 0xffff_fffc]),
             Input::Of(&[0, 2, 4, 7, 12, 21]),

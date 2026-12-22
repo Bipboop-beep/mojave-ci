@@ -137,7 +137,6 @@ fn allocation_retries() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ed_0dbe, wrapped::recalloc_crt(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x00ee_1700])
         .inputs(INPUTS)
         .setup(retries(0x00ee_1700))
         .run()
@@ -441,7 +440,6 @@ fn destruct_exception_object() {
         misc6::destruct_exception_object(u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cd8])
     .inputs(&[Input::Of(&[4, 0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         area(e);
@@ -621,7 +619,6 @@ fn command_line(e: &mut Engine, n: u32) -> u32 {
 fn wincmdln() {
     Diff::new(entry!(0x00ed_d655, misc6::wincmdln() -> u32))
         .by_address()
-        .goes_by_address(&[0x00ed_417e])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, case| {
             area(e);
@@ -699,7 +696,6 @@ fn bump_heap(e: &mut Engine, failing: u32) {
 fn setenvp() {
     Diff::new(entry!(0x00ed_d6b4, misc6::setenvp() -> i32))
         .by_address()
-        .goes_by_address(&[0x00ed_417e])
         .inputs(&[Input::Of(&[2, 0, 1, 3]), Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             area(e);
@@ -823,14 +819,6 @@ fn forward_member_words() {
 fn locale_init() {
     Diff::new(entry!(0x00ec_36a6,engine_typed::dispatch::unplaced_b_g4_c::locale_init()->Ptr))
         .by_address()
-        .goes_by_address(&[
-            0x00ec_32e3,
-            0x00ec_330b,
-            0x00ec_35ff,
-            0x00ec_34da,
-            0x0044_a640,
-            0x00ac_e790,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.map(0x0126_f000, 0x1000);
@@ -949,7 +937,6 @@ fn wcsicmp() {
             e.mem.set_u32(0x0126_fdf4, c.word(1));
             vec![a, b]
         })
-        .goes_by_address(&[0x00ec_bf60])
         .run()
         .assert_same();
 }

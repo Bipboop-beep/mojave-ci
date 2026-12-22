@@ -13,21 +13,6 @@ use engine_typed::nimain::{
     NIMAIN,
 };
 
-const BY_ADDRESS: &[u32] = &[
-    0x0040_fbf0,
-    0x00a4_7770,
-    0x00a5_aa20,
-    0x00a5_d7a0,
-    0x00a8_9ab0,
-    0x00a8_f190,
-    0x00aa_1070,
-    0x00aa_10f0,
-    0x00aa_13e0,
-    0x00b5_7ea0,
-    0x00b7_1300,
-    0x00ec_658f,
-];
-
 const SCRATCH: u32 = 0x0360_0000;
 const DEPTH_VTABLE: u32 = 0x010a_2084;
 const RENDERER_VTABLE: u32 = 0x0360_1000;
@@ -37,9 +22,7 @@ const FAKE_DEPTH_DTOR: u32 = 0x0360_2008;
 const FAKE_FIND_FORMAT: u32 = 0x0360_200c;
 
 fn diff_040(diff: Diff) -> Diff {
-    diff.family(&NIMAIN)
-        .goes_by_address(BY_ADDRESS)
-        .control_words(&[MAIN_THREAD])
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 fn setup_040_world(e: &mut Engine, alloc_ok: bool) {
@@ -212,7 +195,6 @@ fn properties_particles_light_and_accumulator_match_translation() {
         fog_property::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(BY_ADDRESS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0x3f80_0000, 0x7f80_0002])])
     .setup(|e, c| {
@@ -399,7 +381,6 @@ fn main_sdm_tables_and_shutdown_match_translation() {
     ))
     .with(diff_040)
     .inputs(&[Input::Of(&[0, 1])])
-    .goes_by_address(&[0x00a4_7600])
     .setup(|e, c| {
         setup_040_world(e, true);
         let obj = e.mem.alloc(0x10);

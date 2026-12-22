@@ -24,7 +24,6 @@ const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const FAKE_READ: u32 = 0x00ff_2900;
 const FAKE_WRITE: u32 = 0x00ff_2904;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2908;
@@ -58,7 +57,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_9110, lod_node::update_world_data(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_UPDATE_WORLD])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -76,7 +74,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_9140, lod_node::on_visible(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CULL, ARRAY_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
@@ -114,7 +111,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_91d0, lod_node::update_all_children(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[ARRAY_SET_AT])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0x3f80_0000, 0x7f80_0001])])
         .setup(|e, c| {
@@ -167,7 +163,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_9390, lod_node::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[SWITCH_COPY_MEMBERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -196,7 +191,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_9470, lod_node::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE, NODE_DESTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -220,7 +214,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
         lod_node::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NODE_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -235,7 +228,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_9710, lod_node::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, NI_ALLOC])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -252,7 +244,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_96a0, lod_node::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, NI_ALLOC, SWITCH_COPY_MEMBERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
@@ -275,7 +266,6 @@ fn lod_node_updates_visibility_and_lifecycle() {
 fn lod_node_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a9_9270, lod_node::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, POINTER_ASSIGN])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0a00_010b, 0x0a00_010c])])
         .setup(|e, c| {
@@ -316,7 +306,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_9310, lod_node::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -334,7 +323,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_9400, lod_node::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .family(&engine_typed::dispatch::DISPATCH)
@@ -381,7 +369,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_94d0, lod_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -431,7 +418,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_9760, lod_node::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -446,7 +432,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
             let strings = make_viewer_strings(e, 8, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

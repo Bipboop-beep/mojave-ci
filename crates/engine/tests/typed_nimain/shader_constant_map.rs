@@ -226,7 +226,6 @@ fn entry_helpers_and_sdm_init() {
 
     Diff::new(entry!(0x00a9_c2a0, shader_constant_map::sdm_init()))
         .family(&NIMAIN)
-        .goes_by_address(&[CONSTRUCT_ARRAY, FIXED_STRING_CONSTRUCT])
         .setup(|e, _| {
             setup_map_world(e);
             vec![]
@@ -242,7 +241,6 @@ fn parse_key_lookups_and_dynamic_effects() {
         shader_constant_map::parse_key_name(u32, u32, u32, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRCPY_S, STRCHR, ISDIGIT, STRTOK_S, ATOL, BOUNDED_COPY])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         register_key_parse_doubles(e);
@@ -268,15 +266,6 @@ fn parse_key_lookups_and_dynamic_effects() {
         shader_constant_map::look_up_predefined_mapping(u32, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        STRCPY_S,
-        STRCHR,
-        ISDIGIT,
-        STRTOK_S,
-        ATOL,
-        BOUNDED_COPY,
-        NI_STRICMP,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_map_world(e);
@@ -311,15 +300,6 @@ fn parse_key_lookups_and_dynamic_effects() {
         shader_constant_map::look_up_predefined_mapping_type_by_key(u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        STRCPY_S,
-        STRCHR,
-        ISDIGIT,
-        STRTOK_S,
-        ATOL,
-        BOUNDED_COPY,
-        NI_STRICMP,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_map_world(e);
@@ -352,7 +332,6 @@ fn parse_key_lookups_and_dynamic_effects() {
         shader_constant_map::look_up_object_mapping(u32, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_STRICMP])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_map_world(e);

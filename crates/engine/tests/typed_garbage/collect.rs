@@ -23,58 +23,6 @@ const EFFECTS: [u32; 2] = [0x011d_e828, 0x011d_e858];
 /// The `BSSimpleArray`s of navmeshes.
 const NAVMESHES: [u32; 2] = [0x011d_e924, 0x011d_e898];
 
-/// Every callee outside the family.
-const CALLEES: &[u32] = &[
-    0x0040_1030,
-    0x0040_1970,
-    0x0040_f6e0,
-    0x0040_fba0,
-    0x0040_fbf0,
-    0x0041_8d20,
-    0x0042_0ba0,
-    0x0042_ce10,
-    0x0044_5430,
-    0x0044_5570,
-    0x0044_6ef0,
-    0x0045_2530,
-    0x0045_8b50,
-    0x0045_cec0,
-    0x0048_39c0,
-    0x0048_3c70,
-    0x0048_fef0,
-    0x0048_ff50,
-    0x0049_6940,
-    0x004a_ae50,
-    0x004a_af10,
-    0x004a_fc50,
-    0x0052_aa80,
-    0x0054_9580,
-    0x0055_85e0,
-    0x0055_9a40,
-    0x0056_4d80,
-    0x0056_fcb0,
-    0x0057_5d70,
-    0x0058_6170,
-    0x005d_e0a0,
-    0x005e_03d0,
-    0x0063_3c90,
-    0x0065_8930,
-    0x006a_7ad0,
-    0x006b_f8f0,
-    0x006e_5cc0,
-    0x006f_cf30,
-    0x0078_d1f0,
-    0x0078_d200,
-    0x007c_b2e0,
-    0x0084_54f0,
-    0x0086_93c0,
-    0x0086_93f0,
-    0x0087_8360,
-    0x009e_98d0,
-    0x00a5_c480,
-    0x00a5_c570,
-];
-
 /// The garbage collector's family and the callees that go by address.
 trait GarbageDiff {
     fn garbage(self) -> Diff;
@@ -82,9 +30,7 @@ trait GarbageDiff {
 
 impl GarbageDiff for Diff {
     fn garbage(self) -> Diff {
-        self.family(&GARBAGE)
-            .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
+        self.family(&GARBAGE).family(&leaf::LEAVES)
     }
 }
 

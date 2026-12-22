@@ -109,7 +109,6 @@ impl UnpackDiff for Diff {
     fn unpacker(self) -> Diff {
         self.family_with_doubles(&TASK_QUEUE)
             .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
             .control_words(ROUNDING_BY_THREAD)
     }
 }

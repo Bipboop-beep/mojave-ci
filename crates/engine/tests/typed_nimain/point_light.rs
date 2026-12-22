@@ -11,12 +11,10 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{point_light, NIMAIN};
 
 const ALLOCATE: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
@@ -44,7 +42,6 @@ fn point_light_is_equal() {
         ) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -99,7 +96,6 @@ fn point_light_create_clone() {
         ) -> Ptr<point_light::NiPointLight>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a7_1ec0, 0x00aa_13e0, AV_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .expect_stops(|c| c.word(0) & 1 == 0)
@@ -170,7 +166,6 @@ fn point_light_save_binary() {
         point_light::save_binary(Ptr<point_light::NiPointLight>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .setup(stream_setup)
     .run()
@@ -184,7 +179,6 @@ fn point_light_get_viewer_strings() {
         point_light::get_viewer_strings(Ptr<point_light::NiPointLight>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -218,7 +212,6 @@ fn point_light_get_viewer_strings() {
         let this = light(e, [0x3f80_0000, 0x3f00_0000, 0x3e80_0000]);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

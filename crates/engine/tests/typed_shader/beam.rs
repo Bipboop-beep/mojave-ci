@@ -430,7 +430,6 @@ fn viewer_strings() {
 fn setup_geometry() {
     Diff::new(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
         .with(check)
-        .goes_by_address(&[USE_PROPERTY_00654640])
         .setup(|e, _| {
             rig(e);
             e.register(PP_LIGHTING_SETUP_GEOMETRY, |_, _| 1u32.into_ret());
@@ -442,7 +441,6 @@ fn setup_geometry() {
         .assert_same();
     Diff::new(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
         .with(check)
-        .goes_by_address(&[USE_PROPERTY_00654640])
         .setup(|e, _| {
             rig(e);
             e.register(USE_PROPERTY_00654640, |_, _| Ret::default());

@@ -109,7 +109,6 @@ mod hkpmotion_callback {
     #[test]
     fn construct() {
         Diff::new(entry!(0x00c8_6530, hkpmotion_callback::construct(Ptr, Ptr, u32, u8) -> Ptr))
-            .goes_by_address(&[0x00cf_2410])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -168,7 +167,7 @@ let axis: [f32; 4] = [3.0, 0.0, 4.0 + case.word(0) as f32 * 0.25, 0.0];
         let source = e.mem.alloc(0x10);
         set_vector(e, source, axis);
 args![this, 0x1234u32, source, 0x7f80_0001u32, 2.5f32.to_bits()].to_vec()
-}).goes_by_address(&[0x00d2_b260])
+})
 .run().assert_same();
     }
 }
@@ -316,7 +315,6 @@ mod hkpmousespringaction_collection {
                 ]
                 .to_vec()
             })
-            .goes_by_address(&[0x00d2_b260, 0x00cb_0c10])
             .run()
             .assert_same();
     }
@@ -520,9 +518,7 @@ mod hkpmousepickingviewer_dispatch {
 
     #[test]
     fn hkp_mouse_picking_viewer_pick_object() {
-        Diff::new(entry!(0x00d6_6d00, hkpmousepickingviewer_dispatch::hkp_mouse_picking_viewer_pick_object(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00c7_f690,0x00c8_5750,0x00c9_7370]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_6d00, hkpmousepickingviewer_dispatch::hkp_mouse_picking_viewer_pick_object(Ptr, Ptr, u32, u32, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -581,7 +577,6 @@ mod hkpmousepickingviewer_dispatch {
                 let result = e.mem.alloc(4);
                 args![viewer, result, handle, 0xdeadu32, position].to_vec()
             })
-            .goes_by_address(&[0x00cb_b560, 0x00cb_b1b0])
             .run()
             .assert_same();
     }
@@ -686,7 +681,7 @@ mod hkpmoppkdopgeometriesvirtualmachine_geometry {
         r.e.mem.set_u8(t + 0xb8, 1);
         r.e.mem.set_u32(t + 0xbc, 9);
 args![t, 7u32+case.word(0), 0u32].to_vec()
-}).goes_by_address(&[0x00c8_5750]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -721,7 +716,7 @@ eax: 0,
         r.e.set_global(ERROR_REPORTER, reporter);
         let (t, s, c) = (r.this, r.state, r.code);
 args![t, s, c].to_vec()
-}).goes_by_address(&[0x00cb_1600,0x00cc_01c0,0x00cc_00e0,0x00e6_5080]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpmountedballgun_geometry {
@@ -1012,8 +1007,6 @@ mod hkpmountedballgun_geometry {
             f.e.mem.set_u32(f.queue + 0x10, 1);
             args![f.gun, f.world, f.matrix].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00e4_64e0, 0x00c9_14d0, 0x00c9_1620])
-        .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .run()
         .assert_same();
     }
@@ -1071,7 +1064,7 @@ mod hkpmousespringaction_group {
 
     #[test]
     fn hkp_mouse_spring_action_clone() {
-        Diff::new(entry!(0x00cb_b790, hkpmousespringaction_group::hkp_mouse_spring_action_clone(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00cb_b4e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_b790, hkpmousespringaction_group::hkp_mouse_spring_action_clone(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1372,7 +1365,7 @@ args![at].to_vec()
 
     #[test]
     fn hkp_mopp_compiler_compile() {
-        Diff::new(entry!(0x00dd_4cb0, hkpmoppcompiler_link::hkp_mopp_compiler_compile(Ptr, Ptr, u32, i32) -> Ptr)).goes_by_address(&[0x00e0_65f0,0x00dd_51a0,0x00e0_90c0,0x00dd_4b80,0x00e0_9ba0,0x00e0_a550,0x00e0_9bd0,0x00e0_64f0,0x00e0_9450,0x00e0_6650]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_4cb0, hkpmoppcompiler_link::hkp_mopp_compiler_compile(Ptr, Ptr, u32, i32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let log: Log = Rc::default();
@@ -1916,13 +1909,13 @@ mod hkpmoppdefaultsplitter_link {
         let left = e.mem.alloc(0x10);
         let right = e.mem.alloc(0x10);
 args![this, description, node, 0u32, left, right].to_vec()
-}).goes_by_address(&[0x00e0_a950,0x00e0_acb0]).goes_by_address(&[0x00cb_fef0])
+})
 .run().assert_same();
     }
 
     #[test]
     fn a_single_primitive_becomes_a_leaf_of_its_parent() {
-        Diff::new(entry!(0x00e0_a270, hkpmoppdefaultsplitter_link::a_single_primitive_becomes_a_leaf_of_its_parent(Ptr, u32, Ptr, u32, u32) -> Ptr)).goes_by_address(&[0x00e0_9f80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_a270, hkpmoppdefaultsplitter_link::a_single_primitive_becomes_a_leaf_of_its_parent(Ptr, u32, Ptr, u32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let t = tree(e, 1, 0);
@@ -1934,7 +1927,7 @@ args![t.this, 0x40u32+case.word(0), description, 0u32, 0u32].to_vec()
 
     #[test]
     fn hkp_mopp_default_splitter_build_tree() {
-        Diff::new(entry!(0x00e0_a550, hkpmoppdefaultsplitter_link::hkp_mopp_default_splitter_build_tree(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c8_5690,0x00e0_a270,0x00c8_56c0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_a550, hkpmoppdefaultsplitter_link::hkp_mopp_default_splitter_build_tree(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let t = tree(e, 1, case.word(0) as u8);
@@ -2351,21 +2344,6 @@ mod hkpmousespringaction_numeric {
             });
             args![s.action, s.step].to_vec()
         })
-        .goes_by_address(&[
-            0x00c7_f640,
-            0x00ca_86c0,
-            0x00cd_4cc0,
-            0x00cd_55b0,
-            0x00cd_5180,
-            0x00cd_4f10,
-            0x0056_16d0,
-            0x0056_1800,
-            0x00ca_0c40,
-            0x00c7_f750,
-            0x00c8_6430,
-            0x00c9_c1d0,
-        ])
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -2400,9 +2378,7 @@ mod hkpmoppcodegenerator_object {
 
     #[test]
     fn hkp_mopp_code_generator_compile_code() {
-        Diff::new(entry!(0x00e0_64f0, hkpmoppcodegenerator_object::hkp_mopp_code_generator_compile_code(Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00c8_56c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_64f0, hkpmoppcodegenerator_object::hkp_mopp_code_generator_compile_code(Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2481,7 +2457,6 @@ mod hkpmoppcodegenerator_object {
                 e.mem.set_u32(this + 0x10, buffer);
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00cb_1260])
             .run()
             .assert_same();
     }
@@ -2534,7 +2509,6 @@ mod hkpmotoraction_object {
             0x00d4_d860,
             hkpmotoraction_object::hkp_motor_action_apply_action(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x004b_4ab0, 0x00c7_f750, 0x00c7_f700, 0x00c9_c1d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2692,7 +2666,7 @@ mod hkpmoppearlyexitobbvirtualmachine_scene {
 
     #[test]
     fn the_obb_query_answers_its_result_pointer() {
-        Diff::new(entry!(0x00e6_47e0, hkpmoppearlyexitobbvirtualmachine_scene::the_obb_query_answers_its_result_pointer(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00df_22f0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e6_47e0, hkpmoppearlyexitobbvirtualmachine_scene::the_obb_query_answers_its_result_pointer(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let code: &[u8] = &[];
 
@@ -2766,7 +2740,7 @@ mod hkpmoppmodifyvirtualmachine_scene {
 
     #[test]
     fn hkp_mopp_modify_virtual_machine_query_modication_points_recursive() {
-        Diff::new(entry!(0x00e6_6950, hkpmoppmodifyvirtualmachine_scene::hkp_mopp_modify_virtual_machine_query_modication_points_recursive(Ptr, Ptr, Ptr, Ptr, i32) -> Ptr)).goes_by_address(&[0x00cb_1600,0x00cc_01c0,0x00cc_00e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e6_6950, hkpmoppmodifyvirtualmachine_scene::hkp_mopp_modify_virtual_machine_query_modication_points_recursive(Ptr, Ptr, Ptr, Ptr, i32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2938,7 +2912,6 @@ mod hkpmoppspherevirtualmachine_scene {
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3059,7 +3032,7 @@ mod hkpmopplongrayvirtualmachine_sdk {
         let out = e.mem.alloc(4);
         let extra = 0x5555u32;
 args![this, out, 0x77u32+case.word(0), tree, ray, extra].to_vec()
-}).goes_by_address(&[0x00dd_1f30])
+})
 .run().assert_same();
     }
 }
@@ -3644,7 +3617,6 @@ mod hkpmoppraybundlevirtualmachine_sweep {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00dd_3210])
         .run()
         .assert_same();
     }
@@ -3745,7 +3717,6 @@ mod hkpmoppobbvirtualmachine_tree_queries {
             e.mem.set_u32(machine + 52, u32::MAX);
             args![machine, state, code, 0i32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }

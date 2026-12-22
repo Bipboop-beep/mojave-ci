@@ -38,20 +38,6 @@ fn save_location_selects_world_or_cell_and_reports_unplaced_actors() {
         initial_data::save_initial(Ptr, Ptr, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[
-        0x00ec_43fb,
-        0x0085_72f0,
-        0x008d_6f30,
-        0x0054_ddd0,
-        0x0086_1b70,
-        0x0056_53d0,
-        0x005d_43c0,
-        0x0041_d460,
-        0x0043_6aa0,
-        0x0043_0830,
-        0x0085_79b0,
-        0x005b_5e40,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Of(&[1, 2, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -102,27 +88,6 @@ fn load_initial_handles_legacy_cells_player_exteriors_and_detachment() {
         0x0085_ac30,
         initial_data::load_initial(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[
-        0x00ec_43fb,
-        0x0085_72f0,
-        0x008d_f040,
-        0x0085_7bd0,
-        0x0085_79e0,
-        0x0086_1c00,
-        0x0057_5700,
-        0x0057_5830,
-        0x0086_24e0,
-        0x0048_39c0,
-        0x008d_6f30,
-        0x0040_6d90,
-        0x0058_75a0,
-        0x0042_5fd0,
-        0x0056_53d0,
-        0x0054_ca90,
-        0x0044_5570,
-        0x0057_3800,
-        0x005b_5e40,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Of(&[0, 2, 4]),
@@ -201,24 +166,6 @@ fn load_initial_handles_legacy_cells_player_exteriors_and_detachment() {
 fn change_flags_follow_seen_data_container_package_and_editor_location() {
     Diff::new(entry!(0x0085_91b0,initial_data::check_flags(Ptr,Ptr,u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0085_9120,
-            0x00ec_43fb,
-            0x0055_5bc0,
-            0x0042_5fd0,
-            0x0054_4c30,
-            0x0054_4c60,
-            0x005d_43c0,
-            0x0041_8520,
-            0x0093_3790,
-            0x008a_ad40,
-            0x0056_53d0,
-            0x0057_5d70,
-            0x008d_6f30,
-            0x0040_6d90,
-            0x0058_75a0,
-            0x005b_5e40,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
             Input::Of(&[0, 4, 0x80000026]),

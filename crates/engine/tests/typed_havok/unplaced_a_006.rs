@@ -1673,7 +1673,6 @@ fn loaded_area_bound_clear_releases_six_walls_and_list() {
         });
         vec![this]
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -2241,7 +2240,6 @@ fn water_listener_remove_zone_clears_all_extra_data_entries_and_removes() {
         });
         vec![this, 0x4242]
     })
-    .goes_by_address(&[0x0062_fe80])
     .run()
     .assert_same();
 }
@@ -2370,7 +2368,6 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
         };
         vec![this, matching, check_dist, keep]
     })
-    .goes_by_address(&[0x0062_fc70])
     .run()
     .assert_same();
 }
@@ -2431,7 +2428,6 @@ fn ni_pointer_list_push_front_covers_null_source_empty_and_existing_head() {
         });
         vec![this, source]
     })
-    .goes_by_address(&[0x0063_17f0])
     .run()
     .assert_same();
 }
@@ -2464,7 +2460,6 @@ fn blend_setting_destruct_unregisters_and_destroys_base() {
         });
         vec![this]
     })
-    .goes_by_address(&[0x0063_2e20])
     .run()
     .assert_same();
 }
@@ -2503,7 +2498,6 @@ fn blend_setting_construct_initializes_base_vtable_and_registers() {
         });
         vec![this, case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x0063_2e20])
     .run()
     .assert_same();
 }

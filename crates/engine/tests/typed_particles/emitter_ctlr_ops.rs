@@ -614,7 +614,6 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![ctlr, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

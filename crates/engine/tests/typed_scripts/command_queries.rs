@@ -525,270 +525,6 @@ const WORLD_SPACE_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WRITE_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f0bc;
 const ZERO_FILL: u32 = 0x0040_3d30;
-const COMMAND_CALLS: &[u32] = &[
-    DEBUG_TEXT_TABLE_LIST,
-    FN_00800AC0,
-    FN_00800D50,
-    FN_00800E50,
-    CODE_IS_REDEEMED,
-    CODE_SET_REDEEMED,
-    CODE_CLEAR_REDEEMED,
-    FN_00C5AE70,
-    DLC_PACKAGE_NAME,
-    DLC_PACKAGE_TAG,
-    SET_FALLOFF_RECURSE,
-    0x0040_1000,
-    0x0040_1020,
-    0x0040_1050,
-    0x0040_1170,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3d30,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_47f0,
-    0x0040_4820,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_6d90,
-    0x0040_8b20,
-    0x0040_8d60,
-    0x0040_e690,
-    0x0040_ebd0,
-    0x0041_3f40,
-    0x0041_4430,
-    0x0041_6870,
-    0x0041_81e0,
-    0x0041_8520,
-    0x0041_9700,
-    0x0041_ab70,
-    0x0042_5fd0,
-    0x0042_e380,
-    0x0043_0830,
-    0x0043_8390,
-    0x0043_8ef0,
-    0x0043_8f10,
-    0x0043_9410,
-    0x0043_9ef0,
-    0x0043_b1b0,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b5d0,
-    0x0043_c430,
-    0x0043_c490,
-    0x0043_d410,
-    0x0043_d4d0,
-    0x0043_f8d0,
-    0x0043_fa80,
-    0x0044_0460,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_6390,
-    0x0044_ac20,
-    0x0044_ddc0,
-    0x0044_de40,
-    0x0044_de80,
-    0x0044_edb0,
-    0x0044_f560,
-    0x0045_0b80,
-    0x0045_0f90,
-    0x0045_2dc0,
-    0x0045_4b30,
-    0x0045_6510,
-    0x0045_6610,
-    0x0045_6b10,
-    0x0045_6be0,
-    0x0045_6c70,
-    0x0045_7050,
-    0x0045_8620,
-    0x0045_8e20,
-    0x0045_c670,
-    0x0045_cec0,
-    0x0046_0140,
-    0x0046_1130,
-    0x0046_dd00,
-    0x0046_ffb0,
-    0x0047_02f0,
-    0x0047_0c70,
-    0x0047_39b0,
-    0x0048_12f0,
-    0x0048_1610,
-    0x0048_1680,
-    0x0048_2720,
-    0x0048_4e60,
-    0x0048_7a00,
-    0x0048_7f70,
-    0x0048_d150,
-    0x0049_0f80,
-    0x0049_6940,
-    0x004a_5ff0,
-    0x004a_8f50,
-    0x004a_a340,
-    0x004a_c110,
-    0x004a_dd50,
-    0x004a_fb00,
-    0x004b_9ba0,
-    0x004d_61b0,
-    0x004d_64c0,
-    0x004d_9100,
-    0x004d_c110,
-    0x004d_e490,
-    0x004e_3270,
-    0x004e_4470,
-    0x004e_44b0,
-    0x004e_af60,
-    0x004e_d780,
-    0x004f_3200,
-    0x004f_d3e0,
-    0x0050_0940,
-    0x0050_4e60,
-    0x0050_d4a0,
-    0x0051_6bf0,
-    0x0051_8030,
-    0x0053_2f60,
-    0x0053_3fb0,
-    0x0053_7bd0,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_e640,
-    0x0054_e750,
-    0x0055_5bc0,
-    0x0055_8310,
-    0x0055_9450,
-    0x0055_9a40,
-    0x0055_b980,
-    0x0056_7790,
-    0x0056_7e10,
-    0x0057_2d30,
-    0x0057_2db0,
-    0x0057_2e30,
-    0x0057_6d30,
-    0x0057_dd70,
-    0x0058_6170,
-    0x0059_d8e0,
-    0x005a_2e20,
-    0x005a_60d0,
-    0x005a_6150,
-    0x005a_6260,
-    0x005a_cc70,
-    0x005b_5e40,
-    0x005b_9b00,
-    0x005b_9e80,
-    0x005b_9f50,
-    0x005b_a8d0,
-    0x005b_ac20,
-    0x005b_ac50,
-    0x005b_ac60,
-    0x005b_ac70,
-    0x005b_ac80,
-    0x005b_b4d0,
-    0x005b_b9b0,
-    0x005b_bc10,
-    0x005b_bd60,
-    0x005b_e5c0,
-    0x005d_43c0,
-    0x005d_bec0,
-    0x005d_bf20,
-    0x005d_c270,
-    0x005d_c330,
-    0x005d_c440,
-    0x005d_c960,
-    0x005d_c980,
-    0x005d_d4a0,
-    0x005d_d520,
-    0x005d_d540,
-    0x005d_d560,
-    0x005d_d590,
-    0x005d_d6f0,
-    0x005d_d860,
-    0x005d_e080,
-    0x005d_e0a0,
-    0x005d_e0f0,
-    0x005d_e380,
-    0x005d_e9b0,
-    0x005d_ef70,
-    0x005d_efe0,
-    0x005d_fa10,
-    0x005e_01b0,
-    0x005e_0200,
-    0x005e_0830,
-    0x005e_0860,
-    0x005e_3fa0,
-    0x0060_7370,
-    0x0063_3c90,
-    0x0063_c8a0,
-    0x0063_f7b0,
-    0x0064_fe80,
-    0x0065_2110,
-    0x0065_3270,
-    0x0065_8930,
-    0x0066_29f0,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x0068_38b0,
-    0x0069_3ef0,
-    0x006b_7f20,
-    0x006e_5cc0,
-    0x006f_a820,
-    0x006f_ca90,
-    0x0070_3c80,
-    0x0070_4af0,
-    0x0070_4fc0,
-    0x0070_52f0,
-    0x0070_5910,
-    0x0070_5950,
-    0x0070_9d20,
-    0x0072_6070,
-    0x0075_8a80,
-    0x007a_f430,
-    0x007d_6bb0,
-    0x007f_7880,
-    0x0080_29c0,
-    0x0082_48e0,
-    0x0082_56d0,
-    0x0083_24e0,
-    0x0084_e3a0,
-    0x0085_1d70,
-    0x0087_4480,
-    0x0087_7a30,
-    0x0087_83c0,
-    0x0087_84d0,
-    0x0087_9d90,
-    0x0087_faa0,
-    0x008a_51a0,
-    0x008a_dcf0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x0093_73f0,
-    0x0093_a7a0,
-    0x0095_0bb0,
-    0x0096_11e0,
-    0x0096_8670,
-    0x0096_a2d0,
-    0x0097_1ba0,
-    0x00a2_5920,
-    0x00a5_9c60,
-    0x00a5_a040,
-    0x00a5_ecb0,
-    0x00aa_13e0,
-    0x00af_2640,
-    0x00af_4390,
-    0x00af_f240,
-    0x00af_f950,
-    0x00af_fd10,
-    0x00b0_0260,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_6130,
-    0x00ec_61c0,
-    0x00ec_62c0,
-    0x00ec_ad86,
-];
 
 type Record = std::rc::Rc<std::cell::RefCell<Vec<Vec<u32>>>>;
 struct LocalMapRecords {
@@ -5875,7 +5611,6 @@ fn prepare_mem_stats_lists_the_textures_with_their_category(e: &mut Engine) -> V
 #[test]
 fn command_disable_radio() {
     Diff::new(entry!(0x005d_c580, command_queries::disable_radio(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_disable_radio_disables_the_pipboy_radio(e))
@@ -5886,7 +5621,6 @@ fn command_disable_radio() {
 #[test]
 fn command_axis_vector() {
     Diff::new(entry!(0x005d_bf20, command_queries::axis_vector(Ptr, f32) -> Ptr))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -5898,7 +5632,6 @@ fn command_axis_vector() {
 #[test]
 fn command_find_entry() {
     Diff::new(entry!(0x005e_02b0, command_queries::find_entry(Ptr, u32) -> u32))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5913,7 +5646,6 @@ fn command_find_entry() {
 #[test]
 fn command_clear_player_flag() {
     Diff::new(entry!(0x005d_e9d0, command_queries::clear_player_flag(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5928,8 +5660,6 @@ fn command_clear_player_flag() {
 #[test]
 fn command_apply_object_action() {
     Diff::new(entry!(0x005d_ee30, command_queries::apply_object_action(ScriptArgs) -> bool))
-        .goes_by_address(&[0x005f_64f0])
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_apply_object_action_calls_the_action_with_the_parsed_object(e))
@@ -5940,7 +5670,6 @@ fn command_apply_object_action() {
 #[test]
 fn command_mark_global_object() {
     Diff::new(entry!(0x005d_e350, command_queries::mark_global_object(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5955,7 +5684,6 @@ fn command_mark_global_object() {
 #[test]
 fn command_set_object_flag() {
     Diff::new(entry!(0x005d_ef90, command_queries::set_object_flag(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5970,7 +5698,6 @@ fn command_set_object_flag() {
 #[test]
 fn command_reload_weather() {
     Diff::new(entry!(0x005b_7520, command_queries::reload_weather() -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5978,7 +5705,6 @@ fn command_reload_weather() {
             1 => prepare_reload_current_weather_reloads_the_weather_only(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0047_34d0])
         .run()
         .assert_same();
 }
@@ -5988,7 +5714,6 @@ fn command_script_is_no_human_gore_exe() {
     Diff::new(
         entry!(0x005d_fde0, command_queries::script_is_no_human_gore_exe(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6004,7 +5729,6 @@ fn command_script_is_no_human_gore_exe() {
 #[test]
 fn command_store_first_flag() {
     Diff::new(entry!(0x005d_ee90, command_queries::store_first_flag(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6021,7 +5745,6 @@ fn command_store_first_flag() {
 #[test]
 fn command_send_text_to_world() {
     Diff::new(entry!(0x005b_9300, command_queries::send_text_to_world(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6036,7 +5759,6 @@ fn command_send_text_to_world() {
 #[test]
 fn command_clear_command_code() {
     Diff::new(entry!(0x005d_da00, command_queries::clear_command_code(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6054,7 +5776,6 @@ fn command_write_element_vector() {
         0x005d_f510,
         command_queries::write_element_vector(Ptr, i32, Ptr)
     ))
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6066,7 +5787,6 @@ fn command_write_element_vector() {
 #[test]
 fn command_set_float_setting() {
     Diff::new(entry!(0x005b_b870, command_queries::set_float_setting(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6082,7 +5802,6 @@ fn command_set_float_setting() {
 #[test]
 fn command_update_object_mark() {
     Diff::new(entry!(0x005e_0160, command_queries::update_object_mark(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6097,7 +5816,6 @@ fn command_update_object_mark() {
 #[test]
 fn command_toggle_actor_processing() {
     Diff::new(entry!(0x005b_be10, command_queries::toggle_actor_processing(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6105,7 +5823,6 @@ fn command_toggle_actor_processing() {
             1 => prepare_actor_ai_flag_commands_work_on_actors_only(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6115,7 +5832,6 @@ fn command_script_toggle_depth_bias_function() {
     Diff::new(
         entry!(0x005d_c530, command_queries::script_toggle_depth_bias_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6131,7 +5847,6 @@ fn command_script_toggle_depth_bias_function() {
 #[test]
 fn command_query_actor_processing() {
     Diff::new(entry!(0x005b_bec0, command_queries::query_actor_processing(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6139,7 +5854,6 @@ fn command_query_actor_processing() {
             1 => prepare_actor_ai_flag_commands_work_on_actors_only(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6150,7 +5864,6 @@ fn command_store_interpolation() {
         0x005d_be60,
         command_queries::store_interpolation(Ptr, Ptr)
     ))
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6165,7 +5878,6 @@ fn command_read_element_vector() {
         0x005d_f560,
         command_queries::read_element_vector(Ptr, i32, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6177,8 +5889,6 @@ fn command_read_element_vector() {
 #[test]
 fn command_script_force_terminal_back_function() {
     Diff::new(entry!(0x005d_c4e0, command_queries::script_force_terminal_back_function(ScriptArgs) -> bool))
-       .goes_by_address(&[0x00a0_3c90, 0x00a0_9030])
-       .goes_by_address(COMMAND_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -6197,7 +5907,6 @@ fn command_blend_vectors() {
         0x005d_bec0,
         command_queries::blend_vectors(Ptr, Ptr)
     ))
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6214,7 +5923,6 @@ fn command_blend_vectors() {
 #[test]
 fn command_set_image_space_value() {
     Diff::new(entry!(0x005b_9ef0, command_queries::set_image_space_value(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6230,11 +5938,9 @@ fn command_set_image_space_value() {
 #[test]
 fn command_refresh_singletons() {
     Diff::new(entry!(0x005b_6c50, command_queries::refresh_singletons() -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_two_singletons_get_their_plus_4_member_handed_back(e))
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6242,7 +5948,6 @@ fn command_refresh_singletons() {
 #[test]
 fn command_set_command_code() {
     Diff::new(entry!(0x005d_d960, command_queries::set_command_code(ScriptArgs) -> u8))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6258,7 +5963,6 @@ fn command_set_command_code() {
 #[test]
 fn command_test_flag_pair() {
     Diff::new(entry!(0x005d_eef0, command_queries::test_flag_pair(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6270,7 +5974,6 @@ fn command_test_flag_pair() {
 #[test]
 fn command_script_reload_current_climate() {
     Diff::new(entry!(0x005b_7490, command_queries::script_reload_current_climate() -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6278,8 +5981,6 @@ fn command_script_reload_current_climate() {
             1 => prepare_reload_current_climate_reloads_the_climate_from_its_file(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0047_34d0])
-        .goes_by_address(&[0x0063_c8f0])
         .run()
         .assert_same();
 }
@@ -6287,7 +5988,6 @@ fn command_script_reload_current_climate() {
 #[test]
 fn command_query_base_form() {
     Diff::new(entry!(0x005b_5760, command_queries::query_base_form(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6303,7 +6003,6 @@ fn command_query_base_form() {
 #[test]
 fn command_set_interface_floats() {
     Diff::new(entry!(0x005b_b770, command_queries::set_interface_floats(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6319,7 +6018,6 @@ fn command_set_interface_floats() {
 #[test]
 fn command_guarded_step() {
     Diff::new(entry!(0x005e_0200, command_queries::guarded_step(Ptr, u32) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6334,7 +6032,6 @@ fn command_guarded_step() {
 #[test]
 fn command_query_player_mode() {
     Diff::new(entry!(0x005b_c260, command_queries::query_player_mode(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6349,7 +6046,6 @@ fn command_query_player_mode() {
             8 => prepare_mode_on_6(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ba_8b60])
         .run()
         .assert_same();
 }
@@ -6359,7 +6055,6 @@ fn command_script_toggle_detection_stats() {
     Diff::new(
         entry!(0x005b_98a0, command_queries::script_toggle_detection_stats(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6375,7 +6070,6 @@ fn command_script_toggle_detection_stats() {
 #[test]
 fn command_mark_matching_references() {
     Diff::new(entry!(0x005d_df90, command_queries::mark_matching_references(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005d_e0f0])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6384,7 +6078,6 @@ fn command_mark_matching_references() {
             1 => prepare_mark_matching_references_without_this_obj_does_nothing(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6392,8 +6085,6 @@ fn command_mark_matching_references() {
 #[test]
 fn command_script_set_last_ext_door_activated() {
     Diff::new(entry!(0x005d_e2d0, command_queries::script_set_last_ext_door_activated(ScriptArgs) -> bool))
-       .goes_by_address(&[0x0057_5d70])
-       .goes_by_address(COMMAND_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -6410,7 +6101,6 @@ _=>unreachable!(),
 #[test]
 fn command_append_base_form() {
     Diff::new(entry!(0x005b_57e0, command_queries::append_base_form(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6426,7 +6116,6 @@ fn command_append_base_form() {
 #[test]
 fn command_script_modify_face_gen() {
     Diff::new(entry!(0x005d_c9a0, command_queries::script_modify_face_gen(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005d_d4a0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
@@ -6453,7 +6142,6 @@ fn command_script_modify_face_gen() {
 _=>unreachable!(),
 }
         })
-        .goes_by_address(&[0x0061_41f0, 0x0060_7420, 0x00a6_e8e0])
         .run()
         .assert_same();
 }
@@ -6463,7 +6151,6 @@ fn command_script_is_action_ref_function() {
     Diff::new(
         entry!(0x005b_5950, command_queries::script_is_action_ref_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6482,7 +6169,6 @@ fn command_script_is_action_ref_function() {
 #[test]
 fn command_show_world_graph() {
     Diff::new(entry!(0x005b_ac90, command_queries::show_world_graph(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6490,7 +6176,6 @@ fn command_show_world_graph() {
             1 => prepare_world_scene_graph_command_fills_the_window_from_the_reference(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x004d_65a0])
         .run()
         .assert_same();
 }
@@ -6498,7 +6183,6 @@ fn command_show_world_graph() {
 #[test]
 fn command_script_set_vel_function() {
     Diff::new(entry!(0x005b_a5d0, command_queries::script_set_vel_function(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6507,7 +6191,6 @@ fn command_script_set_vel_function() {
             1 => prepare_set_vel_puts_the_value_on_the_named_axis(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }
@@ -6515,7 +6198,6 @@ fn command_script_set_vel_function() {
 #[test]
 fn command_script_test_code() {
     Diff::new(entry!(0x005b_9070, command_queries::script_test_code(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6524,7 +6206,6 @@ fn command_script_test_code() {
             1 => prepare_test_code_prints_the_loaded_area_in_megabytes(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x004a_8bb0])
         .run()
         .assert_same();
 }
@@ -6532,7 +6213,6 @@ fn command_script_test_code() {
 #[test]
 fn command_actor_record_id() {
     Diff::new(entry!(0x005d_eaa0, command_queries::actor_record_id(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6549,8 +6229,6 @@ fn command_actor_record_id() {
 #[test]
 fn command_clear_interface_object() {
     Diff::new(entry!(0x005b_b6c0, command_queries::clear_interface_object(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0080_0ed0])
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6566,7 +6244,6 @@ fn command_clear_interface_object() {
 #[test]
 fn command_set_timed_object() {
     Diff::new(entry!(0x005b_b570, command_queries::set_timed_object(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6583,7 +6260,6 @@ fn command_set_timed_object() {
 #[test]
 fn command_set_interface_object() {
     Diff::new(entry!(0x005b_b610, command_queries::set_interface_object(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6599,7 +6275,6 @@ fn command_set_interface_object() {
 #[test]
 fn command_tangent_or_inverse() {
     Diff::new(entry!(0x005d_c290, command_queries::tangent_or_inverse(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6618,7 +6293,6 @@ fn command_script_is_code_redeemed_function() {
     Diff::new(
         entry!(0x005d_d870, command_queries::script_is_code_redeemed_function(ScriptArgs) -> u8),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6635,7 +6309,6 @@ fn command_script_is_code_redeemed_function() {
 #[test]
 fn command_sine_or_inverse() {
     Diff::new(entry!(0x005d_c0f0, command_queries::sine_or_inverse(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6651,7 +6324,6 @@ fn command_sine_or_inverse() {
 #[test]
 fn command_cosine_or_inverse() {
     Diff::new(entry!(0x005d_c1b0, command_queries::cosine_or_inverse(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6669,7 +6341,6 @@ fn command_script_output_archive_profile() {
     Diff::new(
         entry!(0x005b_6b50, command_queries::script_output_archive_profile(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6685,8 +6356,6 @@ fn command_script_output_archive_profile() {
 #[test]
 fn command_set_weather() {
     Diff::new(entry!(0x005b_7590, command_queries::set_weather(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0063_e860, SKY_FORCE_WEATHER])
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6704,7 +6373,6 @@ fn command_set_weather() {
 #[test]
 fn command_logarithm() {
     Diff::new(entry!(0x005d_c3b0, command_queries::logarithm(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -6722,7 +6390,6 @@ fn command_logarithm() {
 #[test]
 fn command_reload_ini_files() {
     Diff::new(entry!(0x005b_72f0, command_queries::reload_ini_files() -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6737,13 +6404,11 @@ fn command_reload_ini_files() {
 #[test]
 fn command_visit_matching_references() {
     Diff::new(entry!(0x005d_e110, command_queries::visit_matching_references(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| {
             prepare_visit_matching_references_calls_slot_320_on_the_matching_references(e)
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6751,7 +6416,6 @@ fn command_visit_matching_references() {
 #[test]
 fn command_dump_memory() {
     Diff::new(entry!(0x005b_6a30, command_queries::dump_memory(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6759,7 +6423,6 @@ fn command_dump_memory() {
             1 => prepare_the_other_memory_dump_command_configures_the_output_with_flag_one(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00aa_47c0])
         .run()
         .assert_same();
 }
@@ -6769,7 +6432,6 @@ fn command_script_toggle_collision_function() {
     Diff::new(
         entry!(0x005b_9640, command_queries::script_toggle_collision_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6780,7 +6442,6 @@ fn command_script_toggle_collision_function() {
         4 => prepare_collision_toggle_inverts_the_flag_of_a_reference_or_asks_the_tes(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -6788,7 +6449,6 @@ fn command_script_toggle_collision_function() {
 #[test]
 fn command_quarter_count() {
     Diff::new(entry!(0x005d_ec30, command_queries::quarter_count(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6802,7 +6462,6 @@ fn command_quarter_count() {
         .assert_same();
 
     Diff::new(entry!(0x005d_ec30, command_queries::quarter_count(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[100, 16_777_217, i32::MAX as u32, 0xffff_ff9c]),
@@ -6829,7 +6488,6 @@ fn command_script_get_dlc_count_function() {
     Diff::new(
         entry!(0x005d_f930, command_queries::script_get_dlc_count_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -6842,7 +6500,6 @@ fn command_script_get_dlc_count_function() {
         2 => prepare_get_dlc_count_is_zero_without_a_list_and_fails_when_the_parse_fails(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -6850,7 +6507,6 @@ fn command_script_get_dlc_count_function() {
 #[test]
 fn command_set_mod_slot() {
     Diff::new(entry!(0x005d_dae0, command_queries::set_mod_slot(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, u32::MAX]), Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c| {
@@ -6864,7 +6520,6 @@ fn command_set_mod_slot() {
         .assert_same();
 
     Diff::new(entry!(0x005d_dae0, command_queries::set_mod_slot(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .setup(|e, _| prepare_set_mod_slot_ignores_other_slots_and_non_actors(e))
         .run()
         .assert_same();
@@ -6873,7 +6528,6 @@ fn command_set_mod_slot() {
 #[test]
 fn command_select_debug_text() {
     Diff::new(entry!(0x005b_a7c0, command_queries::select_debug_text(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6889,7 +6543,6 @@ fn command_select_debug_text() {
 #[test]
 fn command_script_toggle_ai() {
     Diff::new(entry!(0x005b_bf70, command_queries::script_toggle_ai(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6900,7 +6553,6 @@ fn command_script_toggle_ai() {
             4 => prepare_toggle_ai_works_on_an_actor_or_on_all_ai(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6908,8 +6560,6 @@ fn command_script_toggle_ai() {
 #[test]
 fn command_script_add_item_to_leveled_list_function() {
     Diff::new(entry!(0x005d_e700, command_queries::script_add_item_to_leveled_list_function(ScriptArgs) -> bool))
-       .goes_by_address(&[0x0040_eb90])
-       .goes_by_address(COMMAND_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -6928,7 +6578,6 @@ fn command_script_set_minimal_use_function() {
     Diff::new(
         entry!(0x005d_c5e0, command_queries::script_set_minimal_use_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_set_minimal_use_sets_the_door_state_and_updates_quest_targets(e))
@@ -6939,7 +6588,6 @@ fn command_script_set_minimal_use_function() {
 #[test]
 fn command_set_quarter_level() {
     Diff::new(entry!(0x005d_ed40, command_queries::set_quarter_level(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -6956,7 +6604,6 @@ fn command_set_quarter_level() {
 #[test]
 fn command_script_persistent_ref_count_function() {
     Diff::new(entry!(0x005d_fe90, command_queries::script_persistent_ref_count_function(ScriptArgs) -> bool))
-       .goes_by_address(COMMAND_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
@@ -6974,7 +6621,6 @@ fn command_script_set_global_radial_blur() {
     Diff::new(
         entry!(0x005b_bc50, command_queries::script_set_global_radial_blur(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6985,7 +6631,6 @@ fn command_script_set_global_radial_blur() {
         3 => prepare_radial_blur_with_bad_arguments_prints_the_usage_and_fails(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0052_93f0, 0x0052_a440])
     .run()
     .assert_same();
 }
@@ -6995,8 +6640,6 @@ fn command_script_set_target_refraction_fire() {
     Diff::new(
         entry!(0x005b_9b40, command_queries::script_set_target_refraction_fire(ScriptArgs) -> bool),
     )
-    .goes_by_address(&[0x00b6_8770])
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7008,7 +6651,6 @@ fn command_script_set_target_refraction_fire() {
         4 => prepare_set_target_refraction_fire_passes_the_period(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -7016,8 +6658,6 @@ fn command_script_set_target_refraction_fire() {
 #[test]
 fn command_toggle_debug_marker() {
     Diff::new(entry!(0x005b_b8c0, command_queries::toggle_debug_marker(ScriptArgs) -> bool))
-        .goes_by_address(&[0x00b5_a8c0])
-        .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005b_b9b0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -7038,7 +6678,6 @@ fn command_toggle_debug_marker() {
 fn command_show_activator_menu() {
     Diff::new(entry!(0x005d_eb10, command_queries::show_activator_menu(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7065,7 +6704,6 @@ fn command_show_activator_menu() {
 #[test]
 fn command_script_set_lod_object_distance_function() {
     Diff::new(entry!(0x005b_b390, command_queries::script_set_lod_object_distance_function(ScriptArgs) -> bool))
-       .goes_by_address(COMMAND_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -7083,7 +6721,6 @@ _=>unreachable!(),
 #[test]
 fn command_script_is_image_space_active_function() {
     Diff::new(entry!(0x005d_e4a0, command_queries::script_is_image_space_active_function(ScriptArgs) -> bool))
-       .goes_by_address(COMMAND_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -7102,8 +6739,6 @@ fn command_script_set_target_refraction() {
     Diff::new(
         entry!(0x005b_9950, command_queries::script_set_target_refraction(ScriptArgs) -> bool),
     )
-    .goes_by_address(&[0x00b6_8770])
-    .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7115,7 +6750,6 @@ fn command_script_set_target_refraction() {
         4 => prepare_set_target_refraction_applies_the_limited_power(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -7124,8 +6758,6 @@ fn command_script_set_target_refraction() {
 fn command_transfer_items() {
     Diff::new(entry!(0x005b_53d0, command_queries::transfer_items(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004b_fda0])
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7136,7 +6768,6 @@ fn command_transfer_items() {
             4 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 4),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0095_2c30])
         .run()
         .assert_same();
 }
@@ -7144,7 +6775,6 @@ fn command_transfer_items() {
 #[test]
 fn command_script_set_target_falloff() {
     Diff::new(entry!(0x005b_9c90, command_queries::script_set_target_falloff(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -7163,7 +6793,6 @@ fn command_script_set_target_falloff() {
 #[test]
 fn command_script_activate_function() {
     Diff::new(entry!(0x005b_59f0, command_queries::script_activate_function(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7177,7 +6806,6 @@ fn command_script_activate_function() {
             7 => prepare_activate_runs_with_the_action_flags_and_guards_against_nesting(e, 7),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0057_2d50, 0x0057_3170])
         .run()
         .assert_same();
 }
@@ -7187,7 +6815,6 @@ fn command_script_is_dlc_installed_function() {
     Diff::new(
         entry!(0x005d_fa20, command_queries::script_is_dlc_installed_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7204,7 +6831,6 @@ fn command_script_is_dlc_installed_function() {
 #[test]
 fn command_script_toggle_map_markers_function() {
     Diff::new(entry!(0x005b_6d40, command_queries::script_toggle_map_markers_function(ScriptArgs) -> bool))
-       .goes_by_address(COMMAND_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -7216,7 +6842,6 @@ fn command_script_toggle_map_markers_function() {
 4=>prepare_toggle_map_markers_hides_everything_and_echoes(e, 2),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0058_82a0, 0x0056_9060])
        .run().assert_same();
 }
 
@@ -7225,7 +6850,6 @@ fn command_script_toggle_lod_land_function() {
     Diff::new(
         entry!(0x005b_b030, command_queries::script_toggle_lod_land_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7244,7 +6868,6 @@ fn command_script_toggle_lod_land_function() {
 #[test]
 fn command_script_show_viewer_strings_function() {
     Diff::new(entry!(0x005b_ade0, command_queries::script_show_viewer_strings_function(ScriptArgs) -> bool))
-       .goes_by_address(COMMAND_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -7256,7 +6879,6 @@ fn command_script_show_viewer_strings_function() {
 4=>prepare_viewer_strings_reports_a_node_without_children(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x005e_03d0])
        .run().assert_same();
 }
 
@@ -7265,7 +6887,6 @@ fn command_script_output_texture_use_map() {
     Diff::new(
         entry!(0x005b_6800, command_queries::script_output_texture_use_map(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7273,8 +6894,6 @@ fn command_script_output_texture_use_map() {
         1 => prepare_texture_use_map_writes_the_file_and_reports_the_size(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0040_6f60, TEXTURE_USE_MAP_WRITE_TO_FILE])
-    .goes_by_address(&[0x004a_a3d0, 0x004a_a890, 0x004a_abb0])
     .run()
     .assert_same();
 }
@@ -7282,8 +6901,6 @@ fn command_script_output_texture_use_map() {
 #[test]
 fn command_toggle_seen_data() {
     Diff::new(entry!(0x005b_78a0, command_queries::toggle_seen_data() -> bool))
-        .goes_by_address(&[0x0055_5ad0])
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -7294,7 +6911,6 @@ fn command_toggle_seen_data() {
             3 => prepare_seen_data_drawing_in_an_exterior_walks_the_grid(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7302,7 +6918,6 @@ fn command_toggle_seen_data() {
 #[test]
 fn command_show_reference_graph() {
     Diff::new(entry!(0x005b_a8f0, command_queries::show_reference_graph(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7313,7 +6928,6 @@ fn command_show_reference_graph() {
             4 => prepare_scene_graph_command_for_another_reference_is_titled_with_its_name(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -7321,7 +6935,6 @@ fn command_show_reference_graph() {
 #[test]
 fn command_create_marker() {
     Diff::new(entry!(0x005b_b9e0, command_queries::create_marker(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005b_b9b0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -7333,7 +6946,6 @@ fn command_create_marker() {
             3 => prepare_marker_command_keeps_positive_values_and_defaults_negative_ones(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7341,7 +6953,6 @@ fn command_create_marker() {
 #[test]
 fn command_add_item() {
     Diff::new(entry!(0x005b_4be0, command_queries::add_item(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .max_calls(4096)
@@ -7360,8 +6971,6 @@ fn command_add_item() {
             11 => prepare_health_hook(e, INSTALLED | FIXES, false),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
-        .goes_by_address(&[0x0060_6540])
         .run()
         .assert_same();
 }
@@ -7371,7 +6980,6 @@ fn command_script_show_quest_stages_function() {
     Diff::new(
         entry!(0x005d_c730, command_queries::script_show_quest_stages_function(ScriptArgs) -> bool),
     )
-    .goes_by_address(COMMAND_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7383,7 +6991,6 @@ fn command_script_show_quest_stages_function() {
         5 => prepare_show_quest_stages_stops_at_a_node_without_a_stage(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -7392,8 +6999,6 @@ fn command_script_show_quest_stages_function() {
 fn command_remove_item() {
     Diff::new(entry!(0x005b_4e90, command_queries::remove_item(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004b_f220, 0x004b_fda0, 0x004c_ba70])
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .max_calls(4096)
@@ -7412,7 +7017,6 @@ fn command_remove_item() {
             11 => prepare_remove_item_resolves_leveled_entries_and_form_lists(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -7420,7 +7024,6 @@ fn command_remove_item() {
 #[test]
 fn command_script_test_local_map() {
     Diff::new(entry!(0x005b_7b40, command_queries::script_test_local_map(ScriptArgs) -> bool))
-        .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -7433,19 +7036,6 @@ fn command_script_test_local_map() {
             5 => prepare_test_local_map_covers_a_grid_of_tiles(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[
-            0x0055_6870,
-            0x004b_3570,
-            0x0058_75a0,
-            0x0055_5ad0,
-            0x0055_5b10,
-            0x0055_6ef0,
-            0x0057_5d10,
-            0x0057_5d70,
-            0x00a6_aa40,
-        ])
-        .goes_by_address(&[0x00a7_4410])
-        .goes_by_address(&[0x004a_0c90, 0x004b_c1f0])
         .run()
         .assert_same();
 }
@@ -7454,9 +7044,6 @@ fn command_script_test_local_map() {
 fn command_script_output_mem_stats() {
     Diff::new(entry!(0x005b_5e60, command_queries::script_output_mem_stats(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(COMMAND_CALLS)
-        .goes_by_address(&[0x00e7_a9a0])
-        .goes_by_address(&[D3D_FORMAT_ID])
         .inputs(&[Input::Of(&[0, 1, 2])])
         // Each of the three textures shifts up to 2047 pointer slots before the output scan.
         .max_calls(32_768)
@@ -7470,8 +7057,6 @@ fn command_script_output_mem_stats() {
             2 => prepare_mem_stats_lists_the_textures_with_their_category(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00aa_47c0])
-        .goes_by_address(&[0x0044_3270])
         .run()
         .assert_same();
 }

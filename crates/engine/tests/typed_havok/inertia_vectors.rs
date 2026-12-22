@@ -165,24 +165,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -1810,7 +1797,6 @@ fn bhk_rigid_body_register_streamables_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }
@@ -1868,7 +1854,6 @@ fn bhk_sphere_shape_build_display_geometry_paths() {
         ],
         true,
     )
-    .goes_by_address(&[0x00c5_6680])
     .run()
     .assert_same();
 }

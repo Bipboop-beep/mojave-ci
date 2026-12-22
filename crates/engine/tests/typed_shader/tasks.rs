@@ -109,7 +109,6 @@ trait Tasks {
 impl Tasks for Diff {
     fn tasks(self) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(&[0x00c4_7660, 0x00c4_77f0])
     }
 }
 
@@ -429,7 +428,6 @@ fn tasks_accumulator_lists() {
             set(e, w.acc + 0x18c, case.word(0));
             vec![w.acc]
         })
-        .goes_by_address(&[0x00b6_01a0])
         .run()
         .assert_same();
     // The renderers' group counts summed: counts 0, 1, 2, 3, 5 and one negative as a signed word.
@@ -452,7 +450,6 @@ fn tasks_accumulator_lists() {
         set(e, a + 0x18c, case.word(0));
         vec![a]
     })
-    .goes_by_address(&[0x00b6_01a0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b6_3b60, shader::tasks::clear_rooms(Ptr<_>)))
@@ -462,7 +459,6 @@ fn tasks_accumulator_lists() {
             task_stand_ins(e);
             vec![e.mem.alloc(0x220)]
         })
-        .goes_by_address(&[0x00b6_01a0])
         .run()
         .assert_same();
 }
@@ -477,7 +473,6 @@ fn tasks_occlusion_result() {
         shader::tasks::occlusion_result(Ptr<_>, u32, u32) -> u8
     ))
     .tasks()
-    .goes_by_address(&[0x00c4_ed40, 0x00c4_edf0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Flag,

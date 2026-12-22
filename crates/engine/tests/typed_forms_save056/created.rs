@@ -11,18 +11,6 @@ use engine_typed::forms::save_created;
 fn enchantments_precede_owners_and_missing_enchantments_are_omitted() {
     Diff::new(entry!(0x0086_1820, save_created::write_created(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0046_9860,
-            0x0085_7b50,
-            0x005b_5e40,
-            0x0047_3080,
-            0x0047_3070,
-            0x0040_1170,
-            0x0085_5a20,
-            0x0048_5b30,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);

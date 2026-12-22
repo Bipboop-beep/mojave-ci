@@ -433,9 +433,6 @@ fn havok_rigid_body_new() {
     .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .ignore_calls(RIGID_BODY_MATHS)
-    .goes_by_address(&[0x0056_0dc0, 0x0056_0e50, 0x00ed_2808])
-    .goes_by_address(&[0x004e_e810])
-    .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -450,7 +447,6 @@ fn havok_rigid_body_new() {
 fn havok_entity_new() {
     Diff::new(entry!(0x0056_d410, havok_members::entity_new(Ptr) -> Ptr))
         .family_with_doubles(&CELL_REFS)
-        .goes_by_address(&[0x004b_5120])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -467,7 +463,6 @@ fn havok_world_object_new() {
         havok_members::world_object_new(Ptr) -> Ptr
     ))
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -484,7 +479,6 @@ fn havok_collision_object_new() {
         havok_members::collision_object_new(Ptr, Ptr) -> Ptr
     ))
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x00c6_b950])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 0x0712_3450])])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -548,8 +542,6 @@ fn havok_world_object_delete() {
         havok_members::world_object_delete(Ptr, u32) -> Ptr
     ))
     .deleted()
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00c8_5790])
     .run()
     .assert_same();
 }
@@ -561,8 +553,6 @@ fn havok_entity_delete() {
         havok_members::entity_delete(Ptr, u32) -> Ptr
     ))
     .deleted()
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00c9_d620])
     .run()
     .assert_same();
 }
@@ -574,8 +564,6 @@ fn havok_rigid_body_delete() {
         havok_members::rigid_body_delete(Ptr, u32) -> Ptr
     ))
     .deleted()
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00c8_e9c0])
     .run()
     .assert_same();
 }
@@ -588,8 +576,6 @@ fn havok_collision_object_delete() {
     ))
     .deleted()
     .family(&scene::SCENE)
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00c6_c290])
     .run()
     .assert_same();
 }

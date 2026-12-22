@@ -8,14 +8,12 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{directional_light, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 #[test]
 fn directional_light_all_six_functions() {
@@ -29,7 +27,6 @@ fn directional_light_all_six_functions() {
         directional_light::construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -50,7 +47,6 @@ fn directional_light_all_six_functions() {
         directional_light::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 0xfffe])])
     .setup(|e, c| {
@@ -69,7 +65,6 @@ fn directional_light_all_six_functions() {
         directional_light::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -91,7 +86,6 @@ fn directional_light_all_six_functions() {
         directional_light::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, LIGHT_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -114,7 +108,6 @@ fn directional_light_all_six_functions() {
         directional_light::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -124,7 +117,6 @@ fn directional_light_all_six_functions() {
         let strings = make_viewer_strings(e, if c.word(0) == 0 { 0 } else { 16 }, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -1696,10 +1696,9 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
-    Diff::new(entry!(0x008d_1740, operations::bs_player_distance_check_controller_create_clone(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Zero]), Answer(0x008d_17d0, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x008d_15d0, &[Sample(3)]), Answer(0x008d_17d0, &[Sample(4)])]], false).goes_by_address(&[0x00a6_cfe0, 0x00a6_d220]).run().assert_same();
+    Diff::new(entry!(0x008d_1740, operations::bs_player_distance_check_controller_create_clone(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Zero]), Answer(0x008d_17d0, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x008d_15d0, &[Sample(3)]), Answer(0x008d_17d0, &[Sample(4)])]], false).run().assert_same();
     Diff::new(entry!(
         0x0090_5dc0,
         operations::lip_task_cancel(Ptr, u32, u32)
@@ -1720,7 +1719,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1779,7 +1777,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1802,7 +1799,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1832,7 +1828,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1849,7 +1844,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1863,7 +1857,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1908,7 +1901,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1977,7 +1969,6 @@ fn conditions_from_008ca7c0() {
         ],
         true,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(0x0094_c680, operations::player_character_add_spell(Ptr, Ptr) -> u8))
@@ -1995,7 +1986,6 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x0094_c7a0, operations::playercharacter_remove_spell(Ptr, Ptr) -> u8))
@@ -2016,10 +2006,9 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0095_08b0, operations::playercharacter_damage_equipment(Ptr, u32, f32, u8) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Zero]), Answer(0x0089_1360, &[Sample(5)])]], true).goes_by_address(&[0x00a6_cfe0, 0x00a6_d220]).run().assert_same();
+    Diff::new(entry!(0x0095_08b0, operations::playercharacter_damage_equipment(Ptr, u32, f32, u8) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Zero]), Answer(0x0089_1360, &[Sample(5)])]], true).run().assert_same();
     Diff::new(entry!(0x0095_0be0, operations::player_character_get_current_3d(Ptr) -> u32))
         .family(&AI)
         .family(&LEAVES)
@@ -2038,7 +2027,6 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2117,7 +2105,6 @@ fn conditions_from_008ca7c0() {
         ],
         true,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2139,7 +2126,6 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -2501,7 +2487,6 @@ fn conditions_from_00990540() {
     Diff::new(entry!(0x0099_08b0, operations::combat_group_strategy_flank_can_execute(Ptr, Ptr, Ptr) -> bool)).family(&LEAVES).with_paths(&[&[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Zero)], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Answer(0x0099_0890, &[Zero])], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0101_8f5c),Sample(5)), Answer(0x0099_0890, &[Bits(0x4000_0000)]), Answer(0x0098_a470, &[Zero])], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0101_8f5c),Sample(5)), Answer(0x0099_0890, &[Bits(0x4000_0000)]), Answer(0x0098_a470, &[Bits(1)]), Answer(0x0099_0570, &[Zero])], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0101_8f5c),Sample(5)), Answer(0x0099_0890, &[Bits(0x4000_0000)]), Answer(0x0098_a470, &[Bits(1)]), Answer(0x0099_0570, &[Bits(1)]), Answer(0x0099_04c0, &[Sample(8)])]], true).run().assert_same();
     Diff::new(entry!(0x0099_0c40, operations::combat_group_strategy_ambush_can_execute(Ptr, Ptr, Ptr) -> bool)).family(&LEAVES).with_paths(&[&[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Zero)], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0103_4294),Sample(4)), Answer(0x0098_a470, &[Zero])], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0103_4294),Sample(4)), Answer(0x0098_a470, &[Bits(1)]), Answer(0x0099_0570, &[Zero])], &[Arguments(&[Sample(0), Sample(1), At(2)]), Region(2,8), Set32(Member(2,4),Bits(0x4000_0000)), Set32(Global(0x0103_4294),Sample(4)), Answer(0x0098_a470, &[Bits(1)]), Answer(0x0099_0570, &[Bits(1)]), Answer(0x0099_04c0, &[Sample(7)])]], true).run().assert_same();
     Diff::new(entry!(0x0099_0ff0, operations::destruct()))
-        .goes_by_address(&[0x0097_aa40])
         .with_paths(
             &[
                 &[
@@ -2593,7 +2578,6 @@ fn conditions_from_00990540() {
         ],
         false,
     )
-    .goes_by_address(&[0x0099_a420])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -16,39 +16,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::model_files;
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0044_10f0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x0040_46f0,
-    0x0040_ab30,
-    0x0043_b9d0,
-    0x0043_c4b0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_8da0,
-    0x004a_c110,
-    0x0054_95f0,
-    0x005d_d590,
-    0x0060_7310,
-    0x0043_fad0,
-    0x005d_d6f0,
-    0x00a6_7050,
-    0x00a6_7360,
-    0x00a6_73d0,
-    0x00a6_7410,
-    0x0065_cfb0,
-    0x0065_d3a0,
-    0x00ec_7894,
-    0x0065_cfb0,
-    0x0065_d3a0,
-];
-
 /// The test's words: counters, what the doubles saw, the file found on which look-up, the age.
 const TEST: u32 = 0x0300_0000;
 const CALLS: u32 = TEST;
@@ -367,7 +334,6 @@ const FORMS: Input = Input::Of(&[0, 1, 2, 3, 4, 5, 6]);
 #[test]
 fn facegen_model_files_slot_answer() {
     Diff::new(entry!(0x0065_30e0, model_files::slot_answer(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[FORMS])
         .setup(|e, case: &Case| {
@@ -382,9 +348,7 @@ fn facegen_model_files_slot_answer() {
 #[test]
 fn facegen_model_files_held_object() {
     Diff::new(entry!(0x0065_3120, model_files::held_object(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_3180])
         .inputs(&[FORMS])
         .setup(|e, case: &Case| {
             strings(e);
@@ -398,7 +362,6 @@ fn facegen_model_files_held_object() {
 #[test]
 fn facegen_model_files_pointer_object() {
     Diff::new(entry!(0x0065_3180, model_files::pointer_object(Ptr) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         // No owner, an owner holding nothing, one holding an object.
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -422,9 +385,7 @@ fn facegen_model_files_pointer_object() {
 #[test]
 fn facegen_model_files_in_first_list() {
     Diff::new(entry!(0x0065_3230, model_files::in_first_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_3120])
         .inputs(&[FORMS])
         .setup(|e, case: &Case| {
             strings(e);
@@ -438,9 +399,7 @@ fn facegen_model_files_in_first_list() {
 #[test]
 fn facegen_model_files_in_second_list() {
     Diff::new(entry!(0x0065_3300, model_files::in_second_list(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_3120])
         .inputs(&[FORMS])
         .setup(|e, case: &Case| {
             strings(e);
@@ -454,7 +413,6 @@ fn facegen_model_files_in_second_list() {
 #[test]
 fn facegen_model_files_cursor_store() {
     Diff::new(entry!(0x0065_33f0, model_files::cursor_store(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case: &Case| {
@@ -475,9 +433,7 @@ fn facegen_model_files_cursor_store() {
 #[test]
 fn facegen_model_files_extra_data() {
     Diff::new(entry!(0x0065_3430, model_files::extra_data(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_3460])
         .inputs(&[Input::Of(&[0, 0x0700_0100]), Input::Of(&[0, 0x0700_0042])])
         .setup(|e, case: &Case| {
             objects(e);
@@ -491,7 +447,6 @@ fn facegen_model_files_extra_data() {
 #[test]
 fn facegen_model_files_extra_data_name() {
     Diff::new(entry!(0x0065_3460, model_files::extra_data_name() -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 0x0700_0042])])
         .setup(|e, case: &Case| {
@@ -506,10 +461,7 @@ fn facegen_model_files_extra_data_name() {
 #[test]
 fn facegen_model_files_apply_weighted() {
     Diff::new(entry!(0x0065_3470, model_files::apply_weighted(u32, f32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_3300, 0x0065_3340])
-        .goes_by_address(&[0x0053_4550])
         .inputs(&[
             // The geometry's form (see `form`); then its data refusing the lock, or no vertices.
             Input::Of(&[0, 1, 4, 5, 15, 25]),
@@ -584,14 +536,12 @@ fn result_string(e: &mut Engine) -> u32 {
 #[test]
 fn facegen_model_files_egm_file() {
     Diff::new(entry!(0x0065_3520, model_files::egm_file(u32, u32, i32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[FILE_NAMES, HATS])
         .setup(|e, case: &Case| {
             strings(e);
             vec![result_string(e), name(case.word(0)), case.word(1)]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -599,14 +549,12 @@ fn facegen_model_files_egm_file() {
 #[test]
 fn facegen_model_files_tri_file() {
     Diff::new(entry!(0x0065_36d0, model_files::tri_file(u32, u32, i32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[FILE_NAMES, HATS])
         .setup(|e, case: &Case| {
             strings(e);
             vec![result_string(e), name(case.word(0)), case.word(1)]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -614,14 +562,12 @@ fn facegen_model_files_tri_file() {
 #[test]
 fn facegen_model_files_egt_file() {
     Diff::new(entry!(0x0065_37d0, model_files::egt_file(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[FILE_NAMES])
         .setup(|e, case: &Case| {
             strings(e);
             vec![result_string(e), name(case.word(0))]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -629,14 +575,12 @@ fn facegen_model_files_egt_file() {
 #[test]
 fn facegen_model_files_nif_file() {
     Diff::new(entry!(0x0065_3620, model_files::nif_file(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[FILE_NAMES])
         .setup(|e, case: &Case| {
             strings(e);
             vec![result_string(e), name(case.word(0))]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -647,14 +591,12 @@ fn facegen_model_files_nif_before_underscore() {
         0x0065_3c40,
         model_files::nif_before_underscore(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .inputs(&[FILE_NAMES])
     .setup(|e, case: &Case| {
         strings(e);
         vec![result_string(e), name(case.word(0))]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -662,7 +604,6 @@ fn facegen_model_files_nif_before_underscore() {
 #[test]
 fn facegen_model_files_low_lod_file() {
     Diff::new(entry!(0x0065_3a10, model_files::low_lod_file(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         // The look-up finds the file, or not.
         .inputs(&[FILE_NAMES, Input::Of(&[0, 1])])
@@ -671,8 +612,6 @@ fn facegen_model_files_low_lod_file() {
             e.mem.set_u32(FOUND_ON, case.word(1));
             vec![result_string(e), name(case.word(0))]
         })
-        .goes_by_address(&[0x0040_37f0])
-        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -683,7 +622,6 @@ fn facegen_model_files_nearest_detail_file() {
         0x0065_3880,
         model_files::nearest_detail_file(u32, i32, u8, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .inputs(&[
         // Male, female, past the sexes, negative.
@@ -703,8 +641,6 @@ fn facegen_model_files_nearest_detail_file() {
             name(case.word(2)),
         ]
     })
-    .goes_by_address(&[0x0040_37f0])
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -712,7 +648,6 @@ fn facegen_model_files_nearest_detail_file() {
 #[test]
 fn facegen_model_files_kind_index() {
     Diff::new(entry!(0x0065_3cf0, model_files::kind_index(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 0xffff_ffff])])
         .run()
         .assert_same();
@@ -721,7 +656,6 @@ fn facegen_model_files_kind_index() {
 #[test]
 fn facegen_model_files_hair_name() {
     Diff::new(entry!(0x0065_7820, model_files::hair_name(u32, i32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[HATS])
         .setup(|e, case: &Case| {
@@ -738,9 +672,7 @@ fn facegen_model_files_precache_geometry() {
         0x0065_7010,
         model_files::precache_geometry(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_c4b0])
     .inputs(&[
         // No object, no geometry, no data, a geometry that declines, one without a shader, all.
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -790,7 +722,6 @@ fn facegen_model_files_precache_geometry() {
         }
         vec![object, 7, case.word(1)]
     })
-    .goes_by_address(&[0x00e7_4120])
     .run()
     .assert_same();
 }
@@ -798,8 +729,6 @@ fn facegen_model_files_precache_geometry() {
 #[test]
 fn facegen_model_files_clear_body_textures() {
     Diff::new(entry!(0x0065_70e0, model_files::clear_body_textures(u32)))
-        .goes_by_address(&[0x0061_48f0])
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0x0700_0100, 0x0700_0200])])
         .setup(|e, case: &Case| {
@@ -825,7 +754,6 @@ fn facegen_model_files_clear_body_textures() {
             });
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x0061_47e0])
         .run()
         .assert_same();
 }
@@ -934,21 +862,7 @@ fn part(e: &mut Engine, passes: bool) -> u32 {
 #[test]
 fn facegen_model_files_queue_face() {
     Diff::new(entry!(0x0065_7150, model_files::queue_face(u32, u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        // The forms' model check and normal and skin map paths (`0048cee0`, `0048e660`,
-        // `0048e6c0`) are stood in; the forms' tests run them.
-        .goes_by_address(&[
-            0x0065_2440,
-            0x0065_3880,
-            0x0048_cee0,
-            0x0048_e660,
-            0x0048_e6c0,
-            0x00a5_ff10,
-        ])
-        .goes_by_address(&[0x0044_36c0, 0x0044_7bf0, 0x0044_8080])
-        // The model loader's queue (`00443d30`), stood in; the cell references' tests run it.
-        .goes_by_address(&[0x0044_3d30])
         .inputs(&[
             // Eyes, hair, the head part texture.
             Input::Flag,
@@ -1035,8 +949,6 @@ fn facegen_model_files_queue_face() {
             vec![npc, 0x0700_0002, 0x0700_0003]
         })
         .max_cases(200)
-        .goes_by_address(&[0x0061_41f0])
-        .goes_by_address(&[0x0060_4310])
         .run()
         .assert_same();
 }
@@ -1127,9 +1039,7 @@ fn facegen_model_files_statistics_construct() {
         0x0065_7960,
         model_files::statistics_construct(Ptr) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_7cd0])
     .inputs(&[Input::Of(&[1, 2])])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1142,9 +1052,7 @@ fn facegen_model_files_statistics_construct() {
 #[test]
 fn facegen_model_files_statistics_destruct() {
     Diff::new(entry!(0x0065_79d0, model_files::statistics_destruct(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_7d50])
         .inputs(&[COUNTS, ROOM])
         .setup(|e, case: &Case| {
             vector_doubles(e);
@@ -1157,7 +1065,6 @@ fn facegen_model_files_statistics_destruct() {
 #[test]
 fn facegen_model_files_statistic_count() {
     Diff::new(entry!(0x0065_7a30, model_files::statistic_count(Ptr) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         // A vector of each count; then words whose last is before the first, or not a whole
         // element on.
@@ -1182,9 +1089,7 @@ fn facegen_model_files_statistic_count() {
 #[test]
 fn facegen_model_files_statistic_at() {
     Diff::new(entry!(0x0065_7a50, model_files::statistic_at(Ptr, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_7a30])
         .inputs(&[COUNTS, Input::Of(&[0, 2, 3, 0xffff_ffff])])
         .setup(|e, case: &Case| {
             vector_doubles(e);
@@ -1197,7 +1102,6 @@ fn facegen_model_files_statistic_at() {
 #[test]
 fn facegen_model_files_cursor_step() {
     Diff::new(entry!(0x0065_7be0, model_files::cursor_step(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[Input::Of(&[0, 0xc, 0xffff_fff4])])
         .setup(|e, case: &Case| {
             let this = e.mem.alloc(8);
@@ -1215,9 +1119,7 @@ fn facegen_model_files_statistics_reserve() {
         0x0065_7cd0,
         model_files::statistics_reserve(Ptr, u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_7fd0, 0x0065_8020])
     // None, some, past the largest count (the length error).
     .inputs(&[Input::Of(&[0, 1, 3, 0x0444_4445, 0xffff_ffff])])
     .setup(|e, case: &Case| {
@@ -1231,9 +1133,7 @@ fn facegen_model_files_statistics_reserve() {
 #[test]
 fn facegen_model_files_statistics_release() {
     Diff::new(entry!(0x0065_7d50, model_files::statistics_release(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_7ff0])
         .inputs(&[COUNTS, ROOM])
         .setup(|e, case: &Case| {
             vector_doubles(e);
@@ -1249,9 +1149,7 @@ fn facegen_model_files_statistics_max_size() {
         0x0065_7fd0,
         model_files::statistics_max_size(Ptr) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_8100])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _: &Case| {
         vector_doubles(e);
@@ -1267,9 +1165,7 @@ fn facegen_model_files_statistics_destroy() {
         0x0065_7ff0,
         model_files::statistics_destroy(Ptr, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_8bd0])
     .inputs(&[COUNTS])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1287,9 +1183,7 @@ fn facegen_model_files_statistics_allocate() {
         0x0065_8020,
         model_files::statistics_allocate(Ptr, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_8c10])
     // None, some, two whose size overflows (`std::bad_alloc`, then the wrapped size).
     .inputs(&[Input::Of(&[0, 1, 3, 0x0444_4445, 0x0888_8889])])
     .setup(|e, case: &Case| {
@@ -1303,7 +1197,6 @@ fn facegen_model_files_statistics_allocate() {
 #[test]
 fn facegen_model_files_max_statistics() {
     Diff::new(entry!(0x0065_8100, model_files::max_statistics(Ptr) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[Input::Of(&[0, 0x0700_0008])])
         .run()
         .assert_same();
@@ -1315,9 +1208,7 @@ fn facegen_model_files_destroy_range() {
         0x0065_8bd0,
         model_files::destroy_range(u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_9260, 0x0065_e750])
     .inputs(&[COUNTS])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1325,7 +1216,6 @@ fn facegen_model_files_destroy_range() {
         let (first, last) = (e.mem.u32(this + 0xc), e.mem.u32(this + 0x10));
         vec![first, last, this + 8]
     })
-    .goes_by_address(&[0x0065_e750])
     .run()
     .assert_same();
 }
@@ -1336,7 +1226,6 @@ fn facegen_model_files_allocate_statistics() {
         0x0065_8c10,
         model_files::allocate_statistics(u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .inputs(&[Input::Of(&[0, 1, 3, 0x0444_4445, 0x0888_8889])])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1352,9 +1241,7 @@ fn facegen_model_files_destroy_each() {
         0x0065_9260,
         model_files::destroy_each(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_92f0])
     .inputs(&[COUNTS])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1379,8 +1266,6 @@ fn facegen_model_files_allocator_destroy() {
         0x0065_92f0,
         model_files::allocator_destroy(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(&[0x0065_9360])
     .inputs(&[Input::Of(&[0, 0x0700_0008])])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1396,8 +1281,6 @@ fn facegen_model_files_destroy_statistic() {
         0x0065_9360,
         model_files::destroy_statistic(Ptr) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(&[0x0065_9380])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _: &Case| {
         vector_doubles(e);
@@ -1413,8 +1296,6 @@ fn facegen_model_files_statistic_deleting_destructor() {
         0x0065_9380,
         model_files::statistic_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
-    .goes_by_address(&[0x0065_93e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         vector_doubles(e);
@@ -1427,9 +1308,6 @@ fn facegen_model_files_statistic_deleting_destructor() {
 #[test]
 fn facegen_model_files_statistic_destructor() {
     Diff::new(entry!(0x0065_93e0, model_files::statistic_destructor(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
-        // The matrix destructor (`00449680`, the face family's) goes by address to its double.
-        .goes_by_address(&[0x0044_9680])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _: &Case| {
             vector_doubles(e);

@@ -178,7 +178,6 @@ type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
 fn open_file() {
     Diff::new(entry!(0x00aa_14d0, ni_file::open_buffered_file(u32, u32, u32, u32) -> u32))
         .family(&engine_typed::wrapped::WRAPPED)
-        .goes_by_address(&[0x00aa_1d10, 0x00aa_1b30, 0x00ec_9a5e, 0x00aa_1070])
         .inputs(&[
             Input::Of(&[0, 1, 2, 7]),
             Input::Of(&[0, 32]),
@@ -206,7 +205,6 @@ fn open_file() {
 fn file_size() {
     Diff::new(entry!(0x00aa_15f0, ni_file::file_size(u32) -> u32))
         .family(&engine_typed::wrapped::WRAPPED)
-        .goes_by_address(&[0x00ec_b562, 0x00ec_b65a])
         .inputs(&[
             Input::Of(&[0, 31, u32::MAX]),
             Input::Of(&[0, 77, 0x8000_0000]),
@@ -232,7 +230,6 @@ fn file_size() {
 fn seek() {
     Diff::new(entry!(0x00aa_16d0, ni_file::seek(u32, i32, i32)))
         .family(&engine_typed::wrapped::WRAPPED)
-        .goes_by_address(&[0x00aa_15a0, 0x00ec_b562])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0xffff_fffc, 0xffff_fffd, 4, 5, 6]),
@@ -328,28 +325,22 @@ fn destroy_setup(flags: bool) -> Setup {
 fn construct_and_destroy() {
     Diff::new(entry!(0x00aa_14b0, ni_file::construct_closed(u32) -> u32))
         .family(&CRT)
-        .goes_by_address(&[0x00aa_1d10])
         .setup(|e, _| {
             world(e, [0; 6]);
             vec![THIS]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_1690, ni_file::destruct(u32)))
         .family(&CRT)
-        .goes_by_address(&[0x00aa_1d30])
         .inputs(DESTROY_INPUTS)
         .setup(destroy_setup(false))
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_18c0, ni_file::scalar_deleting_destructor(u32, u32) -> u32))
         .family(&CRT)
-        .goes_by_address(&[0x00aa_1d30])
         .inputs(DESTROY_INPUTS)
         .setup(destroy_setup(true))
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -520,7 +511,6 @@ fn thunks_and_access() {
             world(e, [0, 0, 0, 0, c.word(0), 0]);
             vec![PATH, 2, 0x8000]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_1a30, ni_file::access(u32, u32) -> bool))
@@ -530,19 +520,16 @@ fn thunks_and_access() {
             world(e, [0, 0, 0, 0, c.word(0), 0]);
             vec![PATH, 1]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_1a40, ni_file::access_by_opening(u32, u32) -> u8))
         .family(&CRT)
-        .goes_by_address(&[0x00aa_1d30])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             world(e, [0, 0, 0, 0, 0, c.word(1)]);
             mock_open(e);
             vec![PATH, c.word(0)]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

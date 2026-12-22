@@ -51,7 +51,6 @@ fn scale_data(e: &mut Engine) {
 #[test]
 fn explosion_falloff_preserves_unordered_and_threshold_cases() {
     Diff::new(entry!(0x0064_7960,scales::falloff(f32,f32)->f32))
-        .goes_by_address(&[0x0045_79e0])
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {
             scale_data(e);
@@ -61,7 +60,6 @@ fn explosion_falloff_preserves_unordered_and_threshold_cases() {
         .assert_same();
     Diff::new(entry!(0x0064_79a0,scales::danger_radius(f32,f32,f32)->f32))
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0045_79e0])
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {
             scale_data(e);
@@ -74,7 +72,6 @@ fn explosion_falloff_preserves_unordered_and_threshold_cases() {
 #[test]
 fn health_percentage_handles_missing_forms_and_zero_rates() {
     Diff::new(entry!(0x0064_7a30,scales::health_percentage(u32,Ptr,f32)->f32))
-        .goes_by_address(&[0x0064_7ac0])
         .inputs(&[VALUES, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             scale_data(e);
@@ -104,7 +101,6 @@ fn health_percentage_handles_missing_forms_and_zero_rates() {
 #[test]
 fn item_scaling_rounds_only_at_the_magnitude_threshold() {
     Diff::new(entry!(0x0064_7c00,scales::scaled_magnitude(f32,f32)->f32))
-        .goes_by_address(&[0x0040_3e20, 0x004d_d130, 0x0040_8860, 0x004b_d510])
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {
             scale_data(e);
@@ -122,7 +118,6 @@ fn item_scaling_rounds_only_at_the_magnitude_threshold() {
 #[test]
 fn speed_interpolation_and_endurance_rate() {
     Diff::new(entry!(0x0064_7fd0,scales::owner_speed(u32)->f32))
-        .goes_by_address(&[0x0040_3e20])
         .inputs(&[VALUES, Input::Of(&[0, 1])])
         .setup(|e, c| {
             scale_data(e);
@@ -143,7 +138,6 @@ fn speed_interpolation_and_endurance_rate() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0064_8050,scales::endurance_rate(f32)->f32))
-        .goes_by_address(&[0x0040_3e20])
         .inputs(&[VALUES])
         .setup(|e, c| {
             scale_data(e);
@@ -156,7 +150,6 @@ fn speed_interpolation_and_endurance_rate() {
 #[test]
 fn tracked_damage_compares_signed_percentage_and_limit() {
     Diff::new(entry!(0x0067_0700,scales::damage_above_limit(f32,f32)->bool))
-        .goes_by_address(&[0x0043_d4d0, 0x00ec_62c0])
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {
             scale_data(e);
@@ -176,7 +169,6 @@ fn tracked_damage_compares_signed_percentage_and_limit() {
 #[test]
 fn walk_speed_combines_equipment_injury_and_actor_overrides() {
     Diff::new(entry!(0x0064_7d10,scales::walk_speed(u32,u32,u32,u8,u8,u8,u8)->f32))
-        .goes_by_address(&[0x0040_3e20, 0x0051_4410, 0x0044_6390, 0x0064_6800])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 2, 3]),
@@ -241,7 +233,6 @@ fn walk_speed_combines_equipment_injury_and_actor_overrides() {
                 (flags >> 3) & 1,
             ]
         })
-        .goes_by_address(&[0x0064_6cb0])
         .run()
         .assert_same();
 }
@@ -253,7 +244,6 @@ fn actor_value_copy_bounds_the_array_and_fills_unused_slots() {
         0x0067_0430,
         shared_queries::copy_actor_value_info(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00ec_43fb, 0x0050_1c10, 0x0048_51b0])
     .inputs(&[
         Input::Of(&[u32::MAX, 0, 1, 14, 15, 16, 0x7fff_ffff]),
         Input::Of(&[0, 1]),
@@ -295,14 +285,6 @@ fn actor_value_copy_bounds_the_array_and_fills_unused_slots() {
 fn package_cleanup_releases_only_present_members_in_order() {
     use engine_typed::forms::destroy;
     Diff::new(entry!(0x0067_0a50, destroy::release_package_members(Ptr)))
-        .goes_by_address(&[
-            0x0067_0b30,
-            0x007b_3fa0,
-            0x0067_0b60,
-            0x0087_eaa0,
-            0x0068_0fe0,
-            0x0048_3710,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(|e, c| {
             let package = e.mem.alloc(0x90);
@@ -335,7 +317,6 @@ use engine_typed::forms::biped;
 #[test]
 fn biped_form_kind_uses_the_entire_return_word() {
     Diff::new(entry!(0x0048_0db0,biped::model_of(Ptr)->Ptr))
-        .goes_by_address(&[0x0040_1170])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x18, 0x60, 0x1a, 0x118])])
         .setup(|e, c| {
             let kind = c.word(1);
@@ -351,7 +332,6 @@ fn biped_slot_search_checks_container_and_flag_override() {
     Diff::new(entry!(0x0048_0af0,biped::fills_slot(Ptr,u32,u8,Ptr)->bool))
         .family(&engine_typed::forms::FORMS)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0050_0940, 0x0040_1170])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[1, 31, 33]),
@@ -386,15 +366,6 @@ fn biped_slot_search_checks_container_and_flag_override() {
 #[test]
 fn biped_save_writes_both_variants_and_restores_byte_order() {
     Diff::new(entry!(0x0048_0610, biped::save_biped(Ptr)))
-        .goes_by_address(&[
-            0x0040_1500,
-            0x0048_5990,
-            0x0048_a520,
-            0x0048_9240,
-            0x0048_e370,
-            0x0047_a240,
-            0x0048_91d0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             let model = e.mem.alloc(0xe0);
@@ -424,7 +395,6 @@ fn biped_save_writes_both_variants_and_restores_byte_order() {
             }
             vec![model]
         })
-        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -433,17 +403,6 @@ fn biped_save_writes_both_variants_and_restores_byte_order() {
 fn biped_attachment_falls_back_and_applies_loaded_constraints() {
     Diff::new(entry!(0x0048_0bd0, biped::attach_model(Ptr, u32, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0048_cee0,
-            0x00ec_43fb,
-            0x0048_0ce0,
-            0x0063_3c90,
-            0x0044_72a0,
-            0x0043_b230,
-            0x0043_f010,
-            0x008b_bc40,
-            0x0040_c110,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1]),
@@ -482,7 +441,6 @@ fn biped_attachment_falls_back_and_applies_loaded_constraints() {
             e.register_double(0x0040_c110, |_, _| Ret::default());
             vec![model, 0x4560, c.word(0), 7]
         })
-        .goes_by_address(&[0x004a_bad0])
         .run()
         .assert_same();
 }
@@ -505,7 +463,6 @@ fn ammunition_teardown_restores_component_tables_before_cleanup() {
         0x0050_e9f0,
     ];
     Diff::new(entry!(0x0050_2880, ammunition::destruct(Ptr)))
-        .goes_by_address(PARTS)
         .setup(|e, _| {
             let ammo = e.mem.alloc(0xdc);
             for &at in PARTS {
@@ -526,23 +483,7 @@ fn ammunition_teardown_restores_component_tables_before_cleanup() {
 fn ammunition_resolves_projectile_consumption_and_effect_list() {
     Diff::new(entry!(0x0050_2a50, ammunition::init_item(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0048_cd90,
-            0x0047_8be0,
-            0x008d_80e0,
-            0x0097_ae90,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0050_2c90,
-            0x0050_2cb0,
-            0x0092_3000,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
-        .goes_by_address(&[0x0048_aa80])
         .setup(|e, c| {
             let ammo = e.mem.alloc(0xdc);
             let table = e.mem.alloc(0x134);
@@ -592,7 +533,6 @@ fn ammunition_resolves_projectile_consumption_and_effect_list() {
             e.register_double(0x0092_3000, |_, a| (a[0] + 0xd4).into_ret());
             vec![ammo]
         })
-        .goes_by_address(&[0x0047_b6a0])
         .run()
         .assert_same();
 }
@@ -601,19 +541,6 @@ fn ammunition_resolves_projectile_consumption_and_effect_list() {
 fn ammunition_clone_removes_surplus_arrows_for_signed_counts() {
     Diff::new(entry!(0x0050_3820,ammunition::clone_3d(Ptr,u32,u8)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0050_ee50,
-            0x005d_43c0,
-            0x0041_8770,
-            0x0043_d4d0,
-            0x0050_39e0,
-            0x0096_11e0,
-            0x00c8_ecf0,
-            0x0040_37b0,
-            0x0043_8170,
-            0x0043_81b0,
-            0x0040_37d0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0xffff, 0, 1, 2, 3, 4]),
@@ -661,7 +588,6 @@ fn ammunition_clone_removes_surplus_arrows_for_signed_counts() {
 fn ammunition_effect_text_preserves_double_precision_and_unknown_codes() {
     Diff::new(entry!(0x0059_a1e0, ammunition::effect_text(Ptr, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0040_6d30, 0x0040_3df0, 0x0075_9450])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3, 4, 5, u32::MAX]),
@@ -685,7 +611,6 @@ fn ammunition_effect_text_preserves_double_precision_and_unknown_codes() {
             });
             vec![effect, e.mem.alloc(64), 64]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -755,33 +680,10 @@ fn caravan_file(e: &mut Engine, kind: u32, tags: &'static [u32], mode: u32) -> V
     vec![form, file]
 }
 
-const RECORD_CALLS: &[u32] = &[
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0048_5110,
-    0x0048_4ab0,
-    0x0040_1660,
-    0x0047_2890,
-    0x0048_7050,
-    0x0048_61f0,
-    0x0047_27f0,
-];
-
 #[test]
 fn caravan_card_reads_components_and_repeated_values() {
     Diff::new(entry!(0x0059_a800,caravan_load::load_card(Ptr,Ptr)->bool))
-        .goes_by_address(RECORD_CALLS)
-        .goes_by_address(&[
-            0x0040_3570,
-            0x006e_cd40,
-            0x0048_cd90,
-            0x0047_a290,
-            0x0040_3550,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             caravan_file(
                 e,
@@ -811,7 +713,6 @@ fn caravan_card_reads_components_and_repeated_values() {
                 c.word(0),
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -820,8 +721,6 @@ fn caravan_card_reads_components_and_repeated_values() {
 fn caravan_deck_handles_null_empty_and_occupied_lists() {
     Diff::new(entry!(0x0059_bb50,caravan_load::load_deck(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(RECORD_CALLS)
-        .goes_by_address(&[0x0040_1680, 0x0048_5d50, 0x0048_39c0, 0x0072_6c60])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             caravan_file(
@@ -838,7 +737,6 @@ fn caravan_deck_handles_null_empty_and_occupied_lists() {
                 c.word(0),
             )
         })
-        .goes_by_address(&[0x0050_3210, 0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -846,17 +744,6 @@ fn caravan_deck_handles_null_empty_and_occupied_lists() {
 #[test]
 fn money_loads_both_additional_models_and_sound_ids() {
     Diff::new(entry!(0x0059_b290,caravan_load::load_money(Ptr,Ptr)->bool))
-        .goes_by_address(RECORD_CALLS)
-        .goes_by_address(&[
-            0x0040_3570,
-            0x006e_cd40,
-            0x0047_a290,
-            0x0040_3550,
-            0x0048_92d0,
-            0x0048_a7b0,
-            0x0048_e3d0,
-            0x0048_93e0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let args = caravan_file(

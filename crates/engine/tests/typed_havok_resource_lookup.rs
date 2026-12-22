@@ -127,7 +127,6 @@ mod resources {
             0x00e2_edb0,
             resources::find_resource_by_name(Ptr, u32, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_0fa0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -372,7 +371,6 @@ mod containers {
             0x00e2_dfd0,
             containers::find_container_by_name(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00cb_0fa0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -414,7 +412,6 @@ mod containers {
             0x00e2_ebc0,
             containers::finish_container(Ptr, u32) -> Ptr
         ))
-        .goes_by_address(&[0x00cb_0a70])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {

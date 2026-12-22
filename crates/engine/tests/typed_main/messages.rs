@@ -10,15 +10,6 @@ const CALLBACK: u32 = 0x00ff_7030;
 const INSTANCE: u32 = 0x0120_2d74;
 const HOOK: u32 = 0x0120_2d70;
 const HANDLER: u32 = 0x0300_0100;
-const OTHER_CALLS: &[u32] = &[
-    0x0065_c1f0,
-    0x00ec_65a6,
-    0x00ec_6bd2,
-    0x00ec_61c0,
-    0x00ec_858a,
-    0x00c3_bb80,
-    0x00af_f0b0,
-];
 
 fn globals(e: &mut Engine) {
     for page in [0x011a_f000, 0x011f_6000, 0x0120_2000, 0x0300_0000] {
@@ -74,25 +65,21 @@ fn dialog(e: &mut Engine, mode: u32) {
 fn log_paths() {
     Diff::new(entry!(0x00c3_bb90, messages::set_log_2c50(Ptr)))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .setup(|e, _| path_world(e))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_bbe0, messages::set_log_2b48(Ptr)))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .setup(|e, _| path_world(e))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_bc30, messages::set_log_2a40(Ptr)))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .setup(|e, _| path_world(e))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_bc80, messages::set_log_2938(Ptr)))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .setup(|e, _| path_world(e))
         .run()
         .assert_same();
@@ -102,13 +89,11 @@ fn log_paths() {
 fn handler_lifetime() {
     Diff::new(entry!(0x00c3_bcf0, messages::new_handler(Ptr, u8) -> Ptr))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 0xf2])])
         .setup(|e, c| {
             globals(e);
             vec![HANDLER, c.word(0)]
         })
-        .goes_by_address(&[0x00aa_4c60])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -116,7 +101,6 @@ fn handler_lifetime() {
         messages::start_logging(u8, u8, u8, u8, u32)
     ))
     .family(&MAIN)
-    .goes_by_address(OTHER_CALLS)
     .inputs(&[Input::Of(&[0, HANDLER])])
     .setup(|e, c| {
         globals(e);
@@ -124,12 +108,10 @@ fn handler_lifetime() {
         e.register_double(0x00aa_3e40, move |_, _| ret(block));
         vec![2, 4, 8, 16, CALLBACK]
     })
-    .goes_by_address(&[0x00aa_4c60])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c3_c460, messages::create_handler()))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, HANDLER])])
         .setup(|e, c| {
             globals(e);
@@ -137,12 +119,10 @@ fn handler_lifetime() {
             e.register_double(0x00aa_3e40, move |_, _| ret(block));
             vec![]
         })
-        .goes_by_address(&[0x00aa_4c60])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_c0c0, messages::reset_logging()))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .setup(|e, _| {
             globals(e);
             vec![]
@@ -151,7 +131,6 @@ fn handler_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_bda0, messages::destroy_handler(Ptr)))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, HANDLER])])
         .setup(|e, c| {
             globals(e);
@@ -165,12 +144,10 @@ fn handler_lifetime() {
             });
             vec![HANDLER]
         })
-        .goes_by_address(&[0x00aa_4c80])
         .run()
         .assert_same();
     Diff::new((0x00c3_c220, messages::output as AbiFn))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             globals(e);
@@ -188,7 +165,6 @@ fn handler_lifetime() {
 fn hook_installation_and_callback_flags() {
     Diff::new(entry!(0x00c3_c250, messages::install_hook()))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             dialog(e, c.word(0));
@@ -198,7 +174,6 @@ fn hook_installation_and_callback_flags() {
         .assert_same();
     Diff::new(entry!(0x00c3_c280, messages::remove_hook()))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             dialog(e, c.word(0));
@@ -208,7 +183,6 @@ fn hook_installation_and_callback_flags() {
         .assert_same();
     Diff::new(entry!(0x00c3_c180, messages::confirm_yes_no(u32) -> u32))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             dialog(e, c.word(0));
@@ -218,7 +192,6 @@ fn hook_installation_and_callback_flags() {
         .assert_same();
     Diff::new(entry!(0x00c3_c1c0, messages::confirm_yes_no_all(u32) -> u32))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             dialog(e, c.word(0));
@@ -228,7 +201,6 @@ fn hook_installation_and_callback_flags() {
         .assert_same();
     Diff::new(entry!(0x00c3_c100, messages::show_dialog(u32, u32, u32) -> u32))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0x1010, 0x1001, 0x4002]),
@@ -245,7 +217,6 @@ fn hook_installation_and_callback_flags() {
 fn cancel_button_search_and_activation() {
     Diff::new(entry!(0x00c3_c2b0, messages::find_cancel_button(u32, Ptr) -> u32))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             globals(e);
@@ -277,7 +248,6 @@ fn cancel_button_search_and_activation() {
         .assert_same();
     Diff::new(entry!(0x00c3_c3a0, messages::activate_dialog(i32, u32, u32) -> u32))
         .family(&MAIN)
-        .goes_by_address(OTHER_CALLS)
         .inputs(&[Input::Of(&[u32::MAX, 5, 8]), Input::Of(&[0, 0x93])])
         .setup(|e, c| {
             dialog(e, 3);

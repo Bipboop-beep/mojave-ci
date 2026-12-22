@@ -157,9 +157,6 @@ fn create_tree() {
         tree_manager::create_tree(Ptr<_>, u32, u32) -> u32
     ))
     .creating()
-    .goes_by_address(&[0x0043_b1d0])
-    .goes_by_address(&[0x0043_8170, 0x0082_f1f0])
-    .goes_by_address(&[0x0043_81b0, 0x004a_d050, 0x004a_d270])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
@@ -170,9 +167,6 @@ fn create_tree() {
         let source = SOURCES[case.word(0) as usize];
         create_world(e, source, case.word(1) != 0, case.f32(2))
     })
-    .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0, 0x00a5_d680])
-    .goes_by_address(&[0x00aa_7830])
-    .goes_by_address(&[0x0056_92d0])
     .run()
     .assert_same();
 }
@@ -255,8 +249,6 @@ fn create_tree_of_a_form() {
         .creating()
         // The form's type, read in place.
         .ignore_calls(&[0x0040_1170])
-        .goes_by_address(&[0x0043_8170, 0x0082_f1f0])
-        .goes_by_address(&[0x0043_81b0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
@@ -266,8 +258,6 @@ fn create_tree_of_a_form() {
             let tree = FORM_TREES[case.word(0) as usize];
             form_world(e, tree, case.word(1) != 0, case.word(2))
         })
-        .goes_by_address(&[0x00a5_b950])
-        .goes_by_address(&[0x0056_92d0, 0x0056_9350])
         .run()
         .assert_same();
 }

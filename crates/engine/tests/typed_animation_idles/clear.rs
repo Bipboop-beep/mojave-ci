@@ -234,7 +234,6 @@ fn clear_blend_interps_walks_the_manager_and_the_queue() {
     Diff::new(entry!(0x0049_9080, clear::clear_blend_interps(Ptr<_>)))
         .runtime()
         .translation_calls_plainly(&[0x0065_3290])
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world_for(e);
@@ -338,7 +337,6 @@ fn reload_targets_reaims_the_manager_sequences() {
     Diff::new(entry!(0x0049_9240, clear::reload_targets(Ptr<_>, u8)))
         .runtime()
         .translation_calls_plainly(&[0x0065_3290])
-        .goes_by_address(&[0x00db_bc10])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1, 0])])
         .setup(|e, case| {
             world_for(e);
@@ -375,8 +373,6 @@ fn reload_targets_reaims_the_manager_sequences() {
             };
             vec![animation, case.word(1) as u8 as u32]
         })
-        .goes_by_address(&[0x00a5_c480])
-        .goes_by_address(&[0x00a6_e870])
         .run()
         .assert_same();
 }

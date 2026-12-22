@@ -168,25 +168,6 @@ fn counted(e: &mut Engine, count: u32) -> u32 {
     object
 }
 
-/// The crt functions the tests with [`Trees::trees_crt_by_address`] reach with `typed_call!`,
-/// which run as their translations there. Those tests reach `asin` (`00ec9610`), a crt member,
-/// with `e.call`: its translation reaches its x87 body's helpers both plainly and by address, so
-/// they name no crt family and have [`asin_stand_in`], as `typed_dispatch`'s tree tests do.
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x0040_1000,
-    0x0040_1460,
-    0x0040_3d30,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x00ec_44d0,
-    0x00ec_5fce,
-    0x00ec_6130,
-    0x00ec_62c0,
-    0x00ec_6cde,
-    0x00ec_75b1,
-    0x00ec_9760,
-];
-
 /// `asin` as plain `f64` maths of its double, logged, for [`Trees::trees_crt_by_address`].
 fn asin_stand_in(e: &mut Engine) {
     stand_in(e, 0x00ec_9610, 2, |_, a| {
@@ -220,7 +201,7 @@ impl Trees for Diff {
     }
 
     fn trees_crt_by_address(self) -> Diff {
-        tree_families(self).goes_by_address(CRT_BY_ADDRESS)
+        tree_families(self)
     }
 
     fn trees_over_create_tree(self) -> Diff {
@@ -228,7 +209,7 @@ impl Trees for Diff {
     }
 
     fn trees_crt_by_address_over_create_tree(self) -> Diff {
-        tree_families_but_havok(self).goes_by_address(CRT_BY_ADDRESS)
+        tree_families_but_havok(self)
     }
 
     fn with(self, add: impl FnOnce(Diff) -> Diff) -> Diff {
@@ -258,23 +239,10 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .family_with_doubles(&facegen::FACEGEN)
         .family(&magic::MAGIC)
         .family(&draw_f::DRAW_F)
-        .goes_by_address(&[0x0063_1820, 0x0063_3ba0])
-        .goes_by_address(&[0x00ec_6da0, 0x0043_b1d0])
         .family(&leaf::LEAVES)
         // The cast inside `NiDynamicCast`. (`atan2`'s translation calls its dispatcher, `00ed60eb`, by
         // address, so it needs no listing.)
         .translation_calls_plainly(&[0x0065_3290])
-        // The reference doubles for scale and collision setup.
-        .goes_by_address(&[0x0056_7400, 0x0056_ea90])
-        // The geometry data's flag byte setters (`cell_refs`), consistency/additional data
-        // setters (`nimain`), and the vector copy (`lockfree`).
-        .goes_by_address(&[
-            0x0044_10d0,
-            0x0044_10f0,
-            0x0044_d600,
-            0x00a6_7050,
-            0x00a6_7260,
-        ])
         .max_calls(MAX_CALLS)
 }
 

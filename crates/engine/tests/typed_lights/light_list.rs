@@ -49,7 +49,7 @@ trait LightList {
 impl LightList for Diff {
     fn light_list(self) -> Diff {
         // The item pool's allocation (`draw_f`) and the light list's `RemoveAll` (draw) by address.
-        self.node().goes_by_address(&[0x0043_a010, 0x00b7_1300])
+        self.node()
     }
 }
 
@@ -353,7 +353,6 @@ fn property_construct() {
             }
             vec![p]
         })
-        .goes_by_address(&[0x00ba_8e50])
         .run()
         .assert_same();
 }
@@ -363,7 +362,6 @@ fn property_delete() {
     // The flags (bit 0 frees); lights in the list or none.
     Diff::new(entry!(0x00b7_1760, property::delete(Ptr<_>, u32) -> Ptr<_>))
         .light_list()
-        .goes_by_address(&[0x00ba_a0e0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             light_list_world(e);
@@ -375,7 +373,6 @@ fn property_delete() {
             let (p, _) = lit_property(e, &lights);
             vec![p, case.word(0)]
         })
-        .goes_by_address(&[0x00aa_1460])
         .run()
         .assert_same();
 }
@@ -400,8 +397,6 @@ fn property_clone() {
             set_logged_answer(e, 0x75, copy);
             vec![p, case.word(1)]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00ba_8b10, 0x00ba_8e50])
         .run()
         .assert_same();
 }

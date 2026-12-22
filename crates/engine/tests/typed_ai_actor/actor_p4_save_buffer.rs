@@ -433,64 +433,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (the translations or stand-ins):
-/// the clock, the form id save, the buffer's flag tests, the base form, the extra list's ragdoll
-/// data, package and faction changes, the state word, the 3D, the empty bodies, the lookup, the
-/// health, the interrupt package and faction flag tests, the package type, the update data, the
-/// scene walk's update, the stored word of the controller word's body, the dismemberment's removal,
-/// `operator delete` and the player's animations.
-const BY_ADDRESS: &[u32] = &[
-    0x00ec_7750,
-    0x00c7_c150,
-    0x00c7_b6a0,
-    0x0040_1000,
-    0x0040_1170,
-    0x0047_0470,
-    0x0049_7280,
-    0x00ec_43fb,
-    0x0042_e8e0,
-    0x0040_1030,
-    0x0095_0a60,
-    0x0096_d490,
-    0x0086_5df0,
-    0x0042_8110,
-    0x0042_80f0,
-    0x0042_ce30,
-    0x0042_ce90,
-    0x0041_81e0,
-    0x0041_d6d0,
-    0x0041_cb10,
-    0x0042_e800,
-    0x004f_8960,
-    0x0043_fcd0,
-    0x0045_34f0,
-    0x0048_3710,
-    0x0048_39c0,
-    0x005f_0b00,
-    0x0067_8610,
-    0x0047_d7e0,
-    0x0041_ca90,
-    0x0043_d410,
-    0x00a5_9c60,
-    0x008c_71b0,
-    0x0049_4710,
-    0x0062_9670,
-    0x0086_5e50,
-    0x0086_5f20,
-    0x0086_5ff0,
-    0x0086_48a0,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0086_4a60,
-    0x00c9_b670,
-    0x0057_1b50,
-    0x005d_43c0,
-    0x0044_59e0,
-    0x0093_7d50,
-    0x0043_7bd0,
-    0x004a_3a20,
-];
-
 type Words = fn(&mut Engine, &World) -> Vec<u32>;
 
 /// The common part of every Diff here (its `seeds` those whose worlds take the function's
@@ -508,7 +450,6 @@ impl OnWorld for Diff {
     fn on_world(self, seeds: &'static [u32], words: Words) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .inputs(&[Input::Of(seeds)])
             .max_cases(seeds.len())
             .setup(move |e, case| {
@@ -519,9 +460,6 @@ impl OnWorld for Diff {
 
     fn on_world_by_address(self, seeds: &'static [u32]) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(&LAST_STEP_MEMBERS)
-            .goes_by_address(&[0x0093_1ed0, 0x008a_dcb0])
             .inputs(&[Input::Of(seeds)])
             .max_cases(seeds.len())
             .setup(|e, case| {
@@ -537,9 +475,7 @@ impl OnWorld for Diff {
 #[test]
 fn actor_p4_save_buffer_save_and_load() {
     Diff::new(entry!(0x008a_af40, actor_save_buffer::save_game(Ptr, u32)))
-        .goes_by_address(&[0x004b_f220])
         .on_world(&[13, 22], |_, w| vec![w.actor, w.buffer])
-        .goes_by_address(&[0x0056_2230])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -547,12 +483,7 @@ fn actor_p4_save_buffer_save_and_load() {
         actor_save_buffer::load_game_buffer(Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .on_world(&[2, 3, 4, 6, 8, 13, 17, 27], |_, w| vec![w.actor, w.buffer])
-    .goes_by_address(&[0x004c_8c10])
-    .goes_by_address(&[0x0066_e920])
-    .goes_by_address(&[0x0047_0440])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -568,9 +499,6 @@ fn actor_p4_save_buffer_finish_load_steps() {
         set_answer(e, T_GROUP_LOADED, 1);
         vec![w.actor, w.buffer]
     })
-    .goes_by_address(&[0x00ca_0cd0])
-    .goes_by_address(&[0x005a_e3d0])
-    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -579,7 +507,6 @@ fn actor_p4_save_buffer_finish_load_steps() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(&[1, 12], |_, w| vec![w.player, w.actor])
-    .goes_by_address(&[0x0047_0440])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -587,7 +514,6 @@ fn actor_p4_save_buffer_finish_load_steps() {
         actor_save_buffer::finish_load_game(Ptr, u32)
     ))
     .on_world_by_address(&[1, 2, 3, 4, 6, 11, 16, 20, 22, 27])
-    .goes_by_address(&[0x00ca_2ad0])
     .run()
     .assert_same();
 }
@@ -600,9 +526,6 @@ fn actor_p4_save_buffer_revert() {
             e.mem.set_u32(w.actor + 0x64, 0);
             vec![w.actor, w.buffer]
         })
-        .goes_by_address(&[0x0057_7330])
-        .goes_by_address(&[0x0057_b520])
-        .goes_by_address(&[0x0056_29a0, 0x0062_c3c0])
         .run()
         .assert_same();
 }
@@ -625,8 +548,6 @@ fn actor_p4_save_buffer_package_and_factions() {
         actor_save_buffer::is_in_combatant_faction(Ptr) -> bool
     ))
     .on_world(&[2, 7, 19, 26], |_, w| vec![w.actor])
-    .goes_by_address(&[0x0043_7080])
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }

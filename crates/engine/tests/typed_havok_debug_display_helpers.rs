@@ -64,7 +64,6 @@ mod support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conver
                 let (this, _) = table(e);
                 let text = e.mem.alloc(8); e.mem.set_cstr(text, b"beta"); args![this, if case.word(0)==0 {0} else {text}].to_vec()
             })
-            .goes_by_address(&[0x00cb_0fa0])
             .run()
             .assert_same();
     }
@@ -127,9 +126,7 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
 
     #[test]
     fn a_block_with_all_its_elements_free_is_taken_whole() {
-        Diff::new(entry!(0x00dd_7b40, support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch::a_block_with_all_its_elements_free_is_taken_whole(u32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_7b40, support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch::a_block_with_all_its_elements_free_is_taken_whole(u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -148,7 +145,6 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
                 e.mem.set_u32(start, 0);
                 args![this, block].to_vec()
             })
-            .goes_by_address(&[0x00dd_7d00])
             .run()
             .assert_same();
     }
@@ -322,13 +318,13 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
         };
         let array = crate::geometry_list(e, &[3, 4, 5+case.word(0)]);
 args![array].to_vec()
-}).goes_by_address(&[0x00dd_a850])
+})
 .run().assert_same();
     }
 
     #[test]
     fn the_geometry_array_is_written_inside_its_own_section_visit() {
-        Diff::new(entry!(0x00dd_9da0, support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_group::the_geometry_array_is_written_inside_its_own_section_visit(u32, u32))).goes_by_address(&[0x00dd_a8c0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9da0, support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_group::the_geometry_array_is_written_inside_its_own_section_visit(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -397,7 +393,7 @@ args![array].to_vec()
         let array = crate::geometry_list(e, &[10, 20+case.word(0)]);
         let object = env.this - 8;
 args![object, array].to_vec()
-}).goes_by_address(&[0x00d6_0940, 0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 }
@@ -482,7 +478,7 @@ args![base, other, 0i32, out, indices].to_vec()
         }
         let out = e.mem.alloc(8);
 args![points, out, out + 4].to_vec()
-}).goes_by_address(&[0x00dd_d620]).goes_by_address(&[0x00cb_ff80])
+})
 .run().assert_same();
     }
 }
@@ -772,7 +768,7 @@ args![planes, 0i32, 2i32, 4i32, out].to_vec()
 
     #[test]
     fn the_two_ends_of_an_edge_are_found_along_the_direction() {
-        Diff::new(entry!(0x00dd_6510, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_two_ends_of_an_edge_are_found_along_the_direction(u32, u32, i32, i32, u32, u32) -> u32)).goes_by_address(&[0x00dd_6380]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_6510, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_two_ends_of_an_edge_are_found_along_the_direction(u32, u32, i32, i32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -847,7 +843,7 @@ args![direction, planes, 0i32, 2i32, out_b, out_a].to_vec()
 
     #[test]
     fn the_nearest_plane_along_the_direction_gives_the_vertex_record() {
-        Diff::new(entry!(0x00dd_66d0, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_nearest_plane_along_the_direction_gives_the_vertex_record(u32, u32, u32, i32, i32, u32, u32) -> u32)).goes_by_address(&[0x00dd_6380,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_66d0, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_nearest_plane_along_the_direction_gives_the_vertex_record(u32, u32, u32, i32, i32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -924,7 +920,7 @@ args![flag, direction, planes, 0i32, 2i32, point, results].to_vec()
 
     #[test]
     fn vertices_within_the_tolerance_of_a_kept_one_are_dropped() {
-        Diff::new(entry!(0x00dd_68d0, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::vertices_within_the_tolerance_of_a_kept_one_are_dropped(f32, u32, u32))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_68d0, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::vertices_within_the_tolerance_of_a_kept_one_are_dropped(f32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -1086,7 +1082,7 @@ args![same_reversed, planes, edges, results].to_vec()
 
     #[test]
     fn the_first_edge_of_the_cube_is_found_from_the_planes() {
-        Diff::new(entry!(0x00dd_6c10, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_first_edge_of_the_cube_is_found_from_the_planes(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00c8_5750,0x00dd_6510]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_6c10, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::the_first_edge_of_the_cube_is_found_from_the_planes(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -1161,7 +1157,7 @@ args![planes, out_i, out_j, out_a, out_b].to_vec()
 
     #[test]
     fn keys_and_records_are_sorted_together() {
-        Diff::new(entry!(0x00dd_6f20, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::keys_and_records_are_sorted_together(u32))).goes_by_address(&[0x00c8_5750,0x00dd_7d00]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_6f20, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::keys_and_records_are_sorted_together(u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -1234,7 +1230,7 @@ args![this].to_vec()
 
     #[test]
     fn keys_found_in_the_other_object_are_cleared_after_sorting_both() {
-        Diff::new(entry!(0x00dd_7090, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::keys_found_in_the_other_object_are_cleared_after_sorting_both(u32, u32))).goes_by_address(&[0x00dd_6f20]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_7090, support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::keys_found_in_the_other_object_are_cleared_after_sorting_both(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -1411,7 +1407,7 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
 
     #[test]
     fn the_first_types_write_their_transform_and_vectors() {
-        Diff::new(entry!(0x00dd_a8c0, support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group::the_first_types_write_their_transform_and_vectors(u32, u32))).goes_by_address(&[0x00d6_05b0,0x00dd_a740,0x00dd_a730]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_a8c0, support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group::the_first_types_write_their_transform_and_vectors(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let log: Log = Rc::default();
@@ -1428,7 +1424,7 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
         let ( _log, archive) = (log, archive);
         let s = shape(e, 1+case.word(0));
 args![archive, s].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00d6_09c0, 0x00d6_0940])
+})
 .run().assert_same();
     }
 }
@@ -1495,7 +1491,7 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
     }
     #[test]
     fn hk_server_debug_display_handler_set_geometry_color() {
-        Diff::new(entry!(0x00dd_9830, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_set_geometry_color(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9830, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_set_geometry_color(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1568,7 +1564,7 @@ args![env.this, 5, 6, 7+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_update_camera() {
-        Diff::new(entry!(0x00dd_99d0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_update_camera(u32, u32, u32, u32, f32, f32, f32, u32) -> u32)).goes_by_address(&[0x00cb_10d0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_99d0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_update_camera(u32, u32, u32, u32, f32, f32, f32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1654,7 +1650,7 @@ args![env.this,
 
     #[test]
     fn hk_server_debug_display_handler_display_point() {
-        Diff::new(entry!(0x00dd_9ab0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_point(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9ab0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_point(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1735,7 +1731,7 @@ args![env.this,
 
     #[test]
     fn hk_server_debug_display_handler_hold_immediate() {
-        Diff::new(entry!(0x00dd_9c60, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_hold_immediate(u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00dd_9c60, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_hold_immediate(u32) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -1808,7 +1804,7 @@ args![this].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_add_geometry() {
-        Diff::new(entry!(0x00dd_9df0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_add_geometry(u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dd_9d70,0x00dd_9da0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9df0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_add_geometry(u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1887,13 +1883,13 @@ args![this].to_vec()
             c("leave", &[section]),
         ];
 args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hk_server_debug_display_handler_display_triangle() {
-        Diff::new(entry!(0x00dd_9fe0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_triangle(u32, u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9fe0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_triangle(u32, u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1969,7 +1965,7 @@ args![env.this, a, b, cc, 0x30, 6, 7+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_display_text() {
-        Diff::new(entry!(0x00dd_a0e0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_text(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00cb_10d0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_a0e0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display_text(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2043,7 +2039,7 @@ args![env.this, abc, 1, 2, 3+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_display3d_text() {
-        Diff::new(entry!(0x00dd_a1a0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display3d_text(u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00cb_10d0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_a1a0, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_display3d_text(u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2124,7 +2120,7 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_update_behavior() {
-        Diff::new(entry!(0x00dd_a340, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_update_behavior(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00cb_10d0,0x00c8_5750,0x00c9_0940,0x00ce_5300,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_a340, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_update_behavior(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2209,7 +2205,7 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
         e.mem.set_u32(h, record);
         e.mem.set_u32(h + 4, 1);
 args![env.this, a, b, cc, d, texts, f, g, h].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 }
@@ -2346,19 +2342,18 @@ mod support_99_every_byte_is_added_in_order_sdk {
             let (source, _log) = setup(e, Some(b"abc"));
             args![crate::byte_table(e, case.word(0)), source].to_vec()
         })
-        .goes_by_address(&[0x00cb_1fb0])
         .run()
         .assert_same();
     }
 
     #[test]
     fn the_allocator_form_passes_the_allocator_and_the_source() {
-        Diff::new(entry!(0x00dd_9600, support_99_every_byte_is_added_in_order_sdk::the_allocator_form_passes_the_allocator_and_the_source(u32, u32))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9600, support_99_every_byte_is_added_in_order_sdk::the_allocator_form_passes_the_allocator_and_the_source(u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let (source, _log) = setup(e, Some(&[0x80, 7]));
 args![crate::byte_table(e, case.word(0)), source].to_vec()
-}).goes_by_address(&[0x00cb_1870])
+})
 .run().assert_same();
     }
 }
@@ -2507,7 +2502,7 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
 
     #[test]
     fn hk_server_debug_display_handler_update_geometry() {
-        Diff::new(entry!(0x00dd_98c0, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_update_geometry(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_98c0, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_update_geometry(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2580,13 +2575,13 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
         let transform = e.mem.alloc(8);
         e.mem.set_u32(transform, 0x7777);
 args![env.this, transform, 8, 9+case.word(0)].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hk_server_debug_display_handler_remove_geometry() {
-        Diff::new(entry!(0x00dd_9950, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_remove_geometry(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9950, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_remove_geometry(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2667,7 +2662,7 @@ args![env.this, 10, 11, 12+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_display_line() {
-        Diff::new(entry!(0x00dd_9b40, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_line(u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9b40, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_line(u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2751,7 +2746,7 @@ args![env.this, p, q, 0x20, 4, 5+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_send_mem_stats_dump() {
-        Diff::new(entry!(0x00dd_9be0, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_send_mem_stats_dump(u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9be0, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_send_mem_stats_dump(u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2838,7 +2833,7 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
 
     #[test]
     fn hk_server_debug_display_handler_display_geometry_ov2() {
-        Diff::new(entry!(0x00dd_9e90, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_geometry_ov2(u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dd_9d70,0x00dd_9da0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9e90, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_geometry_ov2(u32, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2938,13 +2933,13 @@ args![env.this,
             0x40,
             0xffff_ffffu32-case.word(0),
             7].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hk_server_debug_display_handler_display_geometry() {
-        Diff::new(entry!(0x00dd_9f40, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_geometry(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dd_9d70,0x00dd_9da0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_9f40, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_geometry(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -3061,13 +3056,13 @@ args![env.this,
 
         env.log.borrow_mut().clear();
 args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
-}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hk_server_debug_display_handler_display_annotation() {
-        Diff::new(entry!(0x00dd_a290, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_annotation(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00cb_10d0,0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_a290, support_99_hk_server_debug_display_handler_update_geometry_utility::hk_server_debug_display_handler_display_annotation(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -3203,7 +3198,6 @@ mod support_99_the_angle_routine_gets_the_points_and_two_adjacent_float_slots_ve
                 let _frame = e.next_stack_local(8);
                 let points = e.mem.alloc(64); e.mem.set_f32(points+16, 1.0+case.word(0) as f32); e.mem.set_f32(points+36, 1.0); e.mem.set_f32(points+56, 1.0); args![points].to_vec()
             })
-            .goes_by_address(&[0x00dd_d7e0])
             .run()
             .assert_same();
     }

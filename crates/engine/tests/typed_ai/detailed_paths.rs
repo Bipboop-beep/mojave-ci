@@ -594,218 +594,6 @@ const WARP_TETHER_DISTANCE: u32 = 0x0101_e704;
 const WORLDSPACE_CELL_AT: u32 = 0x0058_7550;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
-const PATH_CALLS: &[u32] = &[
-    GET_OPEN_STATE,
-    LIST_CONTAINS,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_8840,
-    0x0040_8d60,
-    0x0041_6870,
-    0x0041_81e0,
-    0x0041_ca90,
-    0x0042_5fd0,
-    0x0042_fa40,
-    0x0042_fb00,
-    0x0043_6aa0,
-    0x0043_7bd0,
-    0x0043_7bf0,
-    0x0043_9180,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0044_1110,
-    0x0044_ddc0,
-    0x0045_78c0,
-    0x0045_7910,
-    0x0045_7990,
-    0x0045_8620,
-    0x0045_cec0,
-    0x0046_ffb0,
-    0x0047_0470,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_d150,
-    0x0049_38e0,
-    0x0049_3bb0,
-    0x0049_4710,
-    0x0049_5460,
-    0x0049_5be0,
-    0x004a_0c10,
-    0x004a_3c90,
-    0x004a_7290,
-    0x004a_7bd0,
-    0x004b_13c0,
-    0x004b_1500,
-    0x004b_3ae0,
-    0x004b_4500,
-    0x004b_6190,
-    0x004f_6e40,
-    0x004f_d3e0,
-    0x004f_f7e0,
-    0x0050_5c00,
-    0x0050_7e10,
-    0x0053_30e0,
-    0x0053_d280,
-    0x0055_82f0,
-    0x0055_9450,
-    0x0055_9a40,
-    0x0056_4db0,
-    0x0056_f930,
-    0x0058_7550,
-    0x0058_9850,
-    0x0059_5c80,
-    0x005a_2030,
-    0x005a_4320,
-    0x005c_0880,
-    0x005f_0c80,
-    0x005f_36f0,
-    0x0062_1270,
-    0x0062_1a40,
-    0x0063_3c90,
-    0x0063_f7b0,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x0069_1140,
-    0x0069_1510,
-    0x0069_1660,
-    0x0069_50d0,
-    0x0069_e390,
-    0x0069_ef80,
-    0x006a_7f60,
-    0x006a_7f90,
-    0x006a_9520,
-    0x006a_9540,
-    0x006b_05a0,
-    0x006b_05d0,
-    0x006b_a9e0,
-    0x006c_a0c0,
-    0x006d_1bc0,
-    0x006d_3ac0,
-    0x006d_61e0,
-    0x006d_7490,
-    0x006d_9830,
-    0x006d_cbb0,
-    0x006d_cc40,
-    0x006d_cee0,
-    0x006d_d4f0,
-    0x006d_d640,
-    0x006e_2330,
-    0x006e_2420,
-    0x006e_2750,
-    0x006e_2bb0,
-    0x006e_3850,
-    0x006e_78d0,
-    0x006e_7970,
-    0x006e_7a10,
-    0x006e_7e70,
-    0x006e_84b0,
-    0x006e_8680,
-    0x006e_8790,
-    0x0072_6070,
-    0x0072_6c60,
-    0x0073_cb80,
-    0x0076_b610,
-    0x007c_b2e0,
-    0x0080_4cb0,
-    0x0081_0660,
-    0x0081_9a50,
-    0x0082_2510,
-    0x0082_56d0,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0086_4a60,
-    0x0086_5df0,
-    0x0086_5e50,
-    0x0086_5f20,
-    0x0086_5ff0,
-    0x0086_7950,
-    0x0087_7a30,
-    0x0087_eeb0,
-    0x0088_43a0,
-    0x0088_46e0,
-    0x0088_4dc0,
-    0x0088_4eb0,
-    0x0088_53a0,
-    0x0088_b0f0,
-    0x0089_7b50,
-    0x008a_0b10,
-    0x008a_3b50,
-    0x008a_d1c0,
-    0x008b_3860,
-    0x008b_3c50,
-    0x008b_3d10,
-    0x008b_3d50,
-    0x008b_6800,
-    0x008b_7100,
-    0x008b_c7d0,
-    0x008b_e1b0,
-    0x008b_e420,
-    0x008c_1c00,
-    0x008c_1cb0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x008e_7c50,
-    0x0093_06d0,
-    0x0093_1d70,
-    0x0093_1d90,
-    0x0093_3840,
-    0x0094_df60,
-    0x0096_a2d0,
-    0x0097_f2f0,
-    0x0097_fb20,
-    0x009a_8050,
-    0x009a_88e0,
-    0x009a_8af0,
-    0x009b_0bd0,
-    0x009d_b090,
-    0x009d_c530,
-    0x009d_d130,
-    0x009d_db30,
-    0x009d_e270,
-    0x009d_fd70,
-    0x009d_fe40,
-    0x009d_fed0,
-    0x009e_16c0,
-    0x009e_20a0,
-    0x009e_20c0,
-    0x009e_22d0,
-    0x009e_2690,
-    0x009e_27e0,
-    0x009e_2aa0,
-    0x009e_32d0,
-    0x009e_3520,
-    0x009e_3560,
-    0x009e_3970,
-    0x009e_3c00,
-    0x009e_3d50,
-    0x009e_4450,
-    0x009e_4800,
-    0x009e_4c60,
-    0x009e_4cf0,
-    0x009e_5480,
-    0x009e_5690,
-    0x009e_5ab0,
-    0x009e_5ae0,
-    0x009e_68c0,
-    0x009e_6900,
-    0x009e_7550,
-    0x009e_7610,
-    0x009e_77d0,
-    0x009e_7d70,
-    0x009e_98d0,
-    0x009e_9950,
-    0x009e_9980,
-    0x00aa_13e0,
-    0x00c6_fd60,
-    0x00ec_43fb,
-    0x00ec_62c0,
-    0x00ec_6cde,
-];
 
 struct World {
     this: Ptr<H>,
@@ -2458,7 +2246,6 @@ fn path_force_move_mode() {
         0x009e_3360,
         detailed_paths::force_move_mode(Ptr<H>, u32)
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_force_move_mode_sets_the_mode(e))
@@ -2472,7 +2259,6 @@ fn path_is_waiting_for_avoidance() {
         0x009e_2a80,
         detailed_paths::is_waiting_for_avoidance(Ptr<H>) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2490,7 +2276,6 @@ fn path_is_movement_blocked() {
         0x009e_3be0,
         detailed_paths::is_movement_blocked(Ptr<H>) -> u8
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2505,7 +2290,6 @@ fn path_is_movement_blocked() {
 #[test]
 fn path_clear_blocked() {
     Diff::new(entry!(0x009e_5480, detailed_paths::clear_blocked(Ptr<H>)))
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_unblock_clears_flag_and_time(e))
@@ -2519,7 +2303,6 @@ fn path_get_next_tether_point() {
         0x009e_3990,
         detailed_paths::get_next_tether_point(Ptr<H>, Ptr) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_next_tether_point_is_the_tether_target(e))
@@ -2533,7 +2316,6 @@ fn path_get_distance_traveled() {
         0x009e_2830,
         detailed_paths::get_distance_traveled(Ptr<H>) -> f32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2552,7 +2334,6 @@ fn path_detailed_actor_path_handler() {
         0x009d_ff40,
         detailed_paths::detailed_actor_path_handler(Ptr<H>, Ptr, Ptr) -> Ptr<H>
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2564,7 +2345,6 @@ fn path_detailed_actor_path_handler() {
 #[test]
 fn path_end_avoidance() {
     Diff::new(entry!(0x009e_68c0, detailed_paths::end_avoidance(Ptr<H>)))
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_end_avoidance(e))
@@ -2578,7 +2358,6 @@ fn path_get_move_delta() {
         0x009e_32f0,
         detailed_paths::get_move_delta(Ptr<H>, Ptr) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2596,7 +2375,6 @@ fn path_get_distance_remaining() {
         0x009e_2860,
         detailed_paths::get_distance_remaining(Ptr<H>) -> f32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2615,7 +2393,6 @@ fn path_forward_move_delta() {
         0x009e_3520,
         detailed_paths::forward_move_delta(Ptr<H>, f32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2634,7 +2411,6 @@ fn path_construct_with_path() {
         0x009e_0190,
         detailed_paths::construct_with_path(Ptr<H>, Ptr, Ptr, Ptr, Ptr) -> Ptr<H>
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -2651,7 +2427,6 @@ fn path_construct_with_path() {
 #[test]
 fn path_destroy_body() {
     Diff::new(entry!(0x009e_03e0, detailed_paths::destroy_body(Ptr<H>)))
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_destructor_body_releases_path_request_and_list(e))
@@ -2665,7 +2440,6 @@ fn path_get_percent_traveled() {
         0x009e_28a0,
         detailed_paths::get_percent_traveled(Ptr<H>) -> f32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -2685,7 +2459,6 @@ fn path_get_node_location() {
         0x009e_3b60,
         detailed_paths::get_node_location(Ptr<H>, u32, Ptr) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2693,8 +2466,6 @@ fn path_get_node_location() {
         1 => prepare_node_location_by_index(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -2705,7 +2476,6 @@ fn path_read_tether_distances() {
         0x009e_27e0,
         detailed_paths::read_tether_distances(Ptr<H>) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2717,7 +2487,6 @@ fn path_read_tether_distances() {
 #[test]
 fn path_clear_movement() {
     Diff::new(entry!(0x009e_39c0, detailed_paths::clear_movement(Ptr<H>)))
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_clear_movement_resets_the_handler(e))
@@ -2728,7 +2497,6 @@ fn path_clear_movement() {
 #[test]
 fn path_save_game() {
     Diff::new(entry!(0x009e_8f80, detailed_paths::save_game(Ptr<H>, Ptr)))
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_save_game_writes_fields_door_and_avoid_list(e))
@@ -2742,7 +2510,6 @@ fn path_update_looking() {
         0x009e_4c60,
         detailed_paths::update_looking(Ptr<H>, f32, f32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2761,7 +2528,6 @@ fn path_check_for_end_rotate() {
         0x009e_7550,
         detailed_paths::check_for_end_rotate(Ptr<H>) -> u8
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -2781,7 +2547,6 @@ fn path_get_next_node_location() {
         0x009e_3a70,
         detailed_paths::get_next_node_location(Ptr<H>, Ptr) -> Ptr
     ))
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2790,8 +2555,6 @@ fn path_get_next_node_location() {
         2 => prepare_next_node_location(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -2802,7 +2565,6 @@ fn path_init_rotation_only() {
         0x009e_0930,
         detailed_paths::init_rotation_only(Ptr<H>, f32, bool) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2819,7 +2581,6 @@ fn path_init_rotation_only() {
 fn path_load_game() {
     Diff::new(entry!(0x009e_9390, detailed_paths::load_game(Ptr<H>, Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(PATH_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -2839,8 +2600,6 @@ fn path_handle_deleted_reference() {
         0x009e_8690,
         detailed_paths::handle_deleted_reference(Ptr<H>, Ptr)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2848,7 +2607,6 @@ fn path_handle_deleted_reference() {
         1 => prepare_deleted_reference_leaves_door_candidates_and_avoid_list(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0060_0bc0])
     .run()
     .assert_same();
 }
@@ -2859,8 +2617,6 @@ fn path_init_load_game() {
         0x009e_9760,
         detailed_paths::init_load_game(Ptr<H>, u32)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2878,7 +2634,6 @@ fn path_compute_approximate_location() {
         0x009e_2900,
         detailed_paths::compute_approximate_location(Ptr<H>, Ptr, f32) -> Ptr
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2897,7 +2652,6 @@ fn path_handle_door_opening() {
         0x009e_20c0,
         detailed_paths::handle_door_opening(Ptr<H>) -> u32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -2909,7 +2663,6 @@ fn path_handle_door_opening() {
         4 => prepare_door_opening_states(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0057_3170])
     .run()
     .assert_same();
 }
@@ -2921,7 +2674,6 @@ fn path_avoid_initial_nodes() {
         detailed_paths::avoid_initial_nodes(Ptr, Ptr, Ptr<H>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2940,7 +2692,6 @@ fn path_update_tether_position() {
         0x009e_3c00,
         detailed_paths::update_tether_position(Ptr<H>, f32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2955,8 +2706,6 @@ fn path_init_rotation_mode() {
         0x009e_7610,
         detailed_paths::init_rotation_mode(Ptr<H>, f32, bool, bool) -> bool
     ))
-    .goes_by_address(&[0x004e_44f0])
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -2978,7 +2727,6 @@ fn path_handle_previous_path_transition() {
         detailed_paths::handle_previous_path_transition(Ptr<H>, Ptr<H>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2997,8 +2745,6 @@ fn path_compute_path_passes_through_players_area() {
         0x009e_3110,
         detailed_paths::compute_path_passes_through_players_area(Ptr<H>) -> bool
     ))
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(PATH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3006,7 +2752,6 @@ fn path_compute_path_passes_through_players_area() {
         1 => prepare_path_through_the_players_cell(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3017,8 +2762,6 @@ fn path_no_path_update() {
         0x009e_16e0,
         detailed_paths::no_path_update(Ptr<H>, f32) -> u32
     ))
-    .goes_by_address(&[0x004b_1480])
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3029,7 +2772,6 @@ fn path_no_path_update() {
         3 => prepare_no_path_update_turns_towards_the_look_at_point(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3040,7 +2782,6 @@ fn path_is_door_in_path() {
         0x009e_22d0,
         detailed_paths::is_door_in_path(Ptr<H>, u32) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3050,7 +2791,6 @@ fn path_is_door_in_path() {
         2 => prepare_door_in_path_checks(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -3061,8 +2801,6 @@ fn path_update_rotation() {
         0x009e_7d70,
         detailed_paths::update_rotation(Ptr<H>, f32) -> f32
     ))
-    .goes_by_address(&[0x004e_44f0])
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3082,7 +2820,6 @@ fn path_print_current_status() {
         0x009e_8b50,
         detailed_paths::print_current_status(Ptr<H>, Ptr, u32, u32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3101,8 +2838,6 @@ fn path_check_blocked() {
         0x009e_4cf0,
         detailed_paths::check_blocked(Ptr<H>, f32) -> bool
     ))
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3123,7 +2858,6 @@ fn path_actor_in_the_way() {
         0x009e_6900,
         detailed_paths::actor_in_the_way(Ptr, Ptr<H>, Ptr, Ptr, Ptr, f32, f32, Ptr, bool) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -3145,7 +2879,6 @@ fn path_advance_tether() {
         0x009e_3d50,
         detailed_paths::advance_tether(Ptr<H>, u32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3155,8 +2888,6 @@ fn path_advance_tether() {
         2 => prepare_tether_advances_or_sits_at_the_path_end(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3167,7 +2898,6 @@ fn path_update_while_player_waits() {
         0x009e_1d50,
         detailed_paths::update_while_player_waits(Ptr<H>, u32) -> u32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3177,8 +2907,6 @@ fn path_update_while_player_waits() {
         2 => prepare_update_while_player_waits_moves_to_the_end(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420])
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50, 0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3189,7 +2917,6 @@ fn path_move_toward_tether() {
         0x009e_3560,
         detailed_paths::move_toward_tether(Ptr<H>, u32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3198,7 +2925,6 @@ fn path_move_toward_tether() {
         1 => prepare_move_delta_turned_towards_the_tether(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0052_4ac0, 0x0057_b0a0])
     .run()
     .assert_same();
 }
@@ -3209,7 +2935,6 @@ fn path_compute_heading_and_looking() {
         0x009e_4450,
         detailed_paths::compute_heading_and_looking(Ptr<H>, Ptr, Ptr)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3229,8 +2954,6 @@ fn path_find_blocking_actors() {
         0x009e_5690,
         detailed_paths::find_blocking_actors(Ptr, Ptr, u32, Ptr, Ptr<H>, Ptr)
     ))
-    .goes_by_address(&[0x009e_99a0])
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3249,7 +2972,6 @@ fn path_init() {
         0x009e_0470,
         detailed_paths::init(Ptr<H>, f32, f32) -> u32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3260,7 +2982,6 @@ fn path_init() {
         3 => prepare_init_sets_goal_radius_tether_and_ignored_rotation(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009e_8000, 0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3271,7 +2992,6 @@ fn path_turn_toward_heading() {
         0x009e_4800,
         detailed_paths::turn_toward_heading(Ptr<H>, f32, Ptr) -> f32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3281,8 +3001,6 @@ fn path_turn_toward_heading() {
         2 => prepare_heading_step_is_limited_by_the_turn_rate(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420, 0x004e_44f0])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3293,7 +3011,6 @@ fn path_set_initial_tether() {
         0x009e_77d0,
         detailed_paths::set_initial_tether(Ptr<H>, f32)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3302,8 +3019,6 @@ fn path_set_initial_tether() {
         1 => prepare_tether_placed_at_the_start_distance(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005c_3420, 0x0057_5d70])
-    .goes_by_address(&[0x006d_ce10, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3314,7 +3029,6 @@ fn path_set_wait_for_updated_path() {
         0x009e_6ba0,
         detailed_paths::set_wait_for_updated_path(Ptr<H>, Ptr)
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3324,7 +3038,6 @@ fn path_set_wait_for_updated_path() {
         2 => prepare_wait_for_updated_path(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x006d_cd70, 0x006d_ce10])
     .run()
     .assert_same();
 }
@@ -3335,7 +3048,6 @@ fn path_blend_run_direction() {
         0x009e_2aa0,
         detailed_paths::blend_run_direction(Ptr<H>, f32) -> bool
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3356,8 +3068,6 @@ fn path_needs_avoidance() {
         detailed_paths::needs_avoidance(Ptr<H>, f32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(PATH_CALLS)
-    .goes_by_address(&[PROCESS_FLAG_4000])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3367,7 +3077,6 @@ fn path_needs_avoidance() {
         2 => prepare_avoidance_check_needs_a_moving_process(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0055_2470])
     .run()
     .assert_same();
 }
@@ -3378,7 +3087,6 @@ fn path_update() {
         0x009e_0a00,
         detailed_paths::update(Ptr<H>, f32) -> u32
     ))
-    .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -3391,7 +3099,6 @@ fn path_update() {
         5 => prepare_update_in_rotate_mode_turns_and_clears_the_delta(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009e_8000, 0x009e_8790])
     .run()
     .assert_same();
 }

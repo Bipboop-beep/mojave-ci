@@ -15,41 +15,6 @@ use engine_typed::pathing::{
 
 const SWEEP: usize = 24;
 
-/// The callees outside the family; those a case does not answer for run as translations.
-const CALLEES: &[u32] = &[
-    0x0040_1000,
-    0x0040_1080,
-    0x0040_1460,
-    0x0040_1680,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_7a90,
-    0x0041_3f40,
-    0x0045_7910,
-    0x0045_bb20,
-    0x0046_0140,
-    0x0047_6b70,
-    0x0048_39c0,
-    0x0048_7f50,
-    0x0048_d150,
-    0x0049_41c0,
-    0x004f_f7e0,
-    0x0050_1d20,
-    0x0050_1e50,
-    0x0050_2450,
-    0x0051_8000,
-    0x0053_30e0,
-    0x0053_d280,
-    0x005c_3420,
-    0x005e_eda0,
-    0x0073_cb80,
-    0x0076_b610,
-    0x007c_b2e0,
-    0x0088_5bd0,
-    0x0098_4230,
-    0x00ec_6054,
-];
-
 /// What the searches' tests set up alike.
 trait SearchDiff {
     fn pathing(self) -> Diff;
@@ -61,7 +26,6 @@ impl SearchDiff for Diff {
     fn pathing(self) -> Diff {
         self.family_with_doubles(&PATHING)
             .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
             // The translations call the square root plainly.
             .translation_calls_plainly(&[0x0040_19d0])
             .control_words(ROUNDING_BY_THREAD)

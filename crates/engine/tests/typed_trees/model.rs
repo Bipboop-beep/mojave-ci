@@ -82,8 +82,6 @@ fn model_construct_pointer() {
 fn model_create_alpha_property() {
     Diff::new(entry!(0x0066_98f0, tree_model::create_alpha_property() -> Ptr))
         .trees()
-        .goes_by_address(&[0x0094_db80])
-        .goes_by_address(&[0x0043_91c0, 0x0043_93e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -306,8 +304,6 @@ fn model_apply_base_object() {
         tree_model::apply_base_object(Ptr<_>, Ptr)
     ))
     .trees()
-    .goes_by_address(&[0x0045_68c0])
-    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         // Everything there, no form, no tree, an instance, no texture set and no name.
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -332,7 +328,6 @@ fn model_apply_base_object() {
         }
         vec![model, if case.word(0) == 1 { 0 } else { form }]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -346,8 +341,6 @@ fn model_apply_base_object_floats() {
         tree_model::apply_base_object(Ptr<_>, Ptr)
     ))
     .trees()
-    .goes_by_address(&[0x0045_68c0])
-    .goes_by_address(&[0x0040_8da0])
     .inputs(&inputs)
     .max_cases(1)
     .float_sweep(4 * FLOAT_SWEEP)
@@ -357,7 +350,6 @@ fn model_apply_base_object_floats() {
         let (model, form) = base_setup(e, forced, values, b"Oak.dds");
         vec![model, form]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -617,14 +609,7 @@ fn model_create_geometry() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
-    .goes_by_address(&[0x00c3_a8a0])
     .trees_crt_by_address_over_create_tree()
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
-    .goes_by_address(&[0x0062_1b20, 0x0063_f790, 0x00a7_5dc0])
-    .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
-    .goes_by_address(&[0x0043_b1e0, 0x0043_cfd0])
-    .goes_by_address(&[0x0043_91c0, 0x0043_93e0, 0x0043_b200, 0x0043_d090])
     .inputs(&[
         Input::Of(CREATE_CASES),
         Input::Of(&[0, 1, 2, 3]),
@@ -637,12 +622,6 @@ fn model_create_geometry() {
         asin_stand_in(e);
         words
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
-    .goes_by_address(&[0x00bb_33c0, 0x00bb_3070, 0x00bb_3950, 0x00bb_3ba0])
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x006e_5cc0, 0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -653,14 +632,7 @@ fn model_create_geometry_trunk() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
-    .goes_by_address(&[0x00c3_a8a0])
     .trees_crt_by_address_over_create_tree()
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
-    .goes_by_address(&[0x0062_1b20, 0x0063_f790, 0x00a7_5dc0])
-    .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
-    .goes_by_address(&[0x0043_cfd0])
-    .goes_by_address(&[0x0043_91c0, 0x0043_93e0, 0x0043_d090])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(1)
     .float_sweep(FLOAT_SWEEP)
@@ -670,12 +642,6 @@ fn model_create_geometry_trunk() {
         asin_stand_in(e);
         words
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
-    .goes_by_address(&[0x00bb_33c0, 0x00bb_3070, 0x00bb_3950, 0x00bb_3ba0])
-    .goes_by_address(&[0x005c_a4f0])
-    .goes_by_address(&[0x006e_5cc0, 0x0096_ad30])
     .run()
     .assert_same();
 }

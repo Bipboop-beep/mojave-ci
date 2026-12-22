@@ -18,11 +18,9 @@ const FIELD_FLAGS: u32 = 0x18;
 const FIELD_REF: u32 = 0x1c;
 const FIELD_MASK: u32 = 0x20;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const OBJECT_NET_COPY_MEMBERS: u32 = 0x00a5_d7a0;
 const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const CLONE_MAP_SET: u32 = 0x00b5_7ea0;
 const FAKE_DELETE_THIS: u32 = 0x00ff_7360;
@@ -61,7 +59,6 @@ fn stencil_property_is_equal_and_static_viewer_strings() {
         stencil_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -86,7 +83,6 @@ fn stencil_property_is_equal_and_static_viewer_strings() {
         stencil_property::viewer_string_test_func(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
@@ -103,7 +99,6 @@ fn stencil_property_is_equal_and_static_viewer_strings() {
         stencil_property::viewer_string_action(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -120,7 +115,6 @@ fn stencil_property_is_equal_and_static_viewer_strings() {
         stencil_property::viewer_string_draw_mode(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -140,7 +134,6 @@ fn stencil_property_lifecycle_and_cloning() {
         stencil_property::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, OBJECT_NET_COPY_MEMBERS, CLONE_MAP_SET])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -169,7 +162,6 @@ fn stencil_property_lifecycle_and_cloning() {
         stencil_property::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -184,7 +176,6 @@ fn stencil_property_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a6_f450, stencil_property::sdm_init()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -262,7 +253,6 @@ fn stencil_property_stream_io_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_f740, stencil_property::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_SAVE_BINARY])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e);
@@ -281,7 +271,6 @@ fn stencil_property_stream_io_and_viewer_strings() {
         stencil_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -295,7 +284,6 @@ fn stencil_property_stream_io_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![prop, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

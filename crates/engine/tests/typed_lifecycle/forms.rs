@@ -2544,7 +2544,6 @@ fn callbacks_from_00527b70() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0052_d200, lifecycle::tesimagespacemodifier_construct_3(Ptr) -> Ptr))
-        .goes_by_address(&[0x0062_40d0])
         .family(&FORMS)
         .with_method(&[Word], &[], &[0x0062_40d0], false)
         .run()

@@ -313,7 +313,6 @@ mod hkvisualdebugger_agent {
             0x00cd_0d00,
             hkvisualdebugger_agent::hk_visual_debugger_serve(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_00e0, 0x00cc_0280])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -342,14 +341,6 @@ mod hkvisualdebugger_agent {
             0x00cd_0ec0,
             hkvisualdebugger_agent::hk_visual_debugger_step(Ptr, f32)
         ))
-        .goes_by_address(&[
-            0x00cd_0e00,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-            0x00cd_0e60,
-            0x00d6_0570,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -382,13 +373,6 @@ mod hkvisualdebugger_agent {
             0x00cd_11a0,
             hkvisualdebugger_agent::hk_visual_debugger_shutdown(Ptr)
         ))
-        .goes_by_address(&[
-            0x00cd_0e00,
-            0x00cd_0e60,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -442,7 +426,7 @@ mod hkvisualdebugger_agent {
 
     #[test]
     fn hk_visual_debugger_hk_visual_debugger() {
-        Diff::new(entry!(0x00cd_1780, hkvisualdebugger_agent::hk_visual_debugger_hk_visual_debugger(Ptr, Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00cb_1600,0x00cc_01c0,0x00cc_00e0,0x00d6_1420,0x00cd_12e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cd_1780, hkvisualdebugger_agent::hk_visual_debugger_hk_visual_debugger(Ptr, Ptr, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let events: Events = Rc::new(RefCell::new(Vec::new()));
@@ -640,7 +624,6 @@ mod hkxmeshsection_agent {
             0x00e6_1480,
             hkxmeshsection_agent::hkx_mesh_section_collect_vertex_positions(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00e3_df60, 0x00e3_dfb0, 0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -666,7 +649,6 @@ mod hkxmeshsection_agent {
             0x00e6_1530,
             hkxmeshsection_agent::hkx_mesh_section_append_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00e6_1480, 0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -775,9 +757,7 @@ mod hkxattributeholder_dispatch {
 
     #[test]
     fn the_name_search_ignores_case_and_the_flag_bit() {
-        Diff::new(entry!(0x00e5_c490, hkxattributeholder_dispatch::the_name_search_ignores_case_and_the_flag_bit(Ptr, u32) -> i32))
-
-            .goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e5_c490, hkxattributeholder_dispatch::the_name_search_ignores_case_and_the_flag_bit(Ptr, u32) -> i32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -831,9 +811,7 @@ mod hkxenvironment_dispatch {
 
     #[test]
     fn hkx_environment_find_variable_by_name() {
-        Diff::new(entry!(0x00e3_f230, hkxenvironment_dispatch::hkx_environment_find_variable_by_name(Ptr, u32) -> i32))
-
-            .goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e3_f230, hkxenvironment_dispatch::hkx_environment_find_variable_by_name(Ptr, u32) -> i32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -918,7 +896,6 @@ mod hkxmaterial_dispatch {
             0x00e3_f110,
             hkxmaterial_dispatch::hkx_material_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e3_eaa0, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1017,7 +994,6 @@ mod hkxmaterialshaderset_dispatch {
                 Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1105,7 +1081,6 @@ mod hkxmesh_dispatch {
             0x00e4_ad10,
             hkxmesh_dispatch::the_two_reference_arrays_are_cleared_in_order(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1199,7 +1174,6 @@ mod hkxmeshsectionclass_dispatch {
                 Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1297,7 +1271,6 @@ mod hkxnode_dispatch {
             0x00e3_ed80,
             hkxnode_dispatch::hkx_node_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e3_eaa0, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1400,7 +1373,6 @@ mod hkxnodeselectionsetclass_dispatch {
             0x00e0_1d40,
             hkxnodeselectionsetclass_dispatch::hkx_node_selection_set_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e3_eaa0, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1490,7 +1462,6 @@ mod hkxscene_dispatch {
             0x00e4_a750,
             hkxscene_dispatch::hkx_scene_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1805,7 +1776,7 @@ mod hkversionutil_link {
 
     #[test]
     fn hk_version_util_copy_objects() {
-        Diff::new(entry!(0x00dc_15a0, hkversionutil_link::hk_version_util_copy_objects(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00dc_12c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00dc_15a0, hkversionutil_link::hk_version_util_copy_objects(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let events: Events = Rc::new(RefCell::new(Vec::new()));
@@ -1957,7 +1928,6 @@ mod hkvisualdebugger_link {
             0x00cd_1970,
             hkvisualdebugger_link::hk_visual_debugger_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00cb_0c00, 0x00c8_5750, 0x00cd_11a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2094,7 +2064,7 @@ mod hkxattributegroup_link {
 
     #[test]
     fn hkx_attribute_group_assign() {
-        Diff::new(entry!(0x00e5_cce0, hkxattributegroup_link::hkx_attribute_group_assign(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750, 0x00cb_0c00, 0x00e5_cec0, 0x00cb_0c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e5_cce0, hkxattributegroup_link::hkx_attribute_group_assign(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         install_memory(e);
@@ -2210,7 +2180,7 @@ mod hkxattributeholder_link {
 
     #[test]
     fn hkx_attribute_holder_find_attribute_object_by_name() {
-        Diff::new(entry!(0x00e5_c540, hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00e5_c4d0,0x00d4_77a0,0x00d4_6d40,0x00cb_0fe0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e5_c540, hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         install_casecmp(e);
@@ -2302,14 +2272,6 @@ mod hkxvertexbuffer_link {
             0x00e3_e030,
             hkxvertexbuffer_link::hkx_vertex_buffer_copy_vertex(Ptr, Ptr, i32, i32)
         ))
-        .goes_by_address(&[
-            0x00e3_df60,
-            0x00e3_dee0,
-            0x00cb_1280,
-            0x00e3_dfb0,
-            0x00e3_e020,
-            0x00cb_1260,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2662,7 +2624,6 @@ mod hkvisualdebugger_sdk {
                 Ptr, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2759,7 +2720,7 @@ mod hkxattributeholder_sdk {
 
     #[test]
     fn hkx_attribute_holder_hkx_attribute_holder() {
-        Diff::new(entry!(0x00e3_e950, hkxattributeholder_sdk::hkx_attribute_holder_hkx_attribute_holder(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_0a60, 0x00e5_cce0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e3_e950, hkxattributeholder_sdk::hkx_attribute_holder_hkx_attribute_holder(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         install_memory(e);
@@ -2982,7 +2943,7 @@ mod hkversionutil_service {
 
     #[test]
     fn copy_some_objects() {
-        Diff::new(entry!(0x00dc_12c0, hkversionutil_service::copy_some_objects(Ptr, Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00cc_0630, 0x00c8_5750, 0x00dc_1040, 0x00e0_28e0, 0x00cc_00e0, 0x00dc_1680, 0x00e0_4920, 0x00e0_3160, 0x00cb_1260, 0x00cb_1a90, 0x00a2_9680]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00dc_12c0, hkversionutil_service::copy_some_objects(Ptr, Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let events: Events = Rc::new(RefCell::new(Vec::new()));
@@ -2991,7 +2952,7 @@ mod hkversionutil_service {
         let sink = install_sink(e, &events);
         let (records, offsets, indices) = object_arrays(e, 2);
 args![indices, records, offsets, sink].to_vec()
-}).goes_by_address(&[0x00cb_1870, 0x00cb_1fe0]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkvisualdebugger_service {
@@ -3244,7 +3205,6 @@ mod hkvisualdebugger_service {
             let this = debugger_with(e, &[(0, 0x51), (0x12, 0x52), (0, 0x53)]);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00cd_0e60])
         .run()
         .assert_same();
     }
@@ -3255,14 +3215,6 @@ mod hkvisualdebugger_service {
             0x00cd_1440,
             hkvisualdebugger_service::hk_visual_debugger_create_client(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00d6_0f30,
-            0x00d6_0d80,
-            0x00cd_0e00,
-            0x00d6_1290,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -3323,7 +3275,7 @@ mod hkxattributegroup_service {
 
     #[test]
     fn hkx_attribute_group_get_quaternion_value() {
-        Diff::new(entry!(0x00e5_cb40, hkxattributegroup_service::hkx_attribute_group_get_quaternion_value(Ptr, u32, u8, Ptr) -> u32)).goes_by_address(&[0x00e5_c670]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e5_cb40, hkxattributegroup_service::hkx_attribute_group_get_quaternion_value(Ptr, u32, u8, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let (object, _value) = attribute_with_value(e);
@@ -3352,7 +3304,7 @@ args![this, 0x5000u32, 1u8, out].to_vec()
         let this = e.mem.alloc(0x10);
         let out = e.mem.alloc(0x40);
 args![this, 0x5000u32, 0u8, out].to_vec()
-}).goes_by_address(&[0x00e5_c690]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkxattributeholder_service {
@@ -3427,7 +3379,7 @@ mod hkxattributeholder_service {
 
     #[test]
     fn hkx_attribute_holder_find_attribute_variant_by_name() {
-        Diff::new(entry!(0x00e5_c4d0, hkxattributeholder_service::hkx_attribute_holder_find_attribute_variant_by_name(Ptr, Ptr, u32) -> Ptr)).goes_by_address(&[0x00e5_c490]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e5_c4d0, hkxattributeholder_service::hkx_attribute_holder_find_attribute_variant_by_name(Ptr, Ptr, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         install_casecmp(e);
@@ -3502,7 +3454,7 @@ mod hkxenvironment_service {
 
     #[test]
     fn hkx_environment_set_variable() {
-        Diff::new(entry!(0x00e3_f3b0, hkxenvironment_service::hkx_environment_set_variable(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00e3_f230, 0x00cb_0c00]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e3_f3b0, hkxenvironment_service::hkx_environment_set_variable(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         install_casecmp(e);
@@ -3562,7 +3514,6 @@ mod hkxvertexbuffer_service {
             0x00e3_e3a0,
             hkxvertexbuffer_service::hkx_vertex_buffer_set_num_vertices(Ptr, i32, Ptr)
         ))
-        .goes_by_address(&[0x00e3_e220, 0x00c8_5750, 0x00c9_0940, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -3682,14 +3633,6 @@ mod hkversionutil_sweep {
             0x00dc_1230,
             hkversionutil_sweep::the_map_starts_as_zero_zero_minus_one(Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x00e0_4d90,
-            0x00c8_5750,
-            0x00cb_1fe0,
-            0x00cb_1a90,
-            0x00dc_1670,
-            0x00a2_9680,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -3739,8 +3682,7 @@ mod hkversionutil_vertex_match {
                 });
 
                 args![copier, a, b].to_vec()
-            })
-            .goes_by_address(&[0x00e0_32d0]).run()
+            }).run()
             .assert_same();
     }
 }

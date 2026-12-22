@@ -726,7 +726,6 @@ fn slots_from_008019d0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_33f0, components::initialize_globals_2()))
-        .goes_by_address(&[0x0044_f570])
         .family(&DISPATCH)
         .with_paths(
             &[&[
@@ -1568,7 +1567,7 @@ fn conditions_from_009fd200() {
 
 #[test]
 fn conditions_from_00e805f0() {
-    Diff::new(entry!(0x00e8_05f0, components::ni_d3_d_render_state_group_query_restore_render_states(u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).family(&DISPATCH).goes_by_address(&[0x00e7_ef40]).with_paths(&[&[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Region(0,0x30), Set32(Member(0,0x2c),Bits(1)), Answer(0x00e7_ef40, &[Sample(9)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Region(0,0x30), Set32(Member(0,0x2c),Zero)]], false).run().assert_same();
+    Diff::new(entry!(0x00e8_05f0, components::ni_d3_d_render_state_group_query_restore_render_states(u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Region(0,0x30), Set32(Member(0,0x2c),Bits(1)), Answer(0x00e7_ef40, &[Sample(9)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Region(0,0x30), Set32(Member(0,0x2c),Zero)]], false).run().assert_same();
     Diff::new(entry!(0x00ec_3740, components::locinfo_ctor(Ptr, Ptr)))
         .family(&DISPATCH)
         .with_paths(

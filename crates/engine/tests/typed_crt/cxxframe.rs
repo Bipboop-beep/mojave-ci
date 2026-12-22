@@ -423,7 +423,6 @@ fn call_unexpected_catch() {
             e.mem.set_u32(EBP + 8, case.word(0));
             vec![EBP]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -448,8 +447,6 @@ fn call_catch_block() {
         e.mem.set_u32(CTRL + 0xc, case.word(2));
         vec![CATCH_FN, case.word(0), NODE, CONTEXT, INFO, 2, 0x100]
     })
-    .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
-    .goes_by_address(&[0x00ec_3cd8])
     .run()
     .assert_same();
 }
@@ -488,7 +485,6 @@ fn call_catch_block_rethrown() {
             put(e, EBP + 8, &[case.word(1), NODE, 1, INFO]);
             vec![EBP]
         })
-        .goes_by_address(&[0x00ec_3fda])
         .run()
         .assert_same();
 }
@@ -524,8 +520,6 @@ fn call_catch_block_finally() {
             case.word(4),
         ]
     })
-    .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
-    .goes_by_address(&[0x00ec_3cd8])
     .run()
     .assert_same();
 }
@@ -585,7 +579,6 @@ fn build_catch_object() {
         cxxframe::build_catch_object(u32, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cd8])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .expect_stops(|case| matches!(case.word(0), 11 | 12))
     .setup(|e, case| {
@@ -605,7 +598,6 @@ fn catch_it() {
         cxxframe::catch_it(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cdf, 0x00ec_3cd8])
     .inputs(&[
         Input::Of(&[CATCH_B, 0]),
         Input::Of(&[0, MARKER]),
@@ -628,7 +620,6 @@ fn catch_it() {
             case.word(1),
         ]
     })
-    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -644,7 +635,6 @@ fn find_handler_for_foreign_exception() {
         cxxframe::find_handler_for_foreign_exception(u32, u32, u32, u32, u32, i32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cdf, 0x00ec_3cd8, 0x00ec_3f12])
     .inputs(&[
         Input::Of(&[REC_FOREIGN, REC_BREAK, REC_COMPLUS]),
         Input::Of(&[0, KEY, TRANSLATOR]),
@@ -677,7 +667,6 @@ fn find_handler_for_foreign_exception() {
             case.word(6),
         ]
     })
-    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3d9c, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -783,7 +772,6 @@ fn find_handler() {
         cxxframe::find_handler(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cdf, 0x00ec_3cd8, 0x00ec_3f12])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
         Input::Of(&[0, MARKER]),
@@ -807,7 +795,6 @@ fn find_handler() {
             case.word(1),
         ]
     })
-    .goes_by_address(&[0x00ec_7894, 0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -844,7 +831,6 @@ fn internal_cxx_frame_handler() {
         cxxframe::internal_cxx_frame_handler(u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ec_3cdf, 0x00ec_3cd8, 0x00ec_3f12])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
         Input::Of(&[0, 0x101]),
@@ -868,7 +854,6 @@ fn internal_cxx_frame_handler() {
             case.word(1),
         ]
     })
-    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }

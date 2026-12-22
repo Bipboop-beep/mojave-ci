@@ -94,49 +94,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LARGE_SIZE: u32 = 0x0103_00a8;
 const DECAL_NODE_RTTI: u32 = 0x011c_7d34;
 
-/// The `typed_call!`s into families these Diffs do not name: the extra data list's getters and
-/// setters, the forms family's, the dispatch family's node children and `NiPointer` release, the
-/// exact type test, the created-id test, the `NiPointer` constructor, `TESObjectREFR`'s actor
-/// test, and what `GetRefPersists` asks of other families (`TESForm::GetFile`, `bClearingData`).
-/// Each has its own test; here they go to their stand-ins or translations.
-const BY_ADDRESS: &[u32] = &[
-    // The form flag 8 test (`dispatch`), stood in for below.
-    0x0040_13e0,
-    0x0042_1400,
-    0x0042_1430,
-    0x0041_da10,
-    0x0041_da40,
-    0x0041_dda0,
-    0x0041_db00,
-    0x0041_db50,
-    0x0041_dca0,
-    0x0041_e000,
-    0x0041_de40,
-    0x0041_8b70,
-    0x0041_ad00,
-    0x0042_16d0,
-    0x0042_16f0,
-    0x0042_1750,
-    0x0041_82e0,
-    0x0050_f5a0,
-    0x0048_39c0,
-    0x0048_4af0,
-    0x0048_4b90,
-    0x0047_cdb0,
-    0x0050_ebf0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0045_cec0,
-    0x0045_bad0,
-    0x0046_9860,
-    0x0063_3c90,
-    0x0047_c850,
-    0x0048_4e60,
-    0x0042_26e0,
-    0x0049_fa80,
-    0x006e_5cc0,
-];
-
 /// Read in place: the reference's extra data list and a form's type.
 const IN_PLACE: &[u32] = &[0x005d_43c0, 0x0040_1170];
 
@@ -599,7 +556,6 @@ impl MembersCase for Diff {
     fn members_case(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
     }
 
@@ -674,7 +630,6 @@ fn set_merchant_container() {
         refr_members::set_merchant_container(u32, u32)
     ))
     .with_other()
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -694,7 +649,6 @@ fn set_enable_state_parent() {
         refr_members::set_enable_state_parent(u32, u32)
     ))
     .with_other()
-    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -725,9 +679,6 @@ fn set_parent_flag_0() {
 fn check_enable_parent_loop() {
     Diff::new(entry!(0x0056_aac0, refr_members::check_enable_parent_loop(u32) -> bool))
         .on_reference()
-        .goes_by_address(&[0x0084_d310, 0x0040_3d30])
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -759,7 +710,6 @@ fn add_dropped_item() {
         refr_members::add_dropped_item(u32, u32)
     ))
     .members_case()
-    .goes_by_address(&[0x0047_1c20])
     .inputs(&[Input::Of(SEEDS), Input::Of(PICKS), Input::Of(PICKS)])
     .max_cases(SEEDS.len() * PICKS.len() * PICKS.len())
     .setup(|e, case| {
@@ -832,7 +782,6 @@ fn set_package_start_location() {
 fn base_respawns() {
     Diff::new(entry!(0x0056_ae60, refr_members::base_respawns(u32) -> bool))
         .on_reference()
-        .goes_by_address(&[0x0046_1580])
         .run()
         .assert_same();
 }
@@ -842,7 +791,6 @@ fn base_respawns() {
 fn actor_base_respawns() {
     Diff::new(entry!(0x0056_af00, refr_members::actor_base_respawns(u32) -> bool))
         .members_case()
-        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let w = world(e, case.word(0));
@@ -953,8 +901,6 @@ fn radio_data_4() {
 fn is_large_object() {
     Diff::new(entry!(0x0056_b250, refr_members::is_large_object(u32) -> bool))
         .on_reference()
-        .goes_by_address(&[0x0056_4e60])
-        .goes_by_address(&[0x0089_1170])
         .run()
         .assert_same();
 }

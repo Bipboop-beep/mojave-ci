@@ -405,7 +405,6 @@ args![agent, f.body_a, f.body_b, f.input, case.word(0)].to_vec()
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x0777_0000, 0x0123_4000])])
-        .goes_by_address(&[0x00cf_bbe0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -561,7 +560,6 @@ mod hkpbroadphaseviewer_dispatch {
             0x00d6_ac40,
             hkpbroadphaseviewer_dispatch::the_destructor_unregisters_destroys_and_frees(Ptr)
         ))
-        .goes_by_address(&[0x00c9_18e0, 0x00c8_5750, 0x00dd_cc60])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 3])])
@@ -806,7 +804,6 @@ mod hkpbreakableconstraintdata_group {
                 Ptr, Ptr, u32
             )
         ))
-        .goes_by_address(&[0x00d4_de30, 0x00c9_7e80])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -845,11 +842,9 @@ mod hkpbreakableconstraintdata_group {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00d4_e020])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[4, 5, 6, 7])])
-        .goes_by_address(&[X87_SQRT])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(0x0101_1d78, 0.0f32);
@@ -1021,7 +1016,6 @@ mod hkpbroadphaseborder_group {
             });
             args![border + 0xc, event].to_vec()
         })
-        .goes_by_address(&[MEMORY_ROUTER, ADD_REFERENCE])
         .run()
         .assert_same();
     }
@@ -1032,14 +1026,6 @@ mod hkpbroadphaseborder_group {
             0x00d0_b710,
             hkpbroadphaseborder_group::hkp_broad_phase_border_construct(Ptr, u32, u32, u8) -> Ptr
         ))
-        .goes_by_address(&[
-            0x00c9_3a60,
-            0x00c9_3920,
-            0x00c8_5750,
-            0x00cf_2cb0,
-            0x00d0_7de0,
-            0x00c9_36a0,
-        ])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -1205,7 +1191,6 @@ mod hkpbuildjacobianfromatoms_link {
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
-        .goes_by_address(&[0x00d6_c630])
         .setup(|e, case| {
 
 
@@ -1611,7 +1596,6 @@ mod hkpbroadphaseviewer_scene {
             0x00d6_a9b0,
             hkpbroadphaseviewer_scene::hkp_broadphase_viewer_post_simulation_callback(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00de_1210, 0x00de_1170])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x8000_0000, 0x8000_0002])])
@@ -2199,7 +2183,6 @@ mod hkpbuildjacobianfromatoms_sweep {
                 Ptr, Ptr, Ptr, Ptr, f32, f32
             )
         ))
-        .goes_by_address(&[0x004b_4ab0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -2437,7 +2420,6 @@ args![Ptr::<()>::new(base_a),
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
-        .goes_by_address(&[X87_SQRT])
         .setup(|e, case| {
 
         let parallel = case.word(0)!=0;
@@ -2476,7 +2458,6 @@ args![Ptr::<()>::new(atom),
             Ptr::<()>::new(rows_a),
             Ptr::<()>::new(rows_b)].to_vec()
 })
-.goes_by_address(&[0x00cb_ff80])
 .run()
         .assert_same();
     }
@@ -2490,7 +2471,6 @@ args![Ptr::<()>::new(atom),
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
-        .goes_by_address(&[X87_SQRT])
         .setup(|e, case| {
 
         let parallel = case.word(0)!=0;
@@ -2530,7 +2510,6 @@ args![Ptr::<()>::new(atom),
             Ptr::<()>::new(rows_a),
             Ptr::<()>::new(rows_b)].to_vec()
 })
-.goes_by_address(&[0x00cb_ff80])
 .run()
         .assert_same();
     }
@@ -2541,7 +2520,6 @@ args![Ptr::<()>::new(atom),
             0x00d6_d990,
             hkpbuildjacobianfromatoms_sweep::friction_calls_the_builder_for_a_nonzero_value_and_otherwise_writes_a_record(Ptr, Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00dc_efb0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
@@ -2585,7 +2563,6 @@ args![Ptr::<()>::new(atom),
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00dc_fff0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2613,7 +2590,6 @@ args![Ptr::<()>::new(atom),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }
@@ -2626,7 +2602,6 @@ args![Ptr::<()>::new(atom),
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00cd_5530, 0x00dc_fff0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2666,7 +2641,6 @@ args![Ptr::<()>::new(atom),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }
@@ -2677,7 +2651,6 @@ args![Ptr::<()>::new(atom),
             0x00d6_e280,
             hkpbuildjacobianfromatoms_sweep::the_friction_atom_passes_a_block_or_appends_the_placeholder(Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00dc_f100])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
@@ -2756,11 +2729,9 @@ args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_ve
             0x00d6_ea70,
             hkpbuildjacobianfromatoms_sweep::the_lowering_modifier_scales_the_info_copy_and_caps_the_node_entries(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d7_2190])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2, 4, 5])])
-        .goes_by_address(&[0x00d6_f460])
         .setup(|e, case| {
 
         let kind = [0x16u16, 0x10, 0x17][case.word(0) as usize];
@@ -2828,7 +2799,6 @@ args![Ptr::<()>::new(info), Ptr::<()>::new(atom), Ptr::<()>::new(cursor)].to_vec
             0x00d6_ecb0,
             hkpbuildjacobianfromatoms_sweep::the_scaling_modifier_wraps_the_jacobian_between_two_vector_records(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d7_1f90,0x00dc_ed90,0x00d7_2190])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,2])])
@@ -2880,16 +2850,6 @@ args![Ptr::<()>::new(atom), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_vec
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[
-            0x00c7_f700,
-            0x00d7_1f90,
-            0x00cd_4cc0,
-            0x00cd_5610,
-            0x00cd_4c70,
-            0x00c7_f750,
-            0x00dc_ee10,
-            0x00d6_f460,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2979,7 +2939,6 @@ args![Ptr::<()>::new(atom), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_vec
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00d7_2030, 0x00dc_edd0, 0x00d7_2190])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -3074,7 +3033,6 @@ args![Ptr::<()>::new(info), Ptr::<()>::new(cursor), 1.5, case.word(0) as u8].to_
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00dd_0260, 0x00dc_fff0, 0x00dd_03c0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])

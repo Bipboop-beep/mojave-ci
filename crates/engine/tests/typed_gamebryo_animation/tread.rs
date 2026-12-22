@@ -32,7 +32,6 @@ fn factory() {
     Diff::new(entry!(0x00a4_2f90, tread::create() -> Ptr))
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| factory_args(e, case, false))
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -43,7 +42,6 @@ fn clone_from_factory() {
         .inputs(&[Input::Flag, Input::F32])
         .expect_stops(|case| case.word(0) == 0)
         .setup(|e, case| factory_args(e, case, true))
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -85,7 +83,6 @@ fn interpolator_type_query() {
 fn single_tread_update() {
     Diff::new(entry!(0x00a4_3040, tread::store_single(Ptr,f32,Ptr,Ptr) -> bool))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00ec_6040])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0x100, 2]),

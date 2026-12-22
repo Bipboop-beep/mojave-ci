@@ -61,7 +61,6 @@ fn add_target_pair() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -114,8 +113,6 @@ fn save_size() {
         0x0081_ad00,
         fog_projectile::save_size(Ptr, u32) -> u16
     ))
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0081_e830])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -146,18 +143,6 @@ fn save_size() {
 fn add_debug_sphere() {
     Diff::new(entry!(0x0081_aab0, fog_projectile::add_debug_sphere(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0044_0460,
-            0x0045_34f0,
-            0x0093_1ed0,
-            0x00a5_a040,
-            0x00aa_13e0,
-            0x00c8_4470,
-        ])
-        .goes_by_address(&[0x009c_dae0])
-        .goes_by_address(&[super::SETTING_ACTOR_VALUE])
-        .goes_by_address(&[0x0040_4420, 0x0043_81b0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -205,10 +190,6 @@ fn add_debug_sphere() {
             e.register_double(0x00a5_a040, nothing);
             vec![this]
         })
-        .goes_by_address(&[0x0043_9410])
-        .goes_by_address(&[0x00a5_b950, 0x00a7_5650])
-        .goes_by_address(&[0x00c5_6680])
-        .goes_by_address(&[0x004b_c450])
         .run()
         .assert_same();
 }

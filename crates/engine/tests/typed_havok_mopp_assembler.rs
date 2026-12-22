@@ -238,8 +238,6 @@ mod hkpmoppdefaultassembler_monitoring {
             e.mem.set_i32(info + 0x30, 5);
             args![this, node, info, outputs, outputs + 4].to_vec()
         })
-        .goes_by_address(&[0x00cb_fd80, 0x00cb_fef0])
-        .goes_by_address(&[0x00cb_fe20])
         .run()
         .assert_same();
     }

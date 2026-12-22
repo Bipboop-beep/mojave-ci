@@ -36,8 +36,6 @@ fn factory_builds_the_interpolator() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a3_fa30])
         .run()
         .assert_same();
 }
@@ -97,7 +95,6 @@ fn deleting_destructor_releases_the_data() {
         }
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -120,8 +117,6 @@ fn clone_copies_the_transform_members() {
             e.mem.set_u32(this + 0x48, case.f32(1).to_bits());
             vec![this, 0x300]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a3_fa30])
         .run()
         .assert_same();
 }

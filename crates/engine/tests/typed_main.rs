@@ -30,64 +30,6 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family_with_doubles(&main_unit::MAIN)
-            .goes_by_address(&[
-                0x0071_1e00,
-                0x00a2_2660,
-                0x00a2_2e10,
-                0x00a2_2ef0,
-                0x00a2_3c00,
-                0x00c5_d4e0,
-                0x00c5_d520,
-                0x00b0_0900,
-                0x00b0_0950,
-                0x00b6_31d0,
-                0x0044_6e10,
-                0x004a_0e90,
-                0x004b_c3f0,
-                0x004d_c310,
-                0x004e_9510,
-                0x0052_4c90,
-                0x005b_9b00,
-                0x005e_0830,
-                0x0064_26a0,
-                0x0064_2890,
-                0x0065_0a30,
-                0x0071_48c0,
-                0x007f_ae70,
-                0x00b4_f510,
-                0x0044_fb00,
-                0x0061_cc40,
-                0x008d_7dc0,
-                0x0049_ed90,
-                0x0054_67c0,
-                0x0041_fd00,
-                0x0043_c490,
-                0x0043_c4b0,
-                0x0044_6ef0,
-                0x004a_0ea0,
-                0x004a_1020,
-                0x004a_1040,
-                0x004b_c3d0,
-                0x004d_c020,
-                0x004d_c110,
-                0x004d_c1e0,
-                0x004d_c1f0,
-                0x004d_c200,
-                0x004e_9530,
-                0x004e_a970,
-                0x0052_5420,
-                0x0052_9ea0,
-                0x0054_68d0,
-                0x0055_2ba0,
-                0x0056_21d0,
-                0x005c_5a60,
-                0x005d_c960,
-                0x0068_3a60,
-                0x006e_cd40,
-                0x007c_fd00,
-                GET_CONTROLS,
-                0x0095_0090,
-            ])
     }
 }
 
@@ -497,7 +439,6 @@ fn main_global_setters() {
 /// The float-setting getters (one call each) and the context getter.
 #[test]
 fn main_float_getters() {
-    const FLOAT_GETTER: &[u32] = &[0x0045_0410];
     Diff::new(entry!(0x0086c0c0, unit::fn_0086c0c0() -> f32))
         .family(&main_unit::MAIN)
         .setup(|e, _| {
@@ -505,7 +446,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_72a0, 1.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0d0, unit::fn_0086c0d0() -> f32))
@@ -515,7 +455,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_774c, 2.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0e0, unit::fn_0086c0e0() -> f32))
@@ -525,7 +464,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7314, 3.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0f0, unit::fn_0086c0f0() -> f32))
@@ -535,7 +473,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_768c, 4.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c100, unit::fn_0086c100() -> f32))
@@ -545,7 +482,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7758, 5.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c110, unit::fn_0086c110() -> f32))
@@ -555,7 +491,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_75bc, 6.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c120, unit::fn_0086c120() -> f32))
@@ -565,7 +500,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7458, 7.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c130, unit::fn_0086c130() -> f32))
@@ -575,7 +509,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_74a0, 8.5f32.to_bits());
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     // 0086a820: the warning menu's context word.
@@ -586,7 +519,6 @@ fn main_float_getters() {
             e.mem.set_u32(0x011f_638c, 0x1234_5678);
             Vec::new()
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     // 0086a830: ignores both words and answers 0.
@@ -597,7 +529,6 @@ fn main_float_getters() {
             world(e);
             vec![c.word(0), c.word(1)]
         })
-        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
 }
@@ -607,7 +538,6 @@ fn main_float_getters() {
 fn shader_timer() {
     Diff::new(entry!(0x0086a480, unit::shader_timer(i32) -> f32))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0070_2360, 0x0082_5c00, 0x0084_d030, 0x0086_7da0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -629,7 +559,6 @@ fn shader_timer() {
         .assert_same();
     Diff::new(entry!(0x0086a480, unit::shader_timer(i32) -> f32))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0070_2360, 0x0084_d030, 0x0086_7da0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -657,7 +586,6 @@ fn message_menu_callback() {
     Diff::new(entry!(0x0086a530, unit::fn_0086a530()))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_3fa0])
         .setup(|e, _| {
             world(e);
             e.register(0x0070_3fa0, |_: &mut Engine, _: &[u32]| ret(0));
@@ -668,7 +596,6 @@ fn message_menu_callback() {
     Diff::new(entry!(0x0086a530, unit::fn_0086a530()))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_3fa0])
         .setup(|e, _| {
             world(e);
             e.register(0x0070_3fa0, |_: &mut Engine, _: &[u32]| ret(1));
@@ -679,7 +606,6 @@ fn message_menu_callback() {
     Diff::new(entry!(0x0086a530, unit::fn_0086a530()))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_3fa0, 0x0070_3fd0])
         .setup(|e, _| {
             world(e);
             e.register(0x0070_3fa0, |_: &mut Engine, _: &[u32]| ret(2));
@@ -690,7 +616,6 @@ fn message_menu_callback() {
     Diff::new(entry!(0x0086a530, unit::fn_0086a530()))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_3fa0])
         .setup(|e, _| {
             world(e);
             e.register(0x0070_3fa0, |_: &mut Engine, _: &[u32]| ret(3));
@@ -752,7 +677,6 @@ fn frame_guards() {
 fn parallel_arrays() {
     Diff::new(entry!(0x0086bae0, unit::fn_0086bae0(Ptr, u32, u32) -> u32))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0047_0000])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -765,7 +689,6 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bbd0, unit::fn_0086bbd0(Ptr, u32, u32) -> u32))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0047_0000])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -779,8 +702,6 @@ fn parallel_arrays() {
     Diff::new(entry!(0x0086bb20, unit::fn_0086bb20(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_8930])
-        .goes_by_address(&[0x009e_98d0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -794,8 +715,6 @@ fn parallel_arrays() {
     Diff::new(entry!(0x0086bc10, unit::fn_0086bc10(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_8930])
-        .goes_by_address(&[0x009e_98d0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -809,7 +728,6 @@ fn parallel_arrays() {
     Diff::new(entry!(0x0086bb70, unit::fn_0086bb70(Ptr, u32) -> u32))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_8930])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -822,7 +740,6 @@ fn parallel_arrays() {
     Diff::new(entry!(0x0086bc60, unit::fn_0086bc60(Ptr, u32) -> u32))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_8930])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -840,7 +757,6 @@ fn main_global_wrappers() {
     // 0086bce0: a call on the object at 011f81dc, or nothing when it is absent.
     Diff::new(entry!(0x0086bce0, unit::fn_0086bce0(u32)))
         .with_main_stubs()
-        .goes_by_address(&[0x00af_dda0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -857,8 +773,6 @@ fn main_global_wrappers() {
     // 0086bd00: destroys the object at 011f81dc through its deleting destructor, or nothing.
     Diff::new(entry!(0x0086bd00, unit::fn_0086bd00()))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x00af_dcf0])
         .setup(|e, _| {
             world(e);
             let object = e.mem.alloc(0x10);
@@ -879,7 +793,6 @@ fn main_global_wrappers() {
     // 0086bd40: runs the body, frees when bit 0 of flags is set, returns this.
     Diff::new(entry!(0x0086bd40, unit::fn_0086bd40(Ptr, u32) -> Ptr))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_1030, 0x00af_dcf0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -915,7 +828,6 @@ fn main_global_wrappers() {
             world(e);
             Vec::new()
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     // 0086bdf0: object present and its method's answer.
@@ -980,7 +892,6 @@ fn main_global_wrappers() {
     // 0086beb0: three calls on three objects.
     Diff::new(entry!(0x0086beb0, unit::fn_0086beb0()))
         .with_main_stubs()
-        .goes_by_address(&[0x0066_b0d0])
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -990,19 +901,15 @@ fn main_global_wrappers() {
     // 0086bee0 / 0086bf10 / 0086bf40: deleting destructors of three classes.
     Diff::new(entry!(0x0086bee0, unit::fn_0086bee0(Ptr, u32) -> Ptr))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
             vec![e.mem.alloc(0x10), c.word(1)]
         })
-        .goes_by_address(&[0x0045_0770])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bf10, unit::fn_0086bf10(Ptr, u32) -> Ptr))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x0070_0650])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1014,8 +921,6 @@ fn main_global_wrappers() {
         .with_destructor_world()
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![main_object_for_teardown(e, c.word(0)), c.word(1)])
-        .goes_by_address(&[0x00a2_2bf0])
-        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
 }
@@ -1026,8 +931,6 @@ fn shader_init() {
     Diff::new(entry!(0x0086bf70, unit::main_shader_init()))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_8d60])
-        .goes_by_address(&[0x0045_0410])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011d_ed68, 0x5a);
@@ -1045,9 +948,6 @@ fn shader_init() {
 fn shader_settings_apply() {
     Diff::new(entry!(0x0086c010, unit::fn_0086c010()))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_3e20, 0x004e_3270])
-        .goes_by_address(&[0x0045_0410, 0x005b_9f80])
-        .goes_by_address(&[0x004e_bbc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 0);
@@ -1072,9 +972,6 @@ fn shader_settings_apply() {
         .assert_same();
     Diff::new(entry!(0x0086c010, unit::fn_0086c010()))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_3e20, 0x004e_3270])
-        .goes_by_address(&[0x0045_0410, 0x005b_9f80])
-        .goes_by_address(&[0x004e_bbc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 1);
@@ -1157,7 +1054,6 @@ fn task_queues() {
     Diff::new(entry!(0x0086c6e0, unit::fn_0086c6e0(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0055_a2d0])
         .setup(|e, _| {
             world(e);
             e.register(0x006e_c390, nothing);
@@ -1170,14 +1066,11 @@ fn task_queues() {
             });
             vec![this]
         })
-        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     // 0086c790: replaces the task object, old one present or not.
     Diff::new(entry!(0x0086c790, unit::fn_0086c790(u32)))
-        .goes_by_address(&[0x00a2_2660])
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1189,7 +1082,6 @@ fn task_queues() {
             e.mem.set_u32(0x011f_35cc, object);
             vec![c.word(0)]
         })
-        .goes_by_address(&[0x00a2_2bf0])
         .run()
         .assert_same();
 }
@@ -1201,7 +1093,6 @@ fn message_box() {
     // The no-message-boxes setting answers without showing anything.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -1213,7 +1104,6 @@ fn message_box() {
     // The warning menu opens.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_3df0, 0x0040_8d60, 0x0044_edb0, 0x0087_7720])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -1227,13 +1117,11 @@ fn message_box() {
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // The warning menu fails to open.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_3df0, 0x0040_8d60, 0x0044_edb0, 0x0087_7720])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -1247,13 +1135,11 @@ fn message_box() {
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // No warning menu: the Windows box shows.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_8d60, 0x0044_edb0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -1263,13 +1149,11 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // No warning menu and the Windows box suppressed.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
@@ -1281,7 +1165,6 @@ fn message_box() {
             e.register(0x004d_c1e0, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
 }
@@ -1352,29 +1235,8 @@ fn message_box_on_worker_thread() {
 #[test]
 fn main_object_constructor() {
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(&[0x00a2_2660, 0x00a2_2ef0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_4f00,
-            0x0040_4f70,
-            0x0040_fc90,
-            0x0043_d4d0,
-            0x0045_3a70,
-            0x0050_f9c0,
-            0x005f_4bb0,
-            0x0063_3c90,
-            0x0066_b0d0,
-            0x0070_37c0,
-            0x0082_f830,
-            0x0093_6aa0,
-            0x00a7_12f0,
-            0x00aa_2740,
-            0x00b6_60d0,
-        ])
-        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1391,33 +1253,11 @@ fn main_object_constructor() {
             let this = e.mem.alloc(0x400);
             vec![this, c.word(0), c.word(1)]
         })
-        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(&[0x00a2_2660, 0x00a2_2ef0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_4f00,
-            0x0040_4f70,
-            0x0040_fc90,
-            0x0043_d4d0,
-            0x0045_3a70,
-            0x0050_f9c0,
-            0x005f_4bb0,
-            0x0063_3c90,
-            0x0066_b0d0,
-            0x0070_37c0,
-            0x0082_f830,
-            0x0087_b8d0,
-            0x0093_6aa0,
-            0x00a7_12f0,
-            0x00aa_2740,
-            0x00b6_60d0,
-        ])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1434,7 +1274,6 @@ fn main_object_constructor() {
             let this = e.mem.alloc(0x400);
             vec![this, c.word(0), c.word(1)]
         })
-        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
 }
@@ -1444,94 +1283,6 @@ fn main_object_constructor() {
 fn main_entry() {
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(RUN_MAIN_TYPED)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1020,
-            0x0040_3d30,
-            0x0040_3df0,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_4f00,
-            0x0040_4f30,
-            0x0040_4f70,
-            0x0040_6d30,
-            0x0040_6d50,
-            0x0040_8d60,
-            0x0040_8de0,
-            0x0043_d4d0,
-            0x0045_3720,
-            0x0045_3a70,
-            0x0045_8200,
-            0x0045_b020,
-            0x0045_b050,
-            0x0045_c670,
-            0x0045_d180,
-            0x0046_0140,
-            0x0047_d0b0,
-            0x0048_3710,
-            0x0065_19f0,
-            0x0065_1ab0,
-            0x0066_29f0,
-            0x0066_4940,
-            0x006a_2920,
-            0x006a_29a0,
-            0x006d_0870,
-            0x0070_2250,
-            0x0070_22c0,
-            0x0070_2330,
-            0x0070_3610,
-            0x0070_53f0,
-            0x0070_6320,
-            0x0082_f9c0,
-            0x0083_04a0,
-            0x0083_2010,
-            0x0085_26c0,
-            0x0086_c160,
-            0x0086_cf20,
-            0x0086_d500,
-            0x0086_d590,
-            0x0087_1c90,
-            0x0087_6ad0,
-            0x0087_6d20,
-            0x0087_6dd0,
-            0x0087_7260,
-            0x0087_7950,
-            0x0087_83c0,
-            0x0087_84d0,
-            0x008d_6f30,
-            0x0097_0d50,
-            0x00a6_1ad0,
-            0x00aa_20b0,
-            0x00aa_2170,
-            0x00af_2640,
-            0x00af_4540,
-            0x00af_dc60,
-            0x00af_f100,
-            0x00b0_0a00,
-            0x00a6_aa40,
-            0x00bc_2960,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00ec_16d0,
-            0x00b6_3620,
-        ])
-        .goes_by_address(&[
-            0x0043_c4b0,
-            0x004d_c020,
-            0x004d_c110,
-            0x005d_c960,
-            0x0068_3a60,
-            0x006e_cd40,
-        ])
-        .goes_by_address(&[0x008a_8150])
-        .goes_by_address(&[
-            0x0044_f560,
-            0x0049_ff80,
-            0x004d_e490,
-            0x005e_01b0,
-            0x0099_0ff0,
-        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1542,31 +1293,11 @@ fn main_entry() {
             main_world(e);
             vec![0, 0, 0, 0]
         })
-        .goes_by_address(&[0x00a6_2090])
-        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
-        .goes_by_address(&[0x004e_0800])
-        .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
-        .goes_by_address(&[0x0095_ee80])
-        .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
-        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
-        .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x004d_ef20])
-        .goes_by_address(&[0x004e_0540, 0x0062_2bc0, 0x0062_6f10, 0x0071_7e50])
         .run()
         .assert_same();
     // The single-instance check ends it early.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
-        .goes_by_address(&[
-            0x004b_7920,
-            0x004b_8cf0,
-            0x00a6_aa40,
-            0x00bc_2960,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00ec_16d0,
-            0x00b6_3620,
-        ])
         .family(&leaf::LEAVES)
-        .goes_by_address(RUN_MAIN_TYPED)
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1583,20 +1314,6 @@ fn main_entry() {
     // An already running window is brought forward.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(RUN_MAIN_TYPED)
-        .goes_by_address(&[
-            0x0040_8d60,
-            0x0043_d4d0,
-            0x0087_6ad0,
-            0x004b_7920,
-            0x004b_8cf0,
-            0x00a6_aa40,
-            0x00bc_2960,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00ec_16d0,
-            0x00b6_3620,
-        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1613,96 +1330,6 @@ fn main_entry() {
     // The device is lost: the frame guards run and the loop sleeps.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(RUN_MAIN_TYPED)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1020,
-            0x0040_3d30,
-            0x0040_3df0,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_4f00,
-            0x0040_4f30,
-            0x0040_4f70,
-            0x0040_6d30,
-            0x0040_6d50,
-            0x0040_8d60,
-            0x0040_8de0,
-            0x0043_d4d0,
-            0x0045_3720,
-            0x0045_3a70,
-            0x0045_8200,
-            0x0045_b020,
-            0x0045_b050,
-            0x0045_c670,
-            0x0045_d180,
-            0x0046_0140,
-            0x0047_d0b0,
-            0x0048_3710,
-            0x0065_19f0,
-            0x0065_1ab0,
-            0x0066_29f0,
-            0x0066_4940,
-            0x006a_2920,
-            0x006a_29a0,
-            0x006d_0870,
-            0x0070_2250,
-            0x0070_22c0,
-            0x0070_2330,
-            0x0070_3610,
-            0x0070_53f0,
-            0x0070_6320,
-            0x0082_f9c0,
-            0x0083_04a0,
-            0x0083_2010,
-            0x0085_26c0,
-            0x0086_c160,
-            0x0086_cf20,
-            0x0086_d500,
-            0x0086_d590,
-            0x0087_1c90,
-            0x0087_6ad0,
-            0x0087_6d20,
-            0x0087_6dd0,
-            0x0087_7260,
-            0x0087_7950,
-            0x0087_83c0,
-            0x0087_84d0,
-            0x008d_6f30,
-            0x0097_0d50,
-            0x00a6_1ad0,
-            0x00aa_20b0,
-            0x00aa_2170,
-            0x00af_2640,
-            0x00af_4540,
-            0x00af_dc60,
-            0x00af_f100,
-            0x00b0_0a00,
-            0x004b_7920,
-            0x004b_8cf0,
-            0x00a6_aa40,
-            0x00bc_2960,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00ec_16d0,
-            0x00b6_3620,
-        ])
-        .goes_by_address(&[
-            0x0043_c4b0,
-            0x004d_c020,
-            0x004d_c110,
-            0x005d_c960,
-            0x0068_3a60,
-            0x006e_cd40,
-        ])
-        .goes_by_address(&[0x008a_8150])
-        .goes_by_address(&[
-            0x0044_f560,
-            0x0049_ff80,
-            0x004d_e490,
-            0x005e_01b0,
-            0x0099_0ff0,
-        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1714,110 +1341,11 @@ fn main_entry() {
             e.mem.set_u32(ANSWER, u32::MAX);
             vec![0, 0, 0, 0]
         })
-        .goes_by_address(&[0x00a6_2090])
-        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
-        .goes_by_address(&[0x004e_0800])
-        .goes_by_address(&[0x0095_ee80])
-        .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
-        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
-        .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x004d_ef20])
-        .goes_by_address(&[0x004e_0540, 0x0062_2bc0, 0x0062_6f10, 0x0071_7e50])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(RUN_MAIN_TYPED)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1020,
-            0x0040_3d30,
-            0x0040_3df0,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_4f00,
-            0x0040_4f30,
-            0x0040_4f70,
-            0x0040_6d30,
-            0x0040_6d50,
-            0x0040_8d60,
-            0x0040_8de0,
-            0x0043_d4d0,
-            0x0044_edb0,
-            0x0045_1530,
-            0x0045_3720,
-            0x0045_3a70,
-            0x0045_8200,
-            0x0045_b020,
-            0x0045_b050,
-            0x0045_c670,
-            0x0045_d180,
-            0x0046_0140,
-            0x0047_d0b0,
-            0x0048_3710,
-            0x0065_19f0,
-            0x0065_1ab0,
-            0x0066_29f0,
-            0x0066_4940,
-            0x006a_2920,
-            0x006a_29a0,
-            0x006d_0870,
-            0x0070_2250,
-            0x0070_22c0,
-            0x0070_2330,
-            0x0070_3610,
-            0x0070_53f0,
-            0x0070_5910,
-            0x0070_6320,
-            0x0082_f9c0,
-            0x0083_04a0,
-            0x0083_0640,
-            0x0083_2010,
-            0x0083_2ad0,
-            0x0085_26c0,
-            0x0086_c160,
-            0x0086_cf20,
-            0x0086_d500,
-            0x0086_d590,
-            0x0087_1c90,
-            0x0087_6ad0,
-            0x0087_6d20,
-            0x0087_6dd0,
-            0x0087_7260,
-            0x0087_7950,
-            0x0087_83c0,
-            0x0087_84d0,
-            0x008d_6f30,
-            0x0097_0d50,
-            0x00a6_1ad0,
-            0x00aa_20b0,
-            0x00aa_2170,
-            0x00ad_7740,
-            0x00ad_8700,
-            0x00af_2640,
-            0x00af_4540,
-            0x00af_dc60,
-            0x00af_f100,
-            0x00b0_0a00,
-            0x004b_7920,
-            0x004b_8cf0,
-            0x00a6_aa40,
-            0x00bc_2960,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00ec_16d0,
-            0x00b6_3620,
-        ])
-        .goes_by_address(&[0x008a_8150])
-        .goes_by_address(&[
-            0x0044_f560,
-            0x0049_fef0,
-            0x0049_ff80,
-            0x004d_e490,
-            0x005e_01b0,
-            0x0078_cfc0,
-            0x0099_0ff0,
-        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1829,13 +1357,6 @@ fn main_entry() {
             e.register(0x00fd_f2fc, |_: &mut Engine, _: &[u32]| ret(1));
             vec![0, 0, 0, 0]
         })
-        .goes_by_address(&[0x00a6_2090])
-        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
-        .goes_by_address(&[0x004e_0800])
-        .goes_by_address(&[0x0095_ee80])
-        .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
-        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
-        .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x0080_26b0, 0x004d_ef20])
         .run()
         .assert_same();
 }
@@ -2011,73 +1532,6 @@ fn main_world(e: &mut Engine) {
 // misc-013: the world start-up and the idle update (`0086c850` - `0086ff70`).
 // ---------------------------------------------------------------------------------------------
 
-/// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
-/// its own tests, so these go by address in `main`'s test, where the old stubs stay.
-const RUN_MAIN_TYPED: &[u32] = &[
-    0x00ec_c071,
-    0x006f_f580,
-    0x006f_f610,
-    0x006f_f620,
-    0x006f_f880,
-    0x00a0_9030,
-    0x00a1_c6f0,
-    0x00a1_c790,
-    0x00c3_a6d0,
-    0x00b0_12f0,
-    0x00c3_bd30,
-    0x00c3_bb90,
-    0x00c3_bbe0,
-    0x00c3_bc30,
-    0x00c3_bc80,
-    0x0044_6e10,
-    0x0044_8420,
-    0x004d_a4d0,
-    0x004d_c560,
-    0x004d_c590,
-    0x004e_2190,
-    0x005e_0200,
-    0x006e_b8c0,
-    0x006e_b980,
-    0x007d_6bd0,
-    0x007f_fe00,
-    0x0086_6ff0,
-    0x0086_7090,
-    0x004f_b090,
-    0x0052_6eb0,
-    0x0070_05d0,
-    0x0086_bde0,
-    0x0086_bcd0,
-    0x0086_bcc0,
-    0x0086_bd70,
-    0x0086_bce0,
-    0x0086_bda0,
-    0x0086_bbd0,
-    0x0086_bf70,
-    0x0086_c010,
-    0x0086_be90,
-    0x0086_be80,
-    0x0086_ba10,
-    0x0086_ba90,
-    0x0086_bdf0,
-    0x0086_bea0,
-    0x0086_be30,
-    0x0086_bee0,
-    0x0086_beb0,
-    0x0086_bdd0,
-    0x0086_bf10,
-    0x0086_bf40,
-    0x0086_bb20,
-    0x0086_bc10,
-    0x0086_bd00,
-    0x0043_c4b0,
-    0x004d_c020,
-    0x004d_c110,
-    0x005d_c960,
-    0x0068_3a60,
-    0x006e_cd40,
-    0x00bc_2940,
-];
-
 /// The simple globals and settings of the idle batch, each compared on its own.
 trait MainSetting {
     fn with_byte_setting(self) -> Diff;
@@ -2085,12 +1539,10 @@ trait MainSetting {
 
 impl MainSetting for Diff {
     fn with_byte_setting(self) -> Diff {
-        self.family(&main_unit::MAIN)
-            .goes_by_address(&[0x0040_8d60])
-            .setup(|e, _| {
-                world(e);
-                Vec::new()
-            })
+        self.family(&main_unit::MAIN).setup(|e, _| {
+            world(e);
+            Vec::new()
+        })
     }
 }
 
@@ -2150,7 +1602,6 @@ fn idle_globals_and_settings() {
         .assert_same();
     Diff::new(entry!(0x0086e4e0, unit::fn_0086e4e0(u32)))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_6d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -2178,7 +1629,6 @@ fn idle_globals_and_settings() {
         .assert_same();
     Diff::new(entry!(0x0086e520, unit::fn_0086e520(u32)))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -2197,7 +1647,6 @@ fn idle_globals_and_settings() {
         .assert_same();
     Diff::new(entry!(0x0086e630, unit::fn_0086e630(u32)))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -2348,13 +1797,11 @@ fn idle_queues_and_audio() {
     // 0086c850: the task object's deleting destructor.
     Diff::new(entry!(0x0086c850, unit::fn_0086c850(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
             vec![e.mem.alloc(0x40), c.word(1)]
         })
-        .goes_by_address(&[0x00a2_2bf0])
         .run()
         .assert_same();
     // 0086cd80: the shutdown object absent, present with byte +4 zero, present with it set.
@@ -2392,29 +1839,18 @@ fn idle_queues_and_audio() {
     for present in [0u32, 1] {
         Diff::new(entry!(0x0086cdf0, unit::fn_0086cdf0()))
             .family(&main_unit::MAIN)
-            .goes_by_address(&[0x0040_1030])
             .setup(move |e, _| {
                 world(e);
                 let task = if present == 0 { 0 } else { e.mem.alloc(0x40) };
                 e.mem.set_u32(0x011f_35cc, task);
                 Vec::new()
             })
-            .goes_by_address(&[0x00a2_2bf0])
             .run()
             .assert_same();
     }
     // 0086ce40: the audio set-up, with the callback store run for real.
     Diff::new(entry!(0x0086ce40, unit::fn_0086ce40(Ptr)))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[
-            0x0045_3a70,
-            0x0050_f9c0,
-            0x005f_4bb0,
-            0x0070_37c0,
-            0x0082_f830,
-        ])
-        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
-        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0x1234);
@@ -2426,7 +1862,6 @@ fn idle_queues_and_audio() {
             e.mem.set_u32(this + 8, 0x5678);
             vec![this]
         })
-        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
 }
@@ -2436,18 +1871,7 @@ trait MainDestructor {
 }
 impl MainDestructor for Diff {
     fn with_destructor_world(self) -> Diff {
-        self.with_main_stubs()
-            .family(&leaf::LEAVES)
-            .goes_by_address(&[
-                0x0040_1030,
-                0x0043_d4d0,
-                0x0045_cec0,
-                0x0048_3710,
-                0x0055_a2d0,
-                0x0066_b0d0,
-                0x00af_5820,
-            ])
-            .goes_by_address(&[0x0087_b950])
+        self.with_main_stubs().family(&leaf::LEAVES)
     }
 }
 
@@ -2497,12 +1921,8 @@ fn main_object_for_teardown(e: &mut Engine, processors: u32) -> u32 {
 fn idle_main_destructor() {
     for processors in [1u32, 2] {
         Diff::new(entry!(0x0086c880, unit::fn_0086c880(Ptr)))
-            .goes_by_address(&[0x00a2_2e10])
             .with_destructor_world()
-            .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])
-            .goes_by_address(&[0x00a2_2bf0])
-            .goes_by_address(&[0x006e_c390])
             .run()
             .assert_same();
     }
@@ -2514,7 +1934,6 @@ fn idle_renderer_check() {
     for answer in [0u32, 1] {
         Diff::new(entry!(0x0086d500, unit::fn_0086d500(Ptr)))
             .family(&main_unit::MAIN)
-            .goes_by_address(&[0x0086_d580])
             .setup(move |e, _| {
                 world(e);
                 e.register_double(0x004d_a670, move |_: &mut Engine, _: &[u32]| ret(answer));
@@ -2535,45 +1954,7 @@ fn idle_renderer_check() {
 fn idle_init_tes() {
     for setting in [0u32, 5] {
         Diff::new(entry!(0x0086cf20, unit::main_init_tes(Ptr, u32)))
-            .goes_by_address(&[0x005f_5880])
-            .goes_by_address(&[
-                0x0040_3df0,
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0040_4f00,
-                0x0040_4f70,
-                0x0040_8d60,
-                0x0043_d410,
-                0x0045_9f10,
-                0x0045_a1e0,
-                0x0045_a370,
-                0x0046_dd00,
-                0x0048_39c0,
-                0x0048_4e60,
-                0x0066_4870,
-                0x007a_1480,
-                0x0087_2430,
-                0x0087_7730,
-                0x0089_1170,
-                0x008c_26e0,
-                0x00a5_9c60,
-                0x00a5_a040,
-                0x00b0_0a00,
-                0x00b0_0df0,
-            ])
-            .goes_by_address(&[0x0043_d4d0, 0x0068_b3e0])
-            .goes_by_address(&[0x0052_6e10])
-            .goes_by_address(&[0x0086_d490])
-            .goes_by_address(&[0x0045_03f0])
-            .goes_by_address(&[0x0057_5690])
             .inputs(&[Input::Word])
-            .goes_by_address(&[
-                0x0086_d470,
-                0x0086_d480,
-                0x0086_d4c0,
-                0x0041_6870,
-                0x0040_fbe0,
-            ])
             .setup(move |e, c| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -2641,9 +2022,6 @@ fn idle_init_tes() {
                 let this = e.mem.alloc(0x20);
                 vec![this, c.word(0)]
             })
-            .goes_by_address(&[0x0045_0c50])
-            .goes_by_address(&[0x0046_2f40, 0x0046_5040])
-            .goes_by_address(&[0x0044_fb20, 0x0046_3070, 0x0093_8180, 0x0099_0f20])
             .run()
             .assert_same();
     }
@@ -2654,67 +2032,6 @@ fn idle_init_tes() {
 fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
         .family(&engine_typed::scripts::SCRIPTS)
-        // The cell references' stand-ins below.
-        .goes_by_address(&[
-            0x0054_6780,
-            0x0057_cf00,
-            0x00a6_aa40,
-            0x0070_b760,
-            0x00b4_f2f0,
-            0x00b5_5540,
-            0x00b5_7420,
-            0x00b5_e0f0,
-            0x00bb_8140,
-            0x00bb_8180,
-            0x00bc_2980,
-        ])
-        .goes_by_address(&[
-            0x0087_7a30,
-            0x0086_e520,
-            0x0086_e4e0,
-            0x0086_e500,
-            0x0086_e510,
-            0x0086_e540,
-            0x0086_e560,
-            0x0086_e580,
-            0x0086_e4d0,
-            0x0086_e600,
-            0x0086_e3f0,
-            0x0086_e420,
-            0x0086_e460,
-            0x0086_e4b0,
-            0x0055_9450,
-        ])
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0043_d410,
-            0x0045_0b80,
-            0x004b_c320,
-            0x004d_c540,
-            0x004f_3200,
-            0x0055_8310,
-            0x0066_29f0,
-            0x0066_b0d0,
-            0x0071_2e60,
-            0x0086_e5a0,
-            0x0086_e5c0,
-            0x0086_e5e0,
-            0x0086_e620,
-            0x0086_e630,
-            0x0087_8610,
-            0x00a5_9c60,
-            0x00a5_a040,
-            0x00a5_ecb0,
-            0x00b4_f5c0,
-        ])
-        .goes_by_address(&[0x00c4_6970])
-        .goes_by_address(&[0x0043_c4b0, 0x004a_1020, 0x004b_c3d0, 0x0054_68d0])
-        .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
-        .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
-        .goes_by_address(&[0x0043_8170, 0x004b_c3f0, 0x004b_c400])
-        .goes_by_address(&[0x0043_81b0, 0x004d_c5c0, 0x004d_c650])
         .setup(|e, _| {
             world_with_scripts(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2811,11 +2128,6 @@ fn idle_init_scene_graph() {
             );
             vec![e.mem.alloc(0x200)]
         })
-        .goes_by_address(&[0x0043_9410])
-        .goes_by_address(&[0x0060_aeb0])
-        .goes_by_address(&[0x00a5_b950, 0x00a7_5650, 0x00a8_7810, 0x00a8_81e0])
-        .goes_by_address(&[0x00c5_03d0])
-        .goes_by_address(&[0x004b_c1f0, 0x004b_c450])
         .run()
         .assert_same();
 }
@@ -2823,13 +2135,6 @@ fn idle_init_scene_graph() {
 /// The screen-element forwarders (0086e3f0, e420, e460, e4b0).
 #[test]
 fn idle_screen_forwarders() {
-    const IDLE_SCREEN: &[u32] = &[
-        0x0054_95f0,
-        0x00a8_7ae0,
-        0x00a8_8020,
-        0x00a8_8130,
-        0x00a8_7900,
-    ];
     Diff::new(entry!(0x0086e3f0, unit::fn_0086e3f0(Ptr, u16, u16, u32) -> u32))
         .family(&main_unit::MAIN)
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word, Input::Word])
@@ -2841,7 +2146,6 @@ fn idle_screen_forwarders() {
             });
             vec![e.mem.alloc(0x20), c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(IDLE_SCREEN)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2872,7 +2176,6 @@ fn idle_screen_forwarders() {
             c.f32(5).to_bits(),
         ]
     })
-    .goes_by_address(IDLE_SCREEN)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2905,7 +2208,6 @@ fn idle_screen_forwarders() {
             c.f32(6).to_bits(),
         ]
     })
-    .goes_by_address(IDLE_SCREEN)
     .run()
     .assert_same();
     Diff::new(entry!(0x0086e4b0, unit::fn_0086e4b0(Ptr)))
@@ -2916,7 +2218,6 @@ fn idle_screen_forwarders() {
             e.register(0x00a8_7900, nothing);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(IDLE_SCREEN)
         .run()
         .assert_same();
 }
@@ -2927,7 +2228,6 @@ fn idle_object_check() {
     for case in 0..3u32 {
         Diff::new(entry!(0x0086efa0, unit::fn_0086efa0() -> u8))
             .family(&main_unit::MAIN)
-            .goes_by_address(&[0x004a_4080])
             .setup(move |e, _| {
                 world(e);
                 let object = if case == 0 { 0 } else { e.mem.alloc(0x20) };
@@ -2959,9 +2259,6 @@ fn idle_light_settings() {
     for case in 0..4u32 {
         Diff::new(entry!(0x0086efe0, unit::fn_0086efe0(Ptr)))
             .with_main_stubs()
-            .goes_by_address(&[0x0040_3e20])
-            .goes_by_address(&[0x004f_d3e0, 0x0058_6390])
-            .goes_by_address(&[0x0042_5fd0, 0x008d_6f30])
             .setup(move |e, _| {
                 world(e);
                 for (index, setting) in SETTINGS.iter().enumerate() {
@@ -2999,7 +2296,6 @@ fn idle_menu_list_walk() {
         Diff::new(entry!(0x0086f190, unit::fn_0086f190(Ptr)))
             .family(&main_unit::MAIN)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0048_3710, 0x005b_e5c0, 0x0093_1850, 0x0096_8670])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 1);
@@ -3015,7 +2311,6 @@ fn idle_menu_list_walk() {
                 e.register(0x0048_3710, nothing);
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x0071_7e50])
             .run()
             .assert_same();
     }
@@ -3028,8 +2323,6 @@ fn idle_timer_update() {
         Diff::new(entry!(0x0086f260, unit::fn_0086f260(Ptr)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_3e20, 0x0040_8d60, 0x0084_d030])
-            .goes_by_address(&[0x0077_1520, 0x008a_8150])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u8(0x011d_ea2b, menu);
@@ -3050,7 +2343,6 @@ fn idle_timer_update() {
                 );
                 vec![e.mem.alloc(0x20)]
             })
-            .goes_by_address(&[0x00c6_6760])
             .run()
             .assert_same();
     }
@@ -3092,9 +2384,6 @@ fn idle_poll_controls() {
         Diff::new(entry!(0x0086f390, unit::main_on_idle_poll_controls(Ptr)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[TIMER_FRAME_SECONDS, 0x0070_9bc0])
-            .goes_by_address(&[0x0070_2680])
-            .goes_by_address(&[0x004a_4040, 0x007d_1360])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case & 1);
@@ -3119,9 +2408,6 @@ fn idle_poll_controls() {
                 e.mem.set_u8(this + 6, u8::from(case == 3));
                 vec![this]
             })
-            .goes_by_address(&[0x00a2_57c0])
-            .goes_by_address(&[0x00a2_3010])
-            .goes_by_address(&[0x00a2_53d0])
             .run()
             .assert_same();
     }
@@ -3136,17 +2422,6 @@ fn idle_menu_background() {
             unit::main_on_idle_handle_menu_background(Ptr)
         ))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0070_14a0])
-        .goes_by_address(&[0x0070_edf0, 0x0055_9450])
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0070_2450,
-            0x0070_2680,
-            0x0070_3d50,
-            0x0070_5a00,
-            0x008d_6f30,
-        ])
         .setup(move |e, _| {
             world(e);
             e.mem.set_u8(0x011d_ea2b, u8::from(case != 0));
@@ -3178,16 +2453,12 @@ fn idle_menu_background() {
 fn idle_audio_update() {
     Diff::new(entry!(0x0086f640, unit::fn_0086f640(Ptr)))
         .family(&main_unit::MAIN)
-        .goes_by_address(resource_management::RESOURCES_CALLS)
-        .goes_by_address(&[0x0045_3a70, 0x0082_fb70, 0x0083_2ad0, 0x00ad_7740])
         .setup(|e, _| {
             world(e);
             resource_management::space_world(e);
             stub(e, &[0x00ad_7740, 0x0083_2ad0, 0x0082_fb70]);
             vec![e.mem.alloc(0x10)]
         })
-        .goes_by_address(&[0x00ad_8930])
-        .goes_by_address(&[0x0083_9ab0, 0x0083_9d30])
         .run()
         .assert_same();
 }
@@ -3201,22 +2472,6 @@ fn idle_ai_tasks() {
             unit::main_update_non_render_safe_ai_tasks(Ptr)
         ))
         .family_with_doubles(&main_unit::MAIN)
-        .goes_by_address(&[
-            0x0043_d4d0,
-            0x0070_3490,
-            0x0070_34c0,
-            0x0070_3d50,
-            0x0070_50d0,
-            0x0070_5990,
-            0x0084_d030,
-            0x0096_c240,
-            0x0096_c710,
-            0x0096_c860,
-            0x0097_81d0,
-        ])
-        .goes_by_address(&[0x0045_37b0, 0x0055_2570, 0x0096_c970])
-        .goes_by_address(&[0x007f_a990])
-        .goes_by_address(&[0x0076_24d0])
         .setup(move |e, _| {
             world(e);
             e.mem.set_u32(0x011c_3ea4, processors);
@@ -3253,8 +2508,6 @@ fn idle_ai_tasks() {
             );
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x0054_ae30])
-        .goes_by_address(&[0x0099_1600])
         .run()
         .assert_same();
     }
@@ -3269,8 +2522,6 @@ fn idle_process_lists() {
             unit::main_on_idle_update_process_lists(Ptr)
         ))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0043_d4d0, 0x0096_d810, 0x0096_eb40])
-        .goes_by_address(&[0x0096_4260])
         .setup(move |e, _| {
             world(e);
             e.mem.set_u32(0x011c_3ea4, if case == 0 { 1 } else { 2 });
@@ -3292,8 +2543,6 @@ fn idle_process_lists() {
             let this = e.mem.alloc(0x20);
             vec![this]
         })
-        .goes_by_address(&[0x008c_94e0])
-        .goes_by_address(&[0x0099_1dc0])
         .run()
         .assert_same();
     }
@@ -3306,90 +2555,6 @@ fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
             .family_with_doubles(&engine_typed::forms::FORMS)
-            // The path manager's update (`006ebc50`), the pathing family's.
-            .goes_by_address(&[0x0070_1450, 0x0070_11d0])
-            .goes_by_address(&[0x0070_edf0, 0x006e_bc50, 0x00b6_dd00])
-            .goes_by_address(&[0x006f_f580, 0x006f_f860, 0x0070_ed10, 0x0070_ed20])
-            .goes_by_address(&[
-                0x0086_a830,
-                0x0086_ef30,
-                0x0086_ef90,
-                0x0086_f190,
-                0x0086_ef40,
-                0x0086_f260,
-                0x0086_f390,
-                0x0086_efe0,
-                0x0086_f450,
-                0x0086_ef70,
-                0x0086_ef60,
-                0x0086_efa0,
-                0x0086_f6a0,
-                0x0044_ddc0,
-                0x0055_9450,
-            ])
-            .goes_by_address(&[
-                0x0040_8d60,
-                0x0040_fba0,
-                0x0040_fbf0,
-                0x0042_4940,
-                0x0043_d4d0,
-                0x0045_0b80,
-                0x0045_1530,
-                0x0045_5640,
-                0x0045_b070,
-                0x0045_bc80,
-                0x0045_c670,
-                0x0047_d0b0,
-                0x0047_e040,
-                0x0048_3710,
-                0x004b_7210,
-                0x005a_9d60,
-                0x0066_29f0,
-                0x0066_52e0,
-                0x006a_61b0,
-                TIMER_FRAME_SECONDS,
-                0x0070_2360,
-                0x0070_23c0,
-                0x0070_3d50,
-                0x0070_3e10,
-                0x0070_50d0,
-                0x0070_5ea0,
-                0x0070_7ad0,
-                0x0070_9bc0,
-                0x0071_0ab0,
-                0x0071_2e60,
-                0x0084_d030,
-                0x0085_1d90,
-                0x0086_f940,
-                0x0086_fbe0,
-                0x0086_fc60,
-                0x0086_fd70,
-                0x0086_fd90,
-                0x0087_0610,
-                0x0087_8080,
-                0x008d_0600,
-                0x0096_e9b0,
-                0x0096_eb40,
-                0x0097_77a0,
-                0x0097_8550,
-                0x00a2_9680,
-                0x00af_2640,
-                0x00b5_4000,
-                0x00b5_ac90,
-                0x00b6_0040,
-                0x00c5_2020,
-            ])
-            .goes_by_address(&[0x0071_3d80])
-            .goes_by_address(&[0x008c_78c0, 0x008c_7990, 0x008c_80e0])
-            .goes_by_address(&[
-                0x0044_6ef0,
-                0x004a_0ea0,
-                0x0055_2ba0,
-                0x0068_3a60,
-                0x0095_0090,
-            ])
-            .goes_by_address(&[0x004e_1610, 0x0052_4c90, 0x0071_4a00])
-            .goes_by_address(&[0x0049_fef0, 0x0049_fff0, 0x0086_8d10])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -3549,11 +2714,6 @@ fn idle_frame_update() {
                 });
                 vec![this]
             })
-            .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
-            .goes_by_address(&[0x0099_1500])
-            .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
-            .goes_by_address(&[0x004e_0110])
-            .goes_by_address(&[0x0086_8850])
             .run()
             .assert_same();
     }
@@ -3564,50 +2724,6 @@ fn idle_frame_update() {
 fn idle_render_half() {
     for case in 0..2u32 {
         Diff::new(entry!(0x0086ff70, unit::fn_0086ff70(Ptr)))
-            .goes_by_address(&[0x0070_1400, 0x0070_1450, 0x0070_10e0])
-            .goes_by_address(&[0x0070_edf0, 0x00c4_58f0, 0x00b6_da10])
-            .goes_by_address(&[
-                0x0086_d4c0,
-                0x0040_fbe0,
-                0x0044_ddc0,
-                0x0055_9450,
-                0x0072_6070,
-                0x0068_15c0,
-            ])
-            .goes_by_address(&[
-                0x0043_d4d0,
-                0x0055_85e0,
-                0x005d_4a40,
-                0x0066_b0d0,
-                0x0070_2360,
-                0x0070_2680,
-                0x0070_28b0,
-                0x0070_79b0,
-                0x0070_9b40,
-                0x00a2_4660,
-                0x00a2_9680,
-                0x00ba_2f30,
-                0x00ba_2fa0,
-                0x00c5_1f20,
-            ])
-            .goes_by_address(&[
-                0x0040_3df0,
-                0x0045_ce80,
-                0x004e_3270,
-                0x0087_1a50,
-                0x0087_4b90,
-                0x00a2_4180,
-                0x00ba_30f0,
-                0x00ba_3130,
-            ])
-            .goes_by_address(&[
-                0x0043_c4b0,
-                0x004a_0ea0,
-                0x004e_9530,
-                0x004e_a970,
-                GET_CONTROLS,
-            ])
-            .goes_by_address(&[0x004d_c310])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case);
@@ -3704,7 +2820,6 @@ fn idle_render_half() {
                 e.register_double(0x00a2_4180, move |_: &mut Engine, _: &[u32]| ret(case));
                 vec![e.mem.alloc(0x100)]
             })
-            .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00bc_5c20])
             .run()
             .assert_same();
     }
@@ -3811,7 +2926,6 @@ fn main_p2_simple() {
     Diff::new(entry!(0x0087_1a10, main_p2::fn_00871a10() -> u8))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_8d60])
         .setup(|e, _| {
             p2_world(e);
             e.mem.set_u8(0x011c_74d4, 5);
@@ -3987,7 +3101,6 @@ fn main_p2_pointers() {
     Diff::new(entry!(0x0087_31d0, main_p2::fn_008731d0(Ptr)))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x006e_5cc0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -4005,7 +3118,6 @@ fn main_p2_pointers() {
     ))
     .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0070_2360])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         p2_world(e);
@@ -4021,7 +3133,6 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_2ea0, main_p2::fn_00872ea0(Ptr, u32) -> Ptr))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00a6_9400])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4047,7 +3158,6 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_2f30, main_p2::fn_00872f30(Ptr)))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00a6_93e0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4058,7 +3168,6 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_79f0, main_p2::fn_008779f0(Ptr) -> Ptr))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0044_f700])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4069,8 +3178,6 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_7a10, main_p2::fn_00877a10(Ptr) -> u32))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0044_f650])
-        .goes_by_address(&[0x0044_f650])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4146,7 +3253,6 @@ fn main_p2_arrays() {
         e.mem.set_u32(value, c.word(2));
         vec![arr, c.word(1), value]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4176,20 +3282,6 @@ fn main_p2_frame_helpers() {
     for threads in [1u32, 2] {
         Diff::new(entry!(0x0087_05d0, main_p2::fn_008705d0(Ptr)))
             .with_main_stubs()
-            .goes_by_address(resource_management::RESOURCES_CALLS)
-            .goes_by_address(&[
-                0x0043_d4d0,
-                0x0045_3a70,
-                0x0082_fb70,
-                0x0083_2ad0,
-                0x0086_f670,
-                0x0096_d810,
-                0x0096_eb40,
-                0x00ad_7740,
-                0x00ba_d4a0,
-                0x00ec_17c0,
-            ])
-            .goes_by_address(&[0x0055_2570])
             .inputs(&[Input::Word])
             .setup(move |e, _| {
                 p2_world(e);
@@ -4197,25 +3289,12 @@ fn main_p2_frame_helpers() {
                 e.mem.set_u32(0x011c_3ea4, threads);
                 vec![e.mem.alloc(0x40)]
             })
-            .goes_by_address(&[0x008c_94e0])
-            .goes_by_address(&[0x0099_1dc0])
-            .goes_by_address(&[0x00ad_8930])
-            .goes_by_address(&[0x0083_9ab0, 0x0083_9d30])
             .run()
             .assert_same();
     }
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
-        .goes_by_address(&[0x00a0_d9e0, 0x00a0_e770, 0x00ba_d4a0, 0x00ec_17c0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_d4d0,
-            0x004b_7210,
-            0x005a_a720,
-            0x0070_6320,
-            0x0070_94f0,
-        ])
-        .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4230,22 +3309,18 @@ fn main_p2_frame_helpers() {
         Diff::new(entry!(0x0087_1c90, main_p2::main_set_active(Ptr, u8)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_8d60, 0x00ba_d4a0, 0x00ec_17c0])
             .inputs(&[Input::Word])
             .setup(move |e, _| {
                 p2_world(e);
                 e.mem.set_u8(0x011d_eed8, 0);
                 vec![e.mem.alloc(0x10), active as u32]
             })
-            .goes_by_address(&[0x00aa_50a0])
-            .goes_by_address(&[0x00aa_5040])
             .run()
             .assert_same();
     }
     Diff::new(entry!(0x0087_1c90, main_p2::main_set_active(Ptr, u8)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_8d60, 0x00ba_d4a0, 0x00ec_17c0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4253,21 +3328,11 @@ fn main_p2_frame_helpers() {
             e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![e.mem.alloc(0x10), 0]
         })
-        .goes_by_address(&[0x00a2_37b0])
-        .goes_by_address(&[0x00a2_3010, 0x00a2_53d0, 0x00aa_5040])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1d10, main_p2::fn_00871d10(Ptr, i32, i32) -> bool))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0070_2360,
-            0x0070_2450,
-            0x0070_3080,
-            0x0070_6230,
-            0x00ba_d4a0,
-            0x00ec_17c0,
-        ])
         .inputs(&[
             Input::Word,
             Input::Of(&[100, 0]),
@@ -4299,8 +3364,6 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2570, main_p2::fn_00872570(u8) -> u8))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_ec90, 0x00b4_f5c0, 0x00ba_d4a0, 0x00ec_17c0])
-        .goes_by_address(&[0x0044_6e10])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -4312,7 +3375,6 @@ fn main_p2_frame_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2780, main_p2::fn_00872780(Ptr) -> u8))
-        .goes_by_address(&[0x00ba_d4a0, 0x00ec_17c0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
@@ -4331,14 +3393,6 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2430, main_p2::fn_00872430(Ptr, u32, u32) -> u8))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_6d30,
-            0x0040_6d50,
-            0x00ec_9a47,
-            0x00ec_c104,
-            0x00ba_d4a0,
-            0x00ec_17c0,
-        ])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -4357,13 +3411,6 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_7430, main_p2::main_kill_menu_bg_texture(Ptr)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x004e_3270,
-            0x0066_b0d0,
-            0x00b6_da10,
-            0x0071_23f0,
-            0x0071_23a0,
-        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -4378,28 +3425,6 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_74a0, main_p2::fn_008774a0(Ptr, u8)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0045_39a0,
-            0x0045_3a70,
-            0x0045_ac80,
-            0x004f_1540,
-            0x006c_0720,
-            0x006c_09f0,
-            0x0070_37c0,
-            0x0070_53f0,
-            0x0070_6320,
-            0x0083_24e0,
-            0x0084_a840,
-            0x008d_6f30,
-            0x0095_0bb0,
-            0x0097_0d50,
-            0x00ad_8780,
-            0x00b4_f5c0,
-            0x00b6_da10,
-            0x00c4_59d0,
-        ])
-        .goes_by_address(&[0x007d_6bd0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -4412,44 +3437,22 @@ fn main_p2_teardown() {
             e.register(0x0096_7ae0, |_: &mut Engine, _: &[u32]| ret(0));
             vec![e.mem.alloc(0x40), c.word(1)]
         })
-        .goes_by_address(&[0x0046_14e0])
-        .goes_by_address(&[0x0054_ca90])
-        .goes_by_address(&[0x00ad_8da0])
-        .goes_by_address(&[0x0086_8d70])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_8d60,
-            0x0043_b230,
-            0x0043_d410,
-            0x0045_0b80,
-            0x004e_3270,
-            0x0063_a630,
-            0x00a5_9c60,
-            0x00a5_a040,
-            0x00b5_7e30,
-            0x00b5_aac0,
-            0x00b6_da10,
-        ])
-        .goes_by_address(&[0x0045_05a0])
         .setup(|e, _| {
             p2_world(e);
             let sun = object(e, 0x40);
             e.mem.set_u32(0x011d_eda4, sun);
             vec![]
         })
-        .goes_by_address(&[0x00b8_b200])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7950, main_p2::fn_00877950() -> u32))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x00b6_da10])
         .setup(|e, _| {
             p2_world(e);
             vec![]
@@ -4459,7 +3462,6 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_7960, main_p2::fn_00877960()))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x00b6_da10])
         .setup(|e, _| {
             p2_world(e);
             vec![]
@@ -4490,7 +3492,6 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30)]
         })
-        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b40, main_p2::fn_00877b40(Ptr)))
@@ -4526,7 +3527,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7be0, main_p2::fn_00877be0(Ptr, u32) -> bool))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x006e_6da0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4548,7 +3548,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7cc0, main_p2::fn_00877cc0(Ptr, u32) -> bool))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x007b_3fa0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4572,7 +3571,6 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30), c.word(1)]
         })
-        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d80, main_p2::fn_00877d80(Ptr) -> Ptr))
@@ -4588,7 +3586,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7f10, main_p2::fn_00877f10(Ptr, u32, u32) -> Ptr))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_4920])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4610,7 +3607,6 @@ fn main_p2_queues() {
             e.register(0x0040_4950, |_, _| Ret::default());
             vec![e.mem.alloc(0x20), c.word(1)]
         })
-        .goes_by_address(&[0x0040_4950])
         .run()
         .assert_same();
 }
@@ -4622,15 +3618,6 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0045_0b80,
-            0x0045_bb80,
-            0x0045_c670,
-            0x0066_29f0,
-            0x0087_0bd0,
-            0x00b5_40b0,
-            0x00b6_5660,
-        ])
         .inputs(&[Input::Word, Input::Word, Input::Flag, Input::Flag])
         .max_cases(16)
         .setup(|e, c| {
@@ -4641,57 +3628,12 @@ fn main_p2_draw() {
             e.mem.set_u32(CONFIG, 0x1122_3344);
             vec![e.mem.alloc(0x100), c.word(1), 0, 0]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
     // 008706b0 with the menu background: the frame 008707c0.
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_d4d0,
-            0x0045_0b80,
-            0x0045_bb80,
-            0x0045_c670,
-            0x004e_3270,
-            0x0066_29f0,
-            0x0070_2680,
-            0x0070_5a00,
-            0x0070_7ad0,
-            0x0087_1290,
-            0x0087_2ad0,
-            0x0087_6a00,
-            0x00b6_30c0,
-            0x00b9_88e0,
-            0x00ba_30f0,
-            0x00ba_3130,
-            0x00b5_40b0,
-            0x00b6_5660,
-        ])
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0041_4430,
-            0x0045_0b80,
-            0x0045_0f90,
-            0x0045_6610,
-            0x0045_bbe0,
-            0x004a_0fd0,
-            0x004e_ced0,
-            0x0071_0ab0,
-            0x0071_2e60,
-            0x0087_4900,
-            0x008c_51c0,
-            0x0095_0bb0,
-            0x00a6_faf0,
-            0x00b5_4000,
-            0x00b5_e870,
-            0x00b6_c0d0,
-            0x00b9_8380,
-            0x00ba_3390,
-            0x00c5_2020,
-        ])
-        .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
         .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
         .max_cases(4)
         .setup(|e, _| {
@@ -4703,8 +3645,6 @@ fn main_p2_draw() {
             e.mem.set_u32(0x011c_3ea4, 1);
             vec![e.mem.alloc(0x100), 0, 1, 0]
         })
-        .goes_by_address(&[0x00bc_5c20])
-        .goes_by_address(&[0x00ba_9420])
         .run()
         .assert_same();
     // 008707c0: the menu-background sequence, without and with the pipboy up.
@@ -4712,48 +3652,6 @@ fn main_p2_draw() {
         Diff::new(entry!(0x0087_07c0, main_p2::fn_008707c0(Ptr, u32, u8)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[
-                0x0043_d4d0,
-                0x0045_c670,
-                0x004e_3270,
-                0x0066_29f0,
-                0x0070_5a00,
-                0x0070_7ad0,
-                0x0087_1290,
-                0x0087_2ad0,
-                0x0087_6830,
-                0x0087_6a00,
-                0x00b6_30c0,
-                0x00b9_88e0,
-                0x00ba_30f0,
-                0x00ba_3130,
-                0x00b5_40b0,
-                0x00b6_5660,
-            ])
-            .goes_by_address(&[
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0041_4430,
-                0x0045_0b80,
-                0x0045_0f90,
-                0x0045_6610,
-                0x0045_bbe0,
-                0x004a_0fd0,
-                0x004e_ced0,
-                0x0071_0ab0,
-                0x0071_2e60,
-                0x0087_4900,
-                0x008c_51c0,
-                0x0095_0bb0,
-                0x00a6_faf0,
-                0x00b5_4000,
-                0x00b5_e870,
-                0x00b6_c0d0,
-                0x00b9_8380,
-                0x00ba_3390,
-                0x00c5_2020,
-            ])
-            .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
             .inputs(&[Input::Word, Input::Word, Input::Flag])
             .max_cases(16)
             .setup(move |e, c| {
@@ -4762,8 +3660,6 @@ fn main_p2_draw() {
                 e.register_double(0x0070_5a00, move |_: &mut Engine, _: &[u32]| ret(pipboy));
                 vec![e.mem.alloc(0x100), c.word(1), c.word(2)]
             })
-            .goes_by_address(&[0x00bc_5c20])
-            .goes_by_address(&[0x00ba_9420])
             .run()
             .assert_same();
     }
@@ -4772,58 +3668,12 @@ fn main_p2_draw() {
         Diff::new(entry!(0x0087_0a00, main_p2::fn_00870a00(Ptr, u32, u8)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0041_4430,
-                0x0045_0f90,
-                0x0045_6610,
-                0x0045_bbe0,
-                0x0045_c670,
-                0x004e_3270,
-                0x004e_ced0,
-                0x0055_85e0,
-                0x0066_29f0,
-                0x0070_5100,
-                0x0070_5910,
-                0x0070_5a00,
-                0x0070_7ad0,
-                0x0071_0ab0,
-                0x0071_2e60,
-                0x0087_1290,
-                0x0087_27d0,
-                0x0087_2ad0,
-                0x0087_2b00,
-                0x0087_3200,
-                0x0087_4900,
-                0x0087_49b0,
-                0x0087_4b50,
-                0x0087_6830,
-                0x0087_6a00,
-                0x0095_0bb0,
-                0x00a6_faf0,
-                0x00b5_4000,
-                0x00b6_30c0,
-                0x00b6_c0d0,
-                0x00b9_8380,
-                0x00b9_8480,
-                0x00b9_88e0,
-                0x00ba_30f0,
-                0x00ba_3130,
-                0x00ba_3390,
-                0x00c5_2020,
-                0x00b5_40b0,
-                0x00b6_5660,
-            ])
-            .goes_by_address(&[0x004e_bbc0, 0x0071_4c20, 0x008d_80e0])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .max_cases(16)
             .setup(move |e, c| {
                 p2_world(e);
                 vec![e.mem.alloc(0x100), c.word(1), skip]
             })
-            .goes_by_address(&[0x00bc_5c20])
-            .goes_by_address(&[0x00ba_9420])
             .run()
             .assert_same();
     }
@@ -4831,29 +3681,12 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_2940, main_p2::fn_00872940(Ptr, u32)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x007c_9ca0,
-            0x0045_c670,
-            0x004e_3270,
-            0x0066_29f0,
-            0x0070_2680,
-            0x0087_2ad0,
-            0x0087_6830,
-            0x0087_6a00,
-            0x00b6_30c0,
-            0x00b9_88e0,
-            0x00b5_40b0,
-            0x00b6_5660,
-        ])
-        .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
             p2_world(e);
             vec![e.mem.alloc(0x100), c.word(1)]
         })
-        .goes_by_address(&[0x00bc_5c20])
-        .goes_by_address(&[0x00ba_9420])
         .run()
         .assert_same();
 }
@@ -4868,7 +3701,6 @@ fn main_p2_menu_background() {
     ))
     .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x008d_6f30])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         p2_world(e);
@@ -4887,27 +3719,11 @@ fn main_p2_world_pass() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0045_0f90,
-        0x0045_6610,
-        0x0045_c670,
-        0x0070_7ad0,
-        0x0087_4900,
-        0x0095_0bb0,
-        0x00ba_30f0,
-        0x00ba_3390,
-        0x00c5_2020,
-        0x00b9_7550,
-    ])
-    .goes_by_address(&[0x004e_ced0, 0x0071_4ae0, 0x00b9_7fa0, 0x00b9_8380])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         p2_world(e);
         vec![e.mem.alloc(0x100)]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     // With a player node flagged, so the enter test is true and the block is skipped.
@@ -4917,20 +3733,6 @@ fn main_p2_world_pass() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0045_0f90,
-        0x0045_6610,
-        0x0045_c670,
-        0x0070_7ad0,
-        0x0087_4900,
-        0x0095_0bb0,
-        0x00ba_30f0,
-        0x00ba_3390,
-        0x00c5_2020,
-        0x00b9_7550,
-    ])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         p2_world(e);
@@ -4943,7 +3745,6 @@ fn main_p2_world_pass() {
         e.register(0x005b_b4d0, |_: &mut Engine, _: &[u32]| ret(1));
         vec![e.mem.alloc(0x100)]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4952,13 +3753,6 @@ fn main_p2_world_pass() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x004e_ced0,
-        0x0071_4ae0,
-        0x00b9_7fa0,
-        0x00b9_8380,
-        0x00b9_7550,
-    ])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -4974,7 +3768,6 @@ fn main_p2_world_pass() {
         e.mem.set_u32(CONFIG, 0x1234);
         vec![e.mem.alloc(0x10), c.word(1), c.word(2), c.word(3), 0x55]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4983,31 +3776,6 @@ fn main_p2_world_pass() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0041_4430,
-        0x0045_0f90,
-        0x0045_bbe0,
-        0x0045_c670,
-        0x004e_ced0,
-        0x0066_29f0,
-        0x0070_5a00,
-        0x0070_79b0,
-        0x0070_7ad0,
-        0x0071_0ab0,
-        0x0071_2e60,
-        0x0087_4900,
-        0x0095_0bb0,
-        0x00a6_faf0,
-        0x00b5_4000,
-        0x00b6_c0d0,
-        0x00b9_8380,
-        0x00ba_3130,
-        0x00c5_2020,
-        0x00b9_7550,
-    ])
-    .goes_by_address(&[0x008d_80e0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1]),
@@ -5026,32 +3794,11 @@ fn main_p2_world_pass() {
         let menu = e.mem.alloc(0x40);
         vec![this, CONFIG, menu, 0, 0]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5bf0, main_p2::fn_00875bf0(Ptr)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0041_4430,
-            0x0045_0b80,
-            0x0045_c670,
-            0x004a_0fd0,
-            0x004e_ced0,
-            0x0066_29f0,
-            0x0070_5990,
-            0x0070_7ad0,
-            0x0071_2e60,
-            0x0071_4a60,
-            0x008b_6200,
-            0x00b4_f450,
-            0x00b6_bee0,
-            0x00b6_c0d0,
-            0x00b9_7e30,
-            0x00b9_8380,
-            0x00b9_7550,
-        ])
-        .goes_by_address(&[0x008d_80e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -5065,8 +3812,6 @@ fn main_p2_world_pass() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00bc_5c20])
-        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5075,24 +3820,6 @@ fn main_p2_world_pass() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0041_4430,
-        0x0042_ce10,
-        0x0045_c670,
-        0x0066_29f0,
-        0x0070_2360,
-        0x0070_2870,
-        0x0070_5a00,
-        0x0070_5e80,
-        0x0070_79b0,
-        0x0071_2e60,
-        0x00b5_5ac0,
-        0x00b6_b790,
-        0x00b6_da10,
-        0x00b9_7550,
-    ])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -5106,42 +3833,11 @@ fn main_p2_world_pass() {
         let this = e.mem.alloc(0x100);
         vec![this, c.word(1), CONFIG, 0, 0]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_61e0, main_p2::fn_008761e0(Ptr, u32, u32)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_d410,
-            0x0045_0b80,
-            0x0045_c670,
-            0x0047_6a80,
-            0x004a_0d10,
-            0x004a_0fd0,
-            0x004b_c320,
-            0x004e_ced0,
-            0x0055_85e0,
-            0x0066_29f0,
-            0x0070_5a00,
-            0x0070_7ad0,
-            0x0071_2e60,
-            0x0071_4a60,
-            0x007f_a950,
-            0x008b_6200,
-            0x008c_51c0,
-            0x0096_7ae0,
-            0x00a5_9d30,
-            0x00b6_3b90,
-            0x00b6_bee0,
-            0x00b6_c0d0,
-            0x00b9_7de0,
-            0x00b9_7e30,
-            0x00b9_8380,
-            0x00b9_7550,
-        ])
-        .goes_by_address(&[0x0040_df90, 0x004f_b0b0])
-        .goes_by_address(&[0x008d_80e0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -5158,7 +3854,6 @@ fn main_p2_world_pass() {
             e.register(0x004a_0d10, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![this, c.word(1), 0]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -5169,14 +3864,6 @@ fn main_p2_setup() {
     Diff::new(entry!(0x0087_2e00, main_p2::fn_00872e00(Ptr) -> Ptr))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0063_3c90,
-            0x00a6_9400,
-            0x00b5_40b0,
-            0x00b6_5660,
-            0x00b6_da10,
-        ])
-        .goes_by_address(&[0x005d_8b10])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -5187,8 +3874,6 @@ fn main_p2_setup() {
     Diff::new(entry!(0x0087_2f00, main_p2::bs_fade_node_culler_scalar_deleting_destructor(Ptr, u32) -> Ptr))
  .with_main_stubs()
  .family(&leaf::LEAVES)
- .goes_by_address(&[0x0040_1030, 0x00a6_93e0, 0x00b5_40b0, 0x00b6_5660, 0x00b6_da10])
- .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_bf05])
  .inputs(&[Input::Word, Input::Of(&[0, 1])])
  .setup(|e, c| {
  p2_world(e);
@@ -5202,18 +3887,6 @@ fn main_p2_setup() {
     ))
     .with_main_stubs()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0045_c670,
-        0x0066_29f0,
-        0x0087_6a00,
-        0x00b6_30c0,
-        0x00b9_88e0,
-        0x00b5_40b0,
-        0x00b6_5660,
-        0x00b6_da10,
-    ])
-    .goes_by_address(&[0x004a_0e90, 0x00b4_f510])
-    .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1]),
@@ -5229,11 +3902,9 @@ fn main_p2_setup() {
         let this = e.mem.alloc(0x100);
         vec![this, c.word(1), CONFIG, 0, c.word(2)]
     })
-    .goes_by_address(&[0x00ba_9420])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_6a70, main_p2::fn_00876a70(u32, u32)))
-        .goes_by_address(&[0x00b5_40b0, 0x00b6_5660, 0x00b6_da10])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Word])
@@ -5247,14 +3918,6 @@ fn main_p2_setup() {
     Diff::new(entry!(0x0087_6ad0, main_p2::fn_00876ad0(u32)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_6d30,
-            0x0040_6d50,
-            0x00ec_bf05,
-            0x00b5_40b0,
-            0x00b6_5660,
-            0x00b6_da10,
-        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -5265,25 +3928,11 @@ fn main_p2_setup() {
             e.register(0x00ec_bf05, |_: &mut Engine, _: &[u32]| ret(u32::MAX));
             vec![e.mem.alloc(0x104)]
         })
-        .goes_by_address(&[0x00c3_bb80, 0x00c3_bbd0, 0x00c3_bc20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6d20, main_p2::main_init_archive()))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3df0,
-            0x0040_8d60,
-            0x0043_d4d0,
-            0x00af_43a0,
-            0x00af_4460,
-            0x00af_4470,
-            0x00af_4490,
-            0x00af_4550,
-            0x00b5_40b0,
-            0x00b6_5660,
-            0x00b6_da10,
-        ])
         .setup(|e, _| {
             p2_world(e);
             vec![]
@@ -5298,17 +3947,6 @@ fn main_p2_start_cell() {
     Diff::new(entry!(0x0087_6dd0, main_p2::main_init_start_cell(u32, u32)))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3df0,
-            0x0042_5fd0,
-            0x0044_a670,
-            0x0045_4450,
-            0x0045_8200,
-            0x0054_4c30,
-            0x0054_4c60,
-            0x0054_ddd0,
-            0x00ec_6130,
-        ])
         .inputs(&[Input::Of(&[0, 0x1000]), Input::Word])
         .max_cases(16)
         .setup(|e, c| {
@@ -5318,28 +3956,11 @@ fn main_p2_start_cell() {
             e.register(0x005b_5e40, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), CONFIG]
         })
-        .goes_by_address(&[0x0046_1ae0, 0x0046_50a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7260, main_p2::fn_00877260(u32, u32, u32)))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0043_d410,
-            0x0044_0460,
-            0x0045_0b80,
-            0x0045_c670,
-            0x0055_8310,
-            0x0056_5730,
-            0x0056_fa00,
-            0x005f_36f0,
-            0x0095_0bb0,
-            0x00a5_9c60,
-            0x00a5_a040,
-            0x00b5_cbd0,
-        ])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(32)
         .setup(|e, c| {
@@ -5349,9 +3970,6 @@ fn main_p2_start_cell() {
             e.register(0x005f_36f0, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x0054_8230, 0x0054_cfd0])
-        .goes_by_address(&[0x0045_6520])
         .run()
         .assert_same();
 }
@@ -5379,7 +3997,6 @@ fn main_p2_support_menus() {
     Diff::new(entry!(0x0087_0680, main_p2::fn_00870680(Ptr)))
         .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_6320])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -5397,7 +4014,6 @@ fn main_p2_support_menus() {
             p2_world(e);
             vec![e.mem.alloc(0x800)]
         })
-        .goes_by_address(&[0x00ad_8da0])
         .run()
         .assert_same();
 }
@@ -5445,7 +4061,6 @@ fn misc_018_setting_destructor() {
         e.register_double(0x0040_4950, |_, _| Ret::default());
         vec![setting]
     })
-    .goes_by_address(&[0x0040_4950])
     .run()
     .assert_same();
 }
@@ -5458,7 +4073,6 @@ fn misc_018_memory_level_manager() {
         misc_018::memory_level_manager_construct(Ptr<_>) -> Ptr<_>
     ))
     .family_with_doubles(&main_unit::MAIN)
-    .goes_by_address(&[0x0044_fae0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         e.register_double(0x0044_fae0, |_, a| ret(a[0]));
@@ -5490,8 +4104,6 @@ fn misc_018_memory_level_manager() {
         .assert_same();
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
         .family_with_doubles(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_1020])
-        .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let level_manager = e.mem.alloc(0x2c);
@@ -5513,7 +4125,6 @@ fn misc_018_memory_level_manager() {
     // The lock taken: nothing else runs.
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
         .family_with_doubles(&main_unit::MAIN)
-        .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let level_manager = e.mem.alloc(0x2c);
@@ -5554,19 +4165,16 @@ fn misc_018_free_scope() {
         misc_018::fn_00878160(Ptr<_>, u8, u8, u8)
     ))
     .with_main_stubs()
-    .goes_by_address(&[0x0065_2160, 0x0070_3980])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         m18_scope_world(e);
         e.mem.set_u32(0x011a_95fc, 77);
         vec![e.mem.alloc(0xc), c.word(0), c.word(1), c.word(2)]
     })
-    .goes_by_address(&[0x00c3_e310])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_8200, misc_018::fn_00878200(Ptr<_>)))
         .with_main_stubs()
-        .goes_by_address(&[0x0065_2190])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             m18_scope_world(e);
@@ -5577,7 +4185,6 @@ fn misc_018_free_scope() {
             e.mem.set_u32(scope + 8, 77);
             vec![scope]
         })
-        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -5587,14 +4194,6 @@ fn misc_018_free_scope() {
 fn misc_018_memory_helpers() {
     Diff::new(entry!(0x0087_82b0, misc_018::fn_008782b0()))
         .with_main_stubs()
-        .goes_by_address(&[
-            0x0065_2110,
-            0x0065_2160,
-            0x0065_2190,
-            0x0070_3980,
-            0x0087_8250,
-            0x00a0_9030,
-        ])
         .inputs(&[])
         .setup(|e, _| {
             m18_scope_world(e);
@@ -5609,19 +4208,11 @@ fn misc_018_memory_helpers() {
             e.register_double(0x0065_0a30, |_, _| Ret::default());
             vec![]
         })
-        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     // The player's byte clear: no object lookup at all.
     Diff::new(entry!(0x0087_82b0, misc_018::fn_008782b0()))
         .with_main_stubs()
-        .goes_by_address(&[
-            0x0065_2160,
-            0x0065_2190,
-            0x0070_3980,
-            0x0087_8250,
-            0x00a0_9030,
-        ])
         .inputs(&[])
         .setup(|e, _| {
             m18_scope_world(e);
@@ -5635,11 +4226,9 @@ fn misc_018_memory_helpers() {
             e.register_double(0x0065_0a30, |_, _| Ret::default());
             vec![]
         })
-        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8340, misc_018::fn_00878340(Ptr) -> u8))
-        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -5650,7 +4239,6 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8360, misc_018::fn_00878360(Ptr) -> u8))
-        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
@@ -5663,7 +4251,6 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_83a0, misc_018::fn_008783a0(Ptr) -> u32))
-        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[])
         .setup(|e, _| {
@@ -5674,7 +4261,6 @@ fn misc_018_memory_helpers() {
         .assert_same();
     Diff::new(entry!(0x0087_83c0, misc_018::fn_008783c0(Ptr, u32) -> Ptr<_>))
         .with_main_stubs()
-        .goes_by_address(&[0x0087_84b0, 0x00a0_9030])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register_double(0x0087_84b0, |_, _| Ret::default());
@@ -5816,7 +4402,6 @@ fn m18_screen_world(e: &mut Engine) {
 fn misc_018_screenshot() {
     Diff::new(entry!(0x0087_9940, misc_018::fn_00879940(Ptr) -> Ptr<_>))
         .with_main_stubs()
-        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register_double(0x0040_3d30, |_, _| Ret::default());
@@ -5828,41 +4413,16 @@ fn misc_018_screenshot() {
     Diff::new(entry!(0x0087_8860, misc_018::fn_00878860(u32)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1030,
-            0x0040_1460,
-            0x0040_3df0,
-            0x0043_d4d0,
-            0x0064_dac0,
-            0x0070_ec90,
-            0x0085_6350,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0, 0x00e7_bd20])
-        .goes_by_address(&[0x004d_e490])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);
             vec![0]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8860, misc_018::fn_00878860(u32)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1030,
-            0x0040_1460,
-            0x0040_6d30,
-            0x0064_dac0,
-            0x0070_ec90,
-            0x0085_6350,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0, 0x00e7_bd20])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);
@@ -5913,9 +4473,6 @@ fn misc_018_xapi() {
         misc_018::fn_0084ff90(u32, u32, u32, u32)
     ))
     .family(&main_unit::MAIN)
-    .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
-    .goes_by_address(&[0x0084_ff30])
-    .goes_by_address(&[0x0084_fec0])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -6147,18 +4704,6 @@ fn misc_018_take_save_game_screenshot() {
         ))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0087_8f20, 0x0087_9860, 0x0087_98a0, 0x00b6_b610])
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0045_cec0,
-            0x004f_31d0,
-            0x0063_3c90,
-            0x00ba_2f30,
-        ])
-        .goes_by_address(&[0x004d_c020, 0x004e_a970])
-        .goes_by_address(&[0x0043_8170, 0x004b_c3f0])
-        .goes_by_address(&[0x0043_81b0])
         .control_words(&[engine_core::typed::OTHER_THREADS])
         .inputs(&[])
         .setup(move |e, _| {

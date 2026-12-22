@@ -39,8 +39,6 @@ const CTORS: &[u32] = &[
 #[test]
 fn create_action() {
     Diff::new(entry!(0x0097_9f90,combat_actions::create_action(u32)->Ptr))
-        .goes_by_address(CTORS)
-        .goes_by_address(&[0x0040_1000, 0x005b_5e40])
         .inputs(&[
             Input::Of(&[
                 0,
@@ -98,7 +96,6 @@ fn initialize_actions() {
     Diff::new(entry!(0x0097_a990, combat_actions::initialize_actions()))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::env::ENV)
-        .goes_by_address(&[0x0040_3d30, 0x0097_9f90, 0x007d_6bb0, 0x0097_ab30])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.map(0x011f_1000, 0x1000);
@@ -134,7 +131,6 @@ fn initialize_actions() {
 #[test]
 fn release_actions() {
     Diff::new(entry!(0x0097_aa40, combat_actions::release_actions()))
-        .goes_by_address(&[0x0097_ab00, 0x0047_0470, 0x0047_02f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.map(0x011f_1000, 0x1000);

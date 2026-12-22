@@ -8,7 +8,7 @@
 //! arrays and the exe's constants.
 //!
 //! `is_equal` reaches the base's `IsEqual` (`00a57c10`) as a `typed_call!`; the family is not
-//! named there, so `goes_by_address` says the direct run goes by address, and the base's own
+//! named there, so the direct run goes by address, and the base's own
 //! callee (`00a39030`) is a double.
 
 use engine as _;
@@ -27,7 +27,6 @@ const SIZED_DELETE: u32 = 0x00aa_1460;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a5_7640;
 const COPY_MEMBERS: u32 = 0x00a5_7620;
-const BASE_IS_EQUAL: u32 = 0x00a5_7c10;
 const SINGLE_IS_EQUAL: u32 = 0x00a3_9030;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -57,7 +56,6 @@ fn is_equal_answers_the_base() {
         0x00a4_cf50,
         light_dimmer::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .goes_by_address(&[BASE_IS_EQUAL])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let answer = case.word(0);
@@ -190,8 +188,6 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -203,8 +199,6 @@ fn create_clone_copies_the_members() {
         0x00a4_d080,
         light_dimmer::create_clone(Ptr<_>, Ptr<_>) -> u32
     ))
-    .goes_by_address(&[0x00a5_7620])
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the member copy writes through.
@@ -226,7 +220,6 @@ fn create_clone_copies_the_members() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -235,7 +228,6 @@ fn create_clone_copies_the_members() {
 fn create_object_builds_the_controller() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00a4_d0d0, light_dimmer::create_object() -> u32))
-        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let success = case.word(0) != 0;
@@ -253,7 +245,6 @@ fn create_object_builds_the_controller() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -304,8 +295,6 @@ fn get_viewer_strings_appends_the_class_name() {
         });
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

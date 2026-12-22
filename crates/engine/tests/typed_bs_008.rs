@@ -39,7 +39,6 @@ mod zerooverheadheap_cases {
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00aa_42c0])
             .run()
             .assert_same();
         }
@@ -72,7 +71,6 @@ mod zerooverheadheap_cases {
                 }
                 args![this, if c.word(0) == 3 { 0x3cu32 } else { 0x10 }, 0u32].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -332,7 +330,6 @@ mod xcontrols_cases {
                     }
                     args![this].to_vec()
                 })
-                .goes_by_address(&[0x00ec_44d0, 0x00ec_61c0, 0x00a2_32c0])
                 .run()
                 .assert_same();
         }
@@ -348,7 +345,6 @@ mod xcontrols_cases {
 
                 args![0x1000u32].to_vec()
             })
-            .goes_by_address(&[0x00a2_5410])
             .run()
             .assert_same();
         }
@@ -367,7 +363,6 @@ mod xcontrols_cases {
                     e.register(CALLEE_00A24080, |_, _a| 0xffff_00ffu32.into_ret());
                     args![0x100u32, 3u32].to_vec()
                 })
-                .goes_by_address(&[0x00a2_4080])
                 .run()
                 .assert_same();
         }
@@ -384,7 +379,6 @@ mod xgamerprofile_cases {
         fn xgamer_profile_instance_matches() {
             Diff::new(entry!(0x007d_6e70,xgamerprofile::xgamer_profile_instance(Ptr) -> u32))
                 .family(&BS_CORE)
-                .goes_by_address(&[0x0082_56d0])
                 .setup(|e, _| {
                     // It answers in AL, so the answer has to be a flag.
                     e.register(FN_008256D0, |_, a| (a[0] == 0x1004).into_ret());
@@ -422,7 +416,6 @@ mod bsblastnode_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_5220])
                 .run()
                 .assert_same();
         }
@@ -435,7 +428,6 @@ mod bsblastnode_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52a0])
                 .run()
                 .assert_same();
         }
@@ -448,7 +440,6 @@ mod bsblastnode_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52f0])
                 .run()
                 .assert_same();
         }
@@ -481,7 +472,6 @@ mod bsblastnode_cases {
                     e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
                 .run()
                 .assert_same();
         }
@@ -489,7 +479,6 @@ mod bsblastnode_cases {
         #[test]
         fn bs_blast_node_create_clone_matches() {
             Diff::new(entry!(0x00c4_aa40,bsblastnode::bs_blast_node_create_clone(Ptr, Ptr) -> Ptr))
-                .goes_by_address(&[0x00c4_aae0])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     e.register(OPERATOR_NEW, |e, a| Ret {
@@ -509,7 +498,6 @@ mod bsblastnode_cases {
 
                     args![0x5000u32, 0x6000u32].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
                 .run()
                 .assert_same();
         }
@@ -521,7 +509,6 @@ mod bsblastnode_cases {
                     e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                     args![1u32, 2u32, 3u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_51b0])
                 .run()
                 .assert_same();
         }
@@ -550,7 +537,6 @@ mod bsblastnode_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_54c0, 0x00a7_d330, 0x0096_a610])
             .run()
             .assert_same();
         }
@@ -564,7 +550,6 @@ mod bsblastnode_cases {
                     e.register_double(RANGE_NODE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52c0])
                 .run()
                 .assert_same();
         }
@@ -577,7 +562,6 @@ mod bsblastnode_cases {
 
                     args![0x1000u32, 0x2001u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_5380])
                 .run()
                 .assert_same();
         }
@@ -617,7 +601,6 @@ mod bsbound_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00a7_b3b0])
                 .run()
                 .assert_same();
         }
@@ -647,7 +630,6 @@ mod bsbound_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00a7_b4a0, 0x00a5_9be0])
                 .run()
                 .assert_same();
         }
@@ -674,7 +656,6 @@ mod bsbound_cases {
                     e.register_double(GET_EXTRA_DATA, move |_, _| result.into_ret());
                     args![if c.word(0) == 4 { 0u32 } else { 0x900 }].to_vec()
                 })
-                .goes_by_address(&[0x00a5_bdd0])
                 .run()
                 .assert_same();
         }
@@ -749,7 +730,6 @@ mod bsbound_cases {
                     e.register_double(EXTRA_DATA_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00a7_b290])
                 .run()
                 .assert_same();
         }
@@ -764,7 +744,6 @@ mod bsbound_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00a7_b2c0, 0x00a6_9780])
                 .run()
                 .assert_same();
         }
@@ -809,7 +788,6 @@ mod bsbound_cases {
                     }
                     args![this, other].to_vec()
                 })
-                .goes_by_address(&[0x00a7_b3d0])
                 .run()
                 .assert_same();
         }
@@ -841,7 +819,6 @@ mod bsbound_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a7_b580, 0x00a7_d330, 0x0096_a610, 0x00a5_9af0])
             .run()
             .assert_same();
         }
@@ -1055,7 +1032,6 @@ mod bscompoundfrustum_cases {
                 0x00c4_7b50,
                 bscompoundfrustum::fn_00c47b50(Ptr<BSCompoundFrustum>, Ptr, u32)
             ))
-            .goes_by_address(&[NI_POINT3_DOT])
             .control_words(crate::ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
@@ -1080,8 +1056,6 @@ mod bscompoundfrustum_cases {
                 });
                 vec![f.addr(), plane, 0xdead]
             })
-            .goes_by_address(&[0x00a6_99d0, 0x00ec_6cde])
-            .goes_by_address(&[0x00c3_5c10, 0x00c3_3870])
             .run()
             .assert_same();
             Diff::new(entry!(
@@ -1115,8 +1089,6 @@ mod bscompoundfrustum_cases {
                 e.register_double(0x00c3_4350, move |_, _| inside.into_ret());
                 vec![f.addr(), src.addr(), e.mem.alloc(0x110)]
             })
-            .goes_by_address(&[0x00c4_a1e0, 0x00c4_a070, 0x00c4_9700])
-            .goes_by_address(&[0x00b5_aa00])
             .run()
             .assert_same();
         }
@@ -1128,7 +1100,7 @@ mod bscompoundfrustum_cases {
                 e.register(0x00aa_4060, |_, _| Ret::default());
                 vec![e.new_object::<BSSimpleArray>().addr(), c.word(0)]
             };
-            Diff::new(entry!(0x00c4_a960,bscompoundfrustum::bs_simple_array_ni_frustum_planes_scalar_deleting_destructor(Ptr<BSSimpleArray>,u32)->u32)).inputs(&[Input::Flag]).setup(setup).goes_by_address(&[0x00c4_a840])
+            Diff::new(entry!(0x00c4_a960,bscompoundfrustum::bs_simple_array_ni_frustum_planes_scalar_deleting_destructor(Ptr<BSSimpleArray>,u32)->u32)).inputs(&[Input::Flag]).setup(setup)
             .run().assert_same();
             Diff::new(entry!(
                 0x00c4_a990,
@@ -1140,7 +1112,6 @@ mod bscompoundfrustum_cases {
             ))
             .inputs(&[Input::Flag])
             .setup(setup)
-            .goes_by_address(&[0x00c4_a8e0])
             .run()
             .assert_same();
         }
@@ -1269,15 +1240,6 @@ mod bscompoundfrustum_cases {
                 });
                 args![frustum, plane].to_vec()
             })
-            .goes_by_address(&[
-                OCCLUSION_GET_JOINED_PLANE_TYPE,
-                OCCLUSION_GET_FRUSTUM_PLANES,
-                NI_FRUSTUM_PLANES_CONSTRUCT,
-                NI_PLANE_FROM_POINTS,
-                OCCLUSION_GET_VERTICES,
-                PLANE_SIDE_OF_POINT,
-            ])
-            .goes_by_address(&[0x00c4_a1e0])
             .run()
             .assert_same();
         }
@@ -1338,7 +1300,6 @@ mod bscompoundfrustum_cases {
 
                 args![frustum, plane].to_vec()
             })
-            .goes_by_address(&[OCCLUSION_WITHIN_FRUSTUM, OCCLUSION_TEST_PLANES])
             .run()
             .assert_same();
         }
@@ -1365,7 +1326,6 @@ mod bscompoundfrustum_cases {
                 load_ops(e, frustum, &ops);
                 args![frustum].to_vec()
             })
-            .goes_by_address(&[0x00ec_61c0])
             .run()
             .assert_same();
         }
@@ -1446,7 +1406,6 @@ mod bsdamagestage1_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_5220])
                 .run()
                 .assert_same();
         }
@@ -1459,7 +1418,6 @@ mod bsdamagestage1_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52a0])
                 .run()
                 .assert_same();
         }
@@ -1472,7 +1430,6 @@ mod bsdamagestage1_cases {
 
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52f0])
                 .run()
                 .assert_same();
         }
@@ -1505,7 +1462,6 @@ mod bsdamagestage1_cases {
                     e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
                 .run()
                 .assert_same();
         }
@@ -1515,7 +1471,6 @@ mod bsdamagestage1_cases {
             Diff::new(
                 entry!(0x00c4_af00,bsdamagestage1::bs_damage_stage_create_clone(Ptr, Ptr) -> Ptr),
             )
-            .goes_by_address(&[0x00c4_afa0])
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.register(OPERATOR_NEW, |e, a| Ret {
@@ -1535,7 +1490,6 @@ mod bsdamagestage1_cases {
 
                 args![0x5000u32, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
             .run()
             .assert_same();
         }
@@ -1550,7 +1504,6 @@ mod bsdamagestage1_cases {
                 e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                 args![1u32, 2u32, 3u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_51b0])
             .run()
             .assert_same();
         }
@@ -1570,7 +1523,6 @@ mod bsdamagestage1_cases {
                 e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_dd70])
             .run()
             .assert_same();
         }
@@ -1591,7 +1543,6 @@ mod bsdamagestage1_cases {
                 e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_ded0])
             .run()
             .assert_same();
         }
@@ -1620,7 +1571,6 @@ mod bsdamagestage1_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_54c0, 0x00a7_d330, 0x0096_a610])
             .run()
             .assert_same();
         }
@@ -1634,7 +1584,6 @@ mod bsdamagestage1_cases {
                     e.register_double(RANGE_NODE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_52c0])
                 .run()
                 .assert_same();
         }
@@ -1647,7 +1596,6 @@ mod bsdamagestage1_cases {
 
                     args![0x1000u32, 0x2001u32].to_vec()
                 })
-                .goes_by_address(&[0x00c4_5380])
                 .run()
                 .assert_same();
         }
@@ -1666,7 +1614,6 @@ mod bsdamagestage1_cases {
                 e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_e1f0])
             .run()
             .assert_same();
         }
@@ -1718,7 +1665,6 @@ mod bsdebrisnode_cases {
                     u32,
                 ) -> Ptr<BSDebrisNode>
             ))
-            .goes_by_address(&[0x00c4_ad40])
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, c| {
                 test_engine(e);
@@ -1729,7 +1675,6 @@ mod bsdebrisnode_cases {
 
                 args![this, 0x55u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
             .run()
             .assert_same();
         }
@@ -1745,7 +1690,6 @@ mod bsdebrisnode_cases {
 
                 args![0x100u32, 0x200u32, 3u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_51b0])
             .run()
             .assert_same();
         }
@@ -1774,7 +1718,6 @@ mod bsdebrisnode_cases {
 
                 args![0x300u32, strings].to_vec()
             })
-            .goes_by_address(&[0x00c4_54c0, 0x00a7_d330, 0x0096_a610])
             .run()
             .assert_same();
         }
@@ -1790,7 +1733,6 @@ mod bsdebrisnode_cases {
 
                 args![1u32, 2u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_5220])
             .run()
             .assert_same();
         }
@@ -1807,7 +1749,6 @@ mod bsdebrisnode_cases {
                 e.call(0x00c4_ada0, &args![1u32, 2u32]);
                 args![3u32, 4u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_52a0])
             .run()
             .assert_same();
         }
@@ -1825,7 +1766,6 @@ mod bsdebrisnode_cases {
                 e.call(0x00c4_adc0, &args![3u32, 4u32]);
                 args![5u32, 6u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_52f0])
             .run()
             .assert_same();
         }
@@ -1845,7 +1785,6 @@ mod bsdebrisnode_cases {
                 });
                 args![0u32, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c4_52c0])
             .run()
             .assert_same();
         }
@@ -1864,7 +1803,6 @@ mod bsdebrisnode_cases {
                 });
                 args![0u32, 0x1234u32].to_vec()
             })
-            .goes_by_address(&[0x00c4_5380])
             .run()
             .assert_same();
         }
@@ -1880,7 +1818,6 @@ mod bsdebrisnode_cases {
                     }
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
                 .run()
                 .assert_same();
         }
@@ -1943,7 +1880,6 @@ mod bsdecalpvextradata_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a9_af00])
             .run()
             .assert_same();
         }
@@ -2001,7 +1937,7 @@ mod bsdecalpvextradata_cases {
  e.mem.set_u32(this+0x14,0x5000);
  e.mem.set_u32(this+0x1c,0x6000);
  args![this,c.word(0)].to_vec()
- }).goes_by_address(&[0x00a7_b300,0x00c6_4710,0x00aa_1460]).run().assert_same();
+ }).run().assert_same();
         }
         #[test]
         fn failed_decal_clone_still_calls_copy() {
@@ -2023,7 +1959,6 @@ mod bsdecalpvextradata_cases {
                 });
                 vec![source(e), 0x700]
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00c6_40f0])
             .run()
             .assert_same();
         }
@@ -2058,7 +1993,6 @@ mod bsdecalpvextradata_cases {
                 });
                 vec![this, clone, 0x700]
             })
-            .goes_by_address(&[0x00a9_9c40, 0x00c6_4640])
             .run()
             .assert_same();
         }
@@ -2089,8 +2023,6 @@ mod bsdecalpvextradata_cases {
                 }
                 args![this, 0x700u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a9_9c40])
-            .goes_by_address(&[0x00c6_3ab0, 0x00c6_4640])
             .run()
             .assert_same();
         }
@@ -2140,8 +2072,6 @@ mod bsdecalpvextradata_cases {
                 });
                 args![this, 0x900u32].to_vec()
             })
-            .goes_by_address(&[0x00a9_9d30, 0x00a3_0370, 0x00a4_1770])
-            .goes_by_address(&[0x00c6_4640])
             .run()
             .assert_same();
         }
@@ -2157,8 +2087,6 @@ mod bsdecalpvextradata_cases {
                     e.register_double(OPERATOR_NEW, move |_, _| block.into_ret());
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, 0x00a5_b950])
-                .goes_by_address(&[0x00c6_3ab0])
                 .run()
                 .assert_same();
         }
@@ -2203,7 +2131,6 @@ mod bsdecalpvextradata_cases {
 
                 args![this, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a9_a4e0, 0x00a3_03a0, 0x00a4_17b0])
             .run()
             .assert_same();
         }
@@ -2216,7 +2143,6 @@ mod bsdecalpvextradata_cases {
                     e.register(BASE_IS_EQUAL, |_, a| word(a[1] & 0xff));
                     args![0x1000u32, 0x2003u32].to_vec()
                 })
-                .goes_by_address(&[0x00a7_42a0])
                 .run()
                 .assert_same();
         }
@@ -2233,7 +2159,6 @@ mod bsdecalpvextradata_cases {
                     e.register_double(BASE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
-                .goes_by_address(&[0x00a8_9ae0])
                 .run()
                 .assert_same();
         }
@@ -2256,7 +2181,6 @@ mod bsdecalpvextradata_cases {
 
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a9_9d70, 0x00a7_d330, 0x0096_a610])
             .run()
             .assert_same();
         }
@@ -2286,7 +2210,6 @@ mod edges {
             >
         ))
         .inputs(&[Input::Flag])
-        .goes_by_address(&[0x00aa_74c0])
         .setup(|e, c| {
             stub(e, &[0x00aa_42c0, 0x00aa_4060]);
             vec![e.mem.alloc(40), c.word(0)]
@@ -2436,7 +2359,6 @@ mod edges {
                 e.register_double(0x00aa_13e0, move |_, _| block.into_ret());
                 vec![]
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a7_b440, 0x00a5_b950])
             .run()
             .assert_same();
         Diff::new(entry!(0x00c5_5330,bsbound::bs_bound_scalar_deleting_destructor(Ptr,u32)->Ptr))
@@ -2446,7 +2368,6 @@ mod edges {
                 stub(e, &[0x00a7_b300, 0x00aa_1460]);
                 vec![e.mem.alloc(36), c.word(0)]
             })
-            .goes_by_address(&[0x00a7_b300, 0x00aa_1460])
             .run()
             .assert_same();
     }
@@ -2458,8 +2379,6 @@ mod edges {
                 stub(e, &[0x00aa_4060, 0x00a7_b300]);
                 vec![e.mem.alloc(64)]
             })
-            .goes_by_address(&[0x00a7_b300])
-            .goes_by_address(&[0x00c6_4710])
             .run()
             .assert_same();
         Diff::new(entry!(
@@ -2475,7 +2394,6 @@ mod edges {
             stub(e, &[0x00a9_9c40]);
             vec![e.mem.alloc(64), e.mem.alloc(64), 0]
         })
-        .goes_by_address(&[0x00a9_9c40])
         .run()
         .assert_same();
     }

@@ -20,7 +20,6 @@ mod hksolverallocator_callback {
             0x00d5_ecc0,
             hksolverallocator_callback::allocator(Ptr, u32, i32, i32, u32, i32)
         ))
-        .goes_by_address(&[0x00d2_cc70, 0x00c9_08c0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -512,8 +511,7 @@ mod hkserializeutil_conversion {
                 e.register(WORLD_WRAP_OBJECT, |_, a| answer(a[1]));
                 let (out, input) = (e.mem.alloc(4), e.mem.alloc(4));
                 args![listener, out, input].to_vec()
-            })
-            .goes_by_address(&[0x00db_a980,0x00db_a850,0x00db_a680,0x00db_a810,0x00d4_93e0,0x00db_a660]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -948,9 +946,7 @@ mod hkserializeutil_dispatch {
 
     #[test]
     fn check_tagfile_world() {
-        Diff::new(entry!(0x00d4_8950, hkserializeutil_dispatch::check_tagfile_world(u32, u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00d4_7120,0x00c8_5750, 0x00db_8670]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_8950, hkserializeutil_dispatch::check_tagfile_world(u32, u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -996,7 +992,6 @@ mod hkserializeutil_dispatch {
                 let _frame = next_frame(e, 0x1c);
                 args![world, err, 0x7002u32+case.word(0), registry].to_vec()
             })
-            .goes_by_address(&[0x00cb_1cb0])
             .run()
             .assert_same();
     }
@@ -1369,9 +1364,7 @@ mod hkstatisticsprocess_dispatch {
 
     #[test]
     fn hk_statistics_process_hk_statistics_process() {
-        Diff::new(entry!(0x00dd_bf00, hkstatisticsprocess_dispatch::hk_statistics_process_hk_statistics_process(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00e0_c320,0x00d6_0580,0x00cc_06f0,0x00cc_0780,0x00c8_5750, 0x00dc_1680]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_bf00, hkstatisticsprocess_dispatch::hk_statistics_process_hk_statistics_process(Ptr, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1456,16 +1449,13 @@ mod hkstatisticsprocess_dispatch {
                 let _frame = e.next_stack_local(CONSTRUCTOR_FRAME_SIZE);
                 args![this, source].to_vec()
             })
-            .goes_by_address(&[0x00e0_bd40])
             .run()
             .assert_same();
     }
 
     #[test]
     fn destructor_body_frees_owned_arrays_and_restores_the_base_vtables() {
-        Diff::new(entry!(0x00dd_c0b0, hkstatisticsprocess_dispatch::destructor_body_frees_owned_arrays_and_restores_the_base_vtables(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_c0b0, hkstatisticsprocess_dispatch::destructor_body_frees_owned_arrays_and_restores_the_base_vtables(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1656,7 +1646,7 @@ mod hkstacktracer_geometry {
             e.mem.set_u32(block + 4 * i as u32, *frame);
         }
 args![tree, block, depth].to_vec()
-}).goes_by_address(&[0x00c9_08c0,0x00c9_0940]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkserializeutil_link {
@@ -2129,7 +2119,7 @@ mod hkserializeutil_link {
 
     #[test]
     fn load_new_packfile_on_heap() {
-        Diff::new(entry!(0x00d4_8840, hkserializeutil_link::load_new_packfile_on_heap(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d4_7970,0x00d4_8760,0x00db_b490,0x00db_b4f0,0x00db_a760,0x00db_a7f0,0x00db_b3f0,0x00d8_77d0, 0x00d8_7790, 0x00db_b360]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8840, hkserializeutil_link::load_new_packfile_on_heap(u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
@@ -2195,7 +2185,6 @@ args![class_registry, source, record, 0xe000u32, 0x7001u32+case.word(0)].to_vec(
         Diff::new(
             entry!(0x00d4_8d30, hkserializeutil_link::hk_serialize_util_load(u32, u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00cb_0c10])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2235,7 +2224,7 @@ args![class_registry, source, record, 0xe000u32, 0x7001u32+case.word(0)].to_vec(
 
     #[test]
     fn hk_serialize_util_load_ov2() {
-        Diff::new(entry!(0x00d4_8f00, hkserializeutil_link::hk_serialize_util_load_ov2(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dc_0fb0,0x00cb_0fa0,0x00dc_0cd0, 0x00cb_1280, 0x00cb_1290]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8f00, hkserializeutil_link::hk_serialize_util_load_ov2(u32, u32, u32, u32) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
@@ -2278,7 +2267,7 @@ args![buffer, 0x80u32-8*case.word(0), 0u32, 0u32].to_vec()
 
     #[test]
     fn hk_serialize_util_load_on_heap() {
-        Diff::new(entry!(0x00d4_8fc0, hkserializeutil_link::hk_serialize_util_load_on_heap(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d4_93a0,0x00d4_9350,0x00d4_8840,0x00cb_0c00, 0x00cb_0a60, 0x00d4_8af0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8fc0, hkserializeutil_link::hk_serialize_util_load_on_heap(u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
@@ -2557,7 +2546,6 @@ mod hkserverprocesshandler_link {
             0x00d6_10e0,
             hkserverprocesshandler_link::hk_server_process_handler_destructor(u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00a2_9680, 0x00cb_1a90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2705,7 +2693,6 @@ mod hkstatisticscollectorutil_link {
                 u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2800,7 +2787,6 @@ mod hkstatisticscollectorutil_link {
                 u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2898,13 +2884,6 @@ mod hkstatisticscollectorutil_link {
         Diff::new(
             entry!(0x00cf_6210, hkstatisticscollectorutil_link::find_object_name(u32, u32) -> u32),
         )
-        .goes_by_address(&[
-            0x00d4_6f70,
-            0x00d4_6f80,
-            0x00cb_0fa0,
-            0x00d8_7180,
-            0x00d8_7220,
-        ])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3031,7 +3010,7 @@ mod hkstatisticscollectorutil_link {
 
     #[test]
     fn hk_statistics_collector_util_is_class_simple() {
-        Diff::new(entry!(0x00cf_6380, hkstatisticscollectorutil_link::hk_statistics_collector_util_is_class_simple(u32, u32) -> u32)).goes_by_address(&[0x00cf_6330,0x00d4_6d50]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_6380, hkstatisticscollectorutil_link::hk_statistics_collector_util_is_class_simple(u32, u32) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0109_4000, 0x1000);
@@ -3141,7 +3120,7 @@ args![out, plain].to_vec()
 
     #[test]
     fn hk_statistics_collector_util_add_homogeneous_array_contents() {
-        Diff::new(entry!(0x00cf_63c0, hkstatisticscollectorutil_link::hk_statistics_collector_util_add_homogeneous_array_contents(u32, u32, u32, i32, u32))).goes_by_address(&[0x00cf_6380,0x00d4_70d0,0x00d4_70f0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_63c0, hkstatisticscollectorutil_link::hk_statistics_collector_util_add_homogeneous_array_contents(u32, u32, u32, i32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0109_4000, 0x1000);
@@ -3249,14 +3228,6 @@ args![0xaau32, complex, 0x1000u32, 1i32, collector].to_vec()
                 u32, u32, i32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00d8_6910,
-            0x00cf_6210,
-            0x00cf_6030,
-            0x00cf_63c0,
-            0x00cf_5fe0,
-            0x00d0_7030,
-        ])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
@@ -3385,14 +3356,6 @@ args![0xaau32, complex, 0x1000u32, 1i32, collector].to_vec()
                 u32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00d4_6f70,
-            0x00d4_6f80,
-            0x00d8_7180,
-            0x00d8_6940,
-            0x00d8_7220,
-            0x00cf_5fe0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3711,8 +3674,6 @@ mod hkserverprocesshandler_object {
     fn hk_server_process_handler_register_process() {
         Diff::new(entry!(0x00d6_0ca0, hkserverprocesshandler_object::hk_server_process_handler_register_process(u32, u32, u32) -> u32))
 
-            .goes_by_address(&[0x00cb_10d0, 0x00d6_07b0, 0x00d6_0920, 0x00d6_0940])
-
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])]).setup(|e,case| {
@@ -3730,7 +3691,6 @@ mod hkserverprocesshandler_object {
 
                 args![this, name, 0x99u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d6_05d0])
             .run()
             .assert_same();
     }
@@ -3763,16 +3723,13 @@ mod hkserverprocesshandler_object {
             let _frame = e.next_stack_local(0x10);
             args![this, step].to_vec()
         })
-        .goes_by_address(&[0x00dd_9660])
         .run()
         .assert_same();
     }
 
     #[test]
     fn hk_server_process_handler_constructor() {
-        Diff::new(entry!(0x00d6_0f30, hkserverprocesshandler_object::hk_server_process_handler_constructor(u32, u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750,0x00dd_9600,0x00dd_a6e0, 0x00dd_9cc0, 0x00dd_abe0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_0f30, hkserverprocesshandler_object::hk_server_process_handler_constructor(u32, u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -3801,7 +3758,6 @@ mod hkserverprocesshandler_object {
                 let _frame = e.next_stack_local(0x20);
                 args![this, commands, 0x1111u32+case.word(0), 0x2222u32].to_vec()
             })
-            .goes_by_address(&[0x00cb_1fe0])
             .run()
             .assert_same();
     }
@@ -3843,7 +3799,6 @@ mod hksingleton_object {
             0x00cf_6a00,
             hksingleton_object::hk_singleton_init_node_populate(u32, u32)
         ))
-        .goes_by_address(&[0x00d8_74d0, 0x00d8_7790, 0x00d8_77d0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3887,7 +3842,6 @@ mod hksingleton_object {
             0x00cf_6a90,
             hksingleton_object::hk_singleton_init_node_depopulate(u32, u32)
         ))
-        .goes_by_address(&[0x00d8_74d0, 0x00d8_7790, 0x00d8_77d0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3967,8 +3921,6 @@ mod hkstaticclassnameregistry_object {
     #[test]
     fn hk_static_class_name_registry_get_class_by_name() {
         Diff::new(entry!(0x00db_7ae0, hkstaticclassnameregistry_object::hk_static_class_name_registry_get_class_by_name(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00db_7a80])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])]).setup(|e,case| {
@@ -4651,14 +4603,6 @@ mod hkserializeutil_query {
             0x00d4_8af0,
             hkserializeutil_query::hk_serialize_util_detect_format(u32, u32)
         ))
-        .goes_by_address(&[
-            0x00d2_cab0,
-            0x00cb_1280,
-            0x00cb_1130,
-            0x00cb_0c10,
-            0x00d4_83a0,
-            0x00ec_61c0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4839,7 +4783,6 @@ mod hkserverprocesshandler_sdk {
             0x00d6_0c10,
             hkserverprocesshandler_sdk::hk_server_process_handler_consume_command(u32, u8)
         ))
-        .goes_by_address(&[0x00dd_90e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4852,7 +4795,6 @@ mod hkserverprocesshandler_sdk {
             let (this, _, _log) = consume_setup(e, false);
             args![this, 0xc2u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00dd_8fe0])
         .run()
         .assert_same();
     }
@@ -5080,7 +5022,6 @@ mod hkstaticclassnameregistry_sdk {
             0x00db_7b70,
             hkstaticclassnameregistry_sdk::hk_static_class_name_registry_get_classes(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00db_7a80, 0x00c9_08c0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -5558,7 +5499,7 @@ mod hkserializeutil_service {
 
     #[test]
     fn hk_serialize_util_save_tagfile() {
-        Diff::new(entry!(0x00d4_85a0, hkserializeutil_service::hk_serialize_util_save_tagfile(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00db_b730,0x00db_b620,0x00d4_8560,0x00db_a7f0,0x00db_b3f0, 0x00db_b360]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_85a0, hkserializeutil_service::hk_serialize_util_save_tagfile(u32, u32, u32, u32, u32) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
@@ -5615,7 +5556,6 @@ args![0x1111u32, 0x2222u32, 0x3333u32, 0x4444u32, 0x5555u32+case.word(0)].to_vec
         Diff::new(
             entry!(0x00d4_8760, hkserializeutil_service::load_packfile(u32, u32, u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00dc_0fb0, 0x00d4_9350, 0x00d4_8680, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -5666,7 +5606,6 @@ args![0x1111u32, 0x2222u32, 0x3333u32, 0x4444u32, 0x5555u32+case.word(0)].to_vec
             });
             args![0xe000u32, record, source, 0x7001u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00dc_0cd0])
         .run()
         .assert_same();
     }
@@ -5848,7 +5787,7 @@ mod hkserverprocesshandler_service {
 
     #[test]
     fn removes_the_process_by_swapping_in_the_last() {
-        Diff::new(entry!(0x00d6_0e20, hkserverprocesshandler_service::removes_the_process_by_swapping_in_the_last(u32, u32) -> u32)).goes_by_address(&[0x00d6_0d40,0x00dd_95b0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_0e20, hkserverprocesshandler_service::removes_the_process_by_swapping_in_the_last(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0126_9000, 0x1000);
@@ -5870,7 +5809,7 @@ args![this, case.word(0)].to_vec()
 
     #[test]
     fn adds_a_new_process_and_registers_it() {
-        Diff::new(entry!(0x00d6_0e80, hkserverprocesshandler_service::adds_a_new_process_and_registers_it(u32, u32) -> u32)).goes_by_address(&[0x00d6_0d40,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_0e80, hkserverprocesshandler_service::adds_a_new_process_and_registers_it(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0126_9000, 0x1000);
@@ -5892,7 +5831,7 @@ args![this, case.word(0)].to_vec()
         e.mem.set_u32(PROCESS_REGISTRY, registry);
 
 args![this, 1u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00dd_92f0, 0x00dd_9600]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkstatisticsprocess_sweep {
@@ -5977,7 +5916,6 @@ mod hkstatisticsprocess_sweep {
             0x00dd_c870,
             hkstatisticsprocess_sweep::hk_monitor_stream_string_map_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

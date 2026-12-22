@@ -137,7 +137,6 @@ mod support_95_draws_the_two_counts_and_writes_the_low_count_back_collection {
                 let (_log, this) = (log, this);
                 args![this, 0xe1u32+case.word(0), 3i32].to_vec()
             })
-            .goes_by_address(&[0x00cb_18f0,0x00cb_bd80,0x00d6_7a50,0x00c8_5750]).goes_by_address(&[0x00d6_1d00])
             .run()
             .assert_same();
     }
@@ -236,8 +235,7 @@ mod support_95_draws_the_two_counts_and_writes_the_low_count_back_collection {
                 e.mem.set_u32(world + 0x2c, 2-case.word(0));
                 e.mem.set_u32(world + 0x20, single);
                 args![this, world].to_vec()
-            })
-            .goes_by_address(&[0x00d6_79c0,0x00d6_8030]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -395,9 +393,7 @@ mod support_95_removes_the_entities_of_the_world_from_the_map_dispatch {
 
     #[test]
     fn removes_the_entities_of_the_world_from_the_map() {
-        Diff::new(entry!(0x00d6_7e30, support_95_removes_the_entities_of_the_world_from_the_map_dispatch::removes_the_entities_of_the_world_from_the_map(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_0940,0x00c9_c670,0x00c9_1a20,0x00c9_18e0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_7e30, support_95_removes_the_entities_of_the_world_from_the_map_dispatch::removes_the_entities_of_the_world_from_the_map(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -438,7 +434,6 @@ mod support_95_removes_the_entities_of_the_world_from_the_map_dispatch {
                 let this = sub_object(e, &[EMPTY_KEY, first, EMPTY_KEY, second, third, EMPTY_KEY]);
                 args![this, world].to_vec()
             })
-            .goes_by_address(&[0x00cb_1fb0])
             .run()
             .assert_same();
     }
@@ -515,9 +510,7 @@ mod support_95_removes_the_listeners_and_notifies_slot_8_dispatch {
 
     #[test]
     fn removes_the_listeners_and_notifies_slot_8() {
-        Diff::new(entry!(0x00d6_6250, support_95_removes_the_listeners_and_notifies_slot_8_dispatch::removes_the_listeners_and_notifies_slot_8(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c9_17f0,0x00c9_18e0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_6250, support_95_removes_the_listeners_and_notifies_slot_8_dispatch::removes_the_listeners_and_notifies_slot_8(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -556,9 +549,7 @@ mod support_95_removes_the_listeners_and_notifies_slot_8_dispatch {
 
     #[test]
     fn adds_the_listeners_and_notifies_slot_4() {
-        Diff::new(entry!(0x00d6_62c0, support_95_removes_the_listeners_and_notifies_slot_8_dispatch::adds_the_listeners_and_notifies_slot_4(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c9_3860,0x00c9_3920]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_62c0, support_95_removes_the_listeners_and_notifies_slot_8_dispatch::adds_the_listeners_and_notifies_slot_4(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -686,9 +677,7 @@ mod support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispat
 
     #[test]
     fn removes_the_listeners_and_notifies_slot_8_for_every_entity() {
-        Diff::new(entry!(0x00d6_6f30, support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::removes_the_listeners_and_notifies_slot_8_for_every_entity(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c9_17a0,0x00c9_18e0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_6f30, support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::removes_the_listeners_and_notifies_slot_8_for_every_entity(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -726,9 +715,7 @@ mod support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispat
 
     #[test]
     fn adds_the_listeners_and_notifies_slot_4_and_skips_a_null_island() {
-        Diff::new(entry!(0x00d6_7020, support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::adds_the_listeners_and_notifies_slot_4_and_skips_a_null_island(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c9_3820,0x00c9_3920]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_7020, support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::adds_the_listeners_and_notifies_slot_4_and_skips_a_null_island(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1128,7 +1115,7 @@ mod support_95_keeps_a_record_and_replays_every_entity_scene {
 
     #[test]
     fn keeps_a_record_and_replays_every_entity() {
-        Diff::new(entry!(0x00d6_4650, support_95_keeps_a_record_and_replays_every_entity_scene::keeps_a_record_and_replays_every_entity(Ptr, Ptr))).goes_by_address(&[0x00c9_3820,0x00c9_3920,0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d6_4650, support_95_keeps_a_record_and_replays_every_entity_scene::keeps_a_record_and_replays_every_entity(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -1199,7 +1186,7 @@ args![this, world].to_vec()
 
     #[test]
     fn takes_a_record_down_and_moves_the_last_into_the_hole() {
-        Diff::new(entry!(0x00d6_4800, support_95_keeps_a_record_and_replays_every_entity_scene::takes_a_record_down_and_moves_the_last_into_the_hole(Ptr, i32))).goes_by_address(&[0x00c9_17a0,0x00c9_18e0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_4800, support_95_keeps_a_record_and_replays_every_entity_scene::takes_a_record_down_and_moves_the_last_into_the_hole(Ptr, i32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1269,7 +1256,7 @@ args![this, 0u32].to_vec()
 
     #[test]
     fn sets_up_the_island_viewer_and_registers_with_each_world() {
-        Diff::new(entry!(0x00d6_4a50, support_95_keeps_a_record_and_replays_every_entity_scene::sets_up_the_island_viewer_and_registers_with_each_world(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00dd_ccb0,0x00c9_3920]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_4a50, support_95_keeps_a_record_and_replays_every_entity_scene::sets_up_the_island_viewer_and_registers_with_each_world(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1412,7 +1399,7 @@ args![this].to_vec()
 
     #[test]
     fn counts_known_entities_and_registers_new_ones() {
-        Diff::new(entry!(0x00d6_7c30, support_95_adds_the_adjusted_listeners_sdk::counts_known_entities_and_registers_new_ones(Ptr, Ptr))).goes_by_address(&[0x00c8_5750,0x00c9_c5b0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_7c30, support_95_adds_the_adjusted_listeners_sdk::counts_known_entities_and_registers_new_ones(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1452,7 +1439,7 @@ args![this].to_vec()
         e.mem.set_u32(event + 4, 0xa1);
         e.mem.set_u32(event + 8, 0xa2+case.word(0));
 args![this, event].to_vec()
-}).goes_by_address(&[0x00cb_18f0, 0x00cb_1870])
+})
 .run().assert_same();
     }
 }
@@ -1528,7 +1515,7 @@ mod support_95_calls_the_slot_for_each_world_sdk {
 
     #[test]
     fn registers_the_listeners_and_replays_the_entities() {
-        Diff::new(entry!(0x00d6_3520, support_95_calls_the_slot_for_each_world_sdk::registers_the_listeners_and_replays_the_entities(Ptr, Ptr))).goes_by_address(&[0x00c9_37a0,0x00c9_3920,0x00c9_29e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_3520, support_95_calls_the_slot_for_each_world_sdk::registers_the_listeners_and_replays_the_entities(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let log: Log = Rc::default();
@@ -1651,7 +1638,6 @@ mod support_95_adds_every_world_on_this_minus_8_service {
                 Ptr
             )
         ))
-        .goes_by_address(&[0x00d6_62c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1701,7 +1687,7 @@ mod support_95_adds_every_world_on_this_minus_8_service {
 
     #[test]
     fn removes_every_world_and_frees_the_array() {
-        Diff::new(entry!(0x00d6_6490, support_95_adds_every_world_on_this_minus_8_service::removes_every_world_and_frees_the_array(Ptr) -> u32)).goes_by_address(&[0x00d6_6250,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_6490, support_95_adds_every_world_on_this_minus_8_service::removes_every_world_and_frees_the_array(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0900_0000, 0x1000);
@@ -1745,7 +1731,7 @@ mod support_95_adds_every_world_on_this_minus_8_service {
         e.mem.set_u32(this + 0x34, 2);
         e.mem.set_u32(this + 0x38, 4-case.word(0));
 args![this].to_vec()
-}).goes_by_address(&[0x00dd_cc60])
+})
 .run().assert_same();
     }
 }
@@ -1840,7 +1826,7 @@ mod support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service
 
     #[test]
     fn adds_every_world_on_this_minus_8_with_the_count_read_once() {
-        Diff::new(entry!(0x00d6_7110, support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service::adds_every_world_on_this_minus_8_with_the_count_read_once(Ptr))).goes_by_address(&[0x00d6_7020]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_7110, support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service::adds_every_world_on_this_minus_8_with_the_count_read_once(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0900_0000, 0x1000);
@@ -1885,7 +1871,7 @@ args![this].to_vec()
 
     #[test]
     fn removes_the_worlds_destroys_the_elements_and_frees_both_arrays() {
-        Diff::new(entry!(0x00d6_7250, support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service::removes_the_worlds_destroys_the_elements_and_frees_both_arrays(Ptr) -> u32)).goes_by_address(&[0x00d6_6f30,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_7250, support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service::removes_the_worlds_destroys_the_elements_and_frees_both_arrays(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0900_0000, 0x1000);
@@ -1936,7 +1922,7 @@ args![this].to_vec()
         e.mem.set_u32(this + 0x34, 2);
         e.mem.set_u32(this + 0x38, 4-case.word(0));
 args![this].to_vec()
-}).goes_by_address(&[0x00dd_cc60])
+})
 .run().assert_same();
     }
 }
@@ -1987,7 +1973,7 @@ mod support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor
 
     #[test]
     fn takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor() {
-        Diff::new(entry!(0x00d6_7fa0, support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor_service::takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor(Ptr) -> u32)).goes_by_address(&[0x00d6_7e30,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_7fa0, support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor_service::takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0900_0000, 0x1000);
@@ -2033,7 +2019,7 @@ mod support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor
         e.mem.set_u32(container + 0x6c, list);
         e.mem.set_u32(this + 0x24, container);
 args![this].to_vec()
-}).goes_by_address(&[0x00cb_1a90, 0x00a2_9680, 0x00dd_cc60])
+})
 .run().assert_same();
     }
 }
@@ -2128,7 +2114,7 @@ mod support_95_runs_for_each_world_on_this_minus_8_utility {
 
     #[test]
     fn runs_for_each_world_on_this_minus_8() {
-        Diff::new(entry!(0x00d6_47b0, support_95_runs_for_each_world_on_this_minus_8_utility::runs_for_each_world_on_this_minus_8(Ptr))).goes_by_address(&[0x00d6_4650]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_47b0, support_95_runs_for_each_world_on_this_minus_8_utility::runs_for_each_world_on_this_minus_8(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2276,7 +2262,7 @@ mod support_95_runs_for_each_world_on_this_minus_8_group_22_utility {
 
     #[test]
     fn runs_for_each_world_on_this_minus_8() {
-        Diff::new(entry!(0x00d6_5f70, support_95_runs_for_each_world_on_this_minus_8_group_22_utility::runs_for_each_world_on_this_minus_8(Ptr))).goes_by_address(&[0x00d6_5970]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_5f70, support_95_runs_for_each_world_on_this_minus_8_group_22_utility::runs_for_each_world_on_this_minus_8(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2325,7 +2311,7 @@ args![this].to_vec()
 
     #[test]
     fn takes_a_record_down_through() {
-        Diff::new(entry!(0x00d6_5fc0, support_95_runs_for_each_world_on_this_minus_8_group_22_utility::takes_a_record_down_through(Ptr, i32))).goes_by_address(&[0x00c9_17a0,0x00c9_18e0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_5fc0, support_95_runs_for_each_world_on_this_minus_8_group_22_utility::takes_a_record_down_through(Ptr, i32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 

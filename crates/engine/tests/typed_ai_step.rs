@@ -833,82 +833,6 @@ const IN_PLACE: &[u32] = &[
     0x008d_82f0,
 ];
 
-/// The other families' typed callees, by address in these tests (stand-ins or their translations).
-const BY_ADDRESS: &[u32] = &[
-    // Shader program factory list iterator (`GetNextProgramDirectory`, shared across NiTPointerLists).
-    0x00e9_3000,
-    // Scripted 3D queries and updates. `typed_refr_3d` runs each against the translation.
-    0x0057_10c0,
-    0x0057_15d0,
-    0x0057_1b50,
-    0x0057_22c0,
-    0x0057_2380,
-    0x0049_9240,
-    0x0040_1170,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0043_fcd0,
-    0x008a_e4c0,
-    0x0088_44f0,
-    0x004c_8f30,
-    0x0045_cec0,
-    0x0041_81e0,
-    0x0045_0b80,
-    0x00b5_b1c0,
-    0x00b5_eeb0,
-    0x0042_2820,
-    0x0070_4ad0,
-    0x0045_bc00,
-    0x004b_6dc0,
-    0x00b5_b4d0,
-    0x00b9_bc50,
-    0x0040_4010,
-    0x0042_5fd0,
-    0x0047_6a80,
-    0x0047_68c0,
-    0x004a_0bd0,
-    0x004b_4500,
-    0x0043_9180,
-    0x0062_c250,
-    0x0043_d410,
-    0x00a5_9c60,
-    // The animation family's idle manager, loaded hook, queue for the process and working test
-    // (`typed_animation_idles` runs them).
-    0x0049_6940,
-    0x0049_6cd0,
-    0x0049_7f20,
-    0x0049_8f80,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0041_3f40,
-    0x00ec_7ec0,
-    0x0049_3bb0,
-    0x005f_2370,
-    0x005f_2420,
-    0x005f_2440,
-    0x0043_01b0,
-    0x0064_50c0,
-    0x0095_0a60,
-    0x0040_3e20,
-    0x0045_3700,
-    0x0048_f7f0,
-    0x0049_0400,
-    0x0049_1040,
-    0x0049_4740,
-    0x0049_5740,
-    0x0051_e2a0,
-    0x0053_7bd0,
-    0x0087_ac00,
-    0x0059_8040,
-    0x005c_cb20,
-    0x004a_ae30,
-    0x0052_4d10,
-    0x0052_5700,
-    0x0054_97a0,
-    0x0087_a730,
-];
-
 /// The common part of every test here.
 trait Common {
     fn common(self) -> Diff;
@@ -921,7 +845,6 @@ impl Common for Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&engine_typed::sky::SKY)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(8000)
             .stack_bytes(0x40)
@@ -947,16 +870,13 @@ fn block(e: &mut Engine, seed: u32) -> u32 {
 fn step_pending_actions() {
     Diff::new(entry!(0x008b_a600, actor_step::pending_actions(Ptr<_>)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004b_f220, 0x004c_0c30])
         .common()
-        .goes_by_address(&[0x0044_6390, 0x005f_f160])
         .inputs(&[Input::Of(&SEEDS), Input::Flag])
         .max_cases(192)
         .setup(|e, case| {
             let w = world(e, case.word(0), case.word(1) != 0);
             vec![w.actor]
         })
-        .goes_by_address(&[0x0052_4db0])
         .run()
         .assert_same();
 }
@@ -999,19 +919,13 @@ fn step_update_3d_model() {
         0x008f_69e0,
         actor_step::update_3d_model(Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x0060_7420])
     .common()
-    .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
-    .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370, 0x0060_56f0])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
         let w = world(e, case.word(0), case.word(1) != 0);
         vec![w.process, w.actor]
     })
-    .goes_by_address(&[0x0061_3fd0, 0x00a6_e8e0])
-    .goes_by_address(&[0x004b_5710])
-    .goes_by_address(&[0x0056_7490])
     .run()
     .assert_same();
 }
@@ -1068,7 +982,6 @@ fn step_expired_detection_event() {
         let w = world(e, case.word(0), false);
         vec![w.process]
     })
-    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -1080,7 +993,6 @@ fn step_light_value() {
         actor_step::calculate_light_value(Ptr<_>, u32, u8)
     ))
     .common()
-    .goes_by_address(&[0x004e_6540])
     .inputs(&[Input::Of(&SEEDS), Input::Flag, Input::Flag])
     .max_cases(192)
     .setup(|e, case| {
@@ -1098,7 +1010,6 @@ fn step_reparent_weapon() {
         actor_step::update_reparent_weapon(Ptr<_>, u32)
     ))
     .common()
-    .goes_by_address(&[0x0044_6390, 0x0049_3830, 0x0044_7330])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1119,14 +1030,12 @@ fn step_flash_update() {
         actor_step::flash_update(Ptr<_>, f32, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x0050_7e10, 0x0052_4d10, 0x00b6_bb30])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
     .max_cases(192)
     .setup(|e, case| {
         let w = world(e, case.word(0), case.word(2) != 0);
         vec![w.flash, case.word(1), w.actor]
     })
-    .goes_by_address(&[0x0057_8060, 0x0057_8170])
     .run()
     .assert_same();
 }
@@ -1138,7 +1047,6 @@ fn step_flash_position() {
         actor_step::flash_position_3d(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x0052_4d10, 0x00b6_bb30])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1153,7 +1061,6 @@ fn step_flash_position() {
 fn step_flash_fire() {
     Diff::new(entry!(0x009b_b690, actor_step::flash_fire(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0050_7e10])
         .inputs(&[Input::Of(&SEEDS[..32])])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
@@ -1167,27 +1074,12 @@ fn step_flash_fire() {
 fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .common()
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0047_02f0,
-            0x0050_7e10,
-            0x0052_4d10,
-            0x00b6_bb30,
-        ])
-        .goes_by_address(&[
-            0x0048_cee0,
-            0x004f_d420,
-            0x0066_b0d0,
-            0x0087_ac60,
-            0x00b5_eed0,
-        ])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2])])
         .max_cases(96)
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
             vec![w.lists, case.word(1)]
         })
-        .goes_by_address(&[0x0057_8060, 0x0057_8170])
         .run()
         .assert_same();
     // A signalling NaN frame time reaches `MuzzleFlash::Update` (`009bb080`, a stand-in here: this
@@ -1196,10 +1088,7 @@ fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .family(&leaf::LEAVES)
         .family(&engine_typed::sky::SKY)
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0090_5330, 0x009b_b080, 0x00b6_bb30])
         .ignore_calls(IN_PLACE)
-        .goes_by_address(&[0x008d_9f70])
         .max_calls(8000)
         .stack_bytes(0x40)
         .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&TIMES)])
@@ -1236,14 +1125,11 @@ fn step_fade_update() {
         actor_step::fade_update(Ptr<_>, u32) -> bool
     ))
     .common()
-    .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
         vec![w.process, w.actor]
     })
-    .goes_by_address(&[0x0057_3170, 0x0057_4400])
     .run()
     .assert_same();
 }

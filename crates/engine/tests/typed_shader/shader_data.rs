@@ -5,16 +5,6 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::shader_data as data;
 
 const KINDS: Input = Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, u32::MAX]);
-const EXTERNAL: &[u32] = &[
-    0x00b7_1720,
-    0x00aa_13e0,
-    0x00bc_37b0,
-    0x00c0_5880,
-    0x0040_37f0,
-    0x0043_9410,
-    0x00a7_5650,
-    0x00a5_c200,
-];
 
 fn world(e: &mut Engine, kind: u32) -> (u32, u32, u32) {
     stand_ins(e);
@@ -132,7 +122,6 @@ fn defaults_and_factory() {
         .assert_same();
     Diff::new(entry!(0x00ba_f120,data::new_property(Ptr)->u32))
         .with_shader_doubles()
-        .goes_by_address(EXTERNAL)
         .inputs(&[KINDS, Input::Flag])
         .setup(|e, c| {
             let (base, _, _) = world(e, c.word(0));
@@ -229,7 +218,6 @@ fn lighting_and_material_controllers() {
 fn alpha_and_conversion() {
     Diff::new(entry!(0x00ba_ff20, data::add_alpha(Ptr, u32)))
         .with_shader_doubles()
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Flag; 3])
         .setup(|e, c| {
             let (base, geom, _) = world(e, 0);
@@ -246,7 +234,6 @@ fn alpha_and_conversion() {
         .assert_same();
     Diff::new(entry!(0x00bb_0040, data::add_shader(Ptr, u32)))
         .with_shader_doubles()
-        .goes_by_address(EXTERNAL)
         .inputs(&[KINDS])
         .setup(|e, c| {
             let (base, geom, _) = world(e, c.word(0));
@@ -256,7 +243,6 @@ fn alpha_and_conversion() {
         .assert_same();
     Diff::new(entry!(0x00bb_0180, data::convert_geometry(Ptr, u32, u8)))
         .with_shader_doubles()
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x80])])
         .setup(|e, c| {
             let (base, geom, _) = world(e, 1);
@@ -275,7 +261,6 @@ trait Fixtures {
 impl Fixtures for Diff {
     fn with_names_clamps_and_falloff(self) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(EXTERNAL)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let (base, geom, prop) = world(e, 0);
@@ -287,7 +272,6 @@ impl Fixtures for Diff {
     }
     fn with_lighting_and_material_controllers(self) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(EXTERNAL)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(|e, c| {
                 let (base, geom, prop) = world(e, 0);

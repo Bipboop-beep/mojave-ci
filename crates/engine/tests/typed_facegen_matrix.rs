@@ -38,23 +38,6 @@ use engine_core::typed::leaf;
 use engine_typed::facegen::{self, matrix};
 use engine_typed::forms::FORMS;
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0044_abd0,
-    0x0044_ac20,
-    0x0044_d670,
-    0x0043_b1d0,
-    0x0044_dee0,
-    0x0048_3710,
-    0x0060_b860,
-    0x0060_b980,
-    0x0060_b3f0,
-    0x006e_6da0,
-    0x008c_71b0,
-    0x00ec_7c56,
-];
-
 /// `FR2MatrixVTC<float>`'s constructor (`thiscall`) and resize (`thiscall`: rows, columns).
 const MATRIX_CONSTRUCT: u32 = 0x0044_9610;
 const MATRIX_RESIZE: u32 = 0x0060_b340;
@@ -161,7 +144,6 @@ fn facegen_matrix_product() {
         0x0065_8360,
         matrix::product(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .family(&FORMS)
     .family(&leaf::LEAVES)
@@ -195,7 +177,6 @@ fn facegen_matrix_product() {
     })
     .max_cases(520)
     .max_calls(200_000)
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270])
     .run()
     .assert_same();
 }
@@ -248,7 +229,6 @@ fn facegen_matrix_shape_statistic() {
         0x0065_2230,
         matrix::shape_statistic(u32, u32, u32, u32) -> f32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .family(&FORMS)
     .family(&leaf::LEAVES)
@@ -283,7 +263,6 @@ fn facegen_matrix_shape_statistic() {
     })
     .max_cases(520)
     .max_calls(200_000)
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270])
     .run()
     .assert_same();
 }
@@ -377,7 +356,6 @@ fn facegen_matrix_failing_checks() {
 #[test]
 fn facegen_matrix_new() {
     Diff::new(entry!(0x0044_9610, matrix::matrix_new(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .family(&FORMS)
         .family(&leaf::LEAVES)
@@ -390,7 +368,6 @@ fn facegen_matrix_new() {
             }
             vec![at]
         })
-        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 }
@@ -401,17 +378,11 @@ trait Face {
     fn face(self) -> Diff;
 }
 
-/// The forms family's word vector made, cleared and destroyed (`00449fd0`, `0044a0a0`, `0044a040`):
-/// the face family's matrix constructor and destructor (`00449610`, `00449680`, since #1485) reach
-/// them by address, as they run in the forms family's own tests.
-const MATRIX_VECTOR: &[u32] = &[0x0044_9fd0, 0x0044_a0a0, 0x0044_a040];
-
 impl Face for Diff {
     fn face(self) -> Diff {
         self.family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
             .family(&engine_typed::scripts::SCRIPTS)
-            .goes_by_address(MATRIX_VECTOR)
             .max_calls(200_000)
     }
 }
@@ -445,7 +416,6 @@ fn iterator_at(e: &mut Engine, matrix: u32, index: u32) -> u32 {
 #[test]
 fn facegen_matrix_float_count() {
     Diff::new(entry!(0x0066_2820, matrix::float_count(Ptr<_>) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case: &Case| {
@@ -467,7 +437,6 @@ fn facegen_matrix_float_count() {
 #[test]
 fn facegen_matrix_drop() {
     Diff::new(entry!(0x0044_9680, matrix::matrix_drop(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .family(&FORMS)
         .family(&leaf::LEAVES)
@@ -485,7 +454,6 @@ fn facegen_matrix_drop() {
 #[test]
 fn facegen_matrix_float_at() {
     Diff::new(entry!(0x0065_78b0, matrix::float_at(Ptr<_>, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 5]),
@@ -529,7 +497,6 @@ fn float_cell(e: &mut Engine, bits: u32) -> u32 {
 #[test]
 fn facegen_matrix_push_back() {
     Diff::new(entry!(0x0065_78e0, matrix::push_back(Ptr<_>, Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -540,8 +507,6 @@ fn facegen_matrix_push_back() {
             let vector = vector_kind(e, case.word(0));
             vec![vector, float_cell(e, case.word(1))]
         })
-        .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -552,7 +517,6 @@ fn facegen_matrix_insert() {
         0x0065_7c50,
         matrix::insert(Ptr<_>, Ptr<_>, u32, u32, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -574,8 +538,6 @@ fn facegen_matrix_insert() {
             value,
         ]
     })
-    .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -586,7 +548,6 @@ fn facegen_matrix_iterator_distance() {
         0x0065_80b0,
         matrix::iterator_distance(Ptr<_>, Ptr<_>) -> i32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[
         Input::Of(&[0, 2, 5]),
@@ -635,7 +596,6 @@ fn pair(e: &mut Engine, pair: u32, k: u32, pattern: u32) -> (u32, u32) {
 #[test]
 fn facegen_matrix_equal() {
     Diff::new(entry!(0x0065_8160, matrix::equals(Ptr<_>, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -655,7 +615,6 @@ fn facegen_matrix_equal() {
 #[test]
 fn facegen_matrix_differ() {
     Diff::new(entry!(0x0065_7880, matrix::differs(Ptr<_>, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Of(&[1, 2])])
         .setup(|e, case: &Case| {
@@ -673,7 +632,6 @@ fn facegen_matrix_assign() {
         0x0065_81e0,
         matrix::assign(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -691,7 +649,6 @@ fn facegen_matrix_assign() {
         };
         vec![this, source]
     })
-    .goes_by_address(&[0x00ec_7ce3, 0x004b_0460])
     .run()
     .assert_same();
 }
@@ -702,7 +659,6 @@ fn facegen_matrix_times() {
         0x0065_8260,
         matrix::times(Ptr<_>, Ptr<_>, f32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
@@ -726,7 +682,6 @@ fn facegen_matrix_times() {
     // some mixed; the floats elementwise do not depend on the shape.
     .max_cases(48)
     .float_sweep(32)
-    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -734,7 +689,6 @@ fn facegen_matrix_times() {
 #[test]
 fn facegen_matrix_add() {
     Diff::new(entry!(0x0065_8500, matrix::add(Ptr<_>, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .control_words(ALL_ROUNDING_MODES)
         .inputs(&[
@@ -753,7 +707,6 @@ fn facegen_matrix_add() {
             };
             vec![a, result, b]
         })
-        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -764,7 +717,6 @@ fn facegen_matrix_scale_assign() {
         0x0065_8650,
         matrix::scale_assign(Ptr<_>, f32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32, Input::Of(&[0, 1])])
@@ -775,7 +727,6 @@ fn facegen_matrix_scale_assign() {
     // Every float on the first shape and every shape and pattern on 1.0, and some mixed.
     .max_cases(40)
     .float_sweep(32)
-    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -786,7 +737,6 @@ fn facegen_matrix_copy_construct() {
         0x0065_8f30,
         matrix::copy_construct(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
     .setup(|e, case: &Case| {
@@ -804,7 +754,6 @@ fn facegen_matrix_construct() {
         0x0065_9000,
         matrix::construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 2, 5])])
     .setup(|e, case: &Case| {
@@ -835,7 +784,6 @@ fn facegen_matrix_delete_element() {
         0x0065_9080,
         matrix::delete_element(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Flag])
     .setup(|e, case: &Case| {
@@ -858,7 +806,6 @@ fn facegen_matrix_scalar_deleting_destruct() {
         0x0065_9140,
         matrix::scalar_deleting_destruct(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
@@ -892,7 +839,6 @@ fn facegen_matrix_post_increment() {
         0x0065_90c0,
         matrix::post_increment(Ptr<_>, Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(STEPS)])
     .setup(|e, case: &Case| {
@@ -910,7 +856,6 @@ fn facegen_matrix_post_increment_direct() {
         0x0065_9100,
         matrix::post_increment_direct(Ptr<_>, Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(STEPS)])
     .setup(|e, case: &Case| {
@@ -928,7 +873,6 @@ fn facegen_matrix_pre_increment_returning() {
         0x0065_9170,
         matrix::pre_increment_returning(Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .inputs(&[Input::Of(STEPS)])
     .setup(|e, case: &Case| {
@@ -942,7 +886,6 @@ fn facegen_matrix_pre_increment_returning() {
 #[test]
 fn facegen_matrix_pre_increment() {
     Diff::new(entry!(0x0065_9190, matrix::pre_increment(Ptr<_>) -> Ptr<_>))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[Input::Of(STEPS)])
         .setup(|e, case: &Case| {
@@ -956,7 +899,6 @@ fn facegen_matrix_pre_increment() {
 #[test]
 fn facegen_matrix_square() {
     Diff::new(entry!(0x0065_91f0, matrix::square(f32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[Input::F32])
         .float_sweep(64)
@@ -967,7 +909,6 @@ fn facegen_matrix_square() {
 #[test]
 fn facegen_matrix_divide() {
     Diff::new(entry!(0x00aa_dda0, matrix::divide(Ptr<_>, u32, f32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .inputs(&[Input::Of(&[0, 1, 3]), Input::F32])
         .setup(|e, case: &Case| {
@@ -978,7 +919,6 @@ fn facegen_matrix_divide() {
         // Every float on the first shape and every shape on 1.0, and some mixed.
         .max_cases(36)
         .float_sweep(32)
-        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -989,7 +929,6 @@ fn facegen_matrix_subtract() {
         0x00aa_ed70,
         matrix::subtract(Ptr<_>, u32, Ptr<_>) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
@@ -1008,8 +947,6 @@ fn facegen_matrix_subtract() {
         };
         vec![a, result, b]
     })
-    .goes_by_address(&[0x0060_b410])
-    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -1020,7 +957,6 @@ fn facegen_matrix_subtract_assign() {
         0x00aa_ef90,
         matrix::subtract_assign(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Of(&[0, 1])])
@@ -1029,7 +965,6 @@ fn facegen_matrix_subtract_assign() {
         let (a, b) = pair(e, case.word(0), 2, case.word(1));
         vec![a, b]
     })
-    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -1055,7 +990,6 @@ fn facegen_matrix_block() {
         0x00aa_f110,
         matrix::block(Ptr<_>, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .face()
     .ignore_calls(&ROW_VIEW)
     .inputs(&[
@@ -1078,7 +1012,6 @@ fn facegen_matrix_block() {
             columns,
         ]
     })
-    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -1097,7 +1030,6 @@ const STACKS: [(u32, u32, u32, u32); 7] = [
 #[test]
 fn facegen_matrix_stack() {
     Diff::new(entry!(0x00aa_f330, matrix::stack(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .face()
         .ignore_calls(&ROW_VIEW)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Of(&[0, 1])])
@@ -1108,7 +1040,6 @@ fn facegen_matrix_stack() {
             let bottom = new_matrix(e, br, bc, 0, 11, case.word(1));
             vec![e.mem.alloc(0x20), top, bottom]
         })
-        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
 }

@@ -134,7 +134,6 @@ fn script_set_size() {
     const CALLS: &[u32] = &[0x0093_06d0, 0x00c7_08a0, 0x00ec_43fb];
     Diff::new(entry!(0x005b_ddb0, commands::script_set_size(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -147,7 +146,6 @@ fn script_apply_actor_flag_under_lock() {
     Diff::new(
         entry!(0x005b_e5e0, commands::script_apply_actor_flag_under_lock(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Reference))
     .run()
@@ -158,7 +156,6 @@ fn script_apply_actor_flag_under_lock() {
 fn script_refresh_actor_targets() {
     const CALLS: &[u32] = &[0x0097_2840, 0x00ec_43fb];
     Diff::new(entry!(0x005c_1b00, commands::script_refresh_actor_targets(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -169,7 +166,6 @@ fn script_refresh_actor_targets() {
 fn script_dispel() {
     const CALLS: &[u32] = &[0x0040_5e80, 0x0082_4400, 0x00ec_43fb];
     Diff::new(entry!(0x005c_20e0, commands::script_dispel(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Optional))
         .run()
@@ -180,7 +176,6 @@ fn script_dispel() {
 fn script_dispel_all() {
     const CALLS: &[u32] = &[0x0082_49d0, 0x00ec_43fb];
     Diff::new(entry!(0x005c_2190, commands::script_dispel_all(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -191,7 +186,6 @@ fn script_dispel_all() {
 fn script_set_player_chargen() {
     const CALLS: &[u32] = &[0x0095_0010];
     Diff::new(entry!(0x005c_7790, commands::script_set_player_chargen(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -203,7 +197,6 @@ fn script_get_player_chargen() {
     const CALLS: &[u32] = &[0x005c_7870, 0x0070_3c00, 0x00ec_62c0];
     Diff::new(entry!(0x005c_7800, commands::script_get_player_chargen(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -215,7 +208,6 @@ fn script_is_actor_detected() {
     const CALLS: &[u32] = &[0x0055_d520, 0x0070_3c00, DETECTED, 0x00ec_43fb];
     Diff::new(entry!(0x005c_da20, commands::script_is_actor_detected(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -227,7 +219,6 @@ fn script_get_player_value() {
     const CALLS: &[u32] = &[0x005c_de20];
     Diff::new(entry!(0x005c_de00, commands::script_get_player_value(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -238,7 +229,6 @@ fn script_get_player_value() {
 fn script_set_player_value() {
     const CALLS: &[u32] = &[0x005c_1a00];
     Diff::new(entry!(0x005c_de40, commands::script_set_player_value(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -249,7 +239,6 @@ fn script_set_player_value() {
 fn script_add_player_counter() {
     const CALLS: &[u32] = &[0x005c_df20];
     Diff::new(entry!(0x005c_dec0, commands::script_add_player_counter(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -260,7 +249,6 @@ fn script_add_player_counter() {
 fn script_set_pc_expelled() {
     const CALLS: &[u32] = &[0x0054_6a40, 0x005c_e040, 0x008d_6f30];
     Diff::new(entry!(0x005c_dfb0, commands::script_set_pc_expelled(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Optional))
         .run()
@@ -273,7 +261,6 @@ fn script_get_action_ref() {
     Diff::new(entry!(0x005c_e360, commands::script_get_action_ref(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -292,7 +279,6 @@ fn script_get_self() {
     Diff::new(entry!(0x005c_e3e0, commands::script_get_self(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -305,7 +291,6 @@ fn script_get_combat_target() {
     Diff::new(entry!(0x005c_e480, commands::script_get_combat_target(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Reference))
         .run()
@@ -318,7 +303,6 @@ fn script_get_package_target() {
     Diff::new(entry!(0x005c_e520, commands::script_get_package_target(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -331,7 +315,6 @@ fn script_get_container() {
     Diff::new(entry!(0x005c_e5c0, commands::script_get_container(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -344,7 +327,6 @@ fn script_get_parent_ref() {
     Diff::new(entry!(0x005c_e630, commands::script_get_parent_ref(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -357,7 +339,6 @@ fn script_get_linked_ref() {
     Diff::new(entry!(0x005c_e6b0, commands::script_get_linked_ref(ScriptArgs) -> bool))
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -369,7 +350,6 @@ fn script_get_force_run() {
     const CALLS: &[u32] = &[0x0070_3c00, 0x008d_8220, 0x00ec_43fb];
     Diff::new(entry!(0x005c_e730, commands::script_get_force_run(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -381,7 +361,6 @@ fn script_set_force_run() {
     const CALLS: &[u32] = &[0x005b_f800, 0x0070_3c00, 0x00ec_43fb];
     Diff::new(entry!(0x005c_e7b0, commands::script_set_force_run(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -393,7 +372,6 @@ fn script_get_force_sneak() {
     const CALLS: &[u32] = &[0x005c_e8f0, 0x0070_3c00, 0x00ec_43fb];
     Diff::new(entry!(0x005c_e870, commands::script_get_force_sneak(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -405,7 +383,6 @@ fn script_set_force_sneak() {
     const CALLS: &[u32] = &[0x005c_e9d0, 0x0070_3c00, 0x00ec_43fb];
     Diff::new(entry!(0x005c_e910, commands::script_set_force_sneak(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -416,7 +393,6 @@ fn script_set_force_sneak() {
 fn script_queue_player_menu() {
     const CALLS: &[u32] = &[0x005d_a540];
     Diff::new(entry!(0x005c_ee70, commands::script_queue_player_menu(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -427,7 +403,6 @@ fn script_queue_player_menu() {
 fn script_set_player_hud() {
     const CALLS: &[u32] = &[0x005c_fcb0];
     Diff::new(entry!(0x005c_fc50, commands::script_set_player_hud(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -438,7 +413,6 @@ fn script_set_player_hud() {
 fn script_send_activator_to_actor() {
     const CALLS: &[u32] = &[];
     Diff::new(entry!(0x005c_fef0, commands::script_send_activator_to_actor(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::ActorPair))
         .run()
@@ -449,7 +423,6 @@ fn script_send_activator_to_actor() {
 fn script_set_ghost() {
     const CALLS: &[u32] = &[0x0070_3c00, 0x008a_cf10, 0x00ec_43fb];
     Diff::new(entry!(0x005c_ffb0, commands::script_set_ghost(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -460,7 +433,6 @@ fn script_set_ghost() {
 fn script_set_actor_life_state() {
     const CALLS: &[u32] = &[0x0087_faa0, 0x008a_ce50, 0x00ec_43fb];
     Diff::new(entry!(0x005d_0920, commands::script_set_actor_life_state(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -471,7 +443,6 @@ fn script_set_actor_life_state() {
 fn script_mod_barter_gold() {
     const CALLS: &[u32] = &[0x0070_3c00, 0x0088_4320, 0x00ec_43fb];
     Diff::new(entry!(0x005d_0c90, commands::script_mod_barter_gold(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -483,7 +454,6 @@ fn script_reset_fall_damage_timer() {
     const CALLS: &[u32] = &[0x005d_10f0, 0x0093_06d0, 0x00ec_43fb];
     Diff::new(entry!(0x005d_10a0, commands::script_reset_fall_damage_timer(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -494,7 +464,6 @@ fn script_reset_fall_damage_timer() {
 fn script_change_actor_perk() {
     const CALLS: &[u32] = &[];
     Diff::new(entry!(0x005d_4f00, commands::script_change_actor_perk(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Reference))
         .run()
@@ -505,7 +474,6 @@ fn script_change_actor_perk() {
 fn script_pass_player_integer() {
     const CALLS: &[u32] = &[];
     Diff::new(entry!(0x005d_5140, commands::script_pass_player_integer(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Player))
         .run()
@@ -516,7 +484,6 @@ fn script_pass_player_integer() {
 fn script_show_repair_services() {
     const CALLS: &[u32] = &[0x0070_4690];
     Diff::new(entry!(0x005d_5200, commands::script_show_repair_services(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -527,7 +494,6 @@ fn script_show_repair_services() {
 fn script_remove_note() {
     const CALLS: &[u32] = &[0x0040_8da0, 0x0070_3c00, 0x0096_6b80];
     Diff::new(entry!(0x005d_52a0, commands::script_remove_note(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -538,7 +504,6 @@ fn script_remove_note() {
 fn script_add_actor_faction() {
     const CALLS: &[u32] = &[0x008b_8e20];
     Diff::new(entry!(0x005d_5390, commands::script_add_actor_faction(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Reference))
         .run()
@@ -549,7 +514,6 @@ fn script_add_actor_faction() {
 fn script_remove_actor_faction() {
     const CALLS: &[u32] = &[0x008b_8f20];
     Diff::new(entry!(0x005d_5420, commands::script_remove_actor_faction(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Reference))
         .run()
@@ -563,7 +527,6 @@ fn script_adjust_actor_value_to_target() {
         entry!(0x005d_54a0, commands::script_adjust_actor_value_to_target(ScriptArgs) -> bool),
     )
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Reference))
     .run()
@@ -574,7 +537,6 @@ fn script_adjust_actor_value_to_target() {
 fn script_run_combat_planner() {
     const CALLS: &[u32] = &[0x0097_fb80];
     Diff::new(entry!(0x005d_5720, commands::script_run_combat_planner(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Reference))
         .run()
@@ -585,7 +547,6 @@ fn script_run_combat_planner() {
 fn script_set_player_teammate() {
     const CALLS: &[u32] = &[0x008b_ca90];
     Diff::new(entry!(0x005d_9370, commands::script_set_player_teammate(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -596,7 +557,6 @@ fn script_set_player_teammate() {
 fn script_clear_crime_marks() {
     const CALLS: &[u32] = &[0x008b_cb40];
     Diff::new(entry!(0x005d_9550, commands::script_clear_crime_marks(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Optional))
         .run()
@@ -607,7 +567,6 @@ fn script_clear_crime_marks() {
 fn script_set_player_tag_skill() {
     const CALLS: &[u32] = &[0x0047_f060, 0x005d_9660, 0x005f_6e80, 0x0088_4350];
     Diff::new(entry!(0x005d_95d0, commands::script_set_player_tag_skill(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Optional))
         .run()
@@ -619,7 +578,6 @@ fn script_is_player_tag_skill() {
     const CALLS: &[u32] = &[0x0047_f060, HAS_TAG, 0x0070_3c00, 0x0088_4350];
     Diff::new(entry!(0x005d_9670, commands::script_is_player_tag_skill(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -630,7 +588,6 @@ fn script_is_player_tag_skill() {
 fn script_set_critical_stage() {
     const CALLS: &[u32] = &[0x008a_1a40];
     Diff::new(entry!(0x005d_c010, commands::script_set_critical_stage(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -641,7 +598,6 @@ fn script_set_critical_stage() {
 fn script_set_player_mode() {
     const CALLS: &[u32] = &[0x005d_c710];
     Diff::new(entry!(0x005d_c6a0, commands::script_set_player_mode(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -653,7 +609,6 @@ fn script_read_actor_state_byte() {
     const CALLS: &[u32] = &[0x005a_5bb0];
     Diff::new(entry!(0x005d_da70, commands::script_read_actor_state_byte(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Reference))
         .run()
@@ -664,7 +619,6 @@ fn script_read_actor_state_byte() {
 fn script_set_hardcore() {
     const CALLS: &[u32] = &[0x005b_5e40, 0x005d_e9b0, 0x0096_9e90];
     Diff::new(entry!(0x005d_e920, commands::script_set_hardcore(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Optional))
         .run()
@@ -676,7 +630,6 @@ fn script_is_actor_ref_essential() {
     const CALLS: &[u32] = &[0x0070_3c00, 0x008c_1b30, 0x00ec_43fb];
     Diff::new(entry!(0x005d_fc70, commands::script_is_actor_ref_essential(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 0, Receiver::Reference))
         .run()
@@ -687,7 +640,6 @@ fn script_is_actor_ref_essential() {
 fn script_set_actor_ref_essential() {
     const CALLS: &[u32] = &[0x0070_3c00, 0x008c_1ac0, 0x00ec_43fb];
     Diff::new(entry!(0x005d_fd30, commands::script_set_actor_ref_essential(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Reference))
         .run()
@@ -700,7 +652,6 @@ fn script_always_show_actor_subtitles() {
     Diff::new(
         entry!(0x005d_ff70, commands::script_always_show_actor_subtitles(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| script_frame(e, case, CALLS, 1, Receiver::Reference))
     .run()
@@ -712,7 +663,6 @@ fn script_show_sleep_wait_menu() {
     use engine_core::extend::controls_alt::SLEEP;
     const CALLS: &[u32] = &[0x0070_54f0, 0x0096_9fa0];
     Diff::new(entry!(0x005e_0090, commands::script_show_sleep_wait_menu(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| {
             e.set_controls_alt(if matches!(case.word(0), 7 | 10) {

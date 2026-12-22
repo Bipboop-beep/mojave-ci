@@ -71,7 +71,7 @@ mod hkdefaulterror_callback {
 
     #[test]
     fn hk_default_error_message() {
-        Diff::new(entry!(0x00d2_b4f0, hkdefaulterror_callback::hk_default_error_message(Ptr, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d2_b3e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_b4f0, hkdefaulterror_callback::hk_default_error_message(Ptr, u32, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 let severity=1u32;
 let id: u32 = 0x22;
 let sections: &[u32] = &[];
@@ -209,7 +209,6 @@ mod hkdisplayaabb_collection {
             e.mem.set_f32(this + 0x60, 1.0 + case.word(0) as f32);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .run()
         .assert_same();
     }
@@ -318,7 +317,6 @@ mod hkdisplaybox_collection {
             e.mem.set_f32(this + 0x64, 2.0 + case.word(0) as f32);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00c7_f640])
         .run()
         .assert_same();
     }
@@ -429,9 +427,7 @@ mod hkcpujobthreadpool_dispatch {
 
     #[test]
     fn stop_last_thread_signals_waits_and_closes_it() {
-        Diff::new(entry!(0x00d2_ce50, hkcpujobthreadpool_dispatch::stop_last_thread_signals_waits_and_closes_it(Ptr) -> u32))
-
-            .goes_by_address(&[0x00d0_4390,0x00d0_4380]).allow_nan_payloads()
+        Diff::new(entry!(0x00d2_ce50, hkcpujobthreadpool_dispatch::stop_last_thread_signals_waits_and_closes_it(Ptr) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -473,7 +469,6 @@ mod hkcpujobthreadpool_dispatch {
                 let _last = pool + 8 + 0x60;
                 args![pool].to_vec()
             })
-            .goes_by_address(&[0x00d8_7920])
             .run()
             .assert_same();
     }
@@ -652,7 +647,6 @@ mod hkdefaulterror_dispatch {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00cb_0f60])
         .run()
         .assert_same();
     }
@@ -725,7 +719,6 @@ mod hkdisplaycone_dispatch {
             0x00de_54b0,
             hkdisplaycone_dispatch::hk_display_cone_generate_cone_vertices(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_2450])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -883,7 +876,6 @@ mod hkdisplaysemicircle_dispatch {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00cb_2e30, 0x00c7_f700, 0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -955,7 +947,6 @@ mod hkdisplayserializeistream_dispatch {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00dd_8fe0, 0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1170,7 +1161,6 @@ mod hkdisplayserializeistream_group {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00dd_8fe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1303,7 +1293,6 @@ mod hkcpujobthreadpool_link {
             let pool = pool_with(e, 2);
             args![pool, 9u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d2_d240])
         .run()
         .assert_same();
     }
@@ -1373,7 +1362,6 @@ mod hkdisplayplane_link {
             0x00de_5050,
             hkdisplayplane_link::hk_display_plane_get_wireframe_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1384,7 +1372,6 @@ mod hkdisplayplane_link {
             e.mem.set_u32(out + 8, 0x8000_0003);
             args![this, out, 0x5555u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00de_4e20])
         .run()
         .assert_same();
     }
@@ -1395,7 +1382,6 @@ mod hkdisplayplane_link {
             0x00de_5110,
             hkdisplayplane_link::hk_display_plane_build_geometry(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1405,7 +1391,6 @@ mod hkdisplayplane_link {
             e.mem.set_f32(this + 0x80, 1.0 + case.word(0) as f32);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00de_4e20])
         .run()
         .assert_same();
     }
@@ -1469,7 +1454,6 @@ mod hkdisplaysphere_link {
             0x00e0_afe0,
             hkdisplaysphere_link::subdivide_recursive(u32, u32, f32, f32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1515,7 +1499,6 @@ mod hkdisplaysphere_link {
             let block = corner_block(e);
             args![block, 0u32, 2.0f32, 1.0f32].to_vec()
         })
-        .goes_by_address(&[0x00e0_afe0])
         .run()
         .assert_same();
     }
@@ -1526,7 +1509,6 @@ mod hkdisplaysphere_link {
             0x00e0_b360,
             hkdisplaysphere_link::hk_display_sphere_build_geometry(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00e0_afe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1673,7 +1655,6 @@ mod hkfreelist_link {
             0x00dd_78f0,
             hkfreelist_link::hk_free_list_walk_memory(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00dd_72f0, 0x00dd_7d00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1957,7 +1938,6 @@ mod hkdeepcopier_object_copy {
                 );
                 args![0x1011u32, 0x2000u32, 0u32, 0u32, 0u32, 0xa5a5u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00cc_0630,0x00c8_5750,0x00c9_0940,0x00cb_1fe0,0x00e0_3120,0x00d4_70f0,0x00d4_6d40,0x00e0_4920,0x00c8_5690,0x00cb_1260,0x00e0_3160,0x00cb_1a90,0x00e0_28e0,0x00cc_00e0]).goes_by_address(&[0x00dc_1680, 0x00cb_1870, 0x00a2_9680])
             .run()
             .assert_same();
     }
@@ -2115,7 +2095,6 @@ mod hkcpujobthreadpool_object {
         Diff::new(
             entry!(0x00d2_cfb0, hkcpujobthreadpool_object::hk_worker_thread_func(Ptr) -> u32),
         )
-        .goes_by_address(&[0x00c8_5770, 0x00cb_bfc0, 0x00cb_0da0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2164,13 +2143,6 @@ mod hkcpujobthreadpool_object {
             });
             args![r].to_vec()
         })
-        .goes_by_address(&[
-            0x00cb_b930,
-            0x00d0_4380,
-            0x00d0_51b0,
-            0x00d0_4390,
-            0x00cb_b990,
-        ])
         .run()
         .assert_same();
     }
@@ -2290,7 +2262,6 @@ mod hkdisplayaabb_object {
             0x00de_1260,
             hkdisplayaabb_object::hk_display_aabb_get_wireframe_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2397,7 +2368,6 @@ mod hkdisplaybox_object {
             0x00de_2050,
             hkdisplaybox_object::hk_display_box_get_wireframe_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_08c0, 0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2434,9 +2404,7 @@ mod hkdisplaysphere_object {
 
     #[test]
     fn hk_display_sphere_constructor() {
-        Diff::new(entry!(0x00e0_af50, hkdisplaysphere_object::hk_display_sphere_constructor(Ptr, Ptr, u32, u32) -> Ptr))
-
-            .goes_by_address(&[0x00cb_2d90]).allow_nan_payloads()
+        Diff::new(entry!(0x00e0_af50, hkdisplaysphere_object::hk_display_sphere_constructor(Ptr, Ptr, u32, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2484,7 +2452,6 @@ mod hkcommandrouter_packfile_records {
             });
             args![router, output, archive].to_vec()
         })
-        .goes_by_address(&[0x00dd_8fe0, 0x00dd_90e0])
         .run()
         .assert_same();
     }
@@ -2560,7 +2527,7 @@ mod hkcpujobthreadpool_query {
 
     #[test]
     fn add_thread_sets_up_the_next_record_and_raises_the_count() {
-        Diff::new(entry!(0x00d2_d240, hkcpujobthreadpool_query::add_thread_sets_up_the_next_record_and_raises_the_count(Ptr) -> u32)).goes_by_address(&[0x00d8_7940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_d240, hkcpujobthreadpool_query::add_thread_sets_up_the_next_record_and_raises_the_count(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let (processors, _ideal) = [(3u32, 0u32), (2, 1)][0];
 
@@ -2916,7 +2883,6 @@ mod hkfreelist_sdk {
                     .set_u32(list + 0x24, region + 0xa0 + 0x10 * case.word(0));
                 args![list].to_vec()
             })
-            .goes_by_address(&[0x00dd_7d00])
             .run()
             .assert_same();
     }
@@ -2943,7 +2909,7 @@ mod hkcolor_service {
 
 
 args![1.0f32, 0.5f32, 0.25f32+0.25*case.word(0) as f32, 0.0f32].to_vec()
-}).goes_by_address(&[0x00ca_bb00]).goes_by_address(&[0x00cb_fef0])
+})
 .run().assert_same();
     }
 }
@@ -3039,14 +3005,6 @@ mod hkcpujobthreadpool_service {
             0x00d2_cf00,
             hkcpujobthreadpool_service::hk_cpu_job_thread_pool_destruct(Ptr)
         ))
-        .goes_by_address(&[
-            0x00d2_ce90,
-            0x00d0_4390,
-            0x00d0_4380,
-            0x00c9_0410,
-            0x00d0_4370,
-            0x00d8_7a70,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3091,7 +3049,7 @@ mod hkcpujobthreadpool_service {
 
     #[test]
     fn construct_starts_the_threads_with_ideal_processors_from_the_thread_number() {
-        Diff::new(entry!(0x00d2_d110, hkcpujobthreadpool_service::construct_starts_the_threads_with_ideal_processors_from_the_thread_number(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d2_cda0,0x00d2_cd80,0x00c9_0410,0x00d8_7940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_d110, hkcpujobthreadpool_service::construct_starts_the_threads_with_ideal_processors_from_the_thread_number(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0126_8000, 0x1000);
@@ -3221,7 +3179,6 @@ mod hkdisplaycone_service {
             0x00de_57a0,
             hkdisplaycone_service::hk_display_cone_build_geometry(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00de_54b0, 0x00c9_0940, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3288,7 +3245,6 @@ mod hkdisplaycone_service {
             0x00de_58c0,
             hkdisplaycone_service::hk_display_cone_get_wireframe_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00de_54b0, 0x00c9_08c0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3449,7 +3405,6 @@ mod hkdisplaysemicircle_service {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00de_4af0, 0x00c9_08c0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3480,7 +3435,6 @@ mod hkdisplaysemicircle_service {
                 Ptr<HkDisplaySemiCircle>,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00de_4af0, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3590,13 +3544,6 @@ mod hkdisplayserializeistream_service {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[
-            0x00dd_8fe0,
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00dd_ac60,
-            0x00dd_ac00,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3718,7 +3665,6 @@ mod hkdisplaycylinder_state {
             0x00d5_8590,
             hkdisplaycylinder_state::hk_display_cylinder_build_geometry(Ptr)
         ))
-        .goes_by_address(&[0x00cb_2450, 0x00c8_5750, 0x00c9_08c0, 0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3856,7 +3802,6 @@ mod hkdisplayconvex_vector {
             0x00de_1d70,
             hkdisplayconvex_vector::hk_display_convex_get_wireframe_geometry(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4009,7 +3954,6 @@ mod hkdisplayserializeostream_vector {
                 }
                 args![0x1000u32, transform].to_vec()
             })
-            .goes_by_address(&[0x00cb_26e0, 0x00d6_0b00])
             .run()
             .assert_same();
     }

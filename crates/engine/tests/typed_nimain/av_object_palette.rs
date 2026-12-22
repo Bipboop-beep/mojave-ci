@@ -13,7 +13,6 @@ fn av_object_palette_get_viewer_strings() {
         av_object_palette::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);

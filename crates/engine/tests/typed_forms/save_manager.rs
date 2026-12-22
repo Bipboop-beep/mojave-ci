@@ -15,21 +15,6 @@ fn ret(eax: u32) -> Ret {
 #[test]
 fn construct_seeds_both_arrays_even_when_an_allocation_fails() {
     Diff::new(entry!(0x0085_6380,save_manager::construct(Ptr)->Ptr))
-        .goes_by_address(&[
-            0x0096_a2d0,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0040_1000,
-            0x0085_4ea0,
-            0x0085_52b0,
-            0x0085_53e0,
-            0x0085_5550,
-            0x0086_35a0,
-            0x0086_4240,
-            0x0040_3d30,
-            0x0086_20f0,
-            0x0085_6850,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .setup(|e, c| {
             let fail = c.word(0);
@@ -89,14 +74,6 @@ fn construct_seeds_both_arrays_even_when_an_allocation_fails() {
 fn destroy_reloads_released_arrays_and_deletes_the_returned_list_item() {
     Diff::new(entry!(0x0085_6870, save_manager::destroy(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0086_3db0,
-            0x0090_5330,
-            0x0047_02f0,
-            0x0047_0470,
-            0x0046_ffb0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let mode = c.word(0);

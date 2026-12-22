@@ -399,59 +399,6 @@ fn world(e: &mut Engine, seed: u32, with_process: bool) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins or their translations).
-const BY_ADDRESS: &[u32] = &[
-    0x00c5_2960,
-    0x00c7_d630,
-    0x006d_2c00,
-    0x0046_1130,
-    0x0049_85f0,
-    0x0070_50d0,
-    0x0041_8900,
-    0x0045_3a70,
-    0x0066_b0d0,
-    0x0056_0d30,
-    0x0047_6a80,
-    0x004b_4880,
-    0x0062_c250,
-    0x0041_ca90,
-    0x0093_44a0,
-    0x0049_3bb0,
-    0x008d_6f30,
-    0x0041_a250,
-    0x0048_3710,
-    0x0046_0140,
-    0x0044_1110,
-    0x0043_9ef0,
-    0x0040_8840,
-    0x0043_0830,
-    0x0049_3930,
-    0x0043_fcd0,
-    0x0065_3270,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x008c_71b0,
-    0x0049_5be0,
-    0x0087_b6b0,
-    0x00ad_73b0,
-    0x00ad_9060,
-    0x00ad_bfd0,
-    0x00ad_c050,
-    0x0049_55a0,
-    0x0055_2490,
-    0x005b_7470,
-    0x0064_47f0,
-    0x004a_ae30,
-    0x004a_de00,
-    0x0054_3c30,
-    0x0040_48e0,
-    0x0043_7bd0,
-    0x00c7_48b0,
-    0x004b_13c0,
-    0x0087_a730,
-];
-
 /// The mover omits the empty debug function.
 const IN_PLACE: &[u32] = &[0x0048_3710];
 
@@ -483,7 +430,6 @@ impl OnWorld for Diff {
         let cases = extra.iter().fold(seeds.len(), |n, w| n * w.len());
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .stack_bytes(0x40)
@@ -635,7 +581,6 @@ fn actor_p4_alert_weapon_position_and_face() {
         0x008a_5340,
         actor_alert::weapon_position(Ptr<_>, Ptr<_>, u8) -> Ptr
     ))
-    .goes_by_address(&[0x0052_4c40])
     .on_world(&[2, 3, 7], &[&[0, 0x101], &[0, 1]], true, |e, w, case| {
         // The process gone once the weapon entry is asked: the `"Weapon"` node's branch.
         if case.word(2) != 0 {
@@ -643,7 +588,6 @@ fn actor_p4_alert_weapon_position_and_face() {
         }
         vec![w.actor, w.result, case.word(1)]
     })
-    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_5530, actor_alert::face_fade(Ptr<_>)))
@@ -661,9 +605,6 @@ fn actor_p4_alert_havok_weapon() {
     .on_world(&[0, 2, 3, 8, 10, 16, 24, 26, 30], &[], false, |_, w, _| {
         vec![w.actor]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x00c8_9540])
-    .goes_by_address(&[0x00c8_91c0, 0x00c8_9050])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -676,9 +617,6 @@ fn actor_p4_alert_havok_weapon() {
         false,
         |_, w, case| vec![w.actor, case.word(1)],
     )
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x00c8_9540])
-    .goes_by_address(&[0x00c8_9050, 0x00c8_91c0])
     .run()
     .assert_same();
 }
@@ -703,8 +641,6 @@ fn actor_p4_alert_frame_updates() {
             ]
         },
     )
-    .goes_by_address(&[0x004e_44f0])
-    .goes_by_address(&[0x00ad_8930, 0x00ad_8f20, 0x00ad_8830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
@@ -712,7 +648,6 @@ fn actor_p4_alert_frame_updates() {
         .on_world(&SEEDS, &[], true, |_, w, case| {
             vec![w.actor, pick(case.word(0), 91, &QUIET_FLOATS)]
         })
-        .goes_by_address(&[0x0054_baf0])
         .run()
         .assert_same();
 }

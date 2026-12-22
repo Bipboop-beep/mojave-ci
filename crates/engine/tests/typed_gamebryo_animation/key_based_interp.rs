@@ -104,7 +104,6 @@ fn key_based_interp_scalar_deleting_destructor() {
         e.mem.set_u32(this, 0xdead_beef);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -271,8 +270,6 @@ fn key_based_interp_get_viewer_strings() {
             .set_u16(strings + 0xe, u16::try_from(case.word(2)).unwrap());
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

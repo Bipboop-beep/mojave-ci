@@ -274,7 +274,6 @@ fn actor_p2_sight_restore_and_lookups() {
         actor_p2_sight::restore_actor_value(Ptr<_>, u32, f32)
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_6d70])
     .inputs(&[
         Input::Of(&[TWO, MINUS_TWO, 0, QUIET_NAN]),
         Input::Of(&[MINUS_ONE, ONE, QUIET_NAN]),
@@ -334,7 +333,6 @@ fn actor_p2_sight_restore_and_lookups() {
         e.mem.set_u32(WEAPON_REACH_SETTING + 4, case.word(0));
         vec![0]
     })
-    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 
@@ -368,12 +366,10 @@ fn actor_p2_sight_view_cone() {
         0x0088_c570,
         actor_p2_sight::is_point_in_view_cone(Ptr<_>, Ptr<_>, f32) -> bool
     ))
-    .goes_by_address(&[0x004b_15e0])
     .family(&AI)
     .family(&DISPATCH)
     .family(&PATHING)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_13c0])
     .inputs(&[
         Input::Of(&[ONE, HALF, QUIET_NAN]),
         Input::Of(&[QUARTER, MINUS_THREE_QUARTERS, HALF, QUIET_NAN]),
@@ -599,45 +595,6 @@ const POINTS: [Look; 8] = [
     },
 ];
 
-/// The sight calculations run the real scale and reach other families by address.
-const SIGHT_BY_ADDRESS: &[u32] = &[
-    0x0062_a190,
-    0x0059_ce80,
-    0x0059_ceb0,
-    0x0059_cee0,
-    0x005f_36f0,
-    0x007a_f430,
-    0x0040_1170,
-    0x0040_3e20,
-    0x0041_81e0,
-    0x0043_6aa0,
-    0x0043_9ef0,
-    0x0045_43c0,
-    0x0045_7990,
-    0x0045_bb80,
-    0x0045_cd60,
-    0x0049_3bb0,
-    0x0049_97b0,
-    0x004a_7290,
-    0x0056_0d30,
-    0x0056_f930,
-    0x005d_be60,
-    0x005d_bf20,
-    0x0062_7920,
-    0x0062_85e0,
-    0x0062_8640,
-    0x0068_15c0,
-    0x006d_3b00,
-    0x006e_7620,
-    0x0088_53a0,
-    0x0088_c570,
-    0x008b_e940,
-    0x008c_71b0,
-    0x008d_6f30,
-    0x008d_8520,
-    0x0093_1ed0,
-];
-
 /// The stand-ins of the sight's callees by address (the AI family's members run, but the eye
 /// level `008be940`).
 fn sight_stand_ins(e: &mut Engine) {
@@ -799,11 +756,6 @@ fn actor_p2_sight_line_of_sight_and_point() {
         actor_p2_sight::line_of_sight(Ptr<_>, bool, Ptr<_>, u8, Ptr<_>, u8) -> bool
     ))
     .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-    .goes_by_address(SIGHT_BY_ADDRESS)
-    .goes_by_address(&[0x0063_2ce0])
-    .goes_by_address(&[0x005e_0b60])
-    .goes_by_address(&[0x0050_0a20])
-    .goes_by_address(&[0x0062_86d0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])
@@ -820,9 +772,6 @@ fn actor_p2_sight_line_of_sight_and_point() {
             look.ignore_cone,
         ]
     })
-    .goes_by_address(&[0x0055_9450, 0x004b_5a80, 0x00c6_6fb0])
-    .goes_by_address(&[0x00c6_6fd0])
-    .goes_by_address(&[0x0062_8950, 0x0062_19c0])
     .run()
     .assert_same();
 
@@ -831,8 +780,6 @@ fn actor_p2_sight_line_of_sight_and_point() {
         actor_p2_sight::point_in_sight(Ptr<_>, Ptr<_>, u8, bool) -> bool
     ))
     .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-    .goes_by_address(SIGHT_BY_ADDRESS)
-    .goes_by_address(&[0x0063_2ce0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(POINTS.len())
     .setup(|e, case| {
@@ -842,8 +789,6 @@ fn actor_p2_sight_line_of_sight_and_point() {
         vector(e, point, [40.0, 50.0, 60.0]);
         vec![a, point, look.eye_level, look.ignore_cone]
     })
-    .goes_by_address(&[0x0055_9450, 0x004b_5a80, 0x00c6_6fb0])
-    .goes_by_address(&[0x00c6_6fd0])
     .run()
     .assert_same();
 }

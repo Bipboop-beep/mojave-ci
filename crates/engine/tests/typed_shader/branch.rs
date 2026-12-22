@@ -155,7 +155,6 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::draw::DRAW)
-        .goes_by_address(&[0x00b7_9de0, 0x00be_0870])
 }
 #[test]
 fn construct() {

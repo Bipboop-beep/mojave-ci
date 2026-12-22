@@ -40,8 +40,6 @@ fn constructor_sets_the_vtable_and_clears_started() {
         0x0080_dbb0,
         effect::fn_0080dbb0(Ptr, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0082_ba60])
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -57,10 +55,6 @@ fn constructor_sets_the_vtable_and_clears_started() {
 fn copy_carries_the_started_byte_and_copies_data() {
     Diff::new(entry!(0x0080_dbf0, effect::frenzy_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0058_6150])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -85,8 +79,6 @@ fn check_target_needs_a_free_character_and_the_level_formula() {
         0x0080_dca0,
         effect::frenzy_effect_check_target(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0064_94d0])
-    .goes_by_address(&[0x0049_5460, 0x0087_f9f0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -121,8 +113,6 @@ fn check_target_needs_a_free_character_and_the_level_formula() {
 fn start_marks_a_turned_target() {
     Diff::new(entry!(0x0080_dd30, effect::frenzy_effect_start(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_c000])
-        .goes_by_address(&[0x0049_3bb0, 0x0081_5410, 0x0082_2b40])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_actor = case.word(0) != 0;
@@ -140,7 +130,6 @@ fn start_marks_a_turned_target() {
             e.register_double(0x0049_3bb0, move |_, _| u8::from(test).into_ret());
             vec![this]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -148,14 +137,6 @@ fn start_marks_a_turned_target() {
 #[test]
 fn finish_calms_the_actors_around_the_target() {
     Diff::new(entry!(0x0080_ddd0, effect::frenzy_effect_finish(Ptr)))
-        .goes_by_address(&[0x0082_c810])
-        .goes_by_address(&[
-            0x0049_3bb0,
-            0x005b_e5c0,
-            0x0082_2b40,
-            0x008a_6730,
-            0x0096_8670,
-        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let started = case.word(0) != 0;
@@ -186,8 +167,6 @@ fn finish_calms_the_actors_around_the_target() {
             e.register_double(0x008a_6730, ok);
             vec![this]
         })
-        .goes_by_address(&[0x0059_bb30])
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -196,9 +175,6 @@ fn finish_calms_the_actors_around_the_target() {
 fn create_allocates_and_constructs() {
     Diff::new(entry!(0x0080_df10, effect::fn_0080df10(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -231,8 +207,6 @@ fn save_carries_the_started_byte() {
         0x0080_dfd0,
         effect::frenzy_effect_save_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0080_2db0])
-    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -254,8 +228,6 @@ fn load_carries_the_started_byte() {
         0x0080_e000,
         effect::frenzy_effect_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0080_2dd0])
-    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);

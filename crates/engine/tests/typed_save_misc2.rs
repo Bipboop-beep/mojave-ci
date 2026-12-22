@@ -3,8 +3,8 @@
 //! header and history, the unloaded form buffer and the initial data.
 //!
 //! Each test runs its native function against the translation at the same address on the same
-//! memory and inputs. A `typed_call!` of the batch's own family goes by address here
-//! (`.goes_by_address`), so its translation runs on both sides and the stand-ins set the scene.
+//! memory and inputs. A `typed_call!` of the batch's own family goes by address here,
+//! so its translation runs on both sides and the stand-ins set the scene.
 
 use engine as _;
 use engine_core::prelude::*;
@@ -79,7 +79,6 @@ fn misc_small_00841120_clears_bits_of_the_flag_word() {
         0x00841120,
         misc_small::fn_00841120(Ptr, u32, u32, i32, u8) -> Ptr
     ))
-    .goes_by_address(&[0x0055_9450, 0x0056_2210])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         e.register_double(0x0055_9450, |e, a| ret(e.mem.u32(a[0])));
@@ -99,7 +98,6 @@ fn misc_small_00841120_clears_bits_of_the_flag_word() {
 #[test]
 fn misc_small_00865980_builds_the_item() {
     Diff::new(entry!(0x00865980, misc_small::fn_00865980(Ptr) -> Ptr))
-        .goes_by_address(&[0x0086_59a0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -116,7 +114,6 @@ fn misc_small_00865980_builds_the_item() {
 #[test]
 fn misc_small_0084e320_reads_the_element() {
     Diff::new(entry!(0x0084e320, misc_small::fn_0084e320(Ptr, u32) -> u32))
-        .goes_by_address(&[0x006a_7ad0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.register_double(0x006a_7ad0, |_, a| ret(a[0].wrapping_add(4 * a[1])));
@@ -133,7 +130,6 @@ fn misc_small_0084e320_reads_the_element() {
 #[test]
 fn misc_small_008467b0_passes_the_words_to_the_manager() {
     Diff::new(entry!(0x008467b0, misc_small::fn_008467b0(Ptr) -> u32))
-        .goes_by_address(&[0x0085_0760])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x011d_e000, 0x1000);
@@ -158,7 +154,6 @@ fn misc_small_008661e0_forwards_the_move() {
         0x008661e0,
         misc_small::checked_move_bytes(Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(&[0x00ec_7ce3])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         let log: Log = Default::default();
@@ -175,7 +170,6 @@ fn misc_small_008661e0_forwards_the_move() {
 #[test]
 fn misc_small_008660b0_grows_the_save_buffer() {
     Diff::new(entry!(0x008660b0, misc_small::grow_save_buffer(Ptr)))
-        .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0042_4940])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x011d_e134, 4);
@@ -207,13 +201,6 @@ fn misc_small_008660b0_grows_the_save_buffer() {
 #[test]
 fn misc_small_00866690_runs_the_allocator_startup() {
     Diff::new(entry!(0x00866690, misc_small::fn_00866690(Ptr)))
-        .goes_by_address(&[
-            0x0040_1000,
-            0x00aa_2020,
-            0x00aa_21d0,
-            0x00aa_2230,
-            0x00af_2640,
-        ])
         .setup(|e, _| {
             e.map(0x011f_6000, 0x1000);
             e.register_double(0x00aa_2230, |_, a| ret(a[0]));
@@ -237,8 +224,6 @@ fn misc_small_00866690_runs_the_allocator_startup() {
 #[test]
 fn misc_small_00846b60_constructs_the_registry() {
     Diff::new(entry!(0x00846b60, misc_small::construct_form_id_registry(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0084_6c90])
-        .goes_by_address(&[0x006e_2080])
         .setup(|e, _| {
             e.register_double(0x006e_2080, |_, _| Ret::default());
             e.register_double(0x0084_6c90, |_, a| ret(a[1]));
@@ -253,7 +238,6 @@ fn misc_small_00846b60_constructs_the_registry() {
 #[test]
 fn misc_small_00846be0_destroys_the_registry() {
     Diff::new(entry!(0x00846be0, misc_small::fn_00846be0(Ptr)))
-        .goes_by_address(&[0x006e_2150])
         .setup(|e, _| {
             let log: Log = Default::default();
             recording(e, &log, 0x0043_8af0, 0);
@@ -261,7 +245,6 @@ fn misc_small_00846be0_destroys_the_registry() {
             let this = e.mem.alloc(0x24);
             vec![this]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -269,14 +252,6 @@ fn misc_small_00846be0_destroys_the_registry() {
 #[test]
 fn misc_small_0084bb50_saves_the_global_blocks() {
     Diff::new(entry!(0x0084bb50, misc_small::fn_0084bb50(Ptr, u32, u32) -> u32))
-        .goes_by_address(&[
-            0x0086_5bd0,
-            0x0084_bcd0,
-            0x0086_5c40,
-            0x0084_7db0,
-            0x0086_5c10,
-        ])
-        .goes_by_address(&[0x0084_5d00])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.register_double(0x0086_5bd0, |e, a| {
@@ -307,15 +282,6 @@ fn memory_00878250_frees_released_objects() {
         0x00878250,
         memory::memory_level_manager_free_released_objects(u8)
     ))
-    .goes_by_address(&[0x00c4_59d0])
-    .goes_by_address(&[
-        0x0045_0b80,
-        0x0045_2490,
-        0x0065_1e30,
-        0x0065_1f40,
-        0x00b5_fd60,
-        0x0044_8620,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let log: Log = Default::default();
@@ -337,8 +303,6 @@ fn memory_00878250_frees_released_objects() {
         e.set_global(0x011d_ea10, 0x2222u32);
         vec![c.word(0)]
     })
-    .goes_by_address(&[0x00a7_4480])
-    .goes_by_address(&[0x0086_8d70])
     .run()
     .assert_same();
 }
@@ -361,8 +325,6 @@ fn memory_00878450_interface_scalar_deleting_destructor() {
         0x00878450,
         memory::i_memory_manager_file_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0087_8430])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x0087_8430, |e, a| {
@@ -386,8 +348,6 @@ fn memory_00878480_file_scalar_deleting_destructor() {
         0x00878480,
         memory::memory_manager_file_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0087_84d0, 0x0087_8430])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x00b0_0950, |e, a| {
@@ -424,8 +384,6 @@ fn memory_008784b0_stores_the_interface_vtable() {
 #[test]
 fn memory_008784d0_destroys_the_file_manager() {
     Diff::new(entry!(0x008784d0, memory::fn_008784d0(Ptr)))
-        .goes_by_address(&[0x00b0_0950])
-        .goes_by_address(&[0x0087_8430])
         .setup(|e, _| {
             e.register_double(0x00b0_0950, |_, _| Ret::default());
             e.register_double(0x0087_8430, |e, a| {
@@ -445,7 +403,6 @@ fn memory_00878530_reads() {
         0x00878530,
         memory::memory_manager_file_read(Ptr, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0085_26d0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         e.register_double(0x0085_26d0, |e, a| {
@@ -465,7 +422,6 @@ fn memory_00878560_writes() {
         0x00878560,
         memory::memory_manager_file_write(Ptr, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0085_6350])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         e.register_double(0x0085_6350, |e, a| {
@@ -482,7 +438,6 @@ fn memory_00878560_writes() {
 #[test]
 fn memory_00878590_size() {
     Diff::new(entry!(0x00878590, memory::memory_manager_file_size(Ptr) -> u32))
-        .goes_by_address(&[0x0065_c290])
         .setup(|e, _| {
             e.register_double(0x0065_c290, |e, a| {
                 e.mem.set_u32(a[1], 0x1234);
@@ -502,7 +457,6 @@ fn memory_008785b0_seeks() {
         0x008785b0,
         memory::memory_manager_file_seek(Ptr, i32) -> u32
     ))
-    .goes_by_address(&[0x0087_85e0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x0087_85e0, |e, a| {
@@ -571,7 +525,6 @@ fn calendar_00867950_reads_the_time_scale() {
         let calendar = calendar_with(e, [0, 0, 0, 0, 0, c.word(0)]);
         vec![calendar]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -582,9 +535,6 @@ fn calendar_00867970_formats_the_date_string() {
         0x00867970,
         calendar::calendar_get_date_string(Ptr<calendar::Calendar>, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0086_7c60, 0x0086_7d20])
-    .goes_by_address(&[0x0086_7d60])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0, 0x0040_47f0])
     .setup(|e, _| {
         calendar_engine(e);
         e.register_double(0x0040_37b0, |_, _| Ret::default());
@@ -605,7 +555,6 @@ fn calendar_00867970_formats_the_date_string() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -616,9 +565,6 @@ fn calendar_00867970_defaults_without_globals() {
         0x00867970,
         calendar::calendar_get_date_string(Ptr<calendar::Calendar>, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0086_7c60, 0x0086_7d20])
-    .goes_by_address(&[0x0086_7d60])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0, 0x0040_47f0])
     .setup(|e, _| {
         calendar_engine(e);
         e.register_double(0x0040_37b0, |_, _| Ret::default());
@@ -629,7 +575,6 @@ fn calendar_00867970_defaults_without_globals() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -655,7 +600,6 @@ fn calendar_00867c60_truncates_the_year() {
         0x00867c60,
         calendar::fn_00867c60(Ptr<calendar::Calendar>) -> i32
     ))
-    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         calendar_engine(e);
@@ -666,7 +610,6 @@ fn calendar_00867c60_truncates_the_year() {
         };
         vec![calendar]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -677,7 +620,6 @@ fn calendar_00867ca0_follows_the_month() {
         0x00867ca0,
         calendar::fn_00867ca0(Ptr<calendar::Calendar>) -> i32
     ))
-    .goes_by_address(&[0x0086_7d20])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         calendar_engine(e);
@@ -694,14 +636,12 @@ fn calendar_00867d20_reads_the_month_as_a_signed_byte() {
         0x00867d20,
         calendar::calendar_get_month(Ptr<calendar::Calendar>) -> i32
     ))
-    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         calendar_engine(e);
         let calendar = calendar_with(e, [0, c.word(0), 0, 0, 0, 0]);
         vec![calendar]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -722,7 +662,6 @@ fn calendar_00867da0_reads_the_hour() {
         };
         vec![calendar]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -788,7 +727,6 @@ fn record_008677d0_constructs_the_calendar() {
         0x008677d0,
         run_00867510::fn_008677d0(Ptr<calendar::Calendar>) -> Ptr<calendar::Calendar>
     ))
-    .goes_by_address(&[0x0086_7a20, 0x0086_7840])
     .setup(|e, _| {
         e.register_double(0x0086_7a20, |e, a| {
             e.mem.set_u8(a[0] + 0x1c, 1);
@@ -830,9 +768,6 @@ fn record_00867890_folds_the_hour_into_days() {
         0x00867890,
         run_00867510::fn_00867890(Ptr<calendar::Calendar>)
     ))
-    .goes_by_address(&[0x0086_7a20])
-    .goes_by_address(&[0x0048_39c0])
-    .goes_by_address(&[0x0046_dce0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -878,7 +813,6 @@ fn record_00867890_folds_the_hour_into_days() {
         }
         vec![calendar]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -888,8 +822,6 @@ fn record_00867890_folds_the_hour_into_days() {
 #[test]
 fn array_00845230_scalar_deleting_destructor() {
     Diff::new(entry!(0x00845230, run_00845230::fn_00845230(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x0084_4ff0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register_double(0x0084_4ff0, |_, _| Ret::default());
@@ -907,8 +839,6 @@ fn array_00845230_scalar_deleting_destructor() {
 #[test]
 fn array_00845260_allocates_the_pair() {
     Diff::new(entry!(0x00845260, run_00845230::fn_00845260(Ptr) -> Ptr))
-        .goes_by_address(&[0x0084_52e0])
-        .goes_by_address(&[0x0040_1000])
         .setup(|e, _| {
             e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
             e.register_double(0x0084_52e0, |e, a| {
@@ -925,7 +855,6 @@ fn array_00845260_allocates_the_pair() {
 #[test]
 fn array_008452e0_initializes_the_pair() {
     Diff::new(entry!(0x008452e0, run_00845230::fn_008452e0(Ptr) -> Ptr))
-        .goes_by_address(&[0x007f_6900])
         .setup(|e, _| {
             e.register_double(0x007f_6900, |e, a| {
                 e.mem.set_u32(a[0] + 8, 0);
@@ -941,7 +870,6 @@ fn array_008452e0_initializes_the_pair() {
 #[test]
 fn array_00845300_initializes_elements() {
     Diff::new(entry!(0x00845300, run_00845230::fn_00845300(Ptr, Ptr, u32)))
-        .goes_by_address(&[0x0096_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register_double(0x006e_6da0, |_, a| ret(a[1]));
@@ -961,7 +889,6 @@ fn array_00845300_initializes_elements() {
 #[test]
 fn array_008453a0_reserves() {
     Diff::new(entry!(0x008453a0, run_00845230::fn_008453a0(Ptr, u32, u32)))
-        .goes_by_address(&[0x0084_5300])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             e.register_double(0x006e_6da0, |_, a| ret(a[1]));
@@ -984,7 +911,6 @@ fn array_008453a0_reserves() {
 #[test]
 fn array_00845430_constructs() {
     Diff::new(entry!(0x00845430, run_00845230::fn_00845430(Ptr) -> Ptr))
-        .goes_by_address(&[0x0084_53a0])
         .setup(|e, _| {
             e.register_double(0x0084_53a0, |e, a| {
                 e.mem.set_u32(a[0] + 4, 0);
@@ -1005,7 +931,6 @@ fn array_00845460_appends() {
         0x00845460,
         run_00845230::fn_00845460(Ptr<engine_core::types::BSSimpleArray>) -> u32
     ))
-    .goes_by_address(&[0x0043_8b90, 0x006a_2770, 0x009a_3910])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.register_double(0x0043_8b90, |_, _| ret(1));
@@ -1045,7 +970,6 @@ fn header_0084da90_reads_the_current_position() {
 #[test]
 fn header_0084dd70_copies_the_name_block() {
     Diff::new(entry!(0x0084dd70, header::entry_set_name_block(Ptr, u32)))
-        .goes_by_address(&[0x0040_6d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let log: Log = Default::default();
@@ -1064,17 +988,6 @@ fn header_0084dda0_loads_the_screenshot() {
         0x0084dda0,
         header::load_header_screenshot(Ptr, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[
-        0x004f_31d0,
-        0x0064_dac0,
-        0x0084_6300,
-        0x0084_6440,
-        0x00aa_13e0,
-        0x00a5_ff10,
-    ])
-    .goes_by_address(&[0x0043_b1b0])
-    .goes_by_address(&[0x0043_8170])
-    .goes_by_address(&[0x0043_81b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         e.mem.set_u32(0x011a_a2e8, 0xdead_beef);
@@ -1106,17 +1019,6 @@ fn header_0084dda0_skips_construction_when_the_allocation_fails() {
         0x0084dda0,
         header::load_header_screenshot(Ptr, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[
-        0x004f_31d0,
-        0x0064_dac0,
-        0x0084_6300,
-        0x0084_6440,
-        0x00aa_13e0,
-        0x00a5_ff10,
-    ])
-    .goes_by_address(&[0x0043_b1b0])
-    .goes_by_address(&[0x0043_8170])
-    .goes_by_address(&[0x0043_81b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         let log: Log = Default::default();
@@ -1181,18 +1083,6 @@ fn header_0084d8c0_loads_the_header() {
             0x0084d8c0,
             header::bgssaveloadheader_load_header(Ptr) -> u32
         ))
-        .goes_by_address(&[0x0084_da90])
-        .goes_by_address(&[
-            0x0084_6300,
-            0x0084_6490,
-            0x0086_46b0,
-            0x0086_46f0,
-            0x0086_4740,
-            0x0086_4980,
-            0x00ec_6130,
-            0x00ec_61c0,
-        ])
-        .goes_by_address(&[0x0040_8b20])
         .setup(move |e, _| {
             header_reader_engine(e, size, byte);
             let file = e.mem.alloc(8);
@@ -1209,8 +1099,6 @@ fn header_0084d8c0_answers_zero_or_minus_one() {
         0x0084d8c0,
         header::bgssaveloadheader_load_header(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0084_da90])
-    .goes_by_address(&[0x0084_6300, 0x00ec_6130, 0x00ec_61c0])
     .setup(|e, _| {
         header_reader_engine(e, 0x30, b'|');
         e.register_double(0x0084_6300, |_, _| ret(0));
@@ -1223,9 +1111,6 @@ fn header_0084d8c0_answers_zero_or_minus_one() {
         0x0084d8c0,
         header::bgssaveloadheader_load_header(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0084_da90])
-    .goes_by_address(&[0x0084_6300, 0x00ec_6130, 0x00ec_61c0])
-    .goes_by_address(&[0x0040_8b20])
     .setup(|e, _| {
         header_reader_engine(e, 0x30, b'|');
         e.register_double(0x0040_8b20, |_, _| ret(1));
@@ -1262,24 +1147,6 @@ fn header_entry_engine(e: &mut Engine, log: &Log, header_size: u32, text_at_curr
 #[test]
 fn header_0084dab0_fills_the_entry() {
     Diff::new(entry!(0x0084dab0, header::fn_0084dab0(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_da90, 0x0084_dd70])
-        .goes_by_address(&[
-            0x0040_3550,
-            0x0050_f9a0,
-            0x0050_f9c0,
-            0x0070_37c0,
-            0x0084_6300,
-            0x0084_6400,
-            0x0084_6440,
-            0x0086_46b0,
-            0x0086_46f0,
-            0x0086_4740,
-            0x0086_4980,
-            0x0086_49a0,
-            0x00ec_6130,
-        ])
-        .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
-        .goes_by_address(&[0x0040_8b20, 0x0043_7730, 0x0061_cc40])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x30, b'x');
@@ -1287,7 +1154,6 @@ fn header_0084dab0_fills_the_entry() {
             let entry = e.mem.alloc(0x80);
             vec![file, entry]
         })
-        .goes_by_address(&[0x0060_0ab0])
         .run()
         .assert_same();
 }
@@ -1295,23 +1161,6 @@ fn header_0084dab0_fills_the_entry() {
 #[test]
 fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
     Diff::new(entry!(0x0084dab0, header::fn_0084dab0(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_da90, 0x0084_dd70])
-        .goes_by_address(&[
-            0x0040_3550,
-            0x0050_f9c0,
-            0x0070_37c0,
-            0x0084_6300,
-            0x0084_6400,
-            0x0084_6440,
-            0x0086_46b0,
-            0x0086_46f0,
-            0x0086_4740,
-            0x0086_4980,
-            0x0086_49a0,
-            0x00ec_6130,
-        ])
-        .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
-        .goes_by_address(&[0x0040_8b20, 0x0043_7730, 0x0061_cc40])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x8000_0030, b'|');
@@ -1319,7 +1168,6 @@ fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
             let entry = e.mem.alloc(0x80);
             vec![file, entry]
         })
-        .goes_by_address(&[0x0060_0ab0])
         .run()
         .assert_same();
 }
@@ -1418,19 +1266,6 @@ impl HeaderSave for Diff {
             .family(&engine_typed::crt::CRT)
             .family(&engine_typed::extra_data::EXTRA_DATA)
             .family(&engine_typed::game_update::GAME_UPDATE)
-            .goes_by_address(&[
-                0x0084_6330,
-                0x0086_5bd0,
-                0x0086_5e50,
-                0x0086_5e70,
-                0x0047_e0e0,
-                0x0087_f9f0,
-                0x0085_1b40,
-                0x0085_1bf0,
-                0x0086_5c40,
-                0x0064_dac0,
-                0x0086_5c10,
-            ])
     }
 }
 
@@ -1441,13 +1276,11 @@ fn header_0084d4b0_saves_the_header() {
         header::bgssaveloadheader_save_header(Ptr)
     ))
     .saving_header()
-    .goes_by_address(&[0x004d_c1f0, 0x004d_c200])
     .setup(|e, _| {
         let log: Log = Default::default();
         let file = header_save_engine(e, &log, false, 100);
         vec![file]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1462,7 +1295,6 @@ fn header_0084d4b0_saves_without_a_screenshot() {
         header::bgssaveloadheader_save_header(Ptr)
     ))
     .saving_header()
-    .goes_by_address(&[0x004d_c1f0, 0x004d_c200])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 5, 6, 8, 10, 30]), Input::Of(&[4, 6, 100])])
     .setup(|e, case| {
@@ -1473,7 +1305,6 @@ fn header_0084d4b0_saves_without_a_screenshot() {
         e.mem.set_f64(RATIO_LIMIT, 0.75);
         vec![file]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1488,7 +1319,6 @@ fn history_0084ded0_constructs() {
             Ptr<engine_core::types::BSSimpleArray>,
         ) -> Ptr<engine_core::types::BSSimpleArray>
     ))
-    .goes_by_address(&[0x0082_2600])
     .setup(|e, _| {
         let log: Log = Default::default();
         recording(e, &log, 0x0082_2600, 0);
@@ -1496,7 +1326,6 @@ fn history_0084ded0_constructs() {
         let this = e.mem.alloc(0x10);
         vec![this]
     })
-    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -1507,8 +1336,6 @@ fn history_0084df30_destructs() {
         0x0084df30,
         history::bgs_save_load_history_destruct(Ptr<engine_core::types::BSSimpleArray>)
     ))
-    .goes_by_address(&[0x0084_df90])
-    .goes_by_address(&[0x0082_2630])
     .setup(|e, _| {
         e.register_double(0x0084_df90, |e, a| {
             e.mem.set_u32(a[0] + 8, 0);
@@ -1528,8 +1355,6 @@ fn history_0084df90_frees_the_notes() {
         0x0084df90,
         history::fn_0084df90(Ptr<engine_core::types::BSSimpleArray>)
     ))
-    .goes_by_address(&[0x0044_ddc0])
-    .goes_by_address(&[0x0040_1030, 0x006a_7ad0])
     .setup(|e, _| {
         let array = e.mem.alloc(0x10);
         let buffer = e.mem.alloc(12);
@@ -1552,7 +1377,6 @@ fn history_0084df90_frees_the_notes() {
         });
         vec![array]
     })
-    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -1567,9 +1391,6 @@ fn history_0084e020_adds_a_formatted_note() {
             u32,
         )
     ))
-    .goes_by_address(&[0x0040_1000, 0x0040_6d30, 0x0040_8d60])
-    .goes_by_address(&[0x0040_7000])
-    .goes_by_address(&[0x007c_b2e0])
     .setup(|e, _| {
         let enabled = e.mem.alloc(4);
         e.mem.set_u8(enabled, 1);
@@ -1598,7 +1419,6 @@ fn history_0084dff0_adds_a_note_with_arguments() {
         0x0084_dff0,
         history::bgs_save_load_history_add_note as engine_core::abi::AbiFn,
     ))
-    .goes_by_address(&[0x0084_e020])
     .setup(|e, _| {
         e.register_double(0x0084_e020, |e, a| {
             e.mem.set_u32(a[2], 7);
@@ -1617,15 +1437,6 @@ fn history_0084e0d0_saves_the_notes() {
         0x0084e0d0,
         history::bgs_save_load_history_save(Ptr<engine_core::types::BSSimpleArray>, Ptr)
     ))
-    .goes_by_address(&[0x0044_ddc0])
-    .goes_by_address(&[
-        0x006a_7ad0,
-        0x0086_5bd0,
-        0x0086_5c10,
-        0x0086_5c40,
-        0x0086_5e50,
-        0x0086_5e70,
-    ])
     .setup(|e, _| {
         for addr in [
             0x0086_5bd0,
@@ -1661,14 +1472,6 @@ fn history_0084e190_loads_the_notes() {
         0x0084e190,
         history::bgs_save_load_history_load(Ptr<engine_core::types::BSSimpleArray>, Ptr)
     ))
-    .goes_by_address(&[
-        0x0086_46b0,
-        0x0086_46f0,
-        0x0086_4740,
-        0x0086_4980,
-        0x0086_49a0,
-    ])
-    .goes_by_address(&[0x007c_b2e0])
     .setup(|e, _| {
         for addr in [0x0086_46b0, 0x0086_4740, 0x007c_b2e0, 0x0086_46f0] {
             e.register_double(addr, |_, _| Ret::default());
@@ -1697,8 +1500,6 @@ fn history_0084e250_rewinds() {
         0x0084e250,
         history::bgs_save_load_history_rewind(Ptr<engine_core::types::BSSimpleArray>, u32)
     ))
-    .goes_by_address(&[0x0040_1030, 0x0062_0b80, 0x006a_7ad0])
-    .goes_by_address(&[0x009a_4320])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x0062_0b80, |_, _| ret(4));
@@ -1731,8 +1532,6 @@ fn history_0084e2c0_adds_another_history() {
             Ptr<engine_core::types::BSSimpleArray>,
         )
     ))
-    .goes_by_address(&[0x0084_e320, 0x0084_e020])
-    .goes_by_address(&[0x0062_0b80])
     .setup(|e, _| {
         e.register_double(0x0084_e320, |e, a| {
             ret(e.mem.u32(e.mem.u32(a[0] + 4) + 4 * a[1]))
@@ -1786,14 +1585,6 @@ fn unloaded_00866200_saves() {
             u32,
         )
     ))
-    .goes_by_address(&[
-        0x0084_5d80,
-        0x0084_5ee0,
-        0x0084_6330,
-        0x0085_3570,
-        0x0086_4450,
-        0x0086_4520,
-    ])
     .setup(|e, _| {
         let log: Log = Default::default();
         for addr in [0x0086_4450, 0x0085_3570, 0x0084_6330, 0x0084_5d80] {
@@ -1824,13 +1615,6 @@ fn unloaded_008662c0_loads() {
             u32,
         )
     ))
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0084_5de0,
-        0x0084_6300,
-        0x0086_4450,
-        0x0086_4520,
-    ])
     .setup(|e, _| {
         let log: Log = Default::default();
         for addr in [0x0086_4450, 0x0084_5de0] {
@@ -1865,7 +1649,6 @@ fn unloaded_00866390_gets_the_advanced_buffer() {
             Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>,
         ) -> u32
     ))
-    .goes_by_address(&[0x0084_5d70, 0x0086_4520])
     .setup(|e, _| {
         e.register_double(0x0086_4520, |e, a| ret(u32::from(e.mem.u8(a[0]) >> 6)));
         e.register_double(0x0084_5d70, |_, a| ret(a[0] + 1));
@@ -1887,8 +1670,6 @@ fn unloaded_008663e0_gets_the_size() {
             Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>,
         ) -> u32
     ))
-    .goes_by_address(&[0x0086_6430])
-    .goes_by_address(&[0x0084_5ee0])
     .setup(|e, _| {
         e.register_double(0x0086_6430, |_, _| ret(1));
         e.register_double(0x0084_5ee0, |e, a| {
@@ -1910,7 +1691,6 @@ fn unloaded_00866430_reads_the_size_type() {
         0x00866430,
         unloaded_form_buffer::fn_00866430(Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>) -> u32
     ))
-    .goes_by_address(&[0x0086_4520])
     .setup(|e, _| {
         e.register_double(0x0086_4520, |e, a| ret(u32::from(e.mem.u8(a[0]) >> 6)));
         let block = e.mem.alloc(8);
@@ -1929,8 +1709,6 @@ fn unloaded_00866450_counts_the_record_size() {
         0x00866450,
         unloaded_form_buffer::fn_00866450(Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>) -> u32
     ))
-    .goes_by_address(&[0x0086_6430])
-    .goes_by_address(&[0x0084_5d70])
     .setup(|e, _| {
         e.register_double(0x0086_6430, |_, _| ret(2));
         e.register_double(0x0084_5d70, |_, a| ret(a[0] + 1));
@@ -1949,15 +1727,6 @@ fn unloaded_00866480_creates_the_load_form_buffer() {
             Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>,
         ) -> u32
     ))
-    .goes_by_address(&[0x0086_6430])
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0084_5ee0,
-        0x0084_b450,
-        0x0086_43b0,
-        0x0086_47f0,
-    ])
-    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         e.register_double(0x0086_6430, |_, _| ret(1));
         e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -1985,8 +1754,6 @@ fn unloaded_00866570_fills_from_the_load_form_buffer() {
         0x00866570,
         unloaded_form_buffer::fn_00866570(Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>, u32)
     ))
-    .goes_by_address(&[0x0086_65b0, 0x0086_65d0, 0x0084_e3a0, 0x0072_6070])
-    .goes_by_address(&[0x008a_81c0])
     .setup(|e, _| {
         e.register_double(0x008a_81c0, |_, _| ret(3));
         e.register_double(0x0086_65b0, |_, _| ret(0x39));
@@ -2004,7 +1771,6 @@ fn unloaded_00866570_fills_from_the_load_form_buffer() {
 #[test]
 fn unloaded_008665b0_reads_the_form_type() {
     Diff::new(entry!(0x008665b0, unloaded_form_buffer::fn_008665b0(Ptr) -> u32))
-        .goes_by_address(&[0x0085_3640])
         .setup(|e, _| {
             e.register_double(0x0085_3640, |e, a| ret(u32::from(e.mem.u8(a[0]))));
             let this = e.mem.alloc(0x20);
@@ -2027,15 +1793,6 @@ fn unloaded_008665d0_initializes() {
             u8,
         )
     ))
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_1460,
-        0x0084_5d40,
-        0x0084_5d70,
-        0x0084_5de0,
-        0x0085_3670,
-        0x0086_5aa0,
-    ])
     .setup(|e, _| {
         let log: Log = Default::default();
         for addr in [
@@ -2110,8 +1867,6 @@ fn initial_0084e340_reads_the_char_record() {
         0x0084e340,
         initial_data::fn_0084e340(Ptr<initial_data::CellInitialData>, Ptr)
     ))
-    .goes_by_address(&[0x0084_e3a0])
-    .goes_by_address(&[0x0084_6d20])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011d_df38, 0x011dd100u32);
@@ -2132,8 +1887,6 @@ fn initial_0084e3c0_reads_the_short_record() {
         0x0084e3c0,
         initial_data::fn_0084e3c0(Ptr<initial_data::CellInitialData>, Ptr)
     ))
-    .goes_by_address(&[0x0084_e3a0])
-    .goes_by_address(&[0x0084_6d20])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011d_df38, 0x011dd100u32);
@@ -2172,7 +1925,6 @@ fn initial_0084e460_reads_the_location_record() {
         0x0084e460,
         initial_data::fn_0084e460(Ptr<initial_data::ReferenceInitialData>, Ptr)
     ))
-    .goes_by_address(&[0x0085_3500])
     .setup(|e, _| {
         initial_engine(e);
         let this = e.mem.alloc(0x2d);
@@ -2196,7 +1948,6 @@ fn initial_0084e4f0_reads_the_created_reference_record() {
         0x0084e4f0,
         initial_data::fn_0084e4f0(Ptr<initial_data::ReferenceInitialData>, Ptr)
     ))
-    .goes_by_address(&[0x0085_3500])
     .setup(|e, _| {
         initial_engine(e);
         let this = e.mem.alloc(0x2d);
@@ -2216,7 +1967,6 @@ fn initial_0084e580_reads_the_moved_reference_record() {
         0x0084e580,
         initial_data::fn_0084e580(Ptr<initial_data::ReferenceInitialData>, Ptr)
     ))
-    .goes_by_address(&[0x0085_3500])
     .setup(|e, _| {
         initial_engine(e);
         let this = e.mem.alloc(0x2d);
@@ -2240,7 +1990,6 @@ fn initial_0084e610_gets_the_location_cell_and_world() {
             Ptr,
         ) -> bool
     ))
-    .goes_by_address(&[0x0040_6d90, 0x0048_39c0, 0x0058_75a0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x2d);
         e.mem.set_u32(this, 0x1234);
@@ -2271,7 +2020,6 @@ fn initial_0084e6a0_gets_the_original_location_cell_and_world() {
             Ptr,
         ) -> bool
     ))
-    .goes_by_address(&[0x0048_39c0, 0x0058_75a0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x2d);
         e.mem.set_u32(this + 8, 0x1234);
@@ -2298,8 +2046,6 @@ fn initial_0084e700_gets_the_type() {
         0x0084e700,
         initial_data::bgs_save_load_initial_data_get_initial_data_type(Ptr, u32) -> u32
     ))
-    .goes_by_address(&[0x0084_e3a0, 0x0084_e730])
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         initial_engine(e);
@@ -2316,7 +2062,6 @@ fn initial_0084e700_gets_the_type() {
 #[test]
 fn initial_0084e730_picks_the_kind() {
     Diff::new(entry!(0x0084e730, initial_data::fn_0084e730(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0042_80f0, 0x0046_9860, 0x0056_4900])
         .inputs(&[Input::Word, Input::Of(&[0x3b, 0x39, 0x40]), Input::Word])
         .setup(|e, c| {
             initial_engine(e);
@@ -2333,7 +2078,6 @@ fn initial_0084e800_adds_one() {
         0x0084e800,
         initial_data::bgs_save_load_initial_data_get_initial_data_type_data_size(u32) -> u32
     ))
-    .goes_by_address(&[0x0084_e830])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x0084_e830, |_, a| ret(a[0].wrapping_add(3)));
@@ -2361,8 +2105,6 @@ fn initial_0084e850_loads_the_struct_from_the_file() {
         0x0084e850,
         initial_data::bgs_save_load_initial_data_load_initial_data_struct(Ptr, u32, Ptr) -> u32
     ))
-    .goes_by_address(&[0x0084_e800, 0x0084_e930])
-    .goes_by_address(&[0x0084_6300])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         initial_engine(e);
@@ -2388,8 +2130,6 @@ fn initial_0084e8c0_loads_the_struct_from_the_buffer() {
         0x0084e8c0,
         initial_data::bgs_save_load_initial_data_load_initial_data_struct_ov2(Ptr, u32, Ptr) -> u32
     ))
-    .goes_by_address(&[0x0084_e830, 0x0084_e930])
-    .goes_by_address(&[0x0086_4980])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         initial_engine(e);
@@ -2415,20 +2155,6 @@ fn initial_0084e930_converts_the_record() {
         0x0084e930,
         initial_data::bgs_save_load_initial_data_load_initial_data_struct_ov3(Ptr, u32, Ptr) -> u32
     ))
-    .goes_by_address(&[
-        0x0084_e830,
-        0x0084_eac0,
-        0x0084_eb20,
-        0x0084_eb50,
-        0x0084_e340,
-        0x0084_e3c0,
-        0x0084_e420,
-        0x0084_e460,
-        0x0084_e4f0,
-        0x0084_e580,
-        0x0084_e800,
-    ])
-    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         initial_engine(e);
@@ -2461,7 +2187,6 @@ fn initial_0084e930_converts_the_record() {
 #[test]
 fn initial_0084eac0_constructs_the_location_record() {
     Diff::new(entry!(0x0084eac0, initial_data::fn_0084eac0(Ptr) -> Ptr))
-        .goes_by_address(&[0x0084_eaf0, 0x0068_15c0])
         .setup(|e, _| {
             e.register_double(0x0084_eaf0, |e, a| {
                 for offset in 0..3 {
@@ -2479,7 +2204,6 @@ fn initial_0084eac0_constructs_the_location_record() {
 #[test]
 fn initial_0084eb20_constructs_the_created_record() {
     Diff::new(entry!(0x0084eb20, initial_data::fn_0084eb20(Ptr) -> Ptr))
-        .goes_by_address(&[0x0084_eac0, 0x0084_eaf0])
         .setup(|e, _| {
             e.register_double(0x0084_eac0, |_, _| Ret::default());
             e.register_double(0x0084_eaf0, |e, a| {
@@ -2499,7 +2223,6 @@ fn initial_0084eb20_constructs_the_created_record() {
 #[test]
 fn initial_0084eb50_constructs_the_moved_record() {
     Diff::new(entry!(0x0084eb50, initial_data::fn_0084eb50(Ptr) -> Ptr))
-        .goes_by_address(&[0x0084_eac0, 0x0084_eaf0])
         .setup(|e, _| {
             e.register_double(0x0084_eac0, |_, _| Ret::default());
             e.register_double(0x0084_eaf0, |e, a| {
@@ -2572,31 +2295,6 @@ fn initial_0084eb80_saves_the_initial_data() {
         initial_data::bgs_save_load_initial_data_save_initial_data(Ptr, Ptr, u32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[
-        0x0084_e700,
-        0x0084_eac0,
-        0x0084_eb20,
-        0x0084_eb50,
-        0x0084_e3a0,
-        0x0055_9450,
-    ])
-    .goes_by_address(&[
-        0x0042_2b90,
-        0x0042_80f0,
-        0x0043_0830,
-        0x0043_6aa0,
-        0x0054_4c30,
-        0x0054_4c60,
-        0x0054_ddd0,
-        0x0084_6c90,
-        0x0085_3570,
-        0x0086_5510,
-        0x0086_5e50,
-        0x008c_71b0,
-        0x008d_6f30,
-    ])
-    .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[0x0054_6af0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         initial_engine(e);
@@ -2654,7 +2352,6 @@ fn initial_0084eb80_saves_the_initial_data() {
         let buffer = e.mem.alloc(0x100);
         vec![buffer, form, flags]
     })
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2665,25 +2362,6 @@ fn initial_0084f330_loads_the_initial_data() {
         0x0084f330,
         initial_data::bgs_save_load_initial_data_load_initial_data(Ptr, Ptr, u32) -> u32
     ))
-    .goes_by_address(&[0x0063_ef00])
-    .goes_by_address(&[
-        0x0084_e700,
-        0x0084_f860,
-        0x0084_e8c0,
-        0x0084_f840,
-        0x0084_e610,
-        0x0084_f880,
-        0x0084_f8c0,
-    ])
-    .goes_by_address(&[
-        0x0042_5fd0,
-        0x0042_80f0,
-        0x0045_11e0,
-        0x0084_9280,
-        0x0084_a810,
-        0x008d_6f30,
-    ])
-    .goes_by_address(&[0x0057_5700])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011d_df38, 0x011dd100u32);
@@ -2743,8 +2421,6 @@ fn initial_0084f330_loads_the_initial_data() {
         let buffer = e.mem.alloc(0x100);
         vec![buffer, reference, 4]
     })
-    .goes_by_address(&[0x0056_2020])
-    .goes_by_address(&[0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }
@@ -2759,10 +2435,6 @@ fn initial_0084f8e0_creates_the_reference() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(&[0x007a_f430])
-    .goes_by_address(&[0x0040_1170, 0x0046_9860, 0x0048_39c0, 0x0056_5480])
-    .goes_by_address(&[0x0046_a010])
-    .goes_by_address(&[0x0057_5690])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011c3f2c, 0x0c00_0000u32);
@@ -2801,7 +2473,6 @@ fn initial_0084f8e0_creates_the_reference() {
         e.mem.set_u8(data + 0x2c, 3);
         vec![0x7777, data, 0]
     })
-    .goes_by_address(&[0x004f_e1d0])
     .run()
     .assert_same();
 }
@@ -2809,7 +2480,6 @@ fn initial_0084f8e0_creates_the_reference() {
 #[test]
 fn misc_small_008659a0_constructs_the_sub_buffer() {
     Diff::new(entry!(0x008659a0, misc_small::fn_008659a0(Ptr) -> Ptr))
-        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -2826,10 +2496,6 @@ fn misc_small_008659a0_constructs_the_sub_buffer() {
 #[test]
 fn misc_small_00840f70_builds_the_form_flag_word() {
     Diff::new(entry!(0x00840f70, misc_small::fn_00840f70(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0084_e3a0, 0x0055_9450])
-        .goes_by_address(&[0x0040_1170, 0x0042_80f0, 0x0046_9860, 0x0084_1100])
-        .goes_by_address(&[0x0044_dee0])
-        .goes_by_address(&[0x0057_b790])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             let types = [0x3au32, 0x3b, 0x3c, 0x39, 0x47, 0x69, 0x40, 0x68];

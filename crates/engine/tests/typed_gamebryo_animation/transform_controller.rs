@@ -130,7 +130,6 @@ fn destructor_body_releases_the_interpolator() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -171,7 +170,6 @@ fn create_pose_interpolator_builds_from_the_target() {
         e.register(TRANSFORM_INTERPOLATOR_CONSTRUCT, |_, a| a[0].into_ret());
         vec![this, 0]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -193,7 +191,6 @@ fn load_binary_reads_the_old_link() {
             .set_u32(stream.wrapping_add(STREAM_VERSION), case.word(0));
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -268,10 +265,6 @@ fn link_object_replaces_the_interpolator() {
         );
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a3_fa30])
-    .goes_by_address(&[0x00a6_d500])
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -340,8 +333,6 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
         e.mem.set_u32(this.wrapping_add(0x50), 0x7000);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -503,8 +494,6 @@ fn create_blend_interpolator_makes_the_right_kind() {
             case.word(4),
         ]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -531,7 +520,6 @@ fn create_clone_copies_the_members() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -555,7 +543,6 @@ fn transform_controller_factory_makes_an_object() {
         e.register(SINGLE_INTERP_CONSTRUCT, |_, _| Ret::default());
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -582,8 +569,6 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings.wrapping_add(0xe), 2);
         vec![0x5000, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

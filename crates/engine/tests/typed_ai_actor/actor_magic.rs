@@ -82,82 +82,6 @@ const LIGHT_HOLDER: u32 = 0x004f_d380;
 const WEAPON_OF: u32 = 0x0047_6c90;
 const REFRACTIVE: u32 = 0x005b_9b00;
 
-/// The typed callees of other families, by address in this test.
-const BY_ADDRESS: &[u32] = &[
-    0x0048_cee0,
-    0x0049_9b80,
-    0x00aa_13e0,
-    0x0040_1170,
-    0x0045_6610,
-    0x0047_0470,
-    0x0049_6940,
-    0x0049_9b70,
-    0x0070_38b0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_5d80,
-    0x0040_5da0,
-    0x0040_65e0,
-    FLOAT_MIN,
-    0x0041_81e0,
-    0x0042_2750,
-    0x0042_2820,
-    0x0043_b230,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_fcd0,
-    0x0045_3470,
-    WEAPON_OF,
-    0x0047_aa40,
-    0x0047_c850,
-    0x004a_8ae0,
-    0x0055_b980,
-    0x005f_2420,
-    0x0065_3270,
-    0x007d_f1d0,
-    SPELL_TARGET,
-    0x0082_4400,
-    0x0082_48e0,
-    0x0082_5c00,
-    0x0095_0a60,
-    0x00ec_43fb,
-    0x0048_f7f0,
-    0x0053_7bd0,
-    0x0080_4b30,
-    0x0080_4b60,
-    0x0081_5870,
-    0x0048_fef0,
-    0x0049_1040,
-    0x004a_4460,
-    0x0080_fcc0,
-    0x0045_cec0,
-    0x0063_3c90,
-    0x0052_a9b0,
-    0x0081_53a0,
-    0x0058_db10,
-    0x0063_9b40,
-    0x0080_f7d0,
-    0x0040_ca30,
-    0x0044_59e0,
-    0x004f_d3c0,
-    0x005d_43c0,
-    0x0040_df90,
-    0x0050_8100,
-    0x0050_8120,
-    0x0052_5420,
-    0x0040_3e60,
-    0x004f_d380,
-    0x0040_37d0,
-    0x0040_e210,
-    0x005b_9b00,
-    0x0081_c470,
-    0x0040_4710,
-    0x0047_aab0,
-    0x0081_bf80,
-];
-
 /// What a stand-in answers: `word` in `EAX`, and as a float in `ST0`.
 fn answers(word: u32) -> Ret {
     Ret {
@@ -592,8 +516,6 @@ impl Common for Diff {
         inputs.extend_from_slice(extra);
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(&[0x0047_02f0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));
@@ -644,7 +566,6 @@ fn actor_magic_hit_and_enchantment_casts() {
         0x008c_2190,
         actor_magic::cast_on_hit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x004b_dcc0, 0x004b_dd80])
     .on_world(PLAYERS, &[Input::Of(&[0, 1, 2, 3])], |e, w, case| {
         let shape = case.word(1);
         let change = if shape == 1 || shape == 2 {
@@ -667,7 +588,6 @@ fn actor_magic_hit_and_enchantment_casts() {
         0x008c_2630,
         actor_magic::cast_enchantment(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x004b_dcc0, 0x004b_dd80])
     .on_world(BOTH, &[Input::Of(&[0x18, 0x1a, 0x28])], |e, w, case| {
         answer(e, TYPE_BYTE, case.word(1));
         vec![w.actor, w.form, 0]
@@ -683,13 +603,10 @@ fn actor_magic_permanent_magic() {
         0x008c_26e0,
         actor_magic::cast_permanent_magic(Ptr, bool)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[Input::Flag], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x004c_8c10])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     // The flag byte's bit 4 decides the first list's dispel.
@@ -697,18 +614,14 @@ fn actor_magic_permanent_magic() {
         0x008c_2b60,
         actor_magic::dispel_permanent_magic(Ptr)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[Input::Flag], |e, w, case| {
         answer(e, FLAG_TEST, case.word(1));
         vec![w.actor]
     })
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x004c_8c10])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_2e30, actor_magic::flag_byte_40_bit_4(Ptr) -> bool))
-        .goes_by_address(&[0x004b_f220])
         .on_world(BOTH, &[], |_, w, _| vec![w.form])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -717,20 +630,16 @@ fn actor_magic_permanent_magic() {
         0x008c_2e50,
         actor_magic::preload_permanent_magic(Ptr)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x008c_30a0,
         actor_magic::unload_permanent_magic(Ptr)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }
@@ -739,18 +648,15 @@ fn actor_magic_permanent_magic() {
 fn actor_magic_spells() {
     // Whether the target holds the spell already.
     Diff::new(entry!(0x008c_32f0, actor_magic::add_spell(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0048_d830])
         .on_world(BOTH, &[Input::Flag], |e, w, case| {
             answer(e, SPELL_TARGET, case.word(1));
             vec![w.actor, w.form]
         })
         .control_words(&[MAIN_THREAD])
-        .goes_by_address(&[0x0048_d170])
         .run()
         .assert_same();
     // The spell's kind: a power (2) or not.
     Diff::new(entry!(0x008c_3400, actor_magic::remove_spell(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0048_d8d0, 0x0048_d830])
         .on_world(BOTH, &[Input::Flag, Input::Of(&[2, 0])], |e, w, case| {
             answer(e, SPELL_TARGET, case.word(1));
             answer_slot(e, w.form, 0x18, 0x18, case.word(2));
@@ -769,9 +675,6 @@ fn actor_magic_caster_virtuals() {
             vec![w.actor + 0x88]
         })
         .control_words(&[MAIN_THREAD])
-        .goes_by_address(&[0x0040_bef0])
-        .goes_by_address(&[0x00ad_8ce0])
-        .goes_by_address(&[0x0040_dee0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_3650, actor_magic::caster_casting_object(Ptr) -> u32))
@@ -782,7 +685,6 @@ fn actor_magic_caster_virtuals() {
     // The caster's item or none; its target (an item without children, so the target starts
     // when the process is ready) or none (the item's children are walked).
     Diff::new(entry!(0x008c_3790, actor_magic::caster_step(Ptr)))
-        .goes_by_address(&[0x0040_a300])
         .on_world(BOTH, &[Input::Flag, Input::Flag], |e, w, case| {
             let item = if case.word(1) != 0 { w.form } else { 0 };
             answer_slot(e, w.actor, 0x88, 0x30, item);
@@ -792,9 +694,6 @@ fn actor_magic_caster_virtuals() {
             }
             vec![w.actor]
         })
-        .goes_by_address(&[0x0081_e440])
-        .goes_by_address(&[0x004d_ef90])
-        .goes_by_address(&[0x0047_a520, 0x0081_c320])
         .run()
         .assert_same();
     // A light holder (a new light) or none (the old light is scaled); a target or none.
@@ -802,7 +701,6 @@ fn actor_magic_caster_virtuals() {
         0x008c_39b0,
         actor_magic::caster_start_target(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0040_a300])
     .on_world(BOTH, &[Input::Flag, Input::Flag], |e, w, case| {
         answer_slot(e, w.actor, 0x88, 0x30, w.form);
         let holder = if case.word(1) != 0 {
@@ -814,8 +712,6 @@ fn actor_magic_caster_virtuals() {
         let target = if case.word(2) != 0 { w.other } else { 0 };
         vec![w.actor, target]
     })
-    .goes_by_address(&[0x0081_e440])
-    .goes_by_address(&[0x004d_ef90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -897,7 +793,6 @@ fn actor_magic_target_virtuals() {
         answer_slot(e, w.form, 0, 0x18, case.word(1));
         vec![w.actor + 0x94, w.other + 0x88, w.form, w.effect]
     })
-    .goes_by_address(&[0x0064_92a0])
     .run()
     .assert_same();
     // The apply: a ghost with an item of type 5 and of type 4 (its list not hostile), a permanent
@@ -975,7 +870,6 @@ fn actor_magic_target_virtuals() {
     ))
     .on_world(BOTH, &[], |_, w, _| vec![w.actor + 0x94, 0x11, 0x22])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x0081_f580])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -984,7 +878,6 @@ fn actor_magic_target_virtuals() {
     ))
     .on_world(BOTH, &[], |_, w, _| vec![w.actor + 0x94, 0x11, 0x22])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x0081_f580])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_4e00, actor_magic::hit_shader_id_3584() -> u32))
@@ -1107,7 +1000,6 @@ fn key(w: &World, case: &Case) -> u32 {
 #[test]
 fn actor_magic_cast_powers_and_refraction() {
     Diff::new(entry!(0x008c_5000, actor_magic::find_cast_power(Ptr, Ptr) -> u32))
-        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
             vec![w.actor, key(w, case)]
         })
@@ -1115,7 +1007,6 @@ fn actor_magic_cast_powers_and_refraction() {
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_4fe0, actor_magic::has_cast_power(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
             vec![w.actor, key(w, case)]
         })
@@ -1126,7 +1017,6 @@ fn actor_magic_cast_powers_and_refraction() {
         0x008c_4f90,
         actor_magic::remove_cast_power(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00b6_8770])
     .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
         vec![w.actor, key(w, case)]
     })
@@ -1134,7 +1024,6 @@ fn actor_magic_cast_powers_and_refraction() {
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_5090, actor_magic::delete_cast_powers(Ptr)))
-        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[], |_, w, _| vec![w.actor])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -1143,7 +1032,6 @@ fn actor_magic_cast_powers_and_refraction() {
         0x008c_50f0,
         actor_magic::set_refraction(Ptr, u8, f32)
     ))
-    .goes_by_address(&[0x00b6_8770])
     .on_world(
         PROCESSES,
         &[Input::Flag, Input::Of(FLOATS)],
@@ -1153,7 +1041,6 @@ fn actor_magic_cast_powers_and_refraction() {
     .assert_same();
     // The extra data list: none or one.
     Diff::new(entry!(0x008c_51c0, actor_magic::is_refractive(Ptr) -> bool))
-        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Flag], |e, w, case| {
             if case.word(1) == 0 {
                 answer(e, EXTRA_LIST, 0);

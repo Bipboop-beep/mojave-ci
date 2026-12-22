@@ -37,7 +37,6 @@ fn magic_target_constructs() {
         0x0082_2a40,
         magic_target_base::magic_target_construct(Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0096_a2d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -69,7 +68,6 @@ fn magic_target_destructs() {
         magic_target_base::magic_target_destruct(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0047_0470])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -101,8 +99,6 @@ fn magic_target_deletes() {
         magic_target_base::magic_target_delete(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -121,7 +117,6 @@ fn magic_projectile_destruct_forward() {
         magic_target_base::magic_projectile_destruct_forward(Ptr)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -171,7 +166,6 @@ fn evaluate_effect_conditions() {
         magic_target_base::evaluate_effect_conditions(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = target(e);

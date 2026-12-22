@@ -14,22 +14,8 @@ trait StepsDiff {
 
 impl StepsDiff for Diff {
     fn steps(self) -> Diff {
-        self.goes_by_address(LOCKFREE_HELPERS)
-            .common()
+        self.common()
             .family_with_doubles(&EXTRA_DATA)
-            .goes_by_address(&[
-                0x0040_1970,
-                0x0040_3e20,
-                0x0040_f6e0,
-                0x0045_8b50,
-                0x0045_bb20,
-                0x0046_4ff0,
-                0x0048_d150,
-                0x0050_7610,
-                0x0076_b610,
-                0x008b_6800,
-                0x00ec_6f20,
-            ])
             .control_words(ROUNDING_BY_THREAD)
     }
 }

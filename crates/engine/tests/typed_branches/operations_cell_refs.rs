@@ -597,7 +597,6 @@ fn queries_from_00446f10() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_f560, operations::modelloader_read_global_5() -> Ptr))
-        .goes_by_address(&[0x0044_f570])
         .with_paths(
             &[&[
                 Arguments(&[]),
@@ -1066,7 +1065,6 @@ fn queries_from_00527cb0() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1081,7 +1079,6 @@ fn queries_from_00527cb0() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1092,7 +1089,6 @@ fn queries_from_00527cb0() {
         &[&[Arguments(&[Sample(0)]), Answer(0x0052_7fc0, &[Sample(1)])]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1103,7 +1099,6 @@ fn queries_from_00527cb0() {
         &[&[Arguments(&[Sample(0)]), Answer(0x0052_95c0, &[Sample(1)])]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1114,7 +1109,6 @@ fn queries_from_00527cb0() {
         &[&[Arguments(&[Sample(0)]), Answer(0x0052_a040, &[Sample(1)])]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(0x0054_0700, operations::tesland_construct(Ptr) -> Ptr))
@@ -1122,7 +1116,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0054_0780, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_08e0, operations::tesland_destruct_2(Ptr)))
@@ -1134,14 +1127,12 @@ fn queries_from_00527cb0() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_6930, operations::tesobjectcell_address_of_offset(Ptr) -> Ptr))
         .family(&CELL_REFS)
         .family(&LEAVES)
         .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x50)]], false)
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1156,7 +1147,6 @@ fn queries_from_00527cb0() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(0x0055_3300, operations::tesobjectcell_query_argument_1(u32) -> u32))
@@ -1164,7 +1154,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_3320, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_3520, operations::tesobjectcell_destruct(Ptr)))
@@ -1172,7 +1161,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_3540, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_45b0, operations::tesobjectcell_invoke(Ptr)))
@@ -1180,7 +1168,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_45d0, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_45d0, operations::tesobjectcell_invoke_2(Ptr)))
@@ -1188,7 +1175,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_45f0, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_4880, operations::tesobjectcell_test(Ptr, u8) -> bool))
@@ -1199,7 +1185,6 @@ fn queries_from_00527cb0() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_8690, operations::tesobjectcell_construct(Ptr) -> Ptr))
@@ -1208,7 +1193,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_7d50, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_86c0, operations::tesobjectcell_invoke_3(Ptr)))
@@ -1216,7 +1200,6 @@ fn queries_from_00527cb0() {
             &[&[Arguments(&[Sample(0)]), Answer(0x0055_86e0, &[Sample(1)])]],
             false,
         )
-        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
 }

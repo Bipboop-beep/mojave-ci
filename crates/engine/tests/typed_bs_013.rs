@@ -61,7 +61,6 @@ mod bsrangenode_cases {
                 e.set(this, BSRangeNode::cCurrent, 9);
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00a5_c200, 0x00a8_6bf0, 0x004a_ff00])
             .run()
             .assert_same();
         }
@@ -109,7 +108,6 @@ mod bsrangenode_cases {
                 let destination = range_node(e, 0, 0xff, 0);
                 args![this, destination, 0x5555u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_dc80])
             .run()
             .assert_same();
         }
@@ -136,7 +134,6 @@ mod bsrangenode_cases {
                 let this = range_node(e, 0, 0xff, 0);
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a5_dd40])
             .run()
             .assert_same();
         }
@@ -152,7 +149,6 @@ mod bsrangenode_cases {
                 e.register(NI_NODE_LINK_OBJECT, |_, _| Ret::default());
                 args![0x5000u32, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_e9d0])
             .run()
             .assert_same();
         }
@@ -186,8 +182,6 @@ mod bsrangenode_cases {
                 let this = node(e, 2, 9, 4);
                 args![this, 0x5555u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0])
-            .goes_by_address(&[0x00a5_c200, 0x00a8_6bf0, 0x004a_ff00, 0x00a5_dc80])
             .run()
             .assert_same();
         }
@@ -206,7 +200,6 @@ mod bsrangenode_cases {
                 });
                 vec![node(e, 2, 9, 4).addr(), 0x5555]
             })
-            .goes_by_address(&[NI_ALLOCATE, 0x00c4_51b0])
             .run()
             .assert_same();
         }
@@ -228,8 +221,6 @@ mod bsrangenode_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0])
-                .goes_by_address(&[0x00a5_c200, 0x00a8_6bf0, 0x004a_ff00])
                 .run()
                 .assert_same();
         }
@@ -247,7 +238,6 @@ mod bsrangenode_cases {
                 logged(e, &log, NI_NODE_REGISTER_STREAMABLES, c.word(0));
                 args![0x1000u32, 0x2000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_e5b0])
             .run()
             .assert_same();
         }
@@ -284,7 +274,6 @@ mod bsrangenode_cases {
 
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a5_e880])
             .run()
             .assert_same();
         }
@@ -309,7 +298,6 @@ mod bsrangenode_cases {
                 };
                 args![this, same].to_vec()
             })
-            .goes_by_address(&[0x00a5_e600])
             .run()
             .assert_same();
         }
@@ -335,7 +323,6 @@ mod bsrangenode_cases {
                 e.set(this, BSRangeNode::bEnabled, 7);
                 args![this, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_ea70, 0x00a7_d410, 0x0096_a610, 0x00a7_d370])
             .run()
             .assert_same();
         }
@@ -378,7 +365,6 @@ mod bsreference_cases {
                 let argument = 0x2001u32;
                 args![0x1000u32, argument].to_vec()
             })
-            .goes_by_address(&[0x00a5_d2f0])
             .run()
             .assert_same();
         }
@@ -405,7 +391,6 @@ mod bsreference_cases {
                 e.mem.set_cstr(name, b"Bip01");
                 args![this, if c.word(0) == 0 { 0 } else { name }].to_vec()
             })
-            .goes_by_address(&[0x00ec_6130, 0x00ec_65a6])
             .run()
             .assert_same();
         }
@@ -423,7 +408,6 @@ mod bsreference_cases {
                     logged(e, &log, NI_ALLOCATE, block);
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, NI_OBJECT_CONSTRUCT])
                 .run()
                 .assert_same();
         }
@@ -442,7 +426,6 @@ mod bsreference_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0, NI_OBJECT_CONSTRUCT, NI_T_ARRAY_CONSTRUCT])
                 .run()
                 .assert_same();
         }
@@ -482,8 +465,6 @@ mod bsreference_cases {
                 let this = e.mem.alloc(0xc);
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a5_d610, REFERENCE_MAP_LOOKUP])
-            .goes_by_address(&[NI_STREAM_LOAD_C_STRING])
             .run()
             .assert_same();
         }
@@ -523,8 +504,6 @@ mod bsreference_cases {
                 e.mem.set_u32(this + NAME, 0x3333);
                 args![this, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0])
-            .goes_by_address(&[NI_STREAM_SAVE_C_STRING])
             .run()
             .assert_same();
         }
@@ -554,8 +533,6 @@ mod bsreference_cases {
                     }
                     args![this, other].to_vec()
                 })
-                .goes_by_address(&[0x00a5_d470])
-                .goes_by_address(&[0x00ec_68e4])
                 .run()
                 .assert_same();
         }
@@ -573,8 +550,6 @@ mod bsreference_cases {
                 logged(e, &log, NI_STREAM_READ_MULTIPLE_LINK_IDS, 0);
                 args![0x1000u32, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a5_d610])
-            .goes_by_address(&[NI_STREAM_READ_MULTIPLE_LINK_IDS])
             .run()
             .assert_same();
         }
@@ -603,8 +578,6 @@ mod bsreference_cases {
                 });
                 args![0x1000u32, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0, NODE_ARRAY_SET_SIZE])
-            .goes_by_address(&[NI_STREAM_GET_NUMBER_OF_LINK_IDS, 0x00a6_3430])
             .run()
             .assert_same();
         }
@@ -650,7 +623,6 @@ mod bsreference_cases {
                 });
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0, 0x0044_adf0])
             .run()
             .assert_same();
         }
@@ -717,21 +689,6 @@ mod bsscenegraph_cases {
                 };
                 args![graph, 0x4444u32, c.word(1) != 0, camera].to_vec()
             })
-            .goes_by_address(&[
-                0x00a5_ecb0,
-                0x004a_0eb0,
-                0x0040_6d00,
-                0x00a5_b950,
-                0x00aa_13e0,
-                0x0043_81d0,
-                0x00a5_ed10,
-                0x00a7_12f0,
-                0x0066_b0d0,
-                0x00c5_2450,
-                0x00c5_2020,
-                0x00c5_1f20,
-                0x0054_6780,
-            ])
             .run()
             .assert_same();
         }
@@ -764,7 +721,6 @@ mod bsscenegraph_cases {
 
                 args![graph].to_vec()
             })
-            .goes_by_address(&[0x0066_b0d0, 0x00aa_10f0, 0x00a5_e930])
             .run()
             .assert_same();
         }
@@ -779,7 +735,6 @@ mod bsscenegraph_cases {
                 )
                     -> Ptr<BSSceneGraph>
             ))
-            .goes_by_address(&[0x00c5_1df0, 0x00aa_1460])
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, c| {
                 setup_engine(e);
@@ -862,7 +817,6 @@ mod bsscissortrishape_cases {
 
                 args![shape].to_vec()
             })
-            .goes_by_address(&[0x00a7_44a0])
             .run()
             .assert_same();
         }
@@ -914,7 +868,6 @@ mod bsscissortrishape_cases {
                 ]
                 .to_vec()
             })
-            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
         }
@@ -932,7 +885,6 @@ mod bsscissortrishape_cases {
 
                 args![shape].to_vec()
             })
-            .goes_by_address(&[0x00a8_9760])
             .run()
             .assert_same();
         }
@@ -971,7 +923,6 @@ mod bsscissortrishape_cases {
                 });
                 vec![e.new_object::<BSScissorTriShape>().addr(), 0x44]
             })
-            .goes_by_address(&[ALLOCATE, 0x00c5_d0a0])
             .run()
             .assert_same();
         }
@@ -993,7 +944,6 @@ mod bsscissortrishape_cases {
 
                 args![shape, 0x44u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_13e0, 0x00a7_44a0, 0x00a7_44c0])
             .run()
             .assert_same();
         }
@@ -1013,7 +963,6 @@ mod bsscissortrishape_cases {
 
                 args![0x10u32, 0x20u32].to_vec()
             })
-            .goes_by_address(&[0x00a7_4690])
             .run()
             .assert_same();
         }
@@ -1038,7 +987,6 @@ mod bsscissortrishape_cases {
 
                 args![shape, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00a8_9760, FREE_SIZED])
             .run()
             .assert_same();
         }
@@ -1076,7 +1024,6 @@ mod edges {
             e.register(0x00a7_44c0, |_, _| Ret::default());
             copy_fields_input(e)
         })
-        .goes_by_address(&[0x00a7_44c0])
         .run()
         .assert_same();
     }
@@ -1138,7 +1085,6 @@ mod edges {
             });
             vec![s, r]
         })
-        .goes_by_address(&[0x00a7_45c0])
         .run()
         .assert_same();
     }
@@ -1187,7 +1133,6 @@ mod edges {
             });
             vec![s]
         })
-        .goes_by_address(&[0x00ec_6130, 0x00ec_7750, 0x00ec_a6d3])
         .run()
         .assert_same();
     }

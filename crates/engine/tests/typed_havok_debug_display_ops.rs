@@ -226,7 +226,6 @@ mod hkdebugdisplay_callback {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c9_86c0])
         .run()
         .assert_same();
     }
@@ -237,7 +236,6 @@ mod hkdebugdisplay_callback {
             0x00c9_8e60,
             hkdebugdisplay_callback::plane(Ptr<HkDebugDisplay>, u32, u32, f32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c9_8880])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -267,7 +265,6 @@ mod hkdebugdisplay_callback {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c9_86c0])
         .run()
         .assert_same();
     }
@@ -278,7 +275,6 @@ mod hkdebugdisplay_callback {
             0x00c9_9210,
             hkdebugdisplay_callback::lit_triangle(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00ca_bb30])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -301,7 +297,6 @@ mod hkdebugdisplay_callback {
 
             args![a, b, c, argb ^ case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c9_8720])
         .run()
         .assert_same();
     }
@@ -320,7 +315,6 @@ mod hkdebugdisplay_callback {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00c9_8820])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -349,7 +343,6 @@ mod hkdebugdisplay_callback {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c7_f7a0])
         .run()
         .assert_same();
     }
@@ -360,7 +353,6 @@ mod hkdebugdisplay_callback {
             0x00c9_9720,
             hkdebugdisplay_callback::axis_arrows(Ptr<HkDebugDisplay>, u32, f32, u32, u32)
         ))
-        .goes_by_address(&[0x00c9_8880])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -375,7 +367,6 @@ mod hkdebugdisplay_callback {
             let transform = transform_with_marker(e, 10.0);
             args![this, transform, size, 7u32 + case.word(0), 8u32].to_vec()
         })
-        .goes_by_address(&[0x00c7_f7a0])
         .run()
         .assert_same();
     }
@@ -397,7 +388,6 @@ mod hkdebugdisplay_callback {
                 bool,
             )
         ))
-        .goes_by_address(&[0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -440,7 +430,6 @@ mod hkdebugdisplay_callback {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c7_f7a0, 0x00c9_86c0])
         .run()
         .assert_same();
     }
@@ -462,7 +451,6 @@ mod hkdebugdisplay_callback {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c6_6320, 0x00c9_98b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -625,7 +613,6 @@ mod hkdebugdisplay_link {
             }
             args![this, bounds, 0x77u32 + case.word(0), 1u32, 2u32].to_vec()
         })
-        .goes_by_address(&[0x00c9_86c0])
         .run()
         .assert_same();
     }
@@ -814,7 +801,6 @@ mod hkdebugdisplay_record {
                 let centre = vector_at(e, [1.0, 2.0, 3.0, 4.0]);
                 args![this, centre, 0.5f32+case.word(0) as f32, 0xabu32, 1u32, 2u32].to_vec()
             })
-            .goes_by_address(&[0x00c9_86c0])
             .run()
             .assert_same();
     }

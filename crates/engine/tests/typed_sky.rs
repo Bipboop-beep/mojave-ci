@@ -96,7 +96,6 @@ fn stores_the_float_quieted() {
 fn pops_the_first_node_of_the_chain() {
     Diff::new(entry!(0x0063_f7b0, runs::pop_first_node(Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0047_02f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let container = e.mem.alloc(8);
@@ -127,7 +126,6 @@ fn passes_four_floats_to_the_member() {
         runs::extra_data_floats(Ptr, u32, u32, u32, u32)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0041_68a0])
     .inputs(&[
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x8000_0000]),
         Input::Of(&[0xbfc0_0000, 0x0000_0001]),
@@ -156,7 +154,6 @@ fn moon_phase_changes_are_reported_once() {
     ))
     .family_with_doubles(&SKY)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0086_7de0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let sky = e.mem.alloc(0x138);
@@ -201,9 +198,6 @@ fn unload_clears_the_shader_properties_of_both_meshes() {
     Diff::new(entry!(0x0063_69a0, run_006368f0::unload_moon_textures(u32)))
         .family_with_doubles(&SKY)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0066_b0d0])
-        .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
-        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let moon = e.mem.alloc(0x18);
@@ -321,14 +315,6 @@ fn sky_object_initialize_makes_the_root_and_attaches_it() {
         skyobject::sky_object_initialize(Ptr, u32)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[
-        0x00aa_13e0,
-        0x00a5_ecb0,
-        0x0066_b0d0,
-        0x0055_9450,
-        0x0043_b370,
-    ])
-    .goes_by_address(&[0x0049_02f0])
     .setup(|e, _| {
         e.register(0x00aa_13e0, |_, _| 0x0060_0000u32.into_ret());
         e.register(0x00a5_ecb0, |_, a| a[0].into_ret());
@@ -372,7 +358,6 @@ fn texture_request_is_queued() {
         .family_with_doubles(&SKY)
         .family(&CRT)
         .family_with_doubles(&LOCKFREE)
-        .goes_by_address(&[0x00af_4200])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x00af_4200, |_, _| Ret::default());
@@ -421,7 +406,6 @@ fn sky_task_run_requests_the_texture() {
         .family_with_doubles(&SKY)
         .family(&SCENE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[SHADER_MANAGER_GET_TEXTURE])
         .setup(|e, _| {
             e.register(SHADER_MANAGER_GET_TEXTURE, |_, _| Ret::default());
             let this = e.mem.alloc(0x34);
@@ -477,7 +461,6 @@ fn quiet_all(e: &mut Engine, addrs: &[u32]) {
 fn clouds_constructor_builds_the_arrays_and_clears() {
     Diff::new(entry!(0x0063_3cc0, clouds::clouds_construct(Ptr) -> Ptr))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[VECTOR_CONSTRUCT, NI_POINTER_FROM_RAW, NI_POINTER_ASSIGN])
         .setup(|e, _| {
             quiet_all(
                 e,
@@ -502,7 +485,6 @@ fn clouds_constructor_builds_the_arrays_and_clears() {
 fn clouds_zero_geo_clears_the_four_geometries() {
     Diff::new(entry!(0x0063_3d90, clouds::clouds_zero_geo(Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[NI_POINTER_ASSIGN])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(NI_POINTER_ASSIGN, |e, a| {
@@ -527,13 +509,6 @@ fn clouds_scalar_deleting_destructor_frees_on_bit_0() {
         0x0063_3dd0,
         clouds::clouds_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[
-        NI_POINTER_ASSIGN,
-        NI_POINTER_DESTRUCT,
-        OPERATOR_DELETE,
-        0x0063_3e30,
-        NI_POINTER_GET,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         quiet_all(
@@ -571,15 +546,6 @@ fn clouds_color_element_constructor_zeroes_it() {
 #[test]
 fn clouds_destructor_releases_the_arrays() {
     Diff::new(entry!(0x0063_3e30, clouds::clouds_destructor(Ptr)))
-        .goes_by_address(&[
-            NI_POINTER_ASSIGN,
-            NI_POINTER_DESTRUCT,
-            0x0063_3d90,
-            0x0063_4930,
-            NI_POINTER_GET,
-            0x0063_f8d0,
-        ])
-        .goes_by_address(&[0x00ec_5fce])
         .setup(|e, _| {
             quiet_all(
                 e,
@@ -597,20 +563,6 @@ fn clouds_destructor_releases_the_arrays() {
 #[test]
 fn clouds_initialize_takes_the_geometry_children_as_layers() {
     Diff::new(entry!(0x0063_3ed0, clouds::clouds_initialize(Ptr, u32)))
-        .goes_by_address(&[0x00c3_a8a0])
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x00a5_ecb0,
-            NI_POINTER_ASSIGN,
-            NI_POINTER_GET,
-            0x0045_3470,
-            0x0043_b4a0,
-            0x0063_f940,
-            0x0063_40e0,
-        ])
-        .goes_by_address(&[0x0043_b230])
-        .goes_by_address(&[0x0043_cfd0])
-        .goes_by_address(&[0x0043_aaf0, 0x0043_ab70, 0x0043_d090])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let loaded = case.word(0) != 0;
@@ -783,7 +735,6 @@ fn clouds_layer_offset_adds_below_four() {
 fn clouds_base_map_assign_writes_the_pointer() {
     Diff::new(entry!(0x0063_48e0, clouds::base_map_assign(Ptr, u32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[NI_POINTER_ASSIGN])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(NI_POINTER_ASSIGN, |e, a| {
@@ -801,8 +752,6 @@ fn clouds_base_map_assign_writes_the_pointer() {
 fn clouds_file_name_assign_sets_the_string() {
     Diff::new(entry!(0x0063_4900, clouds::file_name_assign(Ptr, u32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0043_8390])
-        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0043_b1b0, |e, a| e.mem.u32(a[0]).into_ret());
@@ -826,9 +775,6 @@ fn clouds_clear_trans_textures_touches_sky_properties() {
         clouds::clouds_clear_trans_textures(Ptr)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[SET_BLEND_TEXTURE])
-    .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
-    .goes_by_address(&[0x0051_b8c0, 0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         quiet_all(
@@ -877,9 +823,6 @@ fn clouds_clear_trans_textures_touches_sky_properties() {
 fn clouds_remove_textures_touches_sky_properties() {
     Diff::new(entry!(0x0063_49e0, clouds::clouds_remove_textures(Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
-        .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
-        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             quiet_all(
@@ -1099,43 +1042,7 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
 fn clouds_update_moves_blends_and_hides_the_layers() {
     Diff::new(entry!(0x0063_4110, clouds::clouds_update(Ptr, u32, f32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[SET_BLEND_TEXTURE, SHADER_MANAGER_GET_TEXTURE])
-        .goes_by_address(&[
-            NI_POINTER_ASSIGN,
-            NI_POINTER_GET,
-            NI_POINTER_FROM_RAW,
-            0x0047_6c90,
-            0x0082_5c00,
-            0x0044_edb0,
-            0x0050_d100,
-            0x0043_b230,
-            0x0044_1110,
-            0x0040_3e20,
-            0x0045_0f90,
-            0x0065_3270,
-            0x00af_4200,
-            0x0040_1000,
-        ])
-        .goes_by_address(&[
-            0x0043_8390,
-            0x0045_36e0,
-            0x0045_cec0,
-            0x0048_cee0,
-            0x0051_b8c0,
-            0x008d_0600,
-            0x00a5_9d30,
-        ])
-        .goes_by_address(&[0x0064_47d0])
-        .goes_by_address(&[0x0043_b1b0, 0x0064_47d0])
-        .goes_by_address(&[
-            0x0040_37b0,
-            0x0040_37d0,
-            0x0040_8da0,
-            0x0043_8170,
-            0x009c_8680,
-        ])
         .family_with_doubles(&LOCKFREE)
-        .goes_by_address(&[0x0040_4820, 0x0043_81b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -1239,8 +1146,6 @@ fn moon_constructor_sets_the_defaults() {
         moon::moon_constructor(Ptr, Ptr, f32, f32, f32, f32, f32, u32) -> Ptr
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         quiet_all(
@@ -1273,7 +1178,6 @@ fn moon_constructor_sets_the_defaults() {
             7,
         ]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1282,8 +1186,6 @@ fn moon_constructor_sets_the_defaults() {
 fn moon_destructor_detaches_and_drops() {
     Diff::new(entry!(0x0063_4ce0, moon::moon_destructor(Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0066_b0d0, 0x0055_9450, 0x0045_cec0, 0x0096_11e0])
-        .goes_by_address(&[0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet_all(
@@ -1323,14 +1225,6 @@ fn moon_scalar_deleting_destructor_frees_on_bit_0() {
         moon::moon_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[
-        0x0066_b0d0,
-        0x0055_9450,
-        0x0045_cec0,
-        0x0096_11e0,
-        0x0040_1030,
-    ])
-    .goes_by_address(&[0x00ec_5fce])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         quiet_all(
@@ -1367,14 +1261,6 @@ const STARS_ROTATION_FACTOR: u32 = 0x0101_ff48;
 fn stars_initialize_forwards_to_the_base() {
     Diff::new(entry!(0x0063_fd90, stars::stars_initialize(Ptr, Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x00a5_ecb0,
-            0x0066_b0d0,
-            0x0055_9450,
-            0x0043_b370,
-        ])
-        .goes_by_address(&[0x0049_02f0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -1405,7 +1291,6 @@ fn stars_destructor_releases_the_stars_node() {
     Diff::new(entry!(0x0063_fd20, stars::stars_destructor(Ptr)))
         .family_with_doubles(&SKY)
         .family(&DISPATCH)
-        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(0x0066_b0d0, |e, a| {
@@ -1445,7 +1330,6 @@ fn stars_scalar_deleting_destructor_frees_on_bit_0() {
     .family_with_doubles(&SKY)
     .family(&DISPATCH)
     .family(&DRAW_F)
-    .goes_by_address(&[0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0066_b0d0, |e, a| {
@@ -1462,27 +1346,8 @@ fn stars_scalar_deleting_destructor_frees_on_bit_0() {
 #[test]
 fn stars_load_geometry_loads_one_node() {
     Diff::new(entry!(0x0063_fdb0, stars::stars_load_geometry(Ptr, u32)))
-        .goes_by_address(&[0x00c3_a8a0])
         .family(&DISPATCH)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_b300,
-            0x0066_b0d0,
-            0x0040_37b0,
-            0x0040_37d0,
-            0x0040_6f60,
-            0x0043_cfd0,
-            0x0043_d090,
-            0x00c3_a8a0,
-            0x0043_b1e0,
-            0x0043_b200,
-            0x005b_5e40,
-            0x0043_aaf0,
-            0x0043_ab70,
-            0x0049_02f0,
-            0x00a5_a040,
-        ])
-        .goes_by_address(&[0x0063_5fe0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             quiet_all(
@@ -1553,25 +1418,6 @@ fn stars_load_geometry_loads_one_node() {
 #[test]
 fn stars_update_fades_and_turns_the_field() {
     Diff::new(entry!(0x0064_0020, stars::stars_update(Ptr, u32, u32)))
-        .goes_by_address(&[0x0063_b9b0, 0x0063_ba30])
-        .goes_by_address(&[0x0041_6870, 0x0055_9450, 0x0045_0f90, 0x0044_1110])
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_b4a0,
-            0x0044_edb0,
-            0x0045_3470,
-            0x0047_6c90,
-            0x004a_0c10,
-            0x0063_66b0,
-            0x0064_04b0,
-            0x0086_7de0,
-            0x008d_0600,
-            0x0096_6a20,
-            0x00a5_9d30,
-        ])
-        .goes_by_address(&[0x0057_eef0])
-        .goes_by_address(&[0x0057_eef0])
-        .goes_by_address(&[0x0043_9090])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -1758,33 +1604,6 @@ fn moon_world(e: &mut Engine) {
 fn moon_initialize_builds_the_quads_and_nodes() {
     Diff::new(entry!(0x0063_4e20, moon::moon_initialize(Ptr, Ptr, u32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x00ba_f3c0,
-            0x00bb_0180,
-            0x0043_b370,
-            0x0055_9450,
-            0x0066_b0d0,
-            0x0063_3c90,
-            0x0047_6c90,
-            0x0046_dd00,
-            0x00aa_13e0,
-            0x00a5_ecb0,
-            0x0045_cec0,
-            0x0068_15c0,
-            0x00b5_5840,
-            0x00b5_7e30,
-        ])
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1050,
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0041_4430,
-            0x0049_02f0,
-            0x00a5_9d30,
-        ])
-        .goes_by_address(&[0x0049_ed90])
-        .goes_by_address(&[0x0043_91c0, 0x0043_9340, 0x0043_9390])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let mode = match case.word(0) {
@@ -1808,11 +1627,6 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             e.mem.set_u32(this + 4, root);
             vec![this, root, 9]
         })
-        .goes_by_address(&[0x00aa_1070])
-        .goes_by_address(&[0x0043_9410, 0x0043_fa80])
-        .goes_by_address(&[0x0052_4ac0])
-        .goes_by_address(&[0x00a7_4410])
-        .goes_by_address(&[0x004b_c1f0])
         .run()
         .assert_same();
 }
@@ -1821,7 +1635,6 @@ fn moon_initialize_builds_the_quads_and_nodes() {
 fn moon_flag_setters_set_their_bits() {
     Diff::new(entry!(0x0063_5fe0, moon::moon_set_object_flag(Ptr, u8)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0043_b370])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x0043_b370, |_, _| Ret::default());
@@ -1847,31 +1660,6 @@ fn moon_update_moves_and_shows_the_parts() {
     Diff::new(entry!(0x0063_6020, moon::moon_update(Ptr, Ptr, f32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x0043_b370,
-            0x0055_9450,
-            0x0045_0f90,
-            0x0044_1110,
-            0x005a_8080,
-            0x0047_c850,
-            0x0040_ebd0,
-            0x0047_6c90,
-            0x0045_6630,
-            0x0068_15c0,
-            0x0043_f8d0,
-            0x0063_3c90,
-            0x0066_b0d0,
-            0x0045_cec0,
-            0x00b5_5840,
-        ])
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0084_d030,
-            0x008d_0600,
-            0x0096_6a20,
-            0x00a5_9d30,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -1975,10 +1763,6 @@ fn moon_update_moves_and_shows_the_parts() {
             words.extend(case.words().into_iter().skip(1));
             words
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x0052_4ac0])
-        .goes_by_address(&[0x00a7_4410])
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -2057,7 +1841,6 @@ fn atmosphere_fog_setters_store_their_words() {
 fn atmosphere_destructor_drops_every_member() {
     Diff::new(entry!(0x0063_3190, atmosphere::atmosphere_destructor(Ptr)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0066_b0d0, 0x0045_cec0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x0066_b0d0, |e, a| {
@@ -2084,7 +1867,6 @@ fn atmosphere_scalar_deleting_destructor_frees_on_bit_0() {
         atmosphere::atmosphere_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0066_b0d0, 0x0045_cec0, 0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0066_b0d0, |e, a| {
@@ -2105,25 +1887,6 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
         0x0063_3260,
         atmosphere::atmosphere_initialize(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00b8_99a0, 0x00b5_5540])
-    .goes_by_address(&[0x00c3_a8a0])
-    .goes_by_address(&[
-        0x0063_f940,
-        0x0044_0460,
-        0x00aa_13e0,
-        0x00a5_ecb0,
-        0x0045_bc00,
-        0x0043_b300,
-        0x0045_c670,
-        0x0055_8310,
-        0x0055_9450,
-        0x0066_b0d0,
-    ])
-    .goes_by_address(&[0x0043_b230, 0x0049_02f0])
-    .goes_by_address(&[0x0043_c490])
-    .goes_by_address(&[0x0043_c490])
-    .goes_by_address(&[0x0043_cfd0])
-    .goes_by_address(&[0x0043_aaf0, 0x0043_ab70, 0x0043_d090])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2204,27 +1967,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
     .family_with_doubles(&SKY)
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .family(&engine_typed::havok::HAVOK)
-    .goes_by_address(&[
-        0x00b5_5540,
-        0x00b5_5520,
-        0x0047_6c90,
-        0x0092_3000,
-        0x006a_b360,
-        0x0041_4430,
-        0x00a6_faf0,
-        0x0045_c670,
-        0x0055_8310,
-        0x0045_bb80,
-        0x008d_6f30,
-        0x0045_bbe0,
-        0x005a_8080,
-        0x0055_9450,
-        0x0066_29f0,
-    ])
-    .goes_by_address(&[0x008d_0600, 0x009a_5480, 0x009c_1a50])
-    .goes_by_address(&[0x0050_d100, 0x005b_fbd0])
-    .goes_by_address(&[0x0049_ed90, 0x004e_45e0, 0x0050_d100, 0x005b_fbd0])
-    .goes_by_address(&[0x005b_f9a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2389,8 +2131,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         words.extend(case.words().into_iter().skip(1));
         words
     })
-    .goes_by_address(&[0x0057_b0a0])
-    .goes_by_address(&[0x0050_7700])
     .run()
     .assert_same();
 }
@@ -2399,16 +2139,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
 fn sky_constructor_sets_the_defaults() {
     Diff::new(entry!(0x0063_9d40, run_00639ce0::sky_construct(Ptr) -> Ptr))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x0068_15c0,
-            0x0041_6870,
-            0x0040_1050,
-            0x0063_3c90,
-            0x0066_b0d0,
-            0x0040_1000,
-            0x0040_3e20,
-        ])
-        .goes_by_address(&[0x0096_a2d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let failed = case.word(0) != 0;
@@ -2508,7 +2238,6 @@ fn precipitation_scalar_deleting_destructor() {
     ))
     .family_with_doubles(&SKY)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0066_b0d0, 0x0045_cec0, 0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         precipitation_world(e);
@@ -2527,7 +2256,6 @@ fn precipitation_destructor_clears_both_roots() {
     ))
     .family_with_doubles(&SKY)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0066_b0d0, 0x0045_cec0])
     .setup(|e, _| {
         precipitation_world(e);
         let this = e.mem.alloc(0x18);
@@ -2547,7 +2275,6 @@ fn precipitation_parent_comes_from_the_global_pointer() {
         sky_precipitation::set_parent_from_global(Ptr)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0054_f4f0])
     .setup(|e, _| {
         e.register(0x0054_f4f0, |_, _| 0x4444u32.into_ret());
         let this = e.mem.alloc(0x18);
@@ -2594,7 +2321,6 @@ fn precipitation_flush_all_detaches_both_roots() {
     ))
     .family_with_doubles(&SKY)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0066_b0d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let parent = precipitation_world(e);
@@ -2619,7 +2345,6 @@ fn precipitation_angle_tables_read_the_masked_index() {
         sky_precipitation::angle_tables(f32, Ptr, Ptr)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[FTOL])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         for page in [0x011c_c000, 0x0102_8000, 0x011f_4000, 0x011f_5000] {
@@ -2648,7 +2373,6 @@ fn precipitation_angle_tables_read_the_masked_index() {
 fn precipitation_random_helpers() {
     Diff::new(entry!(0x0063_97b0, sky_precipitation::random() -> u32))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[RAND])
         .setup(|e, _| {
             e.register(RAND, |_, _| 0x8000_0001u32.into_ret());
             vec![]
@@ -2657,7 +2381,6 @@ fn precipitation_random_helpers() {
         .assert_same();
     Diff::new(entry!(0x0063_9780, sky_precipitation::random_fraction() -> f32))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[RAND])
         .setup(|e, _| {
             random_doubles(e);
             e.register(RAND, |_, _| 16384u32.into_ret());
@@ -2667,7 +2390,6 @@ fn precipitation_random_helpers() {
         .assert_same();
     Diff::new(entry!(0x0063_97c0, sky_precipitation::random_scaled() -> f32))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[RAND])
         .setup(|e, _| {
             random_doubles(e);
             e.register(RAND, |_, _| 16384u32.into_ret());
@@ -2715,13 +2437,6 @@ fn precipitation_additional_geometry_data() {
         sky_precipitation::additional_geometry_data_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[
-        NI_OBJECT_CONSTRUCTOR,
-        MEMBER_INIT_00540830,
-        MEMBER_INIT_005E03D0,
-        VECTOR_CONSTRUCTOR_ITERATOR,
-        ALLOCATE_00401000,
-    ])
     .inputs(&[Input::Word, Input::Of(&[0, 4, 0x1000_0000]), Input::Word])
     .setup(|e, case| {
         e.register(NI_OBJECT_CONSTRUCTOR, |_, _| Ret::default());
@@ -2806,7 +2521,6 @@ fn precipitation_indexed_pointers_check_the_count() {
     Diff::new(entry!(0x0063_9a60, sky_precipitation::element_at_18(Ptr, u32) -> u32))
         .family_with_doubles(&SKY)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[ARRAY_COUNT_00658930])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(ARRAY_COUNT_00658930, |_, _| 2u32.into_ret());
@@ -2823,7 +2537,6 @@ fn precipitation_indexed_pointers_check_the_count() {
     Diff::new(entry!(0x0063_9ac0, sky_precipitation::element_at_54(Ptr, u32) -> u32))
         .family_with_doubles(&SKY)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[ESIZE_009938B0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(ESIZE_009938B0, |_, _| 2u16.into_ret());
@@ -2843,7 +2556,6 @@ fn precipitation_indexed_pointers_check_the_count() {
 fn precipitation_count_at_54_goes_to_the_callee() {
     Diff::new(entry!(0x0063_9b00, sky_precipitation::count_at_54(Ptr) -> u16))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[ESIZE_009938B0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(ESIZE_009938B0, |_, a| (a[0] | 0x50000u32).into_ret());
@@ -2895,7 +2607,6 @@ const ACCUMULATOR_FLOAT: u32 = 0x0050_8050;
 fn sun_constructor() {
     Diff::new(entry!(0x0064_04f0, sky_sun::sun_construct(Ptr) -> Ptr))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x00aa_13e0, 0x0063_3c90, 0x0066_b0d0, 0x00b6_60d0])
         .setup(|e, _| {
             quiet_all(e, &[0x0063_3c90, 0x0066_b0d0]);
             e.register(0x00aa_13e0, |_, _| 0x0060_0000u32.into_ret());
@@ -2914,7 +2625,6 @@ fn sun_destructor_and_scalar_deleting_destructor() {
         .family(&SCENE)
         .family(&DISPATCH)
         .family(&DRAW_F)
-        .goes_by_address(&[PICK_DESTRUCT])
         .setup(|e, _| {
             e.register(PICK_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x2c);
@@ -2949,7 +2659,6 @@ fn pick_deleting_destructor_frees_on_bit_0() {
     ))
     .family_with_doubles(&SKY)
     .family(&DRAW_F)
-    .goes_by_address(&[PICK_DESTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(PICK_DESTRUCT, |_, _| Ret::default());
@@ -2978,9 +2687,6 @@ fn sun_sky_flag_4() {
 fn sun_accumulator_float() {
     Diff::new(entry!(0x0064_27c0, sky_sun::accumulator_float(Ptr) -> f32))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0055_9450, 0x0040_4eb0, 0x0040_4ee0])
-        .goes_by_address(&[0x0050_8050])
-        .goes_by_address(&[0x0050_8050])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet_all(e, &[0x0040_4eb0, 0x0040_4ee0]);
@@ -3010,9 +2716,6 @@ fn precipitation_load_queues_an_accepted_model() {
         sky_precipitation::precipitation_load(Ptr<Precipitation>, Ptr)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0055_9450])
-    .goes_by_address(&[0x0048_cee0])
-    .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3054,24 +2757,6 @@ fn precipitation_load_ov2_rotates_the_roots_and_builds_children() {
         sky_precipitation::precipitation_load_ov2(Ptr<Precipitation>, Ptr)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[
-        0x0055_9450,
-        0x0066_b0d0,
-        0x00a5_ecb0,
-        0x00aa_13e0,
-        0x0044_7080,
-    ])
-    .goes_by_address(&[
-        0x0043_b230,
-        0x0043_b4a0,
-        0x0043_d410,
-        0x0045_3470,
-        0x0045_bc00,
-        0x0046_1130,
-        0x0065_3270,
-        0x006e_5cc0,
-        0x00a5_a040,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3163,32 +2848,6 @@ fn precipitation_update_reloads_and_scales() {
         sky_precipitation::precipitation_update(Ptr<Precipitation>, f32)
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(&[0x0044_72a0])
-    .goes_by_address(&[
-        0x0046_dd00,
-        0x0047_6c90,
-        0x0044_edb0,
-        0x0082_5c00,
-        0x0047_c850,
-        0x0045_0f90,
-        0x0066_b0d0,
-        0x0055_9450,
-        0x0044_1110,
-        0x0063_3c90,
-    ])
-    .goes_by_address(&[
-        0x0043_b4a0,
-        0x0045_67e0,
-        0x0045_a5e0,
-        0x0048_cee0,
-        0x004a_8ae0,
-        0x006e_5cc0,
-        0x00a5_9d30,
-    ])
-    .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
-    .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
-    .goes_by_address(&[0x0054_95f0])
-    .goes_by_address(&[0x0040_c110])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3350,34 +3009,6 @@ fn precipitation_update_reloads_and_scales() {
 fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
     Diff::new(entry!(0x0064_0810, sky_sun::sun_initialize(Ptr, u32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x00ba_f3c0,
-            0x00bb_0180,
-            0x0068_15c0,
-            0x0040_1050,
-            0x0045_2dc0,
-            0x0041_6870,
-            0x0041_4430,
-            0x0040_3e20,
-            0x00aa_13e0,
-            0x0055_9450,
-            0x0066_b0d0,
-            0x0063_3c90,
-            0x0043_b370,
-            0x00a5_ecb0,
-            0x0040_1000,
-        ])
-        .goes_by_address(&[
-            0x0040_3550,
-            0x0044_0490,
-            0x0045_8b30,
-            0x0049_02f0,
-            0x004b_c280,
-            0x004b_c2e0,
-            0x0053_7e90,
-        ])
-        .goes_by_address(&[0x0050_dd20])
-        .goes_by_address(&[0x0051_d000])
         .setup(|e, _| {
             e.register_double(0x0063_2d20, |_, _| Ret::default());
             quiet_all(
@@ -3464,10 +3095,6 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             e.mem.set_f32(this + 0x20, 0.75);
             vec![this, parent]
         })
-        .goes_by_address(&[0x00aa_1070])
-        .goes_by_address(&[0x0051_cf00, 0x00a7_5c20])
-        .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00a8_16a0, 0x00e9_8f20])
-        .goes_by_address(&[0x0063_2d20])
         .run()
         .assert_same();
 }
@@ -3556,52 +3183,6 @@ const BUILD_TEXTURE_COORDINATES: u32 = 0x0055_b980;
 const BUILD_TRIANGLES: u32 = 0x00a7_b850;
 const BUILD_CHILD_OBJECT: u32 = 0x0045_bc00;
 const ARRAY_AT_00877A30: u32 = 0x0087_7a30;
-
-/// The `typed_call!`s this test's setup doubles or leaves to the translation: no family it
-/// names holds them, so the direct branch goes by address, as another test runs them.
-const BUILD_GOES_BY_ADDRESS: &[u32] = &[
-    BUILD_GETTER_792760,
-    BUILD_GETTER_5081B0,
-    BUILD_GETTER_759450,
-    ARRAY_AT_00877A30,
-    BUILD_POINTER_GET,
-    ESIZE_009938B0,
-    0x0041_6870,
-    0x0040_1000,
-    0x0040_1050,
-    0x0065_8930,
-    0x00ec_62c0,
-    0x00ec_adb8,
-    0x0040_1030,
-    0x0041_69a0,
-    0x0043_b230,
-    0x0043_b300,
-    0x0044_edb0,
-    0x0045_2dc0,
-    0x0045_bad0,
-    0x0045_bc00,
-    0x0046_1130,
-    0x0047_6a80,
-    0x0048_65f0,
-    0x0049_5460,
-    0x004a_3760,
-    0x004a_8ae0,
-    0x004b_4880,
-    0x0053_7b10,
-    0x0055_b980,
-    0x0065_3270,
-    0x0068_15c0,
-    0x006a_1b60,
-    0x007a_f430,
-    0x007d_f1f0,
-    0x0080_41a0,
-    0x0096_11e0,
-    0x00a5_9d30,
-    0x00a7_b850,
-    0x00aa_13e0,
-    0x00bb_0d40,
-    0x0084_d030,
-];
 
 fn build_st0(value: f32) -> Ret {
     Ret {
@@ -3834,28 +3415,11 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
-    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
-    .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[1])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x0043_9410])
-    .goes_by_address(&[0x0052_4c40])
-    .goes_by_address(&[0x004d_7d70])
-    .goes_by_address(&[
-        0x00a5_b230,
-        0x00a5_d3a0,
-        0x00a7_26a0,
-        0x00a7_2bb0,
-        0x00a7_2ca0,
-    ])
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
-    .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }
@@ -3867,10 +3431,6 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
-    .goes_by_address(&[0x0053_9ef0, 0x0054_95f0, 0x005a_8060])
-    .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, BUILD_MODEL_NODE_RTTI, BUILD_SPHERE_RTTI);
@@ -3902,19 +3462,6 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         e.register_double(BUILD_TRIANGLES, move |_, _| triangles.into_ret());
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x0043_9410])
-    .goes_by_address(&[0x0052_4c40])
-    .goes_by_address(&[0x004d_7d70])
-    .goes_by_address(&[
-        0x00a5_b230,
-        0x00a5_d3a0,
-        0x00a7_26a0,
-        0x00a7_2bb0,
-        0x00a7_2ca0,
-    ])
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
-    .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }
@@ -3926,28 +3473,11 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
-    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
-    .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_CYLINDER_RTTI);
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x0043_9410])
-    .goes_by_address(&[0x0052_4c40])
-    .goes_by_address(&[0x004d_7d70])
-    .goes_by_address(&[
-        0x00a5_b230,
-        0x00a5_d3a0,
-        0x00a7_26a0,
-        0x00a7_2bb0,
-        0x00a7_2ca0,
-    ])
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
-    .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3955,10 +3485,6 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x00b5_7e30])
-    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
-    .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_MESH_RTTI);
@@ -3975,18 +3501,6 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         });
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x0043_9410])
-    .goes_by_address(&[0x004d_7d70])
-    .goes_by_address(&[
-        0x00a5_b230,
-        0x00a5_d3a0,
-        0x00a7_26a0,
-        0x00a7_2bb0,
-        0x00a7_2ca0,
-    ])
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
-    .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }
@@ -3999,15 +3513,12 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x0043_b230])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
         e.register(BUILD_FIRST_CONTROLLER, |_, _| 0u32.into_ret());
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
     // An emitter kind nothing handles: the shape is deleted and null answered.
@@ -4016,8 +3527,6 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         sky_precipitation::build_precipitation_child(Ptr<Precipitation>, u32, u32, u32) -> u32
     ))
     .family_with_doubles(&SKY)
-    .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, 0x0bad_0000);
@@ -4030,9 +3539,6 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         e.register(BUILD_DELETING_SLOT, |_, _| Ret::default());
         build_child(e, &scene, case.word(0))
     })
-    .goes_by_address(&[0x004d_7d70])
-    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4209,7 +3715,6 @@ mod weather_fields {
     fn pick_weather() {
         Diff::new(entry!(0x0063_d5c0, fields::pick_weather(u32) -> Ptr))
             .family_with_doubles(&SKY)
-            .goes_by_address(&[0x0058_27d0])
             .inputs(&[Input::Word])
             .setup(|e, c| {
                 let climate = e.mem.alloc(0x40);
@@ -4336,7 +3841,6 @@ mod sky_state {
             .family_with_doubles(&SKY)
             .family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0085_7a10, 0x0085_79b0])
             .inputs(&[Input::Of(VERSIONS), Input::Of(&[0, 5, 10, 15])])
             .max_cases(24)
             .setup(|e, c| {
@@ -4351,7 +3855,6 @@ mod sky_state {
     fn explicit_buffer_records() {
         Diff::new(entry!(0x0063_eb70, state::save_to_buffer(u32, u32)))
             .family_with_doubles(&SKY)
-            .goes_by_address(&[0x0086_5df0, 0x0086_5e50])
             .inputs(&[Input::Of(&[0, 5, 10, 15])])
             .setup(|e, c| {
                 e.register(0x0086_5df0, |e, a| {
@@ -4422,7 +3925,6 @@ mod sky_state {
         Diff::new(entry!(0x0063_e290, state::detach_stars(u32)))
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0066_b0d0])
             .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x4321])])
             .setup(|e, c| {
                 let stars = e.mem.alloc(12);
@@ -4451,7 +3953,6 @@ mod sky_state {
         Diff::new(entry!(0x0063_9c90,state::advance_sound(Ptr,u32)->bool))
             .family_with_doubles(&SKY)
             .family(&EXTRA_DATA)
-            .goes_by_address(&[0x0045_7fe0])
             .inputs(&[
                 Input::Of(&[0, 10, 11, 0xffff_fff0]),
                 Input::Of(&[10, 0x8000_000a, 0x7fff_ffff]),
@@ -4472,7 +3973,6 @@ mod sky_state {
     fn sound_destructor() {
         Diff::new(entry!(0x0063_a3c0,state::delete_sound(Ptr,u32)->Ptr))
             .family_with_doubles(&SKY)
-            .goes_by_address(&[0x0052_d240, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 e.register(0x0052_d240, |e, a| {
@@ -4714,7 +4214,6 @@ mod wind_and_flash {
             .family_with_doubles(&SKY)
             .family(&CRT)
             .family(&CELL_REFS)
-            .goes_by_address(&[0x0045_2e70, 0x0057_e960])
             .inputs(&[
                 Input::Of(&[1, 2, 3]),
                 Input::Of(&[0, 1, 2]),
@@ -4838,7 +4337,6 @@ mod wind_and_flash {
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
             .family_with_doubles(&engine_typed::forms::FORMS)
-            .goes_by_address(&[0x004d_ce50, 0x004e_3c40])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 0x3e80_0000])])
             .max_cases(8)
             .setup(|e, c| {
@@ -4905,7 +4403,6 @@ mod wind_and_flash {
                 });
                 vec![sky]
             })
-            .goes_by_address(&[0x00ad_88f0])
             .run()
             .assert_same();
     }
@@ -5066,13 +4563,6 @@ mod wind_and_flash {
         Diff::new(entry!(0x0063_e210, state::unload_textures(u32)))
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[
-                NI_POINTER_ASSIGN,
-                GET_PROPERTY,
-                DYNAMIC_CAST,
-                0x0043_8390,
-                0x0043_b1b0,
-            ])
             .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 16, 31])])
             .setup(|e, c| {
                 quiet_all(
@@ -5115,15 +4605,6 @@ mod wind_and_flash {
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
             .family(&EXTRA_DATA)
-            .goes_by_address(&[
-                0x0070_2360,
-                0x0070_5ea0,
-                0x0045_3a70,
-                0x00ad_73b0,
-                0x0048_3710,
-                0x0045_7fe0,
-                0x0040_8840,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 4, 8, 12, 16, 20, 48, 52]),
                 Input::Of(&[0, 1, 2, 3]),
@@ -5164,7 +4645,6 @@ mod wind_and_flash {
                 let volume = [0.25f32, 0.625, 0.75, f32::NAN][c.word(1) as usize];
                 vec![sound, volume.to_bits()]
             })
-            .goes_by_address(&[0x00ad_8ce0, 0x00ad_8930, 0x00ad_8830, 0x00ad_8a20])
             .run()
             .assert_same();
     }
@@ -5216,7 +4696,6 @@ mod wind_and_flash {
         Diff::new(entry!(0x0063_a0b0, state::destroy_sky(u32)))
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
-            .goes_by_address(SKY_CLEANUP)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| vec![teardown_fixture(e, c.word(0))])
             .run()
@@ -5228,7 +4707,6 @@ mod wind_and_flash {
         Diff::new(entry!(0x0063_a080,state::delete_sky(u32,u32)->u32))
             .family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
-            .goes_by_address(SKY_CLEANUP)
             .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| vec![teardown_fixture(e, c.word(0)), c.word(1)])
             .run()
@@ -5243,13 +4721,6 @@ mod wind_and_flash {
             .family(&leaf::LEAVES)
             .family(&EXTRA_DATA)
             .family(&DISPATCH)
-            .goes_by_address(&[
-                0x0040_1000,
-                0x0040_3d30,
-                0x0040_8d60,
-                0x0045_3a70,
-                0x00ad_73b0,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3, 4, 5]),
                 Input::Of(&[1, 2, 3]),
@@ -5298,8 +4769,6 @@ mod wind_and_flash {
                 }
                 vec![sky, if mode == 0 { 0 } else { weather }]
             })
-            .goes_by_address(&[0x00ad_8d10])
-            .goes_by_address(&[0x005a_e3d0])
             .run()
             .assert_same();
     }
@@ -5328,14 +4797,6 @@ fn sky_mode_crossings_manage_visibility_and_sound() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&SKY)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
-        .goes_by_address(&[
-            0x0048_3710,
-            0x0045_0f90,
-            0x0043_b230,
-            0x0040_1030,
-            0x0047_02f0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -5381,7 +4842,6 @@ fn sky_mode_crossings_manage_visibility_and_sound() {
             }
             vec![sky, c.word(1)]
         })
-        .goes_by_address(&[0x00ad_8930, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -5391,7 +4851,6 @@ fn climate_default_forced_and_unchanged() {
     use engine_typed::sky::state;
     Diff::new(entry!(0x0063_c8f0, state::set_climate(u32, u32, bool)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0048_39c0, 0x00ec_43fb])
         .inputs(&[
             Input::Of(&[0, 0x1100]),
             Input::Of(&[0, 0x1100, 0x2200]),
@@ -5426,16 +4885,7 @@ fn climate_default_forced_and_unchanged() {
 fn restore_sky_across_fog_colour_format_change() {
     use engine_typed::sky::state;
     Diff::new(entry!(0x0063_ecb0, state::load_sky(u32, u32)))
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x008d_6f30])
         .family_with_doubles(&SKY)
-        .goes_by_address(&[
-            0x0059_5f50,
-            0x0059_5fc0,
-            0x0058_22a0,
-            0x0053_2ff0,
-            0x0050_f9a0,
-        ])
-        .goes_by_address(&[0x0086_48a0, 0x0086_4980, 0x0048_39c0, 0x00ec_43fb])
         .inputs(&[
             Input::Of(&[0x11, 0x12, 0xff]),
             Input::Of(&[0, 8, 0x40]),
@@ -5497,15 +4947,6 @@ fn weather_audio_blending_thunder_and_removal() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::ai::AI)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1030,
-            0x0052_d240,
-            0x0048_7f50,
-            0x0045_7fe0,
-            0x0070_2360,
-            0x0070_5ea0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
             Input::Of(&[0, 0x3e80_0000, 0x3f40_0000, 0x3f80_0000, 0x7fc0_0001]),
@@ -5606,15 +5047,6 @@ fn weather_audio_blending_thunder_and_removal() {
             }
             vec![sky]
         })
-        .goes_by_address(&[
-            0x00ad_8ce0,
-            0x00ad_8930,
-            0x00ad_8830,
-            0x00ad_8a20,
-            0x00ad_88f0,
-            0x00ad_8d10,
-        ])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -5728,7 +5160,6 @@ fn hdr_first_use_registers_pairs_and_clears_weights() {
         .family(&ANIMATION)
         .family(&DISPATCH)
         .family(&engine_typed::scripts::SCRIPTS)
-        .goes_by_address(&[0x00aa_13e0, 0x0052_9490])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             hdr_hours(e);
@@ -5759,7 +5190,6 @@ fn hdr_first_use_registers_pairs_and_clears_weights() {
             });
             vec![sky]
         })
-        .goes_by_address(&[0x0063_1540])
         .run()
         .assert_same();
 }
@@ -5769,7 +5199,6 @@ fn climate_refresh_override_midnight_and_weather_hook() {
     use engine_typed::sky::transition;
     Diff::new(entry!(0x0063_d1d0, transition::update(u32)))
         .family_with_doubles(&SKY)
-        .goes_by_address(&[0x0047_6be0])
         .family(&leaf::LEAVES)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::game_update::GAME_UPDATE)
@@ -6044,7 +5473,6 @@ fn fog_cell_weather_camera_and_submersion() {
     use engine_typed::sky::fog;
     Diff::new(entry!(0x0063_bce0, fog::update(u32)))
         .lighting_families()
-        .goes_by_address(&[0x0045_c670, 0x0055_8310, 0x0040_3e20, 0x0042_5fd0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -6280,31 +5708,6 @@ impl ClimateCases for Diff {
             .family(&leaf::LEAVES)
             .family(&ANIMATION)
             .family(&engine_typed::multibound::MULTIBOUND)
-            .goes_by_address(&[
-                0x0040_1000,
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0066_b0d0,
-                0x00a5_a040,
-                0x00a5_9c60,
-                0x0043_d410,
-                0x0040_3e20,
-                0x0045_cec0,
-                0x0040_37b0,
-                0x0040_37d0,
-                0x0043_8390,
-                0x0040_4820,
-                0x0048_cee0,
-                0x0040_8da0,
-                0x006f_a820,
-                0x0055_85e0,
-                0x0043_b230,
-                0x00a5_9d30,
-                0x0043_b370,
-                0x0040_6f60,
-                0x0042_ce10,
-                0x0045_6a20,
-            ])
     }
 }
 
@@ -6336,7 +5739,6 @@ fn climate_dirty_flag_moon_lifetime_and_sun_entries() {
             }
             vec![sky]
         })
-        .goes_by_address(&[0x00b5_5840])
         .run()
         .assert_same();
 }
@@ -6387,7 +5789,6 @@ fn visible_sky_moon_shadows_clouds_and_glare_hook() {
             }
             vec![sky]
         })
-        .goes_by_address(&[0x00b5_5840])
         .run()
         .assert_same();
 }
@@ -6406,18 +5807,6 @@ fn sky_frame_camera_modes_components_and_flash() {
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::extra_data::EXTRA_DATA)
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0086_7da0,
-            0x0086_7de0,
-            0x0045_c670,
-            0x0055_8310,
-            0x0045_bb80,
-            0x0082_5c00,
-            0x0040_3e20,
-            0x0042_5fd0,
-        ])
         .control_words(&[0x027f, 0x007f])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .max_cases(24)
@@ -6476,30 +5865,6 @@ fn sky_initialize_replaces_components_and_attaches_root() {
         .family_with_doubles(&SKY)
         .family(&leaf::LEAVES)
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0096_11e0,
-            0x0066_b0d0,
-            0x0063_3c90,
-            0x00aa_13e0,
-            0x0040_1000,
-            0x00c4_6970,
-            0x0054_68d0,
-            0x0049_02f0,
-            0x0044_0460,
-            0x00a5_ecb0,
-            0x0043_91c0,
-            0x0043_9340,
-            0x0043_9390,
-            0x0049_ed90,
-            0x0043_9410,
-            0x0045_cec0,
-            0x0040_8d60,
-            0x0054_f4f0,
-            0x00a5_a040,
-            VECTOR_CONSTRUCT,
-        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .max_cases(8)
         .setup(|e, c| {
@@ -6586,7 +5951,6 @@ fn sky_initialize_replaces_components_and_attaches_root() {
             );
             vec![sky, root, 0x9000]
         })
-        .goes_by_address(&[0x00b6_60d0])
         .run()
         .assert_same();
 }

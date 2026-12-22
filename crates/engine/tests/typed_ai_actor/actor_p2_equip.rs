@@ -210,100 +210,6 @@ const SIBLING_STAND_INS: &[(u32, u32)] = &[
     (0x0089_4940, T_ZERO),
 ];
 
-/// The AI family's `typed_call!`s these tests leave by address where the family is not named: this
-/// piece's own and the family's others (their stand-ins above, or the translations).
-const AI_BY_ADDRESS: &[u32] = &[
-    0x0088_c830,
-    0x0095_ea30,
-    0x0088_d2d0,
-    0x0088_d7d0,
-    0x0088_db20,
-    0x0088_e0f0,
-    0x0088_e110,
-    0x0089_4cc0,
-    0x0093_06d0,
-    0x0094_df60,
-    0x0088_4f80,
-    0x008a_cba0,
-    0x008a_ded0,
-    0x008b_be00,
-    0x008c_1de0,
-    0x008c_2630,
-    0x008b_0b00,
-    0x008c_51c0,
-    0x008a_dcb0,
-    0x0093_1d30,
-    0x0089_7910,
-    0x0093_1fb0,
-    0x0093_3150,
-];
-
-/// The other families' `typed_call!`s these tests leave by address (their stand-ins above, or the
-/// translations).
-const BY_ADDRESS: &[u32] = &[
-    0x0049_74a0,
-    0x0049_94f0,
-    0x0040_1000,
-    0x0040_1170,
-    0x0056_7400,
-    0x0070_2360,
-    0x008c_17c0,
-    0x008c_1940,
-    0x0040_3df0,
-    0x0042_ce10,
-    0x004c_8f30,
-    0x0041_8ab0,
-    0x0041_0220,
-    0x0047_c850,
-    0x0041_8520,
-    0x00ec_43fb,
-    0x0041_8c00,
-    0x0042_2820,
-    0x0082_48e0,
-    0x0082_3c40,
-    0x0048_3710,
-    0x0040_30b0,
-    0x0040_36d0,
-    0x0040_5da0,
-    0x0041_a250,
-    0x0041_89c0,
-    0x0041_a3e0,
-    0x0041_8a00,
-    0x0041_a540,
-    0x004e_af60,
-    0x004b_4500,
-    0x0043_9e90,
-    0x0095_0a60,
-    0x005f_2440,
-    0x0049_6080,
-    0x0096_27f0,
-    0x0049_4740,
-    0x0057_0f60,
-    0x0058_db10,
-    0x0080_f7d0,
-    0x008c_e180,
-    0x0048_0d10,
-    0x0050_94b0,
-    0x005d_43c0,
-    0x0044_59e0,
-    0x0050_93f0,
-    0x0050_9420,
-    0x005c_4210,
-    0x004b_e330,
-    0x005b_9b00,
-    0x0095_0b00,
-    0x0044_6390,
-    0x0048_73d0,
-    0x004a_8f20,
-    0x0051_4fd0,
-    0x004a_aff0,
-    0x004c_0bf0,
-    0x004d_5c60,
-    0x004c_0cf0,
-    0x004b_ffe0,
-    0x0060_61b0,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -665,8 +571,6 @@ impl OnWorld for Diff {
     ) -> Diff {
         let d = self
             .family(&leaf::LEAVES)
-            .goes_by_address(AI_BY_ADDRESS)
-            .goes_by_address(BY_ADDRESS)
             .inputs(&[Input::Of(cases)])
             .max_cases(cases.len())
             .setup(move |e, case| {
@@ -683,7 +587,6 @@ impl OnWorld for Diff {
     fn queued(self, cases: &'static [u32]) -> Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(cases)])
             .max_cases(cases.len())
@@ -761,18 +664,14 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         0x0088_c650,
         actor_p2_equip::queue_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_EQUIP)
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0088_c790,
         actor_p2_equip::queue_un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_UN_EQUIP)
-    .goes_by_address(&[0x0040_b800])
     .run()
     .assert_same();
 }
@@ -821,12 +720,7 @@ fn actor_p2_equip_equips_each_form_type() {
         0x0088_c830,
         actor_p2_equip::equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
-    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .on_world(&EQUIP, true, equip_words)
-    .goes_by_address(&[0x0051_5040])
-    .goes_by_address(&[0x005f_5950])
-    .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
-    .goes_by_address(&[0x0094_62c0, 0x0095_e6f0])
     .run()
     .assert_same();
 }
@@ -873,32 +767,23 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_d7d0,
         actor_p2_equip::un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8) -> u8
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(&UN_EQUIP, false, equip_words)
-    .goes_by_address(&[0x00ad_8930, 0x00ad_8da0, 0x00ad_8d10])
-    .goes_by_address(&[0x0095_eb10])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0088_e110,
         actor_p2_equip::remove_item(Ptr, Ptr, i32, Ptr, u8, u8) -> u8
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_world(&REMOVE, false, |w, _| {
         vec![w.actor, w.item, 2, w.list, 1, 1]
     })
-    .goes_by_address(&[0x0040_b800])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0088_db20,
         actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8
     ))
-    .goes_by_address(&[0x0040_a420])
-    .goes_by_address(&[0x004b_f220])
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
-    .goes_by_address(&[0x004b_d880])
-    .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -926,9 +811,6 @@ fn actor_p2_equip_puts_on_and_takes_off_furniture_quick() {
     .on_world(&PUT_IN_CHAIR, true, |w, case| {
         vec![w.actor, w.furniture, w.marker, 0x1_0005, bit(case, MANY)]
     })
-    .goes_by_address(&[0x0050_9920, 0x0050_99c0])
-    .goes_by_address(&[0x0056_8650])
-    .goes_by_address(&[0x004a_0c90, 0x0055_d520, 0x0056_20e0, 0x0056_8020])
     .run()
     .assert_same();
     Diff::new(entry!(

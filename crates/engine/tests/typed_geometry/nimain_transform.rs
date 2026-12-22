@@ -59,7 +59,6 @@ fn transform(e: &mut Engine, words: &[u32; 7], method: u32) -> u32 {
 fn texture_transform_matrix_update() {
     Diff::new(entry!(0x00a8_8cd0, nimain_transform::matrix_update(Ptr)))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00ec_62c0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::F32,
@@ -91,7 +90,6 @@ fn texture_transform_construct() {
         nimain_transform::transform_construct(Ptr, Ptr, f32, Ptr, Ptr, u32) -> Ptr
     ))
     .family(&geometry::GEOMETRY)
-    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .max_cases(64)
     .float_sweep(16)
@@ -160,7 +158,6 @@ fn texture_transform_load_and_save() {
         e.mem.write(this, &[0xaa; 0x48]);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_8c80, 0x00a6_8ce0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -182,7 +179,6 @@ fn texture_transform_load_and_save() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_8c80, 0x00a6_8ce0])
     .run()
     .assert_same();
 }
@@ -196,7 +192,6 @@ fn texture_transform_differs() {
         nimain_transform::transform_differs(Ptr, Ptr) -> u32
     ))
     .family(&geometry::GEOMETRY)
-    .goes_by_address(&[0x0051_c330])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         e.register_double(POINT_DIFFERS, |e, a| (e.mem.u32(a[0]) & 0x101).into_ret());

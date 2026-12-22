@@ -112,11 +112,6 @@ fn construct_copy_and_make() {
         shield::shield_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
-    .goes_by_address(&[0x0067_3400])
-    .goes_by_address(&[super::SETTING_FLAG])
-    .goes_by_address(&[0x0058_6150])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);
@@ -131,11 +126,6 @@ fn construct_copy_and_make() {
     .assert_same();
     Diff::new(entry!(0x0082_7fa0, shield::shield_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
-        .goes_by_address(&[0x0067_3400])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0058_6150])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -146,8 +136,6 @@ fn construct_copy_and_make() {
         .assert_same();
     Diff::new(entry!(0x0082_7fa0, shield::shield_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -158,7 +146,6 @@ fn construct_copy_and_make() {
         .assert_same();
     Diff::new(entry!(0x0082_80a0, shield::shield_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0);
@@ -197,16 +184,12 @@ fn start_adds_the_magnitude_when_flagged_or_instant() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_8120, shield::shield_start(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0055_b980, 0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
             vec![this]
         })
-        .goes_by_address(&[0x005d_1260])
         .run()
         .assert_same();
 }
@@ -217,8 +200,6 @@ fn update_adds_magnitude_times_seconds() {
     Diff::new(entry!(0x0082_81b0, shield::shield_update(Ptr, f32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios), Input::F32])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -233,16 +214,12 @@ fn finish_takes_the_magnitude_back_when_flagged() {
     let scenarios: &'static [u32] = &[0, 2, 4, 6];
     Diff::new(entry!(0x0082_8260, shield::shield_finish(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
             vec![this]
         })
-        .goes_by_address(&[0x005d_1260])
         .run()
         .assert_same();
 }
@@ -255,8 +232,6 @@ fn modify_skips_without_actor_or_for_value_0x4d() {
         shield::shield_modify_additional_actor_value(Ptr, u32, f32)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0082_5c00])
-    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(words), Input::Of(&[0x7f80_0001])])
     .setup(|e, c| {
         let (this, actor) = world(e, c.word(0));
@@ -291,19 +266,14 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_83f0, shield::shield_save_game(Ptr, u32)))
             .with_save_version()
-            .goes_by_address(&[0x0082_5c00])
-            .goes_by_address(&[0x0085_79b0])
             .inputs(&[])
             .setup(setup)
-            .goes_by_address(&[0x0085_7a10])
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_8430, shield::shield_load_game(Ptr, u32)))
             .with_save_version()
-            .goes_by_address(&[0x0085_79e0])
             .inputs(&[])
             .setup(setup)
-            .goes_by_address(&[0x0085_7aa0])
             .run()
             .assert_same();
     }

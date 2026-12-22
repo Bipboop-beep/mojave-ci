@@ -151,7 +151,6 @@ fn material_manager_all_seven() {
         d3d_vb_blocks::material_manager_purge_record(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -179,7 +178,6 @@ fn material_manager_all_seven() {
         d3d_vb_blocks::material_manager_purge_default(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -201,7 +199,6 @@ fn material_manager_all_seven() {
         d3d_vb_blocks::material_manager_set_record(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -227,7 +224,6 @@ fn material_manager_all_seven() {
         d3d_vb_blocks::material_manager_set_default(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .setup(|e, _| {
         setup_vb_world(e);
         let rec = e.mem.alloc(0x4c);
@@ -312,7 +308,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
 
     Diff::new(entry!(0x00e9_4290, d3d_vb_blocks::vb_free_pools_shutdown()))
         .family(&SHADER)
-        .goes_by_address(&[NI_DELETE, NI_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_vb_world(e);
@@ -348,7 +343,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_vb_world(e);
@@ -382,7 +376,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
 
     Diff::new(entry!(0x00e9_43c0, d3d_vb_blocks::vb_set_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_vb_world(e);
@@ -408,7 +401,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
 
     Diff::new(entry!(0x00e9_44f0, d3d_vb_blocks::vb_free_chips_refill()))
         .family(&SHADER)
-        .goes_by_address(&[NI_NEW])
         .setup(|e, _| {
             setup_vb_world(e);
             let old = e.mem.alloc(0x44);
@@ -423,7 +415,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::vb_set_create_block(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -456,7 +447,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::unshared_geometry_group_create() -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -491,7 +481,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::vb_block_free_chunk(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[ARRAY_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -521,7 +510,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::free_chunk_chain_refill()
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .setup(|e, _| {
         setup_vb_world(e);
         vec![]
@@ -534,7 +522,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::free_chunk_chain_shutdown()
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .setup(|e, _| {
         setup_vb_world(e);
         let c0 = e.mem.alloc(0x20);
@@ -552,7 +539,6 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::vb_block_chunk_array_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE])
     .setup(|e, _| {
         setup_vb_world(e);
         let this = e.mem.alloc(0x34);
@@ -567,9 +553,7 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         d3d_vb_blocks::vb_block_alloc_chunk(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0x20, 0x81])])
-    .goes_by_address(&[0x00a6_4330])
     .setup(|e, c| {
         setup_vb_world(e);
         let this = e.mem.alloc(0x34);
@@ -683,7 +667,6 @@ fn renderer_helpers_all_seventeen() {
     };
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[NI_NEW, 0x00ec_7690, 0x00ec_67aa, 0x00a6_42a0])
             .inputs(&[Input::Flag])
             .setup(move |e, c| {
                 setup_creators(e);
@@ -722,7 +705,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::format_list_add_unique(u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[ALLOCATE_NODE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -743,22 +725,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::renderer_sdm_init()
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        ALLOCATE_NODE,
-        NI_ALLOC,
-        NI_NEW,
-        MEMSET,
-        MAP_REMOVE_ALL,
-        ARRAY_SET_AT,
-        ARRAY_SET_SIZE,
-        RENDERER_PASS_POOL_INIT,
-        GET_FIXED_STRING,
-        STRING_RELEASE,
-        0x00aa_0390,
-        0x00ec_7690,
-        0x00ec_67aa,
-        0x00a6_42a0,
-    ])
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         setup_creators(e);
@@ -810,13 +776,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::renderer_sdm_shutdown()
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        INIT_RELEASE_FIRST,
-        NI_FREE,
-        MAP_REMOVE_ALL,
-        GET_FIXED_STRING,
-        STRING_RELEASE,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -832,7 +791,6 @@ fn renderer_helpers_all_seventeen() {
         }
         vec![]
     })
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 
@@ -841,7 +799,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::renderer_sdm_register(Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[REGISTER_STARTUP])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -889,7 +846,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::hlsl_vertex_shader_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE, GET_FIXED_STRING, STRING_RELEASE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -942,7 +898,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::constant_desc_delete(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE, NI_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -957,7 +912,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::constant_desc_create(u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);
@@ -976,7 +930,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::split_shader_path(u32, u32, u32, u32, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[SPLITPATH_S])
     .setup(|e, _| {
         setup_vb_world(e);
         vec![1, 2, 3, 4, 5]
@@ -1016,7 +969,6 @@ fn renderer_helpers_all_seventeen() {
         d3d_renderer_helpers::constant_desc_base_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);

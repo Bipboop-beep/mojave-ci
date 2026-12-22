@@ -443,7 +443,6 @@ fn rt_dyn_cast_reference() {
         e.mem.set_u32(MALLOC_FAILS, case.word(1));
         words
     })
-    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

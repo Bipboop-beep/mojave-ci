@@ -13,7 +13,6 @@ fn words(e: &mut Engine) -> Vec<u32> {
 #[test]
 fn emergency_close() {
     Diff::new(entry!(0x005d_9160,commands::emergency_close(ScriptArgs)->bool))
-        .goes_by_address(&[0x0070_37e0])
         .setup(|e, _| {
             e.register_double(0x0070_37e0, |_, _| Ret::default());
             words(e)
@@ -25,7 +24,6 @@ fn emergency_close() {
 #[test]
 fn open_character_menu() {
     Diff::new(entry!(0x005d_9350,commands::open_character_menu(ScriptArgs)->bool))
-        .goes_by_address(&[0x0070_5870])
         .setup(|e, _| {
             e.register_double(0x0070_5870, |_, _| Ret::default());
             words(e)
@@ -43,7 +41,6 @@ fn echo(e: &mut Engine, enabled: u32) {
 #[test]
 fn set_console_output() {
     Diff::new(entry!(0x005d_9170,commands::set_console_output(ScriptArgs)->bool))
-        .goes_by_address(&[0x0071_b160, 0x0071_dd50])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             echo(e, c.word(1));
@@ -79,7 +76,6 @@ fn set_console_output() {
 fn grabbed_reference() {
     Diff::new(entry!(0x005d_9730,commands::grabbed_reference(ScriptArgs)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0089_f4e0, 0x005a_cc70])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Word])
         .setup(|e, c| {
             echo(e, c.word(1));
@@ -133,13 +129,6 @@ trait ObjectiveFixture {
 impl ObjectiveFixture for Diff {
     fn with_objective(self, writing: bool) -> Diff {
         self.family(&engine_core::typed::leaf::LEAVES)
-            .goes_by_address(&[
-                0x0060_c8e0,
-                0x005a_5dc0,
-                0x005a_5e70,
-                0x0059_e400,
-                0x005e_c5d0,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
                 Input::Of(&[0, 1]),
@@ -194,7 +183,6 @@ fn set_objective_displayed() {
 #[test]
 fn broadcast_state() {
     Diff::new(entry!(0x005d_81b0,commands::broadcast_state(ScriptArgs)->bool))
-        .goes_by_address(&[0x0083_5b90])
         .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             echo(e, c.word(1));
@@ -211,7 +199,6 @@ fn broadcast_state() {
 #[test]
 fn pipboy_radio() {
     Diff::new(entry!(0x005d_7fb0,commands::pipboy_radio(ScriptArgs)->bool))
-        .goes_by_address(&[0x0083_24e0, 0x0083_2240])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -252,13 +239,6 @@ fn pipboy_radio() {
 fn cell_point() {
     Diff::new(entry!(0x005d_8420,commands::cell_point(ScriptArgs)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x00ec_61c0,
-            0x008d_6f30,
-            0x00ec_6130,
-            0x005d_8550,
-            0x0055_78e0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -288,7 +268,6 @@ fn text_and_byte() {
             e.register(0x004d_eed0, |_, _| ret(0));
             words(e)
         })
-        .goes_by_address(&[0x004d_eed0])
         .run()
         .assert_same();
 }
@@ -296,7 +275,6 @@ fn text_and_byte() {
 #[test]
 fn format_command() {
     Diff::new(entry!(0x005d_8bf0,commands::format_command(ScriptArgs)->bool))
-        .goes_by_address(&[0x0040_37b0, 0x0040_37d0, 0x005b_4960])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -316,7 +294,6 @@ fn format_command() {
 #[test]
 fn trigger_enter() {
     Diff::new(entry!(0x005d_8cf0,commands::trigger_enter(ScriptArgs)->bool))
-        .goes_by_address(&[0x005d_43c0, 0x005a_c190, 0x0057_2e10, 0x0056_5870])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 4, 5, 6])])
         .setup(|e, c| {
             let mut args = words(e);
@@ -340,7 +317,6 @@ fn trigger_enter() {
 fn update_reference() {
     Diff::new(entry!(0x005d_8e20,commands::update_reference(ScriptArgs)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0048_4e60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -358,7 +334,6 @@ fn update_reference() {
             e.register(0x005a_e3d0, |_, _| ret(0));
             args
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -366,7 +341,6 @@ fn update_reference() {
 #[test]
 fn queue_actor_menu() {
     Diff::new(entry!(0x005d_9430,commands::queue_actor_menu(ScriptArgs)->bool))
-        .goes_by_address(&[0x0056_6950, 0x0070_9470])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -388,7 +362,6 @@ fn queue_actor_menu() {
 fn place_with_health() {
     Diff::new(entry!(0x005d_90a0,commands::place_with_health(ScriptArgs)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x005c_4b30, 0x005a_cc70])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -410,16 +383,6 @@ fn place_with_health() {
 fn give_items() {
     Diff::new(entry!(0x005d_8e80,commands::give_items(ScriptArgs)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0056_7e10,
-            0x0048_1610,
-            0x0040_1170,
-            0x0048_7f70,
-            0x0050_0940,
-            0x0048_18e0,
-            0x0048_21a0,
-            0x0048_1680,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let mode = c.word(0);

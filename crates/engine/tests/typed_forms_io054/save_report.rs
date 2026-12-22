@@ -31,7 +31,6 @@ fn report_groups_packed_headers_skips_nulls_and_includes_extra_sizes() {
     ];
     Diff::new(entry!(0x0085_5ba0, save_report::print_stats(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let mode = c.word(0);

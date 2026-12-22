@@ -62,7 +62,6 @@ fn is_equal_compares_the_base_and_the_six_scalars() {
         0x00a5_0e00,
         bspline_comp_transform::is_equal(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[TRANSFORM_IS_EQUAL])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -94,7 +93,6 @@ fn deleting_destructor_deletes_only_on_bit_0() {
         0x00a5_0e50,
         bspline_comp_transform::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[B_SPLINE_DESTRUCTOR])
     .inputs(&[Input::Of(&[0, 1, 2, 0x8000_0001, 0xffff_ffff])])
     .setup(|e, case| {
         world(e);
@@ -110,7 +108,6 @@ fn deleting_destructor_deletes_only_on_bit_0() {
         let this = e.mem.alloc(0x60);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -122,7 +119,6 @@ fn create_clone_constructs_copies_and_keeps_the_scalars() {
         0x00a5_0e70,
         bspline_comp_transform::create_clone(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[TRANSFORM_CONSTRUCTOR, TRANSFORM_COPY_MEMBERS])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -156,7 +152,6 @@ fn create_clone_constructs_copies_and_keeps_the_scalars() {
         }
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -168,7 +163,6 @@ fn create_object_constructs_an_interpolator() {
         0x00a5_0f00,
         bspline_comp_transform::create_object() -> Ptr
     ))
-    .goes_by_address(&[TRANSFORM_CONSTRUCTOR])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -189,7 +183,6 @@ fn create_object_constructs_an_interpolator() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -202,7 +195,6 @@ fn load_binary_reads_the_six_scalars_at_once() {
         0x00a5_1140,
         bspline_comp_transform::load_binary(Ptr, Ptr)
     ))
-    .goes_by_address(&[TRANSFORM_LOAD_BINARY])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -240,7 +232,6 @@ fn save_binary_writes_the_six_scalars_at_once() {
         0x00a5_1180,
         bspline_comp_transform::save_binary(Ptr, Ptr)
     ))
-    .goes_by_address(&[TRANSFORM_SAVE_BINARY])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -279,7 +270,6 @@ fn viewer_strings_add_the_class_name() {
         0x00a5_11c0,
         bspline_comp_transform::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[TRANSFORM_GET_VIEWER_STRINGS])
     .inputs(&[
         Input::Of(&[4, 3, 0]),
         Input::Of(&[2, 3, 5]),
@@ -312,8 +302,6 @@ fn viewer_strings_add_the_class_name() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

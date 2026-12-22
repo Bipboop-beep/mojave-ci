@@ -111,7 +111,6 @@ fn construct_fills_a_new_task() {
             e.mem.write(task, &[0xaa; 0x14]);
             vec![task]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -138,7 +137,6 @@ fn destructor_body_releases_target_then_controller() {
             }
             vec![task]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -215,7 +213,6 @@ fn allocate_task_array_makes_and_constructs_tasks() {
         });
         vec![count]
     })
-    .goes_by_address(&[0x00aa_1420])
     .run()
     .assert_same();
 }
@@ -268,7 +265,6 @@ fn vector_deleting_destructor_destroys_one_or_an_array() {
         }
     })
     .family(&engine_typed::crt::CRT)
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -277,7 +273,6 @@ fn vector_deleting_destructor_destroys_one_or_an_array() {
 fn destroy_task_block_tears_down_the_block_and_copies() {
     Diff::new(entry!(0x00a5_6df0, geom_morpher_task::destroy_task_block()))
         .family(&ANIMATION)
-        .goes_by_address(&[D3D_PASS_RELEASE])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -351,8 +346,6 @@ fn pool_add_block_appends_tasks_to_the_pool() {
     })
     // A failed header allocation leaves a null block the exe reads and writes through.
     .expect_stops(|case| case.word(3) == 0)
-    .goes_by_address(&[0x00aa_1420])
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 }
@@ -396,7 +389,6 @@ fn clear_releases_and_returns_the_task_to_the_pool() {
             }
             vec![task]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }

@@ -94,7 +94,6 @@ mod hkpspringaction_agent {
             0x00d4_d410,
             hkpspringaction_agent::hkp_spring_action_set_positions_in_body_space(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -157,7 +156,6 @@ mod hkpspringaction_agent {
             0x00d4_d530,
             hkpspringaction_agent::hkp_spring_action_apply_action(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -331,15 +329,6 @@ mod hkpstiffspringchaindata_chain_jacobian {
 
             args![this, input, output].to_vec()
         })
-        .goes_by_address(&[
-            0x00d6_f2b0,
-            0x00dd_13b0,
-            0x00c8_5750,
-            0x00c7_f640,
-            0x00dc_ee70,
-            0x00dc_f720,
-            0x00dd_1180,
-        ])
         .run()
         .assert_same();
     }
@@ -639,9 +628,7 @@ mod hkpstorageextendedmeshshape_dispatch {
 
     #[test]
     fn the_shape_destructor_releases_the_pointers_and_subparts_and_frees_the_arrays() {
-        Diff::new(entry!(0x00d4_9cb0, hkpstorageextendedmeshshape_dispatch::the_shape_destructor_releases_the_pointers_and_subparts_and_frees_the_arrays(Ptr)))
-
-            .goes_by_address(&[0x00d5_6800,0x00c8_5750,0x00d5_6e00]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_9cb0, hkpstorageextendedmeshshape_dispatch::the_shape_destructor_releases_the_pointers_and_subparts_and_frees_the_arrays(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -720,12 +707,10 @@ mod hkpstorageextendedmeshshape_dispatch {
 
     #[test]
     fn the_loading_constructor_without_the_flag_only_sets_the_vtables() {
-        Diff::new(entry!(0x00d4_a180, hkpstorageextendedmeshshape_dispatch::the_loading_constructor_without_the_flag_only_sets_the_vtables(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00d5_6f10]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_a180, hkpstorageextendedmeshshape_dispatch::the_loading_constructor_without_the_flag_only_sets_the_vtables(Ptr, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d4_a170, 0x00d4_9c40])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(ZERO_F32, LOADED_PATTERN);
@@ -802,12 +787,10 @@ mod hkpstorageextendedmeshshape_dispatch {
 
     #[test]
     fn the_triangle_storage_destructor_frees_the_arrays_and_destroys_the_names() {
-        Diff::new(entry!(0x00d4_af60, hkpstorageextendedmeshshape_dispatch::the_triangle_storage_destructor_frees_the_arrays_and_destroys_the_names(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_af60, hkpstorageextendedmeshshape_dispatch::the_triangle_storage_destructor_frees_the_arrays_and_destroys_the_names(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cb_0c00])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(ZERO_F32, LOADED_PATTERN);
@@ -1172,12 +1155,10 @@ mod hkpstorageextendedmeshshape_object {
 
     #[test]
     fn hkp_storage_extended_mesh_shape_add_shapes_subpart() {
-        Diff::new(entry!(0x00d4_9dc0, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_add_shapes_subpart(Ptr, Ptr) -> u32))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_0940,0x00d4_ad60,0x00c9_08c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_9dc0, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_add_shapes_subpart(Ptr, Ptr) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d5_6880, 0x00d5_5950, 0x00d5_5520])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(ZERO_F32, LOADED_PATTERN);
@@ -1255,12 +1236,10 @@ mod hkpstorageextendedmeshshape_object {
 
     #[test]
     fn hkp_storage_extended_mesh_shape_add_triangles_subpart() {
-        Diff::new(entry!(0x00d4_a2b0, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_add_triangles_subpart(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00d4_abf0,0x00c8_5750,0x00d4_aef0,0x00c9_0940,0x00c9_08c0,0x00d4_9c20]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_a2b0, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_add_triangles_subpart(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d5_62f0, 0x00cb_1280, 0x00d5_5950, 0x00d5_6160])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(ZERO_F32, LOADED_PATTERN);
@@ -1339,12 +1318,10 @@ mod hkpstorageextendedmeshshape_object {
 
     #[test]
     fn hkp_storage_extended_mesh_shape_construct_copy() {
-        Diff::new(entry!(0x00d4_aa70, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_construct_copy(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00d4_a2b0,0x00d4_9dc0,0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_aa70, hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_construct_copy(Ptr, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d5_5950])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(ZERO_F32, LOADED_PATTERN);
@@ -1448,16 +1425,13 @@ mod hkpstorageextendedmeshshape_object {
                 array(e, object + 0xcc, old, 0, 2);
                 args![object, src].to_vec()
             })
-            .goes_by_address(&[0x00d5_69c0])
             .run()
             .assert_same();
     }
 
     #[test]
     fn the_common_part_copy_makes_the_reference_array_equal_to_the_sources() {
-        Diff::new(entry!(0x00d4_ad60, hkpstorageextendedmeshshape_object::the_common_part_copy_makes_the_reference_array_equal_to_the_sources(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_ad60, hkpstorageextendedmeshshape_object::the_common_part_copy_makes_the_reference_array_equal_to_the_sources(Ptr, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1830,7 +1804,6 @@ mod hkpspheretriangleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cd_7850])
         .setup(|e, case| {
             let distance: f32 = 1.0 + case.word(0) as f32;
             let virtual_method: bool = true;
@@ -1857,7 +1830,6 @@ mod hkpspheretriangleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cd_7850])
         .setup(|e, case| {
             let distance: f32 = 1.0 + case.word(0) as f32;
             let virtual_method: bool = false;
@@ -1871,7 +1843,6 @@ mod hkpspheretriangleagent_request {
                 vec![s.a, s.b, 0xcace, collector]
             }
         })
-        .goes_by_address(&[0x00cd_7160])
         .run()
         .assert_same();
     }
@@ -1887,7 +1858,6 @@ mod hkpspheretriangleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cd_7850])
         .setup(|e, case| {
             let address: u32 = 0x00d3_d6b0;
             let hit: Hit = if case.word(0) == 0 { EDGE } else { FACE };
@@ -1918,7 +1888,6 @@ mod hkpspheretriangleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cd_7850])
         .setup(|e, case| {
             let address: u32 = 0x00d3_d8c0;
             let hit: Hit = if case.word(0) == 0 { FACE } else { EDGE };
@@ -1936,7 +1905,6 @@ mod hkpspheretriangleagent_request {
                 vec![s.a, s.b, s.input, collector]
             }
         })
-        .goes_by_address(&[0x00cd_7160])
         .run()
         .assert_same();
     }
@@ -1952,7 +1920,6 @@ mod hkpspheretriangleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cd_7850])
         .setup(|e, case| {
             let address: u32 = 0x00d3_dd90;
             let hit: Hit = if case.word(0) == 0 { FACE } else { EDGE };
@@ -2241,7 +2208,7 @@ mod hkpswepttransformdisplayviewer_scene {
 
     #[test]
     fn hkp_swept_transform_display_viewer_post_simulation_callback() {
-        Diff::new(entry!(0x00d6_3e40, hkpswepttransformdisplayviewer_scene::hkp_swept_transform_display_viewer_post_simulation_callback(Ptr, Ptr))).goes_by_address(&[0x00cb_2d90]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_3e40, hkpswepttransformdisplayviewer_scene::hkp_swept_transform_display_viewer_post_simulation_callback(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2283,7 +2250,7 @@ args![viewer + 0x2c, world].to_vec()
 
     #[test]
     fn show_transforms_builds_both_poses_and_hands_them_to_the_handler() {
-        Diff::new(entry!(0x00d6_4020, hkpswepttransformdisplayviewer_scene::show_transforms_builds_both_poses_and_hands_them_to_the_handler(Ptr, Ptr))).goes_by_address(&[0x00cb_2d90]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_4020, hkpswepttransformdisplayviewer_scene::show_transforms_builds_both_poses_and_hands_them_to_the_handler(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2323,7 +2290,6 @@ args![this, body].to_vec()
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2345,7 +2311,7 @@ args![this, body].to_vec()
 
     #[test]
     fn hkp_swept_transform_display_viewer_entity_added_callback() {
-        Diff::new(entry!(0x00d6_42c0, hkpswepttransformdisplayviewer_scene::hkp_swept_transform_display_viewer_entity_added_callback(Ptr, Ptr))).goes_by_address(&[0x00d6_3ff0,0x00dd_fb70,0x00dd_fb80,0x00cb_1600,0x00cc_01c0,0x00cc_00e0,0x00c8_5750,0x00cb_2d90]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00de_0f90])
+        Diff::new(entry!(0x00d6_42c0, hkpswepttransformdisplayviewer_scene::hkp_swept_transform_display_viewer_entity_added_callback(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case|{
 
 
@@ -2515,7 +2481,7 @@ mod hkptoicontactpointviewer_scene {
 
     #[test]
     fn the_destructor_removes_each_item_and_runs_the_base_destructor() {
-        Diff::new(entry!(0x00d6_8350, hkptoicontactpointviewer_scene::the_destructor_removes_each_item_and_runs_the_base_destructor(Ptr))).goes_by_address(&[0x00dd_cc60]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d6_82a0])
+        Diff::new(entry!(0x00d6_8350, hkptoicontactpointviewer_scene::the_destructor_removes_each_item_and_runs_the_base_destructor(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case|{
 
 
@@ -2582,7 +2548,7 @@ mod hkpspheretriangleagent_triangle_contact {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cd_7850])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 let a = e.mem.alloc(16);
                 let b = e.mem.alloc(16);
@@ -2709,7 +2675,6 @@ e.mem.set_u32(entry,case.word(0));args![entry].to_vec()
             let _seen = registrar(e, registrar_at);
             args![0xd15bu32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d3_dc10, 0x00d3_dbe0])
         .run()
         .assert_same();
     }
@@ -2739,7 +2704,6 @@ e.mem.set_u32(entry,case.word(0));args![entry].to_vec()
             let _seen = registrar(e, registrar_at);
             args![0xd15bu32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d3_dc10, 0x00d3_dbe0])
         .run()
         .assert_same();
     }
@@ -2819,7 +2783,6 @@ mod hkpspringaction_utility {
             0x00d4_d390,
             hkpspringaction_utility::world_space_pivots_go_into_each_entitys_space(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f690])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2975,11 +2938,9 @@ mod hkpstiffspringdrawer_vector {
                 Ptr, Ptr, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00e1_0a10, 0x00de_47e0, 0x00c7_f640, 0x00de_44c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00de_4530])
         .setup(|e, case| {
             let _log = setup(e);
             let a = [1.0 + case.word(0) as f32, 2.0, 3.0, 4.0];
@@ -2987,8 +2948,6 @@ mod hkpstiffspringdrawer_vector {
             let (drawer, constraint, display) = scene(e, 2.6, a, b);
             args![drawer, constraint, display, 77u32, 88u32].to_vec()
         })
-        .goes_by_address(&[0x00ca_bb30])
-        .goes_by_address(&[0x00ed_2808])
         .run()
         .assert_same();
     }
@@ -3063,7 +3022,7 @@ mod hkpstoragesampledheightfieldshape_vector {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x0040_1000])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(ZERO_F32, 0.0f32);

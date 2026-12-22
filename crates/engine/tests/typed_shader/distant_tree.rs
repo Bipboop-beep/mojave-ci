@@ -40,7 +40,6 @@ fn distant_tree_rtti() {
         shader::distant_tree::get_rtti(Ptr<_>) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x68);
         vec![this]
@@ -73,8 +72,6 @@ fn distant_tree_clone_and_create() {
         shader::distant_tree::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         clone_world(e, case);
@@ -88,8 +85,6 @@ fn distant_tree_clone_and_create() {
         shader::distant_tree::create_object() -> u32
     ))
     .common()
-    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         clone_world(e, case);
@@ -109,8 +104,6 @@ fn distant_tree_fill_instance() {
             shader::distant_tree::fill_instance(Ptr<_>, u32, f32, f32, f32, f32, f32)
         ))
         .common()
-        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-        .goes_by_address(&[0x00ec_9f70, 0x00ec_a0a0])
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)
@@ -150,8 +143,6 @@ fn distant_tree_delete() {
         shader::distant_tree::delete_object(Ptr<_>, u8) -> Ptr<_>
     ))
     .common()
-    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xfe, 0xff])])
     .setup(|e, case| {
         world(e);
@@ -162,7 +153,6 @@ fn distant_tree_delete() {
         set(e, this + 0x64, EXTRA);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }
@@ -184,7 +174,6 @@ fn distant_tree_render_passes() {
             shader::distant_tree::get_render_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
         ))
         .common()
-        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .family(&engine_typed::scene::SCENE)
         .control_words(&[control])
         .allow_nan_payloads()
@@ -226,9 +215,6 @@ fn distant_tree_viewer_strings() {
         shader::distant_tree::get_viewer_strings(Ptr<_>, u32)
     ))
     .with_shader_doubles()
-    .goes_by_address(super::base_property::VIEWER)
-    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -253,8 +239,6 @@ fn distant_tree_viewer_strings() {
         set(e, strings + 4, STRINGS);
         vec![OBJECT, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

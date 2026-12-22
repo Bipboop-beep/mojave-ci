@@ -420,7 +420,6 @@ const FLAGS: &[u32] = &[0, 1, 2, 0xffff_ffff];
 fn facegen_iostream_ios_base_and_basic_ios_destructors() {
     Diff::new(entry!(0x00ac_9c30, iostream::ios_base_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -430,7 +429,6 @@ fn facegen_iostream_ios_base_and_basic_ios_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_dfa0, iostream::basic_ios_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -440,7 +438,6 @@ fn facegen_iostream_ios_base_and_basic_ios_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_a4b0, iostream::basic_ios_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -469,7 +466,6 @@ fn error_object(e: &mut Engine, capacity: u32) -> u32 {
 fn facegen_iostream_runtime_error_and_failure() {
     Diff::new(entry!(0x00ac_a1e0, iostream::runtime_error_what(Ptr) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0xf, 0x10, 0x1f, 0])])
         .setup(|e, case| {
             world(e);
@@ -479,7 +475,6 @@ fn facegen_iostream_runtime_error_and_failure() {
         .assert_same();
     Diff::new(entry!(0x00ac_a220, iostream::runtime_error_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -489,7 +484,6 @@ fn facegen_iostream_runtime_error_and_failure() {
         .assert_same();
     Diff::new(entry!(0x00ac_a270, iostream::runtime_error_copy(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0xf, 0x1f])])
         .setup(|e, case| {
             world(e);
@@ -500,7 +494,6 @@ fn facegen_iostream_runtime_error_and_failure() {
         .assert_same();
     Diff::new(entry!(0x00ac_a300, iostream::failure_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0xf, 0x1f])])
         .setup(|e, case| {
             world(e);
@@ -510,7 +503,6 @@ fn facegen_iostream_runtime_error_and_failure() {
         .assert_same();
     Diff::new(entry!(0x00ac_a340, iostream::failure_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -520,7 +512,6 @@ fn facegen_iostream_runtime_error_and_failure() {
         .assert_same();
     Diff::new(entry!(0x00ac_a390, iostream::failure_copy(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0xf, 0x1f])])
         .setup(|e, case| {
             world(e);
@@ -537,7 +528,6 @@ fn facegen_iostream_compare_string() {
     const WORDS: [&[u8]; 5] = [b"face", b"fac", b"faces", b"fade", b""];
     Diff::new(entry!(0x00ac_9da0, iostream::compare_string(Ptr, Ptr) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 4]),
             Input::Of(&[0, 1, 2, 3, 4]),
@@ -559,7 +549,6 @@ fn facegen_iostream_clear_and_setstate() {
     // reraise byte set, clear or set only above the byte.
     Diff::new(entry!(0x00ac_9ff0, iostream::clear(Ptr, u32, u32)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 7, 0xffff_ffff]),
             Input::Of(&[0, 1, 2, 4, 7]),
@@ -572,13 +561,11 @@ fn facegen_iostream_clear_and_setstate() {
             e.mem.set_u32(ios + 0xc, case.word(1));
             vec![ios, case.word(0), case.word(2)]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     // The state to add, a buffer or none, the mask, the reraise word.
     Diff::new(entry!(0x00ac_a4e0, iostream::setstate(Ptr, u32, u32)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 4]),
             Input::Of(&[1, 0]),
@@ -593,7 +580,6 @@ fn facegen_iostream_clear_and_setstate() {
             e.mem.set_u32(ios + 0x28, case.word(1) * 0x1234_0000);
             vec![ios, case.word(0), case.word(3)]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -603,7 +589,6 @@ fn facegen_iostream_init_and_widen() {
     // The locale's allocation works or fails.
     Diff::new(entry!(0x00ad_0550, iostream::ios_base_init(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -619,7 +604,6 @@ fn facegen_iostream_init_and_widen() {
     // A buffer or none; the "add the standard stream" word: clear, set, set above its byte.
     Diff::new(entry!(0x00ad_0470, iostream::basic_ios_init(Ptr, u32, u32)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[1, 0]), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| {
             world(e);
@@ -632,7 +616,6 @@ fn facegen_iostream_init_and_widen() {
         .assert_same();
     Diff::new(entry!(0x00ad_30c0, iostream::widen(Ptr, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0x20, 0x141, 0xff, 0])])
         .setup(|e, case| {
             world(e);
@@ -666,8 +649,6 @@ const SHAPES: &[u32] = &[0, 1, 2, 4, 8, 0x10, 0x18, 0x20, 0x1a];
 fn facegen_iostream_sentries() {
     Diff::new(entry!(0x00ad_2fa0, iostream::sentry_base(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -678,8 +659,6 @@ fn facegen_iostream_sentries() {
         .assert_same();
     Diff::new(entry!(0x00ac_a9a0, iostream::sentry_base_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -692,8 +671,6 @@ fn facegen_iostream_sentries() {
         .assert_same();
     Diff::new(entry!(0x00ac_a780, iostream::sentry_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -707,8 +684,6 @@ fn facegen_iostream_sentries() {
     // The stream's shape; the tied stream's `sync` works or fails.
     Diff::new(entry!(0x00ad_0210, iostream::ostream_sentry(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(SHAPES), Input::Of(&[ENDS, WORKS])])
         .setup(|e, case| {
             world(e);
@@ -724,8 +699,6 @@ fn facegen_iostream_sentries() {
         iostream::ostream_sentry_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
-    .goes_by_address(&[UNCAUGHT_EXCEPTION])
     .inputs(&[
         Input::Of(&[0x10, 0, 1, 0x14]),
         Input::Of(&[ENDS, WORKS, THROWS]),
@@ -751,7 +724,6 @@ fn facegen_iostream_sentries() {
 fn facegen_iostream_flush_and_osfx() {
     Diff::new(entry!(0x00ac_a3c0, iostream::flush(Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 2, 4, 0x20, 6]),
             Input::Of(&[ENDS, WORKS]),
@@ -764,12 +736,10 @@ fn facegen_iostream_flush_and_osfx() {
             e.mem.set_u32(s.ios + 0xc, case.word(2));
             vec![s.stream]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ad_03e0, iostream::osfx(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0x10, 0, 0x14]),
             Input::Of(&[ENDS, WORKS, THROWS]),
@@ -809,7 +779,6 @@ fn facegen_iostream_ipfx() {
     // underflow throwing.
     Diff::new(entry!(0x00ac_e390, iostream::ipfx(Ptr, u32) -> u8))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 8, 2, 0x20, 1]),
@@ -836,7 +805,6 @@ fn facegen_iostream_get_and_peek() {
     // `badbit` the catch block's `clear` rethrows; `_CxxThrowException` is a double here).
     Diff::new(entry!(0x00ac_a560, iostream::get_char(Ptr) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[2, 1]),
             Input::Of(&[0, 2, 1]),
@@ -850,12 +818,10 @@ fn facegen_iostream_get_and_peek() {
             e.mem.set_u32(s.ios + 0xc, case.word(3));
             vec![s.stream]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_a7a0, iostream::peek(Ptr) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[2, 1]),
             Input::Of(&[0, 2, 1]),
@@ -869,7 +835,6 @@ fn facegen_iostream_get_and_peek() {
             e.mem.set_u32(s.ios + 0xc, case.word(3));
             vec![s.stream]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -880,7 +845,6 @@ fn facegen_iostream_read_word_and_getline() {
     // throwing, or answering once and then throwing (past `_Ipfx`'s skip).
     Diff::new(entry!(0x00ad_43a0, iostream::extract_word(u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 2, 0xffff_ffff, 0x8000_0000]),
@@ -902,7 +866,6 @@ fn facegen_iostream_read_word_and_getline() {
     // before any append), or empty.
     Diff::new(entry!(0x00ad_5770, iostream::getline(u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[4, 1, 5, 2]),
             Input::Of(&[0xa, 0x10a, 0x20]),
@@ -935,8 +898,6 @@ fn facegen_iostream_output() {
     // throwing, the shape, an exception in flight.
     Diff::new(entry!(0x00ac_9df0, iostream::put(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0x78, 0x1ff]),
             Input::Of(&[0, 4]),
@@ -958,8 +919,6 @@ fn facegen_iostream_output() {
     // bits), the put area's room for the fill, `xsputn` whole, short or throwing, the shape.
     Diff::new(entry!(0x00ad_47f0, iostream::write_text(u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 5, 1, 0xffff_ffff]),
@@ -985,8 +944,6 @@ fn facegen_iostream_output() {
     // the overflow ending or throwing, the shape.
     Diff::new(entry!(0x00ad_4ba0, iostream::write_string(u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
-        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 6, 1, 0xffff_ffff]),
@@ -1032,7 +989,6 @@ fn facegen_iostream_constructors() {
     // bit 2), the virtual base constructed or not.
     Diff::new(entry!(0x00ac_b4d0, iostream::istringstream_construct(Ptr, u32, u32, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 2, 8, 4]),
@@ -1055,7 +1011,6 @@ fn facegen_iostream_constructors() {
     // constructed or not.
     Diff::new(entry!(0x00ac_c6c0, iostream::ifstream_construct(Ptr, u32, u32, u32, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -1070,12 +1025,10 @@ fn facegen_iostream_constructors() {
             let name = c_string(e, b"face.ctl");
             vec![object, name, case.word(2), 0x40, case.word(3)]
         })
-        .goes_by_address(&[0x00ec_33da])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_dc90, iostream::ofstream_construct(Ptr, u32, u32, u32, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -1090,7 +1043,6 @@ fn facegen_iostream_constructors() {
             let name = c_string(e, b"face.csv");
             vec![object, name, case.word(2), 0x40, case.word(3)]
         })
-        .goes_by_address(&[0x00ec_33da])
         .run()
         .assert_same();
 }
@@ -1136,7 +1088,6 @@ fn destroyed_stream(e: &mut Engine, offset: u32, buffer_at: u32, shape: u32) -> 
 fn facegen_iostream_stream_destructors() {
     Diff::new(entry!(0x00ac_b5f0, iostream::istream_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0x10, 0x50])])
         .setup(|e, case| {
             world(e);
@@ -1147,7 +1098,6 @@ fn facegen_iostream_stream_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_de90, iostream::ostream_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0x10, 0x54])])
         .setup(|e, case| {
             world(e);
@@ -1158,7 +1108,6 @@ fn facegen_iostream_stream_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_b610, iostream::istringstream_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0, 1, 4, 5])])
         .setup(|e, case| {
             world(e);
@@ -1169,7 +1118,6 @@ fn facegen_iostream_stream_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_c8c0, iostream::ifstream_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
@@ -1180,7 +1128,6 @@ fn facegen_iostream_stream_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_deb0, iostream::ofstream_destructor(Ptr)))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
@@ -1194,7 +1141,6 @@ fn facegen_iostream_stream_destructors() {
         iostream::ostream_complete_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
     .inputs(&[Input::Of(&[4, 0x54])])
     .setup(|e, case| {
         world(e);
@@ -1207,7 +1153,6 @@ fn facegen_iostream_stream_destructors() {
         iostream::istream_complete_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
     .inputs(&[Input::Of(&[8, 0x50])])
     .setup(|e, case| {
         world(e);
@@ -1224,7 +1169,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         iostream::istringstream_complete_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, case| {
         world(e);
@@ -1237,7 +1181,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         iostream::ifstream_complete_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         world(e);
@@ -1250,7 +1193,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         iostream::ofstream_complete_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
-    .goes_by_address(STREAM_CALLS)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         world(e);
@@ -1260,7 +1202,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
     .assert_same();
     Diff::new(entry!(0x00ac_df60, iostream::ostream_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -1271,7 +1212,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_dff0, iostream::istream_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -1282,7 +1222,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_e060, iostream::istringstream_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 5])])
         .setup(|e, case| {
             world(e);
@@ -1293,7 +1232,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_e150, iostream::ifstream_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 3])])
         .setup(|e, case| {
             world(e);
@@ -1304,7 +1242,6 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00ac_e260, iostream::ofstream_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
-        .goes_by_address(STREAM_CALLS)
         .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 3])])
         .setup(|e, case| {
             world(e);
@@ -1314,20 +1251,3 @@ fn facegen_iostream_complete_and_deleting_destructors() {
         .run()
         .assert_same();
 }
-
-const STREAM_CALLS: &[u32] = &[
-    0x0040_1000,
-    0x00ec_30b0,
-    0x00ec_30e8,
-    0x00ec_31b3,
-    0x00ec_3205,
-    0x00ec_3246,
-    0x00ec_3260,
-    0x00ec_3277,
-    0x00ec_3280,
-    0x00ec_32e3,
-    0x00ec_330b,
-    0x00ec_34d4,
-    0x00ec_36a6,
-    0x00ec_78e0,
-];

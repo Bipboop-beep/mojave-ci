@@ -84,8 +84,6 @@ fn rig(e: &mut Engine, value: i32, player_test: bool, is_player: bool, kind: u32
 #[test]
 fn constructor_runs_the_base_and_sets_the_vtable() {
     Diff::new(entry!(0x0080_e030, effect::fn_0080e030(Ptr, u32, u32, u32) -> Ptr))
-        .goes_by_address(&[0x0082_ba60])
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -101,10 +99,6 @@ fn constructor_runs_the_base_and_sets_the_vtable() {
 fn copy_constructs_in_a_new_block() {
     Diff::new(entry!(0x0080_e060, effect::invisibility_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0058_6150])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -124,9 +118,6 @@ fn copy_constructs_in_a_new_block() {
 fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_e4c0, effect::fn_0080e4c0(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -146,10 +137,6 @@ fn start_fades_by_value_and_player() {
     Diff::new(entry!(0x0080_e110, effect::invisibility_effect_start(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_c000])
-        .goes_by_address(&[0x0082_2b40, 0x00ec_43fb])
-        .goes_by_address(&[0x005b_9b00])
-        .goes_by_address(&[0x005b_9b00])
         .inputs(&[Input::Word, Input::Flag, Input::Flag, Input::Of(&[3, 4])])
         .max_cases(64)
         .setup(|e, case| {
@@ -162,7 +149,6 @@ fn start_fades_by_value_and_player() {
             );
             vec![this]
         })
-        .goes_by_address(&[0x008f_e960])
         .run()
         .assert_same();
 }
@@ -172,21 +158,6 @@ fn finish_fades_back_and_makes_the_hit_effect() {
     Diff::new(entry!(0x0080_e230, effect::invisibility_effect_finish(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_c810])
-        .goes_by_address(&[
-            0x0048_cee0,
-            0x004b_3ab0,
-            0x007d_f1d0,
-            0x0082_2b40,
-            0x008c_4640,
-            0x0097_3fd0,
-            0x00aa_13e0,
-            0x00ec_43fb,
-        ])
-        .goes_by_address(&[0x005b_9b00])
-        .goes_by_address(&[0x005b_9b00])
-        .goes_by_address(&[0x0040_df50, 0x0040_df70])
-        .goes_by_address(&[0x0081_c720])
         .inputs(&[
             Input::Of(&[0, 0xffff_ffff]),
             Input::Flag,
@@ -235,7 +206,6 @@ fn finish_fades_back_and_makes_the_hit_effect() {
             });
             vec![this]
         })
-        .goes_by_address(&[0x008f_e8f0])
         .run()
         .assert_same();
 }
@@ -247,10 +217,6 @@ fn finish_init_load_game_fades_or_updates() {
         effect::invisibility_effect_finish_init_load_game(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0082_cd10])
-    .goes_by_address(&[0x008c_4640])
-    .goes_by_address(&[0x005b_9b00])
-    .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let (this, actor) = rig(e, 0, case.word(1) != 0, case.word(2) != 0, 3);
@@ -267,9 +233,6 @@ fn revert_fades_or_updates() {
         effect::invisibility_effect_revert(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_34f0, 0x008c_4640])
-    .goes_by_address(&[0x005b_9b00])
-    .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let (this, actor) = rig(e, 0, case.word(1) != 0, case.word(2) != 0, 3);

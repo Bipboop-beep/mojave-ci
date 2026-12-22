@@ -72,7 +72,6 @@ fn string_strpbrk() {
 fn string_alloc_buffer_and_construct() {
     Diff::new(entry!(0x00a8_8b10, string::alloc_buffer(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[GROWTH_SIZE, NI_ALLOC, MEMCPY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -89,7 +88,6 @@ fn string_alloc_buffer_and_construct() {
 
     Diff::new(entry!(0x00a8_8b80, string::construct(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[GROWTH_SIZE, NI_ALLOC, MEMCPY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -110,7 +108,6 @@ fn string_alloc_buffer_and_construct() {
 fn string_destruct() {
     Diff::new(entry!(0x00a8_8bc0, string::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -131,7 +128,6 @@ fn string_destruct() {
 fn string_to_float() {
     Diff::new(entry!(0x00a8_8c00, string::to_float(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[ATOF])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {

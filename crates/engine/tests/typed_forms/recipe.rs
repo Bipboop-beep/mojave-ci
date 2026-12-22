@@ -11,22 +11,6 @@ use engine_typed::forms::{recipe, record_loaders};
 fn recipe_resolution_checks_categories_then_updates_both_lists() {
     Diff::new(entry!(0x005a_7e00, recipe::init_recipe(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0068_0a20,
-            0x0043_0830,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x005b_5e40,
-            0x005a_8040,
-            0x005a_8060,
-            0x005a_8080,
-            0x005d_43c0,
-            0x006e_cd40,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -87,7 +71,6 @@ fn recipe_resolution_checks_categories_then_updates_both_lists() {
 #[test]
 fn reputation_size_wraps_at_the_word_boundary() {
     Diff::new(entry!(0x0061_65f0,record_loaders::reputation_size(Ptr,u32)->u16))
-        .goes_by_address(&[0x0048_4bf0])
         .inputs(&[Input::Of(&[0, 1, 65527, 65528, u32::MAX])])
         .setup(|e, c| {
             e.register_double(0x0048_4bf0, |_, a| a[1].into_ret());
@@ -99,7 +82,6 @@ fn reputation_size_wraps_at_the_word_boundary() {
 #[test]
 fn title_uses_signed_level_bytes_and_preserves_frame_before_table() {
     Diff::new(entry!(0x0061_6710,record_loaders::reputation_title(Ptr)->u32))
-        .goes_by_address(&[0x0061_6950, 0x0040_3df0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xfe]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let levels = [c.word(1), c.word(0)];

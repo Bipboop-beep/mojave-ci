@@ -478,7 +478,6 @@ fn init_values() {
             world(e);
             vec![water(e)]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -587,7 +586,6 @@ fn load() {
             e.mem.set_u8(file + FILE_SWAPPED_AT, case.word(1) as u8);
             vec![this, file]
         })
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -719,7 +717,6 @@ fn init_item() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x0040_3ea0, 0x0040_4390])
         .run()
         .assert_same();
 }
@@ -802,7 +799,6 @@ fn copy() {
             }
             vec![this, other]
         })
-        .goes_by_address(&[0x0040_37f0, 0x0040_7840])
         .run()
         .assert_same();
 }
@@ -853,7 +849,6 @@ fn compare() {
             }
             vec![this, other]
         })
-        .goes_by_address(&[0x0040_7840])
         .run()
         .assert_same();
 }

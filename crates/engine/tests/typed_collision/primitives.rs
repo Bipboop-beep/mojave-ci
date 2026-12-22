@@ -1,6 +1,5 @@
 use super::query_support::{
     alloc_floats, alloc_stream, map_collision_globals, register_unitize_stubs, ROUNDING_BY_THREAD,
-    UNITIZE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -98,7 +97,6 @@ fn trigon_get_normal_and_sphere_tri_pseudodistance() {
         primitives::trigon_get_normal(Ptr, Ptr) -> Ptr
     ))
     .family(&COLLISION)
-    .goes_by_address(&[UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

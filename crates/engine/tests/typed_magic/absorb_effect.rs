@@ -111,7 +111,6 @@ fn value_modifier_effect_get_save_size_forwards_this_and_the_actor() {
         0x0080_2d90,
         effect::value_modifier_effect_get_save_size(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0080_4f80])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         let actor = e.mem.alloc(0x10);
@@ -128,7 +127,6 @@ fn value_modifier_effect_save_game_forwards_this_and_the_argument() {
         0x0080_2db0,
         effect::value_modifier_effect_save_game(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0080_50d0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         let argument = e.mem.alloc(0x10);
@@ -145,7 +143,6 @@ fn value_modifier_effect_load_game_forwards_this_and_the_argument() {
         0x0080_2dd0,
         effect::value_modifier_effect_load_game(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0080_5330])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         let argument = e.mem.alloc(0x10);
@@ -162,9 +159,6 @@ fn constructor_sets_the_vtable_and_four_null_pointers() {
         0x0080_2cb0,
         effect::fn_00802cb0(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0082_ba60])
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(64)
     .setup(|e, case| {
@@ -187,17 +181,13 @@ fn scalar_deleting_destructor_deletes_with_flag_one() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x0066_b0d0])
-    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
-    .goes_by_address(&[0x00bc_1470])
     .setup(|e, case| {
         destructor_doubles(e);
         let this = e.mem.alloc(0x5c);
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -206,9 +196,6 @@ fn scalar_deleting_destructor_deletes_with_flag_one() {
 fn destructor_stops_the_bolt_and_gives_the_node_back() {
     Diff::new(entry!(0x0080_2e20, effect::absorb_effect_destructor(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_cec0, 0x0066_b0d0, 0x0096_11e0])
-        .goes_by_address(&[0x0080_d930])
-        .goes_by_address(&[0x00bc_1470])
         .setup(|e, _| {
             destructor_doubles(e);
             let owner = object(e, &[(0xe8, 0x0900_00e8)]);
@@ -228,10 +215,6 @@ fn destructor_stops_the_bolt_and_gives_the_node_back() {
 fn copy_builds_a_new_effect_from_three_words() {
     Diff::new(entry!(0x0080_2f40, effect::absorb_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
-        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0058_6150])
         .setup(|e, _| {
             pointers(e);
             let block = e.mem.alloc(0x5c);
@@ -253,9 +236,6 @@ fn create_allocates_and_constructs() {
         effect::fn_00802ff0(u32, u32, u32) -> u32
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-    .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(64)
     .setup(|e, case| {
@@ -283,20 +263,8 @@ fn quiet_start3d(e: &mut Engine) {
 #[test]
 fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
     Diff::new(entry!(0x0080_3070, effect::absorb_effect_start(Ptr)))
-        .goes_by_address(&[0x007d_f210, 0x0055_b980])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0049_5460,
-            0x0066_b0d0,
-            0x0082_5c00,
-            0x00a5_bdd0,
-            0x00a5_ecb0,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x0044_8a80])
-        .goes_by_address(&[super::SETTING_FLAG])
-        .goes_by_address(&[0x0051_9230])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -320,8 +288,6 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             e.register_double(0x0900_1004, |_, _| ret(0));
             vec![this]
         })
-        .goes_by_address(&[0x005d_1260])
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -357,8 +323,6 @@ fn update_drains_and_dispels_out_of_reach() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0049_5460, 0x0070_5cf0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -386,8 +350,6 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_5cf0, 0x0082_5c00])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -406,11 +368,7 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
 fn finish_takes_back_the_adjusted_magnitude_and_stops_the_bolt() {
     Diff::new(entry!(0x0080_33b0, effect::absorb_effect_finish(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_c810, 0x0082_ce70])
-        .goes_by_address(&[0x0049_5460, 0x0066_b0d0, 0x0082_5c00, 0x0096_11e0])
-        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Flag])
-        .goes_by_address(&[0x00bc_1470])
         .setup(|e, case| {
             pointers(e);
             e.register(0x0082_c810, ok);
@@ -437,23 +395,6 @@ fn start3d_builds_the_bolt_between_the_spines() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_d4d0,
-            0x0049_6940,
-            0x0053_7bd0,
-            0x0066_b0d0,
-            0x0082_2510,
-            0x008d_6f30,
-            0x00a5_bdd0,
-            0x00a5_ecb0,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[0x0044_8a80])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_81b0, 0x0051_9230, 0x0054_97a0])
-        .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
         .setup(|e, _| {
             globals(e);
             pointers(e);
@@ -522,8 +463,6 @@ fn start3d_builds_the_bolt_between_the_spines() {
             e.mem.set_u32(0x011d_1c64, 0x1c64);
             vec![this]
         })
-        .goes_by_address(&[0x00a5_bc40])
-        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }
@@ -534,9 +473,6 @@ fn start3d_without_a_caster_stops_after_the_flags() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0066_b0d0, 0x00a5_bdd0, 0x00a5_ecb0, 0x00aa_13e0])
-        .goes_by_address(&[0x0044_8a80])
-        .goes_by_address(&[0x0051_9230])
         .setup(|e, _| {
             pointers(e);
             quiet_start3d(e);
@@ -648,17 +584,8 @@ fn update3d_aims_the_node_and_updates_the_bolt() {
         effect::absorb_effect_update3_d(Ptr, f32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_9ef0,
-        0x0044_0460,
-        0x0045_7990,
-        0x0045_bb80,
-        0x004b_5550,
-    ])
     .inputs(&[Input::F32, Input::Flag])
     .max_cases(32)
-    .goes_by_address(&[0x00bc_2740])
     .setup(|e, case| {
         globals(e);
         let this = e.mem.alloc(0x5c);
@@ -694,8 +621,6 @@ fn update3d_aims_the_node_and_updates_the_bolt() {
         e.mem.set_f32(0x011d_1c10, 7.0);
         vec![this, case.f32(0).to_bits()]
     })
-    .goes_by_address(&[0x0043_fa80])
-    .goes_by_address(&[0x00a5_9780])
     .run()
     .assert_same();
 }
@@ -706,12 +631,8 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
         0x0080_3d00,
         effect::absorb_effect_finish_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x008d_f040, 0x007d_f1d0, 0x0040_3e60])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0066_b0d0, 0x00a5_bdd0, 0x00a5_ecb0, 0x00aa_13e0])
-    .goes_by_address(&[0x0044_8a80])
-    .goes_by_address(&[0x0051_9230])
     .inputs(&[Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -724,7 +645,6 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
         let this = effect(e, 0.0);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }

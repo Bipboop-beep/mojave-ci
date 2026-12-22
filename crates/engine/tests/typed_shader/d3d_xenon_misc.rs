@@ -90,7 +90,6 @@ fn texture_and_persistent_src_renderer_data() {
         d3d_xenon_decl::texture_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a5_c240, NI_DELETE])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -112,7 +111,6 @@ fn texture_and_persistent_src_renderer_data() {
         d3d_xenon_decl::dx9_persistent_src_link_object(Ptr, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a9_8110])
     .setup(|e, _| {
         e.register(0x00a9_8110, |_, _| Ret::default());
         vec![0x1000, 0x2000]
@@ -125,7 +123,6 @@ fn texture_and_persistent_src_renderer_data() {
         d3d_xenon_decl::dx9_persistent_src_register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a9_8170])
     .inputs(&[Input::Of(&[0, 0x100, 2])])
     .setup(|e, c| {
         let ans = c.word(0);
@@ -140,7 +137,6 @@ fn texture_and_persistent_src_renderer_data() {
         d3d_xenon_decl::dx9_persistent_src_save_binary(Ptr, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a9_84b0])
     .setup(|e, _| {
         e.register(0x00a9_84b0, |_, _| Ret::default());
         vec![0x1000, 0x2000]
@@ -161,9 +157,7 @@ fn texture_and_persistent_src_renderer_data() {
         0x00e9_1750,
         d3d_xenon_decl::dx9_persistent_src_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a9_8240])
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -187,7 +181,6 @@ fn texture_and_persistent_src_renderer_data() {
         d3d_xenon_decl::dx9_persistent_src_get_viewer_strings(Ptr, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a9_8740, 0x00a7_d330, 0x0096_ae90])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -207,7 +200,6 @@ fn texture_and_persistent_src_renderer_data() {
         e.mem.set_u16(strings + 0x0e, 4);
         vec![0x1000, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -382,7 +374,6 @@ fn xenon_shader_declaration_all() {
         d3d_xenon_decl::xenon_shader_declaration_create(Ptr, u32, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_NEW_KIND2, 0x0040_1050, 0x00ee_88b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -407,7 +398,6 @@ fn xenon_shader_declaration_all() {
         d3d_xenon_decl::xenon_decl_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE_UNSIZE, NI_DELETE, 0x00ee_88d0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -432,7 +422,6 @@ fn xenon_shader_declaration_all() {
         d3d_xenon_decl::d3d_declaration_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ee_88b0])
     .setup(|e, _| {
         e.register(0x00ee_88b0, |_, a| a[0].into_ret());
         let decl = e.mem.alloc(0x38);
@@ -515,7 +504,6 @@ fn renderer_misc_containers_paths_and_creators() {
         d3d_renderer_misc::texture_renderer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a5_d3d0, NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -530,7 +518,6 @@ fn renderer_misc_containers_paths_and_creators() {
         d3d_renderer_misc::file_write_swapped(u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, 0x00ec_44d0, 0x00aa_1de0, 0x00aa_1810])
     .inputs(&[Input::Of(&[0, 0x10])])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -583,7 +570,6 @@ fn renderer_misc_containers_paths_and_creators() {
         d3d_renderer_misc::create_directory_recursive(u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ec_65a6, 0x00aa_2a00])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_misc_world(e);
@@ -824,15 +810,12 @@ fn renderer_misc_containers_paths_and_creators() {
     .assert_same();
 
     let configure = |diff: Diff| {
-        diff.family(&SHADER)
-            .goes_by_address(&[NI_DELETE, NI_FREE])
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_misc_world(e);
-                let this = e.mem.alloc(0x10);
-                e.mem.set_u32(this + 8, 0x6000);
-                vec![this, c.word(0)]
-            })
+        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_misc_world(e);
+            let this = e.mem.alloc(0x10);
+            e.mem.set_u32(this + 8, 0x6000);
+            vec![this, c.word(0)]
+        })
     };
     Diff::new(entry!(
         0x00e9_1be0,
@@ -863,7 +846,6 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         0x00b7_9b00,
         d3d_renderer_misc::bs_shader_derived_construct(Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x00a8_f440, 0x00ec_782f])
     .family(&SHADER)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -900,14 +882,6 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         d3d_renderer_misc::build_strip_particle_vertices(Ptr, u32, u32, u32, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        0x00c2_5db0,
-        0x00c2_5dd0,
-        0x00c2_5e70,
-        0x00c2_5e90,
-        0x00c2_5eb0,
-        0x00c2_6350,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {

@@ -261,7 +261,6 @@ fn structs_00854af0() {
     Diff::new(entry!(0x00854af0, structs::fn_00854af0(Ptr) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
@@ -280,7 +279,6 @@ fn structs_00854b80() {
     Diff::new(entry!(0x00854b80, structs::fn_00854b80(Ptr, Ptr)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0044_a670])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -301,7 +299,6 @@ fn structs_00854b80() {
             }
             vec![this, block(e, 0x10, &[0x4142_4344; 4])]
         })
-        .goes_by_address(&[0x0047_3180])
         .run()
         .assert_same();
 }
@@ -311,14 +308,12 @@ fn structs_00854ce0() {
     Diff::new(entry!(0x00854ce0, structs::fn_00854ce0(Ptr, u32) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
             let count = c.word(0) & 7;
             vec![block(e, 0x10, &[0; 4]), count]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -338,8 +333,6 @@ fn structs_00854db0() {
             let this = block(e, 0x10, &[0, 0, 0x1234, 0]);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -358,8 +351,6 @@ fn structs_00854d50() {
             });
             vec![block(e, 0x10, &[0, 0, 0x1234, 0])]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -369,13 +360,11 @@ fn structs_00854c80() {
     Diff::new(entry!(0x00854c80, structs::fn_00854c80(Ptr, u32) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 7]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -388,7 +377,6 @@ fn structs_00854cb0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -398,8 +386,6 @@ fn structs_00854cb0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -412,7 +398,6 @@ fn structs_00854de0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -422,8 +407,6 @@ fn structs_00854de0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -433,7 +416,6 @@ fn structs_008535e0() {
     Diff::new(entry!(0x008535e0, structs::fn_008535e0()))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_3d30])
         .setup(|e, _| {
             world(e);
             for i in 0..0x37u32 {
@@ -472,7 +454,6 @@ fn structs_00853670() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0046_12b0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -499,7 +480,6 @@ fn structs_00854c10() {
     Diff::new(entry!(0x00854c10, structs::fn_00854c10(Ptr, u32, u32, u32)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0040_6d30, 0x007a_7eb0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -573,14 +553,6 @@ fn structs_008539e0() {
 fn structs_00854b10() {
     Diff::new(entry!(0x00854b10, structs::fn_00854b10(Ptr, Ptr, u32, Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1170,
-            0x0050_f9c0,
-            0x0084_7db0,
-            0x0084_eb80,
-            0x0085_1110,
-            0x0086_5ad0,
-        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -612,8 +584,6 @@ fn structs_008536d0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1170, 0x0040_6d30, 0x0044_a670])
-    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 9, 0xe, 0xf, 0x10, 0x12, 0x16])])
     .setup(|e, c| {
         world(e);
@@ -668,7 +638,6 @@ fn structs_008536d0() {
         }
         vec![this, block(e, 0x40, &[0; 16]), 0x40]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -678,14 +647,12 @@ fn structs_00853810() {
     Diff::new(entry!(0x00853810, structs::fn_00853810(Ptr) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_3d30, 0x0096_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
             e.register(0x0096_a2d0, slot);
             vec![block(e, 0x20, &[0; 8])]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -719,14 +686,11 @@ fn structs_008538b0() {
     Diff::new(entry!(0x008538b0, structs::fn_008538b0(Ptr)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x004b_9ba0, 0x006b_7f20])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
             vec![stats_map(e)]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -739,15 +703,12 @@ fn structs_00853880() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x004b_9ba0, 0x006b_7f20])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
         let this = stats_map(e);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -761,8 +722,6 @@ fn structs_008549b0() {
     .family(&save::SAVE)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x007a_7eb0, 0x0096_a2d0])
-    .goes_by_address(&[0x0044_dee0])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -807,21 +766,6 @@ fn structs_008549b0() {
 fn structs_00853a30() {
     Diff::new(entry!(0x00853a30, structs::fn_00853a30(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0085_3810,
-            0x0085_3b90,
-            0x0085_3e10,
-            0x0085_39e0,
-            0x0085_38b0,
-        ])
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_6d30,
-            0x0040_6d50,
-            0x00b0_0260,
-            0x00ec_bf05,
-        ])
-        .goes_by_address(&[0x0098_4f60])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -896,31 +840,6 @@ fn structs_00853b90() {
     Diff::new(entry!(0x00853b90, structs::fn_00853b90(Ptr)))
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0085_49b0,
-            0x0085_4b10,
-            0x0085_3dc0,
-            0x0085_4830,
-            0x0085_4b80,
-            0x0085_3de0,
-            0x0085_4c10,
-        ])
-        .goes_by_address(&[
-            0x0044_edb0,
-            0x0048_39c0,
-            0x004b_9ba0,
-            0x006b_7f20,
-            0x0084_7db0,
-            0x0084_7dd0,
-            0x0084_9220,
-            0x0084_b450,
-            0x0084_bcd0,
-            0x0086_59c0,
-            0x0086_5b10,
-            0x0086_63e0,
-            0x0086_6450,
-            0x008a_81c0,
-        ])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
@@ -1000,14 +919,6 @@ fn structs_00853e10() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0044_1110,
-        0x0044_a670,
-        0x004b_9ba0,
-        0x0062_0b80,
-    ])
-    .goes_by_address(&[0x0044_dee0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         world(e);
@@ -1029,7 +940,6 @@ fn structs_00853e10() {
         e.register(0x0062_0b80, |_, _| ret(0));
         vec![this]
     })
-    .goes_by_address(&[0x0047_3180])
     .run()
     .assert_same();
 }

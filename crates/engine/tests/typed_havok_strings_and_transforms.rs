@@ -25,8 +25,7 @@ mod hkstructurelayout_class_layout {
                 });
 
                 args![member, rules, 0x13u32].to_vec()
-            })
-            .goes_by_address(&[0x00d8_6940, 0x00dc_1690]).run()
+            }).run()
             .assert_same();
     }
 
@@ -97,16 +96,6 @@ mod hkstructurelayout_class_layout {
 
             args![class, rules, map, 0u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00cb_1870,
-            0x00d1_0710,
-            0x00d4_6d50,
-            0x00d4_6e20,
-            0x00d4_6f70,
-            0x00d4_70d0,
-            0x00d4_70e0,
-        ])
         .run()
         .assert_same();
     }
@@ -355,7 +344,6 @@ mod hkswepttransformutil_dispatch {
             0x00cf_1f80,
             hkswepttransformutil_dispatch::hk_swept_transform_util_warp_to(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -453,7 +441,6 @@ mod hkstringptr_formatted_text {
     #[test]
     fn format_two_words_and_assign_twice() {
         Diff::new((0x00cb_0c70, format_string as AbiFn))
-            .goes_by_address(&[0x00cb_0f50, 0x00cb_0c10, 0x00c8_5750])
             .setup(|e, _| {
                 let receiver = e.mem.alloc(4);
                 let format = e.mem.alloc(8);
@@ -717,7 +704,6 @@ mod hktreebundleraycastutil_group {
                 Ptr, Ptr, i32, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00ec_9b00])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -783,13 +769,6 @@ mod hktreebundleraycastutil_group {
                 Ptr, i32, Ptr, Ptr, u32, f32, f32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00e2_9920,
-            0x00e2_9a10,
-            0x00ec_9b00,
-            0x00ec_9f70,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -820,13 +799,6 @@ mod hktreebundleraycastutil_group {
                 i32, Ptr, Ptr, i32, f32, f32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00e2_9920,
-            0x00e2_9a10,
-            0x00ec_9b00,
-            0x00ec_9f70,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -845,7 +817,7 @@ mod hktreebundleraycastutil_group {
 
     #[test]
     fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs() {
-        Diff::new(entry!(0x00e2_a390, hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(u32, u32, u32, f32, f32, Ptr, u32, Ptr, u32, bool))).goes_by_address(&[0x00d0_4b90,0x00d0_4380]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00e2_a390, hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(u32, u32, u32, f32, f32, Ptr, u32, Ptr, u32, bool))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let fixture = job_fixture(e);
@@ -968,7 +940,6 @@ mod hkswepttransformutil_link {
             0x00cf_1510,
             hkswepttransformutil_link::hk_swept_transform_util_lerp2(Ptr, f32, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1003,7 +974,6 @@ mod hkswepttransformutil_link {
             0x00cf_1b10,
             hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(f32, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1043,7 +1013,6 @@ mod hkunionfind_link {
             0x00d2_82c0,
             hkunionfind_link::hk_union_find_reindex(Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1347,7 +1316,6 @@ mod hkstringmap_native_data {
             });
             args![table, key].to_vec()
         })
-        .goes_by_address(&[0x00cb_0fa0])
         .run()
         .assert_same();
     }
@@ -1436,7 +1404,6 @@ mod hkstringmap_native_data {
             });
             args![table, 16u32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00cb_1280, 0x00d8_74d0])
         .run()
         .assert_same();
     }
@@ -1686,7 +1653,7 @@ mod hkversionreporter_scene {
 
     #[test]
     fn hk_version_reporter_send_version_information() {
-        Diff::new(entry!(0x00d6_1290, hkversionreporter_scene::hk_version_reporter_send_version_information(Ptr) -> u32)).goes_by_address(&[0x00d6_05d0, 0x00cb_10d0, 0x00d6_07b0, 0x00dd_a6e0, 0x00d6_0590, 0x00c8_5750, 0x00dd_a690, 0x00d6_0940, 0x00d6_0920]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d6_1290, hkversionreporter_scene::hk_version_reporter_send_version_information(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -1812,7 +1779,7 @@ mod hkversionreporter_scene {
         };
         let writer = e.mem.alloc(0x10);
 args![writer].to_vec()
-}).goes_by_address(&[0x00cb_bd80]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkswepttransformutil_sdk {
@@ -1890,7 +1857,6 @@ mod hkswepttransformutil_sdk {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1932,7 +1898,6 @@ mod hkswepttransformutil_sdk {
             0x00cf_2020,
             hkswepttransformutil_sdk::hk_swept_transform_util_warp_to_ov2(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_26e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2341,7 +2306,6 @@ mod hkthreadmemory_thread_cache {
             });
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00d2_c520])
         .run()
         .assert_same();
     }
@@ -2397,7 +2361,6 @@ mod hkswepttransform_vector {
             0x00cf_22d0,
             hkswepttransform_vector::hk_swept_transform_approx_transform_at(Ptr, f32, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

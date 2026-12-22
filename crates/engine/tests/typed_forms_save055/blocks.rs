@@ -87,7 +87,6 @@ fn setup_blocks(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn animation_zero_key_is_the_player() {
     Diff::new(entry!(0x0085_f070, save_blocks::load_animations(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(setup_blocks)
         .run()
@@ -97,7 +96,6 @@ fn animation_zero_key_is_the_player() {
 fn attached_animation_requeues_without_freeing() {
     Diff::new(entry!(0x0085_f2e0, save_blocks::load_attached(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(setup_blocks)
         .run()
@@ -107,7 +105,6 @@ fn attached_animation_requeues_without_freeing() {
 fn havok_preserves_blocks_for_missing_nodes() {
     Diff::new(entry!(0x0085_f5d0, save_blocks::load_havok(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(setup_blocks)
         .run()
@@ -117,7 +114,6 @@ fn havok_preserves_blocks_for_missing_nodes() {
 fn controllers_restore_the_active_buffer() {
     Diff::new(entry!(0x0085_f450, save_blocks::load_controllers(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(setup_blocks)
         .run()
@@ -129,7 +125,6 @@ fn map_values_include_the_size_prefix() {
         0x0085_efc0,
         save_blocks::read_block(Ptr, Ptr, u32, u16)
     ))
-    .goes_by_address(&[0x0085_ef80, 0x0085_79e0, 0x0084_4700])
     .inputs(&[Input::Of(&[0, 3, 65535])])
     .setup(|e, c| {
         e.register_double(0x0085_ef80, |e, a| {

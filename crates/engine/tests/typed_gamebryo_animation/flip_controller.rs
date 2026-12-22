@@ -262,7 +262,6 @@ fn animation_flip_is_equal() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -297,8 +296,6 @@ fn animation_flip_create_blend_interpolator() {
         }
         vec![0x5000, 1, case.word(1), 2, case.word(2), 3]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -340,7 +337,6 @@ fn animation_flip_get_ctlr_id() {
         e.mem.set_u32(this + AFFECTED_MAP, case.word(1));
         vec![this]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -353,7 +349,6 @@ fn animation_flip_register_streamables() {
         flip_controller::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x00a5_7780])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -462,7 +457,6 @@ fn animation_flip_save_binary() {
         flip_controller::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x00c2_7120])
     .inputs(&[
         Input::Of(&[0, 3, 0xffff_ffff]),
         Input::Of(&[0, 1, 2, 3]),
@@ -491,7 +485,6 @@ fn animation_flip_save_binary() {
         e.mem.set_u32(stream + 0x250, binary);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d290, 0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -501,7 +494,6 @@ fn animation_flip_destructor() {
     // The controller ID; the interpolator (none, one released to zero); the array base.
     Diff::new(entry!(0x00a4_f570, flip_controller::destructor(Ptr<_>)))
         .family(&animation::ANIMATION)
-        .goes_by_address(&[0x004b_0220])
         .inputs(&[Input::Of(&[0, 1, 0x1234]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -524,8 +516,6 @@ fn animation_flip_destructor() {
             e.mem.set_u32(this + INTERPOLATOR, interpolator);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -578,7 +568,6 @@ fn animation_flip_load_binary() {
         Input::Flag,
     ])
     .max_cases(1024)
-    .goes_by_address(&[0x00a5_7c70])
     .setup(|e, case| {
         world(e);
         e.map(0, 0x100);
@@ -630,9 +619,6 @@ fn animation_flip_load_binary() {
         counts(e);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_c340, 0x00a5_d3a0])
-    .goes_by_address(&[0x00a6_d5e0])
-    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -645,7 +631,6 @@ fn animation_flip_construct() {
         flip_controller::construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -656,7 +641,6 @@ fn animation_flip_construct() {
         e.mem.write(this, &[0xaa; SIZE as usize]);
         vec![this]
     })
-    .goes_by_address(&[0x005e_0ba0])
     .run()
     .assert_same();
 }
@@ -669,7 +653,6 @@ fn animation_flip_scalar_deleting_destructor() {
         flip_controller::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x004b_0220])
     .inputs(&[
         Input::Of(&[0, 1, 2, 0xffff_ffff]),
         Input::Of(&[0, 0x1234]),
@@ -696,9 +679,6 @@ fn animation_flip_scalar_deleting_destructor() {
         e.mem.set_u32(this + INTERPOLATOR, interpolator);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -711,7 +691,6 @@ fn animation_flip_set_texture_at() {
         flip_controller::set_texture_at(Ptr<_>, Ptr<_>, u32)
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x0060_bef0, 0x0060_c120])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5]),
         Input::Of(&[0, 1, 2]),
@@ -749,8 +728,6 @@ fn animation_flip_copy_members() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a4_f8a0])
-    .goes_by_address(&[0x0060_bef0, 0x0060_c120])
-    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         world(e);
@@ -774,7 +751,6 @@ fn animation_flip_create_object() {
     Diff::new(entry!(0x00a4_f970, flip_controller::create_object() -> Ptr<_>))
         .family(&animation::ANIMATION)
         .translation_calls_plainly(&[0x00a4_f820])
-        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -788,8 +764,6 @@ fn animation_flip_create_object() {
             e.register_double(POINTER_ARRAY_ALLOCATE, move |_, _| ret(base));
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
@@ -802,7 +776,6 @@ fn animation_flip_link_object() {
         flip_controller::link_object(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x0060_bef0, 0x0060_c120, 0x00a5_7630])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -835,7 +808,6 @@ fn animation_flip_link_object() {
         });
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -849,9 +821,6 @@ fn animation_flip_create_clone() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a4_f820, 0x00a4_f920, 0x00a4_f8a0])
-    .goes_by_address(&[0x0060_bef0, 0x0060_c120])
-    .goes_by_address(&[0x00a5_7620])
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         world(e);
@@ -874,8 +843,6 @@ fn animation_flip_create_clone() {
         let _destination_capacity = case.word(2);
         vec![this, 0x4000]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x005e_0ba0])
     .run()
     .assert_same();
 }

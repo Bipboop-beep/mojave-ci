@@ -34,9 +34,6 @@ fn deleting_destructor_deletes_and_frees() {
             u32,
         ) -> u32
     ))
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&[0x0048_3710])
-    .goes_by_address(&[super::DELETE_ITEM])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .family(&magic::MAGIC)
     .setup(|e, case| {
@@ -48,7 +45,6 @@ fn deleting_destructor_deletes_and_frees() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -59,8 +55,6 @@ fn destructor_deletes_the_armor() {
         0x0080_d210,
         effect::fn_0080d210(Ptr<DisintegrateArmorEffect>)
     ))
-    .goes_by_address(&[0x0080_3ed0])
-    .goes_by_address(&[super::DELETE_ITEM])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -80,9 +74,6 @@ fn copy_constructs_and_copies_through_active_effect() {
         0x0080_d2a0,
         effect::disintegrate_armor_effect_copy(Ptr<DisintegrateArmorEffect>) -> u32
     ))
-    .goes_by_address(&[0x0080_4090])
-    .goes_by_address(&[0x0040_1000])
-    .goes_by_address(&[0x0080_d1a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -108,10 +99,6 @@ fn start_damages_a_worn_armor_and_reports_it() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[0x0082_2b40])
-    .goes_by_address(&[0x005b_6f70])
-    .goes_by_address(&[super::DELETE_ITEM])
-    .goes_by_address(&[0x004b_e2d0])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
@@ -139,7 +126,6 @@ fn start_damages_a_worn_armor_and_reports_it() {
         e.register(super::DELETE_ITEM, ok);
         vec![super::effect_with_magnitude(e, 0x4c, magnitude)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -150,8 +136,6 @@ fn save_size_adds_the_slot_from_version_0x37() {
         0x0080_d4f0,
         effect::disintegrate_armor_effect_get_save_size(Ptr<DisintegrateArmorEffect>, u32) -> u16
     ))
-    .goes_by_address(&[0x0080_4f80])
-    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0x36, 0x37]), Input::Word])
     .setup(|e, case| {
         let version = case.word(0) as u8;
@@ -173,9 +157,6 @@ fn save_game_writes_the_first_filled_slot() {
         effect::disintegrate_armor_effect_save_game(Ptr<DisintegrateArmorEffect>, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0080_50d0])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_armor = case.word(0) != 0;
@@ -201,7 +182,6 @@ fn save_game_writes_the_first_filled_slot() {
         e.register(0x0048_0af0, |_, a| u8::from(a[1] >= 3).into_ret());
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -212,10 +192,6 @@ fn load_game_finds_the_worn_item_of_the_slot() {
         0x0080_d610,
         effect::disintegrate_armor_effect_load_game(Ptr<DisintegrateArmorEffect>, u32)
     ))
-    .goes_by_address(&[0x0080_5330])
-    .goes_by_address(&[0x005d_43c0, super::SAVE_VERSION])
-    .goes_by_address(&[super::DELETE_ITEM])
-    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Of(&[0xffff_ffff, 5]), Input::Flag])
     .setup(|e, case| {
         let saved = case.word(0);

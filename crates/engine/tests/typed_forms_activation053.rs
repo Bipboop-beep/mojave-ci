@@ -160,17 +160,8 @@ fn container_activation_checks_ownership_key_reentry_lockpicking_and_theft() {
     ];
     Diff::new(entry!(0x0051_6dc0,activation::activate_container(Ptr,Ptr,Ptr,u32,u32,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(LOCK_CALLS)
-        .goes_by_address(CALLS)
         .inputs(&[CASES])
         .setup(|e, c| scenario(e, c.word(0), CALLS))
-        .goes_by_address(&[
-            0x0047_a560,
-            0x0050_21a0,
-            0x0056_91f0,
-            0x0057_3170,
-            0x00ad_8830,
-        ])
         .run()
         .assert_same();
 }
@@ -202,20 +193,8 @@ fn door_activation_handles_locked_random_faded_and_immediate_travel() {
     ];
     Diff::new(entry!(0x0051_80b0,activation::activate_door(Ptr,Ptr,Ptr,u32,u32,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(LOCK_CALLS)
-        .goes_by_address(CALLS)
         .inputs(&[CASES])
         .setup(|e, c| scenario(e, c.word(0), CALLS))
-        .goes_by_address(&[
-            0x0047_a560,
-            0x0050_21a0,
-            0x0056_91f0,
-            0x0057_3170,
-            0x0057_3800,
-            0x0057_5830,
-            0x0071_7e50,
-            0x00ad_8830,
-        ])
         .run()
         .assert_same();
 }

@@ -8,7 +8,6 @@ fn contact_material() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::havok::HAVOK)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004a_3a40, 0x0045_7880])
         .inputs(&[Input::Of(&[0, 1, 31, 32]), Input::Of(&[0x11, 0x91, 3])])
         .setup(|e, c| {
             e.map(0x011d_e000, 4096);
@@ -77,8 +76,6 @@ fn scaled_weight() {
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::dispatch::DISPATCH)
-        // Run the same Havok helpers on both sides so the nested layer lookup stays observable.
-        .goes_by_address(&[0x0062_05a0, 0x0062_4070, 0x0062_40b0])
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::game_update::GAME_UPDATE)
         // ModelLoader calls these five helpers directly inside loaded_3d.
@@ -89,7 +86,6 @@ fn scaled_weight() {
             0x0043_b5f0,
             0x0043_b5d0,
         ])
-        .goes_by_address(&[0x004a_e6a0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 8, 0x1d]),

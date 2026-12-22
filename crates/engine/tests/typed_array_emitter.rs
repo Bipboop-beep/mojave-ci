@@ -7,47 +7,6 @@ use engine_typed::particles::{array_emitter, PARTICLES};
 
 // These other families have their own direct-call tests. Keep their calls by
 // address here so the fixtures can supply deterministic random draws and allocations.
-const EXTERNAL: &[u32] = &[
-    0x00a5_3c30,
-    0x00ec_adb8,
-    0x00aa_13e0,
-    0x00aa_1460,
-    0x00a7_b300,
-    0x00ec_6130,
-    0x00ec_658f,
-    0x00aa_1070,
-    0x00aa_10f0,
-    0x0045_bb20,
-    0x004a_4c90,
-    0x004b_4500,
-    0x0043_9ef0,
-    0x0043_9e90,
-    0x0045_7990,
-    0x0043_9180,
-    0x006e_5cc0,
-    0x0096_a610,
-    0x00a5_bdd0,
-    0x00a5_9c60,
-    0x00a5_d2f0,
-    0x00a5_d3a0,
-    0x00a5_d3d0,
-    0x00a5_d430,
-    0x00a5_d450,
-    0x00a5_d470,
-    0x00a5_d610,
-    0x00a5_d6e0,
-    0x00a6_3430,
-    0x00a6_41f0,
-    0x00a6_45b0,
-    0x00a6_9720,
-    0x00a6_9800,
-    0x00a6_98a0,
-    0x00a7_d370,
-    0x00a7_d510,
-    0x00a7_d550,
-    0x00a8_9af0,
-    0x0096_ae90,
-];
 
 struct World {
     em: u32,
@@ -273,13 +232,11 @@ fn construct() {
     Diff::new(entry!(0x00c6_1b10, array_emitter::construct(Ptr) -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -292,13 +249,11 @@ fn compute_volume_initial_position_and_velocity() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, pos, vel, .. } = setup(e, c);
         vec![em, 0, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -308,13 +263,11 @@ fn create_clone() {
     Diff::new(entry!(0x00c6_1bc0, array_emitter::create_clone(Ptr, u32) -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -327,13 +280,11 @@ fn copy_members() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, dst, ctx, .. } = setup(e, c);
         vec![em, dst, ctx]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -343,7 +294,6 @@ fn process_clone() {
     Diff::new(entry!(0x00c6_1cc0, array_emitter::process_clone(Ptr, u32)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, dst, .. } = setup(e, c);
@@ -359,7 +309,6 @@ fn process_clone() {
             e.mem.set_u32(dst + 0x60, slots);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -369,13 +318,11 @@ fn create() {
     Diff::new(entry!(0x00c6_1e70, array_emitter::create() -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             setup(e, c);
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -385,13 +332,11 @@ fn load_binary() {
     Diff::new(entry!(0x00c6_1ef0, array_emitter::load_binary(Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -404,13 +349,11 @@ fn post_link_object() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, ctx, .. } = setup(e, c);
         vec![em, ctx]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -423,13 +366,11 @@ fn get_viewer_strings() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, ctx, .. } = setup(e, c);
         vec![em, ctx]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -439,13 +380,11 @@ fn get_viewer_string() {
     Diff::new(entry!(0x00c6_2090, array_emitter::get_viewer_string(Ptr, u32, u32) -> u32))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, kind, .. } = setup(e, c);
             vec![em, ctx, kind]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -455,13 +394,11 @@ fn setup_array() {
     Diff::new(entry!(0x00c6_2140, array_emitter::setup_array(Ptr)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -474,13 +411,11 @@ fn set_object_pointers() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, obj, .. } = setup(e, c);
         vec![em, obj]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -493,13 +428,11 @@ fn get_a_point() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, pos, vel, .. } = setup(e, c);
         vec![em, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -512,7 +445,6 @@ fn object_point() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World {
@@ -520,7 +452,6 @@ fn object_point() {
         } = setup(e, c);
         vec![em, obj, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -533,7 +464,6 @@ fn vertex_point() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World {
@@ -541,7 +471,6 @@ fn vertex_point() {
         } = setup(e, c);
         vec![em, obj, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -554,13 +483,11 @@ fn set_emitter_obj() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { em, obj, .. } = setup(e, c);
         vec![em, obj]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -570,13 +497,11 @@ fn scalar_deleting_destructor() {
     Diff::new(entry!(0x00c6_2800, array_emitter::scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, kind, .. } = setup(e, c);
             vec![em, kind]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -589,13 +514,11 @@ fn destroy_array() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, .. } = setup(e, c);
         vec![arr]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -608,13 +531,11 @@ fn resize_objects() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -627,7 +548,6 @@ fn set_at() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World {
@@ -635,7 +555,6 @@ fn set_at() {
         } = setup(e, c);
         vec![arr, kind, slot]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -648,7 +567,6 @@ fn append() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, slot, .. } = setup(e, c);
@@ -657,7 +575,6 @@ fn append() {
         }
         vec![arr, slot]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -670,13 +587,11 @@ fn remove_at() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, out, kind, .. } = setup(e, c);
         vec![arr, out, kind]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -689,13 +604,11 @@ fn ni_t_array_remove_all() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, .. } = setup(e, c);
         vec![arr]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -705,13 +618,11 @@ fn compact() {
     Diff::new(entry!(0x00c6_3030, array_emitter::compact(Ptr<NiTArray>)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { arr, .. } = setup(e, c);
             vec![arr]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -727,13 +638,11 @@ fn ni_t_primitive_array_scalar_deleting_destructor() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -746,13 +655,11 @@ fn init_array() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind, 2]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -762,13 +669,11 @@ fn delete_extra() {
     Diff::new(entry!(0x00c6_32f0, array_emitter::delete_extra(Ptr, u32) -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, kind, .. } = setup(e, c);
             vec![em, kind]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -778,13 +683,11 @@ fn extra_rtti() {
     Diff::new(entry!(0x00c6_32e0, array_emitter::extra_rtti(Ptr) -> u32))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -794,13 +697,11 @@ fn emitter_rtti() {
     Diff::new(entry!(0x00c6_3320, array_emitter::emitter_rtti(Ptr) -> u32))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -810,13 +711,11 @@ fn link_object() {
     Diff::new(entry!(0x00c6_1f10, array_emitter::link_object(Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -826,13 +725,11 @@ fn register_streamables() {
     Diff::new(entry!(0x00c6_1f60, array_emitter::register_streamables(Ptr, Ptr) -> u8))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -842,13 +739,11 @@ fn save_binary() {
     Diff::new(entry!(0x00c6_1f80, array_emitter::save_binary(Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -858,14 +753,12 @@ fn is_equal() {
     Diff::new(entry!(0x00c6_1fa0, array_emitter::is_equal(Ptr, Ptr) -> u8))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
             e.mem.set_u32(ctx + 8, 0);
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -880,7 +773,6 @@ fn selection_crosses_an_index_boundary_only_on_main() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .control_words(&[
         engine_core::typed::MAIN_THREAD,
         engine_core::typed::OTHER_THREADS,
@@ -895,7 +787,6 @@ fn selection_crosses_an_index_boundary_only_on_main() {
         e.register(0x00ec_adb8, |_, _| 1057u32.into_ret());
         vec![em, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -911,7 +802,6 @@ fn deleting_destructor_bypasses_array_destructor_override() {
             u32,
         ) -> Ptr<NiTArray>
     ))
-    .goes_by_address(&[0x00aa_10f0, 0x00c6_2890])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let arr = e.mem.alloc(16);
@@ -929,7 +819,6 @@ fn deleting_destructor_bypasses_array_destructor_override() {
         });
         vec![arr, c.word(0)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -942,7 +831,6 @@ fn object_point_skips_target_scale_zero_and_one() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[2]), Input::Of(&[1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let World {
@@ -955,7 +843,6 @@ fn object_point_skips_target_scale_zero_and_one() {
         });
         vec![em, obj, pos, vel]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -968,7 +855,6 @@ fn set_at_clears_occupied_slot() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1])])
     .setup(|e, c| {
         let World {
@@ -977,7 +863,6 @@ fn set_at_clears_occupied_slot() {
         e.mem.set_u32(slot, 0);
         vec![arr, kind, slot]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -987,7 +872,6 @@ fn process_clone_returns_on_emitter_lookup_miss() {
     Diff::new(entry!(0x00c6_1cc0, array_emitter::process_clone(Ptr, u32)))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
         .setup(|e, c| {
             let World { em, ctx, dst, .. } = setup(e, c);
@@ -1006,7 +890,6 @@ fn process_clone_returns_on_emitter_lookup_miss() {
             });
             vec![em, ctx]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -1016,14 +899,12 @@ fn create_returns_null_on_allocation_failure() {
     Diff::new(entry!(0x00c6_1e70, array_emitter::create() -> Ptr))
         .family(&PARTICLES)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
         .setup(|e, c| {
             setup(e, c);
             e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -1036,7 +917,6 @@ fn create_clone_with_empty_source() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Flag])
     // The executable calls CopyMembers even when the allocation returned null.
     .expect_stops(|c| c.word(2) != 0)
@@ -1047,7 +927,6 @@ fn create_clone_with_empty_source() {
         }
         vec![em, ctx]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -1060,14 +939,12 @@ fn resize_objects_keeps_unchanged_capacity() {
     ))
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(EXTERNAL)
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, c| {
         let World { arr, .. } = setup(e, c);
         let cap = u32::from(e.mem.u16(arr + 8));
         vec![arr, cap]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

@@ -77,7 +77,6 @@ fn hacking_chain_node_methods() {
         .family(&dispatch::DISPATCH)
         .family(&extra_data::EXTRA_DATA)
         .family(&cell_refs::CELL_REFS)
-        .goes_by_address(&[OPERATOR_DELETE])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(move |e, c| {
             let record = counts.expect(if c.word(0) == 0 { 0 } else { 2 });
@@ -109,7 +108,6 @@ fn hacking_chain_node_methods() {
     .family(&dispatch::DISPATCH)
     .family(&extra_data::EXTRA_DATA)
     .family(&cell_refs::CELL_REFS)
-    .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
@@ -133,7 +131,6 @@ fn hacking_chain_node_methods() {
     .family(&dispatch::DISPATCH)
     .family(&extra_data::EXTRA_DATA)
     .family(&cell_refs::CELL_REFS)
-    .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
@@ -207,7 +204,6 @@ fn hud_list_and_menu_constructors() {
         });
         vec![item]
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 
@@ -369,7 +365,6 @@ fn hud_list_and_menu_constructors() {
         e.mem.set_u32(0x011f_6d98, 0x0a0d);
         vec![alloc_filled(e, 0x1d8)]
     })
-    .goes_by_address(&[0x0047_0440])
     .run()
     .assert_same();
 }
@@ -382,7 +377,6 @@ fn small_misc_unplaced_a_011_functions() {
     ))
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&interface::INTERFACE)
-    .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register_double(RACE_SEX_DTOR, |_, _| Ret::default());

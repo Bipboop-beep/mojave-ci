@@ -138,7 +138,6 @@ fn set_target_clears_rejected_targets_and_notifies_with_data() {
         }
         vec![this, target]
     })
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -194,7 +193,6 @@ fn register_streamables_registers_the_data_and_the_interpolators() {
         e.mem.set_u32(this + 0x38, data);
         vec![this, 0x6000]
     })
-    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -276,7 +274,6 @@ fn create_pose_interpolator_poses_at_the_item_weight() {
         e.register_double(0x00a3_c390, |_, a| ret(a[0]));
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -422,7 +419,6 @@ fn process_clone_passes_the_clone_to_each_interpolator() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Word,
     ])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.register_double(0x00a6_d0c0, |_, _| Ret::default());
         let count = case.word(0);
@@ -439,7 +435,6 @@ fn process_clone_passes_the_clone_to_each_interpolator() {
         e.mem.set_u32(this + 0x3c, array);
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -451,7 +446,6 @@ fn is_equal_compares_data_interpolators_and_weights() {
         geom_morpher::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00c2_83f0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -460,7 +454,6 @@ fn is_equal_compares_data_interpolators_and_weights() {
         Input::F32,
         Input::Flag,
     ])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         let (base, data_equal, count) = (case.word(0), case.word(1), case.word(2));
         e.register_double(0x00c2_83f0, move |_, _| ret(base));
@@ -496,7 +489,6 @@ fn is_equal_compares_data_interpolators_and_weights() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -534,7 +526,6 @@ fn get_interpolator_index_finds_the_named_target() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2, 3]),
     ])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.map(0x0109_6000, 0x1000);
         e.mem.set_u16(0x0109_6320, 0xabcd);
@@ -555,7 +546,6 @@ fn get_interpolator_index_finds_the_named_target() {
         e.register_double(MORPH_COUNT, move |_, _| ret(count));
         vec![this, if case.word(0) != 0 { 0x1234 } else { 0 }]
     })
-    .goes_by_address(&[0x00aa_1360])
     .run()
     .assert_same();
 }
@@ -598,7 +588,6 @@ fn get_interpolator_index_fx_matches_the_name_handle() {
     ))
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.map(0x0109_6000, 0x1000);
         e.mem.set_u16(0x0109_6320, 0xabcd);
@@ -648,7 +637,6 @@ fn destructor_releases_the_data_and_the_items() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -774,8 +762,6 @@ fn load_binary_reads_the_stream() {
         let this = object(e, 0x44, &[]);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d5e0])
-    .goes_by_address(&[0x00a6_45b0, 0x00a6_4620, 0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -787,7 +773,6 @@ fn save_binary_writes_the_flags_data_and_items() {
         geom_morpher::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00c2_7120])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register_double(0x00c2_7120, |_, _| Ret::default());
@@ -815,7 +800,6 @@ fn save_binary_writes_the_flags_data_and_items() {
         e.mem.set_u32(this + 0x3c, array);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -869,8 +853,6 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
         e.register_double(0x00aa_1460, |_, _| Ret::default());
         vec![e.mem.alloc(0x44), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -879,7 +861,6 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
 fn create_object_constructs_a_controller() {
     Diff::new(entry!(0x00a3_b550, geom_morpher::create_object() -> Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a2_f8c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let success = case.word(0);
@@ -893,8 +874,6 @@ fn create_object_constructs_a_controller() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -918,7 +897,6 @@ fn link_object_links_the_data_weights_and_interpolators() {
         Input::Flag,
         Input::Of(&[0, 1, 2]),
     ])
-    .goes_by_address(&[MORPH_COUNT, 0x00cc_0760])
     .setup(|e, case| {
         interlocked(e);
         let version = case.word(0);
@@ -948,8 +926,6 @@ fn link_object_links_the_data_weights_and_interpolators() {
         e.register_double(0x00a6_3460, move |_, _| ret(count));
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d500])
-    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -1039,9 +1015,6 @@ fn get_viewer_strings_lists_each_target_with_its_value() {
         });
         vec![this, strings]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1084,7 +1057,6 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         geom_morpher::copy_members(Ptr<_>, Ptr<_>, u32)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a2_f8a0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1093,7 +1065,6 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Word,
     ])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         interlocked(e);
         e.map(0x011f_3000, 0x1000);
@@ -1131,8 +1102,6 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         e.mem.set_u16(source + 0x34, 0x0c);
         vec![source, destination, case.word(5)]
     })
-    .goes_by_address(&[0x00a5_d3f0])
-    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -1144,10 +1113,7 @@ fn create_clone_copies_the_members() {
         geom_morpher::create_clone(Ptr<_>, u32) -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a2_f8a0])
-    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Flag])
-    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         interlocked(e);
         e.map(0, 0x1000);
@@ -1180,9 +1146,6 @@ fn create_clone_copies_the_members() {
         e.mem.set_u32(this + 0x3c, array);
         vec![this, 0x9000]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3f0])
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }

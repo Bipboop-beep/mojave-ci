@@ -16,7 +16,6 @@ const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const SCENE_NOTHING: u32 = 0x00a8_9af0;
 const LOAD_BYTES: u32 = 0x00a4_71d0;
 const LEGACY_CONSTRUCT: u32 = 0x0053_9f50;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const EXTRA_DATA_RTTI: u32 = 0x011f_4a80;
 const FAKE_READ: u32 = 0x00ff_2300;
 const FAKE_WRITE: u32 = 0x00ff_2304;
@@ -89,7 +88,6 @@ fn extra_data_construct_destruct_create_and_copy() {
         extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -106,7 +104,6 @@ fn extra_data_construct_destruct_create_and_copy() {
 
     Diff::new(entry!(0x00a7_b380, extra_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -123,7 +120,6 @@ fn extra_data_construct_destruct_create_and_copy() {
 
     Diff::new(entry!(0x00a7_b330, extra_data::copy_members(Ptr, Ptr, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00b5_7ea0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -183,7 +179,6 @@ fn extra_data_stream_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_b2c0, extra_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[SCENE_NOTHING])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -238,7 +233,6 @@ fn extra_data_stream_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_b4a0, extra_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, NI_NEW, LOAD_BYTES, LEGACY_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
@@ -294,7 +288,6 @@ fn extra_data_stream_equality_and_viewer_strings() {
         extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -306,7 +299,6 @@ fn extra_data_stream_equality_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -1430,7 +1430,6 @@ mod hkdataobjectutil_geometry {
             });
             args![copier, out, handle, flag].to_vec()
         })
-        .goes_by_address(&[0x00db_a980, 0x00db_a850, 0x00db_a670, 0x00db_a660])
         .run()
         .assert_same();
     }
@@ -1514,7 +1513,6 @@ mod hkdataobjectutil_link {
             let map = new_map(e);
             args![map, blocks, 0x100u32, 1u32, 0xaau32 + case.word(0), 0xbbu32].to_vec()
         })
-        .goes_by_address(&[0x00dc_39b0])
         .run()
         .assert_same();
     }

@@ -230,7 +230,6 @@ fn drag_field_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![m, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -417,7 +416,6 @@ fn drag_modifier_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![m, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -504,7 +502,6 @@ fn emitter_float_ctlrs_all_30_functions_match_translation() {
         emitter_float_ctlrs::declination_get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
     .with(configure_viewer)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c2_b8b0, emitter_float_ctlrs::declination_var_get_rtti() -> u32))
@@ -537,7 +534,6 @@ fn emitter_float_ctlrs_all_30_functions_match_translation() {
         emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
     .with(configure_viewer)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c2_b750, emitter_float_ctlrs::initial_radius_get_rtti() -> u32))

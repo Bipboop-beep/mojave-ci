@@ -49,7 +49,6 @@ mod convex_pair_havok {
     #[test]
     fn convex_pair_closest() {
         Diff::new(entry!(0x00e4_c730,convex_pair_havok::closest(u32, u32, u32, u32) ->u32))
-            .goes_by_address(&[0x004b_4ab0, 0x00c7_f700])
             .stack_bytes(16)
             .allow_nan_payloads()
             .max_calls(2000)
@@ -122,7 +121,6 @@ mod hkfreelistallocator_dispatch {
 
                 args![object, 0x40u32, 0x10u32, 0x800u32+0x100*case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00dd_7650])
             .run()
             .assert_same();
     }
@@ -192,7 +190,6 @@ mod hkfreelistmemorysystem_dispatch {
             0x00cd_09d0,
             hkfreelistmemorysystem_dispatch::hk_free_list_memory_system_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00cb_f1a0, 0x00cb_bfe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -203,7 +200,6 @@ mod hkfreelistmemorysystem_dispatch {
 
             args![system].to_vec()
         })
-        .goes_by_address(&[0x00d2_c7a0, 0x00d5_e940, 0x00d5_ffd0])
         .run()
         .assert_same();
     }
@@ -216,7 +212,6 @@ mod hkfreelistmemorysystem_dispatch {
                 Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -274,9 +269,7 @@ mod hkgeometryprocessing_dispatch {
 
     #[test]
     fn sampling_keeps_points_the_shape_accepts() {
-        Diff::new(entry!(0x00de_dbb0, hkgeometryprocessing_dispatch::sampling_keeps_points_the_shape_accepts(u32, u32, u32, u32) -> bool))
-
-            .goes_by_address(&[0x00e1_1530,0x00d5_d660,0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00de_dbb0, hkgeometryprocessing_dispatch::sampling_keeps_points_the_shape_accepts(u32, u32, u32, u32) -> bool)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -324,7 +317,6 @@ mod hkgeometryprocessing_dispatch {
                 e.mem.set_u32(points + 8, 4);
                 args![0x7000u32, 2u32-case.word(0), points, 0x8000u32].to_vec()
             })
-            .goes_by_address(&[0x00e1_3660])
             .run()
             .assert_same();
     }
@@ -487,8 +479,7 @@ mod hkgeometryutility_extent {
                     Ret::default()
                 });
                 args![rows, 16u32, points, 4u32-case.word(0)].to_vec()
-            })
-            .goes_by_address(&[0x00d5_ae60]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -549,7 +540,6 @@ mod hkgeometryprocessing_face_selection {
             }
             args![input, out].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040, 0x00ec_9f70, 0x00ec_a0a0])
         .run()
         .assert_same();
     }
@@ -560,7 +550,6 @@ mod hkgeometryprocessing_face_selection {
             0x00de_98c0,
             hkgeometryprocessing_face_selection::direction_to_square(u32, u32)
         ))
-        .goes_by_address(&[0x00cb_ff80])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -599,7 +588,6 @@ mod hkgeometryprocessing_face_selection {
             });
             args![input, out].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -759,7 +747,6 @@ mod hkfreelistallocator_link {
             0x00d5_f750,
             hkfreelistallocator_link::hk_free_list_allocator_get_memory_statistics(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00dd_8d70, 0x00dd_7430])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -820,7 +807,6 @@ mod hkfreelistallocator_link {
             0x00d5_fac0,
             hkfreelistallocator_link::hk_free_list_allocator_garbage_collect(Ptr)
         ))
-        .goes_by_address(&[0x00dd_7680, 0x00dd_7360, 0x00dd_8790])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -869,7 +855,6 @@ mod hkfreelistallocator_link {
             0x00d5_feb0,
             hkfreelistallocator_link::hk_free_list_allocator_incremental_garbage_collect(Ptr, i32)
         ))
-        .goes_by_address(&[0x00dd_7c40, 0x00dd_7360])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -911,7 +896,6 @@ mod hkfreelistallocator_link {
             0x00d5_ffd0,
             hkfreelistallocator_link::hk_free_list_allocator_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00d5_ff50, 0x00dd_7200, 0x00dd_7ec0, 0x00cb_f1a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1053,7 +1037,7 @@ mod hkgeometryprocessing_link {
         let direction = vector(e, [1.0, 0.0, 0.0, 0.0]);
         let out = e.mem.alloc(16);
 args![record, direction, out].to_vec()
-}).goes_by_address(&[0x00ec_62c0])
+})
 .run().assert_same();
     }
 
@@ -1063,7 +1047,6 @@ args![record, direction, out].to_vec()
             0x00de_dcf0,
             hkgeometryprocessing_link::vectors_are_transposed_four_to_a_block(u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1172,13 +1155,6 @@ mod hkgeometryutils_link {
                 u32, u32, f32, i32, i32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00c7_f640,
-            0x00cb_2450,
-            0x00c9_0940,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1353,8 +1329,6 @@ mod hkfreelistallocator_object {
     #[test]
     fn hk_free_list_allocator_is_ok() {
         Diff::new(entry!(0x00d5_f890, hkfreelistallocator_object::hk_free_list_allocator_is_ok(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00dd_7140])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -1424,7 +1398,6 @@ mod hkfreelistallocator_object {
             0x00d5_fbb0,
             hkfreelistallocator_object::hk_free_list_allocator_optimize(Ptr)
         ))
-        .goes_by_address(&[0x00dd_7680, 0x00dd_7380])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1492,7 +1465,6 @@ mod hkfreelistallocator_object {
             let array = e.mem.alloc(0x20);
             args![allocator, array, 5u32 - case.word(0), 0x3cu32].to_vec()
         })
-        .goes_by_address(&[0x00dd_7540])
         .run()
         .assert_same();
     }
@@ -1566,16 +1538,13 @@ mod hkfreelistmemorysystem_object {
             let router = e.mem.alloc(0x24);
             args![system, router, 0x55u32 + case.word(0), 3u32].to_vec()
         })
-        .goes_by_address(&[0x00d2_c3a0])
         .run()
         .assert_same();
     }
 
     #[test]
     fn hk_free_list_memory_system_hk_free_list_memory_system() {
-        Diff::new(entry!(0x00cd_0a60, hkfreelistmemorysystem_object::hk_free_list_memory_system_hk_free_list_memory_system(Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00d6_0500,0x00c8_5770,0x00d5_e900]).allow_nan_payloads()
+        Diff::new(entry!(0x00cd_0a60, hkfreelistmemorysystem_object::hk_free_list_memory_system_hk_free_list_memory_system(Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1597,7 +1566,6 @@ mod hkfreelistmemorysystem_object {
 
                 args![system].to_vec()
             })
-            .goes_by_address(&[0x00d6_0270, 0x00cf_6da0, 0x00cb_bfa0, 0x00d2_c720])
             .run()
             .assert_same();
     }
@@ -1689,7 +1657,6 @@ mod hkfreelistmemorysystem_sdk {
             e.mem.set_u32(stats + 8, 0x55 + case.word(0));
             args![system, stats].to_vec()
         })
-        .goes_by_address(&[0x00d2_c350])
         .run()
         .assert_same();
     }
@@ -1740,7 +1707,6 @@ mod hkfreelistallocator_service {
             0x00d5_ff50,
             hkfreelistallocator_service::hk_free_list_allocator_quit(Ptr)
         ))
-        .goes_by_address(&[0x00d5_fc70, 0x00dd_7fc0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1765,7 +1731,7 @@ mod hkfreelistallocator_service {
 
     #[test]
     fn hk_free_list_allocator_hk_free_list_allocator() {
-        Diff::new(entry!(0x00d6_0270, hkfreelistallocator_service::hk_free_list_allocator_hk_free_list_allocator(Ptr, u32) -> Ptr)).goes_by_address(&[0x00cf_6da0,0x00dd_8d40,0x00dd_7110,0x00d5_fb70,0x00d6_0020]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d6_0270, hkfreelistallocator_service::hk_free_list_allocator_hk_free_list_allocator(Ptr, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.register(CRITICAL_SECTION_CONSTRUCTOR, |_, a| Ret {
@@ -1853,7 +1819,6 @@ mod hkfreelistmemorysystem_service {
             0x00cd_0b30,
             hkfreelistmemorysystem_service::hk_free_list_memory_system_print_statistics(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cc_01c0, 0x00c8_5750, 0x00c9_0940, 0x00cd_0c80])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1897,7 +1862,6 @@ mod hkfreelistmemorysystem_service {
 
             args![system, 0x7000u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_c220])
         .run()
         .assert_same();
     }
@@ -2043,7 +2007,7 @@ mod hkgeometryprocessing_service {
 
     #[test]
     fn the_relaxation_without_iterations_only_samples_the_shape() {
-        Diff::new(entry!(0x00de_df10, hkgeometryprocessing_service::the_relaxation_without_iterations_only_samples_the_shape(u32, i32, u32, i32, u32, u32) -> bool)).goes_by_address(&[0x00de_dbb0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00de_df10, hkgeometryprocessing_service::the_relaxation_without_iterations_only_samples_the_shape(u32, i32, u32, i32, u32, u32) -> bool)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let _log = relaxation_doubles(e);
@@ -2054,7 +2018,7 @@ mod hkgeometryprocessing_service {
         );
         let points = point_array(e, 8);
 args![0x7000u32, 2u32, points, 0u32, 0x1234u32+case.word(0), 0u32].to_vec()
-}).goes_by_address(&[0x00ec_658f, 0x00e1_b750, 0x00e1_ce10, 0x00e1_1e10, 0x00e1_5e50, 0x00e1_8a50])
+})
 .run().assert_same();
     }
 }
@@ -2125,7 +2089,6 @@ mod hkgsk_simplex_contacts {
 
                 args![object, 0x1111u32+case.word(0), 0x2222u32, matrix, count_a, count_b, direction].to_vec()
             })
-            .goes_by_address(&[0x00e6_2740]).goes_by_address(&[0x00e6_3770])
             .run()
             .assert_same();
     }
@@ -2247,7 +2210,6 @@ mod hkgeometryprocessing_triangle {
 
                 args![a, b, c].to_vec()
             })
-            .goes_by_address(&[0x00ec_6040])
             .run()
             .assert_same();
     }

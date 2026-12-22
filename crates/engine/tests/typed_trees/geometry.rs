@@ -192,15 +192,8 @@ fn branch_setup(e: &mut Engine, case: u32) -> (u32, u32) {
 fn geometry_create_branches() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
-        .goes_by_address(&[0x005c_a4f0])
-        .goes_by_address(&[0x0096_a610, 0x0096_ae90])
-        .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
-        .goes_by_address(&[0x00a7_5dc0])
-        .goes_by_address(&[0x0043_b1d0])
         .inputs(&[Input::Of(BRANCH_CASES)])
         .setup(|e, case| vec![branch_setup(e, case.word(0)).0])
-        .goes_by_address(&[0x005c_a4f0])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -255,11 +248,6 @@ fn geometry_create_branches_reaches_its_branches() {
 fn geometry_create_branches_floats() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
-        .goes_by_address(&[0x005c_a4f0])
-        .goes_by_address(&[0x0096_a610, 0x0096_ae90])
-        .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
-        .goes_by_address(&[0x00a7_5dc0])
-        .goes_by_address(&[0x0043_b1d0])
         .inputs(&[
             Input::Of(&[COMPLETE, NO_TANGENTS]),
             Input::F32,
@@ -294,8 +282,6 @@ fn geometry_create_branches_floats() {
             }
             vec![model]
         })
-        .goes_by_address(&[0x005c_a4f0])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -444,16 +430,12 @@ fn geometry_create_leaves() {
         tree_geometry::create_leaves(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
-    .goes_by_address(&[0x0063_f790])
-    .goes_by_address(&[0x00bb_33c0, 0x00bb_3950, 0x00bb_3ba0])
     .inputs(&[Input::Of(LEAF_CASES)])
     .setup(|e, case| {
         let (model, form, _) = leaf_setup(e, case.word(0));
         asin_stand_in(e);
         vec![model, form]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -513,8 +495,6 @@ fn geometry_create_leaves_floats() {
         tree_geometry::create_leaves(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
-    .goes_by_address(&[0x0063_f790])
-    .goes_by_address(&[0x00bb_33c0, 0x00bb_3950, 0x00bb_3ba0])
     .inputs(&[
         Input::Of(&[COMPLETE, LAST_PAIR_DIFFERS]),
         Input::F32,
@@ -561,8 +541,6 @@ fn geometry_create_leaves_floats() {
         values[6] = case.f64(11);
         vec![model, form(e, values, b"Leaf.dds", b"Tree.spt")]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -683,18 +661,13 @@ fn geometry_create_billboard() {
         tree_geometry::create_billboard(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
-    .goes_by_address(&[0x0043_c4b0, 0x0065_6db0, 0x0094_db80])
-    .goes_by_address(&[0x0043_91c0, 0x0043_93e0])
     .inputs(&[Input::Of(BILLBOARD_CASES), Input::Of(SHADER_TYPES)])
     .setup(|e, case| {
         let words = billboard_setup(e, case.word(0), case.word(1));
         asin_stand_in(e);
         words
     })
-    .goes_by_address(&[0x00aa_13e0])
     .expect_stops(|case| case.word(0) == NO_ALPHA)
-    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630, 0x006e_5cc0])
     .run()
     .assert_same();
 }

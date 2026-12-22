@@ -47,7 +47,6 @@ fn built_object_and_instance() {
             e.register(BUILD_OBJECT, |_, _| 0x0abc_def0u32.into_ret());
             vec![]
         })
-        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_e940, lifecycle::free_object()))
@@ -59,8 +58,6 @@ fn built_object_and_instance() {
             e.mem.set_u32(BUILT_OBJECT_SLOT, 0x7000);
             vec![]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_f810, lifecycle::instance_construct(Ptr) -> Ptr))
@@ -70,7 +67,6 @@ fn built_object_and_instance() {
             globals(e);
             vec![e.mem.alloc(8)]
         })
-        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_f820, lifecycle::instance_destruct(Ptr)))
@@ -81,7 +77,6 @@ fn built_object_and_instance() {
             e.mem.set_u32(INSTANCE, 0x1234);
             vec![e.mem.alloc(8)]
         })
-        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
 }
@@ -109,7 +104,6 @@ fn buffer_pair_store_and_free() {
             e.mem.set_u32(this + 0x4c, 9);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -184,7 +178,6 @@ fn table_object_build_and_library_create() {
     for succeeds in [true, false] {
         Diff::new(entry!(0x00a8_fa50, lifecycle::table_object_build()))
             .family(&geometry::GEOMETRY)
-            .goes_by_address(&[0x00ec_61c0])
             .inputs(&[])
             .setup(move |e, _| {
                 globals(e);
@@ -202,14 +195,12 @@ fn table_object_build_and_library_create() {
                 e.register(MEMSET, |_, _| Ret::default());
                 vec![]
             })
-            .goes_by_address(&[0x00aa_1070])
             .run()
             .assert_same();
     }
     for succeeds in [true, false] {
         Diff::new(entry!(0x00a8_fd80, lifecycle::material_library_create()))
             .family(&geometry::GEOMETRY)
-            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[])
             .setup(move |e, _| {
                 globals(e);
@@ -226,8 +217,6 @@ fn table_object_build_and_library_create() {
                 });
                 vec![]
             })
-            .goes_by_address(&[0x00a8_fce0])
-            .goes_by_address(&[0x00a3_11e0])
             .run()
             .assert_same();
     }
@@ -283,7 +272,6 @@ fn material_library_destruct_and_clear() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -347,7 +335,6 @@ fn copy_two_fields() {
         e.mem.set_u16(clone + 0xae, 0xeeee);
         vec![this, clone, 0x33]
     })
-    .goes_by_address(&[0x00a5_dc80])
     .run()
     .assert_same();
 }
@@ -358,7 +345,6 @@ fn growth_size() {
         .family(&geometry::GEOMETRY)
         .inputs(&[Input::Word])
         .setup(|_e, c| vec![c.word(0)])
-        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
 }
@@ -439,7 +425,6 @@ fn interface_object_release_and_start() {
         .assert_same();
     Diff::new(entry!(0x00a8_1a20, lifecycle::start_interface_object()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x0071_4960])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             interface_engine(e);
@@ -474,7 +459,6 @@ fn ring_count_and_flush() {
         .assert_same();
     Diff::new(entry!(0x00a8_1a80, lifecycle::flush_interface_object()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x0071_4900])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             interface_engine(e);
@@ -511,7 +495,6 @@ fn pool_block_and_lines_data() {
             }
             vec![block, c.word(0)]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a670, lifecycle::pool_block_free(Ptr)))
@@ -523,7 +506,6 @@ fn pool_block_and_lines_data() {
             e.mem.set_u32(block + 4, c.word(0));
             vec![block]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -548,12 +530,10 @@ fn pool_block_and_lines_data() {
             if c.word(1) != 0 { 0x7777 } else { 0 },
         ]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00a6_7b20])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a8_a700, lifecycle::lines_data_create() -> Ptr))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0, 0x00a6_7c00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -608,7 +588,6 @@ fn block_chains_and_shutdown() {
             e.mem.set_u32(0x011c_5f58, 0x55);
             vec![]
         })
-        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a240, lifecycle::free_second_chain()))
@@ -626,55 +605,26 @@ fn block_chains_and_shutdown() {
             e.mem.set_u32(0x011f_6038, 0x55);
             vec![]
         })
-        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00a6_2280])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             shutdown_globals(e);
             e.mem.set_u8(0x011f_5b80, 0);
             vec![]
         })
-        .goes_by_address(&[
-            0x00a6_2ae0,
-            0x00a6_32b0,
-            0x00a9_28b0,
-            0x00a6_a6f0,
-            0x00a6_f4d0,
-        ])
-        .goes_by_address(&[
-            0x00a8_fcc0,
-            0x00a8_f620,
-            0x00a9_1930,
-            0x00a9_bb60,
-            0x00a9_fda0,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00a5_b660, 0x00a6_2280, 0x00a6_a6f0, 0x00a6_f4d0])
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             shutdown_globals(e);
             e.mem.set_u8(0x011f_5b80, 1);
             vec![]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a5_cf60, 0x00a7_5a40, 0x00a7_6b30, 0x00a9_a120])
-        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
-        .goes_by_address(&[
-            0x00a8_fcc0,
-            0x00a8_f620,
-            0x00a9_1930,
-            0x00a9_bb60,
-            0x00a9_fda0,
-        ])
-        .goes_by_address(&[0x00a3_11e0])
-        .goes_by_address(&[0x00a6_3520])
         .run()
         .assert_same();
 }

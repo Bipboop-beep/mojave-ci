@@ -189,9 +189,6 @@ fn map_world(e: &mut Engine) {
     stand_ins(e, &[0x0040_5230, 0x0040_1030]);
 }
 
-/// `memset`'s wrapper (`crt`), stood in for above.
-const MEMSET_WRAPPER: &[u32] = &[0x0040_3d30];
-
 /// Bucket counts: none, one, a prime the collection uses.
 const BUCKETS: &[u32] = &[0, 1, 37];
 
@@ -199,7 +196,6 @@ const BUCKETS: &[u32] = &[0, 1, 37];
 fn string_map_constructors() {
     Diff::new(entry!(0x0040_5570, string_map::map_new(Ptr, u32, u8) -> Ptr))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(MEMSET_WRAPPER)
         .inputs(&[Input::Of(BUCKETS), Input::Of(&[0, 1, 0xff])])
         .setup(|e, c| {
             map_world(e);
@@ -209,7 +205,6 @@ fn string_map_constructors() {
         .assert_same();
     Diff::new(entry!(0x0040_55d0, string_map::string_map_new(Ptr, u32, u8) -> Ptr))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(MEMSET_WRAPPER)
         .inputs(&[Input::Of(BUCKETS), Input::Of(&[0, 1, 0xff])])
         .setup(|e, c| {
             map_world(e);
@@ -239,8 +234,6 @@ fn hash_map_new() {
 fn string_map_delete() {
     Diff::new(entry!(0x0040_55a0, string_map::map_delete(Ptr, u32) -> Ptr))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x0040_5230])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff])])
         .setup(|e, c| {
             map_world(e);
@@ -290,7 +283,6 @@ trait BaseConstructor {
 impl BaseConstructor for Diff {
     fn base_constructor(self) -> Diff {
         self.family(&dispatch::DISPATCH)
-            .goes_by_address(MEMSET_WRAPPER)
             .inputs(&[Input::Of(BUCKETS)])
             .setup(|e, c| {
                 map_world(e);

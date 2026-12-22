@@ -17,7 +17,6 @@ fn map(e: &mut Engine) -> u32 {
 fn construct_map() {
     Diff::new(entry!(0x0062_6560, report_entries::construct_map(Ptr, u32) -> Ptr))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0)])
         .run()
@@ -27,7 +26,6 @@ fn construct_map() {
 fn insert() {
     Diff::new(entry!(0x0062_65c0, report_entries::insert(Ptr, u32, u32)))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0), 0xfedc_ba98])
         .run()
@@ -37,7 +35,6 @@ fn insert() {
 fn reserve_map() {
     Diff::new(entry!(0x0062_6600, report_entries::reserve_map(Ptr, u32)))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0)])
         .run()

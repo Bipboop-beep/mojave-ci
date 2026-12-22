@@ -137,7 +137,6 @@ fn text(e: &mut Engine, s: &[u8]) -> u32 {
 fn file_maps() {
     Diff::new(entry!(0x00ec_1a90, movie::destroy_strings(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -145,7 +144,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1b80, movie::destroy_root(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -153,7 +151,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1bb0, movie::destroy_map(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -161,7 +158,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1d30, movie::destroy_name_map(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -169,7 +165,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1df0, movie::delete_root(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -177,7 +172,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1e40, movie::delete_map(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -185,7 +179,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1ee0, movie::delete_names(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -193,7 +186,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_2e50, movie::free_paths(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x0043_8af0, 0x006b_7f20])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = names(e, true);
@@ -220,13 +212,6 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_15e0, movie::destroy_player(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[
-            0x0043_8af0,
-            0x006b_7f20,
-            0x00aa_10f0,
-            0x00ec_1f40,
-            0x00ec_1fd0,
-        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let p = names(e, true);
@@ -257,7 +242,6 @@ fn file_names() {
 
     Diff::new(entry!(0x00ec_1d50, movie::hash_folded(Ptr, u32) -> u32))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_67aa])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let map = e.mem.alloc(20);
@@ -271,7 +255,6 @@ fn file_names() {
 
     Diff::new(entry!(0x00ec_1dc0, movie::same_name(Ptr, u32, u32) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_68e4])
         .inputs(&[Input::Of(&[0, 256])])
         .setup(|e, c| {
             reply(e, 0x00ec_68e4, c.word(0));
@@ -283,7 +266,6 @@ fn file_names() {
     Diff::new(entry!(0x00ec_1cc0, movie::store_value(Ptr, u32, u32, u32)))
         .family(&DRAW)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x00aa_1070])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = names(e, c.word(0) != 0);
@@ -310,7 +292,6 @@ fn file_names() {
     Diff::new(entry!(0x00ec_2df0, movie::find_path(Ptr, u32, u32) -> bool))
         .family(&DRAW)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x0085_3130])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = names(e, false);
@@ -355,7 +336,6 @@ fn thread(e: &mut Engine) -> u32 {
 fn sequence_threads() {
     Diff::new(entry!(0x00ec_16d0, movie::start_sequence(Ptr, u32, u8, u32, u8, u8, f32) -> u32))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_2740])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[u32::MAX, 1]),
@@ -367,7 +347,6 @@ fn sequence_threads() {
 
     Diff::new(entry!(0x00ec_1940, movie::start_loader(Ptr, u32, u32) -> u32))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_2740])
         .setup(|e, _| vec![thread(e), 0x5544, STUB + 8])
         .run()
         .assert_same();
@@ -501,14 +480,12 @@ fn player(e: &mut Engine, sound: u32) -> u32 {
 fn player_lifetime() {
     Diff::new(entry!(0x00ec_20c0, movie::construct_player(Ptr) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_3020])
         .setup(|e, _| vec![player(e, 1)])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x0086_70e0, movie::construct_game_player(Ptr) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x0045_3a70, 0x004f_1540, 0x00ec_3020])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![player(e, c.word(0))])
         .run()
@@ -533,7 +510,6 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_2a10, movie::pause(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_1fb0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             allocate(e, false);
@@ -548,7 +524,6 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_2a60, movie::resume(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_1fd0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             allocate(e, false);
@@ -563,7 +538,6 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_25e0, movie::stop(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_1f40, 0x00ec_1fd0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             allocate(e, false);
@@ -578,7 +552,6 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_1f60, movie::open_stream(Ptr, u32, u32) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[0x00ec_0cd0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             reply(e, 0x00ec_0cd0, c.word(0));
@@ -589,13 +562,6 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_2490, movie::open(Ptr, u32, u32) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[
-            0x00ec_0cd0,
-            0x00ec_1f20,
-            0x00ec_1f40,
-            0x00ec_1fb0,
-            0x00ec_1fd0,
-        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             allocate(e, false);
@@ -769,7 +735,6 @@ fn texture_grid() {
         movie::draw_tiles(Ptr, f32, f32, f32, f32)
     ))
     .family(&DRAW)
-    .goes_by_address(&[0x00ec_0460])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -945,7 +910,6 @@ fn playback(e: &mut Engine, stage: u32) -> (u32, u32) {
 fn movie_frames() {
     Diff::new(entry!(0x00ec_1060, movie::update(Ptr, u8, u8, u8) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[0x0040_fbe0, 0x00ec_0460])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[2, 0, 1, 3, 4, 5]),
@@ -965,7 +929,6 @@ fn movie_frames() {
         entry!(0x00ec_0e00, movie::play_frames(Ptr, u32, u8, u8, u8, u8, u8, u8, u8, f32) -> bool),
     )
     .family(&DRAW)
-    .goes_by_address(&[0x0040_fbe0, 0x00ec_0460, 0x00ec_0cd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[6, 0, 2, 3]),
@@ -993,7 +956,6 @@ fn movie_frames() {
 
     Diff::new(entry!(0x00ec_2650, movie::advance_player(Ptr, u32, u32) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[0x0040_fbe0, 0x00ec_0460])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -1007,15 +969,6 @@ fn movie_frames() {
 
     Diff::new(entry!(0x00ec_2320, movie::play(Ptr, u32, u8, u8, u8, u8, u8, u8, u8, u8) -> bool))
         .family(&DRAW)
-        .goes_by_address(&[
-            0x0040_fbe0,
-            0x00ec_0460,
-            0x00ec_0cd0,
-            0x00ec_1f20,
-            0x00ec_1f40,
-            0x00ec_1fb0,
-            0x00ec_1fd0,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[6, 0]), Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -1031,20 +984,6 @@ fn movie_frames() {
 
     Diff::new(entry!(0x00ec_2760, movie::play_sequence(Ptr, u32)))
         .family(&DRAW)
-        .goes_by_address(&[
-            0x0040_fbe0,
-            0x00ec_0460,
-            0x00ec_0cd0,
-            0x00ec_1a00,
-            0x00ec_1f20,
-            0x00ec_1f40,
-            0x00ec_1fb0,
-            0x00ec_1fd0,
-            0x00ec_6130,
-            0x00ec_6370,
-            0x00ec_858a,
-            0x00ec_e23e,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -1105,7 +1044,6 @@ fn open_and_publish_movie() {
                 .set_cstr(name, if c.word(0) == 0 { b"intro*.bik" } else { b"" });
             vec![name]
         })
-        .goes_by_address(&[0x00ec_bf20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_2200, movie::open_file(Ptr, u32, u32, u32, u32) -> u8))

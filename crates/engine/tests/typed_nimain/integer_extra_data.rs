@@ -8,7 +8,6 @@ use engine_typed::nimain::{integer_extra_data, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 #[test]
 fn integer_extra_data_clone_and_viewer_strings() {
@@ -17,7 +16,6 @@ fn integer_extra_data_clone_and_viewer_strings() {
         integer_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -43,7 +41,6 @@ fn integer_extra_data_clone_and_viewer_strings() {
         integer_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -55,7 +52,6 @@ fn integer_extra_data_clone_and_viewer_strings() {
         let strings = make_viewer_strings(e, if c.word(0) == 0 { 8 } else { 1 }, 3);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

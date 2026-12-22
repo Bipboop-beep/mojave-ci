@@ -203,7 +203,6 @@ fn gamebryo_045_float_controllers_match_translation() {
         field_and_rot_ctlrs::emitter_speed_get_viewer_strings(Ptr, Ptr)
     ))
     .with(configure)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -211,7 +210,6 @@ fn gamebryo_045_float_controllers_match_translation() {
         field_and_rot_ctlrs::field_attenuation_get_viewer_strings(Ptr, Ptr)
     ))
     .with(configure)
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -465,7 +463,6 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         e.mem.set_u8(m + 0x24, 2);
         vec![m, make_viewer_strings(e, 2, 0, 4)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -587,7 +584,6 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         e.mem.set_u32(m + 0x28, TWO);
         vec![m, make_viewer_strings(e, 2, 0, 4)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -697,7 +693,6 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         setup_cp9_world(e);
         vec![e.mem.alloc(0x48), make_viewer_strings(e, 2, 0, 4)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -895,7 +890,6 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         e.mem.set_u8(m + 0x3c, 2);
         vec![m, make_viewer_strings(e, 2, 0, 4)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 

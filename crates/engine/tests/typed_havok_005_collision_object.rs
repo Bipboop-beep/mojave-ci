@@ -4,8 +4,7 @@
 //! viewer strings, each native version against its translation on the same memory and inputs.
 //!
 //! Where a test names the family, family callees run for real; where it does not, every callee
-//! is doubled and the addresses the native code reaches with `typed_call!` are listed in
-//! `goes_by_address`.
+//! is doubled.
 
 #[path = "typed_havok/object_count.rs"]
 mod object_count;
@@ -72,13 +71,11 @@ mod collision_object {
             0x00c6_5800,
             co::bhk_collision_object_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_c330])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_c330, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_0fd0])
         .run()
         .assert_same();
     }
@@ -89,13 +86,11 @@ mod collision_object {
             0x00c6_5810,
             co::bhk_collision_object_link_object(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_bb70])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_bb70, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_0ff0])
         .run()
         .assert_same();
     }
@@ -106,13 +101,11 @@ mod collision_object {
             0x00c6_5820,
             co::bhk_collision_object_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_c380])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_c380, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1040])
         .run()
         .assert_same();
     }
@@ -123,7 +116,6 @@ mod collision_object {
             0x00c8_7fa0,
             co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c6_b730, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b730, |_, _| answer(1));
@@ -135,7 +127,6 @@ mod collision_object {
             0x00c8_7fb0,
             co::bhk_collision_object_is_equal(Ptr, Ptr) -> u8
         ))
-        .goes_by_address(&[0x00c6_b760, 0x00a8_1060])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b760, |_, _| answer(1));
@@ -149,8 +140,6 @@ mod collision_object {
     fn factory_allocates_and_constructs_or_answers_zero() {
         Diff::new(entry!(0x00c6_5830, co::fn_00c65830() -> Ptr))
             .family(&engine_typed::havok::HAVOK)
-            .goes_by_address(&[0x00aa_13e0])
-            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Of(&[0u32, 1])])
             .setup(|e, c| {
                 crate::object_count::install(e);
@@ -173,9 +162,7 @@ mod collision_object {
             0x00c6_58c0,
             co::bhk_collision_object_clear_velocities(Ptr<co::BhkCollisionObject>)
         ))
-        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3, 4])])
-        .goes_by_address(&[SET_LINEAR_VELOCITY_OBJECT, SET_ANGULAR_VELOCITY_OBJECT])
         .setup(|e, c| {
             let scenario = c.word(0);
             e.map(ZERO_VECTOR, 0x10);
@@ -205,7 +192,6 @@ mod collision_object {
                 vec![this]
             }
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -217,9 +203,6 @@ mod collision_object {
             co::bhk_collision_object_create_clone(Ptr<co::BhkCollisionObject>, Ptr) -> Ptr
         ))
         .family(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x00aa_1000])
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -234,7 +217,6 @@ mod collision_object {
             e.register(0x00aa_1000, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -245,7 +227,6 @@ mod collision_object {
             0x00c6_5a80,
             co::bhk_collision_object_hk_to_ni_transform(Ptr<co::BhkCollisionObject>)
         ))
-        .goes_by_address(&[0x00a6_8bf0])
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .local_at(0x0900_00b8, 1, 0x34)
         .setup(|e, c| {
@@ -270,7 +251,6 @@ mod collision_object {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -281,7 +261,6 @@ mod collision_object {
             0x00c6_5ef0,
             co::bhk_collision_object_get_velocity(Ptr<co::BhkCollisionObject>, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             let scenario = c.word(0);
@@ -303,7 +282,6 @@ mod collision_object {
             let out = e.mem.alloc(0x10);
             vec![this, out]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -314,16 +292,12 @@ mod collision_object {
             0x00c6_5f40,
             co::bhk_collision_object_set_motion_type(Ptr<co::BhkCollisionObject>, u32, Ptr, bool)
         ))
-        .goes_by_address(&[0x0040_fbf0, 0x00a2_9680])
-        .goes_by_address(&[0x00c8_cce0])
-        .goes_by_address(&[0x0051_7630])
         .inputs(&[
             Input::Of(&[0u32, 1, 2, 3]),
             Input::Of(&[4u32, 1, 5]),
             Input::Word,
             Input::Flag,
         ])
-        .goes_by_address(&[ACTIVATE])
         .setup(|e, c| {
             let _scenario = c.word(0);
             e.map(LOCK, 8);
@@ -355,7 +329,6 @@ mod collision_object {
             e.mem.set_u32(this + 0x10, body);
             vec![this, c.word(1), 0, c.word(3)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -366,7 +339,6 @@ mod collision_object {
             0x00c6_6060,
             co::bhk_collision_object_add_viewer_strings(Ptr<co::BhkCollisionObject>, Ptr)
         ))
-        .goes_by_address(&[0x0096_ae90, BASE_ADD_VIEWER_STRINGS])
         .inputs(&[Input::Of(&[0u32, 0x20, 0x60, 0x40])])
         .setup(|e, c| {
             let thread = e.tls();
@@ -394,7 +366,6 @@ mod collision_object {
             e.mem.set_u16(strings + 0xe, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1160])
         .run()
         .assert_same();
     }

@@ -20,21 +20,6 @@ const LOG: u32 = 0x0300_0000;
 const CTRL: u32 = 0x0301_0000;
 /// Strings a case names.
 const TEXTS: u32 = 0x0302_0000;
-/// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
-/// so they go by address to their translations or the stand-ins).
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x00ec_6130,
-    0x00ec_65a6,
-    0x00ec_6bd2,
-    0x00ec_7ec0,
-    0x00ec_68e4,
-    0x00ec_8feb,
-    0x00ec_c5f8,
-    0x00ec_dacc,
-    0x00ec_c104,
-    0x00ec_bf05,
-    0x00ec_9a5e,
-];
 const ARCHIVES_ON: u32 = 0x011a_cdf8;
 const LIST: u32 = 0x011f_8160;
 const INVALIDATION_FILE: u32 = 0x011f_8158;
@@ -283,7 +268,6 @@ const WHICH_PATH: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 fn texture_path_offset() {
     Diff::new(entry!(0x00af_4170, paths::texture_path_offset(Ptr, bool) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(WHICH_PATH), Input::Flag])
         .setup(|e, case| vec![path_case(e, case.word(0)), case.word(1)])
         .run()
@@ -302,7 +286,6 @@ fn copy_case(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec<u32> 
 fn data_relative_path() {
     Diff::new(entry!(0x00af_4200, paths::data_relative_path(Ptr, Ptr, u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(WHICH_PATH), Input::Of(&[0x104, 0x40])])
         .setup(|e, case| {
             let words = copy_case(e, case);
@@ -322,7 +305,6 @@ fn data_relative_path() {
 fn model_path() {
     Diff::new(entry!(0x00af_4250, paths::model_path(Ptr, Ptr, u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(WHICH_PATH), Input::Of(&[0x104, 0x40])])
         .setup(copy_case)
         .run()
@@ -333,7 +315,6 @@ fn model_path() {
 fn without_data() {
     Diff::new(entry!(0x00af_4310, paths::without_data(Ptr, Ptr, u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(WHICH_PATH), Input::Of(&[0x104, 0x40])])
         .setup(copy_case)
         .run()
@@ -344,7 +325,6 @@ fn without_data() {
 fn profiling() {
     Diff::new(entry!(0x00af_4390, settings::profiling() -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .setup(|e, _| {
             world(e);
             vec![]
@@ -367,7 +347,6 @@ fn set_archive_settings() {
         settings::set_archive_settings(u8, Ptr, Ptr, u32)
     ))
     .family(&archives::ARCHIVES)
-    .goes_by_address(CRT_BY_ADDRESS)
     .inputs(&[
         Input::Of(&[0, 1, 0x80]),
         Input::Of(&[0, 1, 2]),
@@ -393,7 +372,6 @@ fn set_archive_settings() {
 fn set_collision_checks() {
     Diff::new(entry!(0x00af_4460, settings::set_collision_checks(u8)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 0xfe])])
         .setup(|e, case| {
             settings_world(e);
@@ -410,7 +388,6 @@ fn set_three_words() {
         settings::set_three_words(u32, u32, u32)
     ))
     .family(&archives::ARCHIVES)
-    .goes_by_address(CRT_BY_ADDRESS)
     .inputs(&[
         Input::Of(&[0, 0x1111_2222]),
         Input::Of(&[0x3333_4444, 7]),
@@ -428,7 +405,6 @@ fn set_three_words() {
 fn set_invalidation() {
     Diff::new(entry!(0x00af_4490, settings::set_invalidation(u8, Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             settings_world(e);
@@ -447,7 +423,6 @@ fn set_invalidation() {
 fn free_strings() {
     Diff::new(entry!(0x00af_44f0, settings::free_strings()))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 0x0400_1000]), Input::Of(&[0, 0x0400_2000])])
         .setup(|e, case| {
             settings_world(e);
@@ -463,7 +438,6 @@ fn free_strings() {
 fn default_buffer_size() {
     Diff::new(entry!(0x00af_4540, settings::default_buffer_size()))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .setup(|e, _| {
             settings_world(e);
             vec![]
@@ -602,17 +576,6 @@ fn finder_and_buffer(e: &mut Engine) {
     });
 }
 
-/// The family's functions the opening reaches with `typed_call!` that these two tests stand in for.
-const OPENING_BY_ADDRESS: &[u32] = &[
-    0x00af_c880,
-    0x00af_cc10,
-    0x00af_d1b0,
-    0x00b0_11b0,
-    0x00af_e0d0,
-    0x00af_f100,
-    0x00af_fd80,
-];
-
 /// What can go wrong opening: nothing, a null constructor, an archive not good, an invalid one,
 /// a failed allocation, no finder, a finder that finds nothing, a failed list node.
 fn open_scenario(e: &mut Engine, scenario: u32) {
@@ -652,9 +615,6 @@ fn open_scenario(e: &mut Engine, scenario: u32) {
 #[test]
 fn open_archive() {
     Diff::new(entry!(0x00af_4be0, opening::open_archive(Ptr, u16, u8) -> u32))
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(&[0x00af_7eb0, 0x00af_4be0, 0x00af_5ab0])
-        .goes_by_address(OPENING_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
             Input::Of(&[1, 0, 2, 3]),
@@ -673,7 +633,6 @@ fn open_archive() {
             let name = text(e, NAMES[case.word(0) as usize]);
             vec![name, case.word(3), case.word(4) * 0x41]
         })
-        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
 }
@@ -742,9 +701,6 @@ fn type_table(e: &mut Engine) {
 #[test]
 fn open_master_archives() {
     Diff::new(entry!(0x00af_4550, opening::open_master_archives() -> bool))
-        .goes_by_address(CRT_BY_ADDRESS)
-        .goes_by_address(&[0x00af_7eb0, 0x00af_4be0, 0x00af_5ab0])
-        .goes_by_address(OPENING_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[1, 0, 2]),
@@ -790,7 +746,6 @@ fn open_master_archives() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
 }

@@ -478,7 +478,7 @@ fn families(d: Diff, with_scripts: bool, own: &[u32]) -> Diff {
     if with_scripts {
         d.family_with_doubles(&SCRIPTS)
     } else {
-        d.goes_by_address(&[0x0050_0940])
+        d
     }
 }
 
@@ -837,7 +837,6 @@ fn add_leveled_items() {
         let d = data(e, case.word(3), list, 0);
         vec![s, case.word(0), case.word(1), args, d]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

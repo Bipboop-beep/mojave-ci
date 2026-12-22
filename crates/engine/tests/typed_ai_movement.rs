@@ -540,23 +540,6 @@ const IN_PLACE: &[u32] = &[
     0x006b_05d0,
 ];
 
-/// The other families' typed callees, by address in these tests.
-const BY_ADDRESS: &[u32] = &[
-    0x0041_81e0,
-    // The actor value flag test (`magic`), stood in for below.
-    0x0040_6d70,
-    0x0050_ea10,
-    0x0050_ea50,
-    0x005f_0c40,
-    0x0041_a250,
-    0x0041_8900,
-    0x008c_71b0,
-    0x0085_3130,
-    0x0040_1970,
-    0x0040_f6e0,
-    0x005f_0c80,
-];
-
 /// The common part of every test here.
 trait Common {
     fn common(self) -> Diff;
@@ -576,7 +559,6 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
     }
@@ -634,9 +616,6 @@ fn movement_location_looking_and_heading() {
     Diff::new(entry!(0x0093_1620, movement::set_location(Ptr<_>, u32)))
         .common()
         .on_actor(&[0x0bad_0c00])
-        .goes_by_address(&[0x0080_fb00, 0x0087_cee0, 0x00c6_e030])
-        .goes_by_address(&[0x005d_10f0])
-        .goes_by_address(&[0x0056_20e0, 0x0057_5830])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d70, movement::looking(Ptr<_>) -> f64))
@@ -647,7 +626,6 @@ fn movement_location_looking_and_heading() {
     Diff::new(entry!(0x0093_1d90, movement::set_looking(Ptr<_>, f32)))
         .common()
         .on_actor(&ANGLES)
-        .goes_by_address(&[0x0057_5770])
         .run()
         .assert_same();
     // The turret behaviour byte (`0087eeb0`) is read in place.
@@ -655,9 +633,6 @@ fn movement_location_looking_and_heading() {
         .common()
         .ignore_calls(&[0x0087_eeb0])
         .on_actor(&ANGLES)
-        .goes_by_address(&[0x0057_57a0])
-        .goes_by_address(&[0x0057_57d0])
-        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
 }
@@ -675,7 +650,6 @@ fn movement_controller_word_and_process_vectors() {
         let output = e.mem.alloc(4);
         vec![w.actor, output]
     })
-    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -970,7 +944,6 @@ fn movement_heading_values_and_modifiers() {
     Diff::new(entry!(0x008b_d7b0, movement::heading(Ptr<_>, u8) -> f32))
         .common()
         .on_actor(&[0, 1, 0x100])
-        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
     Diff::new(entry!(

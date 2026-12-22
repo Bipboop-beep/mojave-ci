@@ -47,7 +47,6 @@ fn particles_data_create() {
         particles_data::create() -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -65,7 +64,6 @@ fn particles_data_create_rotating() {
         particles_data::create_rotating() -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -95,7 +93,6 @@ fn particles_data_scalar_deleting_destructor() {
         ) -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -104,7 +101,6 @@ fn particles_data_scalar_deleting_destructor() {
         let this = e.mem.alloc(0x70);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }
@@ -119,7 +115,6 @@ fn particles_data_is_equal() {
         ) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUNDS_DIFFER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Flag,
@@ -206,7 +201,6 @@ fn particles_data_save_binary() {
         particles_data::save_binary(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a6_8520])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -237,7 +231,6 @@ fn particles_data_load_binary() {
         particles_data::load_binary(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a4_1770, 0x00a6_7ea0, 0x00ec_61c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[
@@ -279,7 +272,6 @@ fn particles_data_load_binary() {
         e.register(GET_RTTI_TARGET, |_, _| 0x011f_5f0cu32.into_ret());
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -291,7 +283,6 @@ fn particles_data_get_viewer_strings() {
         particles_data::get_viewer_strings(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -313,7 +304,6 @@ fn particles_data_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

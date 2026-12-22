@@ -144,9 +144,7 @@ trait Cases {
 
 impl Cases for Diff {
     fn components(self) -> Diff {
-        self.family(&FORMS)
-            .goes_by_address(&[0x0048_3710])
-            .ignore_calls(IN_PLACE)
+        self.family(&FORMS).ignore_calls(IN_PLACE)
     }
 
     fn one_component(self) -> Diff {
@@ -173,8 +171,6 @@ fn model_construct() {
         component_parts::model_construct(u32) -> u32
     ))
     .one_component()
-    .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
-    .goes_by_address(&[0x0055_9450])
     .run()
     .assert_same();
 }
@@ -197,7 +193,6 @@ fn counted_words_destruct() {
         component_parts::counted_words_destruct(u32) -> bool
     ))
     .one_component()
-    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
 }
@@ -221,7 +216,6 @@ fn model_list_destruct() {
     ))
     .components()
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[LIST_DESTRUCT, LIST_REMOVE_HEAD, 0x0040_1030])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let seed = case.word(0);
@@ -248,9 +242,6 @@ fn texture_swap_construct() {
         component_parts::texture_swap_construct(u32) -> u32
     ))
     .one_component()
-    .goes_by_address(&[0x0048_a470, 0x0040_37f0])
-    .goes_by_address(&[0x0040_37b0])
-    .goes_by_address(&[0x0055_9450])
     .run()
     .assert_same();
 }
@@ -262,7 +253,6 @@ fn produce_form_construct() {
         component_parts::produce_form_construct(u32) -> u32
     ))
     .one_component()
-    .goes_by_address(&[0x0040_3d30])
     .run()
     .assert_same();
 }
@@ -297,8 +287,6 @@ fn reaction_form_destruct() {
         component_parts::reaction_form_destruct(u32)
     ))
     .one_component()
-    .goes_by_address(&[LIST_DESTRUCT])
-    .goes_by_address(&[0x0048_baf0])
     .run()
     .assert_same();
 }
@@ -329,7 +317,6 @@ fn scriptable_form_initialize() {
 fn string_part_clear() {
     Diff::new(entry!(0x0048_ce80, component_parts::string_part_clear(u32)))
         .one_component()
-        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -352,8 +339,6 @@ fn spell_list_destruct() {
         component_parts::spell_list_destruct(u32)
     ))
     .one_component()
-    .goes_by_address(&[LIST_DESTRUCT])
-    .goes_by_address(&[0x0048_d0d0])
     .run()
     .assert_same();
 }
@@ -362,7 +347,6 @@ fn spell_list_destruct() {
 fn texture_destruct() {
     Diff::new(entry!(0x0048_e2e0, component_parts::texture_destruct(u32)))
         .one_component()
-        .goes_by_address(&[0x0040_37d0])
         .run()
         .assert_same();
 }
@@ -459,8 +443,6 @@ fn leveled_list_revert() {
     .family(&leaf::LEAVES)
     .family(&FORMS)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(SEEDS), Input::Of(LEVELED_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -468,7 +450,6 @@ fn leveled_list_revert() {
         script_added(e, this, case.word(0));
         vec![this, buffer(e, BUFFER_FLAGS_AT, case.word(1))]
     })
-    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -563,7 +544,6 @@ fn weight_form_save_game() {
     ))
     .family(&FORMS)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(SEEDS), Input::Of(WEIGHT_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -582,7 +562,6 @@ fn weight_form_load_game() {
     ))
     .family(&FORMS)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0086_4980])
     .inputs(&[Input::Of(SEEDS), Input::Of(WEIGHT_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -601,7 +580,6 @@ fn model_delete() {
     ))
     .components()
     .family(&draw_f::DRAW_F)
-    .goes_by_address(&[0x0040_37d0, 0x0048_90e0])
     .inputs(&[Input::Of(FLAGS)])
     .setup(|e, case| {
         world(e, 0);
@@ -639,7 +617,6 @@ fn counted_words_copy() {
     ))
     .components()
     .family(&CRT)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORD_COUNTS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -756,7 +733,6 @@ fn string_part(e: &mut Engine, length: u32) {
 fn string_part_save() {
     Diff::new(entry!(0x0048_cea0, component_parts::string_part_save(u32)))
         .chunks()
-        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEEDS), Input::Of(LENGTHS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -775,7 +751,6 @@ fn string_part_length() {
         component_parts::string_part_length(u32) -> u32
     ))
     .components()
-    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(LENGTHS)])
     .setup(|e, case| {
         world(e, 0);
@@ -804,7 +779,6 @@ fn texture_initialize() {
         e.mem.set_u32(this + 4, case.word(1));
         vec![this]
     })
-    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -818,7 +792,6 @@ fn texture_construct() {
     ))
     .components()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
     .inputs(&[Input::Of(SEEDS), Input::Of(TEXT_WORDS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -895,7 +868,6 @@ fn form_texture_path() {
         component_parts::form_texture_path(u32, u32) -> u32
     ))
     .components()
-    .goes_by_address(&[STRING_TEXT, STRING_LENGTH, DYNAMIC_CAST, 0x0056_7790])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Flag,
@@ -1059,8 +1031,6 @@ fn resolve_form_list() {
     .family(&draw_f::DRAW_F)
     .family(&EXTRA_DATA)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[MAP_LOOKUP])
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(LIST_FLAGS),
@@ -1072,7 +1042,6 @@ fn resolve_form_list() {
         let this = form_list(e, case.word(0), LISTS[case.word(2) as usize]);
         vec![this, buffer(e, SAVE_KIND_AT, case.word(1))]
     })
-    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }

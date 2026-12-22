@@ -147,8 +147,6 @@ const END_PASS: u32 = 0x00b6_b840;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const ACCUMULATOR_NEW: u32 = 0x00b6_60d0;
 
-const CULLING_BEGIN: u32 = 0x00c4_f270;
-const CULLING_END: u32 = 0x00c4_f2d0;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
@@ -159,16 +157,7 @@ const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const CELL_EXTRA_LIST: u32 = 0x0046_10d0;
 const CELL_EXTRA: u32 = 0x28;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
-/// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
-/// family's) stands in, since it gives the camera the exe's vtable in `.rdata` and its world data;
-/// `NiNode`'s constructor, the node update and the trees' update (the scene family's) run as their
-/// translations. The node constructor stores the exe's `NiNode` vtable (`0109b5ac`), whose page
-/// holds the world's shared vtable there, and the word `NiObjectNET`'s constructor copies into the
-/// name (`0109b220`, 0 in the exe).
-const NODE_NEW: u32 = 0x00a5_ecb0;
 const CAMERA_NEW: u32 = 0x00a7_12f0;
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-const TREES_UPDATE: u32 = 0x0066_52e0;
 const NI_NODE_VTABLE: u32 = 0x0109_b5ac;
 const NET_EMPTY_NAME: u32 = 0x0109_b220;
 const RDATA_VTABLES: u32 = 0x0109_b000;
@@ -181,33 +170,6 @@ const SHADER_SETTINGS: u32 = 0x011f_d000;
 const CANOPY_SHADOW_GRASS: u32 = 0x011d_5d4c;
 const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 const GRASS_MULTIPLIERS: [u32; 4] = [0x3f40_0000, 0x4010_0000, 0xbe80_0000, 0x7fc0_0001];
-
-/// The typed calls into the scene and culling families, which go by address where the
-/// constructors and the updates run as their translations or stand in: the counted pointers',
-/// groups' and trees' direct branches run in `take_local_map_picture` and the small functions'
-/// tests, which name the two families, and the constructors' and updates' in their own families'
-/// tests.
-const SCENE_AND_CULLING: &[u32] = &[
-    CULLING_BASE_NEW,
-    CULLING_BEGIN,
-    CULLING_END,
-    0x0066_b0d0,
-    0x004b_c320,
-    0x0045_0f90,
-    0x00b6_b260,
-    0x004a_0fd0,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x004a_0f60,
-    0x0054_ee20,
-    0x0066_4840,
-    NODE_NEW,
-    NODE_UPDATE,
-    TREES_UPDATE,
-    CAMERA_NEW,
-    0x00a7_1b70,
-    0x00a6_faf0,
-];
 
 /// An object's layout: vtable, count, its parent (+0x18, none), its bound (+0x20), its flags
 /// (+0x30), its children (+0x9c, a node's), the word its slot 8 answers (+0x100) and the shadow
@@ -849,7 +811,6 @@ impl PictureCase for Diff {
     fn picture_families(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0056_51e0])
             // The game update family's cell grid reads the cell's exterior data in place where its
             // translation asks `005445d0`.
             .ignore_calls(&[0x0054_45d0])
@@ -869,10 +830,7 @@ impl PictureCase for Diff {
     /// their translations and the culling family's camera constructor stands in, so the typed calls
     /// into those two families go by address.
     fn whole_picture_case(self) -> Diff {
-        self.picture_families()
-            .goes_by_address(SCENE_AND_CULLING)
-            .goes_by_address(&[0x004e_20b0, CELL_EXTRA_LIST])
-            .max_cases(SEEDS.len())
+        self.picture_families().max_cases(SEEDS.len())
     }
 }
 
@@ -884,12 +842,9 @@ fn exterior_local_map_texture() {
         local_map::exterior_local_map_texture(u32, u32)
     ))
     .whole_picture_case()
-    .goes_by_address(&[0x0052_4c90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::exterior_texture_stops)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
-    .goes_by_address(&[0x00a5_9540])
-    .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
     .run()
     .assert_same();
 }
@@ -909,8 +864,6 @@ fn interior_local_map_texture() {
         let [cell, out] = picture_world(e, p, true);
         vec![cell, p.grid[1], p.grid[0], out]
     })
-    .goes_by_address(&[0x00a5_9540])
-    .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
     .run()
     .assert_same();
 }
@@ -923,12 +876,9 @@ fn take_exterior_local_map_picture() {
         local_map::take_exterior_local_map_picture(u32, u32)
     ))
     .whole_picture_case()
-    .goes_by_address(&[0x0052_4c90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
-    .goes_by_address(&[0x00a5_9540])
-    .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
     .run()
     .assert_same();
 }
@@ -947,8 +897,6 @@ fn take_interior_local_map_picture() {
         let [cell, out] = picture_world(e, p, true);
         vec![cell, p.grid[0], p.grid[1], out]
     })
-    .goes_by_address(&[0x00a5_9540])
-    .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
     .run()
     .assert_same();
 }
@@ -974,7 +922,6 @@ fn take_local_map_picture() {
         let [cell, out] = picture_world(e, Picture::draw(case.word(0)), false);
         vec![cell, 0x0713_5790 + case.word(0), out]
     })
-    .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
     .run()
     .assert_same();
 }
@@ -1116,7 +1063,6 @@ fn a_refused_node_stops_at_the_null_node() {
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| picture_world(e, refused_node(case.word(0), false), true).to_vec())
     .expect_stops(|_| true)
-    .goes_by_address(&[0x00a5_9540, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1131,8 +1077,6 @@ fn a_refused_node_stops_at_the_null_node() {
         vec![cell, p.grid[0], p.grid[1], out]
     })
     .expect_stops(|_| true)
-    .goes_by_address(&[CELL_EXTRA_LIST])
-    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -1176,12 +1120,9 @@ fn far_plane_rounds_by_thread() {
             local_map::take_exterior_local_map_picture(u32, u32)
         ))
         .whole_picture_case()
-        .goes_by_address(&[0x0052_4c90, 0x00a6_9e00, 0x00a6_aa40])
         .control_words(&[control])
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| picture_world(e, exterior, true).to_vec())
-        .goes_by_address(&[0x00a5_9540])
-        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1195,8 +1136,6 @@ fn far_plane_rounds_by_thread() {
             let [cell, out] = picture_world(e, interior, true);
             vec![cell, interior.grid[0], interior.grid[1], out]
         })
-        .goes_by_address(&[0x00a5_9540])
-        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
         .run()
         .assert_same();
     }
@@ -1247,7 +1186,6 @@ fn clear_texture_slots() {
             let vtable = object_vtable(e);
             vec![texture(e, vtable, 1, case.word(0), false)]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1271,7 +1209,6 @@ fn render_into() {
             };
             vec![t, case.word(1)]
         })
-        .goes_by_address(&[0x00bc_5c20, 0x00b6_b7d0])
         .run()
         .assert_same();
 }

@@ -136,7 +136,6 @@ fn map_destruct_empties_and_frees() {
             let m = map_at(e, vt, case.word(0), &entries(case.word(1)));
             vec![m]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -155,7 +154,6 @@ fn map_base_destruct_frees_the_buckets() {
             let m = block(e, 0x10, &[vt, case.word(0), table, 0]);
             vec![m]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -176,7 +174,6 @@ fn map_scalar_deleting_destructor() {
         let m = map_at(e, vt, case.word(0), &entries(case.word(2)));
         vec![m, case.word(1)]
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -196,7 +193,6 @@ fn map_base_scalar_deleting_destructor() {
         let m = map_at(e, vt, case.word(0), &[]);
         vec![m, case.word(1)]
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -446,7 +442,6 @@ fn list_remove_item_unlinks_the_node() {
         sequence_map::list_remove_item(Ptr<_>, Ptr<_>) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0049_c5d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x1234]), Input::Of(&[1, 3, 5])])
     .setup(|e, case| {
         world(e);

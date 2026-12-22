@@ -38,7 +38,6 @@ fn lists(e: &mut Engine) -> u32 {
 fn clearing_drains_both_heads_in_place() {
     Diff::new(entry!(0x0048_d0f0, spell_lists::clear(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0071_7e50, 0x0048_d150, 0x0063_f7b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let owner = lists(e);
@@ -58,14 +57,6 @@ fn clearing_drains_both_heads_in_place() {
 #[test]
 fn spell_add_notifies_player_only_for_new_entries_outside_loading() {
     Diff::new(entry!(0x0048_d170,spell_lists::add(Ptr,u32)->bool))
-        .goes_by_address(&[
-            0x0071_7e50,
-            0x005f_65d0,
-            0x005a_e3d0,
-            0x0041_81e0,
-            0x0045_16b0,
-            0x0094_c6c0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let owner = lists(e);
@@ -91,21 +82,6 @@ fn spell_add_notifies_player_only_for_new_entries_outside_loading() {
 fn initialization_moves_leveled_spells_and_unlinks_unknown_tail_after_valid_head() {
     Diff::new(entry!(0x0048_d400, spell_lists::resolve(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0071_7e50,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0072_6c60,
-            0x0041_81e0,
-            0x0094_c6c0,
-            0x0048_d210,
-            0x0063_f7b0,
-            0x0090_5330,
-            0x0047_4cb0,
-            0x005b_5e40,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let list = lists(e);
@@ -180,14 +156,6 @@ fn populated(e: &mut Engine) -> u32 {
 fn old_size_includes_both_lists_and_wraps_at_sixteen_bits() {
     Diff::new(entry!(0x0048_d8f0,spell_lists::old_size(Ptr,u32)->u16))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0086_2110,
-            0x0040_8d60,
-            0x005a_e380,
-            0x004f_d3e0,
-            0x0048_39c0,
-            0x005b_5e40,
-        ])
         .inputs(&[
             Input::Of(&[0, 16]),
             Input::Of(&[0, 1]),
@@ -210,18 +178,6 @@ fn old_size_includes_both_lists_and_wraps_at_sixteen_bits() {
 fn legacy_save_skips_holes_and_backfills_combined_count() {
     Diff::new(entry!(0x0048_da20, spell_lists::save_old(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0086_2110,
-            0x0040_8d60,
-            0x0082_5c00,
-            0x004f_d3e0,
-            0x0048_39c0,
-            0x0085_79b0,
-            0x0085_7a10,
-            0x0071_7e50,
-            0x0048_d150,
-            0x005b_5e40,
-        ])
         .inputs(&[
             Input::Of(&[0, 16]),
             Input::Of(&[0, 1]),
@@ -241,13 +197,6 @@ fn legacy_save_skips_holes_and_backfills_combined_count() {
 fn buffer_save_counts_normal_and_leveled_spells_separately() {
     Diff::new(entry!(0x0048_e040, spell_lists::save_buffer(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0042_8110,
-            0x0042_80f0,
-            0x0086_5f20,
-            0x0086_5df0,
-            0x0086_5ff0,
-        ])
         .inputs(&[Input::Of(&[0, 16]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let list = if c.word(1) == 0 {
@@ -281,19 +230,6 @@ fn buffer_save_counts_normal_and_leveled_spells_separately() {
 fn legacy_load_checks_block_lengths_missing_ids_and_versioned_duplicates() {
     Diff::new(entry!(0x0048_dca0, spell_lists::load_old(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0086_2110,
-            0x0082_5c00,
-            0x004f_d3c0,
-            0x0048_39c0,
-            0x0085_79e0,
-            0x0085_7aa0,
-            0x008d_f040,
-            0x005b_5e40,
-            0x0047_0470,
-            0x00ec_43fb,
-            0x005f_65d0,
-        ])
         .inputs(&[
             Input::Of(&[0, 16]),
             Input::Of(&[0, 1, 2]),
@@ -339,7 +275,6 @@ fn legacy_load_checks_block_lengths_missing_ids_and_versioned_duplicates() {
             });
             vec![list, c.word(0), 0x81000000]
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

@@ -451,7 +451,6 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             _ => vec![arr, alloc, 1, 1, src, 2],
         }
     })
-    .goes_by_address(&[0x00d2_caa0])
     .run()
     .assert_same();
 

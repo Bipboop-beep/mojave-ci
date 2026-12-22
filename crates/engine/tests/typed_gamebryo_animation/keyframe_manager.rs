@@ -127,7 +127,6 @@ fn string_template_map_destruct_frees_copied_keys() {
         let map = string_map(e, &chains, case.word(0) & 1 != 0);
         vec![map]
     })
-    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -171,7 +170,6 @@ fn fn_00a4d700_map_base_scalar_deleting_destructor() {
         }
         vec![map, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -194,7 +192,6 @@ fn fn_00a4d740_pointer_map_scalar_deleting_destructor() {
         }
         vec![map, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -273,11 +270,6 @@ fn link_object_builds_sequences_or_maps_linked_ones() {
         }
         vec![manager, stream]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d500])
-    .goes_by_address(&[MAP_SET_AT])
-    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -302,9 +294,7 @@ fn string_pointer_map_scalar_deleting_destructor_runs_the_body() {
         let map = string_map(e, &chains, true);
         vec![map, case.word(0)]
     })
-    .goes_by_address(&[0x00a4_d660])
     .translation_calls_plainly(&[0x00a4_d660])
-    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -325,8 +315,6 @@ fn fn_00a4da20_constructs_the_manager() {
             }
             vec![manager]
         })
-        .goes_by_address(&[0x00aa_1070])
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -358,11 +346,7 @@ fn keyframe_manager_scalar_deleting_destructor_tears_down_the_map() {
         }
         vec![manager, case.word(0)]
     })
-    .goes_by_address(&[0x00a4_d660])
     .translation_calls_plainly(&[0x00a4_d660])
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -419,8 +403,6 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         };
         vec![manager, 0x11, second, 0]
     })
-    .goes_by_address(&[MAP_SET_AT])
-    .goes_by_address(&[0x00a6_3be0, 0x00a6_5300, 0x00a6_6150])
     .run()
     .assert_same();
 }
@@ -446,11 +428,7 @@ fn create_object_allocates_and_constructs() {
         e.register(MEMSET, |_, _| Ret::default());
         vec![]
     })
-    .goes_by_address(&[0x00a4_da20])
     .translation_calls_plainly(&[0x00a4_da20])
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -519,19 +497,7 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
         let manager = e.mem.alloc(0x48);
         vec![manager, stream]
     })
-    .goes_by_address(&[0x00a4_dac0, 0x00a4_d780])
     .translation_calls_plainly(&[0x00a4_dac0, 0x00a4_d780])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d5e0])
-    .goes_by_address(&[
-        0x00a6_3be0,
-        0x00a6_45b0,
-        0x00a6_4700,
-        0x00a6_4ce0,
-        0x00a6_5300,
-        0x00a6_6150,
-    ])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

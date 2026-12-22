@@ -413,7 +413,7 @@ impl Common for Diff {
     }
 
     fn turning(self) -> Diff {
-        shared(self).goes_by_address(&[0x004b_4500])
+        shared(self)
     }
 }
 
@@ -423,7 +423,6 @@ fn shared(d: Diff) -> Diff {
         .family(&anim_keys::ANIM_KEYS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[SQRT, FMOD])
         .allow_nan_payloads()
         .max_calls(MAX_CALLS)
         .float_sweep(FLOAT_SWEEP)
@@ -1360,8 +1359,6 @@ fn anim8_sequence_update() {
         ))
         .sequence()
         .control_words(&[word])
-        .goes_by_address(&[0x00aa_1360, 0x00aa_1370])
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
     });
@@ -1381,7 +1378,6 @@ fn anim8_sequence_set_phase() {
             vec![w[0], bits(case, SEQUENCE_WORDS.len() + 1), case.word(6)]
         })
         .control_words(&[word])
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
     });
@@ -1401,7 +1397,6 @@ fn anim8_sequence_notify() {
             let note = block(e, 0x10, &[0, 0, key, 0]);
             vec![listener, note]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -1425,7 +1420,6 @@ fn anim8_sequence_add_unique() {
         let local = block(e, 4, &[element]);
         vec![set, local]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 }

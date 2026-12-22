@@ -29,47 +29,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::facegen::{self, text};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0040_1000,
-    0x00ec_36a6,
-    0x00ec_379c,
-    0x00ec_3909,
-    0x0044_ab90,
-    0x0044_a8d0,
-    0x00ec_4835,
-    0x00ec_7c66,
-    0x0040_1030,
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0044_10f0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x00ad_5a80,
-    0x00ad_5e20,
-    0x00ad_61e0,
-    0x00ad_6800,
-    0x00ad_6990,
-    0x00ad_6d30,
-    0x00ad_6e20,
-    0x00ec_30b0,
-    0x00ec_30e8,
-    0x00ec_3205,
-    0x00ec_3246,
-    0x00ec_3260,
-    0x00ec_3277,
-    0x00ec_3280,
-    0x00ec_32e3,
-    0x00ec_330b,
-    0x00ec_34d4,
-    0x00ad_66e0,
-    0x00ad_6bb0,
-    0x00ec_33da,
-    0x00ec_7894,
-];
-
 /// The string library's constructor from a text (`thiscall`) and the tree's insert (`thiscall`:
 /// the result, the value).
 const STRING_FROM_TEXT: u32 = 0x0044_a4c0;
@@ -87,9 +46,6 @@ const LENGTH_ERROR_CONSTRUCT: u32 = 0x0044_a310;
 const PRINT: u32 = 0x005b_5e40;
 /// The counters: `_invalid_parameter_noinfo`, `_Xlen`, `_Xran`, the throws.
 const COUNTERS: u32 = 0x0500_0000;
-/// The leaf answering its `this` (`006815c0`): the string constructor's translation (the forms
-/// family's, not named here) makes its allocator with it by address; `typed_leaves` runs it.
-const SAME_WORD: u32 = 0x0068_15c0;
 
 /// The thread data the C runtime's `fabs` sets `errno` in on a NaN, as `__getptd_noexit` (the crt
 /// family's) finds it: the FLS getter in the TLS slot (`TlsGetValue`) hands it back, and
@@ -100,9 +56,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const FLS_INDEX_PAGE: u32 = 0x011c_1000;
 const FLS_GETTER: u32 = 0x0e7f_0000;
 const THREAD_DATA: u32 = 0x0500_1000;
-/// `_ctrlfp` (`00ed5abb`), the leaf the C runtime's NaN handling sets the control word with by
-/// address; `typed_leaves` runs it.
-const CTRLFP: u32 = 0x00ed_5abb;
 
 /// The exe's data the functions read: `npos`, the saturation bounds, the last error and its message,
 /// and the texts.
@@ -513,7 +466,6 @@ fn reverse_search() {
 fn append_self_or_another_string() {
     Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Flag,
@@ -535,7 +487,6 @@ fn append_self_or_another_string() {
         .assert_same();
     Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[
             Input::Of(&[1, 2, 3]),
             Input::Flag,
@@ -560,7 +511,6 @@ fn append_self_or_another_string() {
 fn append_reports_invalid_ranges() {
     Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(BATCH_NATIVES)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -577,7 +527,6 @@ fn append_reports_invalid_ranges() {
         .assert_same();
     Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
-        .goes_by_address(BATCH_NATIVES)
         .setup(|e, _| {
             world(e);
             let dst = string(e, b"left");
@@ -590,7 +539,6 @@ fn append_reports_invalid_ranges() {
 #[test]
 fn facegen_text_append_fill() {
     Diff::new(entry!(0x00aa_deb0, text::append_fill(Ptr, u32, u8) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
@@ -609,7 +557,6 @@ fn facegen_text_append_fill() {
 #[test]
 fn facegen_text_chassign() {
     Diff::new(entry!(0x00aa_e180, text::chassign(Ptr, u32, u32, u8)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(&[2, 3]),
@@ -629,7 +576,6 @@ fn facegen_text_chassign() {
 #[test]
 fn facegen_text_resize() {
     Diff::new(entry!(0x00ab_a370, text::resize_to(Ptr, u32, u8)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
@@ -651,7 +597,6 @@ const COMPARED: [&[u8]; 4] = [b"keyword", b"key", b"keyz", b""];
 #[test]
 fn facegen_text_compare() {
     Diff::new(entry!(0x00ac_6100, text::compare(Ptr, u32, u32, u32, u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[
             // The string: inline or on the heap.
@@ -687,9 +632,7 @@ fn facegen_text_compare() {
 #[test]
 fn facegen_text_add_saturated() {
     Diff::new(entry!(0x00ac_79e0, text::add_saturated(f32, f32) -> f64))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[CTRLFP])
         .allow_nan_payloads()
         .inputs(&[Input::F32, Input::F32])
         .setup(|e, case: &Case| {
@@ -714,7 +657,6 @@ fn payload_in_high_half(bits: u32) -> u32 {
 #[test]
 fn facegen_text_assign_fill() {
     Diff::new(entry!(0x00ad_0360, text::assign_fill(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
@@ -752,7 +694,6 @@ fn concat_case(e: &mut Engine, case: &Case, right_string: bool) -> Vec<u32> {
 #[test]
 fn facegen_text_concat_text() {
     Diff::new(entry!(0x00ad_4210, text::concat_text(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 3])])
         .setup(|e, case: &Case| concat_case(e, case, false))
@@ -763,7 +704,6 @@ fn facegen_text_concat_text() {
 #[test]
 fn facegen_text_concat_strings() {
     Diff::new(entry!(0x00ad_42e0, text::concat_strings(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 3])])
         .setup(|e, case: &Case| concat_case(e, case, true))
@@ -776,7 +716,6 @@ fn facegen_text_concat_strings() {
 #[test]
 fn facegen_text_strings_destroy() {
     Diff::new(entry!(0x00ac_9cf0, text::strings_destroy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -790,7 +729,6 @@ fn facegen_text_strings_destroy() {
 #[test]
 fn facegen_text_strings_construct() {
     Diff::new(entry!(0x00ac_aa50, text::strings_construct(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 0x0700_1234])])
         .setup(|e, case: &Case| {
@@ -808,7 +746,6 @@ fn facegen_text_strings_construct() {
 #[test]
 fn facegen_text_strings_push_back() {
     Diff::new(entry!(0x00ac_ab30, text::strings_push_back(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| push_back_case(e, case, Kind::Strings))
@@ -819,7 +756,6 @@ fn facegen_text_strings_push_back() {
 #[test]
 fn facegen_text_strings_clear() {
     Diff::new(entry!(0x00ac_ac40, text::strings_clear(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -836,7 +772,6 @@ fn facegen_text_strings_insert() {
         0x00ac_ea50,
         text::strings_insert(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -855,7 +790,6 @@ fn facegen_text_strings_erase() {
         0x00ac_eb80,
         text::strings_erase(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| erase_case(e, case, Kind::Strings))
@@ -866,9 +800,7 @@ fn facegen_text_strings_erase() {
 #[test]
 fn facegen_text_strings_buy() {
     Diff::new(entry!(0x00ac_ed20, text::strings_buy(Ptr, u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[SAME_WORD])
         // None, one, some, past the largest count (`_Xlen`).
         .inputs(&[Input::Of(&[0, 1, 5, 0x0924_924a])])
         .setup(|e, case: &Case| {
@@ -886,7 +818,6 @@ fn facegen_text_strings_buy() {
 #[test]
 fn facegen_text_strings_tidy() {
     Diff::new(entry!(0x00ac_ede0, text::strings_tidy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -903,9 +834,7 @@ fn facegen_text_strings_insert_n() {
         0x00ad_07c0,
         text::strings_insert_n(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -921,7 +850,6 @@ fn facegen_text_strings_insert_n() {
 #[test]
 fn facegen_text_strings_copy() {
     Diff::new(entry!(0x00ad_3150, text::strings_copy(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -940,7 +868,6 @@ fn facegen_text_strings_iterator_advance() {
         0x00ad_35e0,
         text::strings_iterator_advance(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 2, 4]), Input::Of(&[0, 1, 2, u32::MAX, 5])])
     .setup(|e, case: &Case| advance_case(e, case, Kind::Strings))
@@ -954,7 +881,6 @@ fn facegen_text_strings_copy_backward() {
         0x00ad_5250,
         text::strings_copy_backward(u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, case: &Case| assign_copy_case(e, case, Kind::Strings, true))
@@ -965,7 +891,6 @@ fn facegen_text_strings_copy_backward() {
 #[test]
 fn facegen_text_allocate_strings() {
     Diff::new(entry!(0x00ad_5310, text::allocate_strings(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // None, one, some, a count whose size does not fit (`bad_alloc`; the size wraps to 0x18).
         .inputs(&[Input::Of(&[0, 1, 7, 0x0924_924a])])
@@ -983,7 +908,6 @@ fn facegen_text_strings_fill() {
         0x00ad_5b00,
         text::strings_fill(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, case: &Case| fill_case(e, case, Kind::Strings))
@@ -997,7 +921,6 @@ fn facegen_text_strings_uninitialized_copy() {
         0x00ad_5dd0,
         text::strings_uninitialized_copy(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Strings))
@@ -1010,7 +933,6 @@ fn facegen_text_strings_uninitialized_copy() {
 #[test]
 fn facegen_text_chars_at() {
     Diff::new(entry!(0x00ac_ad30, text::chars_at(Ptr, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Of(&[0, 1, 3, 100])])
         .setup(|e, case: &Case| {
@@ -1024,11 +946,9 @@ fn facegen_text_chars_at() {
 #[test]
 fn facegen_text_chars_push_back() {
     Diff::new(entry!(0x00ac_ad60, text::chars_push_back(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 2])])
         .setup(|e, case: &Case| push_back_case(e, case, Kind::Chars))
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1036,7 +956,6 @@ fn facegen_text_chars_push_back() {
 #[test]
 fn facegen_text_chars_clear() {
     Diff::new(entry!(0x00ac_ae90, text::chars_clear(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -1053,7 +972,6 @@ fn facegen_text_chars_insert() {
         0x00ac_eeb0,
         text::chars_insert(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1062,7 +980,6 @@ fn facegen_text_chars_insert() {
         Input::Of(&[0, 2]),
     ])
     .setup(|e, case: &Case| insert_case(e, case, Kind::Chars))
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1073,11 +990,9 @@ fn facegen_text_chars_erase() {
         0x00ac_efd0,
         text::chars_erase(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| erase_case(e, case, Kind::Chars))
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1088,7 +1003,6 @@ fn facegen_text_chars_insert_n() {
         0x00ad_10e0,
         text::chars_insert_n(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1098,7 +1012,6 @@ fn facegen_text_chars_insert_n() {
         Input::Of(&[0, 2]),
     ])
     .setup(|e, case: &Case| insert_n_case(e, case, Kind::Chars))
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1109,9 +1022,7 @@ fn facegen_text_chars_insert_n_past_the_largest_count() {
         0x00ad_10e0,
         text::chars_insert_n(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[Input::Of(&[2, 3, 4]), Input::Of(&[u32::MAX, u32::MAX - 1])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1128,7 +1039,6 @@ fn facegen_text_chars_insert_n_past_the_largest_count() {
 #[test]
 fn facegen_text_chars_fill() {
     Diff::new(entry!(0x00ad_1740, text::chars_fill(Ptr, u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0x78, 0x80])])
         .setup(|e, case: &Case| {
@@ -1149,7 +1059,6 @@ fn facegen_text_chars_iterator_advance() {
         0x00ad_36a0,
         text::chars_iterator_advance(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 2, 4]), Input::Of(&[0, 1, 2, u32::MAX, 5])])
     .setup(|e, case: &Case| advance_case(e, case, Kind::Chars))
@@ -1160,7 +1069,6 @@ fn facegen_text_chars_iterator_advance() {
 #[test]
 fn facegen_text_chars_copy() {
     Diff::new(entry!(0x00ad_5110, text::chars_copy(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // The length: none, three, negative; the destination its own or one on in the source.
         .inputs(&[Input::Of(&[0, 3, 0xffff_fffe]), Input::Flag])
@@ -1175,7 +1083,6 @@ fn facegen_text_chars_copy() {
             };
             vec![first, first.wrapping_add(case.word(0)), destination]
         })
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1186,11 +1093,9 @@ fn facegen_text_chars_uninitialized_copy() {
         0x00ad_6ab0,
         text::chars_uninitialized_copy(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Chars))
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1200,7 +1105,6 @@ fn facegen_text_chars_uninitialized_copy() {
 #[test]
 fn facegen_text_pair_destroy() {
     Diff::new(entry!(0x00ac_9bd0, text::pair_destroy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -1215,7 +1119,6 @@ fn facegen_text_pair_destroy() {
 #[test]
 fn facegen_text_pair_construct() {
     Diff::new(entry!(0x00ac_b310, text::pair_construct(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 2, 3])])
         .setup(|e, case: &Case| {
@@ -1232,7 +1135,6 @@ fn facegen_text_pair_construct() {
 #[test]
 fn facegen_text_pair_default() {
     Diff::new(entry!(0x00ac_f500, text::pair_default(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 0x0700_1234])])
         .setup(|e, case: &Case| {
@@ -1250,7 +1152,6 @@ fn facegen_text_pair_default() {
 #[test]
 fn facegen_text_pair_copy() {
     Diff::new(entry!(0x00ad_3000, text::pair_copy(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -1266,7 +1167,6 @@ fn facegen_text_pair_copy() {
 #[test]
 fn facegen_text_pair_assign() {
     Diff::new(entry!(0x00ad_6190, text::pair_assign(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // The pair's strings and the source's; the last its own (self-assignment).
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3, 4])])
@@ -1291,7 +1191,6 @@ fn facegen_text_pair_assign() {
 #[test]
 fn facegen_text_pair_delete() {
     Diff::new(entry!(0x00ad_6a30, text::pair_delete(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -1309,7 +1208,6 @@ fn facegen_text_pair_delete() {
 #[test]
 fn facegen_text_pairs_push_back() {
     Diff::new(entry!(0x00ac_b3c0, text::pairs_push_back(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| push_back_case(e, case, Kind::Pairs))
@@ -1320,7 +1218,6 @@ fn facegen_text_pairs_push_back() {
 #[test]
 fn facegen_text_pairs_resize() {
     Diff::new((0x00ac_f580, text::pairs_resize_entry as AbiFn))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // The vector's state and the count: none, one, three, six.
         .inputs(&[
@@ -1350,7 +1247,6 @@ fn facegen_text_pairs_insert() {
         0x00ac_f7d0,
         text::pairs_insert(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1369,7 +1265,6 @@ fn facegen_text_pairs_erase() {
         0x00ad_1a90,
         text::pairs_erase(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| erase_case(e, case, Kind::Pairs))
@@ -1383,9 +1278,7 @@ fn facegen_text_pairs_insert_n() {
         0x00ad_1c10,
         text::pairs_insert_n(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -1403,7 +1296,6 @@ fn facegen_text_pairs_iterator_advance() {
         0x00ad_3750,
         text::pairs_iterator_advance(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 2, 4]), Input::Of(&[0, 1, 2, u32::MAX, 5])])
     .setup(|e, case: &Case| advance_case(e, case, Kind::Pairs))
@@ -1414,7 +1306,6 @@ fn facegen_text_pairs_iterator_advance() {
 #[test]
 fn facegen_text_allocate_pairs() {
     Diff::new(entry!(0x00ad_53d0, text::allocate_pairs(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 7, 0x0492_4925])])
         .setup(|e, case: &Case| {
@@ -1431,7 +1322,6 @@ fn facegen_text_pairs_fill() {
         0x00ad_5bd0,
         text::pairs_fill(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case: &Case| fill_case(e, case, Kind::Pairs))
@@ -1445,7 +1335,6 @@ fn facegen_text_pairs_copy() {
         0x00ad_5ec0,
         text::pairs_copy(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, case: &Case| {
@@ -1463,7 +1352,6 @@ fn facegen_text_pairs_uninitialized_copy_to() {
         0x00ad_5f80,
         text::pairs_uninitialized_copy_to(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Pairs))
@@ -1477,7 +1365,6 @@ fn facegen_text_pairs_copy_backward() {
         0x00ad_6000,
         text::pairs_copy_backward(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     // The count, inside the source or not, and the tag word (its low byte passed on).
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag, Input::Of(&[0, 0x1ff])])
@@ -1496,7 +1383,6 @@ fn facegen_text_pairs_uninitialized_copy() {
         0x00ad_6b10,
         text::pairs_uninitialized_copy(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Pairs))
@@ -1509,7 +1395,6 @@ fn facegen_text_pairs_uninitialized_copy() {
 #[test]
 fn facegen_text_table_push_back() {
     Diff::new(entry!(0x00ac_da90, text::table_push_back(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| push_back_case(e, case, Kind::Table))
@@ -1520,7 +1405,6 @@ fn facegen_text_table_push_back() {
 #[test]
 fn facegen_text_table_clear() {
     Diff::new(entry!(0x00ac_dba0, text::table_clear(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case: &Case| {
@@ -1537,7 +1421,6 @@ fn facegen_text_table_insert() {
         0x00ac_ffe0,
         text::table_insert(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .family(&engine_typed::interface::INTERFACE)
     .inputs(&[
@@ -1557,7 +1440,6 @@ fn facegen_text_table_erase() {
         0x00ad_0110,
         text::table_erase(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| erase_case(e, case, Kind::Table))
@@ -1568,7 +1450,6 @@ fn facegen_text_table_erase() {
 #[test]
 fn facegen_text_table_destroy() {
     Diff::new(entry!(0x00ad_2640, text::table_destroy(Ptr, u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 4])])
         .setup(|e, case: &Case| {
@@ -1587,9 +1468,7 @@ fn facegen_text_table_insert_n() {
         0x00ad_26f0,
         text::table_insert_n(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .family(&engine_typed::interface::INTERFACE)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1608,7 +1487,6 @@ fn facegen_text_table_iterator_advance() {
         0x00ad_3810,
         text::table_iterator_advance(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 2, 4]), Input::Of(&[0, 1, 2, u32::MAX, 5])])
     .setup(|e, case: &Case| advance_case(e, case, Kind::Table))
@@ -1619,7 +1497,6 @@ fn facegen_text_table_iterator_advance() {
 #[test]
 fn facegen_text_table_copy() {
     Diff::new(entry!(0x00ad_5180, text::table_copy(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case: &Case| assign_copy_case(e, case, Kind::Table, false))
@@ -1633,7 +1510,6 @@ fn facegen_text_allocate_string_vectors() {
         0x00ad_5430,
         text::allocate_string_vectors(u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 7, 0x0aaa_aaab])])
     .setup(|e, case: &Case| {
@@ -1650,7 +1526,6 @@ fn facegen_text_table_fill() {
         0x00ad_5cc0,
         text::table_fill(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case: &Case| fill_case(e, case, Kind::Table))
@@ -1664,7 +1539,6 @@ fn facegen_text_table_uninitialized_copy_to() {
         0x00ad_6040,
         text::table_uninitialized_copy_to(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Table))
@@ -1678,7 +1552,6 @@ fn facegen_text_table_copy_backward() {
         0x00ad_60c0,
         text::table_copy_backward(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, case: &Case| {
@@ -1696,7 +1569,6 @@ fn facegen_text_table_uninitialized_copy() {
         0x00ad_6b60,
         text::table_uninitialized_copy(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Table))
@@ -1707,7 +1579,6 @@ fn facegen_text_table_uninitialized_copy() {
 #[test]
 fn facegen_text_make_proxy() {
     Diff::new(entry!(0x00ad_33c0, text::make_proxy(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 0x0700_1234])])
         .setup(|e, case: &Case| {
@@ -1725,7 +1596,6 @@ fn facegen_text_make_proxy() {
 #[test]
 fn facegen_text_map_insert() {
     Diff::new(entry!(0x00ac_af50, text::map_insert(Ptr, Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[1, 2, 3, 4, 5])])
         .setup(|e, case: &Case| {
@@ -1742,7 +1612,6 @@ fn facegen_text_map_insert() {
 #[test]
 fn facegen_text_map_clear() {
     Diff::new(entry!(0x00ac_b1a0, text::map_clear(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -1756,7 +1625,6 @@ fn facegen_text_map_clear() {
 #[test]
 fn facegen_text_map_find() {
     Diff::new(entry!(0x00ac_b200, text::map_find(Ptr, Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case: &Case| {
@@ -1773,7 +1641,6 @@ fn facegen_text_map_find() {
 #[test]
 fn facegen_text_map_lower_bound() {
     Diff::new(entry!(0x00ad_1790, text::map_lower_bound(Ptr, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case: &Case| {
@@ -1789,7 +1656,6 @@ fn facegen_text_map_lower_bound() {
 #[test]
 fn facegen_text_map_erase_subtree() {
     Diff::new(entry!(0x00ac_f0b0, text::map_erase_subtree(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // The head, the root, the root's left.
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
@@ -1822,9 +1688,7 @@ fn facegen_text_map_insert_at() {
         0x00ac_f120,
         text::map_insert_at(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1845,7 +1709,6 @@ fn facegen_text_map_insert_at() {
 #[test]
 fn facegen_text_map_rotate_left() {
     Diff::new(entry!(0x00ad_1800, text::map_rotate_left(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[1, 2, 5])])
         .setup(|e, case: &Case| {
@@ -1860,7 +1723,6 @@ fn facegen_text_map_rotate_left() {
 #[test]
 fn facegen_text_map_rotate_right() {
     Diff::new(entry!(0x00ad_18b0, text::map_rotate_right(Ptr, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[1, 2, 5])])
         .setup(|e, case: &Case| {
@@ -1878,7 +1740,6 @@ fn facegen_text_map_buy_node() {
         0x00ad_1960,
         text::map_buy_node(Ptr, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 0x0101])])
     .setup(|e, case: &Case| {
@@ -1896,7 +1757,6 @@ fn facegen_text_map_buy_node() {
 #[test]
 fn facegen_text_map_iterator() {
     Diff::new(entry!(0x00ad_1a50, text::map_iterator(Ptr, u32, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1913,7 +1773,6 @@ fn facegen_text_map_iterator() {
 #[test]
 fn facegen_text_map_iterator_back() {
     Diff::new(entry!(0x00ad_3450, text::map_iterator_back(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         // The head, the root (a left child), the leftmost, a right child without a left; the
         // iterator's proxy the tree's or null.
@@ -1942,7 +1801,6 @@ fn facegen_text_map_iterator_back() {
 #[test]
 fn facegen_text_allocate_nodes() {
     Diff::new(entry!(0x00ad_5370, text::allocate_nodes(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 7, 0x038e_38e4])])
         .setup(|e, case: &Case| {
@@ -1956,7 +1814,6 @@ fn facegen_text_allocate_nodes() {
 #[test]
 fn facegen_text_node_value_destroy() {
     Diff::new(entry!(0x00ad_5490, text::node_value_destroy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -2122,9 +1979,7 @@ fn parser_case(e: &mut Engine, case: &Case, container: u32) -> Vec<u32> {
 #[test]
 fn facegen_text_pair_parser() {
     Diff::new(entry!(0x00ac_7aa0, text::pair_parser(u32, u32, u32, u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[SAME_WORD])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
@@ -2148,9 +2003,7 @@ fn facegen_text_pair_parser_to_vector() {
         0x00ac_7f50,
         text::pair_parser_to_vector(u32, u32, u32, u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Flag,
@@ -2213,9 +2066,7 @@ fn facegen_text_buffer_pair_parser() {
         0x00ac_8390,
         text::buffer_pair_parser(u32, u32, u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case: &Case| {
         world(e);
@@ -2229,7 +2080,6 @@ fn facegen_text_buffer_pair_parser() {
         let map = tree(e, case.word(2));
         vec![buffer, header, map]
     })
-    .goes_by_address(&[0x00ec_36a6])
     .run()
     .assert_same();
 }
@@ -2333,16 +2183,13 @@ fn file_parser_case(e: &mut Engine, case: &Case, container: u32) -> Vec<u32> {
 #[test]
 fn facegen_text_file_pair_parser() {
     Diff::new(entry!(0x00ac_87b0, text::file_pair_parser(u32, u32, u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[SAME_WORD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Of(&[0, 2])])
         .setup(|e, case: &Case| {
             world(e);
             let map = tree(e, case.word(2));
             file_parser_case(e, case, map)
         })
-        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }
@@ -2353,9 +2200,7 @@ fn facegen_text_file_pair_parser_to_vector() {
         0x00ac_8c50,
         text::file_pair_parser_to_vector(u32, u32, u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[SAME_WORD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Of(&[0, 2])])
     // A file of no pairs into a vector without storage: past `_invalid_parameter_noinfo` (which
     // does not return in the game) the header is compared with the first pair's key at address 0.
@@ -2365,7 +2210,6 @@ fn facegen_text_file_pair_parser_to_vector() {
         let pairs = vector(e, Kind::Pairs, case.word(2));
         file_parser_case(e, case, pairs)
     })
-    .goes_by_address(&[0x00ec_36a6])
     .run()
     .assert_same();
 }
@@ -2377,9 +2221,7 @@ const CSV_FILES: [&[u8]; 4] = [b"", b"a,\"b,c\" ,d\n  \t\nx\n", b"\n", b"q,\n\"o
 #[test]
 fn facegen_text_read_csv_file() {
     Diff::new(entry!(0x00ac_9120, text::read_csv_file(u32, u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[SAME_WORD])
         // The file (missing for the file-exists test, or not opening), the table's state.
         .family(&engine_typed::interface::INTERFACE)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag, Input::Of(&[0, 2])])
@@ -2394,7 +2236,6 @@ fn facegen_text_read_csv_file() {
             let table = vector(e, Kind::Table, case.word(2));
             vec![path, table]
         })
-        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }
@@ -2402,11 +2243,7 @@ fn facegen_text_read_csv_file() {
 #[test]
 fn facegen_text_save_csv_file() {
     Diff::new(entry!(0x00ac_9790, text::save_csv_file(u32, u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
-        .goes_by_address(&[SAME_WORD])
-        // The table: empty, rows of none to two cells; the file opening or not.
-        .goes_by_address(&[0x00ec_3241])
         .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -2420,7 +2257,6 @@ fn facegen_text_save_csv_file() {
             let table = vector(e, Kind::Table, case.word(0));
             vec![path, table]
         })
-        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }

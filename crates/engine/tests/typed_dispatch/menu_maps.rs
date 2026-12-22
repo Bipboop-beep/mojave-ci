@@ -86,7 +86,6 @@ fn tile() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d3c0, menu_maps::destroy_tile_pointers(Ptr)))
@@ -94,7 +93,6 @@ fn tile() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d4d0, menu_maps::delete_tile_base(Ptr, u32) -> Ptr))
@@ -102,7 +100,6 @@ fn tile() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d520, menu_maps::delete_tile_pointers(Ptr, u32) -> Ptr))
@@ -110,7 +107,6 @@ fn tile() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d2a0, menu_maps::destroy_tile_strings(Ptr)))
@@ -118,7 +114,6 @@ fn tile() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }
@@ -137,7 +132,6 @@ fn integer() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d7f0, menu_maps::delete_integer_base(Ptr, u32) -> Ptr))
@@ -145,7 +139,6 @@ fn integer() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d670, menu_maps::delete_integer_pointers(Ptr, u32) -> Ptr))
@@ -153,7 +146,6 @@ fn integer() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }
@@ -172,7 +164,6 @@ fn reaction() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d990, menu_maps::delete_reaction_base(Ptr, u32) -> Ptr))
@@ -180,7 +171,6 @@ fn reaction() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_d840, menu_maps::delete_reaction_pointers(Ptr, u32) -> Ptr))
@@ -188,7 +178,6 @@ fn reaction() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }
@@ -207,7 +196,6 @@ fn xml() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e9f0, menu_maps::destroy_xml_pointers(Ptr)))
@@ -215,7 +203,6 @@ fn xml() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e8b0, menu_maps::delete_xml_base(Ptr, u32) -> Ptr))
@@ -223,7 +210,6 @@ fn xml() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e7e0, menu_maps::delete_xml_pointers(Ptr, u32) -> Ptr))
@@ -231,7 +217,6 @@ fn xml() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e900, menu_maps::destroy_xml_strings(Ptr)))
@@ -239,7 +224,6 @@ fn xml() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }
@@ -258,7 +242,6 @@ fn build() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ed60, menu_maps::destroy_build_pointers(Ptr)))
@@ -266,7 +249,6 @@ fn build() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ebf0, menu_maps::delete_build_base(Ptr, u32) -> Ptr))
@@ -274,7 +256,6 @@ fn build() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_eb20, menu_maps::delete_build_pointers(Ptr, u32) -> Ptr))
@@ -282,7 +263,6 @@ fn build() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ec70, menu_maps::destroy_build_strings(Ptr)))
@@ -290,7 +270,6 @@ fn build() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(body)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }
@@ -302,7 +281,6 @@ fn maps() {
         .family(&CRT)
         .inputs(MAP_CASES)
         .setup(map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ee60, menu_maps::delete_tile_array(Ptr, u32) -> Ptr))

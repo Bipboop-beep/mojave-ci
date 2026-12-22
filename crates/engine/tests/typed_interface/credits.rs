@@ -12,20 +12,6 @@ use engine_typed::interface::credits;
 fn closing_after_end_game_prompts_only_for_an_eligible_matching_save() {
     Diff::new(entry!(0x0075_f750, credits::close()))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0046_dce0,
-            0x004a_4080,
-            0x0044_a670,
-            0x0085_1330,
-            0x0084_6b10,
-            0x0075_f8c0,
-            0x004b_75a0,
-            0x0040_3df0,
-            0x004c_69f0,
-            0x0070_3e80,
-            0x0075_f6f0,
-            0x0075_f600,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -92,22 +78,6 @@ fn idle_pauses_checks_input_swaps_backgrounds_and_closes_past_the_diameter() {
     Diff::new(entry!(0x0075_f910, credits::idle(Ptr)))
         .family(&leaf::LEAVES)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
-        .goes_by_address(&[
-            0x0087_7720,
-            0x0070_0320,
-            0x00a2_3a50,
-            0x00a2_4660,
-            0x0084_d030,
-            0x0043_b1b0,
-            0x00a0_1350,
-            0x0043_c490,
-            0x0040_3e20,
-            0x0044_0460,
-            0x0043_d410,
-            0x00a5_9c60,
-            0x0046_dce0,
-            0x004a_4080,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 0x3f00_0000, 0x7f80_1234]),
@@ -188,33 +158,6 @@ fn idle_pauses_checks_input_swaps_backgrounds_and_closes_past_the_diameter() {
 fn creation_checks_class_and_tiles_before_scheduling_backgrounds_and_recentering() {
     Diff::new(entry!(0x0075_f2a0,credits::create()->bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0075_fb90])
-        .goes_by_address(&[
-            0x00a0_9030,
-            0x004b_7210,
-            0x00a0_1530,
-            0x0058_6150,
-            0x00a0_1b00,
-            0x00a0_3c90,
-            0x0075_f5f0,
-            0x00ec_43fb,
-            0x00a1_dc70,
-            0x0073_af60,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x0070_23a0,
-            0x0070_0320,
-            0x0043_c490,
-            0x0040_3e20,
-            0x0043_b1b0,
-            0x00a0_1350,
-            0x004d_c200,
-            0x004d_c1f0,
-            0x0056_c7f0,
-            0x0044_0460,
-            0x0043_d410,
-            0x00a5_9c60,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .setup(|e, c| {
             let mode = c.word(0);

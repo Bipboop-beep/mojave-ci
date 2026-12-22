@@ -37,7 +37,6 @@ fn show_activation() {
         e.register_double(0x1014, |_, _| ().into_ret());
         vec![p, printer, 12, 34]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

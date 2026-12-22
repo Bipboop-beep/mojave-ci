@@ -22,7 +22,6 @@ fn id_table(e: &mut Engine, ids: &[u32]) -> u32 {
 fn world_space_index_keeps_first_hit_and_truncates_appended_index() {
     Diff::new(entry!(0x0086_1c60,save_arrays::world_index(Ptr,u32)->u16))
         .family(&LEAVES)
-        .goes_by_address(&[0x0086_3d90])
         .inputs(&[Input::Of(&[0, 3, 7, u32::MAX]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let game = e.mem.alloc(128);
@@ -45,7 +44,6 @@ fn world_space_index_keeps_first_hit_and_truncates_appended_index() {
 fn save_id_streams_keep_counts_order_and_statistics() {
     Diff::new(entry!(0x0086_1d10, save_arrays::write_ids(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0085_7b50, 0x0040_6d00, 0x0085_58a0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let game = e.mem.alloc(128);

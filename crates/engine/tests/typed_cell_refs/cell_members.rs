@@ -550,17 +550,11 @@ fn editor_id_stand_ins(e: &mut Engine) {
     e.register(EDITOR_ID_TEXT, |e, a| ret(e.mem.u32(a[0] + LIST_TEXT)));
 }
 
-/// The editor id's families not named, and their callees standing in: the text's length (the forms
-/// family's) and the extra data's set and text (the extra data family's), each tested with its
-/// family.
-const EDITOR_ID_BY_ADDRESS: &[u32] = &[TEXT_LENGTH, SET_EDITOR_ID, EDITOR_ID_TEXT];
-
 /// `(cell, text)`: a text of length 0, 1 or long.
 #[test]
 fn set_editor_id() {
     Diff::new(entry!(0x0055_1650, cell_members::set_editor_id(u32, u32) -> bool))
         .cell_case()
-        .goes_by_address(EDITOR_ID_BY_ADDRESS)
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x40, 0x100])])
         .max_cases(SEEDS.len() * 4)
         .setup(|e, case| {
@@ -582,7 +576,6 @@ fn set_editor_id() {
 fn editor_id() {
     Diff::new(entry!(0x0055_1740, cell_members::editor_id(u32) -> u32))
         .cell_case()
-        .goes_by_address(EDITOR_ID_BY_ADDRESS)
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             members_stand_ins(e);
@@ -685,7 +678,6 @@ fn form_detailed_string() {
         e.mem.set_u32(c + CELL_WORD_C0, world);
         vec![c, block(e, 8)]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -739,7 +731,6 @@ fn distance_2d() {
     // Every combination: the double rounding of a square below the float range shows only where
     // the other square is 0 (both `y` the same), which no single-argument variation gives.
     .max_cases(X_FLOATS.len().pow(2) * Y_FLOATS.len().pow(2))
-    .goes_by_address(&[CRT_SQRT])
     .translation_calls_plainly(&[ROOT_ROUNDED])
     .float_sweep(128)
     .setup(|e, case| {
@@ -803,7 +794,6 @@ fn distance_to_square() {
     ))
     .cell_case()
     .family(&pathing::PATHING)
-    .goes_by_address(&[CRT_SQRT])
     .translation_calls_plainly(&[ROOT_ROUNDED])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1066,10 +1056,6 @@ fn scale_based_on_location() {
     .family(&dispatch::DISPATCH)
     .family(&draw_f::DRAW_F)
     .family_with_doubles(&forms::FORMS)
-    .goes_by_address(&[0x0074_0940])
-    .goes_by_address(&[0x005b_b4d0])
-    .goes_by_address(&[0x0040_1000, 0x0041_bbd0, 0x0041_bce0])
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(SEEDS), Input::Of(DATA_TYPES)])
     .max_cases(SEEDS.len() * DATA_TYPES.len())
     .setup(|e, case| region_world(e, case.word(0), case.word(1)))
@@ -1203,10 +1189,6 @@ fn middle_low_world(e: &mut Engine, seed: u32) -> u32 {
     c
 }
 
-/// The actor's process level and the process lists' add (the AI family's) stand in; each has its
-/// own test.
-const MIDDLE_LOW_BY_ADDRESS: &[u32] = &[ACTOR_PROCESS_LEVEL, PROCESS_LISTS_ADD_TEMP_CHANGE];
-
 #[test]
 fn set_lowest_process_to_middle_low() {
     Diff::new(entry!(
@@ -1215,9 +1197,6 @@ fn set_lowest_process_to_middle_low() {
     ))
     .extra_list_case()
     .family(&game_update::GAME_UPDATE)
-    .goes_by_address(MIDDLE_LOW_BY_ADDRESS)
-    .goes_by_address(&[0x0040_f410])
-    .goes_by_address(&[0x0096_04f0])
     .inputs(&[Input::Of(SEEDS), Input::Of(BYTES)])
     .max_cases(SEEDS.len() * BYTES.len())
     .setup(|e, case| vec![middle_low_world(e, case.word(0)), case.word(1)])
@@ -1385,7 +1364,6 @@ mod cell_lighting {
     fn fog_near() {
         Diff::new(entry!(0x0054_4ab0, lighting::fog_near(u32) -> f32))
             .lighting_case(false)
-            .goes_by_address(&[0x0052_6ac0])
             .run()
             .assert_same();
     }

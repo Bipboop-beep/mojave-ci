@@ -58,7 +58,6 @@ fn fader_fixture(e: &mut engine_core::Engine, c: &engine_core::typed::diff::Case
 #[test]
 fn removal_detaches_immediately_or_begins_fading_at_full_opacity() {
     Diff::new(entry!(0x0070_10e0, faders::remove(Ptr, i32, bool)))
-        .goes_by_address(&[0x0096_11e0, 0x0066_b0d0, 0x0045_7d70])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -106,7 +105,6 @@ fn steps_three_faders_sharing_a_delay_and_detaches_expired_nodes() {
     Diff::new(entry!(0x0070_11d0, faders::update(Ptr, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::interface::INTERFACE)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0096_11e0, 0x0082_1600])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 0x3e80_0000, 0x3f80_0000, 0x7f80_0011]),

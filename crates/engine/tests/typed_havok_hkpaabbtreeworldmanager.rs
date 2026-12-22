@@ -523,7 +523,6 @@ mod dispatch_ops {
             e.mem.set_u32(mgr + 0xc, 0x1234);
             args![mgr, entities[case.word(0) as usize]].to_vec()
         })
-        .goes_by_address(&[0x00d0_83e0])
         .run()
         .assert_same();
     }
@@ -534,7 +533,6 @@ mod dispatch_ops {
             0x00d0_85e0,
             hkpaabbtreeworldmanager::cast_ray(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00d9_a040, 0x00d1_bd00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -564,7 +562,6 @@ mod dispatch_ops {
             nothing(e, AABB_TREE_CAST_RAY);
             args![mgr, ray, filter_source, 0x9999u32].to_vec()
         })
-        .goes_by_address(&[0x00d9_8ca0])
         .run()
         .assert_same();
     }
@@ -575,7 +572,6 @@ mod dispatch_ops {
             0x00d0_8800,
             hkpaabbtreeworldmanager::scan_active_list_and_get_inactivated(Ptr, u32) -> bool
         ))
-        .goes_by_address(&[0x00c9_bff0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -620,16 +616,6 @@ mod dispatch_ops {
             }
             args![mgr].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_17a0,
-            0x00c9_17f0,
-            0x00c9_1840,
-            0x00c9_18e0,
-            0x00cb_1a90,
-            0x00d0_4370,
-            0x00d9_7850,
-        ])
         .run()
         .assert_same();
     }
@@ -691,7 +677,6 @@ mod dispatch_ops {
             e.mem.set_u32(array + 4, case.word(0));
             args![mgr, array, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00d0_8400, 0x00d9_ce50])
         .run()
         .assert_same();
     }
@@ -706,17 +691,6 @@ mod dispatch_ops {
         .max_calls(2000)
         .inputs(&[Input::Of(&[3, 31, 32])])
         .setup(|e, case| build_args(e, case.word(0)))
-        .goes_by_address(&[QUEUE_ADD_JOB, QUEUE_FINISH, SEMAPHORE_WAIT, FINISH_TREE])
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d9_76d0,
-            0x00d9_7970,
-            0x00d9_dab0,
-            0x00d9_db30,
-            SOURCE_CONSTRUCT,
-            0x00d9_e000,
-        ])
-        .goes_by_address(&[0x00d9_78d0])
         .run()
         .assert_same();
     }
@@ -745,15 +719,6 @@ mod service_ops {
             e.mem.set_u32(mgr + 0x48, 9);
             args![mgr, world, 0u32, case.f32(0)].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_3820,
-            0x00c9_3860,
-            0x00c9_38a0,
-            0x00c9_3920,
-            0x00d0_4350,
-            0x00d0_8560, 0x00d9_c180])
-        .goes_by_address(&[0x00cb_1fe0])
         .run()
         .assert_same();
     }
@@ -767,7 +732,6 @@ mod link_ops {
             0x00d0_8ac0,
             hkpaabbtreeworldmanager::gathers_the_active_islands_and_the_world_entities(u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -791,7 +755,6 @@ mod link_ops {
             0x00d0_8b90,
             hkpaabbtreeworldmanager::gathers_the_inactive_islands_and_the_fixed_island(u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -834,14 +797,6 @@ mod link_ops {
             e.mem.set_u32(mgr + 0x48, 7);
             args![mgr, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d0_8400,
-            0x00d0_8550,
-            0x00d0_8ac0,
-            0x00d0_8b90,
-            0x00d0_99a0,
-        ])
         .run()
         .assert_same();
     }
@@ -872,7 +827,6 @@ mod link_ops {
             nothing(e, 0x00d0_99d0);
             args![mgr, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00d0_9df0, 0x00d0_99d0])
         .run()
         .assert_same();
     }
@@ -899,8 +853,6 @@ mod callback_ops {
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x4444, 0x5555])])
         .setup(|e, case| key_args(e, case.word(0)))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_1980])
-        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -915,8 +867,6 @@ mod callback_ops {
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x4444, 0x5555])])
         .setup(|e, case| key_args(e, case.word(0)))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_1980])
-        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -950,7 +900,6 @@ mod patching_ops {
         .max_calls(2000)
         .inputs(&[Input::Flag])
         .setup(|e, case| island_args(e, case.word(0)))
-        .goes_by_address(&[MEMORY_ROUTER, MAP_GET, 0x00d0_8940, 0x00d0_8980])
         .run()
         .assert_same();
     }
@@ -965,7 +914,6 @@ mod patching_ops {
         .max_calls(2000)
         .inputs(&[Input::Flag])
         .setup(|e, case| island_args(e, case.word(0)))
-        .goes_by_address(&[MEMORY_ROUTER, MAP_GET, 0x00d0_8940, 0x00d0_8980])
         .run()
         .assert_same();
     }
@@ -1028,17 +976,6 @@ mod agent_ops {
             });
             args![mgr, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d0_83e0,
-            0x00d0_8400,
-            0x00d0_8550,
-            0x00d0_8800,
-            0x00d0_8c90,
-            0x00d0_99a0,
-            0x00d9_c7d0,
-            0x00d9_c610,
-        ])
         .run()
         .assert_same();
     }

@@ -12,12 +12,7 @@ use engine_typed::nimain::{light, NIMAIN};
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
-const LOCK_TAKE: u32 = 0x0040_fbf0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const COLORS_DIFFER: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const LIGHT_LISTENER: u32 = 0x011f_4748;
@@ -53,7 +48,6 @@ fn light_rtti_thunks_construct_and_destructors() {
 
     Diff::new(entry!(0x00a7_1f60, light::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -100,7 +94,6 @@ fn setup_destruct(
 fn light_destructors() {
     Diff::new(entry!(0x00a7_2010, light::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| setup_destruct(e, c, false))
@@ -112,7 +105,6 @@ fn light_destructors() {
         light::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| setup_destruct(e, c, true))
@@ -124,7 +116,6 @@ fn light_destructors() {
 fn light_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a7_1f50, light::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, POINTER_ASSIGN, NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -163,7 +154,6 @@ fn light_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_20f0, light::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -181,7 +171,6 @@ fn light_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_2160, light::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -221,7 +210,6 @@ fn light_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_21e0, light::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0x3f40_0000, 0x7f80_0001])])
         .setup(|e, c| {
@@ -232,7 +220,6 @@ fn light_streaming_equality_and_viewer_strings() {
             let strings = make_viewer_strings(e, 16, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

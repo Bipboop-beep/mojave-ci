@@ -1,14 +1,5 @@
 use engine_core::Engine;
 
-pub const CALLS: &[u32] = &[
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0054_5cb0,
-    0x0054_5b30,
-    0x0054_6930,
-    0x0055_9450,
-];
-
 /// A cell already loaded into the scene. The allocation path of Load3D is exercised in cell_state.
 pub fn install(e: &mut Engine, cell: u32) {
     const LOADED_DATA: u32 = 0xc4;

@@ -27,7 +27,6 @@ fn delete_listener() {
             });
             vec![listener, flags]
         })
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -45,7 +44,6 @@ impl ArrowCases for Diff {
             .family(&engine_typed::process::PROCESS)
             .family(&engine_typed::havok::HAVOK)
             .family(&engine_core::typed::leaf::LEAVES)
-            .goes_by_address(&[0x0056_f930, 0x009b_c8f0])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, c| {
                 let mode = c.word(0);
@@ -122,7 +120,6 @@ impl ArrowCases for Diff {
 fn entity_removed() {
     Diff::new(entry!(0x0062_a510, arrows::entity_removed(Ptr, u32)))
         .arrow_cases(false)
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -130,7 +127,6 @@ fn entity_removed() {
 fn entity_deleted() {
     Diff::new(entry!(0x0062_a690, arrows::entity_deleted(Ptr, u32)))
         .arrow_cases(true)
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

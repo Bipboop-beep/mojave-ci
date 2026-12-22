@@ -174,18 +174,7 @@ fn ini_keys() {
         .assert_same();
 }
 fn viewer(diff: Diff) -> Diff {
-    check(diff).goes_by_address(&[
-        0x0044_f890,
-        0x00a7_d330,
-        0x00a7_d370,
-        0x00a7_d3d0,
-        0x00a7_d4d0,
-        0x00a7_d510,
-        0x00a7_d550,
-        0x00a7_d5e0,
-        0x0096_a610,
-        0x00a9_9b20,
-    ])
+    check(diff)
 }
 fn strings(e: &mut Engine) -> u32 {
     for addr in [
@@ -264,7 +253,6 @@ fn viewer_strings() {
 fn integer_array_lifetime() {
     Diff::new(entry!(0x00a9_9a50, settings::delete_integers(Ptr, u32) -> Ptr))
         .family_with_doubles(&DISPATCH)
-        .goes_by_address(&[0x00aa_1460, 0x00a7_b300])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let a = e.mem.alloc(20);

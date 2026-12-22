@@ -728,7 +728,6 @@ mod sweep_ops {
             0x00d1_1d00,
             sweep::ended_overlap_is_a_pair_or_leaves_the_marker(u32, u32, u16, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -760,7 +759,6 @@ mod sweep_ops {
             0x00d1_1da0,
             sweep::hkp_bp_axis_insert(u32, u32, u32, u16, u16, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x10, 0x30, 0x44])])
         .setup(|e, case| {
@@ -779,7 +777,6 @@ mod sweep_ops {
         Diff::new(
             entry!(0x00d1_1e80, sweep::hkp_bp_axis_insert_tail(u32, u32, u32, u32, i32) -> i32),
         )
-        .goes_by_address(&[0x00c8_5750])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x05, 0x15, 0x23])])
         .setup(|e, case| {
@@ -801,7 +798,6 @@ mod sweep_ops {
             0x00d1_38a0,
             sweep::collide_1_axis_one_list(u32, u32, i32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
@@ -822,7 +818,6 @@ mod sweep_ops {
             0x00d1_3bd0,
             sweep::hkp_3_axis_sweep(Ptr<Hkp3AxisSweep>, u32, u32, i32) -> Ptr<Hkp3AxisSweep>
         ))
-        .goes_by_address(&[0x00d9_7010, 0x00c8_5750, 0x00c9_08c0, 0x00c8_5690])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -877,7 +872,6 @@ mod sweep_ops {
             0x00d1_9fa0,
             sweep::quick_sort_recursive(u32, i32, i32, u32)
         ))
-        .goes_by_address(&[0x00d1_9fa0])
         .max_calls(2000)
         .inputs(&[Input::Of(&[2, 3, 4])])
         .setup(|e, case| {
@@ -900,7 +894,6 @@ mod sweep_ops {
             0x00d1_a220,
             sweep::value_only_sort_orders_endpoints_by_value(u32, i32, i32, u32)
         ))
-        .goes_by_address(&[0x00d1_a220])
         .max_calls(2000)
         .inputs(&[Input::Of(&[2, 4, 6])])
         .setup(|e, case| {
@@ -969,7 +962,6 @@ mod spatial_ops {
     #[test]
     fn compact_x() {
         Diff::new(entry!(0x00d1_a040, sweep::compact_x(u32, u32, u32)))
-            .goes_by_address(&[0x00c8_5750])
             .inputs(&[Input::Flag])
             .setup(|e, case| compact_args(e, case.word(0) != 0))
             .run()
@@ -978,7 +970,6 @@ mod spatial_ops {
     #[test]
     fn compact_y() {
         Diff::new(entry!(0x00d1_a0e0, sweep::compact_y(u32, u32, u32)))
-            .goes_by_address(&[0x00c8_5750])
             .inputs(&[Input::Flag])
             .setup(|e, case| compact_args(e, case.word(0) != 0))
             .run()
@@ -987,7 +978,6 @@ mod spatial_ops {
     #[test]
     fn compact_z() {
         Diff::new(entry!(0x00d1_a180, sweep::compact_z(u32, u32, u32)))
-            .goes_by_address(&[0x00c8_5750])
             .inputs(&[Input::Flag])
             .setup(|e, case| compact_args(e, case.word(0) != 0))
             .run()
@@ -1039,7 +1029,6 @@ mod spatial_ops {
             let bounds = int_box(e, [(case.word(0), 29), (18, 41), (26, 51)]);
             args![this, handle, bounds, pairs].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00d1_1da0, 0x00d1_0b30, 0x00d1_12c0])
         .run()
         .assert_same();
     }
@@ -1107,7 +1096,6 @@ mod spatial_ops {
             0x00d1_19e0,
             sweep::calc_content_statistics(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00d0_6f80, 0x00d0_6fb0])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1133,7 +1121,6 @@ mod spatial_ops {
             0x00d1_2040,
             sweep::update_aabbs(Ptr<Hkp3AxisSweep>, u32, u32, i32, u32, u32)
         ))
-        .goes_by_address(&[0x00d1_1bc0, 0x00d1_1c10, 0x00d1_1c60, 0x00d1_1d00])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1164,7 +1151,6 @@ mod spatial_ops {
             0x00d1_2b80,
             sweep::update_aabbs_uint32(Ptr<Hkp3AxisSweep>, u32, u32, i32, u32, u32)
         ))
-        .goes_by_address(&[0x00d1_1bc0, 0x00d1_1c10, 0x00d1_1c60, 0x00d1_1d00])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1190,7 +1176,6 @@ mod spatial_ops {
             0x00d1_3620,
             sweep::collide_1_axis(Ptr<Hkp3AxisSweep>, u32, i32, u32, i32, i32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[Input::Of(&[20, 30, 35])])
         .setup(|e, case| {
@@ -1214,7 +1199,6 @@ mod spatial_ops {
             0x00d1_3950,
             sweep::calc_aabb_cache_internal(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00d1_9fa0])
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -1242,7 +1226,6 @@ mod spatial_ops {
             0x00d1_4100,
             sweep::re_query_single_object(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d1_12c0, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1263,14 +1246,6 @@ mod spatial_ops {
             0x00d1_4600,
             sweep::remove_object(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d1_12c0,
-            0x00c9_0940,
-            0x00d1_1960,
-            0x00d1_0d10,
-            0x00d1_1790,
-        ])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1291,7 +1266,6 @@ mod spatial_ops {
             0x00d1_4ef0,
             sweep::query_single_aabb(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d1_0ea0, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 6400, 30000])])
@@ -1316,7 +1290,6 @@ mod spatial_ops {
             0x00d1_54a0,
             sweep::query_single_aabb_with_collector(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d1_0ea0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 6400, 30000])])
@@ -1343,7 +1316,6 @@ mod spatial_ops {
             0x00d1_59a0,
             sweep::calc_aabb_cache(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d1_0ea0, 0x00d1_3950])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 6400, 30000])])
@@ -1368,7 +1340,6 @@ mod spatial_ops {
             0x00d1_5f10,
             sweep::calc_aabb_cache_ov2(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d1_3950])
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -1397,7 +1368,6 @@ mod spatial_ops {
     #[test]
     fn defragment() {
         Diff::new(entry!(0x00d1_5fc0, sweep::defragment(Ptr<Hkp3AxisSweep>)))
-            .goes_by_address(&[0x00c8_5750, 0x00d1_a220, 0x00d1_1790])
             .max_calls(2000)
             .inputs(&[Input::Of(&[1, 2, 4])])
             .setup(|e, case| {
@@ -1421,7 +1391,6 @@ mod spatial_ops {
             0x00d1_6300,
             sweep::cast_ray(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1467,7 +1436,6 @@ mod spatial_ops {
             0x00d1_6c50,
             sweep::cast_aabb(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d1_9d10])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1512,7 +1480,6 @@ mod spatial_ops {
             0x00d1_75f0,
             sweep::shift_all_objects(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, FLOAT_TO_INT64])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1539,7 +1506,6 @@ mod spatial_ops {
             0x00d1_82e0,
             sweep::hkp_3_axis_sweep_destructor(Ptr<Hkp3AxisSweep>)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c8_56c0, 0x00d9_70c0])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1565,16 +1531,6 @@ mod spatial_ops {
             0x00d1_8400,
             sweep::add_object_batch(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00d1_0ea0,
-            0x00d1_9fa0,
-            0x00d1_1e80,
-            0x00d9_fcf0,
-            0x00d1_38a0,
-            0x00d1_3620,
-        ])
         .allow_nan_payloads()
         .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1604,7 +1560,6 @@ mod spatial_ops {
             let pairs = empty_array(e);
             args![this, handles, boxes, pairs].to_vec()
         })
-        .goes_by_address(&[0x00d1_9d90, 0x00d1_9e40, 0x00d1_9ef0])
         .run()
         .assert_same();
     }
@@ -1615,14 +1570,6 @@ mod spatial_ops {
             0x00d1_93e0,
             sweep::remove_object_batch(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d9_fcf0,
-            0x00c9_08c0,
-            0x00d1_38a0,
-            0x00d1_3620,
-            0x00d1_1790,
-        ])
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -1640,7 +1587,6 @@ mod spatial_ops {
             let pairs = empty_array(e);
             args![this, objects, pairs].to_vec()
         })
-        .goes_by_address(&[0x00d1_a040, 0x00d1_a0e0, 0x00d1_a180])
         .run()
         .assert_same();
     }

@@ -171,24 +171,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -653,7 +640,7 @@ fn reverse_code_bits_paths() {
 
 #[test]
 fn get_viewer_strings_update_base_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00ba_8780, runtime_objects::get_viewer_strings_update_base_get_viewer_strings(Ptr, Ptr) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Zero), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4200)), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
+    Diff::new(entry!(0x00ba_8780, runtime_objects::get_viewer_strings_update_base_get_viewer_strings(Ptr, Ptr) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Zero), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4200)), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).run().assert_same();
 }
 
 #[test]
@@ -776,7 +763,6 @@ fn bs_attach_points_add_pair_paths() {
         0x00c6_5490,
         runtime_objects::bs_attach_points_add_pair(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00c4_c8d0])
     .with_paths(
         &[
             &[
@@ -950,7 +936,6 @@ fn ni_fixed_string_update_body_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00aa_04e0, 0x00e8_91f0, 0x00e8_9220])
     .run()
     .assert_same();
 }
@@ -1180,8 +1165,7 @@ fn ni_skin_data_construct_paths() {
                 Answer(0x00a8_53c0, &[Sample(36)]),
             ]],
             false,
-        )
-        .goes_by_address(&[0x00a8_53c0]).run()
+        ).run()
         .assert_same();
 }
 
@@ -1228,7 +1212,6 @@ fn return_textures_update_effect_return_paths() {
 fn effect_motion_blur_construct_paths() {
     Diff::new(entry!(0x00c0_49c0, runtime_objects::effect_motion_blur_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00a9_0180])
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -3496,7 +3479,6 @@ fn invoke_ftol2_paths() {
 fn query_offset_paths() {
     Diff::new(entry!(0x00a2_6b00, runtime_objects::query_offset(u32, u32) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00a3_d520])
         .with_paths(
             &[
                 &[Arguments(&[Zero, Zero]), Answer(0x00a3_d520, &[Zero])],
@@ -4044,7 +4026,6 @@ fn bs_attach_points_get_viewer_strings_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

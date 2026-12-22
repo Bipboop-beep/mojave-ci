@@ -347,7 +347,6 @@ fn path_controller_process_clone() {
         }
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -371,7 +370,6 @@ fn path_controller_register_streamables() {
         e.mem.set_u32(this + PERCENT_DATA, data);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -436,8 +434,6 @@ fn path_controller_destruct() {
             e.mem.set_u32(this + PARTIAL_LENGTHS, 0x4000);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -525,7 +521,6 @@ fn path_controller_calc_ref_frame() {
         let matrix = block(e, 0x24, &[0x6666_6666; 9]);
         vec![this, c.word(1), c.word(2), c.word(3), matrix]
     })
-    .goes_by_address(&[0x0053_d1a0, POS_KEY_FRAME])
     .run()
     .assert_same();
 }
@@ -645,7 +640,6 @@ fn path_controller_is_equal() {
         }
         vec![a, b]
     })
-    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -684,9 +678,6 @@ fn path_controller_scalar_deleting_destructor() {
         e.mem.set_u32(this + PARTIAL_LENGTHS, 0x4000);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -725,7 +716,6 @@ fn path_controller_total_length() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -879,8 +869,6 @@ fn path_controller_load_binary() {
             let this = controller(e, &[]);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_d5e0])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -916,9 +904,6 @@ fn path_controller_link_object() {
             });
             vec![this, 0x9000]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d500])
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -951,7 +936,6 @@ fn path_controller_save_binary() {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_d730])
         .run()
         .assert_same();
 }
@@ -987,7 +971,6 @@ fn path_controller_update() {
             let update = block(e, 4, &[c.word(0)]);
             vec![this, update]
         })
-        .goes_by_address(&[0x0053_d1a0, POS_KEY_FRAME])
         .run()
         .assert_same();
 }
@@ -1041,8 +1024,6 @@ fn path_controller_copy_members() {
         e.mem.set_u32(destination + TOTAL_LENGTH, 0xbf80_0000);
         vec![source, destination, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -1070,8 +1051,6 @@ fn path_controller_create() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -1110,8 +1089,6 @@ fn path_controller_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![0x5000, strings]
     })
-    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1144,8 +1121,6 @@ fn path_controller_create_clone() {
         let this = controller(e, &[]);
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }

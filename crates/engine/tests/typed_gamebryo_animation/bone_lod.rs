@@ -252,7 +252,6 @@ fn bone_lod_register_streamables() {
         });
         vec![this, 0x700]
     })
-    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -281,8 +280,6 @@ fn bone_lod_link_object() {
             e.mem.set_u32(instance + 4, 1);
             vec![this, 0x700]
         })
-        .goes_by_address(&[0x00a6_d500])
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -336,7 +333,6 @@ fn bone_lod_is_equal() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -446,9 +442,6 @@ fn bone_lod_process_clone() {
             e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d0c0, 0x00a6_d220, 0x00a9_0180])
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -467,7 +460,6 @@ fn bone_lod_save_binary() {
             let this = controller(e, 3, 1, &[bones, 0], &[0, skins], &[0x71]);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_d730])
         .run()
         .assert_same();
 }
@@ -498,9 +490,6 @@ fn bone_lod_load_binary() {
             let this = e.call(CONSTRUCT, &args![block]).u32();
             vec![this, stream]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d220, 0x00a6_d5e0, 0x00a9_0180])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -516,7 +505,6 @@ fn bone_lod_construct() {
             e.mem.write(block, &[0xcd; 0x68]);
             vec![block]
         })
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -584,7 +572,6 @@ fn bone_lod_free_sets() {
             let this = controller(e, 1, 0, &[bones, 0], &[skins], &[3]);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -615,8 +602,6 @@ fn bone_lod_create_clone() {
         e.mem.set_u32(this + NUM_LODS, 4);
         vec![this, 0x900]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -640,8 +625,6 @@ fn bone_lod_create() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -672,8 +655,6 @@ fn bone_lod_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -698,9 +679,6 @@ fn bone_lod_scalar_deleting_destructor() {
         let this = controller(e, 1, 0, &[bones, 0], &[skins], &[3]);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -726,7 +704,6 @@ fn bs_controller(e: &mut Engine, mode: u32) -> u32 {
 fn bs_bone_storage() {
     Diff::new(entry!(0x00a5_4060,bs_bone_lod::construct_map(Ptr,u32)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[ALLOCATE, 0x00ec_61c0])
         .inputs(&[Input::Of(&[0, 1, 37])])
         .setup(|e, c| {
             engine(e);
@@ -742,7 +719,6 @@ fn bs_bone_storage() {
         .assert_same();
     Diff::new(entry!(0x00a5_4110,bs_bone_lod::construct_set(Ptr,u32)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[ALLOCATE])
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, c| {
             engine(e);
@@ -754,7 +730,6 @@ fn bs_bone_storage() {
         .assert_same();
     Diff::new(entry!(0x00a5_4160,bs_bone_lod::delete_array(Ptr,u32)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[FREE])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             engine(e);
@@ -764,7 +739,6 @@ fn bs_bone_storage() {
         .assert_same();
     Diff::new(entry!(0x00a5_4190,bs_bone_lod::construct_array(Ptr,u16,u16)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[ALLOCATE])
         .inputs(&[Input::Of(&[0, 5, 0x10000])])
         .setup(|e, c| {
             engine(e);
@@ -776,7 +750,6 @@ fn bs_bone_storage() {
         .assert_same();
     Diff::new(entry!(0x00a5_43b0, bs_bone_lod::append_node(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[SET_REALLOC])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             engine(e);
@@ -835,7 +808,6 @@ fn bs_bone_visibility() {
         .assert_same();
     Diff::new(entry!(0x00c5_2880, bs_bone_lod::clear(Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[FREE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             engine(e);
@@ -864,7 +836,6 @@ fn bs_lifetime(e: &mut Engine) {
 fn bs_bone_lifetime() {
     Diff::new(entry!(0x00c5_3d70,bs_bone_lod::construct(Ptr)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT])
         .setup(|e, _| {
             bs_lifetime(e);
             vec![bs_controller(e, 1)]
@@ -873,7 +844,6 @@ fn bs_bone_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_3e40, bs_bone_lod::destruct(Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_DESTRUCT, FREE])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             bs_lifetime(e);
@@ -883,7 +853,6 @@ fn bs_bone_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_37f0,bs_bone_lod::create()->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[OPERATOR_NEW, TIME_CONTROLLER_CONSTRUCT])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             bs_lifetime(e);
@@ -896,11 +865,6 @@ fn bs_bone_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_3360,bs_bone_lod::create_clone(Ptr,Ptr)->Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[
-            OPERATOR_NEW,
-            TIME_CONTROLLER_CONSTRUCT,
-            TIME_CONTROLLER_COPY_MEMBERS,
-        ])
         .setup(|e, _| {
             bs_lifetime(e);
             vec![bs_controller(e, 1), object(e)]
@@ -912,7 +876,6 @@ fn bs_bone_lifetime() {
         bs_bone_lod::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[TIME_CONTROLLER_COPY_MEMBERS])
     .setup(|e, _| {
         bs_lifetime(e);
         vec![bs_controller(e, 1), bs_controller(e, 0), object(e)]
@@ -921,12 +884,6 @@ fn bs_bone_lifetime() {
     .assert_same();
     Diff::new(entry!(0x00c5_3430, bs_bone_lod::process_clone(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[
-            TIME_CONTROLLER_PROCESS_CLONE,
-            ARRAY_SET_SIZE,
-            ARRAY_SET_AT,
-            SET_REALLOC,
-        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             engine(e);
@@ -956,7 +913,6 @@ fn bs_bone_lifetime() {
 fn bs_bone_streams() {
     Diff::new(entry!(0x00c5_36a0,bs_bone_lod::register_streamables(Ptr,Ptr)->bool))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_REGISTER_STREAMABLES])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             engine(e);
@@ -970,7 +926,6 @@ fn bs_bone_streams() {
         .assert_same();
     Diff::new(entry!(0x00c5_36d0, bs_bone_lod::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_SAVE_BINARY, 0x00a3_da50, 0x0044_adf0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             engine(e);
@@ -989,13 +944,6 @@ fn bs_bone_streams() {
         .assert_same();
     Diff::new(entry!(0x00c5_3870, bs_bone_lod::load_binary(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[
-            TIME_CONTROLLER_LOAD_BINARY,
-            0x00a2_6df0,
-            ARRAY_SET_SIZE,
-            ARRAY_SET_AT,
-            SET_REALLOC,
-        ])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             engine(e);
@@ -1011,12 +959,10 @@ fn bs_bone_streams() {
             });
             vec![bs_controller(e, 0), save_stream(e)]
         })
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_3a10, bs_bone_lod::link_object(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_LINK_OBJECT])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             engine(e);
@@ -1032,12 +978,10 @@ fn bs_bone_streams() {
             });
             vec![this, save_stream(e)]
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_3ab0, bs_bone_lod::post_link(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[BASE_POST_LINK_OBJECT])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             engine(e);
@@ -1052,7 +996,6 @@ fn bs_bone_streams() {
 fn bs_bone_comparison_and_viewer() {
     Diff::new(entry!(0x00c5_3af0,bs_bone_lod::is_equal(Ptr,Ptr)->bool))
         .family(&ANIMATION)
-        .goes_by_address(&[TIME_CONTROLLER_IS_EQUAL])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
             engine(e);
@@ -1083,12 +1026,6 @@ fn bs_bone_comparison_and_viewer() {
         .assert_same();
     Diff::new(entry!(0x00c5_3c50, bs_bone_lod::viewer_strings(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[
-            NI_GET_VIEWER_STRING,
-            NI_GET_VIEWER_STRING_SIGNED,
-            NI_GET_VIEWER_STRING_UNSIGNED,
-            0x0096_a610,
-        ])
         .setup(|e, _| {
             engine(e);
             e.map(0x0120_31b8, 4);
@@ -1251,39 +1188,15 @@ fn bone_tree(e: &mut Engine, roots: bool) -> u32 {
     node(e, b"other", &[0, ignored, branch, empty])
 }
 
-const TREE_CALLS: &[u32] = &[
-    ALLOCATE,
-    FREE,
-    OPERATOR_NEW,
-    TIME_CONTROLLER_CONSTRUCT,
-    SET_REALLOC,
-    ARRAY_SET_SIZE,
-    ARRAY_SET_AT,
-    0x00ec_61c0,
-    0x00ec_6130,
-    0x00ec_65a6,
-    0x00ec_7750,
-    0x00ec_c5f8,
-    0x00ec_6da0,
-    0x00ec_a6d3,
-    0x0057_c960,
-    0x0057_c9d0,
-    0x00b5_7ea0,
-    0x0084_d310,
-    0x00a5_40a0,
-];
-
 #[test]
 fn bs_bone_hierarchy() {
     Diff::new(entry!(0x00c5_2c30, bs_bone_lod::collect_roots(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[SET_REALLOC])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let root = bone_tree(e, c.word(0) != 0);
             vec![root, set(e, &[])]
         })
-        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1291,7 +1204,6 @@ fn bs_bone_hierarchy() {
         bs_bone_lod::map_bones(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(TREE_CALLS)
     .setup(|e, _| {
         let root = bone_tree(e, true);
         vec![
@@ -1308,7 +1220,6 @@ fn bs_bone_hierarchy() {
         bs_bone_lod::propagate(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00b5_7ea0])
     .inputs(&[Input::Of(&[0, 2, 6])])
     .setup(|e, c| {
         let root = bone_tree(e, true);
@@ -1324,21 +1235,17 @@ fn bs_bone_hierarchy() {
     .assert_same();
     Diff::new(entry!(0x00c5_2d80,bs_bone_lod::initialize(Ptr,Ptr)->bool))
         .family(&ANIMATION)
-        .goes_by_address(TREE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let root = bone_tree(e, true);
             vec![bs_controller(e, c.word(0)), root]
         })
-        .goes_by_address(&[0x00b5_7f20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_2a80,bs_bone_lod::attach(Ptr)->bool))
         .family(&ANIMATION)
-        .goes_by_address(TREE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| vec![bone_tree(e, c.word(0) != 0)])
-        .goes_by_address(&[0x00b5_7f20])
         .run()
         .assert_same();
 }

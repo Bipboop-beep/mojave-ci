@@ -8,7 +8,6 @@ use engine_typed::nimain::{layout::NiPoint3, point3_xenon, NIMAIN};
 
 const SQRT_TABLE_POINTER: u32 = 0x011f_4aa8;
 const NI_ALLOC: u32 = 0x00aa_1070;
-const CRT_SQRT: u32 = 0x00ec_6040;
 
 /// Twelve points' worth of words: a mix of ordinary lengths, a zero point, denormals and NaNs.
 const POINTS: &[u32] = &[
@@ -79,7 +78,6 @@ fn point3_unitize_vectors() {
 
     Diff::new(entry!(0x00a5_9b50, point3_xenon::build_sqrt_table() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, CRT_SQRT])
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             crt(e);

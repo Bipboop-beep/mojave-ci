@@ -156,8 +156,6 @@ fn is_equal() {
         let vtable = stand_ins(e, 0);
         vec![buffer(e, vtable, 0), case.word(0)]
     })
-    .goes_by_address(&[0x00a5_d470])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -234,7 +232,6 @@ fn set_renderer_data() {
         };
         vec![buffer(e, vtable, old), new]
     })
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -248,8 +245,6 @@ fn construct() {
             stand_ins(e, 0);
             vec![patterned(e, BUFFER_SIZE)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -273,8 +268,6 @@ fn destructor() {
             let data = data(e, vtable, case.word(0));
             vec![buffer(e, vtable, data)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -292,8 +285,6 @@ fn scalar_deleting_destructor() {
         let data = data(e, vtable, case.word(0));
         vec![buffer(e, vtable, data), case.word(1)]
     })
-    .goes_by_address(&[0x00a5_d3d0])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -343,7 +334,6 @@ fn create_renderer_data() {
             0x22 + case.word(0),
         ]
     })
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -365,8 +355,6 @@ fn create() {
         })
         // A failed allocation writes the sides through 0.
         .expect_stops(|case| case.word(2) == 1)
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -380,7 +368,6 @@ fn create_with_data() {
         buffer_2d::create_with_data(u32, u32, Ptr) -> Ptr<_>
     ))
     .family(&render::RENDER)
-    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let vtable = stand_ins(e, 0);
@@ -393,8 +380,6 @@ fn create_with_data() {
         vec![32, 16, data]
     })
     .expect_stops(|case| case.word(0) == 2 && case.word(1) == 1)
-    .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -404,8 +389,6 @@ fn get_viewer_strings() {
     // (capacity, size): room left, full, past full.
     Diff::new(entry!(0x00a8_f380, buffer_2d::get_viewer_strings(Ptr, Ptr)))
         .family(&render::RENDER)
-        // The array store (`0096ae90`) is the process family's; its tests run it.
-        .goes_by_address(&[STRINGS_SET_AT])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0x0004_0002, 0x0003_0003, 0x0002_0005]),
@@ -418,9 +401,6 @@ fn get_viewer_strings() {
             e.mem.set_u16(strings + 0xe, 5 + case.word(0) as u16);
             vec![patterned(e, 0x40), strings]
         })
-        .goes_by_address(&[0x00a5_d6e0])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

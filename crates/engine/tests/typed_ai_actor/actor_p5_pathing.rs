@@ -142,50 +142,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     World { actor, mover, out }
 }
 
-/// The thunks' typed calls, by address here (their translations, or the stand-ins): those to other
-/// thunks (the request's build, the stop clear, the wait for a path and the stop on the next
-/// update), to the `ActorMover` members, to the actor's byte +0x9b setter (`008ad8f0`) and to the
-/// path manager's request clear (`006ebd10`).
-const BY_ADDRESS: &[u32] = &[
-    0x006e_bd10,
-    0x0046_0140,
-    0x0068_38b0,
-    0x0040_1170,
-    0x0041_8520,
-    0x0047_d0b0,
-    0x008d_6f30,
-    0x0040_1000,
-    0x0043_6aa0,
-    0x0049_3bb0,
-    0x0069_e390,
-    0x006d_61e0,
-    0x008b_3880,
-    0x008b_3b10,
-    0x008b_3c10,
-    0x008b_3c90,
-    0x008a_d8f0,
-    0x009d_ad00,
-    0x009d_ba30,
-    0x009d_ba50,
-    0x009d_bb10,
-    0x009d_bb60,
-    0x009d_bc30,
-    0x009d_bc90,
-    0x009d_c950,
-    0x009d_cab0,
-    0x009d_cb30,
-    0x009d_cc80,
-    0x009d_cd40,
-    0x009d_db50,
-    0x009d_e110,
-    0x009d_e2b0,
-    0x009d_e330,
-    0x009d_e3e0,
-    0x009d_e460,
-    0x005d_43c0,
-    0x0097_f2f0,
-];
-
 type Words = fn(&World, &Case) -> Vec<u32>;
 
 /// The common part of every Diff here: the world of each seed, the further inputs `extra`, the
@@ -199,7 +155,6 @@ impl OnWorld for Diff {
         let mut inputs = vec![Input::Of(&SEEDS)];
         inputs.extend_from_slice(extra);
         self.family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .control_words(&[OTHER_THREADS])
             .inputs(&inputs)
             .max_cases(48)
@@ -325,7 +280,6 @@ fn actor_p5_pathing_requests_and_their_places() {
         |w, case| vec![w.actor, 0x600, 2, case.word(1), case.word(2), 6],
         false,
     )
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(

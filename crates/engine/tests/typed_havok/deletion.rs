@@ -33,9 +33,9 @@ trait DeletionDiff {
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
-            Base::Simulation | Base::Statistics(_) | Base::PairFilter => self
-                .family_with_doubles(&HAVOK)
-                .goes_by_address(&[0x00a2_9680]),
+            Base::Simulation | Base::Statistics(_) | Base::PairFilter => {
+                self.family_with_doubles(&HAVOK)
+            }
             Base::Contact
             | Base::Entity
             | Base::Native
@@ -45,7 +45,7 @@ impl DeletionDiff for Diff {
             | Base::ResourceContainer
             | Base::Socket
             | Base::Listener => self.family_with_doubles(&HAVOK),
-            Base::Jump(target) | Base::Body(target) => self.goes_by_address(&[target, 0x00c8_5750]),
+            Base::Jump(_) | Base::Body(_) => self,
         };
         diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
             .setup(move |e, c| {
@@ -332,7 +332,6 @@ fn deletion_from_00cfcc30() {
         .assert_same();
     Diff::new(entry!(0x00d0_a240,deletion::deleting_destructor_8(Ptr,u8) -> Ptr))
         .with_delete(0, Base::Body(0x00d0_8e80))
-        .goes_by_address(&[0x00d0_a240])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_adc0,deletion::deleting_destructor_9(Ptr,u8) -> Ptr))
@@ -556,7 +555,6 @@ fn deletion_from_00d67930() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_ada0,deletion::hkpbroadphaseviewer_deleting_destructor(Ptr,u8) -> Ptr))
-        .goes_by_address(&[0x00d6_ada0])
         .with_delete(0, Base::Body(0x00d6_ac40))
         .run()
         .assert_same();
@@ -590,14 +588,12 @@ fn deletion_from_00d67930() {
         .assert_same();
     Diff::new(entry!(0x00da_33d0,deletion::hkbsdsocket_deleting_destructor(Ptr,u8) -> Ptr))
         .with_delete(0, Base::Socket)
-        .goes_by_address(&[0x00ee_6d44])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00db_a580,deletion::hkversionpatchmanager_deleting_destructor(Ptr,u8) -> Ptr),
     )
     .with_delete(0, Base::VersionPatchManager)
-    .goes_by_address(&[0x00a2_9680])
     .run()
     .assert_same();
     Diff::new(entry!(0x00db_c640,deletion::hkdataobjectnative_deleting_destructor(Ptr,u8) -> Ptr))
@@ -1001,7 +997,6 @@ fn deletion_from_00e05970() {
 fn adjustment_from_00ca4510() {
     Diff::new(entry!(0x00ca_4510,deletion::delete_from_secondary_base_1(Ptr,u32) -> u32))
         .with_delete(0x10, Base::Native)
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00cb_fc00,deletion::delete_from_secondary_base_2(Ptr,u32) -> u32))
@@ -1034,7 +1029,6 @@ fn adjustment_from_00ca4510() {
         .assert_same();
     Diff::new(entry!(0x00cf_5820,deletion::delete_from_secondary_base_9(Ptr,u32) -> u32))
         .with_delete(0x10, Base::Body(0x00cf_5750))
-        .goes_by_address(&[0x00cf_5890])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a1d0,deletion::delete_from_secondary_base_10(Ptr,u32) -> u32))
@@ -1043,27 +1037,22 @@ fn adjustment_from_00ca4510() {
         .assert_same();
     Diff::new(entry!(0x00d0_a200,deletion::delete_from_secondary_base_11(Ptr,u32) -> u32))
         .with_delete(0x14, Base::Body(0x00d0_8e80))
-        .goes_by_address(&[0x00d0_a240])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a210,deletion::delete_from_secondary_base_12(Ptr,u32) -> u32))
         .with_delete(0x18, Base::Body(0x00d0_8e80))
-        .goes_by_address(&[0x00d0_a240])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a220,deletion::delete_from_secondary_base_13(Ptr,u32) -> u32))
         .with_delete(0x1c, Base::Body(0x00d0_8e80))
-        .goes_by_address(&[0x00d0_a240])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a230,deletion::delete_from_secondary_base_14(Ptr,u32) -> u32))
         .with_delete(0x20, Base::Body(0x00d0_8e80))
-        .goes_by_address(&[0x00d0_a240])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_ada0,deletion::delete_from_secondary_base_15(Ptr,u32) -> u32))
         .with_delete(0x14, Base::Listener)
-        .goes_by_address(&[0x00d0_adc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_adb0,deletion::delete_from_secondary_base_16(Ptr,u32) -> u32))
@@ -1130,21 +1119,18 @@ fn adjustment_from_00d57110() {
         entry!(0x00d6_2e90,deletion::hkpweldingviewer_delete_from_secondary_base_1(Ptr,u32) -> u32),
     )
     .with_delete(0x20, Base::Body(0x00d6_2720))
-    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00d6_2ea0,deletion::hkpweldingviewer_delete_from_secondary_base_2(Ptr,u32) -> u32),
     )
     .with_delete(0x8, Base::Body(0x00d6_2720))
-    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00d6_2eb0,deletion::hkpweldingviewer_delete_from_secondary_base_3(Ptr,u32) -> u32),
     )
     .with_delete(0x28, Base::Body(0x00d6_2720))
-    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00d6_3230,deletion::delete_from_secondary_base_28(Ptr,u32) -> u32))
@@ -1165,22 +1151,18 @@ fn adjustment_from_00d57110() {
         .assert_same();
     Diff::new(entry!(0x00d6_3dd0,deletion::delete_from_secondary_base_32(Ptr,u32) -> u32))
         .with_delete(0x20, Base::Body(0x00d6_3cb0))
-        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3de0,deletion::delete_from_secondary_base_33(Ptr,u32) -> u32))
         .with_delete(0x8, Base::Body(0x00d6_3cb0))
-        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3df0,deletion::delete_from_secondary_base_34(Ptr,u32) -> u32))
         .with_delete(0x28, Base::Body(0x00d6_3cb0))
-        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3e00,deletion::delete_from_secondary_base_35(Ptr,u32) -> u32))
         .with_delete(0x2c, Base::Body(0x00d6_3cb0))
-        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_4980,deletion::delete_from_secondary_base_36(Ptr,u32) -> u32))
@@ -1209,12 +1191,10 @@ fn adjustment_from_00d57110() {
 .with_delete(0x28,
         Base::Native).run().assert_same();
     Diff::new(entry!(0x00d6_61e0,deletion::delete_from_secondary_base_40(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_6220])
         .with_delete(0x20, Base::Body(0x00d6_6080))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_61f0,deletion::delete_from_secondary_base_41(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_6220])
         .with_delete(0x8, Base::Body(0x00d6_6080))
         .run()
         .assert_same();
@@ -1223,12 +1203,10 @@ fn adjustment_from_00d57110() {
 #[test]
 fn adjustment_from_00d66200() {
     Diff::new(entry!(0x00d6_6200,deletion::delete_from_secondary_base_42(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_6220])
         .with_delete(0x28, Base::Body(0x00d6_6080))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_6210,deletion::delete_from_secondary_base_43(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_6220])
         .with_delete(0x2c, Base::Body(0x00d6_6080))
         .run()
         .assert_same();
@@ -1326,12 +1304,10 @@ fn adjustment_from_00d66200() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_9190,deletion::delete_from_secondary_base_62(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_91d0])
         .with_delete(0x20, Base::Body(0x00d6_90d0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_91a0,deletion::delete_from_secondary_base_63(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_91d0])
         .with_delete(0x8, Base::Body(0x00d6_90d0))
         .run()
         .assert_same();
@@ -1340,12 +1316,10 @@ fn adjustment_from_00d66200() {
 #[test]
 fn adjustment_from_00d691b0() {
     Diff::new(entry!(0x00d6_91b0,deletion::delete_from_secondary_base_64(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_91d0])
         .with_delete(0x28, Base::Body(0x00d6_90d0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_91c0,deletion::delete_from_secondary_base_65(Ptr,u32) -> u32))
-        .goes_by_address(&[0x00d6_91d0])
         .with_delete(0x2c, Base::Body(0x00d6_90d0))
         .run()
         .assert_same();
@@ -1383,13 +1357,13 @@ fn adjustment_from_00d691b0() {
     Diff::new(entry!(0x00d6_a8a0,deletion::hkpmidphaseviewer_delete_from_secondary_base_3(Ptr,u32) -> u32))
 .with_delete(0x28,
         Base::Native).run().assert_same();
-    Diff::new(entry!(0x00d6_ad70,deletion::hkpbroadphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).goes_by_address(&[0x00d6_ada0])
+    Diff::new(entry!(0x00d6_ad70,deletion::hkpbroadphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32))
 .with_delete(0x20,
         Base::Body(0x00d6_ac40)).run().assert_same();
-    Diff::new(entry!(0x00d6_ad80,deletion::hkpbroadphaseviewer_delete_from_secondary_base_2(Ptr,u32) -> u32)).goes_by_address(&[0x00d6_ada0])
+    Diff::new(entry!(0x00d6_ad80,deletion::hkpbroadphaseviewer_delete_from_secondary_base_2(Ptr,u32) -> u32))
 .with_delete(0x8,
         Base::Body(0x00d6_ac40)).run().assert_same();
-    Diff::new(entry!(0x00d6_ad90,deletion::hkpbroadphaseviewer_delete_from_secondary_base_3(Ptr,u32) -> u32)).goes_by_address(&[0x00d6_ada0])
+    Diff::new(entry!(0x00d6_ad90,deletion::hkpbroadphaseviewer_delete_from_secondary_base_3(Ptr,u32) -> u32))
 .with_delete(0x28,
         Base::Body(0x00d6_ac40)).run().assert_same();
     Diff::new(entry!(0x00d8_7fc0,deletion::hkpconstraintcollisionfilter_delete_from_secondary_base_1(Ptr,u32) -> u32)).with_delete(0x14,
@@ -1410,7 +1384,6 @@ fn adjustment_from_00d691b0() {
         .assert_same();
     Diff::new(entry!(0x00dc_d470,deletion::delete_from_secondary_base_72(Ptr,u32) -> u32))
         .with_delete(0x10, Base::Native)
-        .goes_by_address(&[0x00dc_d480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_a650,deletion::delete_from_secondary_base_73(Ptr,u32) -> u32))

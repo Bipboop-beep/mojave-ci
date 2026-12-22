@@ -52,7 +52,6 @@ fn single_shader_material_rtti_construct_and_queries() {
         single_shader_material::construct(Ptr, Ptr, Ptr, u8) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);
@@ -82,7 +81,6 @@ fn single_shader_material_rtti_construct_and_queries() {
         single_shader_material::is_shader_current(Ptr, Ptr, u32, u32, u32, u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SHADER_NAME_ADDRESS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (empty, named) = setup_material_world(e);
@@ -108,7 +106,6 @@ fn single_shader_material_rtti_construct_and_queries() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
-    .goes_by_address(&[0x00cc_0760])
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);
         let this = e.mem.alloc(0x18);
@@ -182,7 +179,6 @@ fn single_shader_material_unload_destructor_and_create() {
         single_shader_material::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATERIAL_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);
@@ -205,7 +201,6 @@ fn single_shader_material_unload_destructor_and_create() {
         single_shader_material::create(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATERIAL_FIND, NI_NEW, MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);

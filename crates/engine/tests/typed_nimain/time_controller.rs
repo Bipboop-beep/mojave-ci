@@ -18,7 +18,6 @@ const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const CONTROLLER_HEAD_ASSIGN: u32 = 0x00a5_f860;
 const FAKE_SLOT_BASE: u32 = 0x00ff_3400;
 const FAKE_READ: u32 = 0x00ff_34e0;
@@ -187,7 +186,6 @@ fn time_controller_equality_start_stop_and_lifecycle() {
         ) -> Ptr<NiTimeController>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -251,7 +249,6 @@ fn time_controller_cloning_targets_and_animations() {
         let cloning = super::math_world::cloning_process(e);
         vec![this, clone, cloning]
     })
-    .goes_by_address(&[0x00b5_7ea0, 0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -388,7 +385,6 @@ fn time_controller_cloning_targets_and_animations() {
         time_controller::set_target(Ptr<NiTimeController>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONTROLLER_HEAD_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -514,7 +510,6 @@ fn time_controller_streaming_and_viewer_strings() {
         time_controller::save_binary(Ptr<NiTimeController>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -548,7 +543,6 @@ fn time_controller_streaming_and_viewer_strings() {
         time_controller::get_anim_type_viewer_string(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -566,7 +560,6 @@ fn time_controller_streaming_and_viewer_strings() {
         time_controller::get_cycle_type_viewer_string(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -584,7 +577,6 @@ fn time_controller_streaming_and_viewer_strings() {
         time_controller::get_viewer_strings(Ptr<NiTimeController>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         tc_world(e);
@@ -598,7 +590,6 @@ fn time_controller_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

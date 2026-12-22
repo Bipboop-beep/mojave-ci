@@ -565,355 +565,6 @@ const WORLD_STEP_5857B0: u32 = 0x0058_57b0;
 const WORLD_STEP_589F50: u32 = 0x0058_9f50;
 const WORLD_TYPE_WORD: u32 = 0x0118_7314;
 const WORLD_UNLOAD_CELL: u32 = 0x0058_5e00;
-const RECORD_CALLS: &[u32] = &[
-    MAKE_PATH_S,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1080,
-    0x0040_1170,
-    0x0040_1460,
-    0x0040_1660,
-    0x0040_1680,
-    0x0040_3550,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3d30,
-    0x0040_4a70,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_5430,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_6d90,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_fe20,
-    0x0040_ff60,
-    0x0041_0220,
-    0x0041_41e0,
-    0x0041_69d0,
-    0x0041_81e0,
-    0x0041_8520,
-    0x0041_8600,
-    0x0041_8630,
-    0x0041_8770,
-    0x0041_8800,
-    0x0041_aeb0,
-    0x0041_aed0,
-    0x0041_d390,
-    0x0041_faf0,
-    0x0042_0a60,
-    0x0042_1400,
-    0x0042_26e0,
-    0x0042_5fd0,
-    0x0042_cde0,
-    0x0042_ce10,
-    0x0042_fa20,
-    0x0042_fa40,
-    0x0043_1920,
-    0x0043_b2b0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b9d0,
-    0x0043_d410,
-    0x0043_fcd0,
-    0x0044_0460,
-    0x0044_0d80,
-    0x0044_4850,
-    0x0044_a670,
-    0x0044_ada0,
-    0x0044_ddc0,
-    0x0045_0b40,
-    0x0045_0b80,
-    0x0045_11e0,
-    0x0045_12a0,
-    0x0045_2490,
-    0x0045_64f0,
-    0x0045_6670,
-    0x0045_6a20,
-    0x0045_afb0,
-    0x0045_d930,
-    0x0045_d950,
-    0x0045_df10,
-    0x0045_df40,
-    0x0045_df70,
-    0x0045_dfa0,
-    0x0045_dfc0,
-    0x0046_0090,
-    0x0046_00b0,
-    0x0046_00d0,
-    0x0046_0140,
-    0x0046_01a0,
-    0x0046_01d0,
-    0x0046_03b0,
-    0x0046_0fd0,
-    0x0046_1010,
-    0x0046_1030,
-    0x0046_1050,
-    0x0046_1090,
-    0x0046_10b0,
-    0x0046_1170,
-    0x0046_11b0,
-    0x0046_11d0,
-    0x0046_11f0,
-    0x0046_1210,
-    0x0046_1230,
-    0x0046_1250,
-    0x0046_12b0,
-    0x0046_1300,
-    0x0046_1780,
-    0x0046_17b0,
-    0x0046_1bc0,
-    0x0046_2230,
-    0x0046_2270,
-    0x0046_2d40,
-    0x0046_2e10,
-    0x0046_2e60,
-    0x0046_2e80,
-    0x0046_2ea0,
-    0x0046_2ec0,
-    0x0046_4df0,
-    0x0046_4f30,
-    0x0046_4fc0,
-    0x0046_5110,
-    0x0046_7bb0,
-    0x0046_7bd0,
-    0x0046_94c0,
-    0x0046_94e0,
-    0x0046_95a0,
-    0x0046_9860,
-    0x0046_a010,
-    0x0046_a060,
-    0x0046_a330,
-    0x0046_dcc0,
-    0x0046_dce0,
-    0x0046_dd00,
-    0x0046_e850,
-    0x0046_e880,
-    0x0046_e8c0,
-    0x0046_e8e0,
-    0x0046_e910,
-    0x0046_eb00,
-    0x0046_eb20,
-    0x0046_eb40,
-    0x0046_eb60,
-    0x0046_eb80,
-    0x0046_eba0,
-    0x0046_ebd0,
-    0x0046_ebf0,
-    0x0046_f070,
-    0x0046_f0c0,
-    0x0046_f310,
-    0x0046_faf0,
-    0x0046_fd30,
-    0x0046_fe90,
-    0x0046_feb0,
-    0x0046_ffb0,
-    0x0047_0000,
-    0x0047_0040,
-    0x0047_00a0,
-    0x0047_00d0,
-    0x0047_0200,
-    0x0047_0470,
-    0x0047_0710,
-    0x0047_0b90,
-    0x0047_0bb0,
-    0x0047_0c70,
-    0x0047_0ca0,
-    0x0047_1110,
-    0x0047_1130,
-    0x0047_1400,
-    0x0047_1840,
-    0x0047_1850,
-    0x0047_1870,
-    0x0047_1a10,
-    0x0047_1ad0,
-    0x0047_1c20,
-    0x0047_1c50,
-    0x0047_1ca0,
-    0x0047_1d00,
-    0x0047_1d60,
-    0x0047_1de0,
-    0x0047_1e10,
-    0x0047_1e60,
-    0x0047_1f70,
-    0x0047_1f80,
-    0x0047_20a0,
-    0x0047_20d0,
-    0x0047_2100,
-    0x0047_2380,
-    0x0047_2620,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0047_27d0,
-    0x0047_2890,
-    0x0047_3110,
-    0x0047_3210,
-    0x0047_3250,
-    0x0047_32d0,
-    0x0047_32f0,
-    0x0047_3310,
-    0x0047_33a0,
-    0x0047_3640,
-    0x0047_3660,
-    0x0047_36c0,
-    0x0047_3880,
-    0x0047_3930,
-    0x0047_3960,
-    0x0047_3a10,
-    0x0047_3d00,
-    0x0047_3d20,
-    0x0047_3d70,
-    0x0047_3d90,
-    0x0047_3f00,
-    0x0047_3f20,
-    0x0047_44a0,
-    0x0047_4790,
-    0x0047_53d0,
-    0x0047_9570,
-    0x0047_c850,
-    0x0047_cdb0,
-    0x0047_ce10,
-    0x0047_d1a0,
-    0x0048_1110,
-    0x0048_1150,
-    0x0048_1230,
-    0x0048_3710,
-    0x0048_3720,
-    0x0048_3870,
-    0x0048_39c0,
-    0x0048_44f0,
-    0x0048_46a0,
-    0x0048_4a70,
-    0x0048_4ab0,
-    0x0048_4b40,
-    0x0048_4f50,
-    0x0048_6890,
-    0x0048_9100,
-    0x0048_cee0,
-    0x0048_f200,
-    0x0049_c680,
-    0x004b_9ba0,
-    0x004b_fba0,
-    0x004d_2480,
-    0x004f_d3e0,
-    0x0050_ebf0,
-    0x0051_02b0,
-    0x0052_6340,
-    0x0052_b780,
-    0x0053_3120,
-    0x0053_40e0,
-    0x0053_6d80,
-    0x0054_0720,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_70a0,
-    0x0054_af40,
-    0x0054_da00,
-    0x0054_ddd0,
-    0x0054_de80,
-    0x0055_08b0,
-    0x0055_1480,
-    0x0055_1620,
-    0x0055_16c0,
-    0x0055_7760,
-    0x0055_9450,
-    0x0055_d310,
-    0x0056_4480,
-    0x0056_4c60,
-    0x0056_4e00,
-    0x0056_4eb0,
-    0x0056_5260,
-    0x0056_53d0,
-    0x0056_5480,
-    0x0056_fa00,
-    0x0057_5690,
-    0x0057_5700,
-    0x0057_cbe0,
-    0x0058_2c20,
-    0x0058_5e00,
-    0x0058_7550,
-    0x0058_7ff0,
-    0x0058_9f50,
-    0x0058_b850,
-    0x0058_d680,
-    0x005b_5e40,
-    0x005d_43c0,
-    0x005e_53a0,
-    0x005f_36f0,
-    0x0061_8580,
-    0x0061_a040,
-    0x0061_f360,
-    0x0062_4700,
-    0x0063_f7b0,
-    0x0065_3270,
-    0x0065_8930,
-    0x0066_f260,
-    0x0068_15c0,
-    0x0068_eb80,
-    0x006b_5c30,
-    0x006b_7f20,
-    0x006e_cd40,
-    0x0070_3c00,
-    0x0070_ec90,
-    0x0072_6070,
-    0x0072_6c60,
-    0x0076_b610,
-    0x007a_f430,
-    0x0082_56d0,
-    0x0084_4700,
-    0x0084_e3a0,
-    0x0085_3130,
-    0x0086_ff70,
-    0x0087_1dc0,
-    0x0087_7a30,
-    0x0089_05f0,
-    0x0089_1170,
-    0x008a_1710,
-    0x008d_0360,
-    0x008d_6f30,
-    0x008d_8ac0,
-    0x0094_df60,
-    0x0096_1f30,
-    0x0096_a2d0,
-    0x0096_d470,
-    0x0097_40a0,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a5_ecb0,
-    0x00aa_13e0,
-    0x00af_4be0,
-    0x00af_f0b0,
-    0x00af_f240,
-    0x00af_fc60,
-    0x00b0_0260,
-    0x00b0_0650,
-    0x00b4_3fe0,
-    0x00b5_eeb0,
-    0x00ec_43fb,
-    0x00ec_4835,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_85e3,
-    0x00ec_862c,
-    0x0040_9060,
-    0x0043_fa80,
-    0x0046_1820,
-    0x0046_2d80,
-    0x0047_0650,
-    0x0047_3180,
-    0x0047_3830,
-    0x004b_ddd0,
-    0x0054_6970,
-    0x0054_6fb0,
-    0x005f_65d0,
-    0x005f_d460,
-    0x0086_1ea0,
-    0x0086_32a0,
-];
 
 fn file_access_hook(e: &mut Engine, arguments: &[u32]) -> Option<u32> {
     if arguments.len() == 2 {
@@ -5626,7 +5277,6 @@ fn prepare_barter_container_is_rebuilt_once_when_the_lists_run_out(
 #[test]
 fn record_decal_count() {
     Diff::new(entry!(0x0046_ebd0, plugin_loading::decal_count(Ptr) -> u16))
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_decal_count_is_a_bit_field(e, 0))
@@ -5637,7 +5287,6 @@ fn record_decal_count() {
 #[test]
 fn record_masked_record_field() {
     Diff::new(entry!(0x0046_ebf0, plugin_loading::masked_record_field(Ptr, u16, u16) -> i32))
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5652,7 +5301,6 @@ fn record_masked_record_field() {
 #[test]
 fn record_count_low_bits() {
     Diff::new(entry!(0x0046_fe10, plugin_loading::count_low_bits(Ptr) -> u32))
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5673,11 +5321,9 @@ fn record_sort_classes_and_races() {
         0x0046_fb50,
         plugin_loading::sort_classes_and_races(Ptr<TESDataHandler>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_classes_and_races_are_sorted_by_name(e))
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -5689,7 +5335,6 @@ fn record_load_record_by_id() {
         plugin_loading::load_record_by_id(Ptr<TESDataHandler>, Ptr, u8, Ptr, u8) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5710,8 +5355,6 @@ fn record_append_master_file() {
         plugin_loading::append_master_file(Ptr<TESDataHandler>, Ptr) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0090_5330, 0x0090_5820])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5724,7 +5367,6 @@ fn record_append_master_file() {
         6 => prepare_scan_moves_the_masters_of_a_master_up_the_list(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ec_7f1e])
     .run()
     .assert_same();
 }
@@ -5732,7 +5374,6 @@ fn record_append_master_file() {
 #[test]
 fn record_get_file_for_temp_id() {
     Diff::new(entry!(0x0047_4060, plugin_loading::get_file_for_temp_id(u32) -> u32))
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5751,7 +5392,6 @@ fn record_nth_master_name() {
         0x0047_1a60,
         plugin_loading::nth_master_name(Ptr<TESFile>, u32) -> u32
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5769,7 +5409,6 @@ fn record_nth_master_name() {
 #[test]
 fn record_destroy_item_list() {
     Diff::new(entry!(0x0047_3270, plugin_loading::destroy_item_list(Ptr)))
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_destroying_a_list_deletes_every_item_and_empties_it(e))
@@ -5783,7 +5422,6 @@ fn record_open_tes_file() {
         0x0047_0ca0,
         plugin_loading::open_tes_file(Ptr<TESFile>, Ptr, Ptr, u32, u8) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5807,8 +5445,6 @@ fn record_decompress_current_form() {
         0x0047_40a0,
         plugin_loading::decompress_current_form(Ptr<TESFile>)
     ))
-    .goes_by_address(&[0x00b4_4000, 0x00b4_5db0])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5836,8 +5472,6 @@ fn record_get_ext_cell_data_from_file_by_editor_id() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(&[0x0058_5940, 0x0047_2150])
-    .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -5864,7 +5498,6 @@ fn record_get_index_file() {
         0x0047_1a10,
         plugin_loading::get_index_file(Ptr<TESFile>, u32) -> Ptr
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5885,7 +5518,6 @@ fn record_is_dlc_package_name() {
         0x0046_feb0,
         plugin_loading::is_dlc_package_name(Ptr<TESDataHandler>, u32) -> u32
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5912,7 +5544,6 @@ fn record_is_file_version_too_high() {
         0x0047_38a0,
         plugin_loading::is_file_version_too_high(Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5931,7 +5562,6 @@ fn record_easy_write() {
         0x0047_3110,
         plugin_loading::easy_write(Ptr<TESFile>, u32, u32) -> u32
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5950,7 +5580,6 @@ fn record_file_matches_key() {
         0x0047_3ff0,
         plugin_loading::file_matches_key(u32, Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5974,7 +5603,6 @@ fn record_get_global() {
         0x0046_1700,
         plugin_loading::get_global(Ptr<TESDataHandler>, Ptr) -> Ptr
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5993,7 +5621,6 @@ fn record_close_tes() {
         0x0047_1130,
         plugin_loading::close_tes(Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6015,7 +5642,6 @@ fn record_set_offset() {
         0x0047_23a0,
         plugin_loading::set_offset(Ptr<TESFile>, u32) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6034,7 +5660,6 @@ fn record_group_needs_check() {
         0x0046_95a0,
         plugin_loading::group_needs_check(Ptr<TESDataHandler>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6053,7 +5678,6 @@ fn record_check_for_ni_raw_image_data() {
         0x0046_f0c0,
         plugin_loading::check_for_ni_raw_image_data(Ptr<TESDataHandler>, u32)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6072,7 +5696,6 @@ fn record_destroy_thread_files() {
         0x0047_3a10,
         plugin_loading::destroy_thread_files(Ptr<TESFile>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6080,7 +5703,6 @@ fn record_destroy_thread_files() {
         1 => prepare_destroying_the_per_thread_copies_deletes_them_and_the_map(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6091,8 +5713,6 @@ fn record_check_models() {
         0x0046_ddb0,
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
-    .goes_by_address(&[INSPECT_HAVOK_OBJECTS])
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -6118,8 +5738,6 @@ fn record_clean_up_bad_forms() {
         0x0046_4e50,
         plugin_loading::clean_up_bad_forms(Ptr<TESDataHandler>)
     ))
-    .goes_by_address(&[0x0055_9c30])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6138,7 +5756,6 @@ fn record_set_offset_chunk() {
         0x0047_24f0,
         plugin_loading::set_offset_chunk(Ptr<TESFile>, u32) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6160,8 +5777,6 @@ fn record_add_form_to_data_handler() {
         plugin_loading::add_form_to_data_handler(Ptr<TESDataHandler>, Ptr) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0054_8230])
-    .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -6204,7 +5819,6 @@ fn record_start_form() {
         0x0047_2e60,
         plugin_loading::start_form(Ptr<TESFile>, Ptr)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_start_form_fills_the_save_header_and_writes_it(e))
@@ -6216,7 +5830,6 @@ fn record_start_form() {
 fn record_create_form_of_type() {
     Diff::new(entry!(0x0046_5110, plugin_loading::create_form_of_type(u8) -> Ptr))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6242,7 +5855,6 @@ fn record_destroy_file() {
         0x0047_09f0,
         plugin_loading::destroy_file(Ptr<TESFile>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destructor_frees_both_lists_and_the_tables(e))
@@ -6256,7 +5868,6 @@ fn record_check_first_header() {
         0x0047_1e60,
         plugin_loading::check_first_header(Ptr<TESFile>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6277,8 +5888,6 @@ fn record_check_icons() {
         0x0046_ec10,
         plugin_loading::check_icons(Ptr<TESDataHandler>)
     ))
-    .goes_by_address(&[0x004b_1b60])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6298,7 +5907,6 @@ fn record_master_size_matches() {
         0x0047_1af0,
         plugin_loading::master_size_matches(Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6320,7 +5928,6 @@ fn record_find_form() {
         0x0047_34d0,
         plugin_loading::find_form(Ptr<TESFile>, Ptr) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6344,7 +5951,6 @@ fn record_check_textures_recurse() {
         0x0046_e910,
         plugin_loading::check_textures_recurse(Ptr<TESDataHandler>, u32, u32)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6363,7 +5969,6 @@ fn record_read_chunk_header() {
         0x0047_2d30,
         plugin_loading::read_chunk_header(Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6385,7 +5990,6 @@ fn record_gen_index_table() {
         0x0047_1870,
         plugin_loading::gen_index_table(Ptr<TESFile>, Ptr, u8) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6406,7 +6010,6 @@ fn record_advance_header() {
         0x0047_21d0,
         plugin_loading::advance_header(Ptr<TESFile>) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6428,8 +6031,6 @@ fn record_start_and_end_groups_for_form() {
         0x0047_36c0,
         plugin_loading::start_and_end_groups_for_form(Ptr<TESFile>, Ptr)
     ))
-    .goes_by_address(&[0x0044_0e30])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6450,7 +6051,6 @@ fn record_unregister_file() {
         0x0047_3d90,
         plugin_loading::unregister_file(Ptr<TESFile>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6459,7 +6059,6 @@ fn record_unregister_file() {
         2 => prepare_unregistering_one_of_several_removes_only_its_keys(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6470,7 +6069,6 @@ fn record_get_thread_safe_file_for_thread() {
         0x0047_3ae0,
         plugin_loading::get_thread_safe_file_for_thread(Ptr<TESFile>, u32) -> Ptr<TESFile>
     ))
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6489,7 +6087,6 @@ fn record_destroy_handler() {
         0x0045_d970,
         plugin_loading::destroy_handler(Ptr<TESDataHandler>)
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6497,7 +6094,6 @@ fn record_destroy_handler() {
         1 => prepare_destructor_skips_the_objects_that_are_not_there(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6508,8 +6104,6 @@ fn record_unload_cell() {
         0x0046_2290,
         plugin_loading::unload_cell(Ptr<TESDataHandler>, Ptr)
     ))
-    .goes_by_address(&[0x0055_2bd0, 0x0054_b750])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6530,8 +6124,6 @@ fn record_create_barter_container() {
         0x0046_f310,
         plugin_loading::create_barter_container(Ptr<TESDataHandler>, u32)
     ))
-    .goes_by_address(&[0x004d_26d0, 0x0054_b260, 0x0090_5330])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6551,7 +6143,6 @@ fn record_read_sized_chunk() {
         0x0047_2890,
         plugin_loading::read_sized_chunk(Ptr<TESFile>, Ptr, u32) -> bool
     ))
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6575,7 +6166,6 @@ fn record_tes_data_handler() {
         plugin_loading::tes_data_handler(Ptr<TESDataHandler>) -> Ptr<TESDataHandler>
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6593,7 +6183,6 @@ fn record_tes_file() {
         0x0047_0710,
         plugin_loading::tes_file(Ptr<TESFile>, Ptr, Ptr, u32) -> Ptr<TESFile>
     ))
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6624,7 +6213,6 @@ fn record_place_reference_in_world() {
             u32,
         ) -> u32
     ))
-    .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_9860])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6639,8 +6227,6 @@ fn record_load_file_records() {
         0x0046_7780,
         plugin_loading::load_file_records(Ptr<TESDataHandler>, Ptr, u8) -> bool
     ))
-    .goes_by_address(&[0x0058_57b0, 0x0047_2150])
-    .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -6676,9 +6262,6 @@ fn record_generate_default_objects() {
         plugin_loading::generate_default_objects(Ptr<TESDataHandler>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0058_ea10, 0x005e_3600, 0x0090_5330])
-    .goes_by_address(&[CLIMATE_MAKE_DEFAULT, IMAGE_SPACE_MODIFIER_CONSTRUCT])
-    .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6687,7 +6270,6 @@ fn record_generate_default_objects() {
         1 => prepare_existing_default_objects_are_kept(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0040_ca50, 0x0063_c8f0])
     .run()
     .assert_same();
 }
@@ -6698,8 +6280,6 @@ fn record_remove_item_barter_container() {
         0x0046_f640,
         plugin_loading::remove_item_barter_container(Ptr<TESDataHandler>, u32, i32, u32)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6744,26 +6324,6 @@ fn plugin_header_opens_rewinds_reads_masters_and_records_group_status() {
         0x0047_1400,
         plugin_loading::load_plugin_header(Ptr<TESFile>) -> u32
     ))
-    .goes_by_address(&[
-        0x0047_0bc0,
-        0x0047_0ca0,
-        0x0047_1f80,
-        0x0047_2890,
-        0x0040_1660,
-        0x0040_1680,
-        0x0047_26f0,
-        0x0047_31c0,
-        0x0047_2660,
-        0x0047_2150,
-        0x0046_4df0,
-        0x0047_0b90,
-        0x0090_5820,
-        0x0040_1000,
-        0x0040_37f0,
-        0x005a_6b10,
-        0x0047_17f0,
-        0x0047_1820,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, c| {
         let mode = c.word(0);

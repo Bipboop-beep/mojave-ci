@@ -13,10 +13,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::magic::enchantment_item::{self as ench, EnchantmentItem};
 use engine_typed::{ai, dispatch, draw, forms, magic, scene};
 
-/// The C runtime's `operator delete` (`00401030`), which the scene family's list delete reaches
-/// through `typed_call!`; the C runtime's own tests run it, so here it goes by address.
-const CRT_DELETE: &[u32] = &[0x0040_1030];
-
 /// `TESForm`'s globals: the live form count and the form-type table's checked flag.
 const FORM_COUNT: u32 = 0x011c_54bc;
 const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
@@ -68,7 +64,6 @@ impl Families for Diff {
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
             .family(&dispatch::DISPATCH)
-            .goes_by_address(&super::ITEM_COST_CALLS)
     }
     fn form_life(self) -> Diff {
         self.ench().ignore_calls(FORMS_IN_PLACE)
@@ -220,10 +215,8 @@ fn dying(e: &mut Engine, kind: u32, temporary: u32) -> u32 {
 fn magic_enchantment_destroy() {
     Diff::new(entry!(0x0040_92a0, ench::destroy(Ptr<EnchantmentItem>)))
         .form_life()
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(LISTS), Input::Of(&[0, 0x4000])])
         .setup(|e, c| vec![dying(e, c.word(0), c.word(1))])
-        .goes_by_address(CRT_DELETE)
         .run()
         .assert_same();
 }
@@ -235,10 +228,8 @@ fn magic_enchantment_deleting_destructor() {
         ench::deleting_destructor(Ptr<EnchantmentItem>, u32) -> Ptr<EnchantmentItem>
     ))
     .form_life()
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(DELETE_FLAGS), Input::Of(&[0, 2])])
     .setup(|e, c| vec![dying(e, c.word(1), 0), c.word(0)])
-    .goes_by_address(CRT_DELETE)
     .run()
     .assert_same();
 }
@@ -250,7 +241,6 @@ fn magic_enchantment_magic_item_form_destroy() {
         ench::magic_item_form_destroy(Ptr<EnchantmentItem>)
     ))
     .form_life()
-    .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 0x4000])])
     .setup(|e, c| vec![dying(e, c.word(0), c.word(1))])
     .run()
@@ -267,7 +257,6 @@ fn magic_enchantment_magic_item_form_deleting_destructor() {
         ) -> Ptr<EnchantmentItem>
     ))
     .form_life()
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(DELETE_FLAGS)])
     .setup(|e, c| vec![dying(e, 1, 0), c.word(0)])
     .run()
@@ -281,10 +270,8 @@ fn magic_enchantment_remove_effects() {
         ench::remove_effects(Ptr<EnchantmentItem>)
     ))
     .ench()
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(LISTS)])
     .setup(|e, c| vec![dying(e, c.word(0), 0)])
-    .goes_by_address(CRT_DELETE)
     .run()
     .assert_same();
 }
@@ -395,7 +382,6 @@ fn other(e: &mut Engine, this: u32, which: u32) -> u32 {
 fn magic_enchantment_differs() {
     Diff::new(entry!(0x0040_9360, ench::differs(u32, u32) -> bool))
         .ench()
-        .goes_by_address(&[0x0063_9b40])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             world(e);
@@ -411,7 +397,6 @@ fn magic_enchantment_differs() {
 fn magic_enchantment_copy_from() {
     Diff::new(entry!(0x0040_9400, ench::copy_from(u32, u32)))
         .ench()
-        .goes_by_address(&[0x0063_9b40])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             world(e);
@@ -429,7 +414,6 @@ fn magic_enchantment_cost() {
     // mantissa, the lowest; the effect lists; the unread argument.
     Diff::new(entry!(0x0040_94a0, ench::cost(u32, u32) -> f64))
         .ench()
-        .goes_by_address(&[0x0063_9b40, 0x0040_4040])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 0xff]),
             Input::Of(&[0, 5, 0xfeff_ffff, 0x8000_0000, 0x7fff_ffff]),
@@ -511,7 +495,6 @@ fn magic_enchantment_suits_form_biped_flag() {
     .family(&ai::AI)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[BIPED_FLAG])
     .inputs(&[
         Input::Of(&[0x1a]),
         Input::Of(&[0, 3]),
@@ -605,9 +588,6 @@ fn magic_enchantment_is_valid_effect_biped_flag() {
     .family(&magic::MAGIC)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[BIPED_FLAG])
-    .goes_by_address(&[0x0058_cba0])
-    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[1]),
         Input::Of(&[0, 1]),

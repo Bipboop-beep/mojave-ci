@@ -11,50 +11,6 @@ use engine_typed::ai::AI;
 /// Control words covering 24-bit main-thread modes and 53-bit AI-thread mode.
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
 
-/// Non-AI native `typed_call!` targets reached by `los`; run by address in these tests.
-const EXTERNAL_NATIVES: &[u32] = &[
-    COLLECTOR_BASE_CONSTRUCT,
-    COLLECTOR_INIT,
-    COS_5B9E80,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_8d60,
-    0x0040_ebd0,
-    0x0041_4430,
-    0x0041_81e0,
-    0x0043_6aa0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_d4d0,
-    0x0044_0460,
-    0x0045_7990,
-    0x0045_79e0,
-    0x0045_bb20,
-    0x0048_3710,
-    0x0056_7400,
-    0x0056_f930,
-    0x0058_9850,
-    0x0069_ef80,
-    0x008c_71b0,
-    0x008d_6f30,
-    0x00a5_a040,
-    0x0075_5660,
-    0x0045_85f0,
-    0x0045_8620,
-    0x0045_8e20,
-    0x0046_0140,
-    0x0057_dd70,
-    0x0059_ce80,
-    0x0059_ceb0,
-    0x0059_cee0,
-    0x0069_6c30,
-    0x004a_3a70,
-    0x004a_3bc0,
-    0x004b_5950,
-    0x004e_4470,
-    0x004e_44b0,
-];
-
 /// Callee addresses used in `e.register(...)` stubs.
 const COLOR_NEW: u32 = 0x0041_4430;
 const SET_TRANSLATE: u32 = 0x0044_0460;
@@ -188,9 +144,7 @@ trait LosDiffExt {
 
 impl LosDiffExt for Diff {
     fn los_families(self) -> Diff {
-        self.family_with_doubles(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(EXTERNAL_NATIVES)
+        self.family_with_doubles(&AI).family(&leaf::LEAVES)
     }
 }
 
@@ -462,7 +416,6 @@ fn make_flat_ref(e: &mut Engine, pos: [f32; 3], z_min: f32, z_max: f32) -> u32 {
 fn is_projectile_lobbed_checks_flag_one() {
     Diff::new(entry!(0x009a_7f80, los::is_projectile_lobbed(Ptr) -> bool))
         .los_families()
-        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             map_globals_and_math(e);
@@ -610,7 +563,6 @@ fn compute_flight_time_with_rounding() {
         los::compute_flight_time(f32, f32, f32) -> f32
     ))
     .los_families()
-    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(const { &[123.456_7f32.to_bits(), 0.0f32.to_bits(), 999.9f32.to_bits()] }),
@@ -683,7 +635,6 @@ fn compute_projectile_angle_for_offset_branches() {
         los::compute_projectile_angle_for_offset(Ptr, PointArg, f32, bool) -> f32
     ))
     .los_families()
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,
@@ -716,8 +667,6 @@ fn compute_projectile_time_branches_with_rounding() {
         los::compute_projectile_time(Ptr, PointArg, PointArg, bool, f32) -> f32
     ))
     .los_families()
-    .goes_by_address(&[0x005b_9e80])
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(const { &[0.0f32.to_bits(), 9.81f32.to_bits()] }),
@@ -752,7 +701,6 @@ fn compute_projectile_max_range_branches_with_rounding() {
         los::compute_projectile_max_range(Ptr, f32) -> f32
     ))
     .los_families()
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,
@@ -788,7 +736,6 @@ fn calculate_los_branches_and_target_hit() {
         los::calculate_los(Ptr, Ptr, Ptr, Ptr, u32, u32) -> bool
     ))
     .los_families()
-    .goes_by_address(&[0x004a_39f0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -824,8 +771,6 @@ fn calculate_los_branches_and_target_hit() {
         let target_arg = if c.word(0) == 0 { 0 } else { target };
         vec![attacker, target_arg, from, to, 0, c.word(2)]
     })
-    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x0070_c440])
     .run()
     .assert_same();
 }
@@ -837,8 +782,6 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         los::calculate_projectile_los(Ptr, Ptr, f32, PointArg, PointArg, Ptr, Ptr, Ptr) -> bool
     ))
     .los_families()
-    .goes_by_address(&[0x004a_3fb0, 0x004b_29b0, 0x004b_3890])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004a_46b0, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -942,11 +885,6 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         words.push(frac_out);
         words
     })
-    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
-    .goes_by_address(&[0x004b_5820])
-    .goes_by_address(&[0x004b_54c0])
-    .goes_by_address(&[0x00a7_4410])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x0070_c440])
     .run()
     .assert_same();
 }
@@ -958,8 +896,6 @@ fn check_projectile_arc_null_and_valid_paths() {
         los::check_projectile_arc(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, f32) -> bool
     ))
     .los_families()
-    .goes_by_address(&[0x004a_3fb0])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -994,8 +930,6 @@ fn check_projectile_arc_null_and_valid_paths() {
         let from_arg = if c.word(1) != 0 { from_ptr } else { 0 };
         vec![a_arg, t_arg, proj, from_arg, high_arc, out, c.word(2)]
     })
-    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }
@@ -1009,8 +943,6 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
         ) -> bool
     ))
     .los_families()
-    .goes_by_address(&[0x004a_3fb0, 0x005b_9e80])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004a_46b0, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -1075,10 +1007,6 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
         words.push(c.word(3));
         words
     })
-    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
-    .goes_by_address(&[0x004b_5820])
-    .goes_by_address(&[0x004b_54c0])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }
@@ -1087,20 +1015,6 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
 fn grenade_aim() {
     Diff::new(entry!(0x009c_b460,engine_typed::ai::grenade::grenade_aim(Ptr,Ptr,Ptr)->bool))
         .los_families()
-        .goes_by_address(&[
-            0x0040_30b0,
-            0x0070_31c0,
-            0x004f_d3c0,
-            0x0058_6150,
-            0x004a_3fb0,
-            0x004a_39f0,
-            0x004a_3a20,
-            0x004f_d420,
-            0x004a_3f70,
-            0x0055_3ee0,
-            0x004b_5820,
-            0x004b_54c0,
-        ])
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
@@ -1144,7 +1058,6 @@ fn grenade_aim() {
             impact_pick(e, None);
             vec![p, out, from]
         })
-        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
         .run()
         .assert_same();
 }
@@ -1156,7 +1069,6 @@ fn update_grenade() {
         engine_typed::ai::grenade::update_grenade(Ptr)
     ))
     .los_families()
-    .goes_by_address(&[0x0040_30b0, 0x0070_31c0, 0x0058_6150])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         let case = c.word(0);

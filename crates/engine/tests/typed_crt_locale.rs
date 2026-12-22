@@ -452,9 +452,7 @@ trait ByAddress {
 
 impl ByAddress for Diff {
     fn by_address(self) -> Diff {
-        let members: Vec<u32> = (crt::CRT.funcs)().iter().map(|f| f.0).collect();
         self.family(&leaf::LEAVES)
-            .goes_by_address(&members)
             .max_calls(MAX_CALLS)
             .max_cases(512)
     }

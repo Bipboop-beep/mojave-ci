@@ -119,7 +119,6 @@ mod hkpvehiclelinearcastbatchingmanager_agent {
                 u32,
             ) -> i32
         ))
-        .goes_by_address(&[0x00e4_3060, 0x00d0_5db0, 0x00d0_4b90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -182,7 +181,6 @@ mod hkpvehiclelinearcastbatchingmanager_agent {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00e4_3060, 0x00c8_5750, 0x00e3_9030])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -247,7 +245,6 @@ mod hkpweldingviewer_dispatch {
             0x00d6_2720,
             hkpweldingviewer_dispatch::releases_every_entity_and_chains_to_the_base(Ptr)
         ))
-        .goes_by_address(&[0x00c9_18e0, 0x00dd_cc60])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -509,7 +506,7 @@ mod hkpvehicleraycastbatchingmanager_group {
 
     #[test]
     fn hkp_vehicle_ray_cast_batching_manager_build_and_add_cast_jobs() {
-        Diff::new(entry!(0x00e4_2b50, hkpvehicleraycastbatchingmanager_group::hkp_vehicle_ray_cast_batching_manager_build_and_add_cast_jobs(Ptr, u32, u32, i32, u32, u32, u32) -> i32)).goes_by_address(&[0x00e4_2b00,0x00e5_cee0,0x00d0_4b90]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_2b50, hkpvehicleraycastbatchingmanager_group::hkp_vehicle_ray_cast_batching_manager_build_and_add_cast_jobs(Ptr, u32, u32, i32, u32, u32, u32) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 let built: [u32; 2] = [3, 0];
 let max_jobs: i32 = 2;
 
@@ -554,7 +551,7 @@ args![this, info, 0x55u32, max_jobs, 0x9000u32, 0x66u32+case.word(0), buffer].to
 
     #[test]
     fn hkp_vehicle_ray_cast_batching_manager_step_vehicles_using_cast_results() {
-        Diff::new(entry!(0x00e4_2da0, hkpvehicleraycastbatchingmanager_group::hkp_vehicle_ray_cast_batching_manager_step_vehicles_using_cast_results(Ptr, u32, u32, u32))).goes_by_address(&[0x00e4_2b00,0x00c8_5750,0x00e3_9030]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_2da0, hkpvehicleraycastbatchingmanager_group::hkp_vehicle_ray_cast_batching_manager_step_vehicles_using_cast_results(Ptr, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -730,7 +727,6 @@ mod hkpvehicleraycastwheelcollide_group {
             0x00e4_1f30,
             hkpvehicleraycastwheelcollide_group::hkp_vehicle_ray_cast_wheel_collide_init(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cf_2cb0, 0x00d0_7de0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -772,7 +768,6 @@ mod hkpvehicleraycastwheelcollide_group {
             0x00e4_1fc0,
             hkpvehicleraycastwheelcollide_group::hkp_vehicle_ray_cast_wheel_collide_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00d0_7c80, 0x00e3_60f0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -944,7 +939,7 @@ args![this, vehicle, info, 0x55u32+case.word(0), commands, 0x1000u32].to_vec()
 
     #[test]
     fn hkp_vehicle_ray_cast_wheel_collide_clone() {
-        Diff::new(entry!(0x00e4_2590, hkpvehicleraycastwheelcollide_group::hkp_vehicle_ray_cast_wheel_collide_clone(Ptr, u32, u32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00e4_2550,0x00d0_7c80,0x00d0_7de0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_2590, hkpvehicleraycastwheelcollide_group::hkp_vehicle_ray_cast_wheel_collide_clone(Ptr, u32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1021,7 +1016,6 @@ mod hkpvehicleviewer_group {
             0x00d6_3cb0,
             hkpvehicleviewer_group::releases_the_entities_and_the_array(Ptr)
         ))
-        .goes_by_address(&[0x00d6_3480, 0x00c8_5750, 0x00dd_cc60])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1251,7 +1245,6 @@ mod hkpvehicleviewer_numeric {
             let (this, _infos, _top, _router) = viewer_fixture(e, &log);
             args![this, case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00cb_2450])
         .run()
         .assert_same();
     }
@@ -1543,7 +1536,6 @@ mod hkpvehicledefaultsuspension_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c8_6430])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1720,7 +1712,6 @@ mod hkpvehicledefaultvelocitydamper_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x0056_1800])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1787,7 +1778,6 @@ mod hkpvehiclefrictionsolver_scene {
             hkpvehiclefrictionsolver_scene::hk_vehicle_friction_description_init_values(Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .goes_by_address(&[0x00ec_9b00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2081,7 +2071,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 f32,
             ) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d5_7aa0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2154,7 +2143,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 u32,
             ) -> i32
         ))
-        .goes_by_address(&[0x00d0_1a60])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2202,7 +2190,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00ca_0c40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2287,7 +2274,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00d2_6230])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2328,7 +2314,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00c6_6320, 0x00cb_2d90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2360,7 +2345,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00e3_67d0, 0x00e3_6700, 0x00cf_24a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2390,7 +2374,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             ) -> Ptr
         ))
-        .goes_by_address(&[0x00cf_2880, 0x00cd_2d80, 0x0062_12c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2440,7 +2423,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2485,7 +2467,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr<HkpVehicleLinearCastWheelCollide>,
             )
         ))
-        .goes_by_address(&[0x00d0_7c80, 0x00c8_5750, 0x00e3_60f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2524,15 +2505,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00e3_6120,
-            0x00e3_67d0,
-            0x00e3_6700,
-            0x00cf_2cb0,
-            0x00d0_7de0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2599,13 +2571,6 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 HkpVehicleLinearCastWheelCollide,
             >
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00d0_7c80,
-            0x00d0_7de0,
-            0x00e3_6b20,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2745,7 +2710,6 @@ mod hkpvehiclemanager_scene {
                 Ptr<HkpVehicleManager>,
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2773,7 +2737,6 @@ mod hkpvehiclemanager_scene {
             0x00e4_27b0,
             hkpvehiclemanager_scene::step_vehicles(Ptr<HkpVehicleManager>, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e3_7940, 0x00e3_9030])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

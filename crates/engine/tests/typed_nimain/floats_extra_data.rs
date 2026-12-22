@@ -14,7 +14,6 @@ const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const SCENE_NOTHING: u32 = 0x00a8_9af0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2380;
 const FAKE_WRITE: u32 = 0x00ff_2384;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2388;
@@ -73,7 +72,6 @@ fn floats_extra_data_accessors_rtti_factory_and_destructor() {
         floats_extra_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -92,7 +90,6 @@ fn floats_extra_data_accessors_rtti_factory_and_destructor() {
         floats_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -112,7 +109,6 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         floats_extra_data::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, 0x00b5_7ea0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -141,7 +137,6 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         floats_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -195,7 +190,6 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         floats_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SCENE_NOTHING])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -215,7 +209,6 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         floats_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -234,7 +227,6 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         }
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

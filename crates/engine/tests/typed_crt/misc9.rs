@@ -16,7 +16,6 @@ const COUNT: u32 = AREA + 0xff4;
 fn tmain_crt_startup() {
     Diff::new(entry!(0x00ec_c35d, misc9::tmain_crt_startup() -> u32))
         .by_address()
-        .goes_by_address(&[0x0086_a850])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             area(e);
@@ -243,7 +242,6 @@ fn crt_get_environment_strings_a() {
 fn setargv() {
     Diff::new(entry!(0x00ed_d92c, misc9::setargv() -> u32))
         .by_address()
-        .goes_by_address(&[0x00ed_417e])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 2]),

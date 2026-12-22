@@ -86,15 +86,6 @@ mod hkppointtopathconstraintdata_callback {
             0x00de_ea90,
             hkppointtopathconstraintdata_callback::point_to_path_build_jacobian(Ptr, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00cb_2240,
-            0x00c7_f690,
-            0x00c7_f640,
-            0x00c7_f700,
-            0x00dc_f280,
-            0x00dc_ee80,
-            0x00dc_fa30,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -218,7 +209,6 @@ mod hkppointtopathconstraintdata_callback {
             let output = e.mem.alloc(0x10);
             args![data, input, output].to_vec()
         })
-        .goes_by_address(&[0x00d6_f2b0, 0x00dc_f100])
         .run()
         .assert_same();
     }
@@ -279,7 +269,7 @@ mod hkppredgskcylinderagent3_callback {
 
     #[test]
     fn separating_distance_using_capsule_representations() {
-        Diff::new(entry!(0x00d4_0be0, hkppredgskcylinderagent3_callback::separating_distance_using_capsule_representations(Ptr, Ptr, Ptr) -> f32)).goes_by_address(&[0x00d3_3260,0x00c8_5750,0x00d5_71a0,0x00da_fcd0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_0be0, hkppredgskcylinderagent3_callback::separating_distance_using_capsule_representations(Ptr, Ptr, Ptr) -> f32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [
@@ -367,7 +357,7 @@ mod hkppredgskcylinderagent3_callback {
         });
         e.register(GSK_CACHE_INIT, |_, _| Ret::default());
 args![agent, entry, data].to_vec()
-}).goes_by_address(&[0x00d2_2590, 0x00d4_1930])
+})
 .run().assert_same();
     }
 }
@@ -397,7 +387,7 @@ mod hkpprismaticconstraintdata_callback {
 
     #[test]
     fn prismatic_is_valid() {
-        Diff::new(entry!(0x00d4_fdd0, hkpprismaticconstraintdata_callback::prismatic_is_valid(Ptr, u32) -> u32)).goes_by_address(&[0x00cb_2e70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_fdd0, hkpprismaticconstraintdata_callback::prismatic_is_valid(Ptr, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 let answers: [u8; 2] = [1, 1];
 let limits: [f32; 2] = [-1.0, 1.0];
 
@@ -801,20 +791,6 @@ mod hkppoweredchaindata_conversion {
             };
             args![s.this, s.input, s.output].to_vec()
         })
-        .goes_by_address(&[
-            0x00d6_f2b0,
-            0x00c8_5750,
-            0x00dd_13d0,
-            0x00dd_13e0,
-            0x00dc_ee70,
-            0x00cb_26e0,
-            0x00c6_6320,
-            0x00e3_b680,
-            0x00cb_2d90,
-            0x00dc_fff0,
-            0x00df_21c0,
-        ])
-        .goes_by_address(&[0x00dc_fc00, 0x00d6_cd70])
         .run()
         .assert_same();
     }
@@ -927,7 +903,6 @@ mod hkppredgskagent3_conversion {
             };
             args![w.pair, 0u32, w.data, w.out].to_vec()
         })
-        .goes_by_address(&[0x00da_ad40])
         .run()
         .assert_same();
     }
@@ -1048,7 +1023,6 @@ mod hkppoweredchaindata_dispatch {
             0x00e3_b9a0,
             hkppoweredchaindata_dispatch::destructor_releases_every_motor_and_frees_the_array(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1183,7 +1157,6 @@ mod hkpprismaticconstraintdata_geometry {
             let axis_vector = vector(e, [axis[0], axis[1], axis[2], 0.0]);
             args![data, a, b, pivot, axis_vector].to_vec()
         })
-        .goes_by_address(&[0x00c7_f690])
         .run()
         .assert_same();
     }
@@ -1288,7 +1261,7 @@ mod hkppointtoplaneconstraintdata_link {
 
     #[test]
     fn world_space_variant_transforms_the_pivot_twice_and_rotates_the_normal() {
-        Diff::new(entry!(0x00d8_47c0, hkppointtoplaneconstraintdata_link::world_space_variant_transforms_the_pivot_twice_and_rotates_the_normal(Ptr, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00c7_f690,0x004b_4ab0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_47c0, hkppointtoplaneconstraintdata_link::world_space_variant_transforms_the_pivot_twice_and_rotates_the_normal(Ptr, u32, u32, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         for page in [0x0101_1000, 0x0101_7000, 0x0101_6000] {
@@ -1426,7 +1399,6 @@ mod hkpprimitivedrawer_link {
                 Ptr, Ptr, Ptr, Ptr, f32, f32, f32, i32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2e30, 0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1645,7 +1617,6 @@ mod hkpprimitivedrawer_link {
                 Ptr, Ptr, Ptr, Ptr, u32, f32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2450])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1754,7 +1725,6 @@ mod hkpprimitivedrawer_link {
                 Ptr, f32, Ptr, Ptr, Ptr, i32, u32, f32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c8_5690, 0x00cb_2450, 0x00c8_56c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1865,7 +1835,6 @@ mod hkpprimitivedrawer_link {
                 Ptr, Ptr, Ptr, Ptr, u32, f32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2450, 0x00e1_0d50])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2109,7 +2078,6 @@ mod hkpprojectilegun_link {
             0x00e4_4990,
             hkpprojectilegun_link::hkp_gun_projectile_fly_true(Ptr, f32, f32)
         ))
-        .goes_by_address(&[0x00cb_2e30, 0x00cd_55b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2167,7 +2135,6 @@ mod hkpprojectilegun_link {
             let body = body(e, [0.0, 2.0, 0.0, 0.0]);
             args![body, 1.0f32, 0.1f32 + case.word(0) as f32 * 0.25].to_vec()
         })
-        .goes_by_address(&[0x00ca_8890])
         .run()
         .assert_same();
     }
@@ -2291,7 +2258,6 @@ mod hkppredgskcylinderagent3_object {
                 Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d5_71a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2364,7 +2330,6 @@ mod hkppredgskcylinderagent3_object {
             let records = e.mem.alloc(0x20);
             args![flags, saved, slots, records].to_vec()
         })
-        .goes_by_address(&[0x00d2_2590])
         .run()
         .assert_same();
     }
@@ -2492,17 +2457,6 @@ mod hkppointtopathdrawer_path_display {
 
             args![drawer, constraint, handler, 11u32, 22u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00e1_0a10,
-            0x00de_47e0,
-            0x00de_e820,
-            0x00de_4530,
-            0x00de_44c0,
-            0x00cb_2240,
-            0x00c7_f640,
-            0x00ca_bb30,
-            0x00c8_5750,
-        ])
         .run()
         .assert_same();
     }
@@ -2732,8 +2686,7 @@ mod hkppredgskcylinderagent3_predictive_contacts {
                 }
 
                 args![agent, entry, data, normal, output].to_vec()
-            })
-            .goes_by_address(&[0x00d4_1930,0x00da_d640]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -2882,7 +2835,6 @@ mod hkppredgskfagent_predictive_contacts {
 
             args![this, body[0], body[1], input, output].to_vec()
         })
-        .goes_by_address(&[0x00da_ccd0])
         .run()
         .assert_same();
     }
@@ -3212,7 +3164,6 @@ mod hkppointtopathconstraintdata_vector {
                 Ptr, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2240, 0x00c7_f690, 0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

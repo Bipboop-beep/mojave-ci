@@ -17,13 +17,10 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const BOUND_COMPUTE: u32 = 0x00a7_ee30;
 const GEOM_DATA_DESTRUCT: u32 = 0x00a6_7c70;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
-const LEAF_ZERO: u32 = 0x00e7_cd40;
 const POINTS_DIFFER: u32 = 0x0043_9090;
 const COLORS_DIFFER: u32 = 0x004a_4c90;
 const UVS_DIFFER: u32 = 0x0051_c330;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2a00;
 const FAKE_WRITE: u32 = 0x00ff_2a04;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2a08;
@@ -133,7 +130,6 @@ fn geometry_data_rtti_constructors_destructor_group_and_accessors() {
         geometry_data::construct_with_data(Ptr, u32, u32, u32, u32, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_COMPUTE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3]), Input::Flag])
     .setup(|e, c| {
@@ -161,7 +157,6 @@ fn geometry_data_rtti_constructors_destructor_group_and_accessors() {
         geometry_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[GEOM_DATA_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -225,7 +220,6 @@ fn geometry_data_rtti_constructors_destructor_group_and_accessors() {
         geometry_data::get_block_allocation_size(Ptr) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LEAF_ZERO])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -562,7 +556,6 @@ fn geometry_data_sort_equality_streaming_and_viewer_strings() {
         geometry_data::sort_vertices(Ptr, Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 6])])
     .setup(|e, c| {
@@ -605,7 +598,6 @@ fn geometry_data_sort_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_77e0, geometry_data::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0a03_0006, 0x0a03_0007])])
         .setup(|e, c| {
@@ -644,7 +636,6 @@ fn geometry_data_sort_equality_streaming_and_viewer_strings() {
         geometry_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINTS_DIFFER, COLORS_DIFFER, UVS_DIFFER, BOUNDS_DIFFER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
@@ -696,7 +687,6 @@ fn geometry_data_sort_equality_streaming_and_viewer_strings() {
         geometry_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {

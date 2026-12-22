@@ -86,7 +86,6 @@ fn factory_builds_the_object() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -132,7 +131,6 @@ fn clone_copies_the_members_and_the_value() {
         e.mem.set_u32(this + 0x30, case.f32(1).to_bits());
         vec![this, 0x9876]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }
@@ -236,8 +234,6 @@ fn viewer_strings_add_the_class_and_the_value() {
         vec![this, strings]
     })
     .local_at(0x0096_ae90, 2, 4)
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

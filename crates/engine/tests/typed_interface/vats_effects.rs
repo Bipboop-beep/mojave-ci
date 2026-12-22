@@ -22,17 +22,6 @@ fn construct_initializes_targets_settings_and_accumulator() {
         .family(&scripts::SCRIPTS)
         .family_with_doubles(&shader::SHADER)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[
-            0x00b6_60d0,
-            0x00a6_1b90,
-            0x00ec_782f,
-            0x00fd_f094,
-            0x00fd_f044,
-            0x00fd_f1dc,
-            0x00fd_f160,
-            0x00fd_f05c,
-            0x00fd_f1d0,
-        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             for page in [
@@ -119,14 +108,6 @@ fn draw_target_to_texture_handles_skip_queries_and_restore() {
     .family(&scripts::SCRIPTS)
     .family_with_doubles(&shader::SHADER)
     .family_with_doubles(&interface::INTERFACE)
-    .goes_by_address(&[
-        0x005b_5e40,
-        0x005e_58f0,
-        0x0080_1450,
-        0x0040_1000,
-        0x0042_2820,
-        0x00b6_b8d0,
-    ])
     .inputs(&[
         // skip (target vcall 0x22c)
         Input::Flag,

@@ -143,55 +143,6 @@ const WAVELET_TLS_GET_VALUE: u32 = 0x00fd_f044;
 const WRITE_ELEMENT: u32 = 0x00e3_0f50;
 const XYZ_MASK: u32 = 0x010c_4c10;
 const ZERO_F32: u32 = 0x0101_1d78;
-const ANIMATION_CALLS: &[u32] = &[
-    0x0056_11c0,
-    0x00c6_6320,
-    0x00c8_5750,
-    0x00c9_08c0,
-    0x00c9_0940,
-    0x00cb_1260,
-    0x00cb_1600,
-    0x00cc_00e0,
-    0x00cc_01c0,
-    0x00cd_9f10,
-    0x00cd_9f60,
-    0x00cd_a180,
-    0x00cd_a340,
-    0x00e2_f7c0,
-    0x00e2_f910,
-    0x00e2_fa60,
-    0x00e3_00b0,
-    0x00e3_06d0,
-    0x00e3_07b0,
-    0x00e3_0f20,
-    0x00e3_0f40,
-    0x00e3_10c0,
-    0x00e3_1180,
-    0x00e3_11f0,
-    0x00e3_1410,
-    0x00e3_1470,
-    0x00e3_14c0,
-    0x00e3_19e0,
-    0x00e3_1b20,
-    0x00e3_1ca0,
-    0x00e3_1d50,
-    0x00e3_3330,
-    0x00e3_3a30,
-    0x00e3_3dc0,
-    0x00e3_3e10,
-    0x00e3_3e90,
-    0x00e3_3f10,
-    0x00e3_46a0,
-    0x00e3_4720,
-    0x00e3_49c0,
-    0x00e3_4ab0,
-    0x00e3_4bb0,
-    0x00e3_4d80,
-    0x00e3_4e80,
-    0x00e4_e610,
-    0x00e5_1da0,
-    0x00ec_61c0,
-];
 
 type Vec4 = [f32; 4];
 fn add(a: Vec4, b: Vec4) -> Vec4 {
@@ -4153,7 +4104,6 @@ fn animation_hka_spline_compressed_animation_sample_scale() {
             Ptr, f32, u32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4172,7 +4122,6 @@ fn animation_untransform_pose() {
         0x00cd_e010,
         animation_tracks::untransform_pose(i32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4188,7 +4137,6 @@ fn animation_untransform_pose() {
 #[test]
 fn animation_sample_translation() {
     Diff::new(entry!(0x00e3_3e10, animation_tracks::sample_translation(Ptr, f32, u32, u32, u32, u32, u32)))
-       .goes_by_address(ANIMATION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -4203,7 +4151,6 @@ _=>unreachable!(),
 #[test]
 fn animation_get_full_cache_key() {
     Diff::new(entry!(0x00e3_4b40, animation_tracks::get_full_cache_key(Ptr, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4221,14 +4168,10 @@ fn animation_hka_spline_compressed_animation_initialize() {
         0x00e3_1d50,
         animation_tracks::hka_spline_compressed_animation_initialize(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00cc_0280, 0x00cc_02d0, 0x00cc_0320, 0x00e5_8740])
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00e3_1800, 0x00e3_1850])
     .setup(|e, _| prepare_initialize_compresses_one_block_of_one_track_and_reports(e))
-    .goes_by_address(&[0x00e3_1650])
     .run()
     .assert_same();
 }
@@ -4236,7 +4179,6 @@ fn animation_hka_spline_compressed_animation_initialize() {
 #[test]
 fn animation_get_num_data_chunks() {
     Diff::new(entry!(0x00e3_49a0, animation_tracks::get_num_data_chunks(Ptr, u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4255,7 +4197,6 @@ fn animation_get_num_data_chunks() {
 #[test]
 fn animation_hka_wavelet_compressed_animation_get_full_cache_key() {
     Diff::new(entry!(0x00e2_f9f0, animation_tracks::hka_wavelet_compressed_animation_get_full_cache_key(Ptr, u32) -> u32))
-       .goes_by_address(ANIMATION_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -4270,7 +4211,6 @@ _=>unreachable!(),
 #[test]
 fn animation_hka_wavelet_compressed_animation_get_num_data_chunks() {
     Diff::new(entry!(0x00e2_f8c0, animation_tracks::hka_wavelet_compressed_animation_get_num_data_chunks(Ptr, u32, u32) -> u32))
-       .goes_by_address(ANIMATION_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -4288,7 +4228,6 @@ _=>unreachable!(),
 #[test]
 fn animation_local_transform() {
     Diff::new(entry!(0x00cd_9fb0, animation_tracks::local_transform(Ptr) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_local_transform_getter_marks_every_model_transform_stale(e))
@@ -4302,7 +4241,6 @@ fn animation_transform_pose() {
         0x00cd_df20,
         animation_tracks::transform_pose(i32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4323,7 +4261,6 @@ fn animation_hka_skeleton_utils_transform_world_pose_to_local_pose() {
             i32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4341,7 +4278,6 @@ fn animation_hka_pose_access_bone_local_space() {
     Diff::new(
         entry!(0x00cd_a8e0, animation_tracks::hka_pose_access_bone_local_space(Ptr, i32) -> u32),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4364,7 +4300,6 @@ fn animation_hka_pose_sync_local_space() {
         0x00cd_a690,
         animation_tracks::hka_pose_sync_local_space(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4386,7 +4321,6 @@ fn animation_find_outlying_lanes() {
     Diff::new(
         entry!(0x00e3_11f0, animation_tracks::find_outlying_lanes(u32, u32, u32, f32, u32) -> u8),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4403,7 +4337,6 @@ fn animation_set_local_pose() {
         0x00cd_9f10,
         animation_tracks::set_local_pose(Ptr, Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_copying_transforms_in_marks_the_other_space_stale(e, 0))
@@ -4414,7 +4347,6 @@ fn animation_set_local_pose() {
 #[test]
 fn animation_vector_minimum() {
     Diff::new(entry!(0x00e3_1470, animation_tracks::vector_minimum(u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4433,7 +4365,6 @@ fn animation_set_model_pose() {
         0x00cd_9f60,
         animation_tracks::set_model_pose(Ptr, Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_copying_transforms_in_marks_the_other_space_stale(e, 1))
@@ -4444,7 +4375,6 @@ fn animation_set_model_pose() {
 #[test]
 fn animation_vector_maximum() {
     Diff::new(entry!(0x00e3_14c0, animation_tracks::vector_maximum(u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4460,7 +4390,6 @@ fn animation_vector_maximum() {
 #[test]
 fn animation_release_block() {
     Diff::new(entry!(0x00e3_4ab0, animation_tracks::release_block(Ptr, u32, u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_handing_a_block_back_asks_for_the_key_and_unlocks(e))
@@ -4471,7 +4400,6 @@ fn animation_release_block() {
 #[test]
 fn animation_vector_mean() {
     Diff::new(entry!(0x00e3_1410, animation_tracks::vector_mean(u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4490,7 +4418,6 @@ fn animation_fill_default_lanes() {
         0x00e3_46a0,
         animation_tracks::fill_default_lanes(u8, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4509,7 +4436,6 @@ fn animation_accumulated_scale() {
         0x00cd_d600,
         animation_tracks::accumulated_scale(Ptr, u32, i32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4531,7 +4457,6 @@ fn animation_hka_skeleton_utils_transform_local_pose_to_world_pose() {
             i32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4550,7 +4475,6 @@ fn animation_copy_float_track() {
         0x00e3_1180,
         animation_tracks::copy_float_track(u32, i32, i32, i32, i32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_copy_float_track_copies_the_values_of_a_float_track(e))
@@ -4561,7 +4485,6 @@ fn animation_copy_float_track() {
 #[test]
 fn animation_hka_spline_compressed_animation_get_max_size_of_combined_data_chunks() {
     Diff::new(entry!(0x00e3_3400, animation_tracks::hka_spline_compressed_animation_get_max_size_of_combined_data_chunks(Ptr) -> u32))
-       .goes_by_address(ANIMATION_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -4576,7 +4499,6 @@ _=>unreachable!(),
 #[test]
 fn animation_find_knot_span() {
     Diff::new(entry!(0x00e3_2d90, animation_tracks::find_knot_span(u32, u32, u32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4600,7 +4522,6 @@ fn animation_flag_descendants() {
         0x00cd_d410,
         animation_tracks::flag_descendants(Ptr, i32, u32, u8)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4619,7 +4540,6 @@ fn animation_clear_all_cache_keys() {
         0x00e3_4b50,
         animation_tracks::clear_all_cache_keys(Ptr, Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4637,7 +4557,6 @@ fn animation_hka_pose_sync_model_space() {
         0x00cd_a340,
         animation_tracks::hka_pose_sync_model_space(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4654,7 +4573,6 @@ fn animation_hka_pose_sync_model_space() {
 #[test]
 fn animation_hka_skeleton_utils_find_bone_with_name() {
     Diff::new(entry!(0x00cd_d390, animation_tracks::hka_skeleton_utils_find_bone_with_name(Ptr, u32, u32) -> u32))
-       .goes_by_address(ANIMATION_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -4675,7 +4593,6 @@ fn animation_compose_ancestors() {
         0x00cd_dbf0,
         animation_tracks::compose_ancestors(i32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4694,8 +4611,6 @@ fn animation_write_quantized_track() {
         0x00e3_1ca0,
         animation_tracks::write_quantized_track(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00e3_17c0, PUSH_WORD])
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4714,7 +4629,6 @@ fn animation_hka_animation_get_frame_and_delta() {
         0x00e2_f7c0,
         animation_tracks::hka_animation_get_frame_and_delta(Ptr, f32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -4739,7 +4653,6 @@ fn animation_hka_wavelet_compressed_animation_clear_all_cache_keys() {
         0x00e2_fa00,
         animation_tracks::hka_wavelet_compressed_animation_clear_all_cache_keys(Ptr, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4759,7 +4672,6 @@ fn animation_hka_wavelet_compressed_animation_get_data_chunks() {
         0x00e2_fac0,
         animation_tracks::hka_wavelet_compressed_animation_get_data_chunks(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4777,7 +4689,6 @@ fn animation_hka_pose_set_to_reference_pose() {
         0x00cd_a110,
         animation_tracks::hka_pose_set_to_reference_pose(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4796,7 +4707,6 @@ fn animation_decode_control_points() {
         0x00e3_3030,
         animation_tracks::decode_control_points(u32, u32, u32, i32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4811,7 +4721,6 @@ fn animation_decode_control_points() {
 #[test]
 fn animation_synchronize_local_pose() {
     Diff::new(entry!(0x00cd_ad80, animation_tracks::synchronize_local_pose(Ptr, i32, u32) -> u32))
-        .goes_by_address(ANIMATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -4832,7 +4741,6 @@ fn animation_hka_pose_calculate_bone_model_space() {
     Diff::new(
         entry!(0x00cd_a180, animation_tracks::hka_pose_calculate_bone_model_space(Ptr, i32) -> u32),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4849,7 +4757,6 @@ fn animation_hka_pose_calculate_bone_model_space() {
 #[test]
 fn animation_pose_bounds() {
     Diff::new(entry!(0x00cd_a610, animation_tracks::pose_bounds(Ptr, Ptr)))
-        .goes_by_address(ANIMATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4868,7 +4775,6 @@ fn animation_get_data_chunks() {
         0x00e3_4c10,
         animation_tracks::get_data_chunks(Ptr, u32, u32, Ptr, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4887,7 +4793,6 @@ fn animation_decompress_block_to_cache() {
         0x00e3_06d0,
         animation_tracks::decompress_block_to_cache(u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4902,7 +4807,6 @@ fn animation_write_flagged_bones() {
         0x00cd_e2d0,
         animation_tracks::write_flagged_bones(Ptr, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4917,7 +4821,6 @@ fn animation_copy_transform_track() {
         0x00e3_10c0,
         animation_tracks::copy_transform_track(u32, i32, i32, i32, i32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4943,7 +4846,6 @@ fn animation_blend_cubic_points() {
         0x00e3_3760,
         animation_tracks::blend_cubic_points(f32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4957,7 +4859,6 @@ fn animation_get_max_size_of_combined_data_chunks() {
     Diff::new(
         entry!(0x00e3_4c90, animation_tracks::get_max_size_of_combined_data_chunks(Ptr) -> i32),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4974,7 +4875,6 @@ fn animation_get_max_size_of_combined_data_chunks() {
 #[test]
 fn animation_hka_spline_compressed_animation_get_block_and_time() {
     Diff::new(entry!(0x00e3_4720, animation_tracks::hka_spline_compressed_animation_get_block_and_time(Ptr, u32, f32, u32, u32, u32) -> u32))
-       .goes_by_address(ANIMATION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -4994,7 +4894,6 @@ fn animation_place_flagged_bones() {
         0x00cd_e1d0,
         animation_tracks::place_flagged_bones(Ptr, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5011,7 +4910,6 @@ fn animation_decompress_ov2() {
         0x00e3_49c0,
         animation_tracks::decompress_ov2(Ptr, u32, u32, u32, u32, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5022,7 +4920,6 @@ fn animation_decompress_ov2() {
         3 => prepare_the_decompression_record_sits_at_0x10_of_the_exe_frame(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e5_1660, 0x00e5_92a0])
     .run()
     .assert_same();
 }
@@ -5033,10 +4930,8 @@ fn animation_write_normalized_vectors() {
         0x00e3_19e0,
         animation_tracks::write_normalized_vectors(Ptr, u8, u32, u32, i32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
-    .goes_by_address(&[0x00e3_18a0, 0x00e3_1800, 0x00e3_0f50])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_write_normalized_vectors_normalises_and_writes_the_vectors_for_the_mask(e, 0),
         1 => prepare_write_normalized_vectors_normalises_and_writes_the_vectors_for_the_mask(e, 1),
@@ -5054,18 +4949,9 @@ fn animation_write_quantized_bounds() {
         0x00e3_1b20,
         animation_tracks::write_quantized_bounds(Ptr, u8, u32, u32, u32, u32, i32, u32)
     ))
-    .goes_by_address(&[0x00e3_17c0])
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .goes_by_address(&[
-        0x00e3_1850,
-        0x00e3_1b00,
-        0x00e3_0f70,
-        0x00e3_0fb0,
-        0x00e3_1ad0,
-    ])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_write_quantized_bounds_writes_the_bounds_and_the_quantised_samples(e, 0),
         1 => prepare_write_quantized_bounds_writes_the_bounds_and_the_quantised_samples(e, 1),
@@ -5081,7 +4967,6 @@ fn animation_decompress_block_to_cache_ov2() {
         0x00e3_4d80,
         animation_tracks::decompress_block_to_cache_ov2(Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5100,7 +4985,6 @@ fn animation_resize_pose() {
         0x00cd_b150,
         animation_tracks::resize_pose(Ptr, u32, u32, Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5118,7 +5002,6 @@ fn animation_restore_reference_translations() {
         0x00cd_a4c0,
         animation_tracks::restore_reference_translations(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5137,7 +5020,6 @@ fn animation_interpolate_transform() {
         0x00cd_e740,
         animation_tracks::interpolate_transform(u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5162,7 +5044,6 @@ fn animation_normalize_rotations() {
         0x00cd_d660,
         animation_tracks::normalize_rotations(u32, i32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5185,7 +5066,6 @@ fn animation_evaluate_basis() {
         0x00e3_3440,
         animation_tracks::evaluate_basis(f32, i32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5208,11 +5088,9 @@ fn animation_hka_spline_compressed_animation_sample_individual_transform_tracks(
             Ptr, f32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00e5_2fa0])
     .setup(|e, _| {
         prepare_sample_individual_transform_tracks_samples_the_requested_tracks_and_zeroes_the_rest(
             e,
@@ -5225,14 +5103,11 @@ fn animation_hka_spline_compressed_animation_sample_individual_transform_tracks(
 #[test]
 fn animation_hka_spline_compressed_animation_constructor() {
     Diff::new(entry!(0x00e3_2af0, animation_tracks::hka_spline_compressed_animation_constructor(Ptr, u32, u32, u32) -> u32))
-       .goes_by_address(&[0x00e3_2cf0])
-       .goes_by_address(ANIMATION_CALLS)
 
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_constructor_builds_the_params_runs_initialize_and_destroys_them(e))
-       .goes_by_address(&[0x00e2_f500])
        .run().assert_same();
 }
 
@@ -5242,7 +5117,6 @@ fn animation_sample_block_tracks() {
         0x00e3_3f90,
         animation_tracks::sample_block_tracks(u32, f32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5256,7 +5130,6 @@ fn animation_retrieve_from_cache_ov2() {
     Diff::new(
         entry!(0x00e3_4e80, animation_tracks::retrieve_from_cache_ov2(u32, Ptr, u32, u32) -> u32),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5277,11 +5150,9 @@ fn animation_decompress() {
         0x00e3_00b0,
         animation_tracks::decompress(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
-    .goes_by_address(&[0x00e5_1140])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_decompress_quantises_each_row_with_the_default_width(e),
         1 => prepare_decompress_takes_each_rows_width_from_the_width_array(e),
@@ -5289,7 +5160,6 @@ fn animation_decompress() {
         3 => prepare_decompress_of_a_nan_range_quantises_to_zero_and_zero_rows_decode_nothing(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e5_1a60, 0x00e5_1660])
     .run()
     .assert_same();
 }
@@ -5299,7 +5169,6 @@ fn animation_retrieve_from_cache() {
     Diff::new(
         entry!(0x00e3_07b0, animation_tracks::retrieve_from_cache(u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5320,7 +5189,6 @@ fn animation_swap_spline_endian() {
         0x00e2_fc10,
         animation_tracks::swap_spline_endian(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5332,7 +5200,6 @@ fn animation_swap_spline_endian() {
         4 => prepare_the_endian_pass_keeps_its_statistics_at_0x24_of_the_exe_frame(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_ebb0])
     .run()
     .assert_same();
 }
@@ -5345,11 +5212,9 @@ fn animation_hka_spline_compressed_animation_sample_partial_tracks() {
             Ptr, f32, u32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .goes_by_address(&[0x00e5_2fa0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_sample_partial_tracks_samples_the_tracks_between_two_profile_records(e),
         1 => prepare_sample_partial_tracks_stops_when_the_headers_are_missing(e),
@@ -5365,7 +5230,6 @@ fn animation_swap_animation_endian() {
         0x00e3_5050,
         animation_tracks::swap_animation_endian(Ptr)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5376,7 +5240,6 @@ fn animation_swap_animation_endian() {
         3 => prepare_the_swap_statistics_sit_at_0x20_of_the_exe_frame(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_ebb0])
     .run()
     .assert_same();
 }
@@ -5387,7 +5250,6 @@ fn animation_hka_skeleton_utils_get_descendants() {
         0x00cd_e450,
         animation_tracks::hka_skeleton_utils_get_descendants(Ptr, u32, u32, bool)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5409,7 +5271,6 @@ fn animation_fill_static_lanes() {
         0x00e3_3a30,
         animation_tracks::fill_static_lanes(u32, u32, f32, f32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5429,7 +5290,6 @@ fn animation_sample_wavelet_chunks() {
         0x00e3_0200,
         animation_tracks::sample_wavelet_chunks(u32, f32, u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5439,7 +5299,6 @@ fn animation_sample_wavelet_chunks() {
         2 => prepare_sampling_from_chunks_keeps_its_blocks_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5450,7 +5309,6 @@ fn animation_sample_partial_tracks() {
         0x00e3_59f0,
         animation_tracks::sample_partial_tracks(Ptr, f32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5462,7 +5320,6 @@ fn animation_sample_partial_tracks() {
         4 => prepare_track_counts_that_differ_are_recounted(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5473,7 +5330,6 @@ fn animation_sample_delta_chunks() {
         0x00e3_54b0,
         animation_tracks::sample_delta_chunks(u32, f32, u32, u32, u32, u32, Ptr, u32)
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5482,7 +5338,6 @@ fn animation_sample_delta_chunks() {
         1 => prepare_chunk_sampling_blends_inside_a_block_or_adds_the_next_block(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5495,7 +5350,6 @@ fn animation_hka_wavelet_compressed_animation_sample_partial_tracks() {
             Ptr, f32, u32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5508,7 +5362,6 @@ fn animation_hka_wavelet_compressed_animation_sample_partial_tracks() {
         5 => prepare_sampling_tracks_keeps_its_slots_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }

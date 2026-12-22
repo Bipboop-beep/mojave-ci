@@ -108,7 +108,6 @@ mod hkpsimplecollisionresponse_agent {
                 u32, u32, u32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cd_4b60, 0x00cd_55b0, 0x00df_5950, 0x00df_5f80])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -192,7 +191,6 @@ mod hkpsimplecollisionresponse_agent {
                 u32, f32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00df_5950, 0x00df_5f80, 0x00df_5e80])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -359,7 +357,6 @@ args![this].to_vec()
             0x00cf_92c0,
             hkpsimulation_callback::process_entry(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cf_edd0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -516,8 +513,7 @@ mod hkpsimplecontactconstraintdata_contact_callbacks {
                 e.mem.set_u8(properties2 + 0xf, 0x02);
 
                 args![data, info, atom, 0x77u32].to_vec()
-            })
-            .goes_by_address(&[0x00df_2510,0x00d9_2820,0x00d0_0ca0,0x00cf_ff00]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -767,8 +763,7 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
                 e.mem.set_u32(contact + 0x100, m.body_a);
 
                 args![m.mgr, m.first_node, 0x22u32, info, holder, 0x33u32, contact].to_vec()
-            })
-            .goes_by_address(&[0x00ca_c860, 0x00d9_2df0,0x00cf_d800,0x00ca_0c40,0x00cf_cba0,0x00d0_1850]).run()
+            }).run()
             .assert_same();
     }
 
@@ -813,8 +808,7 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
                 e.mem.set_u32(m.mgr + 0x38, constraint);
 
                 args![m.mgr, case.word(0), m.owner].to_vec()
-            })
-            .goes_by_address(&[0x00d0_1900,0x00d0_01c0,0x00cf_d200]).run()
+            }).run()
             .assert_same();
     }
 
@@ -870,8 +864,7 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
                 log_calls(e, 0x0900_0014, &log);
 
                 args![this, collidable_a, collidable_b, 0u32, result].to_vec()
-            })
-            .goes_by_address(&[0x00d0_19b0,0x00d0_0270]).run()
+            }).run()
             .assert_same();
     }
 
@@ -923,7 +916,6 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
             });
             args![this, out].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .run()
         .assert_same();
     }
@@ -1078,7 +1070,6 @@ mod hkpsimplecontactconstraintdata_dispatch {
     #[test]
     fn hkp_dynamics_cp_id_mgr_new_id() {
         Diff::new(entry!(0x00d9_3140, hkpsimplecontactconstraintdata_dispatch::hkp_dynamics_cp_id_mgr_new_id(Ptr, u8) -> i32))
-            .goes_by_address(&[MEMORY_ROUTER, 0x00c9_0940])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
@@ -1321,7 +1312,6 @@ mod hkpsimpleshapephantom_dispatch {
             }
             args![this, position, input, 0xc0c0u32, 0x5757u32].to_vec()
         })
-        .goes_by_address(&[0x00d0_7ec0])
         .run()
         .assert_same();
     }
@@ -1504,9 +1494,7 @@ mod hkpsimulation_dispatch {
 
     #[test]
     fn hkp_simulation_re_collide_after_step_failure() {
-        Diff::new(entry!(0x00cf_8820, hkpsimulation_dispatch::hkp_simulation_re_collide_after_step_failure(Ptr) -> u32))
-
-            .goes_by_address(&[0x00d0_14f0, 0x00c9_6ff0]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_8820, hkpsimulation_dispatch::hkp_simulation_re_collide_after_step_failure(Ptr) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
@@ -1623,7 +1611,7 @@ mod hkpsimpleconstraintcontactmgr_group {
 
     #[test]
     fn hkp_simple_constraint_contact_mgr_add_toi_impl() {
-        Diff::new(entry!(0x00cf_ce80, hkpsimpleconstraintcontactmgr_group::hkp_simple_constraint_contact_mgr_add_toi_impl(Ptr, u32, u32, u32, u32, f32, u32, u32, Ptr, u32) -> u32)).goes_by_address(&[0x00cf_d800,0x00d0_1850]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_ce80, hkpsimpleconstraintcontactmgr_group::hkp_simple_constraint_contact_mgr_add_toi_impl(Ptr, u32, u32, u32, u32, f32, u32, u32, Ptr, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let (body_a, body_b) = two_bodies(e, 1, 0);
@@ -1669,7 +1657,7 @@ args![this,
                     0x77u32,
                     float_pointer,
                     0x99u32].to_vec()
-}).goes_by_address(&[0x00d0_0110]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -1984,7 +1972,6 @@ mod hkpsimulation_link {
     #[test]
     fn hkp_simulation_advance_time() {
         Diff::new(entry!(0x00cf_8a40, hkpsimulation_link::hkp_simulation_advance_time(Ptr) -> u32))
-            .goes_by_address(&[0x00cf_89c0, 0x00d0_1380])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2148,7 +2135,6 @@ mod hkpsimulation_query {
             e.mem.set_u8(this + 0x10, 1);
             args![this, 0.5f32 + case.word(0) as f32].to_vec()
         })
-        .goes_by_address(&[0x00cf_8da0])
         .run()
         .assert_same();
     }
@@ -2189,7 +2175,6 @@ mod hkpsimulation_scene {
     #[test]
     fn hkp_simulation_collide() {
         Diff::new(entry!(0x00cf_8bc0, hkpsimulation_scene::hkp_simulation_collide(Ptr) -> u32))
-            .goes_by_address(&[0x00cf_8820, 0x00d0_14f0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2305,17 +2290,6 @@ mod hkpshapephantom_sdk {
         Diff::new(
             entry!(0x00c9_e830, hkpshapephantom_sdk::hkp_shape_phantom_set_shape(Ptr, u32) -> bool),
         )
-        .goes_by_address(&[
-            ADD_REFERENCE,
-            REMOVE_REFERENCE,
-            WORLD_QUEUE_OPERATION,
-            REMOVE_PHANTOM_BP,
-            ADD_PHANTOM_BP,
-            FIRE_WORLD_PHANTOM_SHAPE_SET,
-            FIRE_PHANTOM_SHAPE_SET,
-            WORLD_UNLOCK_FIRST,
-            WORLD_UNLOCK_SECOND,
-        ])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -2531,13 +2505,13 @@ args![this, 1u32, 2u32, 3u32, 4u32, 5u32].to_vec()
         e.mem.set_u8(body_a + 0xd1, 3);
         e.mem.set_u8(body_b + 0xd1, 5+case.word(0) as u8);
 args![this, 0x7000u32, body_a, body_b].to_vec()
-}).goes_by_address(&[0x00d9_2510])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hkp_simple_contact_constraint_data_collision_response_end_callback() {
-        Diff::new(entry!(0x00d9_2fd0, hkpsimplecontactconstraintdata_sdk::hkp_simple_contact_constraint_data_collision_response_end_callback(Ptr, u32, f32, u32, u32, u32, u32))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_2fd0, hkpsimplecontactconstraintdata_sdk::hkp_simple_contact_constraint_data_collision_response_end_callback(Ptr, u32, f32, u32, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let log = new_log();
@@ -2740,7 +2714,6 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[FIRE_COLLIDABLE_REMOVED])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -2783,7 +2756,6 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[FIRE_COLLIDABLE_ADDED, MEMORY_ROUTER, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -2942,7 +2914,7 @@ mod hkpsimplecontactconstraintdata_service {
 
     #[test]
     fn hkp_simple_contact_constraint_data_allocate_contact_point() {
-        Diff::new(entry!(0x00d9_2df0, hkpsimplecontactconstraintdata_service::hkp_simple_contact_constraint_data_allocate_contact_point(Ptr, Ptr, Ptr, Ptr) -> i32)).goes_by_address(&[0x00d9_2690, 0x00cb_74d0,0x00d9_3140]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_2df0, hkpsimplecontactconstraintdata_service::hkp_simple_contact_constraint_data_allocate_contact_point(Ptr, Ptr, Ptr, Ptr) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
         let count = case.word(0) as u16;
 
@@ -3071,7 +3043,7 @@ mod hkpsimpleshapephantom_service {
 
     #[test]
     fn hkp_simple_shape_phantom_clone() {
-        Diff::new(entry!(0x00d1_f7e0, hkpsimpleshapephantom_service::hkp_simple_shape_phantom_clone(Ptr) -> Ptr)).goes_by_address(&[0x00ca_92a0, 0x00c8_5750,0x00d1_f730]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_f7e0, hkpsimpleshapephantom_service::hkp_simple_shape_phantom_clone(Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3184,7 +3156,6 @@ mod hkpsimpleworldraycaster_service {
                 Ptr, Ptr, Ptr, i32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cf_ab30])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3314,17 +3285,6 @@ mod hkpsimulation_service {
                 Ptr, u32, i32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00d2_8680,
-            0x00d1_a330,
-            0x00cf_9c60,
-            0x00c9_1020,
-            0x00c9_1030,
-            0x00cf_a400,
-            0x00c9_1120,
-            0x00c9_1140,
-            0x00cf_1b10,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3369,7 +3329,6 @@ mod hkpsimulation_service {
                 Ptr, u32, i32, u32, Ptr, u32
             )
         ))
-        .goes_by_address(&[0x00cf_9c60, 0x00cf_a7d0, 0x00cf_a400, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3603,8 +3562,7 @@ mod hkpsimulation_simulation_steps {
                 }
 
                 args![this, step].to_vec()
-            })
-            .goes_by_address(&[0x00cb_55d0, 0x00c9_3570, 0x00d8_8b50, 0x00d8_92d0,0x00c9_2b50,0x00c8_5750,0x00cf_8b00,0x00cf_a6e0,0x00cb_5420,0x00d0_15a0,0x00d2_8a30,0x00d1_a330,0x00d0_1440]).run()
+            }).run()
             .assert_same();
     }
 
@@ -3676,13 +3634,6 @@ mod hkpsimulation_simulation_steps {
             let (list, _) = entities(e);
             args![list, 2u32, world].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d1_a330,
-            0x00cf_7130,
-            0x00cf_70f0,
-            0x00cf_7080,
-        ])
         .run()
         .assert_same();
     }
@@ -4393,7 +4344,6 @@ mod hkpsimulation_vector {
     #[test]
     fn collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage() {
         Diff::new(entry!(0x00cf_9480, hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(u32, u32, i32, u32, u32, u32)))
-            .goes_by_address(&[0x00d0_8260, 0x00cf_dbe0, 0x00cb_1a90, 0x00a2_9680, 0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -4463,7 +4413,6 @@ mod hkpsimulation_vector {
                 let info = e.mem.alloc(0x80);
                 args![PASS_THIS, bodies, 2i32-case.word(0) as i32, info, PASS_CALLBACK, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00cb_1870, 0x00cb_18f0, 0x00cb_1fe0])
             .run()
             .assert_same();
     }
@@ -4474,7 +4423,6 @@ mod hkpsimulation_vector {
             0x00cf_a080,
             hkpsimulation_vector::hkp_simulation_collide_internal(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cf_9c60, 0x00cf_f3c0, 0x00d0_1650])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

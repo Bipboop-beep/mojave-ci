@@ -5,7 +5,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{color, NIMAIN};
 
-const NI_ALLOC: u32 = 0x00aa_1070;
 const FAKE_READ: u32 = 0x00ff_6510;
 const FAKE_WRITE: u32 = 0x00ff_6514;
 const FAKE_SAVE_LINK: u32 = 0x00ff_6518;
@@ -72,7 +71,6 @@ fn color_and_color_a_streaming_and_viewer_strings() {
         color::color_get_viewer_string(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -100,7 +98,6 @@ fn color_and_color_a_streaming_and_viewer_strings() {
         color::color_a_get_viewer_string(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {

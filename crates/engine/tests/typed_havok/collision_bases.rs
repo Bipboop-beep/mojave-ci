@@ -7,7 +7,6 @@ trait ListenerCases {
 impl ListenerCases for Diff {
     fn listener_cases(self, deleting: bool) -> Self {
         self.family_with_doubles(&HAVOK)
-            .goes_by_address(&[0x0096_a2d0, 0x0047_0470, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
                 e.map(0x011c_c000, 4096);

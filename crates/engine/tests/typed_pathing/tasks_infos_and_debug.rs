@@ -12,85 +12,6 @@ use engine_typed::pathing::{
 
 const SWEEP: usize = 24;
 
-/// The callees outside the named families; those a case does not answer for run as translations.
-const CALLEES: &[u32] = &[
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1080,
-    0x0040_1660,
-    0x0040_1680,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_8d60,
-    0x0040_fba0,
-    0x0040_fbf0,
-    0x0043_91c0,
-    0x0043_9410,
-    0x0043_d410,
-    0x0044_0460,
-    0x0045_34f0,
-    0x0045_37b0,
-    0x0045_cec0,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0047_2890,
-    0x0047_d0b0,
-    0x0048_3710,
-    0x0048_5110,
-    0x0048_5d50,
-    0x0049_41c0,
-    0x0049_ed90,
-    0x004b_0680,
-    0x004b_6e90,
-    0x004b_9ba0,
-    0x0050_8050,
-    0x0052_4cf0,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_ddd0,
-    0x0055_9a40,
-    0x0057_5ca0,
-    0x0058_7410,
-    0x0059_bb30,
-    0x005a_8040,
-    0x005c_3420,
-    0x005d_8550,
-    0x005d_c980,
-    0x005e_04c0,
-    0x005e_04f0,
-    0x0060_d4b0,
-    0x0063_3c90,
-    0x0066_b0d0,
-    0x0069_3d50,
-    0x0069_aee0,
-    0x0069_af10,
-    0x007c_b2e0,
-    0x0084_4160,
-    0x0084_4700,
-    0x0084_54f0,
-    0x0085_3130,
-    0x0087_ac60,
-    0x008b_e1b0,
-    0x008c_7aa0,
-    0x008d_6f30,
-    0x0090_3600,
-    0x0096_11e0,
-    0x0098_5be0,
-    0x0099_0890,
-    0x0099_0a60,
-    0x009a_4320,
-    0x00a5_9c60,
-    0x00a5_a040,
-    0x00a5_ecb0,
-    0x00aa_13e0,
-    0x00b5_7e30,
-    0x00c5_6680,
-    0x00c5_8d30,
-    0x00c5_8f00,
-    0x00c5_a0f0,
-];
-
 /// The pathing family and the callees that go by address, under every rounding.
 trait CalleesDiff {
     fn with_callees(self) -> Diff;
@@ -101,7 +22,6 @@ impl CalleesDiff for Diff {
         self.family_with_doubles(&PATHING)
             .family_with_doubles(&EXTRA_DATA)
             .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
             .control_words(ROUNDING_BY_THREAD)
     }
 }

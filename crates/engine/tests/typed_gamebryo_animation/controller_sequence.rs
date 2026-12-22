@@ -7,8 +7,7 @@
 //!
 //! Functions of this batch that the native code calls are reached by address while this batch is
 //! not yet in `animation/mod.rs`: the call's words still compare through
-//! `translation_calls_plainly`, and `goes_by_address` accepts the direct run's by-address call
-//! (their own tests cover them directly).
+//! `translation_calls_plainly` (their own tests cover them directly).
 
 use engine as _;
 use engine_core::prelude::*;
@@ -411,7 +410,6 @@ fn controller_sequence_tag_construct() {
             tag, sources[0], sources[1], sources[2], sources[3], sources[4],
         ]
     })
-    .goes_by_address(&[0x00a3_0640])
     .run()
     .assert_same();
 }
@@ -475,7 +473,6 @@ fn controller_sequence_item_array_destructor() {
         }
         vec![elements, case.word(0)]
     })
-    .goes_by_address(&[0x00a3_0700])
     .run()
     .assert_same();
 }
@@ -511,7 +508,6 @@ fn controller_sequence_tag_array_destructor() {
         }
         vec![elements, case.word(0)]
     })
-    .goes_by_address(&[0x00a3_0750])
     .run()
     .assert_same();
 }
@@ -552,7 +548,6 @@ fn controller_sequence_take_interpolator_out() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1260])
-    .goes_by_address(&[0x00a3_1260])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -573,7 +568,6 @@ fn controller_sequence_take_interpolator_out() {
         }
         vec![this, 1, destination]
     })
-    .goes_by_address(&[0x00a3_0640])
     .run()
     .assert_same();
 }
@@ -637,8 +631,6 @@ fn controller_sequence_create_object() {
         e.register(0x00a3_16a0, |_, a| a[0].into_ret());
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a3_16a0])
     .run()
     .assert_same();
 }
@@ -714,7 +706,6 @@ fn controller_sequence_construct() {
             case.word(2),
         ]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -728,7 +719,6 @@ fn controller_sequence_take_out_and_release() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_17e0, 0x00a3_1260])
-    .goes_by_address(&[0x00a3_17e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -744,7 +734,6 @@ fn controller_sequence_take_out_and_release() {
         }
         vec![this, 1]
     })
-    .goes_by_address(&[0x00a3_0640])
     .run()
     .assert_same();
 }
@@ -764,7 +753,6 @@ fn controller_sequence_add_interpolator() {
         0x00a3_1500,
         0x00a3_15b0,
     ])
-    .goes_by_address(&[0x00a3_1400, 0x00a3_2330])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         exe_data(e);
@@ -878,7 +866,6 @@ fn controller_sequence_item_load_binary() {
         let item = e.mem.alloc(0x10);
         vec![item, stream]
     })
-    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }
@@ -905,7 +892,6 @@ fn controller_sequence_id_tag_load_binary() {
         let interpolator = e.mem.alloc(4);
         vec![tag, stream, interpolator]
     })
-    .goes_by_address(&[0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }
@@ -937,7 +923,6 @@ fn controller_sequence_save_binary() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_41f0])
     .run()
     .assert_same();
 }
@@ -975,7 +960,6 @@ fn controller_sequence_set_controller() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_3130])
-    .goes_by_address(&[0x00a3_3130])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1060,7 +1044,6 @@ fn controller_sequence_morph_keys_correspond() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00aa_1370])
     .run()
     .assert_same();
 }
@@ -1131,7 +1114,6 @@ fn controller_sequence_is_equal() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_0cc0])
-    .goes_by_address(&[0x00a3_0cc0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         exe_data(e);
@@ -1186,8 +1168,6 @@ fn controller_sequence_is_equal() {
         }
         vec![this, other]
     })
-    .goes_by_address(&[0x00aa_1360])
-    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -1276,7 +1256,6 @@ fn controller_sequence_copy_members() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1400])
-    .goes_by_address(&[0x00a3_1400])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         exe_data(e);
@@ -1318,7 +1297,6 @@ fn controller_sequence_copy_members() {
         set_float(e, this.wrapping_add(0x30), 4.5);
         vec![this, dest, 0x1111]
     })
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1339,7 +1317,6 @@ fn controller_sequence_copy_over() {
         0x00a3_3570,
         0x00a3_1400,
     ])
-    .goes_by_address(&[0x00a3_17e0, 0x00a3_1500, 0x00a3_15b0, 0x00a3_3570])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1367,8 +1344,6 @@ fn controller_sequence_copy_over() {
         }
         vec![this, dest, 0x1111]
     })
-    .goes_by_address(&[0x00a3_0640])
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1382,7 +1357,6 @@ fn controller_sequence_create_clone() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_3570, 0x00a3_1400])
-    .goes_by_address(&[0x00a3_3570])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1402,9 +1376,6 @@ fn controller_sequence_create_clone() {
         let this = sequence(e, 0);
         vec![this, 0x1111]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a3_16a0])
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1418,7 +1389,6 @@ fn controller_sequence_destructor() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1500, 0x00a3_15b0, 0x00a3_1740])
-    .goes_by_address(&[0x00a3_1500, 0x00a3_15b0, 0x00a3_1740])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1447,7 +1417,6 @@ fn controller_sequence_destructor() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -1464,7 +1433,6 @@ fn controller_sequence_scalar_deleting_destructor() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1500, 0x00a3_15b0, 0x00a3_1740])
-    .goes_by_address(&[0x00a3_5640])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1479,8 +1447,6 @@ fn controller_sequence_scalar_deleting_destructor() {
         e.mem.set_u32(this.wrapping_add(0x5c), 0x9000);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -1494,7 +1460,6 @@ fn controller_sequence_grow_arrays() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1880, 0x00a3_1400, 0x00a3_1500, 0x00a3_15b0])
-    .goes_by_address(&[0x00a3_1880, 0x00a3_1400, 0x00a3_1500, 0x00a3_15b0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1544,7 +1509,6 @@ fn controller_sequence_process_clone() {
         controller_sequence::ni_controller_sequence_process_clone(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x00a5_f860])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -1597,7 +1561,6 @@ fn controller_sequence_process_clone() {
         e.mem.set_u32(process, map);
         vec![this, process]
     })
-    .goes_by_address(&[0x00a5_d430])
     .run()
     .assert_same();
 }
@@ -1642,7 +1605,6 @@ fn controller_sequence_link_object() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -1750,7 +1712,6 @@ fn controller_sequence_morph_frame() {
         e.mem.set_u32(this.wrapping_add(0x20), keys);
         vec![this, other, time.to_bits()]
     })
-    .goes_by_address(&[0x00aa_1360, 0x00aa_1370])
     .run()
     .assert_same();
 }
@@ -1883,7 +1844,6 @@ fn controller_sequence_make_controllers() {
         }
         vec![this, target, palette, 0]
     })
-    .goes_by_address(&[0x00a5_c480])
     .run()
     .assert_same();
 }
@@ -1897,7 +1857,6 @@ fn controller_sequence_attach() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1910])
-    .goes_by_address(&[0x00a3_1910])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -1970,7 +1929,6 @@ fn controller_sequence_copy_pose_interpolators() {
         0x00a3_1500,
         0x00a3_15b0,
     ])
-    .goes_by_address(&[0x00a3_17e0, 0x00a3_12d0, 0x00a3_2bc0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -2024,7 +1982,6 @@ fn controller_sequence_copy_pose_interpolators() {
         e.mem.set_u32(destination.wrapping_add(0x10), 1);
         vec![this, destination, 0, 0, case.word(0)]
     })
-    .goes_by_address(&[0x00a3_0640, 0x00a3_0750])
     .run()
     .assert_same();
 }
@@ -2047,7 +2004,6 @@ fn controller_sequence_add_controller_interpolators() {
         0x00a3_1500,
         0x00a3_15b0,
     ])
-    .goes_by_address(&[0x00a3_12d0, 0x00a3_2bc0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -2120,7 +2076,6 @@ fn controller_sequence_add_controller_interpolators() {
         };
         vec![this, text, controller]
     })
-    .goes_by_address(&[0x00a3_0640])
     .run()
     .assert_same();
 }
@@ -2135,7 +2090,6 @@ fn controller_sequence_from_source_object() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_2a10, 0x00a3_4480, 0x00a3_3130])
-    .goes_by_address(&[0x00a3_2a10, 0x00a3_4480])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[2, 0]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -2185,8 +2139,6 @@ fn controller_sequence_from_source_object() {
         let out = e.mem.alloc(4);
         vec![source, out]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -2200,7 +2152,6 @@ fn controller_sequence_load_binary() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_3950, 0x00a3_3a50])
-    .goes_by_address(&[0x00a3_3950, 0x00a3_3a50])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         exe_data(e);
@@ -2242,8 +2193,6 @@ fn controller_sequence_load_binary() {
         let this = e.mem.alloc(0x74);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a5_d610])
-    .goes_by_address(&[0x00a6_45b0, 0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }
@@ -2257,7 +2206,6 @@ fn controller_sequence_get_viewer_strings() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_1140])
-    .goes_by_address(&[0x00a3_1140])
     .inputs(&[Input::Of(&[8, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
@@ -2304,8 +2252,6 @@ fn controller_sequence_get_viewer_strings() {
         e.mem.set_u16(strings.wrapping_add(0xe), 1);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a5_d6e0])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2319,7 +2265,6 @@ fn controller_sequence_post_link_object() {
     ))
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a3_0d40, 0x00a3_2940, 0x00a3_4480, 0x00a3_3130])
-    .goes_by_address(&[0x00a3_0d40, 0x00a3_2940, 0x00a3_4480])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         exe_data(e);
@@ -2373,7 +2318,6 @@ fn controller_sequence_post_link_object() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a3_0640, 0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }

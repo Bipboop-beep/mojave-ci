@@ -1673,7 +1673,6 @@ fn calculate_value_diff() {
     ])
     .max_cases(600)
     .setup(calculate_words)
-    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -1922,11 +1921,9 @@ fn calculate_value_scenes_diff() {
         dispatch::tile::calculate_value(Ptr<_>, u8)
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00ad_87c0])
     .translation_calls_plainly(&[0x00ed_4563])
-    .goes_by_address(&[0x0072_ba80])
     .inputs(&[
         Input::Of(SCENE_INDEXES),
         Input::Of(&[0xfa1, 0xfc4, 10_005]),
@@ -1950,7 +1947,6 @@ fn calculate_value_scenes_diff() {
             (0.0, 0.0),
         )
     })
-    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -1994,11 +1990,9 @@ fn calculate_value_float_sweep_diff() {
         dispatch::tile::calculate_value(Ptr<_>, u8)
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00ad_87c0])
     .translation_calls_plainly(&[0x00ed_4563])
-    .goes_by_address(&[0x0072_ba80])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32, Input::Flag])
     .max_cases(300)
     .float_sweep(96)
@@ -2129,9 +2123,4 @@ fn clear_actions_in_place_diff() {
     .setup(destructor_words)
     .run()
     .assert_same();
-}
-
-/// The crt family's addresses, for the tests whose setup stands in its `sprintf_s` (`00406d00`).
-fn crt_members() -> Vec<u32> {
-    (crt::CRT.funcs)().iter().map(|f| f.0).collect()
 }

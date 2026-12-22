@@ -106,8 +106,6 @@ fn constructor_sets_the_vtable_and_clears_the_state() {
         0x0080_7e10,
         effect::fn_00807e10(Ptr<BoundItemEffect>, u32, u32, u32) -> u32
     ))
-    .goes_by_address(&[0x0080_6c20])
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(32)
     .setup(|e, case| {
@@ -129,8 +127,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -138,7 +134,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -151,9 +146,6 @@ fn destructor_releases_cached_models_and_item_changes() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_cee0, 0x005f_0cc0, 0x00ec_43fb])
-    .goes_by_address(&[0x0080_d930])
-    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0044_5300, ok);
@@ -188,9 +180,6 @@ fn destructor_releases_cached_models_and_item_changes() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this]
     })
-    .goes_by_address(&[0x004b_c780])
-    .goes_by_address(&[0x0044_5300])
-    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -204,12 +193,6 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
-    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
-    .goes_by_address(&[0x005f_5f80])
-    .goes_by_address(&[0x0040_3e60])
-    // The model loader's queue by name, which the copy's cached models go to.
-    .goes_by_address(&[0x0044_4040])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -238,7 +221,6 @@ fn copy_copies_items_and_queues_the_cached_models() {
         super::active_effect_lifetime::copy_source(e, this);
         vec![this]
     })
-    .goes_by_address(&[0x004b_c650])
     .run()
     .assert_same();
 }
@@ -250,10 +232,6 @@ fn fn_008085f0_allocates_and_constructs() {
         effect::fn_008085f0(u32, u32, u32) -> u32
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000])
-    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
-    .goes_by_address(&[0x005f_5f80])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -277,8 +255,6 @@ fn start_dispels_without_an_actor_or_item() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_a300])
-    .goes_by_address(&[0x0067_33e0, 0x0080_4210])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0059_bb30, |_, _| ret(0));
@@ -298,8 +274,6 @@ fn start_loads_the_setting_model_and_reads_its_time() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_cee0, 0x0067_33e0, 0x0082_2b40])
-    .goes_by_address(&[0x0040_a300])
     .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -319,7 +293,6 @@ fn start_loads_the_setting_model_and_reads_its_time() {
         e.mem.set_u32(this + 0xa0, 0x1234);
         vec![this]
     })
-    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -333,7 +306,6 @@ fn update_waits_for_the_appear_time_then_summons() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0067_33e0, 0x00ec_43fb])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(64)
     .setup(|e, case| {
@@ -359,7 +331,6 @@ fn update_keeps_the_weapon_set_up_and_dispels_for_the_player() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x008a_6970, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
@@ -390,10 +361,8 @@ fn update_sets_up_a_worn_armor() {
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
@@ -418,21 +387,7 @@ fn summon_swaps_the_held_weapon() {
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_c550])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_fe20,
-        0x0041_0360,
-        0x0041_2380,
-        0x0041_ab70,
-        0x0048_cee0,
-        0x0067_33e0,
-        0x0082_2b40,
-        0x0088_c650,
-        0x0088_c790,
-        0x00ec_43fb,
-    ])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
@@ -470,7 +425,6 @@ fn summon_swaps_the_held_weapon() {
         e.register(0x0044_7080, |_, _| ret(0));
         vec![this]
     })
-    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -482,19 +436,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0041_0360,
-        0x0041_ab70,
-        0x0067_33e0,
-        0x0082_2b40,
-        0x0088_c650,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[0x005d_43c0, 0x0044_7080])
-    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
@@ -527,8 +469,6 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         e.register(0x0080_4210, ok);
         vec![this]
     })
-    .goes_by_address(&[0x004b_c650])
-    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -540,19 +480,8 @@ fn finish_gives_the_displaced_weapon_back() {
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0041_b040,
-        0x0057_5610,
-        0x0067_33e0,
-        0x0070_37c0,
-        0x0088_c650,
-        0x0088_c790,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
@@ -576,7 +505,6 @@ fn finish_gives_the_displaced_weapon_back() {
         e.register(0x0048_3710, ok);
         vec![this]
     })
-    .goes_by_address(&[0x004b_c780])
     .run()
     .assert_same();
 }
@@ -588,25 +516,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_a300])
-    .goes_by_address(&[
-        0x0048_3710,
-        0x0048_cee0,
-        0x0057_5610,
-        0x0067_33e0,
-        0x0070_37c0,
-        0x007d_f1d0,
-        0x0082_2b40,
-        0x0088_c790,
-        0x0093_3270,
-        0x0097_3fd0,
-        0x00aa_13e0,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[super::DELETE_ITEM])
-    .goes_by_address(&[0x0081_c720])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
@@ -643,9 +553,6 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         e.register(0x0070_37c0, ok);
         vec![this]
     })
-    .goes_by_address(&[0x004b_c780])
-    .goes_by_address(&[0x0044_5300])
-    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -656,7 +563,6 @@ fn fn_008099c0_accepts_only_characters() {
         0x0080_99c0,
         effect::fn_008099c0(Ptr<BoundItemEffect>, u32) -> bool
     ))
-    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0x1000, 0x2000])])
     .setup(|e, case| {
         let this = rig(e);
@@ -673,9 +579,6 @@ fn save_size_counts_the_displaced_items() {
         0x0080_9a00,
         effect::bound_item_effect_get_save_size(Ptr<BoundItemEffect>, u32) -> u16
     ))
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0080_6da0])
-    .goes_by_address(&[0x0080_6da0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -695,7 +598,6 @@ fn save_size_counts_the_displaced_items() {
         e.mem.set_u32(this + 0x50 + 4 * 9, shirt);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0086_2110, 0x004b_e5a0])
     .run()
     .assert_same();
 }
@@ -706,9 +608,6 @@ fn save_game_writes_presence_bytes_and_the_state() {
         0x0080_9bd0,
         effect::bound_item_effect_save_game(Ptr<BoundItemEffect>, u32)
     ))
-    .goes_by_address(&[0x0080_6de0, 0x0082_5c00])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -728,7 +627,6 @@ fn save_game_writes_presence_bytes_and_the_state() {
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0086_2110, 0x004b_e6f0])
     .run()
     .assert_same();
 }
@@ -740,12 +638,6 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
         effect::bound_item_effect_load_game(Ptr<BoundItemEffect>, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0080_6e30])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[super::DELETE_ITEM])
-    .goes_by_address(&[0x0076_b630])
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x004b_e930])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);
@@ -781,7 +673,6 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
         e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -794,19 +685,6 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0048_cee0,
-        0x004c_8f30,
-        0x0067_33e0,
-        0x0080_6e70,
-        0x0082_2b40,
-        0x0088_c650,
-        0x0088_c790,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[0x005d_43c0, super::SAVE_VERSION])
-    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e70, ok);
@@ -837,8 +715,6 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x004b_ed00, 0x004b_c650])
-    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -850,7 +726,6 @@ fn fn_0080a700_hands_the_item_to_another_bound_armor() {
         effect::fn_0080a700(u32, u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0067_33e0, 0x00ec_43fb])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -879,8 +754,6 @@ fn fn_0080a700_hands_the_item_to_another_bound_armor() {
         let effect = if case.word(0) != 0 { other } else { this };
         vec![actor, shirt, effect]
     })
-    .goes_by_address(&[0x004b_c650])
-    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }

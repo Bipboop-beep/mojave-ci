@@ -65,7 +65,6 @@ fn writes_from_00705fe0() {
     Diff::new(entry!(0x0071_9160, methods::interfacemanager_construct_2(Ptr, u32, u32) -> Ptr))
         .family(&INTERFACE)
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_6f60])
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1), Sample(2)]),

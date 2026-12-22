@@ -25,9 +25,6 @@ fn with_a_proxy_the_velocity_is_read_between_two_thunk_calls() {
         0x0080_7080,
         listener::bhk_character_proxy_get_hk_linear_velocity(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0045_8b20, 0x0062_0b80])
-    .goes_by_address(&[0x00ca_c950])
-    .goes_by_address(&[0x00ca_c950])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x10);
@@ -99,22 +96,10 @@ fn rig(e: &mut Engine, count: i32, tests: &'static [u32]) -> (u32, u32) {
 fn fn_00806f20_stores_velocity_for_untested_entries_except_kind_0x1e() {
     Diff::new(entry!(0x0080_6f20, listener::fn_00806f20(Ptr, u32, u32)))
         .family(&magic::MAGIC)
-        .goes_by_address(&[
-            0x0056_f930,
-            0x00c7_fa90,
-            0x0043_b4d0,
-            0x0043_b540,
-            0x0045_8b20,
-            0x0062_0b80,
-            0x008c_71b0,
-            0x0055_32a0,
-        ])
-        .goes_by_address(&[0x004b_59f0])
         .setup(|e, _| {
             let (source, table) = rig(e, 3, &[0, 0, 0]);
             vec![0x1000, source, table]
         })
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -123,23 +108,10 @@ fn fn_00806f20_stores_velocity_for_untested_entries_except_kind_0x1e() {
 fn fn_00806f20_stops_at_the_players_entry() {
     Diff::new(entry!(0x0080_6f20, listener::fn_00806f20(Ptr, u32, u32)))
         .family(&magic::MAGIC)
-        .goes_by_address(&[
-            0x0056_f930,
-            0x00c7_fa90,
-            0x0043_b4d0,
-            0x0043_b540,
-            0x0045_8b20,
-            0x0062_0b80,
-            0x0089_f4e0,
-            0x008c_71b0,
-            0x0055_32a0,
-        ])
-        .goes_by_address(&[0x004b_59f0])
         .setup(|e, _| {
             let (source, table) = rig(e, 4, &[1, 1, 1, 1]);
             vec![0x1000, source, table]
         })
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }

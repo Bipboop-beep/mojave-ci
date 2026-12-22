@@ -63,7 +63,6 @@ impl SoundDiff for Diff {
     fn sound(self) -> Self {
         self.family(&game_sound::GAME_SOUND)
             .translation_calls_plainly(&[0x00ec_bd18])
-            .goes_by_address(&[0x00ee_81e6, 0x00ee_81ec, 0x00ee_81f2, 0x00ee_81f8])
             .family(&engine_core::typed::leaf::LEAVES)
             .family(&crt::CRT)
             .family(&archives::ARCHIVES)
@@ -281,7 +280,6 @@ fn game_sound_00aefd20() {
         }
         vec![SOUND, REGION]
     })
-    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -409,7 +407,6 @@ fn game_sound_00aed660() {
         game_sound::sound::set_volume(Ptr, f32) -> u8
     ))
     .sound()
-    .goes_by_address(&[0x00ad_9060, 0x00ad_ac30])
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 5, 7]),
@@ -446,7 +443,6 @@ fn game_sound_00aed660() {
         answers(e, 0, 0);
         vec![SOUND, case.f32(0).to_bits()]
     })
-    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -497,7 +493,6 @@ fn game_sound_00aed080() {
             }
             vec![SOUND, case.word(1)]
         })
-        .goes_by_address(&[0x00ae_9af0])
         .run()
         .assert_same();
 }
@@ -547,7 +542,6 @@ fn game_sound_00aefda0() {
         e.register(STUBS + 0x44, |e, _| ret(e.mem.u32(ANSWERS)));
         vec![SOUND, case.f32(0).to_bits(), case.f32(1).to_bits()]
     })
-    .goes_by_address(&[0x00ae_9cf0])
     .run()
     .assert_same();
 }
@@ -678,7 +672,6 @@ fn game_sound_00aeafb0() {
             full_sound(e, case.word(0));
             vec![SOUND]
         })
-        .goes_by_address(&[0x00ae_93f0])
         .run()
         .assert_same();
 }
@@ -696,7 +689,6 @@ fn game_sound_00af1cc0() {
         full_sound(e, case.word(0));
         vec![SOUND, case.word(1)]
     })
-    .goes_by_address(&[0x00ae_93f0])
     .run()
     .assert_same();
 }
@@ -933,7 +925,6 @@ fn game_sound_00aeac20() {
         );
         vec![SOUND, case.word(0)]
     })
-    .goes_by_address(&[0x00ae_9360])
     .run()
     .assert_same();
 }
@@ -949,7 +940,6 @@ fn game_sound_00aeae10() {
         construction(e);
         vec![SOUND]
     })
-    .goes_by_address(&[0x00ae_9360])
     .run()
     .assert_same();
 }
@@ -961,7 +951,6 @@ fn game_sound_00af0400() {
         game_sound::sound::io_procedure(u32, u32, u32, u32) -> u32
     ))
     .sound()
-    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1, 2]),
@@ -1011,7 +1000,6 @@ fn game_sound_00af1e00() {
         game_sound::sound::open_reader(Ptr, u32) -> u8
     ))
     .sound()
-    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1153,7 +1141,6 @@ fn game_sound_00aef090() {
         placement(e, case.word(0), case.word(2), case.word(3));
         vec![SOUND, case.word(1), 0x4120_0000, 0]
     })
-    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -1173,7 +1160,6 @@ fn game_sound_00aed990() {
             e.mem.set_u32(SOUND + 0x218, case.word(1));
             vec![SOUND]
         })
-        .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
         .run()
         .assert_same();
 }
@@ -1212,7 +1198,6 @@ fn game_sound_00aebff0() {
         game_sound::sound::open_ogg(Ptr) -> u32
     ))
     .sound()
-    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 0x0400_3000, 0x0240_1000, 0x0010_0002, 0x0600_0001]),
         Input::Of(&[0, 1, 2]),
@@ -1256,7 +1241,6 @@ fn game_sound_00aebff0() {
         e.register(0x00aa_4060, |_, _| ret(0));
         vec![SOUND]
     })
-    .goes_by_address(&[0x00ae_9c50])
     .run()
     .assert_same();
 }
@@ -1447,7 +1431,6 @@ fn winmm(e: &mut Engine) {
 fn game_sound_00aeb270() {
     Diff::new(entry!(0x00aeb270, game_sound::sound::open(Ptr) -> u32))
         .sound()
-        .goes_by_address(&[0x00aa_1d10])
         .inputs(&[
             Input::Of(&[
                 0,
@@ -1514,7 +1497,6 @@ fn game_sound_00aeb270() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND]
         })
-        .goes_by_address(&[0x00ae_9c50, 0x00ae_9d50])
         .run()
         .assert_same();
 }
@@ -1630,7 +1612,6 @@ fn game_sound_00aec530() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND]
         })
-        .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10, 0x00ae_9c50, 0x00ae_9de0])
         .run()
         .assert_same();
 }
@@ -1862,7 +1843,6 @@ fn game_sound_00af0630() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND, ORIGINAL, case.word(10)]
         })
-        .goes_by_address(&[0x00ae_97a0, 0x00ae_9c50])
         .control_words(&ROUNDING_BY_THREAD)
         .run()
         .assert_same();

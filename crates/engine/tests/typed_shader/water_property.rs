@@ -95,7 +95,6 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::process::PROCESS)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .goes_by_address(&[NODE_POOL_REFILL])
 }
 #[test]
 fn passes() {
@@ -180,7 +179,6 @@ fn destroy() {
             e.mem.set_u32(this + 0x134, shared);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -363,7 +361,6 @@ fn viewer_strings() {
         e.mem.set_u16(strings + 0xa, 4);
         args![0x900u32, strings].to_vec()
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -416,7 +413,6 @@ fn copy_members() {
         e.mem.set_u32(this + 0x128, next);
         args![this, clone, 0x77u32].to_vec()
     })
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }
@@ -441,7 +437,6 @@ fn clone_property() {
         let clone = e.mem.alloc(0x158);
         args![this, clone].to_vec()
     })
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }

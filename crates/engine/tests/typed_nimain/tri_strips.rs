@@ -13,10 +13,7 @@ const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
 const TRI_STRIPS_DATA_CONSTRUCT: u32 = 0x00a7_5dc0;
 const GEOM_RENDER_IMMEDIATE: u32 = 0x00a8_0610;
 const TRI_BASED_CONSTRUCT: u32 = 0x00a8_9740;
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RENDER_STRIPS: u32 = 0x00ff_3370;
 const FAKE_GET_INDICES: u32 = 0x00ff_3374;
 const FAKE_SET_MODEL: u32 = 0x00ff_3378;
@@ -39,12 +36,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         ) -> Ptr
     ))
     .with(strips_diff)
-    .goes_by_address(&[
-        NI_NEW,
-        TRI_STRIPS_DATA_CONSTRUCT,
-        AV_CONSTRUCT,
-        STATE_CONSTRUCT,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
@@ -78,7 +69,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         tri_strips::construct_with_data(Ptr, Ptr) -> Ptr
     ))
     .with(strips_diff)
-    .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
     .setup(|e, _| {
         object_world(e);
         e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
@@ -91,7 +81,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
 
     Diff::new(entry!(0x00a7_1d30, tri_strips::render_immediate(Ptr, Ptr)))
         .with(strips_diff)
-        .goes_by_address(&[GEOM_RENDER_IMMEDIATE])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             e.register(GEOM_RENDER_IMMEDIATE, |_, _| Ret::default());
@@ -119,7 +108,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         tri_strips::create_clone(Ptr, Ptr) -> Ptr
     ))
     .with(strips_diff)
-    .goes_by_address(&[NI_NEW, TRI_BASED_CONSTRUCT, CLONE_MAP_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
@@ -176,7 +164,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         tri_strips::get_viewer_strings(Ptr, Ptr)
     ))
     .with(strips_diff)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .inputs(&[Input::Of(&[1, 10])])
     .setup(|e, c| {
         object_world(e);
@@ -185,7 +172,6 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         let strings = make_viewer_strings(e, c.word(0) as u16, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -53,7 +53,6 @@ trait MaterialCases {
 impl MaterialCases for Diff {
     fn compiling(self, size: u32) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(&[0x00ec_61c0])
             .inputs(&[Input::Of(&[1, 2, 4, 5]), Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
                 let shader = programs(e, size, c.word(1));
@@ -73,7 +72,6 @@ impl MaterialCases for Diff {
     fn releasing(self, size: u32, delete: bool) -> Diff {
         self.with_shader_doubles()
             .family_with_doubles(&crt::CRT)
-            .goes_by_address(&[0x00b7_9de0, 0x00be_0870])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
                 let shader = programs(e, size, c.word(0));
@@ -90,7 +88,6 @@ impl MaterialCases for Diff {
     }
     fn creating(self, size: u32, vt: u32) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
             .inputs(&[Input::Flag])
             .setup(move |e, c| {
                 tile::constructor(e);
@@ -350,7 +347,6 @@ fn hair_stages() {
     Diff::new(entry!(0x00bd_0ae0, materials::hair_stages(Ptr) -> bool))
         .with_shader_doubles()
         .family(&cell_refs::CELL_REFS)
-        .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f])
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, c| {
             world(e);
@@ -463,7 +459,6 @@ fn create_hair() {
 fn setup_geometry() {
     Diff::new(entry!(0x00bd_16d0, materials::setup_geometry(Ptr, u32) -> u32))
         .common()
-        .goes_by_address(&[0x00a5_be90])
         .setup(|e, _| {
             super::d3d_system_desc_and_state_group::setup_sys(e);
             vec![e.mem.alloc(0x40), 0x8000]

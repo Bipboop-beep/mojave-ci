@@ -133,21 +133,6 @@ mod hkmathutil_callback {
                 Ptr<HkMathUtilDecomposition>,
             )
         ))
-        .goes_by_address(&[
-            0x00cb_20b0,
-            0x00de_9080,
-            0x00de_8f10,
-            0x00cd_4f10,
-            0x00cd_4b60,
-            0x00cd_5140,
-            0x00cd_4d40,
-            0x00cd_4e00,
-            0x00cb_26e0,
-            0x0056_11c0,
-            0x00cb_2d90,
-            0x00cb_21e0,
-            0x00de_8da0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -522,7 +507,6 @@ mod hkmatrix3_dispatch {
             hkmatrix3_dispatch::jacobi_rotation_of_a_nonzero_element(u32, u32, Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
@@ -536,7 +520,6 @@ mod hkmatrix3_dispatch {
             let out = e.mem.alloc(16);
             args![u32::from(case.word(0) == 1), 1u32, m, out].to_vec()
         })
-        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -638,7 +621,6 @@ mod hkmemorymeshshape_dispatch {
             0x00e4_a460,
             hkmemorymeshshape_dispatch::hk_memory_mesh_shape_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -663,7 +645,6 @@ mod hkmemorymeshshape_dispatch {
 
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00cb_0c00])
         .run()
         .assert_same();
     }
@@ -1183,7 +1164,7 @@ mod hkmatrix3_link {
 
     #[test]
     fn diagonalising_a_symmetric_matrix() {
-        Diff::new(entry!(0x00cd_56c0, hkmatrix3_link::diagonalising_a_symmetric_matrix(Ptr, Ptr, Ptr, i32, f32) -> u32)).family(&HAVOK).goes_by_address(&[0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cd_56c0, hkmatrix3_link::diagonalising_a_symmetric_matrix(Ptr, Ptr, Ptr, i32, f32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         setup_constants(e);
@@ -1192,7 +1173,7 @@ mod hkmatrix3_link {
         let vectors = e.mem.alloc(0x30);
         let values = e.mem.alloc(16);
 args![this, vectors, values, 20i32-case.word(0) as i32, 1e-6f32].to_vec()
-}).goes_by_address(&[0x00ec_6040])
+})
 .run().assert_same();
     }
 }
@@ -1499,7 +1480,6 @@ mod hkmemorymeshshape_object {
 
             args![this, collector, case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d0_6f80])
         .run()
         .assert_same();
     }
@@ -1679,7 +1659,6 @@ mod hkmemorymeshshape_sdk {
             0x00e4_a040,
             hkmemorymeshshape_sdk::hk_memory_mesh_shape_lock_section(Ptr, u32, u32, Ptr)
         ))
-        .goes_by_address(&[0x00e6_0cb0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1761,7 +1740,7 @@ mod hkmemorystreamreader_sdk {
         let this = reader(e, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
         let out = e.mem.alloc(16);
 args![this, out, 4i32-case.word(0) as i32].to_vec()
-}).goes_by_address(&[0x00cb_1260])
+})
 .run().assert_same();
     }
 }

@@ -126,7 +126,6 @@ fn texture_data_format_matching_and_lifecycle() {
         td::texture_data_read_d3d_desc(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[PIXEL_FORMAT_DEFAULT])
     .inputs(&[Input::Of(&[2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_tex_light(e);
@@ -194,7 +193,6 @@ fn texture_data_format_matching_and_lifecycle() {
         td::texture_data_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_OBJECT_CONSTRUCT, PIXEL_FORMAT_DEFAULT])
     .setup(|e, _| {
         setup_tex_light(e);
         let this = e.mem.alloc(0x6c);
@@ -207,7 +205,6 @@ fn texture_data_format_matching_and_lifecycle() {
     let configure = |has_flags: bool| {
         move |diff: Diff| {
             diff.family(&SHADER)
-                .goes_by_address(&[NI_OBJECT_DESTRUCT, NI_DELETE])
                 .inputs(&[Input::Flag, Input::Flag])
                 .setup(move |e, c| {
                     setup_tex_light(e);
@@ -244,7 +241,6 @@ fn texture_data_format_matching_and_lifecycle() {
         td::find_closest_pixel_format(Ptr, Ptr, Ptr, Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[GET_IMAGE_CONVERTER])
     .inputs(&[
         Input::Of(&[0, 1, 4, 7, 8, 9, 11, 12, 15]),
         Input::Of(&[1, 2, 3, 4]),
@@ -313,7 +309,6 @@ fn cube_map_data_all_six() {
         td::cube_map_data_deleting_destructor(Ptr, u8) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[CUBE_BASE_DESTRUCT, NI_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_tex_light(e);
@@ -327,7 +322,6 @@ fn cube_map_data_all_six() {
         td::cube_map_data_create_d3d_texture(Ptr) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[REPORT_EMPTY])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_tex_light(e);
@@ -357,7 +351,6 @@ fn cube_map_data_all_six() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[REPORT_EMPTY])
             .inputs(&[Input::Of(&[0, 2, 3])])
             .setup(|e, c| {
                 setup_tex_light(e);
@@ -398,14 +391,6 @@ fn cube_map_data_all_six() {
         td::cube_map_data_create(Ptr, Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        REPORT_EMPTY,
-        NI_NEW,
-        CUBE_BASE_CONSTRUCT,
-        GET_IMAGE_CONVERTER,
-        REPLACEMENT_DATA,
-        CUBE_SET_MIPMAP,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_tex_light(e);
@@ -486,7 +471,6 @@ fn cube_map_data_all_six() {
 
     Diff::new(entry!(0x00e8_b0c0, td::cube_map_data_refresh(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[CUBE_SET_MIPMAP, GET_IMAGE_CONVERTER, REPORT_EMPTY])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             setup_tex_light(e);
@@ -568,7 +552,6 @@ fn light_manager_all_sixteen() {
         lm::light_entry_update(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[MEMSET])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32, Input::F32])
     .float_sweep(12)
@@ -607,7 +590,6 @@ fn light_manager_all_sixteen() {
         lm::light_entry_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[MEMSET])
     .setup(|e, _| {
         setup_tex_light(e);
         let entry = e.mem.alloc(0x74);
@@ -622,7 +604,6 @@ fn light_manager_all_sixteen() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_tex_light(e);
@@ -643,7 +624,6 @@ fn light_manager_all_sixteen() {
 
     Diff::new(entry!(0x00e8_b560, lm::light_manager_disable_all(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[LOCK_ACQUIRE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_tex_light(e);
@@ -671,7 +651,6 @@ fn light_manager_all_sixteen() {
 
     Diff::new(entry!(0x00e8_b5f0, lm::light_list_add_head(Ptr, Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[ALLOCATE_NODE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_tex_light(e);
@@ -691,14 +670,6 @@ fn light_manager_all_sixteen() {
 
     Diff::new(entry!(0x00e8_b630, lm::light_manager_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[
-            MAP_FIRST_POS,
-            MAP_REMOVE_AT,
-            NI_DELETE,
-            LOCK_ACQUIRE,
-            MAP_REMOVE_ALL,
-            NI_FREE,
-        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_tex_light(e);
@@ -733,7 +704,6 @@ fn light_manager_all_sixteen() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 
@@ -742,14 +712,6 @@ fn light_manager_all_sixteen() {
         lm::light_manager_apply_effects(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        NI_NEW,
-        MEMSET,
-        MAP_SET_AT,
-        ALLOCATE_NODE,
-        LOCK_ACQUIRE,
-        LIST_REMOVE_TAIL,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32])
     .float_sweep(10)
@@ -831,7 +793,6 @@ fn light_manager_all_sixteen() {
         lm::light_manager_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, MEMSET])
     .setup(|e, _| {
         setup_tex_light(e);
         let lib = e.mem.alloc(8);
@@ -895,9 +856,7 @@ fn light_manager_all_sixteen() {
         lm::light_manager_remove_light(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[MAP_REMOVE_AT, LIST_REMOVE_ITEM, NI_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         setup_tex_light(e);
         let dev = e.mem.alloc(8);
@@ -930,13 +889,6 @@ fn light_manager_all_sixteen() {
         lm::light_manager_remove_all_lights(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        MAP_REMOVE_AT,
-        LIST_REMOVE_TAIL,
-        LIST_REMOVE_HEAD,
-        LOCK_ACQUIRE,
-        NI_DELETE,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_tex_light(e);

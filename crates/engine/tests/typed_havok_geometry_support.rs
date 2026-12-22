@@ -62,7 +62,6 @@ mod owned_arrays {
             0x00e4_9f40,
             owned_arrays::array_destructor_releases_and_frees_an_owned_block(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -206,7 +205,6 @@ mod referenced_arrays {
     #[test]
     fn assigns_pointers_and_arrays_with_reference_counts() {
         Diff::new(entry!(0x00e6_1770, referenced_arrays::assigns_pointers_and_arrays_with_reference_counts(Ptr, Ptr) -> Ptr))
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
@@ -398,7 +396,6 @@ mod block_insert {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00d2_cc70])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.register(MEMORY_ROUTER, |_, _| Ret {
@@ -466,7 +463,6 @@ mod track_arrays {
                 u32, u32, i32
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -689,7 +685,6 @@ mod triangle_edges {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
-        .goes_by_address(&[0x00a2_9680])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_u32(0x0126_0010, 0x4444);
@@ -712,8 +707,6 @@ mod triangle_edges {
             e.mem.set_u8(out, 0xee);
             args![this, out].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00cb_1fe0, 0x00cb_18f0, 0x00cb_1a90])
-        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -1059,7 +1052,6 @@ mod constraint_pivots {
         Diff::new(
             entry!(0x00e5_b8f0, constraint_pivots::failed_pivots_return_one(u32, u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00e5_ad40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1243,11 +1235,9 @@ mod wavelet_analysis {
             0x00e5_0650,
             wavelet_analysis::the_block_for_a_report_run_is_built_from_the_record(u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00e5_0ca0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e4_f910])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for (address, words) in EXE_WORDS {
@@ -1340,11 +1330,9 @@ mod wavelet_analysis {
             0x00e5_0920,
             wavelet_analysis::column_ranges_set_flags_and_write_midpoints(u32, u32, u32, u32, u8)
         ))
-        .goes_by_address(&[0x00e4_ead0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e4_f910])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for (address, words) in EXE_WORDS {
@@ -1425,7 +1413,6 @@ mod wavelet_analysis {
             let out = buffer(e, &[-1.0; 12]);
             args![info, matrix, flags, out, case.word(0).to_le_bytes()[0]].to_vec()
         })
-        .goes_by_address(&[0x00e4_ebb0, 0x00e4_e660])
         .run()
         .assert_same();
     }
@@ -1863,12 +1850,10 @@ mod array_copy {
 
     #[test]
     fn copy_constructor_reserves_and_constructs_every_element() {
-        Diff::new(entry!(0x00e4_e420, array_copy::copy_constructor_reserves_and_constructs_every_element(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e4_e420, array_copy::copy_constructor_reserves_and_constructs_every_element(Ptr, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cb_0bd0])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0010_0000);
                 e.map(0x0126_0000, 0x0000_1000);
@@ -1956,7 +1941,6 @@ mod paired_rows {
     #[test]
     fn paired_rows_solve() {
         Diff::new(entry!(0x00e5_9a40, paired_rows::solve(u32, u32, u32, u32)))
-            .goes_by_address(&[0x00df_22f0, 0x00e5_9340])
             .local_at(0x00e5_9340, 0, 0)
             .local_at(0x00e5_9340, 1, 16)
             .local_at(0x00e5_9340, 2, 0)
@@ -2107,7 +2091,6 @@ mod primitive_indices {
                 }
             }
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .run()
         .assert_same();
     }
@@ -2137,7 +2120,6 @@ mod primitive_indices {
                 _ => args![5i32, a, 5i32, 7i32, b].to_vec(),
             }
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_1260])
         .run()
         .assert_same();
     }
@@ -2167,7 +2149,6 @@ mod primitive_indices {
                 _ => args![5i32, a, 5i32, 7i32, b].to_vec(),
             }
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_1260])
         .run()
         .assert_same();
     }
@@ -2188,7 +2169,6 @@ mod primitive_indices {
                 e.mem.set_u8(a + 20, 0);
                 args![a, b].to_vec()
             })
-            .goes_by_address(&[0x00e6_0e40])
             .run()
             .assert_same();
     }
@@ -2196,7 +2176,6 @@ mod primitive_indices {
     #[test]
     fn primitive_indices_triangle_count() {
         Diff::new(entry!(0x00e6_13f0,primitive_indices::triangle_count(Ptr) ->i32))
-            .goes_by_address(&[0x00e6_73f0])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -2219,7 +2198,6 @@ mod primitive_indices {
             0x00e6_1420,
             primitive_indices::triangle(Ptr, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00e6_73f0, 0x00e6_7420])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[1, 3, 4, 6])])
         .setup(|e, case| {
@@ -2576,7 +2554,6 @@ mod byte_unpack {
             0x00e4_8580,
             byte_unpack::appending_shifts_the_value_and_grows_a_full_array(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2617,7 +2594,6 @@ mod byte_unpack {
         Diff::new(entry!(0x00e4_89b0, byte_unpack::constructors_store_their_tables(Ptr) -> u32))
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
-            .goes_by_address(&[0x00cb_fba0])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
@@ -2747,7 +2723,6 @@ mod array_insert {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
-        .goes_by_address(&[0x00d2_cc70, 0x00c9_08c0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.register(MEMORY_ROUTER, |_, _| Ret {
@@ -2803,7 +2778,6 @@ mod array_insert {
             0x00e4_ab50,
             array_insert::every_section_gets_the_collect_call_with_the_argument(Ptr, u32)
         ))
-        .goes_by_address(&[0x00e6_1480])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2837,10 +2811,8 @@ mod array_insert {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940, 0x00e4_ae00, 0x00e6_1530])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
-        .goes_by_address(&[0x00d5_a4c0, 0x00cc_e530])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.register(MEMORY_ROUTER, |_, _| Ret {
@@ -2912,7 +2884,6 @@ mod record_arrays {
             0x00e4_8df0,
             record_arrays::record_is_appended_to_both_arrays(Ptr, u32, i32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -3122,7 +3093,6 @@ mod transform_path {
         0x00e4_a5a0,
         transform_path::found_path_applies_the_clamped_transforms_in_order(Ptr, u32, u32, i32) -> u32
         ))
-            .goes_by_address(&[0x00e4_a540, 0x00de_8e50, 0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3253,11 +3223,9 @@ mod polygon_mask {
         0x00e4_9120,
         polygon_mask::polygon_entry_keeps_the_vertices_with_set_bits(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00e4_9040])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e6_07c0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_u32(0x0126_0010, 0x4444);
@@ -3849,7 +3817,6 @@ mod track_analysis {
             e.mem.set_f32(0x010c_71bc, 1.);
             args![a, b, c, 0u8].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -3970,7 +3937,6 @@ mod triangle_features {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let [a, b, c, d, u, _, _, _] = buffers(e);
             values(e, a, &[0.25 + case.word(0) as f32, 0.5, 0.]);
@@ -3979,7 +3945,6 @@ mod triangle_features {
             e.mem.set_f32(d + 8, 1.);
             args![a, b, c, d, u].to_vec()
         })
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .run()
         .assert_same();
     }
@@ -4056,7 +4021,6 @@ mod constraint_step {
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
-        .goes_by_address(&[X87_SQRT])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -4208,7 +4172,7 @@ mod bounds_list {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00e5_d040])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
@@ -4328,10 +4292,8 @@ mod frame_offsets {
             0x00e5_b3a0,
             frame_offsets::frames_follow_the_flag_and_the_signed_offset(u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c7_f690, 0x00dd_04d0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00d5_3d30])
         .setup(|e, case| {
             let _calls = record(e, &[SET_TRANSFORMED_INVERSE_POS, PASS_VECTORS, ADD_BODY]);
             let variant = case.word(0);
@@ -4355,10 +4317,8 @@ mod frame_offsets {
                 u32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c7_f690, 0x00e3_b850, 0x00dd_04d0])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00c7_4ac0])
         .setup(|e, case| {
             let _calls = record(
                 e,
@@ -4574,7 +4534,6 @@ mod height_samples {
     #[test]
     fn heights_are_quantised_to_16_bits_by_truncation() {
         Diff::new(entry!(0x00e4_99d0, height_samples::heights_are_quantised_to_16_bits_by_truncation(Ptr, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -4601,11 +4560,10 @@ mod height_samples {
     #[test]
     fn array_constructor_copies_the_pointers_and_references_them() {
         Diff::new(entry!(0x00e4_9e50, height_samples::array_constructor_copies_the_pointers_and_references_them(Ptr, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cb_fba0])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u32(0x0126_0010, 0x4444);

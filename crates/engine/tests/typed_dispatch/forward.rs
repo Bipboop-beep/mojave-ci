@@ -50,7 +50,7 @@ fn result(word: u32, st0: u32) -> Ret {
 }
 /// Stands in for `target`, answering the case's words, and passes `count` parameters.
 fn forwarding(diff: Diff, count: usize, target: u32) -> Diff {
-    diff.goes_by_address(&[target]).setup(move |e, c| {
+    diff.setup(move |e, c| {
         let r = result(c.word(0), c.word(1));
         e.register_double(target, move |_, _| r);
         parameters(count, c.word(0))
@@ -349,7 +349,6 @@ fn forward_from_00462ec0() {
         .assert_same();
     Diff::new(entry!(0x0046_e850, forward::tesdatahandler_forward_make_path_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> i32)).with_forward(6, 0x00ec_825b, false).run().assert_same();
     Diff::new(entry!(0x0046_fd30, forward::tesdatahandler_forward_mbsicmp(u32, u32) -> i32))
-        .goes_by_address(&[0x00ec_8364])
         .family(&DISPATCH)
         .family(&engine_typed::crt::CRT)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1083,7 +1082,7 @@ fn forward_from_00517610() {
     .with_forward(1, 0x0040_3d30, false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0052_baf0, forward::tesimagespacemodifier_forward_key_interpolator_construct(Ptr) -> u32)).goes_by_address(&[0x00a3_c340]).with_forward(1, 0x00a3_c340, false).run().assert_same();
+    Diff::new(entry!(0x0052_baf0, forward::tesimagespacemodifier_forward_key_interpolator_construct(Ptr) -> u32)).with_forward(1, 0x00a3_c340, false).run().assert_same();
     Diff::new(entry!(
         0x0052_d220,
         forward::tesimagespacemodifier_forward(Ptr)
@@ -1771,7 +1770,6 @@ fn forward_from_0066e910() {
             e.mem.set_u32(0x011c_4b48, 0);
             vec![head]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
     Diff::new(entry!(0x0076_a3d0, forward::hackingmenu_forward_2(Ptr, Ptr) -> bool))
@@ -1960,7 +1958,6 @@ fn forward_from_007d9ec0() {
         forward::bgsreconstructformsinallfilesmap_forward(Ptr)
     ))
     .family(&DISPATCH)
-    .goes_by_address(&[0x0072_ba80])
     .inputs(&[Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         const ARRAY_BYTES: u32 = 0x10;
@@ -2154,12 +2151,10 @@ fn forward_from_00905ae0() {
         forward::highprocess_forward_message_holder_destruct(Ptr)
     ))
     .with_forward(1, 0x009b_c890, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_5b90, forward::adjust_and_forward_28(Ptr, u32) -> u32))
         .with_forward(2, 0x008d_f980, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2167,12 +2162,10 @@ fn forward_from_00905ae0() {
         forward::lipsyncbackgroundmanager_forward(Ptr)
     ))
     .with_forward(1, 0x00c3_cea0, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_5e00, forward::lip_task_get_description(Ptr, u32, u32) -> bool))
         .with_forward(3, 0x00c3_d0e0, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2180,14 +2173,12 @@ fn forward_from_00905ae0() {
         forward::middlehighprocess_forward_to_member_queued_file_pointer_release(Ptr)
     ))
     .with_forward(1, 0x0044_cbf0, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0091_5ef0, forward::middlehighprocess_forward_actor_byte_70(Ptr, u32) -> u8),
     )
     .with_forward(2, 0x008b_3b90, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2195,7 +2186,6 @@ fn forward_from_00905ae0() {
         forward::middle_high_process_cast_ability(Ptr, u32, u32, u8)
     ))
     .with_forward(4, 0x0081_5600, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2203,7 +2193,6 @@ fn forward_from_00905ae0() {
         forward::middle_high_process_transfer_disease(Ptr, u32, u32, u32, u8)
     ))
     .with_forward(5, 0x0081_57a0, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2211,7 +2200,6 @@ fn forward_from_00905ae0() {
         forward::middle_high_process_process_get_up_one_hour(Ptr, u32)
     ))
     .with_forward(2, 0x0088_d640, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2219,17 +2207,14 @@ fn forward_from_00905ae0() {
         forward::middlehighprocess_forward_to_member_controller_set_value_450(u32, u32)
     ))
     .with_forward(2, 0x004a_3f10, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_7b30, forward::modifierlist_forward(Ptr)))
         .with_forward(1, 0x0093_70b0, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_7d50, forward::forward_18(Ptr, u32)))
         .with_forward(2, 0x0093_70b0, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2237,32 +2222,26 @@ fn forward_from_00905ae0() {
         forward::forward_set_or_clear_flag_mask(Ptr, u8)
     ))
     .with_forward(2, 0x0043_b370, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_97e0, forward::actor_controls_disabled(Ptr) -> u8))
         .with_forward(1, 0x005a_03f0, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_d4f0, forward::playercharacter_forward() -> u8))
         .with_forward(0, 0x0045_4af0, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0094_c380, forward::playercharacter_forward_2(Ptr)))
         .with_forward(1, 0x0062_1370, false)
-        .goes_by_address(&[0x0062_1370])
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0094_c640, forward::playercharacter_forward_modifier_item_getter(Ptr, u32, u32) -> f32)).with_forward(3, 0x0088_0660, true).goes_by_address(&[0x00a6_d2d0]).run().assert_same();
+    Diff::new(entry!(0x0094_c640, forward::playercharacter_forward_modifier_item_getter(Ptr, u32, u32) -> f32)).with_forward(3, 0x0088_0660, true).run().assert_same();
     Diff::new(entry!(
         0x0094_c660,
         forward::playercharacter_forward_modifier_item_setter(Ptr, u32, f32)
     ))
     .with_forward(3, 0x0088_0690, true)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2270,7 +2249,6 @@ fn forward_from_00905ae0() {
         forward::playercharacter_forward_magic_caster_cast_ability(Ptr, u32, u8)
     ))
     .with_forward(3, 0x0081_5600, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2278,16 +2256,14 @@ fn forward_from_00905ae0() {
         forward::playercharacter_forward_magic_caster_transfer_disease(Ptr, u32, u32, u8)
     ))
     .with_forward(4, 0x0081_57a0, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
-    Diff::new(entry!(0x0094_ca20, forward::playercharacter_forward_magic_target_add_target(Ptr, u32, u32, u32, u8) -> u8)).with_forward(5, 0x0082_30f0, false).goes_by_address(&[0x00a6_d2d0]).run().assert_same();
+    Diff::new(entry!(0x0094_ca20, forward::playercharacter_forward_magic_target_add_target(Ptr, u32, u32, u32, u8) -> u8)).with_forward(5, 0x0082_30f0, false).run().assert_same();
     Diff::new(entry!(
         0x0094_fce0,
         forward::playercharacter_forward_to_member_process_lists_print_lists(Ptr, u32, u32)
     ))
     .with_forward(3, 0x008d_0600, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2297,12 +2273,10 @@ fn forward_from_00905ae0() {
         )
     ))
     .with_forward(2, 0x008d_5100, false)
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0095_ee60, forward::playercharacter_forward_3() -> u32))
         .with_forward(0, 0x0070_5800, false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -2558,29 +2532,24 @@ fn forward_from_00995870() {
 fn forward_from_009ed010() {
     Diff::new(entry!(0x009e_d010, forward::forward_24(Ptr, Ptr)))
         .with_forward(2, 0x0067_9a90, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_6190, forward::sandboxpackage_forward(Ptr, u32) -> Ptr))
         .with_forward(2, 0x0055_8dd0, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_87b0, forward::tes_package_forward(Ptr)))
         .with_forward(1, 0x0067_96c0, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_8a80, forward::spectatorpackage_forward(Ptr, u32) -> Ptr))
         .with_forward(2, 0x009f_8ac0, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x009f_8d60, forward::bs_simple_array_spectator_threat_info_allocate(Ptr, u32) -> u32)).with_forward(2, 0x0040_1000, false).goes_by_address(&[0x00a6_cfe0]).run().assert_same();
-    Diff::new(entry!(0x009f_8d90, forward::bs_simple_array_spectator_threat_info_reallocate(Ptr, u32, u32) -> u32)).with_forward(3, 0x0042_f5d0, false).goes_by_address(&[0x00a6_cfe0]).run().assert_same();
+    Diff::new(entry!(0x009f_8d60, forward::bs_simple_array_spectator_threat_info_allocate(Ptr, u32) -> u32)).with_forward(2, 0x0040_1000, false).run().assert_same();
+    Diff::new(entry!(0x009f_8d90, forward::bs_simple_array_spectator_threat_info_reallocate(Ptr, u32, u32) -> u32)).with_forward(3, 0x0042_f5d0, false).run().assert_same();
     Diff::new(entry!(0x009f_9968, forward::forward_25(u32)))
         .with_forward(1, 0x00fd_f3c8, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     // 009f9bb0 runs: it allocates the format at 009f9bcf (`CALL [0x00fdf460]`), copies it at
@@ -2589,7 +2558,6 @@ fn forward_from_009ed010() {
     const FORMAT_BYTES: u32 = 0x10;
     Diff::new(entry!(0x009f_9d50, forward::forward_26(Ptr, Ptr) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[MEMCPY])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, FORMAT_BYTES]),
@@ -2638,12 +2606,10 @@ fn forward_from_009ed010() {
             }
             vec![destination, source]
         })
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_dd50, forward::adjust_and_forward_29(Ptr, u32) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, c| {
             const BASE: u32 = 8;
@@ -2657,81 +2623,65 @@ fn forward_from_009ed010() {
             e.register(DEALLOCATE, |_, _| Ret::default());
             vec![pin + BASE, c.word(0)]
         })
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_2640, forward::forward_to_member_string_set_text(u32) -> u32))
         .with_set_forward(1)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a2_5e00, forward::filetime_forward_to_member_import_compare_file_time(u32, u32) -> i32)).with_forward(2, 0x00fd_f06c, false).goes_by_address(&[0x00a6_cfe0]).run().assert_same();
+    Diff::new(entry!(0x00a2_5e00, forward::filetime_forward_to_member_import_compare_file_time(u32, u32) -> i32)).with_forward(2, 0x00fd_f06c, false).run().assert_same();
     Diff::new(entry!(0x00a2_f8a0, forward::forward_27(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00a6_cfe0, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_7620, forward::forward_28(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00a3_8ef0, false)
-        .goes_by_address(&[0x00a3_8ef0, 0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_d7a0, forward::forward_29(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00a5_c290, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_0ab0, forward::forward_30(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00aa_1000, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_0ad0, forward::forward_31(Ptr, Ptr) -> bool))
         .with_forward(2, 0x00a8_1fe0, false)
-        .goes_by_address(&[0x00a6_cfe0])
-        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00aa_2ea0, forward::forward_mem_stream_write_body(Ptr, u32, u32, u32, u32) -> u32),
     )
     .with_forward(5, 0x00aa_2dd0, false)
-    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00ad_6690, forward::forward_copy_strings(u32, u32, u32) -> u32))
         .with_forward(3, 0x00ad_5a80, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_e590, forward::forward_build_file_list(u32, u32, u32) -> u32))
         .with_forward(3, 0x00af_e420, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_9050, forward::forward_free_2(u32, u32)))
         .with_forward(2, 0x00ec_d291, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_8650, forward::forward_32(Ptr, u32) -> u32))
         .with_forward(2, 0x00b6_6780, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_8660, forward::forward_33(Ptr, u32) -> u32))
         .with_forward(2, 0x00b6_8ed0, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_87d0, forward::forward_34(Ptr, Ptr) -> bool))
         .with_forward(2, 0x00a5_d470, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_3770, forward::forward_35(Ptr, Ptr) -> bool))
         .with_forward(2, 0x00ba_8a80, false)
-        .goes_by_address(&[0x00a6_cfe0])
         .run()
         .assert_same();
 }
@@ -2740,7 +2690,6 @@ fn forward_from_009ed010() {
 fn forward_from_00be08b0() {
     Diff::new(entry!(0x00be_08b0, forward::forward_thunk_target(Ptr)))
         .with_forward(1, 0x00e8_14b0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00e8_14b0, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_4950, forward::forward_36(Ptr) -> u32))
@@ -2756,38 +2705,31 @@ fn forward_from_00be08b0() {
             e.register(0x00b6_da10, |_, _| Ret::default());
             vec![BASE]
         })
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00c1_a390, forward::tall_grass_tri_strips_forward_strips_create_clone(Ptr, u32) -> u32)).with_forward(2, 0x00a7_1db0, false).goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10]).run().assert_same();
+    Diff::new(entry!(0x00c1_a390, forward::tall_grass_tri_strips_forward_strips_create_clone(Ptr, u32) -> u32)).with_forward(2, 0x00a7_1db0, false).run().assert_same();
     Diff::new(entry!(0x00c1_a630, forward::forward_shape_create_clone(Ptr, u32) -> u32))
         .with_forward(2, 0x00a7_4640, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_4da0, forward::attach_point_pair_set_first(Ptr, Ptr) -> u32))
         .with_forward(2, 0x0043_ba10, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_4dc0, forward::attach_point_pair_set_second(Ptr, Ptr) -> u32))
         .with_forward(2, 0x0043_ba10, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5160, forward::ni_stream_forward(Ptr, Ptr)))
         .with_forward(2, 0x00a7_b3b0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5290, forward::bs_attach_points_is_equal(Ptr, Ptr) -> u8))
         .with_forward(2, 0x00a7_b3d0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_57f0, forward::forward_37(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00c6_ba30, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2795,35 +2737,30 @@ fn forward_from_00be08b0() {
         forward::bhk_world_set_hk_object(Ptr, u32)
     ))
     .with_forward(2, 0x00c8_7c50, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6630, forward::bhk_on_startup_callback_delete_adjustor_8(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6640, forward::bhk_on_startup_callback_delete_adjustor_12(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6650, forward::bhk_on_startup_callback_delete_adjustor_16(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6660, forward::bhk_on_startup_callback_delete_adjustor_20(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2831,7 +2768,6 @@ fn forward_from_00be08b0() {
         forward::bhk_world_scale_origin(Ptr, Ptr)
     ))
     .with_forward(2, 0x0045_8620, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2839,26 +2775,22 @@ fn forward_from_00be08b0() {
         forward::bhk_ni_collision_object_set_scene_graph_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00a8_10b0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00a8_10b0, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c7_5f40, forward::bhkragdollcontroller_forward_memory_allocate(Ptr, u32) -> u32),
     )
     .with_forward(2, 0x00aa_3e40, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c7_a5d0, forward::bs_simple_array_bone_transf_allocate(Ptr, u32) -> u32))
         .with_forward(2, 0x00aa_3e40, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00c7_a600, forward::bs_simple_array_bone_transf_reallocate(Ptr, u32, u32) -> u32),
     )
     .with_forward(3, 0x00aa_4150, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2866,7 +2798,6 @@ fn forward_from_00be08b0() {
         forward::bhk_shape_link_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00c8_7670, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2874,7 +2805,6 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_center_of_mass_in_local(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_14a0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2882,7 +2812,6 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_position(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_20d0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2890,7 +2819,6 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_rotation(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_2160, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2898,7 +2826,6 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_transform(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_2020, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
 }
@@ -3036,7 +2963,6 @@ fn forward_from_00cb7600() {
         forward::bhk_sp_collision_object_link_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00c8_7f80, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3044,12 +2970,10 @@ fn forward_from_00cb7600() {
         forward::bhk_sp_collision_object_save_binary(Ptr, Ptr)
     ))
     .with_forward(2, 0x00c6_5820, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cb_7630, forward::bhk_sp_collision_object_is_equal(Ptr, Ptr) -> u32))
         .with_forward(2, 0x00c8_7fb0, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3057,7 +2981,6 @@ fn forward_from_00cb7600() {
         forward::bhk_orient_hinged_body_action_copy_members(Ptr, Ptr, Ptr)
     ))
     .with_forward(3, 0x00c8_6800, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3065,21 +2988,18 @@ fn forward_from_00cb7600() {
         forward::bhk_ragdoll_template_copy_members(Ptr, u32, u32)
     ))
     .with_forward(3, 0x00a7_b330, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
-    Diff::new(entry!(0x00cb_9920, forward::bhkragdolltemplate_forward_extra_data_is_equal(Ptr, Ptr) -> u8)).with_forward(2, 0x00a7_b3d0, false).goes_by_address(&[0x00a7_d5e0]).run().assert_same();
+    Diff::new(entry!(0x00cb_9920, forward::bhkragdolltemplate_forward_extra_data_is_equal(Ptr, Ptr) -> u8)).with_forward(2, 0x00a7_b3d0, false).run().assert_same();
     Diff::new(entry!(
         0x00cb_e210,
         forward::hkp_hinge_constraint_data_get_constraint_info(Ptr, Ptr)
     ))
     .with_forward(2, 0x00d2_1a60, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cc_1960, forward::bhk_extra_data_process_clone(Ptr, u32) -> u32))
         .with_forward(2, 0x00a5_d430, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3087,17 +3007,14 @@ fn forward_from_00cb7600() {
         forward::bhkprismaticconstraint_forward_cinfo_get_viewer_strings(Ptr, Ptr)
     ))
     .with_forward(2, 0x00c8_a560, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cc_7ce0, forward::hk_fixed_constraint_cinfo_load_binary(Ptr, u32) -> u32))
         .with_forward(2, 0x00d5_0000, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00cc_7cf0, forward::hk_fixed_constraint_cinfo_save_binary(Ptr, u32) -> u32))
         .with_forward(2, 0x00d5_0010, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3105,19 +3022,16 @@ fn forward_from_00cb7600() {
         forward::bhk_mopp_bv_tree_shape_link_object(Ptr, u32)
     ))
     .with_forward(2, 0x00ca_4f00, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00cc_9ce0, forward::bhk_mopp_bv_tree_shape_register_streamables(Ptr, u32) -> u32),
     )
     .with_forward(2, 0x00ca_4f40, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cc_9cf0, forward::bhk_mopp_bv_tree_shape_is_equal(Ptr, u32) -> u32))
         .with_forward(2, 0x00c8_bf40, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3125,7 +3039,6 @@ fn forward_from_00cb7600() {
         forward::hkpphysicscontext_adjust_and_forward(Ptr, u32)
     ))
     .with_forward(2, 0x00cd_2260, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3133,7 +3046,6 @@ fn forward_from_00cb7600() {
         forward::hkp_sphere_shape_calc_content_statistics(Ptr, u32, u32)
     ))
     .with_forward(3, 0x00c9_0360, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3141,7 +3053,6 @@ fn forward_from_00cb7600() {
         forward::hka_skeleton_utils_transform_local_pose_to_model_pose(i32, u32, u32, u32)
     ))
     .with_forward(4, 0x00cd_dad0, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3149,7 +3060,6 @@ fn forward_from_00cb7600() {
         forward::hka_skeleton_utils_transform_model_pose_to_local_pose(i32, u32, u32, u32)
     ))
     .with_forward(4, 0x00cd_dd20, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3157,7 +3067,6 @@ fn forward_from_00cb7600() {
         forward::hkaskeletonutils_forward_array_insert(Ptr, u32, u32, u32)
     ))
     .with_forward(4, 0x00cd_e920, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3165,7 +3074,6 @@ fn forward_from_00cb7600() {
         forward::hkaragdollinstance_forward_pose_from_rigid_bodies(Ptr, Ptr)
     ))
     .with_forward(2, 0x00ce_1760, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3173,7 +3081,6 @@ fn forward_from_00cb7600() {
         forward::hkaskeletonmapper_forward_place_pose(Ptr, Ptr, Ptr, i32, Ptr)
     ))
     .with_forward(5, 0x00ce_2d10, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3181,7 +3088,6 @@ fn forward_from_00cb7600() {
         forward::hkpsimulation_forward_invalidate_tim_in_agent(u32, u32, u32, u32)
     ))
     .with_forward(4, 0x00cf_dbe0, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3189,12 +3095,10 @@ fn forward_from_00cb7600() {
         forward::hkpsimulation_forward(Ptr, u32, i32, u32, u32)
     ))
     .with_forward(5, 0x00cf_9480, false)
-    .goes_by_address(&[0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00d0_43b0, forward::hkjobqueue_forward_semaphore_acquire(Ptr) -> u32))
         .with_forward(1, 0x00d0_4380, false)
-        .goes_by_address(&[0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -3900,12 +3804,10 @@ fn forward_from_00ee6e34() {
         .assert_same();
     Diff::new(entry!(0x00fc_791c, forward::forward_83()))
         .with_forward(0, 0x00ec_3a1b, false)
-        .goes_by_address(&[0x00ec_3a1b])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_9bf0, forward::forward_84()))
         .with_forward(0, 0x0096_d290, false)
-        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
 }

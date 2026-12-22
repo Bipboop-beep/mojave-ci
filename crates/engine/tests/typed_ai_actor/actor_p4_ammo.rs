@@ -518,77 +518,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins, and the translation of
-/// the actor's byte +0x104).
-const BY_ADDRESS: &[u32] = &[
-    AMMO_REGEN_RATE,
-    0x0040_1170,
-    0x004a_b5b0,
-    0x0049_94f0,
-    0x0070_2360,
-    // The forms: the package flags, the package's creation and procedure type.
-    0x0067_a380,
-    0x0067_a850,
-    0x0067_a8d0,
-    0x0067_a950,
-    0x0067_aa50,
-    0x0067_aad0,
-    0x0067_ab50,
-    0x0067_abd0,
-    0x0067_ac50,
-    0x0067_0b90,
-    0x0067_77b0,
-    // The extra data: the slot's group, the combat style, the dismemberment, the base form.
-    0x0043_01b0,
-    0x0042_ea20,
-    0x0042_ea50,
-    0x0042_e820,
-    0x0041_81e0,
-    // The actor's byte +0x104 (its translation).
-    0x0049_3bb0,
-    // The animation groups.
-    0x005f_2440,
-    0x005f_2420,
-    0x005f_2370,
-    // The game update's readers and the player's animations.
-    0x0095_0a60,
-    0x0040_3e20,
-    0x0087_7720,
-    0x0052_4b60,
-    0x0064_50c0,
-    // The C runtime, the multibound getters, the dispatch, the draw packet and the facegen.
-    0x00ec_62c0,
-    0x0040_1000,
-    0x0067_33e0,
-    0x0043_d4d0,
-    0x0041_0220,
-    0x0043_fcd0,
-    0x0040_fc90,
-    0x0045_bb80,
-    0x0044_edb0,
-    0x0048_f7f0,
-    0x0049_1040,
-    0x0049_4740,
-    0x0049_5740,
-    0x0049_6080,
-    0x0051_e2a0,
-    0x0087_b7c0,
-    0x0081_2b00,
-    0x0049_38c0,
-    0x0056_0cf0,
-    0x005d_43c0,
-    0x0044_59e0,
-    0x004a_ae30,
-    0x008a_8150,
-    0x0044_6390,
-    0x005d_9f90,
-    0x0060_8d80,
-    0x004c_0bf0,
-    0x0052_4b40,
-    0x0082_6b90,
-    0x0087_a730,
-];
-
 /// The actor's process always there (for the bodies that, as the exe's, call its slots without a
 /// test).
 fn with_process(e: &mut Engine, w: &World) {
@@ -620,7 +549,6 @@ impl Checked for Diff {
         let diff = self
             .family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .max_calls(4000)
             .stack_bytes(0x40)
             .inputs(&inputs)
@@ -966,9 +894,6 @@ fn actor_p4_ammo_pain_and_ground() {
         actor_ammo::trigger_pain(Ptr<_>, u8, u8)
     ))
     .check(pain_check())
-    .goes_by_address(&[0x0040_8d60])
-    .goes_by_address(&[0x0052_99a0])
-    .goes_by_address(&[0x00a2_55b0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_7f40, actor_ammo::set_pain_timer(Ptr<_>, f32)))
@@ -1083,19 +1008,14 @@ fn actor_p4_ammo_reload_and_clip() {
         0x008a_8420,
         actor_ammo::reload(Ptr<_>, u32, i32, u8) -> bool
     ))
-    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .check(reload_check())
-    .goes_by_address(&[0x004d_0650])
-    .goes_by_address(&[0x004f_e160])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_8840, actor_ammo::queue_reload(Ptr<_>)))
-        .goes_by_address(&[0x004b_c550, 0x004b_f220])
         .check(queue_check())
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_88b0, actor_ammo::clip_count(Ptr<_>) -> u32))
-        .goes_by_address(&[0x004b_c550, 0x004b_f220])
         .check(count_check())
         .run()
         .assert_same();
@@ -1103,9 +1023,7 @@ fn actor_p4_ammo_reload_and_clip() {
         0x008a_88f0,
         actor_ammo::ammo_clip_percent(Ptr<_>) -> f32
     ))
-    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .check(percent_check())
-    .goes_by_address(&[0x004f_e160])
     .run()
     .assert_same();
 }

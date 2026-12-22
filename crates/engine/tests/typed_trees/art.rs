@@ -343,28 +343,10 @@ fn art_create() {
     .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[
-        0x0062_99a0,
-        0x00a8_0fa0,
-        0x0062_2290,
-        0x0062_6870,
-        0x00c6_b910,
-        0x00c6_b950,
-        0x00c6_b980,
-        0x00c8_5750,
-        0x00c8_7c30,
-        0x00c8_c5b0,
-        0x00c8_1380,
-        0x00c9_f050,
-    ])
-    .goes_by_address(&[0x0056_ea40])
-    .goes_by_address(&[FREE_RENDER_PASSES])
     .inputs(ART)
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
     .expect_stops(art_stops)
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
-    .goes_by_address(&[0x00a5_9c90, 0x00a7_1cc0, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -443,28 +425,10 @@ fn art_create_rounding() {
     .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[
-        0x0062_99a0,
-        0x00a8_0fa0,
-        0x0062_2290,
-        0x0062_6870,
-        0x00c6_b910,
-        0x00c6_b950,
-        0x00c6_b980,
-        0x00c8_5750,
-        0x00c8_7c30,
-        0x00c8_c5b0,
-        0x00c8_1380,
-        0x00c9_f050,
-    ])
-    .goes_by_address(&[0x0056_ea40])
-    .goes_by_address(&[FREE_RENDER_PASSES])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
-    .goes_by_address(&[0x00a5_9c90, 0x00a7_1cc0, 0x00a7_4480])
     .run()
     .assert_same();
 }

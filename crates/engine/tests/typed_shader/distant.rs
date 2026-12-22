@@ -183,7 +183,6 @@ fn lighting_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00b5_84c0,distant::delete_parameters(Ptr,u8) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 0xff])])
         .setup(|e, c| vec![parameters(e, c.word(0)), c.word(1)])
         .run()
@@ -261,7 +260,6 @@ fn list_links_and_cleanup() {
 fn static_map_lifetime() {
     Diff::new(entry!(0x00b5_85c0,distant::group_map() -> u32))
         .common()
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0, 0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             static_maps(e, c.word(0));
@@ -271,7 +269,6 @@ fn static_map_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00b5_8670,distant::shared_map() -> u32))
         .common()
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0, 0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             static_maps(e, c.word(0));
@@ -281,13 +278,11 @@ fn static_map_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00b5_80a0, distant::destroy_map(Ptr)))
         .common()
-        .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
         .setup(|e, _| vec![map_for_cleanup(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_8400,distant::delete_map(Ptr,u8) -> Ptr))
         .common()
-        .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
         .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
         .setup(|e, c| vec![map_for_cleanup(e), c.word(0)])
         .run()

@@ -153,7 +153,6 @@ mod bhkragdolltemplate_dispatch {
     #[test]
     fn constructs_a_template_data() {
         Diff::new(entry!(0x00cb_a110, bhkragdolltemplate_dispatch::constructs_a_template_data(Ptr) -> Ptr))
-            .goes_by_address(&[0x00a5_d3a0])
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
@@ -184,7 +183,6 @@ mod bhkragdolltemplate_dispatch {
             0x00cb_a1d0,
             bhkragdolltemplate_dispatch::destroys_a_template_data(Ptr)
         ))
-        .goes_by_address(&[0x00a5_d3d0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -535,23 +533,9 @@ mod bhkragdolltemplate_link {
                 Ptr, Ptr, f32
             )
         ))
-        .goes_by_address(&[0x00ca_86c0, 0x00cb_9a90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[
-            0x0065_3290,
-            0x00a2_9680,
-            0x00aa_13e0,
-            0x004a_d0c0,
-            0x00cb_9b30,
-            0x00cf_4a30,
-            0x00c8_9ac0,
-            0x009b_a410,
-            0x00c8_8380,
-            0x00cb_9b80,
-            0x00cb_9a10,
-        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -568,7 +552,6 @@ mod bhkragdolltemplate_link {
             0x00cb_b050,
             bhkragdolltemplate_link::bhk_ragdoll_template_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00a7_b4a0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -585,7 +568,6 @@ mod bhkragdolltemplate_link {
             e.mem.set_u32(this + 0xc, VTABLE_TEMPLATE_ARRAY);
             args![this, s.stream].to_vec()
         })
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -775,7 +757,6 @@ mod bhkragdolltemplate_object {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_7230])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -823,7 +804,6 @@ mod bhkragdolltemplate_object {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00a8_9af0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -852,7 +832,6 @@ mod bhkragdolltemplate_object {
             }
             args![this, s.stream].to_vec()
         })
-        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
     }
@@ -863,7 +842,6 @@ mod bhkragdolltemplate_object {
             0x00cb_9ee0,
             bhkragdolltemplate_object::bhk_ragdoll_template_link_object(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00a7_b3b0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -889,7 +867,6 @@ mod bhkragdolltemplate_object {
             });
             args![this, 0x9000u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -900,7 +877,6 @@ mod bhkragdolltemplate_object {
             0x00cb_9f60,
             bhkragdolltemplate_object::bhk_ragdoll_template_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00a7_b2c0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -928,7 +904,6 @@ mod bhkragdolltemplate_object {
             0x00cb_a340,
             bhkragdolltemplate_object::bhk_ragdoll_template_data_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00a5_d610])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -942,7 +917,6 @@ mod bhkragdolltemplate_object {
             put_words(e, &s, &[1 + case.word(0), 2, 3, 4, 5, 5, 0, 1, 2, 7, 13]);
             args![this, s.stream].to_vec()
         })
-        .goes_by_address(&[0x00a6_4df0])
         .run()
         .assert_same();
     }
@@ -1100,7 +1074,6 @@ args![array, 0xfffe_u32+case.word(0)].to_vec()
             0x00cb_af90,
             bhkragdolltemplate_service::destroys_a_template(Ptr)
         ))
-        .goes_by_address(&[0x00a7_b300])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)

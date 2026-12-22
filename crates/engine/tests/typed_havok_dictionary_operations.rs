@@ -34,7 +34,6 @@ mod hkdataobjectdict_dictionary {
 
             args![this, class].to_vec()
         })
-        .goes_by_address(&[0x00d8_7800, 0x00dc_8e30])
         .run()
         .assert_same();
     }
@@ -75,7 +74,6 @@ mod hkdataobjectdict_dictionary {
 
             args![this, 0x9100u32 + 4 * case.word(0), object].to_vec()
         })
-        .goes_by_address(&[0x00dc_8e30, 0x00dc_b4b0, 0x00dc_9ec0])
         .run()
         .assert_same();
     }
@@ -116,7 +114,6 @@ mod hkdataobjectdict_dictionary {
 
             args![this, object, 0x9200u32 + 4 * case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00dc_8e30, 0x00dc_b4b0, 0x00dc_9ec0])
         .run()
         .assert_same();
     }
@@ -730,7 +727,6 @@ mod hkdataobjectdict_service {
             0x00dc_b1c0,
             hkdataobjectdict_service::struct_array_implementation_set_object(u32, i32, u32)
         ))
-        .goes_by_address(&[0x00dc_af70])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -915,7 +911,6 @@ mod hkdataobjectdict_world {
             0x00dc_a3c0,
             hkdataobjectdict_world::int_array_implementation_set_all_ov3(u32, u32, i32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -940,7 +935,6 @@ mod hkdataobjectdict_world {
             0x00dc_a6b0,
             hkdataobjectdict_world::cstring_array_implementation_destruct(u32)
         ))
-        .goes_by_address(&[0x00cb_13c0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

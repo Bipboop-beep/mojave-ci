@@ -142,7 +142,6 @@ mod pool_map_cases {
                     });
                     vec![map, c.word(1)]
                 })
-                .goes_by_address(&[MAP_REMOVE_ALL])
                 .run()
                 .assert_same();
         }
@@ -677,7 +676,6 @@ mod pool_lifetime_cases {
                 ]
                 .to_vec()
             })
-            .goes_by_address(&[0x00aa_65b0, 0x00aa_6980])
             .run()
             .assert_same();
         }
@@ -738,8 +736,6 @@ mod pool_table_cases {
                     }
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00ec_658f])
-                .goes_by_address(&[SPIN_LOCK_ENTER])
                 .run()
                 .assert_same();
         }
@@ -787,7 +783,6 @@ mod pool_table_cases {
         fn fn_00aa7290_matches() {
             Diff::new(entry!(0x00aa_7290, pool_table::fn_00aa7290(u32)))
                 .family(&engine_typed::bs_core::BS_CORE)
-                .goes_by_address(&[SPIN_LOCK_ENTER])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
                 .setup(|e, c| {
                     pool_engine(e);
@@ -817,7 +812,6 @@ mod pool_table_cases {
                     e.mem.set_u32(pool + POOL_FREE_HEAD, head);
                     args![pool].to_vec()
                 })
-                .goes_by_address(&[0x0040_fbf0])
                 .run()
                 .assert_same();
         }
@@ -833,7 +827,6 @@ mod pool_table_cases {
                     e.set_global(POOLS + 4 * 7, pool);
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00ec_658f])
                 .run()
                 .assert_same();
         }
@@ -853,7 +846,6 @@ mod pool_table_cases {
                 }
                 args![heap, 0x4000u32, 0x0108_0000u32].to_vec()
             })
-            .goes_by_address(&[0x00aa_4290])
             .run()
             .assert_same();
         }
@@ -912,7 +904,7 @@ mod memory_heap_cases {
         e.mem.set_u8(this + DESTROYED, 7);
 
 args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
-}).goes_by_address(&[0x00aa_8ca0, 0x00aa_8dd0])
+})
 .run().assert_same();
         }
 
@@ -926,7 +918,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
 
                     args![this].to_vec()
                 })
-                .goes_by_address(&[0x00aa_8ea0, 0x00aa_8da0])
                 .run()
                 .assert_same();
         }
@@ -1013,7 +1004,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
 
                     args![0x10u32, 0x20u32, 9u32].to_vec()
                 })
-                .goes_by_address(&[0x00aa_8f50])
                 .run()
                 .assert_same();
         }
@@ -1028,7 +1018,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
 
                     args![0x10u32, c.word(0), 9u32].to_vec()
                 })
-                .goes_by_address(&[BASE_FREE])
                 .run()
                 .assert_same();
         }
@@ -1234,7 +1223,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
 
                     args![heap, 0x60u32, 0x101u32].to_vec()
                 })
-                .goes_by_address(&[0x00aa_a0e0])
                 .run()
                 .assert_same();
         }
@@ -1243,7 +1231,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7ca0_matches() {
             Diff::new(entry!(0x00aa_7ca0,memory_heap::fn_00aa7ca0(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .goes_by_address(&[ABSTRACT_HEAP_BUCKETS])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80])])
                 .setup(|e, c| {
                     e.register(ABSTRACT_HEAP_STATS, |_, _| 0x51u32.into_ret());
@@ -1282,7 +1269,6 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
 
                     args![heap, stream, 0x101u32].to_vec()
                 })
-                .goes_by_address(&[0x00aa_a430])
                 .run()
                 .assert_same();
         }
@@ -1399,7 +1385,6 @@ args![this, 0x100u32, 0x80u32, 0x5000u32, 0x10000u32].to_vec()
 
                     args![this].to_vec()
                 })
-                .goes_by_address(&[0x00ec_61c0, EXIT])
                 .run()
                 .assert_same();
         }
@@ -1408,7 +1393,6 @@ args![this, 0x100u32, 0x80u32, 0x5000u32, 0x10000u32].to_vec()
         fn fn_00aa8ea0_matches() {
             Diff::new(entry!(0x00aa_8ea0, abstract_heap_setup::fn_00aa8ea0(Ptr)))
                 .family(&BS_CORE)
-                .goes_by_address(&[FREE_LIST_REMOVE])
                 .setup(|e, _| {
                     // Removing the block clears the list's second word.
                     e.register(FREE_LIST_REMOVE, |e, a| {
@@ -1522,7 +1506,6 @@ mod scrapheap_cases {
                     let _start = e.get(heap, ScrapHeap::pMemHeap);
                     args![heap].to_vec()
                 })
-                .goes_by_address(&[0x0040_fbf0])
                 .run()
                 .assert_same();
         }
@@ -1735,7 +1718,6 @@ mod scrapheap_cases {
 
                 args![manager].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -1776,7 +1758,6 @@ mod scrapheap_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x0040_fbf0])
                 .run()
                 .assert_same();
         }
@@ -1806,7 +1787,6 @@ mod scrapheap_cases {
                 }
                 args![manager, size].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -1825,7 +1805,6 @@ mod scrapheap_cases {
                 e.set(manager, ScrapHeapManager::iBufferCount, c.word(0));
                 args![manager, 0x6000_0000u32, 0x2_0000u32].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -1846,7 +1825,6 @@ mod scrapheap_cases {
 
                 args![manager].to_vec()
             })
-            .goes_by_address(&[LOCK])
             .run()
             .assert_same();
         }
@@ -1873,7 +1851,6 @@ mod scrapheap_cases {
                 }
                 args![manager, c.word(0)].to_vec()
             })
-            .goes_by_address(&[LOCK])
             .run()
             .assert_same();
         }
@@ -2000,7 +1977,6 @@ mod cleanup {
                 e.mem.set_u32(p + 8, c.word(0) * 0x4000);
                 vec![p]
             })
-            .goes_by_address(&[0x00ae_91f0])
             .run()
             .assert_same();
         Diff::new(entry!(
@@ -2028,7 +2004,6 @@ mod cleanup {
     #[test]
     fn delete_heap() {
         Diff::new(entry!(0x00aa_7e20,memory_heap::fn_00aa7e20(Ptr,u32)->Ptr))
-            .goes_by_address(&[0x00aa_7930])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
                 for a in [0x00aa_8ea0, 0x00aa_8da0, 0x00aa_4060] {

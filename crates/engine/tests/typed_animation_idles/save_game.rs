@@ -193,7 +193,6 @@ fn saved_controller_size() {
         Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
     ])
     .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
-    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -204,13 +203,11 @@ fn saved_controller_writes_presence_and_light() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[FLOAT_AT_10])
     .inputs(&[
         Input::Of(LOOKUPS),
         Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
     ])
     .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
-    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -221,7 +218,6 @@ fn saved_controller_restores_or_skips_sequence() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[0x0081_c470])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LOOKUPS), Input::Flag])
     .setup(|e, c| {
@@ -233,7 +229,6 @@ fn saved_controller_restores_or_skips_sequence() {
         );
         args
     })
-    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -333,7 +328,6 @@ fn save_game_of_an_empty_animation() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[0x0062_1b00])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -356,7 +350,6 @@ fn save_game_of_a_full_animation_in_a_block() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[0x0062_1b00])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -399,7 +392,6 @@ fn load_game_of_a_block() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[0x0062_1b20])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -431,7 +423,6 @@ fn load_game_of_a_block() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
-    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -445,7 +436,6 @@ fn load_game_of_a_slot_that_comes_back() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
-    .goes_by_address(&[0x0062_1b20])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -462,7 +452,6 @@ fn load_game_of_a_slot_that_comes_back() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
-    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -478,7 +467,6 @@ fn reset_of_an_animation_clears_the_idles() {
         0x0049_a920,
         save_game::fn_0049a920(Ptr<Animation>, u32)
     ))
-    .goes_by_address(&[0x00a6_e8e0])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {

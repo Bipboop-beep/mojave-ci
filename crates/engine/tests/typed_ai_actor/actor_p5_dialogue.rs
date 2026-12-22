@@ -468,77 +468,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins).
-const BY_ADDRESS: &[u32] = &[
-    0x0041_a250,
-    0x0067_07c0,
-    0x0040_1170,
-    0x00aa_13e0,
-    0x0042_e060,
-    0x0042_e110,
-    0x0067_2760,
-    0x0067_a690,
-    0x0067_2800,
-    0x0040_1000,
-    0x0067_a1b0,
-    0x0067_0fc0,
-    0x0067_efd0,
-    0x0055_b980,
-    0x0067_1d30,
-    0x0067_2dd0,
-    0x0067_1e10,
-    0x0067_ff70,
-    0x0068_0110,
-    0x0068_00b0,
-    0x0040_3550,
-    0x0067_2fc0,
-    0x0067_27b0,
-    0x0067_2aa0,
-    0x0067_2850,
-    0x0067_2c40,
-    0x0067_29d0,
-    0x0067_2b70,
-    0x0048_3710,
-    0x0093_44a0,
-    0x0079_8450,
-    0x0067_a6b0,
-    0x0067_6280,
-    0x0040_3e20,
-    0x0095_0a60,
-    0x005f_2540,
-    0x005f_2630,
-    0x005f_2750,
-    0x005f_2440,
-    0x005f_2370,
-    0x0049_3bb0,
-    0x0043_fcd0,
-    0x0068_38b0,
-    0x0065_3270,
-    0x0043_f8d0,
-    0x0045_3700,
-    0x0049_5740,
-    0x0049_6080,
-    0x0083_b9a0,
-    0x00c8_ffd0,
-    0x00c9_0090,
-    0x004f_0110,
-    0x0050_8070,
-    0x0051_6bf0,
-    0x0057_bd60,
-    0x005d_43c0,
-    0x004a_ae30,
-    0x0067_f030,
-    0x0067_f4d0,
-    0x0067_f3c0,
-    0x0044_6390,
-    0x0067_f110,
-    0x0067_f1f0,
-    0x007b_3fa0,
-    0x0057_3090,
-    0x0082_6b40,
-    0x0082_6b90,
-];
-
 type Words = fn(&World, &Case) -> Vec<u32>;
 
 /// A Diff over the world of each of `seeds`, with the words `words` picks from it, under one
@@ -560,7 +489,6 @@ impl OnWorld for Diff {
         let diff = self
             .family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .inputs(&[Input::Of(seeds)])
             .max_cases(seeds.len())
             .setup(move |e, case| {
@@ -622,8 +550,6 @@ fn actor_p5_dialogue_scripted_conversation() {
         }
         words
     })
-    .goes_by_address(&[0x00ad_8ce0])
-    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(0x008b_2860, actor_dialogue::set_byte_be(Ptr, u8)))
@@ -676,9 +602,7 @@ fn actor_p5_dialogue_anim_group() {
 #[test]
 fn actor_p5_dialogue_weapon_node_scale() {
     Diff::new(entry!(0x008b_2c30, actor_dialogue::scale_weapon_node(Ptr)))
-        .goes_by_address(&[0x0062_bc90])
         .on_world(&SEEDS, Floats::Computed, |w, _| vec![w.actor])
-        .goes_by_address(&[0x00a5_92c0, 0x00a5_9540])
         .run()
         .assert_same();
 }

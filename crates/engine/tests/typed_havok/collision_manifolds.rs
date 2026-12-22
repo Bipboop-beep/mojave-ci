@@ -163,37 +163,6 @@ const UNSET_DISTANCE: u32 = 0x0104_e148;
 const UNSET_PRIORITY: u8 = 100;
 const UPDATE_FATHER_OF_MOVED_ATOM: u32 = 0x00d2_75a0;
 const WARP_MISMATCH_TIME: u32 = 0x0101_2054;
-const COLLISION_CALLS: &[u32] = &[
-    0x00c6_6320,
-    0x00c7_f700,
-    0x00c8_5750,
-    0x00c9_0940,
-    0x00cb_2240,
-    0x00cb_22f0,
-    0x00cd_1e20,
-    0x00cd_8160,
-    0x00cf_3070,
-    0x00cf_3f40,
-    0x00cf_b080,
-    0x00cf_b2a0,
-    0x00cf_b510,
-    0x00cf_bb40,
-    0x00cf_bbe0,
-    0x00cf_d7d0,
-    0x00cf_d950,
-    0x00cf_e020,
-    0x00cf_e1d0,
-    0x00cf_e820,
-    0x00cf_eca0,
-    0x00d0_6f80,
-    0x00d2_75a0,
-    0x00d4_43e0,
-    0x00d4_46f0,
-    0x00d4_47f0,
-    0x00d9_2740,
-    0x00ec_6040,
-    0x00ec_61c0,
-];
 
 type Vec4 = [f32; 4];
 fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
@@ -2891,7 +2860,6 @@ fn prepare_quality_info_without_continuous_detection(e: &mut Engine) -> Vec<u32>
 #[test]
 fn collision_hk_agent_nn_machine_copy_and_relink_agent_entry() {
     Diff::new(entry!(0x00cf_eca0, collision_manifolds::hk_agent_nn_machine_copy_and_relink_agent_entry(Ptr, Ptr) -> Ptr))
-       .goes_by_address(COLLISION_CALLS)
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -2905,7 +2873,6 @@ fn collision_hk_agent_nn_machine_inline_process_agent() {
         0x00cf_e370,
         collision_manifolds::hk_agent_nn_machine_inline_process_agent(Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -2928,7 +2895,6 @@ fn collision_hkp_convex_translate_shape_get_centre_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2946,7 +2912,6 @@ fn collision_hkp_convex_translate_shape_get_first_vertex() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2965,7 +2930,6 @@ fn collision_hkp_convex_translate_shape_get_supporting_vertex_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -2980,7 +2944,6 @@ fn collision_linear_cast_flipped() {
         0x00d4_4e60,
         collision_manifolds::linear_cast_flipped(u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3001,7 +2964,6 @@ fn collision_hkp_symmetric_agent_linear_cast_multi_sphere_process_collision() {
             Ptr, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3025,7 +2987,6 @@ fn collision_hkp_symmetric_agent_multi_sphere_linear_cast() {
             Ptr, u32, u32, u32, u32, u32
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3045,7 +3006,6 @@ fn collision_hkp_convex_translate_shape_convert_vertex_ids_to_vertices_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3067,7 +3027,6 @@ fn collision_hkp_convex_transform_shape_get_centre_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3082,7 +3041,6 @@ fn collision_hk_agent_nn_machine_internal_deallocate_entry() {
         0x00cf_e020,
         collision_manifolds::hk_agent_nn_machine_internal_deallocate_entry(Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3091,7 +3049,6 @@ fn collision_hk_agent_nn_machine_internal_deallocate_entry() {
         2 => prepare_deallocate_entry_shrinks_an_owned_sector_array(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }
@@ -3102,7 +3059,6 @@ fn collision_hkp_multi_sphere_agent_cleanup() {
         0x00d4_43a0,
         collision_manifolds::hkp_multi_sphere_agent_cleanup(Ptr, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_cleanup_cleans_each_agent_then_destroys_itself(e))
@@ -3119,7 +3075,6 @@ fn collision_hkp_convex_transform_shape_get_first_vertex() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3137,7 +3092,6 @@ fn collision_hkp_convex_translate_shape_get_maximum_projection() {
             Ptr,
         ) -> f32
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3152,7 +3106,6 @@ fn collision_rebase_contact_ids() {
         0x00cf_d7d0,
         collision_manifolds::rebase_contact_ids(Ptr, i32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3175,7 +3128,6 @@ fn collision_hkp_convex_transform_shape_calc_size_for_spu() {
             i32,
         ) -> i32
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3200,7 +3152,6 @@ fn collision_hkp_convex_translate_shape_calc_size_for_spu() {
             i32,
         ) -> i32
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3220,7 +3171,6 @@ fn collision_hk_agent_nn_machine_find_agent() {
     Diff::new(
         entry!(0x00cf_dd70, collision_manifolds::hk_agent_nn_machine_find_agent(Ptr, Ptr) -> Ptr),
     )
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3245,7 +3195,6 @@ fn collision_hkp_convex_translate_shape_get_collision_spheres_impl() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3257,7 +3206,6 @@ fn collision_hkp_convex_translate_shape_get_collision_spheres_impl() {
 #[test]
 fn collision_hkp_simple_constraint_contact_mgr_reserve_contact_points_impl() {
     Diff::new(entry!(0x00cf_cc70, collision_manifolds::hkp_simple_constraint_contact_mgr_reserve_contact_points_impl(Ptr, u32) -> u32))
-       .goes_by_address(COLLISION_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -3281,7 +3229,6 @@ fn collision_hkp_convex_transform_shape_convert_vertex_ids_to_vertices_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3304,7 +3251,6 @@ fn collision_hkp_convex_transform_shape_get_supporting_vertex_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3319,7 +3265,6 @@ fn collision_hk_agent_nn_machine_invalidate_tim_in_agent() {
         0x00cf_dbe0,
         collision_manifolds::hk_agent_nn_machine_invalidate_tim_in_agent(Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3340,7 +3285,6 @@ fn collision_merge_alternate_types() {
         0x00cf_b510,
         collision_manifolds::merge_alternate_types(Ptr<HkpCollisionDispatcher>, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_merge_alternate_type_flags(e))
@@ -3357,7 +3301,6 @@ fn collision_hkp_convex_transform_shape_get_maximum_projection() {
             Ptr,
         ) -> f32
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3372,7 +3315,6 @@ fn collision_register_sphere_agents() {
         0x00d4_4d50,
         collision_manifolds::register_sphere_agents(u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_registration_makes_two_records(e))
@@ -3389,7 +3331,6 @@ fn collision_hkp_convex_transform_shape_get_collision_spheres_impl() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3404,11 +3345,9 @@ fn collision_hkp_multi_sphere_agent_linear_cast() {
         0x00d4_46f0,
         collision_manifolds::hkp_multi_sphere_agent_linear_cast(Ptr, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_linear_cast_uses_the_first_entrys_agent_for_every_sphere(e))
     .run()
     .assert_same();
@@ -3420,11 +3359,9 @@ fn collision_hkp_multi_sphere_agent_get_closest_points() {
         0x00d4_44f0,
         collision_manifolds::hkp_multi_sphere_agent_get_closest_points(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_get_closest_points_sets_only_the_translation(e))
     .run()
     .assert_same();
@@ -3436,11 +3373,9 @@ fn collision_hkp_multi_sphere_agent_process_collision() {
         0x00d4_43e0,
         collision_manifolds::hkp_multi_sphere_agent_process_collision(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_process_collision_places_each_sphere_and_calls_its_agent(e))
     .run()
     .assert_same();
@@ -3452,7 +3387,6 @@ fn collision_hk_agent_nn_machine_warp_time_in_agent() {
         0x00cf_dc90,
         collision_manifolds::hk_agent_nn_machine_warp_time_in_agent(Ptr, f32, f32, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -3481,7 +3415,6 @@ fn collision_hkp_convex_translate_shape_get_aabb_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3496,11 +3429,9 @@ fn collision_hkp_multi_sphere_agent_get_penetrations() {
         0x00d4_4900,
         collision_manifolds::hkp_multi_sphere_agent_get_penetrations(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 0),
         1 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 1),
@@ -3516,11 +3447,9 @@ fn collision_sphere_closest_points() {
         0x00d4_45e0,
         collision_manifolds::sphere_closest_points(u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_closest_points_goes_through_the_dispatcher_table(e))
     .run()
     .assert_same();
@@ -3532,11 +3461,9 @@ fn collision_sphere_linear_cast() {
         0x00d4_47f0,
         collision_manifolds::sphere_linear_cast(u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_linear_cast_passes_the_early_out_word(e))
     .run()
     .assert_same();
@@ -3553,7 +3480,6 @@ fn collision_hkp_convex_translate_shape_cast_ray_impl() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3572,7 +3498,6 @@ fn collision_free_debug_tables() {
         0x00cf_bb40,
         collision_manifolds::free_debug_tables(Ptr<HkpCollisionDispatcher>)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3590,11 +3515,9 @@ fn collision_sphere_penetrations() {
         0x00d4_49f0,
         collision_manifolds::sphere_penetrations(u32, u32, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_get_penetrations_stops_when_the_collector_says_so(e))
     .run()
     .assert_same();
@@ -3606,7 +3529,6 @@ fn collision_hk_agent_nn_machine_append_track() {
         0x00cf_f290,
         collision_manifolds::hk_agent_nn_machine_append_track(Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3623,7 +3545,6 @@ fn collision_hk_agent_nn_machine_allocate_entry() {
     Diff::new(
         entry!(0x00cf_e820, collision_manifolds::hk_agent_nn_machine_allocate_entry(Ptr) -> Ptr),
     )
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3647,7 +3568,6 @@ fn collision_hkp_convex_transform_shape_cast_ray_with_collector_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3666,7 +3586,6 @@ fn collision_hkp_collision_dispatcher_calc_content_statistics() {
             u32,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3685,7 +3604,6 @@ fn collision_register_agent_pair() {
         0x00cf_bcc0,
         collision_manifolds::register_agent_pair(Ptr<HkpCollisionDispatcher>, Ptr, i32, i32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_register_agent2_types(e))
@@ -3704,7 +3622,6 @@ fn collision_hkp_convex_translate_shape_cast_ray_with_collector_impl() {
             Ptr,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3724,7 +3641,6 @@ fn collision_hkp_convex_transform_shape_cast_ray_impl() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3743,7 +3659,6 @@ fn collision_destroy_dispatcher() {
         0x00cf_c140,
         collision_manifolds::destroy_dispatcher(Ptr<HkpCollisionDispatcher>)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3761,7 +3676,6 @@ fn collision_hk_agent_nn_machine_get_agent_type() {
         0x00cf_df60,
         collision_manifolds::hk_agent_nn_machine_get_agent_type(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3783,7 +3697,6 @@ fn collision_hkp_simple_contact_constraint_atom_util_remove_at_and_copy() {
         0x00cf_d950,
         collision_manifolds::hkp_simple_contact_constraint_atom_util_remove_at_and_copy(Ptr, i32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3799,12 +3712,10 @@ fn collision_hkp_simple_contact_constraint_atom_util_remove_at_and_copy() {
 #[test]
 fn collision_construct_contact_manager() {
     Diff::new(entry!(0x00cf_d670, collision_manifolds::construct_contact_manager(Ptr, u32, u32, u32) -> Ptr))
-       .goes_by_address(COLLISION_CALLS)
 
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
-       .goes_by_address(&[0x00d9_2f20])
        .setup(|e,_| prepare_the_contact_manager_constructor_sets_its_fields(e))
        .run().assert_same();
 }
@@ -3815,7 +3726,6 @@ fn collision_hk_agent_nn_machine_update_shape_collection_filter() {
         0x00cf_eba0,
         collision_manifolds::hk_agent_nn_machine_update_shape_collection_filter(Ptr, Ptr, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -3837,7 +3747,6 @@ fn collision_register_collision_agents() {
         0x00cf_bbe0,
         collision_manifolds::register_collision_agents(Ptr<HkpCollisionDispatcher>, Ptr, i32, i32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3855,7 +3764,6 @@ fn collision_hk_agent_nn_machine_destroy_agent() {
         0x00cf_ea30,
         collision_manifolds::hk_agent_nn_machine_destroy_agent(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3863,7 +3771,6 @@ fn collision_hk_agent_nn_machine_destroy_agent() {
         1 => prepare_destroy_agent_of_an_unknown_type_only_unlinks(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }
@@ -3874,7 +3781,6 @@ fn collision_hk_agent_nn_machine_process_track() {
         0x00cf_f3c0,
         collision_manifolds::hk_agent_nn_machine_process_track(u32, Ptr, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3905,10 +3811,8 @@ fn collision_hkp_collision_dispatcher_internal_register_collision_agent() {
             i32,
         )
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d4_64f0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_register_collision_agent_fills_the_pair(e),
         1 => prepare_register_collision_agent_wildcard_covers_every_type(e),
@@ -3927,7 +3831,6 @@ fn collision_register_alternate_shape() {
         0x00cf_bf60,
         collision_manifolds::register_alternate_shape(Ptr<HkpCollisionDispatcher>, u32, u32)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3949,7 +3852,6 @@ fn collision_construct_dispatcher() {
             u32,
         ) -> Ptr<HkpCollisionDispatcher>
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3967,8 +3869,6 @@ fn collision_reset_dispatch_tables() {
         0x00cf_b080,
         collision_manifolds::reset_dispatch_tables(Ptr<HkpCollisionDispatcher>)
     ))
-    .goes_by_address(&[0x00d9_23b0])
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3991,7 +3891,6 @@ fn collision_register_symmetric_agent() {
             i32,
         ) -> u32
     ))
-    .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4007,7 +3906,6 @@ fn collision_register_symmetric_agent() {
 #[test]
 fn collision_hkp_simple_constraint_contact_mgr_set_contact_point_properties() {
     Diff::new(entry!(0x00cf_d800, collision_manifolds::hkp_simple_constraint_contact_mgr_set_contact_point_properties(Ptr, u32, u32, i32, Ptr) -> u32))
-       .goes_by_address(COLLISION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -4018,14 +3916,12 @@ fn collision_hkp_simple_constraint_contact_mgr_set_contact_point_properties() {
 3=>prepare_the_properties_root_is_stored_in_the_ecx_slot_of_the_exe_frame(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00ca_9360])
        .run().assert_same();
 }
 
 #[test]
 fn collision_hk_agent_nn_machine_create_agent() {
     Diff::new(entry!(0x00cf_e8a0, collision_manifolds::hk_agent_nn_machine_create_agent(Ptr, Ptr, Ptr, Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr))
-       .goes_by_address(COLLISION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4039,7 +3935,6 @@ _=>unreachable!(),
 #[test]
 fn collision_hk_agent_machine_process_transformed_shapes() {
     Diff::new(entry!(0x00cf_e1d0, collision_manifolds::hk_agent_machine_process_transformed_shapes(Ptr, Ptr, Ptr, u32, Ptr) -> Ptr))
-       .goes_by_address(COLLISION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -4054,7 +3949,6 @@ _=>unreachable!(),
 #[test]
 fn collision_hkp_simple_contact_constraint_data_free_contact_point() {
     Diff::new(entry!(0x00cf_d200, collision_manifolds::hkp_simple_contact_constraint_data_free_contact_point(Ptr, Ptr, u16) -> i32))
-       .goes_by_address(COLLISION_CALLS)
 
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4071,7 +3965,6 @@ fn collision_initialize_quality_info() {
         0x00cf_b570,
         collision_manifolds::initialize_quality_info(Ptr<HkpCollisionDispatcher>, Ptr)
     ))
-    .goes_by_address(COLLISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

@@ -823,125 +823,9 @@ trait ReferenceDiff {
 impl ReferenceDiff for Diff {
     fn in_world(self) -> Diff {
         self.family(&REFR_3D)
-            .goes_by_address(&[0x00c4_5830, 0x00c4_b470])
             .family(&leaf::LEAVES)
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
-            // The cell references' biped weapon removal, queued reference test and animation set.
-            .goes_by_address(&[
-                0x0062_40d0,
-                0x004a_b5b0,
-                0x0044_5750,
-                0x0057_2e50,
-                0x00c5_b060,
-                0x00c5_aec0,
-                0x00c5_b190,
-            ])
-            .goes_by_address(&[
-                0x0040_ab30,
-                0x004a_ae30,
-                0x0040_1000,
-                0x0040_1170,
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0040_77c0,
-                0x0041_3fc0,
-                0x0041_8250,
-                0x0041_8280,
-                0x0041_8520,
-                0x0041_ae30,
-                0x0041_ae50,
-                0x0041_b080,
-                0x0041_b0d0,
-                0x0041_b120,
-                0x0041_b180,
-                0x0041_de00,
-                0x0041_e0d0,
-                0x0041_f810,
-                0x0041_f840,
-                0x0042_0770,
-                0x0042_11a0,
-                0x0042_26e0,
-                0x0042_2bc0,
-                0x0042_ce10,
-                0x0042_e250,
-                0x0043_0830,
-                0x0043_c490,
-                0x0043_fcd0,
-                0x0044_0460,
-                0x0044_0490,
-                0x0044_1b00,
-                0x0044_4850,
-                0x0045_0b80,
-                0x0045_0fd0,
-                0x0045_2370,
-                0x0045_34f0,
-                0x0045_43c0,
-                0x0045_7ba0,
-                0x0045_8be0,
-                0x0045_ce60,
-                0x0045_cec0,
-                0x0046_9860,
-                0x0046_e8c0,
-                0x0047_5020,
-                0x0047_7ba0,
-                0x0047_c850,
-                0x0048_3710,
-                0x0048_fef0,
-                0x0049_10d0,
-                0x0049_6080,
-                0x0049_6280,
-                0x0049_6940,
-                0x0049_8910,
-                0x0049_9080,
-                0x0049_9160,
-                0x004a_0c10,
-                0x004a_3e90,
-                0x004a_e750,
-                0x004d_ffa0,
-                0x0050_ea90,
-                0x0050_ebf0,
-                0x0055_85e0,
-                0x0056_51e0,
-                0x0056_5670,
-                0x0056_c7d0,
-                0x0056_c880,
-                0x0056_d230,
-                0x0056_d2c0,
-                0x0056_d300,
-                0x0056_d320,
-                0x0056_d360,
-                0x0056_d380,
-                0x0056_d580,
-                0x0057_0f00,
-                0x0057_25f0,
-                0x005a_c190,
-                0x005d_43c0,
-                0x0063_3c90,
-                0x0065_8930,
-                0x0066_b0d0,
-                0x0084_a6d0,
-                0x0089_1170,
-                0x0089_1190,
-                0x008a_16d0,
-                0x008a_1a70,
-                0x008b_0b00,
-                0x008b_0bd0,
-                0x008b_65f0,
-                0x008b_6ae0,
-                0x008c_4640,
-                0x008c_71b0,
-                0x008c_7aa0,
-                0x008d_6f30,
-                0x0093_06d0,
-                0x0097_49b0,
-                0x009c_dae0,
-                0x00a5_a040,
-                0x00a5_bdd0,
-                0x00b5_b1c0,
-                0x00ec_6054,
-                0x00ec_7750,
-            ])
     }
 }
 
@@ -953,7 +837,6 @@ const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 fn collision_fn_0056ea40() {
     Diff::new(entry!(0x0056_ea40, collision::fn_0056ea40(Ptr) -> Ptr))
         .in_world()
-        .goes_by_address(&[0x0056_e8d0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -967,7 +850,6 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
         collision::bhk_sphere_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world()
-    .goes_by_address(&[0x00ca_0660])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -981,7 +863,6 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
 fn collision_fn_0056ea90() {
     Diff::new(entry!(0x0056_ea90, collision::fn_0056ea90(Ptr)))
         .in_world()
-        .goes_by_address(&[0x0056_d730])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1129,22 +1010,11 @@ fn collision_primitive_uses_the_world_and_layer() {
     const OTHER_LAYER: u32 = 7;
     Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
         .in_world()
-        .goes_by_address(&[0x00c6_b980])
-        .goes_by_address(&[0x00c8_5c10])
-        .goes_by_address(&[
-            0x0051_9230,
-            0x0056_d730,
-            0x0056_e610,
-            0x0056_e950,
-            0x00c8_f510,
-        ])
         .inputs(&[
             Input::Of(&[BOX, SPHERE, PLANE, 0]),
             Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
         ])
         .setup(|e, c| vec![collision_world(e, c.word(0), c.word(1), false)])
-        .goes_by_address(&[0x00c4_2f70])
-        .goes_by_address(&[0x0056_7490, 0x0056_ded0])
         .run()
         .assert_same();
 }
@@ -1157,9 +1027,6 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     const WRAPPER_BYTES: u32 = 0x1c;
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
-        .goes_by_address(&[0x00c6_b980])
-        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990, 0x00c9_ddb0])
-        .goes_by_address(&[0x0051_9230, 0x0056_d610, 0x0056_d730, 0x00c8_f510])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
         .setup(|e, c| {
             let r = collision_world(e, BOX, DEFAULT_LAYER, true);
@@ -1169,8 +1036,6 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
             });
             vec![r]
         })
-        .goes_by_address(&[0x00c4_2f70])
-        .goes_by_address(&[0x0056_7490, 0x0056_ded0])
         .run()
         .assert_same();
 }
@@ -1219,7 +1084,6 @@ fn collision_fn_0056f140() {
 fn collision_fn_0056f690() {
     Diff::new(entry!(0x0056_f690, collision::fn_0056f690(Ptr) -> Ptr))
         .in_world()
-        .goes_by_address(&[0x0056_d610])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1240,7 +1104,6 @@ fn collision_fn_0056f6b0() {
 fn collision_fn_0056f700() {
     Diff::new(entry!(0x0056_f700, collision::fn_0056f700(Ptr)))
         .in_world()
-        .goes_by_address(&[0x0044_4ed0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1406,7 +1269,6 @@ fn collision_tes_object_refr_get_bound_max() {
 fn detach_fn_0056fcb0() {
     Diff::new(entry!(0x0056_fcb0, detach::fn_0056fcb0(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0057_b520])
         .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
@@ -1418,16 +1280,6 @@ fn detach_fn_0056fcb0() {
 fn detach_uses_the_current_cell_for_water_cleanup() {
     Diff::new(entry!(0x0056_fcb0, detach::fn_0056fcb0(Ptr)))
         .in_world()
-        .goes_by_address(&[
-            0x0057_b520,
-            0x0070_ec90,
-            0x004e_52f0,
-            0x0054_5360,
-            0x0054_54f0,
-            0x009d_9f20,
-            0x0063_1370,
-            0x0063_12d0,
-        ])
         .setup(|e, _| {
             let r = world(e, 3);
             let form = base_form(e, 0x23, 0);
@@ -1460,8 +1312,6 @@ fn detach_uses_the_current_cell_for_water_cleanup() {
             e.register(0x0062_fe80, |_, _| ret(0));
             vec![r]
         })
-        .goes_by_address(&[0x0059_bb30])
-        .goes_by_address(&[0x0054_56e0])
         .run()
         .assert_same();
 }
@@ -1475,16 +1325,6 @@ fn set_3d_tes_object_refr_set_3d() {
         set_3d::tes_object_refr_set_3d(Ptr, u32, bool)
     ))
     .in_world()
-    .goes_by_address(&[
-        0x00c6_bd00,
-        0x0057_9ac0,
-        0x0057_b520,
-        0x0057_c180,
-        0x0057_c300,
-    ])
-    .goes_by_address(&[0x0045_23e0])
-    .goes_by_address(&[0x0057_84b0])
-    .goes_by_address(&[0x0057_a3c0])
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Of(&[0u32, 1, 2])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1505,10 +1345,6 @@ fn set_3d_tes_object_refr_set_3d() {
         }
         vec![r, node, u32::from(case.word(1) != 0)]
     })
-    .goes_by_address(&[0x0043_fa80])
-    .goes_by_address(&[0x004a_4c50])
-    .goes_by_address(&[0x0056_8e50])
-    .goes_by_address(&[0x0056_8480, 0x0086_8660, 0x008c_ddd0, 0x009c_9e90])
     .run()
     .assert_same();
 }
@@ -1559,7 +1395,6 @@ fn set_3d_fn_00570f60() {
 #[test]
 fn set_3d_fn_00570f70() {
     Diff::new(entry!(0x0057_0f70, set_3d::fn_00570f70(Ptr, u32)))
-        .goes_by_address(&[0x0057_c180, 0x0057_c300])
         .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
@@ -1573,7 +1408,6 @@ fn set_3d_tes_object_refr_set_3d_very_simple() {
         0x0057_1080,
         set_3d::tes_object_refr_set_3d_very_simple(Ptr, u32)
     ))
-    .goes_by_address(&[0x0057_c180])
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
@@ -1644,7 +1478,6 @@ fn set_3d_tes_object_refr_get_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -1671,7 +1504,6 @@ fn set_3d_tes_object_refr_get_tes_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
-    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -1730,7 +1562,6 @@ fn equip_passes_the_actor_and_model_to_the_jip_hook() {
             e.on_site_for_test(EQUIP, equip_hook);
             vec![r, item]
         })
-        .goes_by_address(&[0x004a_b750, 0x004a_eed0, 0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1741,7 +1572,6 @@ fn equip_fn_00571760() {
         .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| vec![actor(e, case.word(0)), case.word(1)])
-        .goes_by_address(&[0x004a_b750, 0x004a_eed0, 0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1869,7 +1699,6 @@ fn queries_tes_object_refr_is_dead() {
         queries::tes_object_refr_is_dead(Ptr, u32) -> bool
     ))
     .in_world()
-    .goes_by_address(&[0x0048_73d0])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -1907,7 +1736,6 @@ fn queries_tes_object_refr_get_distance_from_reference() {
         let other = world(e, case.word(0).wrapping_add(100));
         vec![r, other, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -1926,8 +1754,6 @@ fn queries_tes_object_refr_get_delta_for_angle() {
         let angle = f32::from_bits(case.word(0));
         vec![r, out, angle.to_bits()]
     })
-    .goes_by_address(&[0x004b_1480])
-    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -2073,7 +1899,6 @@ fn queries_fn_00572b60() {
         queries::fn_00572b60(Ptr, u32, u32, u32)
     ))
     .in_world()
-    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -2223,12 +2048,8 @@ fn creature_model_attachments_walk_the_package_and_select_a_parent() {
         .in_world()
         .family(&engine_typed::crt::CRT)
         .family(&engine_typed::ai_queries::AI_QUERIES)
-        .goes_by_address(&[0x0043_8170, 0x005f_a0a0, 0x0044_7080, 0x004b_5bf0])
-        .goes_by_address(&[0x0043_81b0, 0x004a_d050, 0x004a_d270])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
-        .goes_by_address(&[0x00a5_d2c0])
-        .goes_by_address(&[0x004a_de40, 0x004a_e250, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -2239,7 +2060,6 @@ fn worn_models_require_an_npc_biped() {
     const UPDATE_MODELS: u32 = 0x0060_5d70;
     Diff::new(entry!(0x0057_10c0, set_3d::fn_005710c0(Ptr) -> bool))
         .in_world()
-        .goes_by_address(&[UPDATE_MODELS])
         .inputs(&[Input::Of(&[0, CONTROL]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| {
             let r = actor(e, 0);

@@ -297,11 +297,9 @@ mod hkpackfilewriter_agent {
     #[test]
     fn hkp_packfile_writer_not_duplicate_meta_data() {
         Diff::new(entry!(0x00db_db70, hkpackfilewriter_agent::hkp_packfile_writer_not_duplicate_meta_data(Ptr, u32, u32) -> u32))
-            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00d8_74d0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 2])])
-            .goes_by_address(&[0x00d8_7800])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -325,7 +323,6 @@ mod hkpackfilewriter_agent {
     #[test]
     fn hkp_packfile_writer_section_tag_to_index() {
         Diff::new(entry!(0x00db_dd40, hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(Ptr, u32) -> u32))
-            .goes_by_address(&[0x00d8_7650])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 3, 7])])
@@ -352,7 +349,6 @@ mod hkpackfilewriter_agent {
                 Ptr, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00db_ddc0, 0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 8])])
@@ -376,7 +372,6 @@ mod hkpackfilewriter_agent {
             0x00db_e150,
             hkpackfilewriter_agent::hkp_packfile_writer_add_object(Ptr, u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_18f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -625,8 +620,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
     const SIGN_MASK: u32 = 0x010c_4c00;
 
     pub(crate) const SKIP_CREATE: u32 = 0x0126_9200;
-
-    const STATE_REORDER: u32 = 0x00d2_eb50;
 
     const TENTH: u32 = 0x0101_ffa0;
 
@@ -878,7 +871,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00da_4920])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -897,7 +889,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
             }
             args![walked, w.input, w.provider_b, 0u32, w.state].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, STATE_REORDER])
         .run()
         .assert_same();
     }
@@ -910,7 +901,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
                 Ptr, Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00da_4920])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -929,7 +919,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
             }
             args![walked, w.input, w.provider_b, w.provider_a, 0u32, w.state].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, STATE_REORDER])
         .run()
         .assert_same();
     }
@@ -978,7 +967,6 @@ mod hkp1dbilateralconstraintbuildjacobian_collection {
             .control_words(super::ROUNDING_BY_THREAD)
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 4])])
-            .goes_by_address(&[0x00ec_6040])
             .setup(|e, case| {
                 let w: [f32; 3] = [1.3, -2.7, 16.3];
                 e.map(0x0100_0000, 0x0030_0000);
@@ -1003,7 +991,6 @@ mod hkp1dbilateralconstraintbuildjacobian_collection {
                 store(e, second, [-0.5, 4.3, 0.9, 0.0]);
                 args![first, second, case.word(0) as f32 * 0.3 + 0.1, data, record].to_vec()
             })
-            .goes_by_address(&[0x00d6_c970])
             .run()
             .assert_same();
     }
@@ -1301,7 +1288,6 @@ mod hkpagent1nmachine_contact {
             0x00da_42b0,
             hkpagent1nmachine_contact::hk_agent1n_machine_destroy(Ptr, Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 11])])
@@ -1329,7 +1315,6 @@ mod hkpagent1nmachine_contact {
             0x00da_4430,
             hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x8000_0000, 0x8000_0001])])
@@ -1355,7 +1340,6 @@ mod hkpagent1nmachine_contact {
             0x00da_44d0,
             hkpagent1nmachine_contact::hk_agent1n_machine_visit_all_agents(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -1553,11 +1537,9 @@ mod hkpackfiledata_dispatch {
             0x00e0_5370,
             hkpackfiledata_dispatch::hkp_packfile_data_call_destructors(Ptr)
         ))
-        .goes_by_address(&[0x00d8_7760])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d8_7800])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x0126_8000, 0x1000);
@@ -1566,7 +1548,6 @@ mod hkpackfiledata_dispatch {
             e.mem.set_u32(data + 0x30, case.word(0));
             args![data].to_vec()
         })
-        .goes_by_address(&[0x00cb_1a60])
         .run()
         .assert_same();
     }
@@ -1644,7 +1625,6 @@ mod hkpackfilewriter_dispatch {
         Diff::new(
             entry!(0x00db_d9f0, hkpackfilewriter_dispatch::get_exact_class(u32, u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -1678,11 +1658,9 @@ mod hkpackfilewriter_dispatch {
             0x00db_df60,
             hkpackfilewriter_dispatch::destruct_tears_down_every_member_in_order(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c8_56c0, 0x00d8_77d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00cb_1a90, 0x00a2_9680])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1723,7 +1701,6 @@ mod hkpagent1nmachineprocess_dispatch {
             0x00da_4920,
             hkpagent1nmachineprocess_dispatch::hk_agent1n_machine_flip_input(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_21e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0x11])])
@@ -1755,7 +1732,6 @@ mod hkpagent1nmachineprocess_dispatch {
             0x00da_49b0,
             hkpagent1nmachineprocess_dispatch::hk_agent1n_machine_init_input_at_time(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0, 0x00cf_1510])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0x1234])])
@@ -1859,11 +1835,9 @@ mod hkpackfilewriter_link {
     #[test]
     fn hkp_packfile_writer_find_section_for() {
         Diff::new(entry!(0x00db_ddc0, hkpackfilewriter_link::hkp_packfile_writer_find_section_for(Ptr, u32, u32, u32) -> u32))
-            .goes_by_address(&[0x00d4_6d40, 0x00d8_7800, 0x00d4_6d50])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 0x900])])
-            .goes_by_address(&[0x00db_dd40])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -1872,7 +1846,6 @@ mod hkpackfilewriter_link {
                 e.register_double(0x00c8_5690, |e, a| Ret { eax: e.mem.alloc(a[1]), ..Ret::default() });
                 args![this, 0x500u32, leaf, tag].to_vec()
             })
-            .goes_by_address(&[0x00cb_1930])
             .run()
             .assert_same();
     }
@@ -1885,11 +1858,9 @@ mod hkpackfilewriter_link {
                 Ptr, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 3])])
-        .goes_by_address(&[0x00db_e150])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1924,7 +1895,6 @@ mod hkpackfilewriter_link {
             store.borrow_mut().insert((this + 0x14, 0x2000), 4);
             args![this, 0x500u32, 0x1001u32, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00cb_1930])
         .run()
         .assert_same();
     }
@@ -2149,7 +2119,6 @@ mod hkpaabbphantom_sdk {
             0x00cf_26b0,
             hkpaabbphantom_sdk::hkp_aabb_phantom_cast_ray(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2278,7 +2247,6 @@ mod hkpaabbphantom_sdk {
             0x00cf_2a60,
             hkpaabbphantom_sdk::hkp_aabb_phantom_remove_overlapping_collidable(Ptr, u32)
         ))
-        .goes_by_address(&[FIRE_COLLIDABLE_REMOVED])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x11, 0x22, 0x33, 0x44])])
@@ -2398,7 +2366,6 @@ mod hkpackfiledata_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 2, 8])])
-        .goes_by_address(&[0x00d0_6f80])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x0126_8000, 0x1000);
@@ -2417,7 +2384,6 @@ mod hkpackfiledata_sdk {
             0x00e0_5410,
             hkpackfiledata_sdk::hkp_packfile_data_get_imports_exports(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -2438,11 +2404,9 @@ mod hkpackfiledata_sdk {
     #[test]
     fn hkp_packfile_data_construct() {
         Diff::new(entry!(0x00e0_5700, hkpackfiledata_sdk::hkp_packfile_data_construct(Ptr) -> Ptr))
-            .goes_by_address(&[0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 0xdead_beef])])
-            .goes_by_address(&[0x00d8_7790])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x0126_8000, 0x1000);
@@ -2469,7 +2433,6 @@ mod hkpackfiledata_sdk {
                 }
                 args![data].to_vec()
             })
-            .goes_by_address(&[0x00cb_1fe0])
             .run()
             .assert_same();
     }
@@ -2500,11 +2463,9 @@ mod hkpaabbphantom_service {
     #[test]
     fn hkp_aabb_phantom_clone() {
         Diff::new(entry!(0x00cf_2d50, hkpaabbphantom_service::hkp_aabb_phantom_clone(Ptr) -> Ptr))
-            .goes_by_address(&[0x00c8_5750, 0x00cf_2cb0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 3])])
-            .goes_by_address(&[0x00ca_92a0])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -2628,11 +2589,9 @@ mod hkpackfiledata_service {
             0x00e0_57c0,
             hkpackfiledata_service::hkp_packfile_data_destruct(Ptr)
         ))
-        .goes_by_address(&[0x00e0_5370, 0x00c8_5750, 0x00c8_56c0, 0x00d8_77d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00cb_1a90, 0x00a2_9680])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x0126_8000, 0x1000);
@@ -2968,7 +2927,6 @@ mod forwarded_words_streaming {
     #[test]
     fn check_print_formatted_arguments() {
         Diff::new((0x00cc_0410, print_formatted_arguments as AbiFn))
-            .goes_by_address(&[0x00cb_0f50, 0x00cc_0080])
             .inputs(&[Input::Of(&[0, 8, 0xffffffff])])
             .setup(|e, case| {
                 let stream = e.mem.alloc(12);

@@ -77,7 +77,6 @@ fn emitter_ids() {
         .family(&PARTICLES)
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x0043_a010])
         .inputs(ids)
         .setup(|e, c| {
             let this = indexed(e);
@@ -90,7 +89,6 @@ fn emitter_ids() {
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x00a5_ed10])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 11, 12, 13, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -183,7 +181,6 @@ fn child_ownership() {
     Diff::new(entry!(0x00c5_0dd0, manager::detach_at_into(Ptr, u32, Ptr) -> u32))
         .family(&PARTICLES)
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x0040_1970])
         .inputs(refs)
         .setup(output)
         .run()
@@ -197,13 +194,11 @@ fn child_ownership() {
             args.insert(2, object(e, 0xe0));
             args
         })
-        .goes_by_address(&[0x0040_1970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_0c30, manager::detach_into(Ptr, Ptr, Ptr)))
         .family(&PARTICLES)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x00a5_e780])
         .inputs(refs)
         .setup(move |e, c| {
             let mut args = output(e, c);
@@ -223,7 +218,6 @@ fn child_ownership() {
             });
             args
         })
-        .goes_by_address(&[0x0040_1970, 0x0040_f6e0])
         .run()
         .assert_same();
 }
@@ -256,7 +250,6 @@ fn updates() {
         .assert_same();
     Diff::new(entry!(0x00c5_0930, manager::reset(Ptr)))
         .family(&PARTICLES)
-        .goes_by_address(&[0x00c5_dea0])
         .inputs(&[Input::Flag])
         .setup(move |e, c| {
             e.register(0x00c5_dea0, logged::<0xdea0>);
@@ -333,7 +326,6 @@ fn emitter_graph() {
     Diff::new(entry!(0x00c5_13f0, manager::make_master(Ptr) -> u32))
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
-        .goes_by_address(&[0x00c5_da70, 0x00c5_de70])
         .inputs(&[Input::Of(&[4, 9]), Input::Flag])
         .expect_stops(|c| c.word(0) == 9 && c.word(1) == 0)
         .setup(|e, c| {
@@ -366,7 +358,6 @@ fn task_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_15d0, manager::delete_task(Ptr, u32) -> u32))
-        .goes_by_address(&[0x00b0_0ec0])
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 7]), Input::Of(&[0, 3])])
@@ -410,18 +401,9 @@ fn groups(e: &mut Engine, fail: bool) {
 
 #[test]
 fn lifetime() {
-    let bases = &[
-        0x00a5_ecb0,
-        0x00a5_e930,
-        0x00b0_0a00,
-        0x00b0_0a80,
-        0x00b0_0c20,
-        0x00a5_dc80,
-    ];
     Diff::new(entry!(0x00c5_03d0, manager::construct(Ptr) -> Ptr))
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
-        .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             groups(e, c.word(0) != 0);
@@ -431,7 +413,6 @@ fn lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_04e0, manager::destruct(Ptr)))
         .family(&PARTICLES)
-        .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             groups(e, false);
@@ -450,7 +431,6 @@ fn lifetime() {
     Diff::new(entry!(0x00c5_14c0, manager::create_clone(Ptr, Ptr) -> Ptr))
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
-        .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             groups(e, false);
@@ -461,7 +441,6 @@ fn lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_1550, manager::copy_members(Ptr, Ptr, Ptr)))
         .family(&PARTICLES)
-        .goes_by_address(bases)
         .setup(|e, _| {
             groups(e, false);
             vec![object(e, 0xb8), object(e, 0xb8), 0x1234]

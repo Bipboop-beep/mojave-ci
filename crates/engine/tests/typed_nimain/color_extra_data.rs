@@ -10,8 +10,6 @@ use engine_typed::nimain::{color_extra_data, NIMAIN};
 const DEFAULT_COLOR: u32 = 0x011a_9bd0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const COLOR_A_COMPARE: u32 = 0x004a_4c90;
@@ -63,7 +61,6 @@ fn color_extra_data_lifecycle_and_equality() {
         color_extra_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -80,7 +77,6 @@ fn color_extra_data_lifecycle_and_equality() {
         color_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, INT_MAP_SET_AT])
     .setup(|e, _| {
         setup_world(e);
         let this = e.mem.alloc(0x1c);
@@ -101,7 +97,6 @@ fn color_extra_data_lifecycle_and_equality() {
         color_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
@@ -115,7 +110,6 @@ fn color_extra_data_lifecycle_and_equality() {
         color_extra_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLOR_A_COMPARE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let diff = u32::from(c.word(0) == 2);
@@ -132,7 +126,6 @@ fn color_extra_data_lifecycle_and_equality() {
 fn color_extra_data_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a8_94f0, color_extra_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NI_ALLOC, 0x0053_9f50, 0x00a4_71d0])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0500_000e])])
         .setup(|e, c| {
             setup_world(e);
@@ -159,7 +152,6 @@ fn color_extra_data_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_93d0, color_extra_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -176,7 +168,6 @@ fn color_extra_data_streaming_and_viewer_strings() {
         color_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .setup(|e, _| {
         object_world(e);
         object_viewer_doubles(e);
@@ -188,7 +179,6 @@ fn color_extra_data_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

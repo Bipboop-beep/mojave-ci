@@ -113,7 +113,6 @@ mod hkpcontinuousgsk_callback {
             0x00db_52c0,
             hkpcontinuousgsk_callback::calc_separating_normal(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0, GET_CLOSEST_FEATURE])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -214,7 +213,6 @@ mod hkpconstraintinstance_constraint_frames {
 
             args![chain, transform].to_vec()
         })
-        .goes_by_address(&[0x00cf_2fb0, 0x00c7_f640, 0x00d5_41b0])
         .run()
         .assert_same();
     }
@@ -251,8 +249,7 @@ mod hkpconstraintsolversetup_constraint_frames {
                 });
 
                 args![0u32, step, context, info, buffer, 0x3000u32+case.word(0)*0x1000, entities, 1i32].to_vec()
-            })
-            .goes_by_address(&[0x00d2_9830,0x00c8_5750,0x00d8_d030]).run()
+            }).run()
             .assert_same();
     }
 
@@ -336,7 +333,6 @@ mod hkpconstraintsolversetup_constraint_frames {
             });
             args![0u32, step, context, info, buffer, 0x200u32, entities, 1i32].to_vec()
         })
-        .goes_by_address(&[0x00d2_9830, 0x00c8_5750, 0x00d8_d030, 0x00d6_f460])
         .run()
         .assert_same();
     }
@@ -698,8 +694,7 @@ mod hkpconstraintchainutil_conversion {
                 };
                 let [_e1, _e2, _e3] = rig.entities;
                 args![rig.constraints, 0u32].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00e3_b8f0,0x00dd_0530,0x00dd_04d0,0x00e5_ad40,0x00c7_4b70,0x00e5_ae60,0x00e3_b850]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -821,7 +816,6 @@ mod hkpconstraintchaininstance_dispatch {
             0x00dd_05c0,
             hkpconstraintchaininstance_dispatch::hkp_constraint_chain_instance_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cf_40b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1004,12 +998,10 @@ mod hkpconstraintutils_dispatch {
 
     #[test]
     fn get_constraint_pivots() {
-        Diff::new(entry!(0x00e5_ad40, hkpconstraintutils_dispatch::get_constraint_pivots(Ptr, Ptr, Ptr) -> u32))
-
-            .goes_by_address(&[0x00cb_1600,0x00cc_00e0]).allow_nan_payloads()
+        Diff::new(entry!(0x00e5_ad40, hkpconstraintutils_dispatch::get_constraint_pivots(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00cc_01c0])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_f32(FLOAT_EPSILON, 1.192_092_9e-7);
@@ -1092,7 +1084,6 @@ mod hkpconstraintviewer_dispatch {
         Diff::new(
             entry!(0x00d6_98b0, hkpconstraintviewer_dispatch::construct_viewer(Ptr, Ptr) -> Ptr),
         )
-        .goes_by_address(&[0x00dd_ccb0, 0x00c9_3920])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1134,11 +1125,9 @@ mod hkpconstraintviewer_dispatch {
     #[test]
     fn destruct_viewer() {
         Diff::new(entry!(0x00d6_9920, hkpconstraintviewer_dispatch::destruct_viewer(Ptr) -> u32))
-            .goes_by_address(&[0x00c9_18e0, 0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-            .goes_by_address(&[0x00dd_cc60])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
@@ -1314,7 +1303,7 @@ mod hkpconstraintdatacloningutil_geometry {
 
     #[test]
     fn hkp_constraint_data_cloning_util_clone_if_can_have_motors() {
-        Diff::new(entry!(0x00d8_58f0, hkpconstraintdatacloningutil_geometry::hkp_constraint_data_cloning_util_clone_if_can_have_motors(Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00d8_5a20, 0x00d8_5af0, 0x00d8_5ba0])
+        Diff::new(entry!(0x00d8_58f0, hkpconstraintdatacloningutil_geometry::hkp_constraint_data_cloning_util_clone_if_can_have_motors(Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])])
             .setup(|e,case|{
 
         let cases: [(u32, u32, u32, &[u32]); 3] = [
@@ -1339,7 +1328,7 @@ mod hkpconstraintdatacloningutil_geometry {
                 e.mem.set_u32(data + offset, value);
             }
 args![data].to_vec()
-}).goes_by_address(&[0x00c8_5750]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpconstraintdatacloningutil_link {
@@ -1473,7 +1462,7 @@ mod hkpconstraintdatacloningutil_link {
 
     #[test]
     fn a_point_to_path_copy_takes_the_original_path_and_releases_the_answer() {
-        Diff::new(entry!(0x00d8_5700, hkpconstraintdatacloningutil_link::a_point_to_path_copy_takes_the_original_path_and_releases_the_answer(Ptr) -> Ptr)).goes_by_address(&[0x00de_e6f0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00d8_5440])
+        Diff::new(entry!(0x00d8_5700, hkpconstraintdatacloningutil_link::a_point_to_path_copy_takes_the_original_path_and_releases_the_answer(Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -1518,7 +1507,6 @@ mod hkpconstraintdrawer_link {
             0x00de_4530,
             hkpconstraintdrawer_link::draw_body_frames(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00ca_bb30, 0x00e1_0d50])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1641,7 +1629,6 @@ mod hkpconstraintutils_link {
             0x00e5_a800,
             hkpconstraintutils_link::set_hinge_pivot_to_optimal_position(Ptr)
         ))
-        .goes_by_address(&[0x00cd_4b60, 0x00cd_5880])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1770,7 +1757,6 @@ mod hkpconstraintviewer_link {
             0x00d6_9730,
             hkpconstraintviewer_link::post_simulation_callback(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d6_9260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2071,7 +2057,6 @@ mod hkpcontactpointviewer_link {
             0x00de_2da0,
             hkpcontactpointviewer_link::draw_all_contact_points_in_island(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00de_2aa0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2209,7 +2194,6 @@ mod hkpcontinuousgsk_link {
                 Ptr, Ptr, Ptr, u32, u32, u32, u32, u32, Ptr
             ) -> f32
         ))
-        .goes_by_address(&[0x00db_4b50])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2347,7 +2331,7 @@ mod hkpconstraintinstance_query {
 
     #[test]
     fn clone_instance() {
-        Diff::new(entry!(0x00cf_3fa0, hkpconstraintinstance_query::clone_instance(Ptr, u32, u32, u32) -> Ptr)).goes_by_address(&[0x00cf_2fb0,0x00c8_5750,0x00cf_3ea0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00cb_0c10])
+        Diff::new(entry!(0x00cf_3fa0, hkpconstraintinstance_query::clone_instance(Ptr, u32, u32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -2526,7 +2510,7 @@ mod hkpconstraintchaininstance_sdk {
 
     #[test]
     fn adding_an_entity_also_fills_a_free_base_slot_while_the_chain_is_short() {
-        Diff::new(entry!(0x00dd_04d0, hkpconstraintchaininstance_sdk::adding_an_entity_also_fills_a_free_base_slot_while_the_chain_is_short(Ptr, Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_04d0, hkpconstraintchaininstance_sdk::adding_an_entity_also_fills_a_free_base_slot_while_the_chain_is_short(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2611,7 +2595,6 @@ mod hkpconstraintchaininstanceaction_sdk {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2699,7 +2682,6 @@ mod hkpconstraintinstance_sdk {
             0x00cf_3d00,
             hkpconstraintinstance_sdk::set_modifier_vectors(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00d2_77c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2898,11 +2880,9 @@ mod hkpconstraintsolversetup_sdk {
             0x00d8_8580,
             hkpconstraintsolversetup_sdk::one_step_integrate(u32, u32, u32, Ptr, i32)
         ))
-        .goes_by_address(&[0x00d2_9bf0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d1_a330])
         .setup(|e, case| {
             let buffer = e.mem.alloc(0x200);
             fill_words(e, buffer, 0x80, 0x1000);
@@ -2947,7 +2927,6 @@ mod hkpconstraintsolversetup_sdk {
             0x00d8_8670,
             hkpconstraintsolversetup_sdk::internal_add_accumulators(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00d2_9830])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2981,12 +2960,9 @@ mod hkpconstraintsolversetup_sdk {
             0x00d8_8760,
             hkpconstraintsolversetup_sdk::internal_add_jacobian_schemas(Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d6_f460])
-        .goes_by_address(&[0x00d9_2900])
         .setup(|e, case| {
             let rig = schema_rig(
                 e,
@@ -3077,7 +3053,6 @@ mod hkpconstraintsolversetup_service {
         Diff::new(
             entry!(0x00d8_89f0, hkpconstraintsolversetup_service::calc_buffer_size(Ptr) -> u32),
         )
-        .goes_by_address(&[0x00d8_83c0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3096,7 +3071,7 @@ mod hkpconstraintsolversetup_service {
 
     #[test]
     fn calc_buffer_size_answers_the_lane_offset_for_base_zero_without_freeing() {
-        Diff::new(entry!(0x00d8_8aa0, hkpconstraintsolversetup_service::calc_buffer_size_answers_the_lane_offset_for_base_zero_without_freeing(Ptr) -> u32)).goes_by_address(&[0x00d8_83c0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_8aa0, hkpconstraintsolversetup_service::calc_buffer_size_answers_the_lane_offset_for_base_zero_without_freeing(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
 
@@ -3174,13 +3149,6 @@ mod hkpconstraintutils_service {
             0x00e5_af80,
             hkpconstraintutils_service::check_and_fix_constraint(Ptr, Ptr, u32, u32) -> Ptr
         ))
-        .goes_by_address(&[
-            0x00e5_ad40,
-            0x00c7_f640,
-            0x0056_16d0,
-            0x0056_1800,
-            0x00ca_8800,
-        ])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3340,7 +3308,6 @@ mod hkpconstraintviewer_service {
             0x00d6_9260,
             hkpconstraintviewer_service::draw(Ptr, Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_0490, 0x00de_4470, 0x00de_47d0, 0x00c9_04e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3470,11 +3437,9 @@ mod hkpconstraintutils_state {
     #[test]
     fn convert_to_limits() {
         Diff::new(entry!(0x00e5_aac0, hkpconstraintutils_state::convert_to_limits(Ptr) -> Ptr))
-            .goes_by_address(&[0x00c8_5750, 0x00d5_2fc0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-            .goes_by_address(&[0x00cf_3ea0, 0x00d4_f2a0, 0x00d4_f270])
             .setup(|e, case| {
                 let kind: u32 = 2 + case.word(0) * 5;
 
@@ -3620,13 +3585,6 @@ mod hkpcontinuousgsk_traversal {
             put(e, out + 0x20, [9.0, 10.0, 11.0, 12.0]);
             args![s.state, ((case.word(0) as f32 + 1.0) * 0.37).to_bits(), out].to_vec()
         })
-        .goes_by_address(&[
-            0x00cb_22f0,
-            0x00c7_f700,
-            0x00c7_f640,
-            0x004b_4ab0,
-            0x00cf_1710,
-        ])
         .run()
         .assert_same();
     }

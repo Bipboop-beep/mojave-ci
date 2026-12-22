@@ -26,7 +26,6 @@ fn refresh_only_inserts_nonempty_saves_and_closes_the_search() {
         0x00fd_f064,
     ];
     Diff::new(entry!(0x0085_f900, save_catalog::refresh_saves(Ptr)))
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let game = e.mem.alloc(0x74);
@@ -69,7 +68,6 @@ fn refresh_only_inserts_nonempty_saves_and_closes_the_search() {
 fn clear_destroys_files_and_reloads_the_owner() {
     Diff::new(entry!(0x0085_fbd0, save_catalog::clear_saves(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0047_0470, 0x0047_02f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let game = e.mem.alloc(0x74);
@@ -102,14 +100,6 @@ fn clear_destroys_files_and_reloads_the_owner() {
 #[test]
 fn sort_uses_both_unsigned_time_words_and_caches_failed_lookups() {
     Diff::new(entry!(0x0085_fc90,save_catalog::newest_first(Ptr,Ptr)->i32))
-        .goes_by_address(&[
-            0x0040_3d30,
-            0x0085_feb0,
-            0x0085_fe50,
-            0x0085_fe80,
-            0x00fd_f070,
-            0x00fd_f064,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let table = e.mem.alloc(0x1c);

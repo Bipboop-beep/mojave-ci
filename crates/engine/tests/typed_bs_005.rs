@@ -84,7 +84,6 @@ mod bsgamesound_cases {
                 }
                 vec![sound.addr(), name, c.word(1)]
             })
-            .goes_by_address(&[0x00ec_65a6, 0x00ec_6130])
             .run()
             .assert_same();
         }
@@ -140,7 +139,6 @@ mod bsgamesound_cases {
                 let sound = e.new_object::<BSGameSound>();
                 args![sound, source, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00ec_65a6, 0x00ec_6130, 0x00ad_9060])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -269,7 +267,6 @@ mod bsgamesound_cases {
                 e.mem.set_cstr(sound.addr() + 0x36, b"ab");
                 args![sound, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00ec_6130])
             .run()
             .assert_same();
         }
@@ -321,7 +318,6 @@ mod bsgamesound_cases {
 
                 args![sound].to_vec()
             })
-            .goes_by_address(&[0x00aa_5140, 0x00aa_5230])
             .run()
             .assert_same();
         }
@@ -440,7 +436,6 @@ mod bsgamesound_cases {
 
                 args![sound, 0xfeu32 | c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00ae_93f0])
             .run()
             .assert_same();
         }
@@ -517,7 +512,6 @@ mod bsxenonaudio_cases {
 
                     args![0x100u32, c.word(0), MSG_CREATE].to_vec()
                 })
-                .goes_by_address(&[ERROR])
                 .run()
                 .assert_same();
         }
@@ -703,7 +697,6 @@ mod audio_defaults_cases {
                     e.register(HEAP_FREE, |_, _| Ret::default());
                     args![0x5000u32, c.word(0)].to_vec()
                 })
-                .goes_by_address(&[0x00ad_7000])
                 .run()
                 .assert_same();
         }
@@ -808,7 +801,6 @@ mod audio_maps_cases {
 
                     args![sound].to_vec()
                 })
-                .goes_by_address(&[0x00ae_95e0])
                 .run()
                 .assert_same();
         }
@@ -825,7 +817,6 @@ mod audio_maps_cases {
                     e.mem.set_u32(sound, 0);
                     args![sound].to_vec()
                 })
-                .goes_by_address(&[0x00ae_8370])
                 .run()
                 .assert_same();
         }
@@ -843,7 +834,6 @@ mod audio_maps_cases {
 
                     args![sound, 0x77u32].to_vec()
                 })
-                .goes_by_address(&[0x00ae_95e0])
                 .run()
                 .assert_same();
         }
@@ -876,7 +866,6 @@ mod win_audio_cases {
 
                     args![Ptr::<()>::new(this)].to_vec()
                 })
-                .goes_by_address(&[0x00ad_7000])
                 .run()
                 .assert_same();
         }
@@ -898,7 +887,6 @@ mod win_audio_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[AUDIO_BASE_CONSTRUCTOR, 0x00ec_61c0, 0x00ec_658f])
                 .run()
                 .assert_same();
         }
@@ -932,7 +920,6 @@ mod win_audio_cases {
 
                     args![this].to_vec()
                 })
-                .goes_by_address(&[AUDIO_BASE_CONSTRUCTOR, 0x00ec_61c0])
                 .run()
                 .assert_same();
         }
@@ -950,7 +937,6 @@ mod win_audio_cases {
 
                     args![c.word(0), 1u32, 2u32, 0u32].to_vec()
                 })
-                .goes_by_address(&[FSEEK])
                 .run()
                 .assert_same();
         }
@@ -1013,7 +999,6 @@ mod audio_shutdown_cases {
                 }
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00ad_7150])
             .run()
             .assert_same();
         }
@@ -1050,7 +1035,6 @@ mod audio_buffers_cases {
                     }
                     args![0u32, 7u32].to_vec()
                 })
-                .goes_by_address(&[0x00ae_ac20])
                 .run()
                 .assert_same();
         }
@@ -1085,7 +1069,6 @@ mod audio_buffers_cases {
                     };
                     vec![0, argument]
                 })
-                .goes_by_address(&[0x00ec_65a6, 0x00ec_6bd2])
                 .run()
                 .assert_same();
         }
@@ -1102,7 +1085,6 @@ mod audio_buffers_cases {
                     e.register(HEAP_FREE, |_, _| Ret::default());
                     args![0x5000u32, c.word(0)].to_vec()
                 })
-                .goes_by_address(&[0x00ae_a210])
                 .run()
                 .assert_same();
         }
@@ -1309,7 +1291,6 @@ mod lifecycle {
                 }
                 vec![p, position]
             })
-            .goes_by_address(&[0x0043_9ef0, 0x0045_7990])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1517,14 +1498,6 @@ mod lifecycle {
             });
             vec![p, 7]
         })
-        .goes_by_address(&[
-            0x00ee_81e0,
-            0x0040_fbe0,
-            0x00ec_61c0,
-            0x00ad_9060,
-            0x00ad_9640,
-            0x00ad_7020,
-        ])
         .run()
         .assert_same();
     }

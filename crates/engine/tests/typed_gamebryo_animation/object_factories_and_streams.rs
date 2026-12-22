@@ -35,7 +35,6 @@ fn setup_alloc(e: &mut Engine, ok: bool) {
 #[test]
 fn morph_data_target_name_and_create_object() {
     Diff::new(entry!(0x00a4_1590, morph_data::target_name(Ptr) -> Ptr))
-        .goes_by_address(&[0x00a5_d3a0])
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0x1000, 0x2040])])
         .setup(|_, case| vec![case.word(0)])
@@ -44,7 +43,6 @@ fn morph_data_target_name_and_create_object() {
 
     Diff::new(entry!(0x00a4_15a0, morph_data::create_object() -> Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_alloc(e, case.word(0) == 1);
@@ -58,7 +56,6 @@ fn morph_data_target_name_and_create_object() {
 #[test]
 fn tread_construct_rot_data_and_bspline_data_create_objects() {
     Diff::new(entry!(0x00a4_2f60, tread::construct(Ptr) -> Ptr))
-        .goes_by_address(&[0x00a5_d3a0])
         .family(&ANIMATION)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag])
@@ -74,7 +71,6 @@ fn tread_construct_rot_data_and_bspline_data_create_objects() {
 
     Diff::new(entry!(0x00a4_8110, rot_data::create_object() -> Ptr))
         .family(&ANIMATION)
-        .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_alloc(e, case.word(0) == 1);
@@ -89,7 +85,6 @@ fn tread_construct_rot_data_and_bspline_data_create_objects() {
         bspline_data::create_object() -> Ptr<bspline_data::NiBSplineData>
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_alloc(e, case.word(0) == 1);
@@ -103,7 +98,6 @@ fn tread_construct_rot_data_and_bspline_data_create_objects() {
 #[test]
 fn color_interp_load_binary_and_quat_interp_create_object() {
     Diff::new(entry!(0x00a4_8990, color_interp::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a5_d610, 0x00a5_d3a0])
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -137,8 +131,6 @@ fn color_interp_load_binary_and_quat_interp_create_object() {
             e.mem.set_u32(this + 0x1c, old);
             vec![this, 0x9000]
         })
-        .goes_by_address(&[0x00a6_9800])
-        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 
@@ -147,7 +139,6 @@ fn color_interp_load_binary_and_quat_interp_create_object() {
         quat_interpolator::create_object() -> u32
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d610, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x0101_5000, 0x1000);
@@ -174,7 +165,6 @@ fn point3_blend_and_interp_controller_constructors() {
         0x00a5_5a10,
         point3_blend::construct(Ptr, u32, f32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(WEIGHTS)])
@@ -201,7 +191,6 @@ fn point3_blend_and_interp_controller_constructors() {
         point3_interp_controller::create_blend_interpolator(Ptr, u32, u32, u32, f32, u32) -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Of(BLEND_WEIGHTS)])
     .setup(|e, case| {
@@ -227,7 +216,6 @@ fn bspline_point3_and_float_constructors_copy_and_create() {
         0x00a5_06c0,
         bspline_point3::construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 0xffff])])
     .setup(|e, case| {
@@ -253,7 +241,6 @@ fn bspline_point3_and_float_constructors_copy_and_create() {
         0x00a5_09f0,
         bspline_float::construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 0xffff])])
     .setup(|e, case| {
@@ -280,7 +267,6 @@ fn bspline_point3_and_float_constructors_copy_and_create() {
         0x00a5_0aa0,
         bspline_float::copy_members(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
     .family(&ANIMATION)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VALUES)])
@@ -311,7 +297,6 @@ fn bspline_point3_and_float_constructors_copy_and_create() {
         bspline_float::create_object() -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0, 0x00a5_d450])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x0109_a000, 0x1000);
@@ -419,7 +404,6 @@ fn pointer_map_get_at_and_byte_map_get_next() {
 #[test]
 fn geom_morpher_task_pool_take_refills_and_pops() {
     Diff::new(entry!(0x00a5_6f90, geom_morpher_task::pool_take() -> u32))
-        .goes_by_address(&[0x00a5_d3a0])
         .family(&ANIMATION)
         .family(&CRT)
         .translation_calls_plainly(&[0x00a5_6ce0])
@@ -463,7 +447,6 @@ fn geom_morpher_task_pool_take_refills_and_pops() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -583,7 +566,6 @@ fn kfm_string_wrappers_and_text_key_stream_helpers() {
             e.mem.set_u32(this + 4, 0x2008);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }

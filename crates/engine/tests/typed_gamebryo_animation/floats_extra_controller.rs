@@ -124,7 +124,6 @@ fn copy_members_assigns_the_counted_name() {
         floats_extra_controller::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a3_8ef0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -211,7 +210,6 @@ fn create_pose_interpolator_holds_the_indexed_value() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), 0x6000);
         vec![this, 9]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -258,8 +256,6 @@ fn create_clone_builds_copies_and_takes_the_index() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA_NAME), name);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -292,8 +288,6 @@ fn create_object_builds_an_empty_controller_or_answers_null() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -320,8 +314,6 @@ fn scalar_deleting_destructor_releases_the_id_and_deletes_on_bit_0() {
         e.mem.set_u32(this.wrapping_add(CONTROLLER_ID), id);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -360,7 +352,6 @@ fn synchronize_pose_interpolator_sets_the_indexed_value() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), 0x6000);
         vec![this, interpolator, 0]
     })
-    .goes_by_address(&[0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -427,7 +418,6 @@ fn update_stores_the_interpolated_value_at_the_index() {
         e.register(FLOATS_EXTRA_DATA_SET_VALUE, |_, _| Ret::default());
         vec![this, update]
     })
-    .goes_by_address(&[0x00a8_9000])
     .run()
     .assert_same();
 }
@@ -440,7 +430,6 @@ fn load_binary_reads_the_index_and_an_old_link() {
         floats_extra_controller::load_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a5_71a0])
     .inputs(&[
         Input::Of(&[0x0a01_0068, 0x0a01_0067, 0]),
         Input::Of(&[0, 1, 4, 0xffff_ffff]),
@@ -468,7 +457,6 @@ fn load_binary_reads_the_index_and_an_old_link() {
             .set_u32(stream.wrapping_add(STREAM_FILE_VERSION), case.word(0));
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -481,7 +469,6 @@ fn save_binary_writes_the_index() {
         floats_extra_controller::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a5_7130])
     .inputs(&[Input::Of(&[0, 1, 4, 0xffff_ffff]), Input::Of(&[0, 0x100])])
     .setup(|e, case| {
         world(e);
@@ -550,8 +537,6 @@ fn get_viewer_strings_adds_the_name_and_the_index() {
             .set_u16(strings.wrapping_add(0xe), case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

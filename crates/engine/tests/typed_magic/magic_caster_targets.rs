@@ -214,7 +214,6 @@ fn get_touch_target_takes_the_nearest_candidate() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0056_7400, 0x005b_e5c0, 0x009a_6ae0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -276,7 +275,6 @@ fn get_touch_target_takes_the_nearest_candidate() {
         e.register_double(0x0300_01d0, |_, _| ret(1));
         vec![this]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -290,16 +288,6 @@ fn the_area_collection_adds_the_player() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0057_2380,
-        0x005b_e5c0,
-        0x008a_ce90,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[0x008d_6f30])
-    .goes_by_address(&[0x008d_6f30])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -332,7 +320,6 @@ fn the_area_collection_adds_the_player() {
         e.register_double(0x0043_0830, move |_, _| ret(caster));
         vec![this, spell, 2, 1, 2, 3, e.mem.alloc(0x10)]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -380,29 +367,8 @@ fn find_targets_applies_the_spell() {
         0x0081_5d00,
         targets::magic_caster_find_targets(Ptr, f32, u32, u8, f32, u8)
     ))
-    .goes_by_address(&[0x0040_a300])
-    .goes_by_address(&[0x0081_8af0, 0x0081_5410])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_5f30,
-        0x0040_5fe0,
-        0x0046_ffb0,
-        0x0047_0470,
-        0x0096_a2d0,
-        0x00ec_43fb,
-    ])
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0040_4010,
-        0x0040_5da0,
-        0x0056_7400,
-        0x0081_8ce0,
-        0x0082_4e70,
-        0x0082_5c00,
-    ])
-    .goes_by_address(&[0x0063_9b20])
     .control_words(&super::ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0040_29d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x17, 0x1f, 0x24, 0x25]),
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -526,8 +492,6 @@ fn find_targets_applies_the_spell() {
             0,
         ]
     })
-    .goes_by_address(&[0x00a6_d2d0, 0x0040_29d0])
-    .goes_by_address(&[0x0080_4bc0, 0x0040_3ea0])
     .run()
     .assert_same();
 }
@@ -540,17 +504,7 @@ fn find_targets_ov2_walks_a_projectile() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, f32, f32
         )
     ))
-    .goes_by_address(&[0x0081_8ce0, 0x0081_7940, 0x0081_6f10, 0x0081_5410])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_86a0,
-        0x0046_ffb0,
-        0x0047_0470,
-        0x0080_4bc0,
-        0x0096_a2d0,
-    ])
-    .goes_by_address(&[0x0080_3e80])
-    .goes_by_address(&[0x004f_d400])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);

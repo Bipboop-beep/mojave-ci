@@ -21,10 +21,6 @@ use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::units::crt::set_x87_control_word;
 use engine_typed::cell_refs::{refr_ownership, CELL_REFS};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0087_f9f0, 0x0040_1170, 0x0040_6d30, 0x0040_6d50];
-
 const R_VT_FN: u32 = 0x00ff_c800;
 const R_CONTROL: u32 = 0x0341_0000;
 const DEFAULT_ZONE_AT: u32 = R_CONTROL;
@@ -68,32 +64,6 @@ const Z_FALLBACK: u32 = 0x30;
 
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const CALC_LEVEL_COUNTER: u32 = 0x011c_a420;
-
-/// The `typed_call!`s into families these Diffs do not name.
-const BY_ADDRESS: &[u32] = &[
-    0x0041_8800,
-    0x0041_8830,
-    0x0041_8660,
-    0x0041_8690,
-    0x0041_86c0,
-    0x0041_9700,
-    0x0041_97d0,
-    0x0041_98a0,
-    0x0042_1c30,
-    0x0042_1c60,
-    0x0042_e910,
-    0x0042_e930,
-    0x0043_b230,
-    0x0096_11e0,
-    0x008d_6f30,
-    0x0043_d4d0,
-    0x0047_d7c0,
-    0x0047_d740,
-    0x0047_c850,
-    0x005d_43c0,
-    0x0041_8460,
-    0x0042_5fd0,
-];
 
 fn list_word<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + AT))
@@ -343,9 +313,7 @@ trait OwnershipCase {
 
 impl OwnershipCase for Diff {
     fn case(self) -> Diff {
-        self.family(&CELL_REFS)
-            .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
+        self.family(&CELL_REFS).family(&leaf::LEAVES)
     }
 
     fn on_reference(self) -> Diff {
@@ -365,7 +333,6 @@ impl OwnershipCase for Diff {
 #[test]
 fn script_pointer() {
     Diff::new(entry!(0x0056_73c0, refr_ownership::script_pointer(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -374,7 +341,6 @@ fn script_pointer() {
 #[test]
 fn script_variables() {
     Diff::new(entry!(0x0056_73e0, refr_ownership::script_variables(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -383,9 +349,7 @@ fn script_variables() {
 #[test]
 fn scale() {
     Diff::new(entry!(0x0056_7400, refr_ownership::scale(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0094_4300])
         .run()
         .assert_same();
 }
@@ -393,7 +357,6 @@ fn scale() {
 #[test]
 fn own_owner() {
     Diff::new(entry!(0x0056_7770, refr_ownership::own_owner(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -402,9 +365,7 @@ fn own_owner() {
 #[test]
 fn owner() {
     Diff::new(entry!(0x0056_7790, refr_ownership::owner(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -412,9 +373,7 @@ fn owner() {
 #[test]
 fn is_part_of_evil_faction() {
     Diff::new(entry!(0x0056_78a0, refr_ownership::is_part_of_evil_faction(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -422,9 +381,7 @@ fn is_part_of_evil_faction() {
 #[test]
 fn ownership_global() {
     Diff::new(entry!(0x0056_7960, refr_ownership::ownership_global(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -432,10 +389,7 @@ fn ownership_global() {
 #[test]
 fn ownership_rank() {
     Diff::new(entry!(0x0056_79f0, refr_ownership::ownership_rank(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
-        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -443,7 +397,6 @@ fn ownership_rank() {
 #[test]
 fn clear_ownership() {
     Diff::new(entry!(0x0056_7c50, refr_ownership::clear_ownership(u32)))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -452,10 +405,7 @@ fn clear_ownership() {
 #[test]
 fn encounter_zone() {
     Diff::new(entry!(0x0056_7d20, refr_ownership::encounter_zone(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
-        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -463,10 +413,7 @@ fn encounter_zone() {
 #[test]
 fn cell_encounter_zone() {
     Diff::new(entry!(0x0056_7d90, refr_ownership::cell_encounter_zone(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_10d0])
-        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -474,7 +421,6 @@ fn cell_encounter_zone() {
 #[test]
 fn actor_cause_controller() {
     Diff::new(entry!(0x0056_7f00, refr_ownership::actor_cause_controller(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -509,7 +455,6 @@ impl OnObject for Diff {
 #[test]
 fn base_scale() {
     Diff::new(entry!(0x0056_7470, refr_ownership::base_scale(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .on_object(0x13c)
         .run()
         .assert_same();
@@ -518,12 +463,10 @@ fn base_scale() {
 #[test]
 fn controller_floats() {
     Diff::new(entry!(0x0056_7730, refr_ownership::controller_float_550(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .on_object(0x550)
         .run()
         .assert_same();
     Diff::new(entry!(0x0056_7750, refr_ownership::controller_float_554(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .on_object(0x554)
         .run()
         .assert_same();
@@ -532,14 +475,11 @@ fn controller_floats() {
 #[test]
 fn zone_rank_and_level() {
     Diff::new(entry!(0x0056_7ab0, refr_ownership::zone_rank(u32) -> i32))
-        .goes_by_address(BATCH_NATIVES)
         .on_object(0)
         .run()
         .assert_same();
     Diff::new(entry!(0x0056_7ec0, refr_ownership::zone_level(u32) -> u16))
-        .goes_by_address(BATCH_NATIVES)
         .on_object(0)
-        .goes_by_address(&[0x0052_6190])
         .run()
         .assert_same();
 }
@@ -547,7 +487,6 @@ fn zone_rank_and_level() {
 #[test]
 fn set_owner() {
     Diff::new(entry!(0x0056_7ad0, refr_ownership::set_owner(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .with(WORDS)
         .run()
         .assert_same();
@@ -556,7 +495,6 @@ fn set_owner() {
 #[test]
 fn set_global() {
     Diff::new(entry!(0x0056_7b50, refr_ownership::set_global(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .with(WORDS)
         .run()
         .assert_same();
@@ -565,7 +503,6 @@ fn set_global() {
 #[test]
 fn set_rank() {
     Diff::new(entry!(0x0056_7bd0, refr_ownership::set_rank(u32, i32)))
-        .goes_by_address(BATCH_NATIVES)
         .with(RANKS)
         .run()
         .assert_same();
@@ -577,7 +514,6 @@ fn set_encounter_zone() {
         0x0056_7dd0,
         refr_ownership::set_encounter_zone(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .with(WORDS)
     .run()
     .assert_same();
@@ -589,7 +525,6 @@ fn set_actor_cause() {
         0x0056_7f40,
         refr_ownership::set_actor_cause(u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .with(WORDS)
     .run()
     .assert_same();
@@ -598,10 +533,7 @@ fn set_actor_cause() {
 #[test]
 fn calc_level() {
     Diff::new(entry!(0x0056_7e10, refr_ownership::calc_level(u32, u8) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .with(BYTES)
-        .goes_by_address(&[0x0052_6190])
-        .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -626,7 +558,6 @@ fn denormal_scale_reference(e: &mut Engine) -> u32 {
 #[test]
 fn scale_of_two_nans() {
     Diff::new(entry!(0x0056_7400, refr_ownership::scale(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .case()
         .allow_nan_payloads()
         .setup(|e, _| {
@@ -651,7 +582,6 @@ fn scale_of_two_nans() {
 #[test]
 fn scale_rounds_by_thread() {
     Diff::new(entry!(0x0056_7400, refr_ownership::scale(u32) -> f32))
-        .goes_by_address(BATCH_NATIVES)
         .case()
         .control_words(&[MAIN_THREAD, OTHER_THREADS])
         .setup(|e, _| vec![denormal_scale_reference(e)])

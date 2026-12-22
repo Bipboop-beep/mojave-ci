@@ -16,7 +16,6 @@ use engine_typed::nimain::{particle_meshes_data, NIMAIN};
 const RTTI: u32 = 0x011f_5f0c;
 const PARTICLES_DATA_REMOVE: u32 = 0x00a9_64c0;
 const PARTICLES_DATA_DESTRUCTOR: u32 = 0x00a9_6800;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
 const FAKE_RTTI: u32 = 0x0330_0008;
 const FAKE_READ: u32 = 0x0330_0100;
@@ -126,7 +125,6 @@ fn particle_meshes_data_load_binary() {
         particle_meshes_data::load_binary(Ptr<particle_meshes_data::NiParticleMeshesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a6_7ea0])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(GEOMETRY_DATA_LOAD, |_, _| Ret::default());
@@ -159,7 +157,6 @@ fn particle_meshes_data_save_binary() {
         particle_meshes_data::save_binary(Ptr<particle_meshes_data::NiParticleMeshesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a6_8520])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(GEOMETRY_DATA_SAVE, |_, _| Ret::default());
@@ -232,7 +229,6 @@ fn particle_meshes_data_is_equal() {
         ) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUNDS_DIFFER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -267,7 +263,6 @@ fn particle_meshes_data_constructor() {
             -> Ptr<particle_meshes_data::NiParticleMeshesData>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -307,7 +302,6 @@ fn particle_meshes_data_destructor_body() {
         e.mem.set_u32(vtable + 4, 0x0330_0004);
         vec![this]
     })
-    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }
@@ -319,7 +313,6 @@ fn particle_meshes_data_remove_particle() {
         particle_meshes_data::remove_particle(Ptr<particle_meshes_data::NiParticleMeshesData>, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a9_64c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[3, 0xab_0003, 0x1_0001, 0])])
     .setup(|e, c| {
@@ -349,7 +342,6 @@ fn particle_meshes_data_meshes_update() {
         particle_meshes_data::meshes_update(Ptr<particle_meshes_data::NiParticleMeshesData>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x004f_0180])
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32])
@@ -390,7 +382,6 @@ fn particle_meshes_data_create() {
         particle_meshes_data::create() -> Ptr<particle_meshes_data::NiParticleMeshesData>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -415,7 +406,6 @@ fn particle_meshes_data_link_object() {
         particle_meshes_data::link_object(Ptr<particle_meshes_data::NiParticleMeshesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -448,7 +438,6 @@ fn particle_meshes_data_scalar_deleting_destructor() {
         >
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -459,7 +448,6 @@ fn particle_meshes_data_scalar_deleting_destructor() {
         let flags = c.word(0);
         vec![this, flags]
     })
-    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }
@@ -474,7 +462,6 @@ fn particle_meshes_data_get_viewer_strings() {
         )
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -496,7 +483,6 @@ fn particle_meshes_data_get_viewer_strings() {
         let this = e.mem.alloc(0x78);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

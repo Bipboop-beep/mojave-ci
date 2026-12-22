@@ -320,7 +320,7 @@ args![c].to_vec()
 
     #[test]
     fn aligning_a_constraint_clears_pivot_a_and_moves_pivot_b_into_the_second_bodys_space() {
-        Diff::new(entry!(0x00ce_9e90, hkaragdollutils_agent::aligning_a_constraint_clears_pivot_a_and_moves_pivot_b_into_the_second_bodys_space(Ptr) -> u32)).goes_by_address(&[0x00ce_9ba0,0x00ce_9c40,0x00ce_9cf0,0x00c7_f690]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_9e90, hkaragdollutils_agent::aligning_a_constraint_clears_pivot_a_and_moves_pivot_b_into_the_second_bodys_space(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -343,7 +343,7 @@ args![constraints].to_vec()
 
     #[test]
     fn hka_ragdoll_utils_create_ragdoll_instance_from_skeleton() {
-        Diff::new(entry!(0x00ce_a810, hkaragdollutils_agent::hka_ragdoll_utils_create_ragdoll_instance_from_skeleton(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00cb_0fa0,0x00ce_2510]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_a810, hkaragdollutils_agent::hka_ragdoll_utils_create_ragdoll_instance_from_skeleton(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -524,7 +524,6 @@ mod hkarraystreamwriter_dispatch {
             let dest = e.mem.alloc(32);
             args![t, dest, 10i32, 6i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00cb_1260])
         .run()
         .assert_same();
     }
@@ -535,7 +534,6 @@ mod hkarraystreamwriter_dispatch {
             0x00d4_67c0,
             hkarraystreamwriter_dispatch::memory_track_write(Ptr, u32, i32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -617,7 +615,6 @@ mod hkarraystreamwriter_dispatch {
             e.mem.write(source, &contents);
             args![t, source, 20i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00cb_1260])
         .run()
         .assert_same();
     }
@@ -628,7 +625,6 @@ mod hkarraystreamwriter_dispatch {
             0x00d4_69e0,
             hkarraystreamwriter_dispatch::memory_track_clear(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -866,7 +862,6 @@ mod hkaskeletonmapperutils_dispatch {
                 u32, Ptr, Ptr, Ptr, f32, f32
             )
         ))
-        .goes_by_address(&[0x00c6_6320, 0x00ce_50e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -946,9 +941,7 @@ mod hkaskeletonmapperutils_dispatch {
 
     #[test]
     fn hka_skeleton_mapper_utils_params_params() {
-        Diff::new(entry!(0x00ce_9580, hkaskeletonmapperutils_dispatch::hka_skeleton_mapper_utils_params_params(Ptr, Ptr) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0]).allow_nan_payloads()
+        Diff::new(entry!(0x00ce_9580, hkaskeletonmapperutils_dispatch::hka_skeleton_mapper_utils_params_params(Ptr, Ptr) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1025,7 +1018,7 @@ mod hkaprocessflyingcolors_geometry {
         e.map(0x0100_0000, 0x0030_0000); e.register_double(0x00cb_1750, |_, _| Ret::default()); e.register_double(0x00e2_9910, |_, _| Ret::default()); let valid = e.mem.alloc(4);
         e.mem.set_u8(valid, 0xee+case.word(0) as u8);
 args![valid].to_vec()
-}).goes_by_address(&[0x00e2_9910]).goes_by_address(&[0x00cb_1750])
+})
 .run().assert_same();
     }
 }
@@ -1194,7 +1187,6 @@ mod hkaposematchingutility_group {
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00cb_26e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1239,7 +1231,6 @@ mod hkaposematchingutility_group {
             0x00ce_0ff0,
             hkaposematchingutility_group::hk_remove_twist(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_26e0, 0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1274,7 +1265,7 @@ mod hkaposematchingutility_group {
 
     #[test]
     fn hka_pose_matching_utility_find_best_candidate_pose_index() {
-        Diff::new(entry!(0x00ce_11f0, hkaposematchingutility_group::hka_pose_matching_utility_find_best_candidate_pose_index(Ptr, Ptr, Ptr) -> i32)).goes_by_address(&[0x00ce_0d30,0x00ce_0ff0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_11f0, hkaposematchingutility_group::hka_pose_matching_utility_find_best_candidate_pose_index(Ptr, Ptr, Ptr) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1320,7 +1311,6 @@ args![this, 0x4000u32+case.word(0), best].to_vec()
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00ce_0d30, 0x00cb_2450])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1385,14 +1375,13 @@ args![this, 0x4000u32+case.word(0), best].to_vec()
             let out2 = e.mem.alloc(0x30);
             args![this, first, second, out1, out2].to_vec()
         })
-        .goes_by_address(&[0x00c7_4ac0, 0x00cb_2ca0])
         .run()
         .assert_same();
     }
 
     #[test]
     fn hka_pose_matching_utility_add_candidate_pose() {
-        Diff::new(entry!(0x00ce_1420, hkaposematchingutility_group::hka_pose_matching_utility_add_candidate_pose(Ptr, Ptr, u32, f32) -> i32)).goes_by_address(&[0x00ce_0d30,0x00ce_0ff0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_1420, hkaposematchingutility_group::hka_pose_matching_utility_add_candidate_pose(Ptr, Ptr, u32, f32) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1866,13 +1855,13 @@ mod hkaragdollutils_group {
 
         let pivot = pivot_setup(e, 1, case.word(0) as u8);
 args![pivot.transform, pivot.body].to_vec()
-}).goes_by_address(&[0x00ce_5120])
+})
 .run().assert_same();
     }
 
     #[test]
     fn pivots_above_the_threshold_are_moved_and_unsupported_constraints_counted() {
-        Diff::new(entry!(0x00ce_9db0, hkaragdollutils_group::pivots_above_the_threshold_are_moved_and_unsupported_constraints_counted(Ptr) -> u32)).goes_by_address(&[0x00ce_9880]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_9db0, hkaragdollutils_group::pivots_above_the_threshold_are_moved_and_unsupported_constraints_counted(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1905,13 +1894,13 @@ args![pivot.transform, pivot.body].to_vec()
         }
         let constraints = list(e, &[unsupported, small, big]);
 args![constraints].to_vec()
-}).goes_by_address(&[0x00ce_9ba0, 0x00ce_9c40])
+})
 .run().assert_same();
     }
 
     #[test]
     fn hka_ragdoll_utils_reorder_for_ragdoll() {
-        Diff::new(entry!(0x00ce_a030, hkaragdollutils_group::hka_ragdoll_utils_reorder_for_ragdoll(Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_a030, hkaragdollutils_group::hka_ragdoll_utils_reorder_for_ragdoll(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1938,7 +1927,6 @@ args![bodies, constraints].to_vec()
                 Ptr, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cd_d410, 0x00c9_0940, 0x00ce_2510])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1981,7 +1969,7 @@ args![bodies, constraints].to_vec()
 
     #[test]
     fn hka_ragdoll_utils_construct_skeleton_for_ragdoll() {
-        Diff::new(entry!(0x00ce_b2c0, hkaragdollutils_group::hka_ragdoll_utils_construct_skeleton_for_ragdoll(Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00ce_5070,0x00c6_6320]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_b2c0, hkaragdollutils_group::hka_ragdoll_utils_construct_skeleton_for_ragdoll(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2007,7 +1995,7 @@ args![bodies, constraints].to_vec()
         let bodies = list(e, &if case.word(0)==0{[root,child]}else{[child,root]});
         let constraints = list(e, &[link_to_root]);
 args![bodies, constraints].to_vec()
-}).goes_by_address(&[0x00cb_0a60, 0x00cb_0c10, 0x00cb_0c30])
+})
 .run().assert_same();
     }
 }
@@ -2067,7 +2055,6 @@ mod hkarrayutil_group {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00ec_44d0])
         .run()
         .assert_same();
     }
@@ -2304,7 +2291,7 @@ mod hkaragdollinstance_link {
 
     #[test]
     fn placing_the_bodies_between_two_poses_gives_them_the_velocities_that_lead_there() {
-        Diff::new(entry!(0x00ce_1ca0, hkaragdollinstance_link::placing_the_bodies_between_two_poses_gives_them_the_velocities_that_lead_there(Ptr, Ptr, Ptr, Ptr, Ptr, f32))).goes_by_address(&[0x00c6_6320,0x0056_11c0,0x00ca_8860,0x00c9_c1d0,0x00c7_4c90,0x00c7_4c20]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_1ca0, hkaragdollinstance_link::placing_the_bodies_between_two_poses_gives_them_the_velocities_that_lead_there(Ptr, Ptr, Ptr, Ptr, Ptr, f32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2365,7 +2352,7 @@ mod hkaragdollinstance_link {
         let transform = e.mem.alloc(0x30);
         put_transform(e, transform, [0.0; 4], [0.0, 0.0, 0.0, 1.0], [1.0; 4]);
 args![rig.instance, pose_a, transform, pose_b, transform, 0.5f32+case.word(0) as f32*0.5].to_vec()
-}).goes_by_address(&[0x00c7_4ac0])
+})
 .run().assert_same();
     }
 
@@ -2375,7 +2362,6 @@ args![rig.instance, pose_a, transform, pose_b, transform, 0.5f32+case.word(0) as
             0x00ce_2600,
             hkaragdollinstance_link::the_destructor_gives_up_references_and_frees_what_it_owns(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2524,7 +2510,7 @@ e.mem.set_u32(record,case.word(0)); args![record].to_vec()
 
     #[test]
     fn hka_ragdoll_rigid_body_controller_constructor() {
-        Diff::new(entry!(0x00cd_b400, hkaragdollrigidbodycontroller_link::hka_ragdoll_rigid_body_controller_constructor(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00cd_b360,0x00d6_b4b0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cd_b400, hkaragdollrigidbodycontroller_link::hka_ragdoll_rigid_body_controller_constructor(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2700,7 +2686,6 @@ mod hkaskeletonmapperutils_link {
                 u32, Ptr, Ptr, u32, u32, Ptr, Ptr, u32, u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00ce_5f90, 0x00ce_5e60, 0x00cd_9d10, 0x00c7_4b70])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3104,8 +3089,6 @@ mod hkaskeletonmapper_numeric {
             let data = check_data(e, (a, b), &entries, case.word(0));
             args![data].to_vec()
         })
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_05a0, 0x00cc_00e0])
-        .goes_by_address(&[0x00cc_0320])
         .run()
         .assert_same();
     }
@@ -3159,8 +3142,6 @@ mod hkaskeletonmapper_numeric {
             let pose_b = pose(e, &[at([0.0; 4], 1.0); 3]);
             args![me, pose_a, local_pose_b, pose_b, mode].to_vec()
         })
-        .goes_by_address(&[0x00c6_6320])
-        .goes_by_address(&[0x00cd_e1d0])
         .run()
         .assert_same();
     }
@@ -3199,7 +3180,6 @@ mod hkaskeletonmapper_numeric {
                 e.mem.set_u32(dest + 4, if case.word(0)==0{old_second}else{0});
                 args![dest, source].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .run()
             .assert_same();
     }
@@ -3348,7 +3328,6 @@ mod hkaragdollrigidbodycontroller_object {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00d6_b8e0])
         .run()
         .assert_same();
     }
@@ -3451,7 +3430,7 @@ mod hkaragdollinstance_sdk {
 
     #[test]
     fn assigning_bodies_and_constraints_grows_the_arrays_and_takes_references() {
-        Diff::new(entry!(0x00ce_22c0, hkaragdollinstance_sdk::assigning_bodies_and_constraints_grows_the_arrays_and_takes_references(Ptr, Ptr, Ptr, Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_22c0, hkaragdollinstance_sdk::assigning_bodies_and_constraints_grows_the_arrays_and_takes_references(Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3482,7 +3461,7 @@ args![instance, bodies, constraints, 0x7002u32+case.word(0)].to_vec()
 
     #[test]
     fn hka_ragdoll_instance_constructor() {
-        Diff::new(entry!(0x00ce_2510, hkaragdollinstance_sdk::hka_ragdoll_instance_constructor(Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00ce_22c0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ce_2510, hkaragdollinstance_sdk::hka_ragdoll_instance_constructor(Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3539,7 +3518,6 @@ mod hkaragdollrigidbodycontroller_simulation_records {
 
             args![ctrl].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -3808,7 +3786,6 @@ mod hkaskeletonmapperutils_skeleton_map {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00ce_5560])
         .run()
         .assert_same();
     }
@@ -3971,18 +3948,6 @@ mod hkaskeletonmapperutils_skeleton_map {
 
             args![params, out_a, out_b].to_vec()
         })
-        .goes_by_address(&[
-            0x00ce_9580,
-            0x00c8_5750,
-            0x00cd_dcf0,
-            0x00cd_d390,
-            0x00ce_5f90,
-            0x00c9_0940,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-            0x00c7_c2b0,
-        ])
         .run()
         .assert_same();
     }
@@ -4092,7 +4057,6 @@ mod hkaragdollinstance_state {
             0x00ce_18f0,
             hkaragdollinstance_state::hka_ragdoll_instance_get_pose_model_space(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00ce_18d0, 0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4209,7 +4173,6 @@ mod hkarraystreamwriter_state {
             0x00d4_68c0,
             hkarraystreamwriter_state::array_stream_writer_clear(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4579,9 +4542,7 @@ mod hkaskeletonmapper_state {
 
     #[test]
     fn a_bone_is_placed_on_the_translation_of_the_other_with_the_scale_of_the_other() {
-        Diff::new(entry!(0x00ce_2ca0, hkaskeletonmapper_state::a_bone_is_placed_on_the_translation_of_the_other_with_the_scale_of_the_other(u32, Ptr, Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c6_6320]).allow_nan_payloads()
+        Diff::new(entry!(0x00ce_2ca0, hkaskeletonmapper_state::a_bone_is_placed_on_the_translation_of_the_other_with_the_scale_of_the_other(u32, Ptr, Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -4623,9 +4584,7 @@ mod hkaskeletonmapper_state {
 
     #[test]
     fn without_parents_every_transform_is_put_on_the_one_of_the_same_index() {
-        Diff::new(entry!(0x00ce_2d10, hkaskeletonmapper_state::without_parents_every_transform_is_put_on_the_one_of_the_same_index(Ptr, Ptr, Ptr, i32, Ptr)))
-
-            .goes_by_address(&[0x00c6_6320]).allow_nan_payloads()
+        Diff::new(entry!(0x00ce_2d10, hkaskeletonmapper_state::without_parents_every_transform_is_put_on_the_one_of_the_same_index(Ptr, Ptr, Ptr, i32, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -4662,9 +4621,7 @@ mod hkaskeletonmapper_state {
 
     #[test]
     fn the_inverse_variant_builds_the_inverses_in_the_arena_and_gives_it_back() {
-        Diff::new(entry!(0x00ce_2f40, hkaskeletonmapper_state::the_inverse_variant_builds_the_inverses_in_the_arena_and_gives_it_back(Ptr, Ptr, Ptr, i32, Ptr)))
-
-            .goes_by_address(&[0x00c8_5750,0x00ce_2d10]).allow_nan_payloads()
+        Diff::new(entry!(0x00ce_2f40, hkaskeletonmapper_state::the_inverse_variant_builds_the_inverses_in_the_arena_and_gives_it_back(Ptr, Ptr, Ptr, i32, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -4715,7 +4672,6 @@ mod hkaskeletonmapper_state {
                 Ptr, Ptr, Ptr, Ptr, Ptr, u8
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00ce_2ca0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -4763,7 +4719,6 @@ mod hkaskeletonmapper_state {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00c9_0940, 0x00cd_e3d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -5137,7 +5092,6 @@ mod hkaragdollinstance_vector {
     #[test]
     fn hka_ragdoll_instance_add_to_world() {
         Diff::new(entry!(0x00ce_1680, hkaragdollinstance_vector::hka_ragdoll_instance_add_to_world(Ptr, Ptr, u8) -> u32))
-            .goes_by_address(&[ADD_ENTITY_BATCH, ADD_CONSTRAINT, UPDATE_COLLISION_FILTER])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
@@ -5169,7 +5123,6 @@ mod hkaragdollinstance_vector {
     #[test]
     fn the_pose_takes_bodies_where_there_are_and_composes_the_rest_from_the_parent() {
         Diff::new(entry!(0x00ce_1760, hkaragdollinstance_vector::the_pose_takes_bodies_where_there_are_and_composes_the_rest_from_the_parent(Ptr, Ptr, Ptr, Ptr)))
-            .goes_by_address(&[0x00c6_6320, 0x00ce_5070, 0x00cd_d600])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -5200,7 +5153,6 @@ mod hkaragdollinstance_vector {
     #[test]
     fn placing_the_bodies_sets_their_transform_and_stops_the_ones_that_move() {
         Diff::new(entry!(0x00ce_1ad0, hkaragdollinstance_vector::placing_the_bodies_sets_their_transform_and_stops_the_ones_that_move(Ptr, Ptr, Ptr)))
-            .goes_by_address(&[0x00c6_6320, 0x0056_11c0, 0x00ca_8860, 0x00c9_c1d0])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -5250,7 +5202,6 @@ mod hkaragdollinstance_vector {
     #[test]
     fn a_bone_pose_comes_from_its_body_or_from_the_parent_by_recursion() {
         Diff::new(entry!(0x00ce_2000, hkaragdollinstance_vector::a_bone_pose_comes_from_its_body_or_from_the_parent_by_recursion(Ptr, i32, Ptr)))
-            .goes_by_address(&[0x00c6_6320])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -5266,7 +5217,6 @@ mod hkaragdollinstance_vector {
                 let out = e.mem.alloc(0x30);
                 args![rig.instance, case.word(0), out].to_vec()
             })
-            .goes_by_address(&[0x00ce_5070, 0x00cd_d600])
             .run()
             .assert_same();
     }
@@ -5279,7 +5229,6 @@ mod hkaragdollinstance_vector {
                 Ptr, i32, f32, Ptr
             )
         ))
-        .goes_by_address(&[0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -5302,7 +5251,6 @@ mod hkaragdollinstance_vector {
     #[test]
     fn hka_ragdoll_instance_clone() {
         Diff::new(entry!(0x00ce_2730, hkaragdollinstance_vector::hka_ragdoll_instance_clone(Ptr, Ptr) -> Ptr))
-            .goes_by_address(&[0x00c8_5750, 0x00ce_2510])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -5345,7 +5293,6 @@ mod hkaragdollinstance_vector {
                 e.mem.set_u32(rig.instance + 0x18, 1);
                 args![rig.instance, 0x5000u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00cf_3fa0])
             .run()
             .assert_same();
     }

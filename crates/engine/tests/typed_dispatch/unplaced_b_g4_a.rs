@@ -11,92 +11,6 @@ use std::rc::Rc;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const SENTINEL: u32 = 0x6b6b_6b6b;
 
-const EXTERNAL_DOUBLES: &[u32] = &[
-    0x0040_1030,
-    0x0044_a4c0,
-    0x0044_a580,
-    0x0044_a730,
-    0x00aa_13e0,
-    0x00aa_aa80,
-    0x00ac_3df0,
-    0x00ac_3fe0,
-    0x00ac_ac40,
-    0x00ac_ed20,
-    0x00ad_3000,
-    0x00ad_3150,
-    0x00a5_9d30,
-    0x00b0_53e0,
-    0x00b0_dce0,
-    0x00b0_ddc0,
-    0x00b0_df00,
-    0x00b0_e7f0,
-    0x00b0_ea80,
-    0x00b0_eca0,
-    0x00b1_0430,
-    0x00b1_7fd0,
-    0x00b1_81b0,
-    0x00b2_7060,
-    0x00b2_7660,
-    0x00b2_76f0,
-    0x00b2_9fd0,
-    0x00b2_ac80,
-    0x00b2_e810,
-    0x00b2_e9c0,
-    0x00b3_73c0,
-    0x00b3_7a00,
-    0x00b5_5560,
-    0x00b7_04c0,
-    0x00b7_1360,
-    0x00b7_1a10,
-    0x00b7_9b00,
-    0x00b7_e330,
-    0x00bb_b840,
-    0x00be_0f10,
-    0x00be_22b0,
-    0x00be_39e0,
-    0x00be_7420,
-    0x00be_78e0,
-    0x00be_7f40,
-    0x00be_8960,
-    0x00be_8fb0,
-    0x00be_9920,
-    0x00be_a040,
-    0x00be_ac70,
-    0x00be_b070,
-    0x00be_b830,
-    0x00be_bd20,
-    0x00bf_0720,
-    0x00bf_66c0,
-    0x00bf_8f70,
-    0x00bf_96b0,
-    0x00bf_bf60,
-    0x00bf_c860,
-    0x00c0_0be0,
-    0x00c0_1020,
-    0x00c0_17c0,
-    0x00c0_1c20,
-    0x00c0_1f60,
-    0x00c0_2340,
-    0x00c0_2ce0,
-    0x00c0_2f70,
-    0x00c4_ed40,
-    0x00c4_edf0,
-    0x00c6_63d0,
-    0x00e7_6700,
-    0x00e7_de90,
-    0x00e7_f430,
-    0x00e7_f5d0,
-    0x00e8_0190,
-    0x00e8_04d0,
-    0x00ec_6130,
-    0x00ec_61c0,
-    0x00ec_65a6,
-    0x00ec_6bd2,
-    0x00ec_7f1e,
-    0x00ec_8a19,
-    0x00ec_a7f4,
-];
-
 trait G4ADiff {
     fn g4a(self) -> Diff;
     fn g4a_float(self) -> Diff;
@@ -104,9 +18,7 @@ trait G4ADiff {
 
 impl G4ADiff for Diff {
     fn g4a(self) -> Diff {
-        self.family_with_doubles(&DISPATCH)
-            .goes_by_address(EXTERNAL_DOUBLES)
-            .max_calls(4000)
+        self.family_with_doubles(&DISPATCH).max_calls(4000)
     }
 
     fn g4a_float(self) -> Diff {

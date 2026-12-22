@@ -56,42 +56,6 @@ const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 const PROJECTILE_FLAG_4FD420: u32 = 0x004f_d420;
 const PROJECTILE_SPEED: u32 = 0x0069_ef80;
 
-/// Native callees in other families reached by `sectors` via `typed_call!`.
-const NATIVES_BY_ADDRESS: &[u32] = &[
-    CONTROLLER_FACTOR_508050,
-    WEAPON_MIN_RANGE,
-    WEAPON_OPTIMAL_RANGE,
-    WEAPON_IGNORE_RANGE_MULT,
-    PROJECTILE_EXPLOSION,
-    0x0040_1050,
-    0x0040_3d30,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_ebd0,
-    0x0041_4430,
-    0x0042_f5a0,
-    0x0043_6aa0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0044_0460,
-    0x0044_1110,
-    0x0044_ddc0,
-    0x0045_bb20,
-    0x004f_d3e0,
-    0x0056_53d0,
-    0x0064_50c0,
-    0x0069_ef80,
-    0x006a_7ad0,
-    0x006e_4820,
-    0x0070_31c0,
-    0x0085_3130,
-    0x00a5_a040,
-    0x00ec_62c0,
-    0x0045_8e20,
-    0x006a_78f0,
-    0x0052_7a00,
-];
-
 fn ret_u(eax: u32) -> Ret {
     Ret {
         eax,
@@ -260,8 +224,6 @@ fn compute_optimal_weapon_ranges() {
         sectors::combat_utilities_compute_optimal_weapon_ranges(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -327,7 +289,6 @@ fn compute_optimal_weapon_ranges() {
 
         args![controller, weapon, min_out, opt_out, max_out].to_vec()
     })
-    .goes_by_address(&[0x0047_7900])
     .run();
     report.assert_same();
 }
@@ -362,7 +323,6 @@ fn calculate_cover_positions() {
         sectors::combat_utilities_calculate_cover_positions(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -388,7 +348,6 @@ fn calculate_cover_positions() {
         let right = e.mem.alloc(12);
         args![controller, cover, left, right].to_vec()
     })
-    .goes_by_address(&[0x004b_3800])
     .run();
     report.assert_same();
 }
@@ -400,7 +359,6 @@ fn calculate_cover_edge_positions() {
         sectors::calculate_cover_edge_positions(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -425,7 +383,6 @@ fn calculate_cover_edge_positions() {
         let right = e.mem.alloc(12);
         args![controller, edge, info, left, right].to_vec()
     })
-    .goes_by_address(&[0x004b_3800])
     .run();
     report.assert_same();
 }
@@ -437,7 +394,6 @@ fn calculate_cover_edge_positions_for_radius() {
         sectors::calculate_cover_edge_positions_for_radius(f32, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
@@ -479,7 +435,6 @@ fn calculate_cover_edge_positions_for_radius() {
         e.register_double(0x006e_4820, move |_, _| ret_u(height_is_2));
         args![radius, edge, info, left, right].to_vec()
     })
-    .goes_by_address(&[0x004b_3800])
     .run();
     report.assert_same();
 }
@@ -555,7 +510,6 @@ fn is_actor_using_melee() {
         sectors::combat_utilities_is_actor_using_melee(Ptr) -> bool
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -585,9 +539,7 @@ fn is_actor_using_ranged() {
         0x009a_96c0,
         sectors::combat_utilities_is_actor_using_ranged(Ptr) -> bool
     ))
-    .goes_by_address(&[0x004c_0c30])
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Word])
     .max_cases(4)
     .setup(|e, case| {
@@ -609,7 +561,6 @@ fn can_actor_exist_in_space() {
         sectors::combat_utilities_can_actor_exist_in_space(Ptr, Ptr) -> bool
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Word])
     .max_cases(4)
     .setup(|e, case| {
@@ -633,8 +584,6 @@ fn is_dangerous_explosion() {
         sectors::combat_utilities_is_dangerous_explosion(Ptr) -> bool
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[EXPLOSION_DANGER_REACH])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -664,7 +613,6 @@ fn is_dangerous_explosion() {
         e.register_double(EXPLOSION_DANGER_REACH, move |_, _| ret_f(reach));
         args![explosion].to_vec()
     })
-    .goes_by_address(&[0x0047_7900])
     .run();
     report.assert_same();
 }
@@ -758,7 +706,6 @@ fn mark_sector_taken() {
 fn angle_to_sector() {
     let report = Diff::new(entry!(0x009a_99d0, sectors::angle_to_sector(f32) -> i32))
         .family(&AI)
-        .goes_by_address(NATIVES_BY_ADDRESS)
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -808,7 +755,6 @@ fn assign_melee_attack_sectors() {
         sectors::assign_melee_attack_sectors(Ptr, Ptr) -> bool
     ))
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
@@ -943,9 +889,7 @@ fn add_los_debug_geomtry() {
         0x009a_9f20,
         sectors::combat_utilities_add_los_debug_geomtry(Ptr, Ptr, u32, f32, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004b_29b0, 0x004b_3890])
     .family(&AI)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Word])
     .max_cases(6)
@@ -993,7 +937,6 @@ fn add_los_debug_geomtry() {
         let hit_color = if mode == 2 { custom_hit_color } else { 0 };
         args![from, to, hit, fraction, color, hit_color].to_vec()
     })
-    .goes_by_address(&[0x00a7_4410])
     .run();
     report.assert_same();
 }

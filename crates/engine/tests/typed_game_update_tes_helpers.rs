@@ -209,7 +209,6 @@ fn scaled_frame_seconds() {
 fn tes_lock_step() {
     Diff::new(entry!(0x0045_3860, tes_helpers::lock_step(Ptr, u8)))
         .common()
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 0xffff_ffff, 0x101]),
             Input::Of(&[0, 1, 0x100, 0xff]),
@@ -248,7 +247,6 @@ fn tes_lock_wrappers() {
     .assert_same();
     Diff::new(entry!(0x0045_38c0, tes_helpers::leave_lock(Ptr)))
         .common()
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -264,7 +262,6 @@ fn tes_node_updates() {
     Diff::new(entry!(0x0045_3900, tes_helpers::node_updates(Ptr)))
         .common()
         .ignore_calls(&[0x0084_e3a0])
-        .goes_by_address(&[0x0054_97a0])
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -385,7 +382,6 @@ fn tes_reset() {
             e.mem.set_u32(tes + 0x90, 0);
             vec![tes, case.word(1), case.word(2)]
         })
-        .goes_by_address(&[0x0046_2290])
         .run()
         .assert_same();
 }
@@ -454,9 +450,6 @@ fn tes_file_finder_exist() {
 fn tes_cell_or_grid() {
     Diff::new(entry!(0x0045_6a60, tes_helpers::cell_or_grid_query(Ptr) -> u32))
         .common()
-        .goes_by_address(&[0x0045_1010])
-        .goes_by_address(&[0x0055_4910])
-        .goes_by_address(&[0x0041_b9a0])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2]),
@@ -472,7 +465,6 @@ fn tes_cell_or_grid() {
         .assert_same();
     Diff::new(entry!(0x0045_6aa0, tes_helpers::toggle_cell_setting(Ptr) -> u32))
         .common()
-        .goes_by_address(&[0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2]),
@@ -484,7 +476,6 @@ fn tes_cell_or_grid() {
             world_owner(e, case.word(0), case.word(1));
             vec![e.mem.u32(TES)]
         })
-        .goes_by_address(&[0x0055_49d0])
         .run()
         .assert_same();
 }
@@ -522,8 +513,6 @@ fn tes_save_world() {
         .common()
         // The path's copy and append (`00406d30`, `00406d50`) are the C runtime family's.
         .family(&crt::CRT)
-        .goes_by_address(&[CELL_HAVOK_WORLD, 0x0045_1010])
-        .goes_by_address(&[0x0045_1010])
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -541,7 +530,6 @@ fn tes_save_world() {
             };
             vec![patterned(e, 0x10), name]
         })
-        .goes_by_address(&[0x00c6_7430])
         .run()
         .assert_same();
 }
@@ -550,8 +538,6 @@ fn tes_save_world() {
 fn tes_toggle_world() {
     Diff::new(entry!(0x0045_6be0, tes_helpers::toggle_world(Ptr)))
         .common()
-        .goes_by_address(&[CELL_HAVOK_WORLD, 0x0045_1010])
-        .goes_by_address(&[0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2]),
@@ -719,8 +705,6 @@ fn tes_show_kind() {
     .common()
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
-    .goes_by_address(&[0x004e_7ff0])
-    .goes_by_address(&[0x0055_7990])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 2]),

@@ -31,7 +31,6 @@ fn chain(e: &mut Engine, items: &[u32]) -> u32 {
 fn choose_skips_holes_and_rechecks_chances_after_random() {
     Diff::new(entry!(0x0058_27d0,weather_lists::choose_weather(Ptr)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[0x0048_7f50])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 2, 4, 6, u32::MAX]),
@@ -64,7 +63,6 @@ fn choose_skips_holes_and_rechecks_chances_after_random() {
             });
             vec![list]
         })
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -72,7 +70,6 @@ fn choose_skips_holes_and_rechecks_chances_after_random() {
 fn comparison_scans_each_candidate_without_consuming_matches() {
     Diff::new(entry!(0x0058_2690,weather_lists::differs(Ptr,u32)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[0x00ec_4835])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -99,7 +96,6 @@ fn comparison_scans_each_candidate_without_consuming_matches() {
             });
             vec![left, right]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -119,13 +115,6 @@ fn allocation(e: &mut Engine, fail: bool) {
 fn copy_handles_replace_append_empty_items_and_failed_allocation() {
     Diff::new(entry!(0x0058_25a0, weather_lists::copy_list(Ptr, u32, u8)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0058_2780,
-            0x0040_1000,
-            0x0082_4340,
-            0x0040_1460,
-            0x0090_5820,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 255])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -176,14 +165,6 @@ fn array_calls(e: &mut Engine) {
 fn save_reads_swap_mode_on_both_sides_of_the_chunk() {
     Diff::new(entry!(0x0058_2380, weather_lists::save_list(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1050,
-            0x0040_1030,
-            0x0040_1500,
-            0x005a_6b10,
-            0x0048_5990,
-        ])
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             array_calls(e);
@@ -209,7 +190,6 @@ fn save_reads_swap_mode_on_both_sides_of_the_chunk() {
             });
             vec![list, u32::from_le_bytes(*b"WLST")]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -217,20 +197,6 @@ fn save_reads_swap_mode_on_both_sides_of_the_chunk() {
 fn load_truncates_partial_records_and_reports_failed_reads_and_unresolved_weather() {
     Diff::new(entry!(0x0058_2940, weather_lists::load_list(Ptr, Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_1660,
-            0x0058_2780,
-            0x0040_1000,
-            0x0040_1050,
-            0x0040_1030,
-            0x0047_2890,
-            0x0040_1680,
-            0x005a_6b10,
-            0x0048_5d50,
-            0x0082_4340,
-            0x0048_39c0,
-            0x00ec_43fb,
-        ])
         .inputs(&[Input::Of(&[0, 11, 12, 25]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             array_calls(e);
@@ -277,7 +243,6 @@ fn load_truncates_partial_records_and_reports_failed_reads_and_unresolved_weathe
                 if mode == 5 { 0 } else { owner },
             ]
         })
-        .goes_by_address(&[0x005a_e3d0, 0x0083_fd60])
         .run()
         .assert_same();
 }

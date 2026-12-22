@@ -346,24 +346,6 @@ impl Common for Diff {
             .family(&pathing::PATHING)
             .family(&culling::CULLING)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x00ec_6040])
-            // The scene family's shared zero vector (`00458b20`, the body vector's): its stand-in on
-            // both sides.
-            .goes_by_address(&[
-                0x0045_8b20,
-                0x0045_c650,
-                0x0045_8620,
-                0x00c6_5f40,
-                0x00c8_1aa0,
-            ])
-            // The Havok family's: the world, the hard keyframe, the normalisation, the velocities.
-            .goes_by_address(&[
-                0x00c8_7a40,
-                0x00c8_e160,
-                0x0056_11c0,
-                0x0056_1690,
-                0x0056_17c0,
-            ])
             // The native quaternion takes its square roots with `FSQRT`, not the CRT's `_CIsqrt`.
             .ignore_calls(&[0x00ec_6040])
             // What the dispatch family's translations call plainly (its PLAIN list): the Havok position's
@@ -573,8 +555,6 @@ fn collision_ni_to_hk() {
     // object and motion type tests; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00c8_cce0])
-        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, 1, 2]),
@@ -599,8 +579,6 @@ fn collision_ni_to_hk() {
     // pair of velocities, each test; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00c8_cce0])
-        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Flag,
@@ -631,9 +609,6 @@ fn collision_ni_to_hk() {
     // object's position (+0x120) near or far; each pair of velocities, each test; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00c8_d0f0])
-        .goes_by_address(&[0x00c8_cce0])
-        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Flag,
@@ -722,8 +697,6 @@ fn collision_ni_to_hk_jip_fixed_body() {
     // 0x101; the Havok world set or not; the move bit; the node's floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00c8_cce0])
-        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, INSTALLED, FIXES, FIXES | INSTALLED]),
@@ -748,7 +721,6 @@ fn collision_hk_to_ni() {
     // (whose word +0x18 is 0 or not) or none; floats.
     Diff::new(entry!(0x00c8_1e30, blend::hk_to_ni(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, ONE, HALF, NAN]),
@@ -790,9 +762,6 @@ fn collision_hk_to_ni() {
             }
             vec![c]
         })
-        .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
-        .goes_by_address(&[0x0062_4b10])
-        .goes_by_address(&[0x0056_dff0])
         .run()
         .assert_same();
 }
@@ -804,7 +773,6 @@ fn collision_hk_to_ni_reciprocal_source() {
     // amount passed or 1.0); floats.
     Diff::new(entry!(0x00c8_1e30, blend::hk_to_ni(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[&[Input::Of(&[0, TWO, THIRD]), Input::Flag], &P3]))
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -819,9 +787,6 @@ fn collision_hk_to_ni_reciprocal_source() {
             words(e, c + 0x18, &[HALF, THIRD, 1]);
             vec![c]
         })
-        .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
-        .goes_by_address(&[0x0062_4b10])
-        .goes_by_address(&[0x0056_dff0])
         .run()
         .assert_same();
 }
@@ -833,7 +798,6 @@ fn collision_update_world_data() {
     // typed hktoNiTransform or a stand-in.
     Diff::new(entry!(0x00c8_17d0, blend::update_world_data(Ptr<_>, u32)))
         .common()
-        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, 2, 3]),
@@ -885,7 +849,6 @@ fn collision_update_world_data() {
             }
             vec![c, 0x55]
         })
-        .goes_by_address(&[0x0056_dff0])
         .run()
         .assert_same();
 }
@@ -971,7 +934,6 @@ fn collision_consolidate_sim_islands() {
     .family(&leaf::LEAVES)
     // The array's element (`00629ab0`) is read in place.
     .ignore_calls(&[0x0062_9ab0])
-    .goes_by_address(&[0x0062_99a0, 0x0062_9b40])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2, 4, 0xffff_ffff]),
@@ -1032,8 +994,6 @@ fn collision_consolidate_sim_islands() {
         }
         vec![reference]
     })
-    .goes_by_address(&[0x00cb_5570])
-    .goes_by_address(&[0x00c8_0930])
     .run()
     .assert_same();
 }

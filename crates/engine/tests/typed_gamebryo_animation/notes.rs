@@ -50,7 +50,6 @@ fn destructor_restores_note_vtable_before_base_call() {
             });
             vec![note]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -71,7 +70,6 @@ fn collection_forwards_viewer_strings() {
         });
         vec![note_list, strings]
     })
-    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }
@@ -89,7 +87,6 @@ fn note_copy_members() {
             e.register(0x00a5_d450, |_, _| 0u32.into_ret());
             vec![note, dst, 0x1234]
         })
-        .goes_by_address(&[0x00a5_d450])
         .run()
         .assert_same();
 }
@@ -116,7 +113,6 @@ fn compare_note_members() {
             e.register(0x00a5_d470, |e, args| e.mem.u32(args[0]).into_ret());
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
 }
@@ -143,8 +139,6 @@ fn create_note_collection() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -187,7 +181,6 @@ fn register_note_collection() {
             });
             vec![collection, stream]
         })
-        .goes_by_address(&[0x00a5_d2f0])
         .run()
         .assert_same();
 }
@@ -232,7 +225,6 @@ fn collection_destructor() {
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| collection_cleanup_args(e, c, false))
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -243,8 +235,6 @@ fn collection_deleter() {
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| collection_cleanup_args(e, c, true))
-        .goes_by_address(&[0x00aa_1460])
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -275,7 +265,6 @@ fn link_stream_objects_and_increment_references() {
             });
             vec![owner, stream]
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -291,7 +280,6 @@ fn register_note_uses_base_low_byte() {
             e.register(0x00a5_d2f0, |e, a| e.mem.u32(a[1]).into_ret());
             vec![0x0102_0304, stream]
         })
-        .goes_by_address(&[0x00a5_d2f0])
         .run()
         .assert_same();
 }
@@ -340,7 +328,6 @@ fn note_loads_binary_fields() {
         .family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Of(&[0, 2, 4])])
         .setup(|e, c| note_binary_args(e, c, true))
-        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -416,8 +403,6 @@ fn collection_loads_binary_links() {
         .family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, c| collection_binary_args(e, c, true))
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -462,9 +447,6 @@ fn note_viewer_strings() {
             });
             vec![note, strings]
         })
-        .goes_by_address(&[0x00a5_d6e0])
-        .goes_by_address(&[0x00a7_d550, 0x00a7_d5e0])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

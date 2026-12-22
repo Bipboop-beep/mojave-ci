@@ -6,7 +6,7 @@
 //! `this + 0x100` and answer `this`, so a wrong `this` or a missing call shows in memory or in
 //! the call log; the destructor bodies do nothing. The save-size getters answer a known
 //! 32-bit value whose low half matters. A `typed_call!` to a base constructor or destructor
-//! body is listed in `goes_by_address`: this world doubles them on purpose to keep each class
+//! body goes by address: this world doubles them on purpose to keep each class
 //! isolated, and their own tests run them direct.
 
 use super::ret;
@@ -82,15 +82,12 @@ fn associated_item_effect_construct() {
         0x0080_6c20,
         effect_classes::associated_item_effect_construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0082_5c00])
-    .goes_by_address(&[0x005f_5f80])
     .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_6c20);
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -101,7 +98,6 @@ fn calm_effect_construct() {
         0x0080_a900,
         effect_classes::calm_effect_construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0082_ba60])
     .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_a900);
@@ -124,7 +120,6 @@ fn command_creature_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_b560])
     .run()
     .assert_same();
 }
@@ -141,7 +136,6 @@ fn command_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -158,7 +152,6 @@ fn command_humanoid_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_b560])
     .run()
     .assert_same();
 }
@@ -175,7 +168,6 @@ fn concussion_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -192,7 +184,6 @@ fn demoralize_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -203,7 +194,6 @@ fn detect_life_effect_construct() {
         0x0080_cd30,
         effect_classes::detect_life_effect_construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0082_ba60])
     .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_cd30);
@@ -226,7 +216,6 @@ fn disintegrate_armor_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -243,7 +232,6 @@ fn disintegrate_weapon_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -260,7 +248,6 @@ fn dispel_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -277,7 +264,6 @@ fn lock_effect_construct() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -300,7 +286,6 @@ fn cure_effect_construct_spell_type() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3), c.word(4)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -323,7 +308,6 @@ fn cure_effect_construct_archetype() {
         let this = BLOCK + c.word(0) * 0x200;
         vec![this, c.word(1), c.word(2), c.word(3), c.word(4)]
     })
-    .goes_by_address(&[0x0080_3d30])
     .run()
     .assert_same();
 }
@@ -331,7 +315,6 @@ fn cure_effect_construct_archetype() {
 #[test]
 fn calm_effect_new() {
     Diff::new(entry!(0x0080_ac70, effect_classes::calm_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_ac70);
@@ -346,7 +329,6 @@ fn command_creature_effect_new() {
     Diff::new(
         entry!(0x0080_b4e0, effect_classes::command_creature_effect_new(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_b4e0);
@@ -361,7 +343,6 @@ fn command_humanoid_effect_new() {
     Diff::new(
         entry!(0x0080_bbf0, effect_classes::command_humanoid_effect_new(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_bbf0);
@@ -374,7 +355,6 @@ fn command_humanoid_effect_new() {
 #[test]
 fn concussion_effect_new() {
     Diff::new(entry!(0x0080_bff0, effect_classes::concussion_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_bff0);
@@ -389,7 +369,6 @@ fn cure_effect_new_spell_type_1() {
     Diff::new(
         entry!(0x0080_c260, effect_classes::cure_effect_new_spell_type_1(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_c260);
@@ -404,7 +383,6 @@ fn cure_effect_new_archetype_18() {
     Diff::new(
         entry!(0x0080_c2e0, effect_classes::cure_effect_new_archetype_18(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_c2e0);
@@ -419,7 +397,6 @@ fn cure_effect_new_spell_type_a() {
     Diff::new(
         entry!(0x0080_c360, effect_classes::cure_effect_new_spell_type_a(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_c360);
@@ -434,7 +411,6 @@ fn cure_effect_new_spell_type_5() {
     Diff::new(
         entry!(0x0080_c3e0, effect_classes::cure_effect_new_spell_type_5(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_c3e0);
@@ -447,7 +423,6 @@ fn cure_effect_new_spell_type_5() {
 #[test]
 fn demoralize_effect_new() {
     Diff::new(entry!(0x0080_cc70, effect_classes::demoralize_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_cc70);
@@ -460,7 +435,6 @@ fn demoralize_effect_new() {
 #[test]
 fn detect_life_effect_new() {
     Diff::new(entry!(0x0080_d120, effect_classes::detect_life_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_d120);
@@ -475,7 +449,6 @@ fn disintegrate_armor_effect_new() {
     Diff::new(
         entry!(0x0080_d430, effect_classes::disintegrate_armor_effect_new(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_d430);
@@ -490,7 +463,6 @@ fn disintegrate_weapon_effect_new() {
     Diff::new(
         entry!(0x0080_d880, effect_classes::disintegrate_weapon_effect_new(u32, u32, u32) -> u32),
     )
-    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_d880);
@@ -503,7 +475,6 @@ fn disintegrate_weapon_effect_new() {
 #[test]
 fn dispel_effect_new() {
     Diff::new(entry!(0x0080_db30, effect_classes::dispel_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_db30);
@@ -516,7 +487,6 @@ fn dispel_effect_new() {
 #[test]
 fn lock_effect_new() {
     Diff::new(entry!(0x0080_f660, effect_classes::lock_effect_new(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0x0080_f660);
@@ -532,7 +502,6 @@ fn character_listener_spell_constructs() {
         0x0080_6eb0,
         effect_classes::character_listener_spell_construct(Ptr, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00c7_41e0])
     .inputs(&[Input::Flag, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_6eb0);
@@ -549,7 +518,6 @@ fn shared_effect_delete() {
         0x0080_c490,
         effect_classes::shared_effect_delete(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         world(e, 0x0080_c490);
@@ -565,7 +533,6 @@ fn get_save_size_plus_1() {
         0x0080_ccf0,
         effect_classes::get_save_size_plus_1(Ptr, u32) -> u16
     ))
-    .goes_by_address(&[0x0080_4f80])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_ccf0);
@@ -586,7 +553,6 @@ fn active_effect_destruct_forward() {
         world(e, 0x0080_d930);
         vec![c.word(0)]
     })
-    .goes_by_address(&[0x0080_3ed0])
     .run()
     .assert_same();
 }
@@ -597,13 +563,11 @@ fn shared_effect_delete_second() {
         0x0080_d6e0,
         effect_classes::shared_effect_delete_second(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         world(e, 0x0080_d6e0);
         vec![BLOCK + c.word(0) * 0x200, c.word(1)]
     })
-    .goes_by_address(&[0x0080_d930])
     .run()
     .assert_same();
 }
@@ -614,7 +578,6 @@ fn get_save_size_plus_4() {
         0x0080_f2b0,
         effect_classes::get_save_size_plus_4(Ptr, u32) -> u16
     ))
-    .goes_by_address(&[0x0080_2d90])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_f2b0);
@@ -635,7 +598,6 @@ fn active_effect_destruct_forward_second() {
         world(e, 0x0082_5740);
         vec![c.word(0)]
     })
-    .goes_by_address(&[0x0080_d930])
     .run()
     .assert_same();
 }

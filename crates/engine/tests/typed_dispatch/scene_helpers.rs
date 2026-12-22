@@ -95,7 +95,6 @@ impl Helpers for Diff {
         self.family(&engine_typed::scene::SCENE)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
-            .goes_by_address(PATHING_CALLED)
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
     }

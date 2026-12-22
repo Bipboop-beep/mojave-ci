@@ -141,74 +141,6 @@ const PAGES: [u32; 18] = [
     0x0120_3000,
 ];
 
-/// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 61] = [
-    0x0045_cbc0,
-    0x0056_4930,
-    0x0056_7400,
-    0x0040_fbf0,
-    0x0040_fba0,
-    0x0096_8670,
-    0x0043_fcd0,
-    0x004f_8960,
-    0x0043_6aa0,
-    0x0048_3710,
-    0x0045_34f0,
-    0x0069_3d50,
-    0x0041_81e0,
-    0x0041_8900,
-    0x0041_a250,
-    0x0042_26e0,
-    0x0042_ce10,
-    0x0042_e130,
-    0x0042_ede0,
-    0x0043_0830,
-    0x0040_3e20,
-    0x0040_77c0,
-    0x0045_3a70,
-    0x0045_43c0,
-    0x0045_11e0,
-    0x0056_ae10,
-    0x0056_b2d0,
-    0x0040_1000,
-    0x00ec_43fb,
-    0x0086_5df0,
-    0x0040_1030,
-    0x0066_ca00,
-    0x00a5_bdd0,
-    0x0086_7da0,
-    0x00ad_7480,
-    0x00c6_d4b0,
-    0x00c6_ffc0,
-    0x00c7_0c90,
-    0x0062_9670,
-    0x0081_0660,
-    0x00ad_73b0,
-    0x00c6_d7a0,
-    0x0057_1b50,
-    0x00c7_08a0,
-    0x0087_4480,
-    0x0043_b370,
-    0x0086_5e50,
-    0x0043_7b90,
-    0x0055_f5b0,
-    0x005d_43c0,
-    0x005c_0880,
-    0x0061_cc40,
-    0x0057_b1d0,
-    0x0088_b0a0,
-    0x00c6_6300,
-    0x004a_3a20,
-    0x0057_5770,
-    0x0055_a2f0,
-    0x005c_0860,
-    0x0040_1460,
-    0x0065_8930,
-];
-/// Typed calls the extra data family makes (its talking actor's removal) and the point
-/// difference.
-const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
-
 /// Callees that answer nothing.
 const NOTHING: [u32; 40] = [
     0x0066_ca00,
@@ -783,9 +715,6 @@ impl InWorld for Diff {
             .family(&AI_QUERIES)
             .family_with_doubles(&FORMS)
             .family(&ANIMATION)
-            .goes_by_address(&BY_ADDRESS)
-            .goes_by_address(&BY_ADDRESS_BELOW)
-            .goes_by_address(&[0x0062_1ad0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));
@@ -814,15 +743,11 @@ fn mobile_object_construction_and_destruction_leave_the_process_lists() {
         vec![w.this, case.word(1)]
     })
     .plain()
-    .goes_by_address(&[0x0057_6760])
-    .goes_by_address(&[0x0055_a430])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_ec40, mobile_object::destructor(Ptr)))
         .in_world(VARIANTS, &[], |_, w, _| vec![w.this])
         .plain()
-        .goes_by_address(&[0x0057_6760])
-        .goes_by_address(&[0x0055_a430])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1e80, mobile_object::delete_process(Ptr)))
@@ -849,7 +774,6 @@ fn mobile_object_deletion_cleans_up_the_other_mobile_objects() {
         |_, w, case| vec![w.this, case.word(1)],
     )
     .plain()
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_f140, mobile_object::word_at_d2c(Ptr) -> u32))
@@ -862,7 +786,6 @@ fn mobile_object_deletion_cleans_up_the_other_mobile_objects() {
             vec![w.this, case.word(1)]
         })
         .plain()
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -957,20 +880,17 @@ fn mobile_object_controller_world_display_and_flags() {
     // The swimmer test's creature flag reads the form type (`00401170`) and the base flags
     // (`00461580`) in place.
     .ignore_calls(&[0x0040_1170, 0x0046_1580])
-    .goes_by_address(&[0x0057_5bb0, 0x0057_b0a0, 0x00b6_b910])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0093_07d0,
         mobile_object::remove_controller_display(Ptr) -> bool
     ))
-    .goes_by_address(&[0x00b6_b910])
     .in_world(WITH, &[], |_, w, _| vec![w.this])
     .plain()
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_0810, mobile_object::remove_controller(Ptr) -> u8))
-        .goes_by_address(&[0x00b6_b910])
         .in_world(&[0, HAS_PROCESS], &[], |_, w, _| vec![w.this])
         .plain()
         .run()
@@ -982,7 +902,6 @@ fn mobile_object_controller_world_display_and_flags() {
             |_, w, _| vec![w.this],
         )
         .plain()
-        .goes_by_address(&[0x00c6_9ee0, 0x00b6_b910])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1001,19 +920,9 @@ fn mobile_object_controller_world_display_and_flags() {
         |_, w, _| vec![w.this, 0],
     )
     .plain()
-    .goes_by_address(&[
-        0x00c7_d810,
-        0x00c6_b540,
-        0x00c6_9ee0,
-        0x00c6_9f50,
-        0x00b6_b910,
-    ])
-    .goes_by_address(&[0x0054_71e0])
-    .goes_by_address(&[0x0056_20e0, 0x0070_c440])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))
-        .goes_by_address(&[0x00b6_b910])
         .in_world(WITH, &[Input::Flag], |_, w, case| {
             vec![w.this, case.word(1)]
         })
@@ -1024,7 +933,6 @@ fn mobile_object_controller_world_display_and_flags() {
         0x0093_1f30,
         mobile_object::controller_velocity(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00b6_b910])
     .in_world(WITH, &[], |_, w, _| vec![w.this, w.output])
     .plain()
     .run()
@@ -1033,7 +941,6 @@ fn mobile_object_controller_world_display_and_flags() {
         0x0093_1f80,
         mobile_object::set_controller_size(Ptr, f32)
     ))
-    .goes_by_address(&[0x00b6_b910])
     .in_world(
         WITH,
         &[Input::Of(&[0x3fc0_0000, 0x7f80_0001])],
@@ -1043,7 +950,6 @@ fn mobile_object_controller_world_display_and_flags() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_1fb0, mobile_object::set_chase_bip(Ptr, u8)))
-        .goes_by_address(&[0x00b6_b910])
         .in_world(WITH, &[Input::Flag], |_, w, case| {
             vec![w.this, case.word(1)]
         })
@@ -1054,7 +960,6 @@ fn mobile_object_controller_world_display_and_flags() {
         0x0093_37b0,
         mobile_object::controller_state_is_2(Ptr) -> bool
     ))
-    .goes_by_address(&[0x00b6_b910])
     .in_world(
         &[0, HAS_PROCESS | CONTROLLER, HAS_PROCESS | CONTROLLER | YES],
         &[],
@@ -1067,7 +972,6 @@ fn mobile_object_controller_world_display_and_flags() {
         0x0093_3810,
         mobile_object::controller_state(Ptr) -> u32
     ))
-    .goes_by_address(&[0x00b6_b910])
     .in_world(&[0], &[], |_, w, _| vec![w.controller])
     .plain()
     .run()
@@ -1111,7 +1015,6 @@ fn mobile_object_process_level_changes() {
     ))
     .in_world(&[0, YES], &[], |_, w, _| vec![w.this])
     .plain()
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1186,7 +1089,6 @@ fn mobile_object_heading_and_looking_steps_round_once() {
             set_answer_f64(e, T_ANGLE, angle);
             vec![w.this, w.other]
         })
-        .goes_by_address(&[0x00ec_9010, 0x00ec_9130])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d30, mobile_object::turn_by(Ptr, f32)))
@@ -1215,13 +1117,11 @@ fn mobile_object_save_and_load() {
     ))
     .in_world(PROCESS_OR_NOT, &[], |_, w, _| vec![w.this, w.buffer])
     .plain()
-    .goes_by_address(&[0x0055_e730])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_2070, mobile_object::save_game(Ptr, Ptr)))
         .in_world(PROCESS_OR_NOT, &[], |_, w, _| vec![w.this, w.buffer])
         .plain()
-        .goes_by_address(&[0x0055_e940])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_20e0, mobile_object::load_game(Ptr, Ptr, Ptr)))
@@ -1239,7 +1139,6 @@ fn mobile_object_save_and_load() {
             },
         )
         .plain()
-        .goes_by_address(&[0x0055_ec40])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1300,7 +1199,6 @@ fn mobile_object_load_steps_demote_by_the_hours_passed() {
         &[Input::Of(&[0, 6])],
         |_, w, case| vec![w.this, case.word(1), w.buffer],
     )
-    .goes_by_address(&[0x0055_f780, 0x0056_20e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1325,7 +1223,6 @@ fn mobile_object_load_steps_demote_by_the_hours_passed() {
     // The level set's `MobileObject::GetCurrentProcessType` (`00931850`) reads the level
     // (`0045cd60`) in place; the body's own level reads stay.
     .ignore_calls(&[0x0093_1850])
-    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }
@@ -1341,7 +1238,6 @@ fn mobile_object_sounds_and_3d_load() {
         vec![w.this, w.output, w.name, case.word(1), case.word(2)]
     })
     .plain()
-    .goes_by_address(&[0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1352,7 +1248,6 @@ fn mobile_object_sounds_and_3d_load() {
         vec![w.this, w.output, 0x5150, case.word(1), case.word(2), 0]
     })
     .plain()
-    .goes_by_address(&[0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(

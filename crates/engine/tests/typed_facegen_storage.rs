@@ -5,14 +5,13 @@ use engine_core::typed::diff::{Diff, Input};
 
 trait Storage {
     fn reserve(self, limit: u32, allocate: u32) -> Diff;
-    fn maximum(self, inner: u32) -> Diff;
+    fn maximum(self) -> Diff;
     fn forward(self, inner: u32) -> Diff;
     fn elements(self, stride: u32) -> Diff;
 }
 impl Storage for Diff {
     fn reserve(self, limit: u32, allocate: u32) -> Diff {
-        self.goes_by_address(&[limit, allocate, 0x0065_f640])
-            .inputs(&[Input::Of(&[0, 1, 7, 8, u32::MAX]), Input::Word])
+        self.inputs(&[Input::Of(&[0, 1, 7, 8, u32::MAX]), Input::Word])
             .setup(move |e, c| {
                 let base = e.mem.alloc(24);
                 for offset in [12, 16, 20] {
@@ -25,22 +24,18 @@ impl Storage for Diff {
                 vec![base, c.word(0)]
             })
     }
-    fn maximum(self, inner: u32) -> Diff {
-        self.goes_by_address(&[inner])
-            .inputs(&[Input::Word])
+    fn maximum(self) -> Diff {
+        self.inputs(&[Input::Word])
             .setup(|_, c| vec![c.word(0) & 0x7fff_ffff])
     }
     fn forward(self, inner: u32) -> Diff {
-        self.goes_by_address(&[inner])
-            .inputs(&[Input::Word])
-            .setup(move |e, c| {
-                e.register_double(inner, |_, a| ret(a[0].rotate_left(5) ^ a[1]));
-                vec![0x1240, c.word(0)]
-            })
+        self.inputs(&[Input::Word]).setup(move |e, c| {
+            e.register_double(inner, |_, a| ret(a[0].rotate_left(5) ^ a[1]));
+            vec![0x1240, c.word(0)]
+        })
     }
     fn elements(self, stride: u32) -> Diff {
-        self.goes_by_address(&[0x0040_1000, 0x0044_d6c0, 0x00ec_7894])
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Word])
+        self.inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Word])
             .setup(move |e, c| {
                 let last = u32::MAX / stride;
                 let count = [0, 1, last, last + 1, u32::MAX][c.word(0) as usize];
@@ -67,7 +62,7 @@ fn buy_triples() {
 #[test]
 fn max_triples() {
     Diff::new(entry!(0x0065_db90, engine_typed::facegen::unplaced_a_007::max_size_0c(Ptr) -> u32))
-        .maximum(0x0065_e020)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -107,7 +102,7 @@ fn buy_pairs() {
 #[test]
 fn max_pairs() {
     Diff::new(entry!(0x0065_dbd0, engine_typed::facegen::unplaced_a_007::max_size_08(Ptr) -> u32))
-        .maximum(0x0065_e050)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -147,7 +142,7 @@ fn buy_records_20() {
 #[test]
 fn max_records_20() {
     Diff::new(entry!(0x0065_dc40, engine_typed::facegen::unplaced_a_007::max_size_20(Ptr) -> u32))
-        .maximum(0x0065_e080)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -187,7 +182,7 @@ fn buy_records_2c() {
 #[test]
 fn max_records_2c() {
     Diff::new(entry!(0x0065_dd70, engine_typed::facegen::unplaced_a_007::max_size_2c(Ptr) -> u32))
-        .maximum(0x0065_e0b0)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -227,7 +222,7 @@ fn buy_records_34() {
 #[test]
 fn max_records_34() {
     Diff::new(entry!(0x0065_dde0, engine_typed::facegen::unplaced_a_007::max_size_34(Ptr) -> u32))
-        .maximum(0x0065_e0e0)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -267,7 +262,7 @@ fn buy_records_38() {
 #[test]
 fn max_records_38() {
     Diff::new(entry!(0x0065_de60, engine_typed::facegen::unplaced_a_007::max_size_38(Ptr) -> u32))
-        .maximum(0x0065_e110)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -307,7 +302,7 @@ fn buy_egm() {
 #[test]
 fn max_egm() {
     Diff::new(entry!(0x0065_def0, engine_typed::facegen::unplaced_a_007::max_size_1c(Ptr) -> u32))
-        .maximum(0x0065_e140)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -347,7 +342,7 @@ fn buy_egt() {
 #[test]
 fn max_egt() {
     Diff::new(entry!(0x0065_df60, engine_typed::facegen::unplaced_a_007::max_size_58(Ptr) -> u32))
-        .maximum(0x0065_e170)
+        .maximum()
         .run()
         .assert_same();
 }
@@ -386,16 +381,13 @@ trait DestroyFixture {
 
 impl DestroyFixture for Diff {
     fn vector_range(self, inner: u32) -> Diff {
-        self.goes_by_address(&[inner])
-            .inputs(&[Input::Word, Input::Word])
-            .setup(move |e, c| {
-                e.register_double(inner, |_, _| ret(0));
-                vec![e.mem.alloc(24), c.word(0), c.word(1)]
-            })
+        self.inputs(&[Input::Word, Input::Word]).setup(move |e, c| {
+            e.register_double(inner, |_, _| ret(0));
+            vec![e.mem.alloc(24), c.word(0), c.word(1)]
+        })
     }
     fn tagged_range(self, inner: u32) -> Diff {
-        self.goes_by_address(&[inner, 0x0065_e750])
-            .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1])])
+        self.inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1])])
             .setup(move |e, c| {
                 let change = c.word(2) != 0;
                 e.register_double(0x0065_e750, move |e, a| {
@@ -410,18 +402,17 @@ impl DestroyFixture for Diff {
             })
     }
     fn walk(self, stride: u32, destroy: u32) -> Diff {
-        self.goes_by_address(&[destroy])
-            .inputs(&[
-                Input::Of(&[0, 1, 3]),
-                Input::Of(&[0x1000, 0xffff_fff0]),
-                Input::Word,
-            ])
-            .setup(move |e, c| {
-                let first = c.word(1);
-                let last = first.wrapping_add(stride * c.word(0));
-                e.register_double(destroy, |_, _| ret(0));
-                vec![first, last, 0x8100, c.word(2)]
-            })
+        self.inputs(&[
+            Input::Of(&[0, 1, 3]),
+            Input::Of(&[0x1000, 0xffff_fff0]),
+            Input::Word,
+        ])
+        .setup(move |e, c| {
+            let first = c.word(1);
+            let last = first.wrapping_add(stride * c.word(0));
+            e.register_double(destroy, |_, _| ret(0));
+            vec![first, last, 0x8100, c.word(2)]
+        })
     }
 }
 #[test]
@@ -672,21 +663,18 @@ trait ElementFixture {
 
 impl ElementFixture for Diff {
     fn element(self, helper: u32, allocator: bool) -> Diff {
-        self.goes_by_address(&[helper])
-            .inputs(&[Input::Word])
-            .setup(move |e, c| {
-                e.register_double(helper, |_, _| ret(0));
-                if allocator {
-                    vec![0x1030, c.word(0)]
-                } else {
-                    vec![c.word(0)]
-                }
-            })
+        self.inputs(&[Input::Word]).setup(move |e, c| {
+            e.register_double(helper, |_, _| ret(0));
+            if allocator {
+                vec![0x1030, c.word(0)]
+            } else {
+                vec![c.word(0)]
+            }
+        })
     }
 
     fn deleting(self, body: u32) -> Diff {
-        self.goes_by_address(&[body, 0x0040_1030])
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 0x100, 0x101])])
+        self.inputs(&[Input::Of(&[0, 1, 2, 3, 0x100, 0x101])])
             .setup(move |e, c| {
                 e.register_double(body, |e, a| {
                     e.mem.set_u32(a[0], 0x1234);
@@ -881,8 +869,7 @@ trait CleanupFixture {
 }
 impl CleanupFixture for Diff {
     fn with_storage(self, destroy: u32, stride: u32) -> Diff {
-        self.goes_by_address(&[destroy, 0x0064_df10])
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        self.inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(move |e, c| {
                 let base = e.mem.alloc(24);
                 let mode = c.word(0);
@@ -1015,7 +1002,7 @@ trait MemberFixture {
 }
 impl MemberFixture for Diff {
     fn members(self, callees: &'static [u32]) -> Diff {
-        self.goes_by_address(callees).setup(move |e, _| {
+        self.setup(move |e, _| {
             for &addr in callees {
                 e.register_double(addr, |_, _| ret(0));
             }
@@ -1108,14 +1095,6 @@ fn release_plane() {
 fn checked_position() {
     Diff::new(entry!(0x0065_da80, engine_typed::facegen::unplaced_a_007::iterator_construct_checked(Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
         .inputs(&[
             Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -1134,14 +1113,6 @@ fn advance_delta() {
         entry!(0x0065_dae0, engine_typed::facegen::unplaced_a_007::iterator_inc_6(Ptr) -> Ptr),
     )
     .family(&engine_typed::facegen::FACEGEN)
-    .goes_by_address(&[
-        0x0044_ac20,
-        0x005c_a4f0,
-        0x0060_b980,
-        0x004b_0460,
-        0x00ec_7c56,
-        0x0044_dee0,
-    ])
     .inputs(&[
         Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
         Input::Of(&[0, 1, 2]),
@@ -1158,14 +1129,6 @@ fn advance_delta() {
 fn empty_position() {
     Diff::new(entry!(0x0065_db40, engine_typed::facegen::unplaced_a_007::iterator_default_construct(Ptr) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
         .inputs(&[
             Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -1182,14 +1145,6 @@ fn empty_position() {
 fn rebind_position() {
     Diff::new(entry!(0x0065_ded0, engine_typed::facegen::unplaced_a_007::make_iterator(Ptr, Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
         .inputs(&[
             Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -1208,14 +1163,6 @@ fn positions_differ() {
         entry!(0x0065_dfd0, engine_typed::facegen::unplaced_a_007::iterator_ne(Ptr, Ptr) -> u32),
     )
     .family(&engine_typed::facegen::FACEGEN)
-    .goes_by_address(&[
-        0x0044_ac20,
-        0x005c_a4f0,
-        0x0060_b980,
-        0x004b_0460,
-        0x00ec_7c56,
-        0x0044_dee0,
-    ])
     .inputs(&[
         Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
         Input::Of(&[0, 1, 2]),
@@ -1232,14 +1179,6 @@ fn positions_differ() {
 fn position() {
     Diff::new(entry!(0x0065_e000, engine_typed::facegen::unplaced_a_007::iterator_construct_forward(Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
         .inputs(&[
             Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -1256,14 +1195,6 @@ fn position() {
 fn same_position() {
     Diff::new(entry!(0x0065_e1a0, engine_typed::facegen::unplaced_a_008::iterator_equals(Ptr, Ptr) -> bool))
         .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
         .inputs(&[
             Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
             Input::Of(&[0, 1, 2]),
@@ -1321,13 +1252,6 @@ fn drop_vector_base() {
     ))
     .family(&engine_typed::facegen::FACEGEN)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[
-        0x0044_abd0,
-        0x006e_6da0,
-        0x008c_71b0,
-        0x0048_3710,
-        0x0040_1030,
-    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
     .setup(|e, c| {
         let v = e.mem.alloc(24);
@@ -1349,13 +1273,6 @@ fn drop_proxy() {
     ))
     .family(&engine_typed::facegen::FACEGEN)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[
-        0x0044_abd0,
-        0x006e_6da0,
-        0x008c_71b0,
-        0x0048_3710,
-        0x0040_1030,
-    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
     .setup(|e, c| {
         let v = e.mem.alloc(24);
@@ -1374,13 +1291,6 @@ fn copy_allocator() {
     Diff::new(entry!(0x0065_de30, engine_typed::facegen::unplaced_a_007::allocator_copy_construct(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_abd0,
-            0x006e_6da0,
-            0x008c_71b0,
-            0x0048_3710,
-            0x0040_1030,
-        ])
         .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
         .setup(|e, c| {
             let v = e.mem.alloc(24);
@@ -1399,13 +1309,6 @@ fn make_proxy() {
     Diff::new(entry!(0x0065_dc90, engine_typed::facegen::unplaced_a_007::construct_container_proxy(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_abd0,
-            0x006e_6da0,
-            0x008c_71b0,
-            0x0048_3710,
-            0x0040_1030,
-        ])
         .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
         .setup(|e, c| {
             let v = e.mem.alloc(24);
@@ -1424,13 +1327,6 @@ fn make_vector_base() {
     Diff::new(entry!(0x0065_d3a0, engine_typed::facegen::unplaced_a_007::construct_vector_base(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_abd0,
-            0x006e_6da0,
-            0x008c_71b0,
-            0x0048_3710,
-            0x0040_1030,
-        ])
         .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
         .setup(|e, c| {
             let v = e.mem.alloc(24);

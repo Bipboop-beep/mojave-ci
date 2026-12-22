@@ -81,7 +81,6 @@ mod abstractheap_cases {
                 0x00aa_8f50,
                 abstractheap::abstract_heap_base_allocate(Ptr<AbstractHeap>, u32) -> u32
             ))
-            .goes_by_address(&[BLOCK_MERGE])
             .family(&BS_CORE)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -180,7 +179,6 @@ mod abstractheap_cases {
                 }
                 args![heap, requested].to_vec()
             })
-            .goes_by_address(&[FORMAT, FREE_LIST_REMOVE, FREE_BLOCK_INSERT])
             .run()
             .assert_same();
         }
@@ -263,7 +261,6 @@ mod bscoremessage_cases {
                 e.register(HEAP_FREE, |_, _| Ret::default());
                 vec![0x5000, c.word(0)]
             })
-            .goes_by_address(&[0x00aa_4c80])
             .run()
             .assert_same();
         }
@@ -971,7 +968,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x0048_3710])
             .run()
             .assert_same();
         }
@@ -1051,15 +1047,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[
-                0x00ae_91f0,
-                0x00aa_5950,
-                0x0048_3710,
-                0x00aa_68a0,
-                0x00ec_61c0,
-                0x00aa_4a60,
-            ])
-            .goes_by_address(&[0x00a0_c850])
             .run()
             .assert_same();
         }
@@ -1070,7 +1057,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00aa_3cc0,
                 memorymanager::fn_00aa3cc0(Ptr<MemoryManager>, u32, u32, u32)
             ))
-            .goes_by_address(&[0x00aa_66a0, 0x00aa_6800])
             // A failed allocation still reads the pool's heap field at address four.
             .expect_stops(|c| c.word(0) == 3)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
@@ -1179,7 +1165,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 };
                 args![this, block, c.word(0).max(0x20)].to_vec()
             })
-            .goes_by_address(&[0x00ec_44d0])
             .run()
             .assert_same();
         }
@@ -1231,7 +1216,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00a1_e380, 0x00aa_4860])
             .run()
             .assert_same();
         }
@@ -1314,7 +1298,6 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 };
                 args![this, block, c.word(0).max(0x20), 7u32, 8u32, 9u32].to_vec()
             })
-            .goes_by_address(&[0x00ec_44d0])
             .run()
             .assert_same();
         }
@@ -1434,7 +1417,6 @@ mod memorypool_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_6800])
                 .run()
                 .assert_same();
         }
@@ -1522,7 +1504,6 @@ mod memorypool_cases {
                 0x00aa_6aa0,
                 memorypool::memory_pool_allocate(Ptr<MemoryPool>, u32) -> u32
             ))
-            .goes_by_address(&[0x00aa_6db0, 0x00aa_6610, 0x00aa_6e00, 0x00aa_6e60])
             .inputs(&[
                 engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5]),
                 engine_core::typed::diff::Input::Of(&[0, 1]),
@@ -1547,7 +1528,6 @@ mod memorypool_cases {
                 e.set(p, MemoryPool::uiLockCount, c.word(1));
                 args![p, 0x400u32].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -1558,7 +1538,6 @@ mod memorypool_cases {
                 0x00aa_6c70,
                 memorypool::memory_pool_free(Ptr<MemoryPool>, u32)
             ))
-            .goes_by_address(&[0x00aa_6e00])
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, c| {
                 pool_engine(e);
@@ -1569,7 +1548,6 @@ mod memorypool_cases {
 
                 args![p, if c.word(0) == 0 { 0 } else { a }].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0])
             .run()
             .assert_same();
         }
@@ -1594,7 +1572,6 @@ mod memorypool_cases {
 
                 args![p, result].to_vec()
             })
-            .goes_by_address(&[0x00ec_61c0])
             .run()
             .assert_same();
         }
@@ -1669,7 +1646,6 @@ mod memorypool_cases {
                 0x00aa_6eb0,
                 memorypool::fn_00aa6eb0(Ptr<MemoryPool>, u32, bool)
             ))
-            .goes_by_address(&[0x00aa_6650])
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, c| {
                 pool_engine(e);
@@ -1695,7 +1671,6 @@ mod memorypool_cases {
 
                 args![p, c.word(0), c.word(0) == 1].to_vec()
             })
-            .goes_by_address(&[0x00aa_7260])
             .run()
             .assert_same();
         }
@@ -1706,7 +1681,6 @@ mod memorypool_cases {
                 0x00aa_6f90,
                 memorypool::memory_pool_free_unused_pages(Ptr<MemoryPool>)
             ))
-            .goes_by_address(&[0x00aa_6eb0])
             .setup(|e, _| {
                 pool_engine(e);
                 let p = pool(e, 3, 0x1000);
@@ -1727,7 +1701,6 @@ mod memorypool_cases {
 
                 args![p].to_vec()
             })
-            .goes_by_address(&[0x0040_fbf0, 0x00aa_7260])
             .run()
             .assert_same();
         }
@@ -1900,7 +1873,6 @@ mod oei_io_thread_cases {
         #[test]
         fn oei_io_initialize_matches() {
             Diff::new(entry!(0x00aa_7eb0, oei_io_thread::oei_io_initialize()))
-                .goes_by_address(&[0x00aa_8a40, 0x00aa_8410])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[
                     0, 1, 2, 3, 4, 5, 6, 7,
                 ])])
@@ -1927,7 +1899,6 @@ mod oei_io_thread_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_6430])
                 .run()
                 .assert_same();
         }
@@ -1935,7 +1906,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa81d0_matches() {
             Diff::new(entry!(0x00aa_81d0, oei_io_thread::fn_00aa81d0()))
-                .goes_by_address(&[0x00aa_86b0, 0x00aa_8850])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     io_engine(e);
@@ -1975,7 +1945,6 @@ mod oei_io_thread_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_64f0])
                 .run()
                 .assert_same();
         }
@@ -1989,7 +1958,6 @@ mod oei_io_thread_cases {
 
                     args![thread].to_vec()
                 })
-                .goes_by_address(&[0x00aa_6360])
                 .run()
                 .assert_same();
         }
@@ -1997,7 +1965,6 @@ mod oei_io_thread_cases {
         #[test]
         fn oei_io_io_thread_thread_proc_matches() {
             Diff::new(entry!(0x00aa_8430,oei_io_thread::oei_io_io_thread_thread_proc(Ptr) -> u32))
-                .goes_by_address(&[0x00aa_8a80])
                 .setup(|e, _| {
                     io_engine(e);
                     set_up_globals(e);
@@ -2020,7 +1987,6 @@ mod oei_io_thread_cases {
 
                     args![thread].to_vec()
                 })
-                .goes_by_address(&[0x00aa_6550, 0x00ec_b65a, 0x00ec_b3a8, 0x00ec_b086])
                 .run()
                 .assert_same();
         }
@@ -2028,7 +1994,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa85c0_matches() {
             Diff::new(entry!(0x00aa_85c0,oei_io_thread::fn_00aa85c0(u32, u32, u32) -> u32))
-                .goes_by_address(&[0x00aa_8740])
                 .setup(|e, _| {
                     io_engine(e);
                     run_requests_inline(e);
@@ -2042,7 +2007,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa8610_matches() {
             Diff::new(entry!(0x00aa_8610,oei_io_thread::fn_00aa8610(u32, u32, u32, u32) -> u32))
-                .goes_by_address(&[0x00aa_8740])
                 .setup(|e, _| {
                     io_engine(e);
                     run_requests_inline(e);
@@ -2060,7 +2024,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa8660_matches() {
             Diff::new(entry!(0x00aa_8660,oei_io_thread::fn_00aa8660(u32, u32, u32, u32) -> u32))
-                .goes_by_address(&[0x00aa_8740])
                 .setup(|e, _| {
                     io_engine(e);
                     run_requests_inline(e);
@@ -2103,7 +2066,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa86b0_matches() {
             Diff::new(entry!(0x00aa_86b0, oei_io_thread::fn_00aa86b0(Ptr)))
-                .goes_by_address(&[0x00aa_8b80])
                 .setup(|e, _| {
                     io_engine(e);
                     set_up_globals(e);
@@ -2121,7 +2083,6 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa8740_matches() {
             Diff::new(entry!(0x00aa_8740, oei_io_thread::fn_00aa8740(Ptr)))
-                .goes_by_address(&[0x00aa_8a80, 0x00aa_8b80, 0x00aa_8c40])
                 .setup(|e, _| {
                     io_engine(e);
                     let _wait = with_one_wait_semaphore(e);
@@ -2145,7 +2106,6 @@ mod oei_io_thread_cases {
 
                     args![block + 4, c.word(0)].to_vec()
                 })
-                .goes_by_address(&[0x00ec_5fce])
                 .run()
                 .assert_same();
         }
@@ -2160,7 +2120,6 @@ mod oei_io_thread_cases {
 
                     args![thread, c.word(0)].to_vec()
                 })
-                .goes_by_address(&[0x00aa_63c0])
                 .run()
                 .assert_same();
         }
@@ -2311,7 +2270,6 @@ mod heap_visits_cases {
                     e.mem.set_u16(m.addr() + 4, 1);
                     args![m, 0u32].to_vec()
                 })
-                .goes_by_address(&[0x00aa_7370, 0x00aa_46a0])
                 .run()
                 .assert_same();
         }
@@ -2326,7 +2284,6 @@ mod heap_visits_cases {
                     e.set_global(MEMORY_MANAGER + 4, 1u16);
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_46a0])
                 .run()
                 .assert_same();
         }
@@ -2594,7 +2551,6 @@ mod heap_lookup_cases {
                 e.set(map, ScrapHeapMap::m_uiCount, 9);
                 args![map, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00ec_61c0])
             .run()
             .assert_same();
         }

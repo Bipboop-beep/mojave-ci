@@ -565,7 +565,6 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&NAVMESH_EDGES)
             .family(&PATHING)
-            .goes_by_address(&[0x00ec_6054])
             .family(&leaf::LEAVES)
             .family(&DISPATCH)
             // The pair map's walk and each pair's point, difference and squared length (pass 3), and
@@ -588,9 +587,6 @@ impl Common for Diff {
             // translations plainly. The vertex key hash `0069b640` too: the hash index `0069b620`
             // (now native) `typed_call!`s it where its translation calls it plainly.
             .translation_calls_plainly(&[0x0040_19d0, 0x0068_efd0, 0x0069_b640])
-            // The vertex map base's `00403d30` memset typed_call (crt family) goes by address: this
-            // file's `stand_ins` stands the runtime's square root in, so the crt family stays off.
-            .goes_by_address(&[0x0040_3d30])
             // Pass 3's two locals: the planar difference and the chosen vertex.
             .local_at(0x0058_9850, 0, 12)
             .local_at(0x0069_1820, 1, 2)
@@ -617,15 +613,9 @@ fn rebuild_edge_pairs() {
         navmesh_edges::rebuild_edge_pairs(Ptr<_>)
     ))
     .common()
-    // The reallocate double in `stand_ins` sits on this extra_data member: by address.
-    .goes_by_address(&[0x0042_f5d0])
     // The temporary map's destructor (the exe's call at `0069a640`): the translation calls it
     // plainly, the native code by `typed_call!`.
     .translation_calls_plainly(&[0x0069_b6d0])
-    .goes_by_address(&[0x0097_8bc0])
-    .goes_by_address(&[0x005e_f650])
-    .goes_by_address(&[0x0072_ba80])
-    .goes_by_address(&[0x0072_ba80])
     .control_words(&TRANSLATED_CENTER_WORDS)
     .inputs(&[Input::Of(&MESHES)])
     .setup(|e, case: &Case| {
@@ -633,10 +623,6 @@ fn rebuild_edge_pairs() {
         let (vertices, triangles) = mesh(case.word(0));
         vec![build_mesh(e, &vertices, &triangles)]
     })
-    .goes_by_address(&[0x0065_de30, 0x0062_40d0])
-    .goes_by_address(&[0x004b_3800])
-    .goes_by_address(&[0x0065_de30])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -874,15 +860,6 @@ fn real_navmeshes() {
         let (_, v, t) = &small[case.word(0) as usize];
         vec![build_mesh(e, v, t)]
     })
-    .goes_by_address(&[
-        0x0065_de30,
-        0x0072_ba80,
-        0x0097_8bc0,
-        0x0062_40d0,
-        0x004b_3800,
-        0x005e_f650,
-        0x0042_f5d0,
-    ])
     .run()
     .assert_same();
     eprintln!("{count} small real navmeshes compared call for call");

@@ -155,7 +155,6 @@ fn blend_transform_is_equal() {
     ))
     .family(&ANIMATION)
     .translation_calls_plainly(&[0x00a3_6f10])
-    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -277,8 +276,6 @@ fn blend_transform_create_clone() {
             .set_u8(this + 0xc, if case.word(2) != 0 { 1 } else { 0 });
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -293,7 +290,6 @@ fn blend_transform_load_binary() {
             Input::Of(&[0, 1, 2]),
         ])
         .max_cases(256)
-        .goes_by_address(&[0x00a3_7980])
         .setup(|e, case| {
             array_support(e);
             interlocked(e);
@@ -389,7 +385,6 @@ fn blend_transform_get_viewer_strings() {
         0x00a4_1170,
         blend_transform::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_8080])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         // The base method is doubled: its own test covers it.
@@ -414,8 +409,6 @@ fn blend_transform_get_viewer_strings() {
         vec![this, strings]
     })
     .local_at(0x0096_ae90, 2, 4)
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

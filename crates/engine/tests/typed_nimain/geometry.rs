@@ -17,7 +17,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_INVERSE: u32 = 0x004b_46a0;
 const AV_SET_COLLISION: u32 = 0x0062_bc90;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const STREAM_READ_SHADER_EXTRA: u32 = 0x00a2_6df0;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const AV_SET_BOUND: u32 = 0x00a5_9dc0;
@@ -158,7 +157,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
 
     Diff::new(entry!(0x00a7_fdb0, geometry::set_bound(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_SET_BOUND])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             e.register(AV_SET_BOUND, |_, _| Ret::default());
@@ -169,7 +167,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
 
     Diff::new(entry!(0x00a7_fdc0, geometry::post_link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a8_9af0])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -195,7 +192,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
 
     Diff::new(entry!(0x00a8_0540, geometry::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
@@ -212,7 +208,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
         geometry::construct_with_data(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -234,7 +229,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
 
     Diff::new(entry!(0x00a8_0580, geometry::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[STATE_DESTRUCT, AV_DESTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -263,7 +257,6 @@ fn geometry_thunks_rtti_constructors_destructor_and_render() {
         geometry::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STATE_DESTRUCT, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -308,7 +301,6 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         geometry::clone_property_list(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_TAKE, PROPERTY_LIST_ADD_HEAD, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -342,9 +334,7 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         0x00a5_ac90,
         geometry::av_object_copy_members(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_TAKE, PROPERTY_LIST_ADD_HEAD, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -412,7 +402,6 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         geometry::update_properties_downward(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_UPDATE_PROPS_DOWNWARD, LOCK_TAKE, STATE_COPY])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -444,7 +433,6 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         geometry::set_selective_update_flags(Ptr, Ptr, u32, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_SET_SELECTIVE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -503,7 +491,6 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
 
     Diff::new(entry!(0x00a8_09b0, geometry::purge_renderer_data(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a5_9d30])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -529,7 +516,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
         0x00a8_0430,
         geometry::register_streamables(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -557,14 +543,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0470, geometry::is_equal(Ptr, Ptr) -> u8))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            0x00aa_10f0,
-            0x00a5_3c30,
-            0x00cc_0760,
-            0x00a2_6df0,
-            MATRIX_EQ,
-            POINT_DIFFERS,
-        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -618,17 +596,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0a10, geometry::process_clone(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            LOCK_TAKE,
-            POINTER_ASSIGN,
-            NI_NEW,
-            SHADER_CONSTRUCT,
-            SHADER_GET_NAME,
-            SHADER_SET_PROGRAM,
-            0x00a5_3c30,
-            0x00cc_0760,
-            0x00a2_6df0,
-        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .expect_stops(|c| c.word(0) == 4)
@@ -691,13 +658,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0b50, geometry::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            0x00a8_9af0,
-            0x0066_b0d0,
-            0x00a5_3c30,
-            0x00cc_0760,
-            0x00a2_6df0,
-        ])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -716,7 +676,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
     Diff::new(entry!(0x00a8_0bf0, geometry::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x0043_9090, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
@@ -757,7 +716,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0db0, geometry::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a8_9af0, 0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -776,13 +734,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0e70, geometry::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            STRINGS_SET_AT,
-            0x00aa_1070,
-            0x00a5_3c30,
-            0x00cc_0760,
-            0x00a2_6df0,
-        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -811,7 +762,6 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             let strings = make_viewer_strings(e, 12, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -823,7 +773,6 @@ fn geometry_apply_transform_rounding_and_precision_distinction() {
         geometry::apply_transform(Ptr, Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_MULTIPLY, MATRIX_INVERSE, BOUND_COMPUTE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

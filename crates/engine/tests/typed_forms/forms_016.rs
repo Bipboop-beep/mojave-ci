@@ -2,11 +2,8 @@
 //!
 //! Differential coverage for every forms-016 registration.
 //! Each test names only the leaf family, so every other `typed_call!` goes by address over
-//! a stand-in and is listed in `goes_by_address`; `e.call`/`e.vcall` callees (the warning
-//! printer `005b5e40`, the overridable `00474cb0`, vtable slots) are stubbed with
-//! `register_double` but are not `typed_call!` sites, so they are not listed.
-//! At integration the harness reports any reached `typed_call!` missing from
-//! `goes_by_address`, so those lists and the stand-in behaviours may need refinement.
+//! a stand-in; `e.call`/`e.vcall` callees (the warning printer `005b5e40`, the overridable
+//! `00474cb0`, vtable slots) are stubbed with `register_double`.
 //! The batch functions are re-exported from `engine_typed::forms::forms_016`.
 
 use engine as _;
@@ -75,7 +72,6 @@ const BLOCK_COUNT: u32 = 0x0118_8f7c;
 fn refill_links_a_fresh_block() {
     Diff::new(entry!(0x0043_a080, forms_016::refill()))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[2, 3, 4, 9])])
         .setup(|e, c| {
             e.map(0x0118_8000, 0x1000);
@@ -101,7 +97,6 @@ fn experience_points_pick_the_kinds_table() {
         forms_016::experience_points_get_experience_points(u32, i32) -> i32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0067_0670])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, u32::MAX]), Input::Word])
     .setup(|e, c| {
         e.map(0x0119_b000, 0x1000);
@@ -172,7 +167,6 @@ fn distance_squared_same_or_different_space() {
         forms_016::bgs_world_location_get_distance_squared(Ptr, Ptr) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_9ef0, 0x004a_7290])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         null_page(e);
@@ -192,7 +186,6 @@ fn distance_same_or_different_space() {
         forms_016::bgs_world_location_get_distance(Ptr, Ptr) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_9ef0, 0x0045_7990])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         null_page(e);
@@ -219,7 +212,6 @@ fn scaled_distance_squared_same_or_different_space() {
         forms_016::fn_00527ac0(Ptr, Ptr, Ptr) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_9ef0, 0x004a_7290])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         null_page(e);
@@ -247,7 +239,6 @@ fn init_component_array_casts_every_slot() {
         forms_016::form_component_collection_init_form_component_array(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_c540, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0118_3000, 0x1000);
@@ -286,13 +277,6 @@ fn touch_spell_init_item_resolves_and_warns() {
         forms_016::bgs_touch_spell_form_init_item(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_4e60,
-        0x0048_5d50,
-        0x0048_39c0,
-        0x00ec_43fb,
-        0x0040_94f0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.map(0x0101_a000, 0x1000);
@@ -352,24 +336,6 @@ fn talking_activator_load_with_no_chunks() {
         forms_016::fn_004fe890(Ptr, Ptr) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_5110,
-        0x0048_4ab0,
-        0x0047_26b0,
-        0x0048_7050,
-        0x0048_92d0,
-        0x0040_1660,
-        0x0047_2890,
-        0x0040_3570,
-        0x0048_a7b0,
-        0x0047_81e0,
-        0x006e_cd40,
-        0x0048_cd90,
-        0x004f_ebb0,
-        0x004f_ebd0,
-        0x004f_ebf0,
-        0x0047_26f0,
-    ])
     .setup(|e, _| {
         let (this, file) = loader_world(e);
         vec![this, file]
@@ -382,7 +348,6 @@ fn talking_activator_load_with_no_chunks() {
 fn set_temp_ref_stores_and_flags() {
     Diff::new(entry!(0x004f_f0e0, forms_016::fn_004ff0e0(Ptr, Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x008d_6f30, 0x004f_f7e0, 0x006a_7af0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             null_page(e);
@@ -417,7 +382,6 @@ fn set_temp_ref_stores_and_flags() {
 fn add_distance_float_to_list() {
     Diff::new(entry!(0x004f_f980, forms_016::fn_004ff980(Ptr, Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x004f_fa60])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             null_page(e);
@@ -446,19 +410,6 @@ fn radio_stations_in_range_with_null_list() {
         forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(Ptr, Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x008d_6f30,
-        0x0057_5d70,
-        0x0056_b210,
-        0x0056_b140,
-        0x0057_2380,
-        0x0056_b190,
-        0x006d_4eb0,
-        0x006f_48b0,
-        0x006d_4d20,
-        0x006f_4930,
-        0x004f_f980,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0101_2000, 0x1000);
@@ -504,7 +455,6 @@ fn create_null_texture_set_when_absent_or_present() {
         forms_016::bgs_texture_set_create_null_texture_set()
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x00aa_13e0, 0x0059_22e0, 0x0046_03b0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0103_3000, 0x1000);
@@ -528,25 +478,6 @@ fn texture_set_load_with_no_chunks() {
         forms_016::fn_005928a0(Ptr, Ptr) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_5110,
-        0x0048_4ab0,
-        0x0047_26b0,
-        0x0048_e3d0,
-        0x0047_2840,
-        0x0040_1000,
-        0x0059_3240,
-        0x0059_3450,
-        0x0040_1660,
-        0x0047_2890,
-        0x0047_26f0,
-        0x0040_6d30,
-        0x0040_6d50,
-        0x00af_4200,
-        0x00af_d270,
-        0x00af_6540,
-        0x0040_8da0,
-    ])
     .setup(|e, _| {
         e.map(0x0103_3000, 0x1000);
         e.map(0x011c_3000, 0x1000);
@@ -571,17 +502,6 @@ fn media_location_init_item_list_over_nodes() {
         forms_016::media_location_controller_init_item_list(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_4e60,
-        0x0048_5d50,
-        0x0048_39c0,
-        0x00ec_43fb,
-        0x0040_37b0,
-        0x0090_5330,
-        0x0063_f7b0,
-        0x0040_37d0,
-        0x0072_6c60,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         e.map(0x0103_4000, 0x1000);
@@ -627,17 +547,6 @@ fn media_set_load_with_no_chunks() {
         forms_016::media_set_load(Ptr, Ptr) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_5110,
-        0x0048_4ab0,
-        0x0047_26b0,
-        0x0047_27f0,
-        0x0048_61f0,
-        0x0040_1660,
-        0x0047_2890,
-        0x0048_7050,
-        0x0047_26f0,
-    ])
     .setup(|e, _| {
         e.map(0x0103_4000, 0x1000);
         let (this, file) = loader_world(e);
@@ -651,16 +560,6 @@ fn media_set_load_with_no_chunks() {
 fn media_set_save_writes_chunks() {
     Diff::new(entry!(0x0059_91b0, forms_016::media_set_save(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0048_7010,
-            0x0048_5910,
-            0x0048_56f0,
-            0x0048_58f0,
-            0x0048_5e00,
-            0x0048_5680,
-            0x0040_48e0,
-        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(0x0103_4000, 0x1000);
@@ -704,19 +603,6 @@ fn creature_sound_load_with_no_chunks() {
         forms_016::creature_sounds_load_creature_sound(Ptr, Ptr, u32, Ptr) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_26b0,
-        0x0047_27f0,
-        0x0040_1000,
-        0x0048_5d50,
-        0x0048_39c0,
-        0x00ec_43fb,
-        0x0047_26f0,
-        0x0047_2890,
-        0x005e_3570,
-        0x005f_0900,
-        0x0040_1030,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0104_7000, 0x1000);
@@ -759,19 +645,6 @@ fn texture_use_map_write_to_file_opens_and_writes() {
         forms_016::bgs_texture_use_map_write_to_file(Ptr, Ptr) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x00b0_0260,
-        0x004b_9ba0,
-        0x006b_7f20,
-        0x0065_3270,
-        0x00af_fd10,
-        0x00af_f240,
-        0x0040_37b0,
-        0x0043_b1b0,
-        0x00af_fbb0,
-        0x0044_0e30,
-        0x0040_37d0,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0101_f000, 0x1000);
@@ -856,13 +729,6 @@ fn repaired_condition_over_skill_and_conditions() {
         forms_016::game_play_formulas_get_repaired_condition(i32, f32, f32, Ptr) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_ebd0,
-        0x0040_4010,
-        0x004b_d510,
-        0x00ec_62c0,
-        0x0040_3e20,
-    ])
     .inputs(&[Input::Word, Input::F32, Input::F32, Input::Of(&[0, 1])])
     .max_cases(48)
     .setup(|e, c| {
@@ -889,7 +755,6 @@ fn repair_cost_over_skill_condition_value() {
         forms_016::game_play_formulas_get_repair_cost(i32, f32, f32) -> i32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_d510, 0x00ec_62c0, 0x0064_7b70, 0x0040_3e20])
     .inputs(&[Input::Word, Input::F32, Input::F32])
     .max_cases(36)
     .setup(|e, c| {
@@ -910,7 +775,6 @@ fn one_value_formula_over_mode_and_flags() {
         forms_016::fn_00648810(Ptr, f32, f32, u32, bool, f32, f32, f32, bool)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004d_d130, 0x0040_3e20])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::F32,
@@ -943,7 +807,6 @@ fn one_value_formula_over_mode_and_flags() {
 fn scaled_float_plus_odd_adjustment() {
     Diff::new(entry!(0x0064_8c10, forms_016::fn_00648c10(i32, i32) -> i32))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_6cc0, 0x00ec_62c0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(36)
         .setup(|e, c| {
@@ -963,7 +826,6 @@ fn multiplier_by_kind_and_type() {
         forms_016::fn_00648cb0(u32, u32, bool) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3e20])
     .inputs(&[
         Input::Of(&[0, 1, 3]),
         Input::Of(&[0x10, 0x18, 0x20]),
@@ -1028,7 +890,6 @@ fn clamped_product_of_two_float_helpers() {
         forms_016::fn_00648e50(f32, f32, f32) -> f32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_4010, 0x0040_ebd0])
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .max_cases(36)
     .setup(|e, c| {
@@ -1052,7 +913,6 @@ fn chance_in_percent_over_two_floats_and_a_number() {
         forms_016::fn_00648ea0(f32, f32, i32) -> i32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x00ec_62c0, 0x0040_3e20])
     .inputs(&[Input::F32, Input::F32, Input::Word])
     .max_cases(36)
     .setup(|e, c| {
@@ -1071,7 +931,6 @@ fn surgery_auto_attempt_percentages() {
         forms_016::game_play_formulas_get_surgery_auto_attempt_percentages(Ptr, Ptr, i32, u8, f32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_6c00, 0x0047_6b90])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 50, 100]), Input::F32])
     .max_cases(36)
     .setup(|e, c| {
@@ -1100,7 +959,6 @@ fn barter_multipliers_from_a_number() {
         forms_016::game_play_formulas_get_barter_multipliers(i32, Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3e20])
     .inputs(&[Input::Word])
     .max_cases(24)
     .setup(|e, c| {

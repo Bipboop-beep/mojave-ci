@@ -223,7 +223,6 @@ trait Families {
 impl Families for Diff {
     fn families(self) -> Diff {
         self.family(&hud::HUD)
-            .goes_by_address(&[0x0077_f9c0])
             .family_with_doubles(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&crt::CRT)
@@ -322,7 +321,6 @@ fn compass_angle_diff() {
         0x0077_8b80,
         hud::compass::compass_angle(f32, f32, f32, f32, f32, f32) -> f32
     ))
-    .goes_by_address(&[0x004b_1550])
     .families()
     .inputs(&[
         Input::F32,
@@ -649,18 +647,7 @@ fn update_compass_diff() {
         hud::compass::update_compass(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_1550])
     .families()
-    .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
-    .goes_by_address(&[0x0095_2ba0, UPDATE_MARKER])
-    .goes_by_address(&[
-        0x0043_8eb0,
-        0x0043_8ed0,
-        0x0043_8ef0,
-        0x0044_de40,
-        0x0044_de80,
-        0x004d_5c60,
-    ])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 0x3c, 0x5e, 0x3ff]),
@@ -688,10 +675,6 @@ fn update_compass_diff() {
     .max_calls(200_000)
     .control_words(ROUNDING_BY_THREAD)
     .setup(compass_world)
-    .goes_by_address(&[0x0076_b960])
-    .goes_by_address(&[0x0055_5ad0])
-    .goes_by_address(&[0x0076_53f0, 0x0047_0470, 0x0047_0440])
-    .goes_by_address(&[0x005a_e380, 0x0094_8030])
     .run()
     .assert_same();
 }

@@ -98,7 +98,6 @@ fn queries_from_005b9f50() {
     Diff::new(
         entry!(0x005e_05d0, operations::tesscriptfunctions_construct_9(Ptr, u32, u32) -> Ptr),
     )
-    .goes_by_address(&[0x0062_40d0])
     .with_paths(
         &[&[
             Arguments(&[Sample(0), Sample(1), Sample(2)]),

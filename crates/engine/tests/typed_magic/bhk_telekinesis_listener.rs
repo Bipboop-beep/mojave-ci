@@ -46,9 +46,7 @@ fn finish_restores_the_filter_and_the_fade_node() {
         listener::bhk_telekinesis_listener_finish(Ptr<BhkTelekinesisListener>, u32)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&REMOVE_LISTENERS)
     .inputs(&[Input::Flag])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         let reference = {
             let vtable = e.mem.alloc(0x200);
@@ -66,7 +64,6 @@ fn finish_restores_the_filter_and_the_fade_node() {
         let this = make_listener(e, reference);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x00b4_dec0])
     .run()
     .assert_same();
 }
@@ -78,9 +75,6 @@ fn remove_finishes_each_listener_and_restarts_at_one() {
         listener::bhk_telekinesis_listener_remove_telekinesis_listeners(u32)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&REMOVE_LISTENERS)
-    .goes_by_address(&[0x004a_e750, 0x0062_9ab0, 0x0096_a350])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, _| {
         let owner = e.mem.alloc(0x220);
         let array = e.mem.alloc(0x10);
@@ -112,7 +106,6 @@ fn remove_finishes_each_listener_and_restarts_at_one() {
 #[test]
 fn fn_00807b50_makes_the_array_once() {
     Diff::new(entry!(0x0080_7b50, listener::fn_00807b50(u32) -> u32))
-        .goes_by_address(&[0x0080_7bf0, 0x0080_7c50])
         .inputs(&[Input::Flag, Input::Flag])
         .max_cases(16)
         .setup(|e, case| {

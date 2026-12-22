@@ -3,7 +3,7 @@
 //!
 //! Only the `leaf` family is named: the leaf memory readers run direct. Every other calle
 //! — including `ai`-family members, whose own dependency chains (forms, extra_data, …)
-//! are not set up here — goes by address (`goes_by_address`) with a double registered in
+//! are not set up here — goes by address, with a double registered in
 //! the setup, so the comparison checks the call words and the memory the function itself
 //! reads and writes.
 //!
@@ -109,7 +109,6 @@ const MUZZLE_FLASH_CALLS: &[u32] = &[
 fn muzzle_flash_update_light() {
     Diff::new(entry!(0x009b_b8a0, target::muzzle_flash_update_light(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(MUZZLE_FLASH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_data_pages(e);
@@ -158,7 +157,6 @@ fn patrol_handle_deleted_reference() {
         target::patrol_actor_package_data_handle_deleted_reference(Ptr, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(PATROL_HANDLE_DELETED_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_data_pages(e);
@@ -213,7 +211,6 @@ fn patrol_set_next_reference_for_patrol() {
         target::patrol_actor_package_data_set_next_reference_for_patrol(Ptr, u32) -> u8
     ))
     .family(&LEAVES)
-    .goes_by_address(PATROL_NEXT_REF_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_data_pages(e);
@@ -263,7 +260,6 @@ fn patrol_save_game() {
         target::patrol_actor_package_data_save_game(Ptr, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(PATROL_SAVE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_data_pages(e);
@@ -315,7 +311,6 @@ fn patrol_load_game() {
         target::patrol_actor_package_data_load_game(Ptr, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(PATROL_LOAD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, _case| {
         map_data_pages(e);
@@ -380,8 +375,6 @@ const PLAYER_MOVER_X87_CALLS: &[u32] = &[
 fn player_mover_update() {
     Diff::new(entry!(0x009e_9e50, target::player_mover_update(Ptr, f32)))
         .family(&LEAVES)
-        .goes_by_address(PLAYER_MOVER_CALLS)
-        .goes_by_address(PLAYER_MOVER_X87_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 0xf, 0x4f]),
             Input::Of(&[0x3f80_0000, 0x3dcc_cccd]),
@@ -481,7 +474,6 @@ fn fn_006f2510() {
         target::fn_006f2510(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&LEAVES)
-    .goes_by_address(SCRAP_ARRAY_CALLS)
     .inputs(&[
         Input::Of(&[0, 7]),
         Input::Of(&[0, 8]),
@@ -499,7 +491,6 @@ fn fn_006f2630() {
         target::fn_006f2630(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&LEAVES)
-    .goes_by_address(SCRAP_ARRAY_CALLS)
     .inputs(&[
         Input::Of(&[0, 7]),
         Input::Of(&[0, 8]),
@@ -517,7 +508,6 @@ fn fn_006f2750() {
         target::fn_006f2750(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&LEAVES)
-    .goes_by_address(SCRAP_ARRAY_CALLS)
     .inputs(&[
         Input::Of(&[0, 7]),
         Input::Of(&[0, 8]),
@@ -529,11 +519,6 @@ fn fn_006f2750() {
 }
 
 // ---- 00844590 / 00844690: NiTMapBase constructors ---------------------------------------
-
-const NI_TMAP_CALLS: &[u32] = &[
-    0x00aa_1070, // dispatch::runtime_objects::allocate_bytes
-    0x0040_3d30, // crt::mem::memset_wrapper
-];
 
 fn ni_tmap_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     map_data_pages(e);
@@ -555,7 +540,6 @@ fn fn_00844590() {
         target::fn_00844590(Ptr, u32) -> Ptr
     ))
     .family(&LEAVES)
-    .goes_by_address(NI_TMAP_CALLS)
     .inputs(&[Input::Of(&[0, 1, 37, 0x100])])
     .setup(ni_tmap_setup)
     .run()
@@ -569,7 +553,6 @@ fn fn_00844690() {
         target::fn_00844690(Ptr, u32) -> Ptr
     ))
     .family(&LEAVES)
-    .goes_by_address(NI_TMAP_CALLS)
     .inputs(&[Input::Of(&[0, 1, 37, 0x100])])
     .setup(ni_tmap_setup)
     .run()
@@ -591,7 +574,6 @@ const PLAYER_NOTIFY: u32 = 0x0094_c950;
 fn fn_008c1d20() {
     Diff::new(entry!(0x008c_1d20, target::fn_008c1d20(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(CAST_SPELL_CALLS)
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

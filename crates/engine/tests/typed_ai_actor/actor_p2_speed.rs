@@ -33,51 +33,6 @@ const SETTINGS: [(u32, f32); 5] = [
     (0x011c_d354, 0.5),
 ];
 
-/// The other families' typed callees, stand-ins here.
-const OTHERS: &[u32] = &[
-    0x0040_1170,
-    0x0056_7400,
-    0x005f_2420,
-    0x0041_ca90,
-    0x0047_c850,
-    0x0041_81e0,
-    0x005f_0b50,
-    0x0067_a560,
-    0x0040_4010,
-    0x0040_ebd0,
-    0x0049_97b0,
-    0x0055_b980,
-    0x0093_44a0,
-    0x008d_6f30,
-    0x0042_5fd0,
-    0x0040_3e20,
-    0x0053_30e0,
-    0x0041_8520,
-    0x005f_0ba0,
-    0x0048_f7f0,
-    0x0049_1040,
-    0x0064_3f20,
-    0x0064_3f90,
-    0x0064_3fd0,
-    0x0064_3f70,
-    0x0057_23b0,
-    0x0044_59e0,
-    0x005d_43c0,
-];
-
-/// The AI family's typed callees of the tests that leave it unnamed.
-const AI_BY_ADDRESS: &[u32] = &[
-    0x0088_53a0,
-    0x0088_46e0,
-    0x0093_0640,
-    0x008b_3ab0,
-    0x008b_e940,
-    0x0088_1650,
-    0x008a_0b10,
-    0x0088_4750,
-    0x008a_0c60,
-];
-
 fn bits(value: f32) -> u32 {
     value.to_bits()
 }
@@ -466,7 +421,6 @@ fn on_world(
     let mut inputs = vec![Input::Of(seeds)];
     inputs.extend_from_slice(extra);
     diff.family(&leaf::LEAVES)
-        .goes_by_address(OTHERS)
         .inputs(&inputs)
         .max_cases(64)
         .setup(move |e, case| {
@@ -491,13 +445,7 @@ impl Speed for Diff {
         extra: &[Input],
         words: fn(&World, &Case) -> Vec<u32>,
     ) -> Diff {
-        on_world(
-            self.goes_by_address(AI_BY_ADDRESS),
-            seeds,
-            extra,
-            true,
-            words,
-        )
+        on_world(self, seeds, extra, true, words)
     }
 }
 
@@ -533,8 +481,6 @@ fn actor_p2_speed_jump_and_swim() {
         actor_p2_speed::anim_kind_or_controller_state_2(Ptr<_>) -> bool
     ))
     .in_ai(JUMP_SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x005f_4d60])
-    .goes_by_address(&[0x005c_0880])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -560,7 +506,6 @@ fn actor_p2_speed_jump_test_and_stop() {
         actor_p2_speed::play_jump_on_test(Ptr<_>) -> u32
     ))
     .beside_ai(&[0, 0x1000, 0x2000], &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x0083_8780])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_4c60, actor_p2_speed::stop_moving(Ptr<_>)))
@@ -750,7 +695,6 @@ fn sneak_height_rounding_by_thread() {
     const HEIGHT: u32 = 0x0088_53a0;
     const EYE_LEVEL: u32 = 0x008b_e940;
     Diff::new(entry!(0x0088_54d0, actor_p2_speed::sneak_height(Ptr, bool) -> f32))
-        .goes_by_address(&[HEIGHT, EYE_LEVEL])
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Of(HEIGHTS)])
         .setup(|e, case| {
@@ -807,7 +751,6 @@ fn actor_p2_speed_sneak_height_and_follow() {
         ],
         |w, case| vec![w.actor, w.speed, case.word(2), case.word(1)],
     )
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -829,7 +772,6 @@ fn actor_p2_speed_sneak_height_and_follow() {
         ],
         |w, case| vec![w.actor, w.speed, case.word(2), case.word(1)],
     )
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     // The distance (bits 12-13), the target's mover flags (bits 20-21), the player (bit 26), the
@@ -910,7 +852,6 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::calculate_walk_speed(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x004c_8c10, 0x0064_7d10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -918,7 +859,6 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::calculate_run_speed(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -926,7 +866,6 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::speed_647f50(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -934,7 +873,6 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::speed_647f90(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_5bd0, actor_p2_speed::float_d8(Ptr<_>) -> f32))
@@ -953,7 +891,6 @@ fn actor_p2_speed_value_speed_and_package_location() {
         0x0088_6010,
         actor_p2_speed::speed_647fd0(Ptr<_>) -> f32
     ))
-    .goes_by_address(&[0x0064_7fd0])
     .beside_ai(&[0, 0x80, 0x100, 0x180], &[], |w, _| vec![w.actor])
     .run()
     .assert_same();

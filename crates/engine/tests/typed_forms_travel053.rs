@@ -31,7 +31,6 @@ fn travel_copies_position_and_angles_then_rechecks_the_current_player() {
     ];
     Diff::new(entry!(0x0051_8b70, travel::request_door_travel(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -69,7 +68,6 @@ fn travel_copies_position_and_angles_then_rechecks_the_current_player() {
             });
             vec![door, if mode == 0 { 0 } else { reference }]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -91,7 +89,6 @@ fn choice_skips_visited_indices_and_defers_the_preferred_door() {
     ];
     Diff::new(entry!(0x0051_95e0,travel::choose_destination(Ptr,u32,u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -141,7 +138,6 @@ fn choice_skips_visited_indices_and_defers_the_preferred_door() {
             });
             vec![door, if mode == 0 { 0 } else { 0x700 }, 0xdead]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -164,7 +160,6 @@ fn followers_snapshot_stops_eligible_actors_and_removes_others() {
     ];
     Diff::new(entry!(0x0051_9290, travel::update_door_followers()))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -201,7 +196,6 @@ fn followers_snapshot_stops_eligible_actors_and_removes_others() {
             });
             vec![]
         })
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -234,7 +228,6 @@ fn link_pair_checks_both_bases_and_places_markers_or_rotated_offsets() {
     ];
     Diff::new(entry!(0x0051_9810, travel::link_doors(u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(CALLS)
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);

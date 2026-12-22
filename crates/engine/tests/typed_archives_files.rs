@@ -374,7 +374,6 @@ fn swapping_write() {
         .family(&archives::ARCHIVES)
         .inputs(SWAPPING_INPUTS)
         .setup(swapping_call)
-        .goes_by_address(&[0x00ec_44d0])
         .run()
         .assert_same();
 }
@@ -421,7 +420,6 @@ fn exist() {
             set_knob(e, K_ACCESS, c.word(0));
             vec![this]
         })
-        .goes_by_address(&[0x00ec_bf05])
         .run()
         .assert_same();
 }
@@ -574,7 +572,6 @@ fn read_wide() {
         .family(&archives::ARCHIVES)
         .inputs(READ_INPUTS)
         .setup(|e, c| reading(e, c, 2))
-        .goes_by_address(&[0x00ec_db00, 0x00ec_44d0])
         .run()
         .assert_same();
 }
@@ -594,7 +591,6 @@ fn read_wide_runs_on_into_the_frame() {
             Input::Of(&[0x1000]),
         ])
         .setup(|e, c| reading(e, c, 2))
-        .goes_by_address(&[0x00ec_db00, 0x00ec_44d0])
         .run()
         .assert_same();
 }
@@ -604,7 +600,6 @@ fn read_wide_runs_on_into_the_frame() {
 fn read() {
     Diff::new(entry!(0x00af_f7c0, files::read(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(&[0x0040_4820, 0x0040_37f0])
         .inputs(READ_INPUTS)
         .setup(|e, c| reading(e, c, 1))
         .run()
@@ -669,7 +664,6 @@ fn wide_set() {
             let text = if text == 0 { 0 } else { e.mem.u32(text) };
             vec![s, text, c.word(1)]
         })
-        .goes_by_address(&[0x00ec_db00, 0x00ec_44d0])
         .run()
         .assert_same();
 }
@@ -700,7 +694,6 @@ fn wide_append() {
             };
             vec![s, text]
         })
-        .goes_by_address(&[0x00ec_db00, 0x00ec_44d0])
         .run()
         .assert_same();
 }
@@ -727,7 +720,6 @@ fn construct() {
             e.mem.set_u8(path + c.word(1), 0);
             vec![this, path, c.word(0), 0x4000, c.word(2)]
         })
-        .goes_by_address(&[0x00ec_6130, 0x00ec_65a6, 0x00ec_bf05])
         .run()
         .assert_same();
 }
@@ -818,7 +810,6 @@ fn last_write_time() {
             vec![this, out]
         })
         .stack_bytes(0x200)
-        .goes_by_address(&[0x00ec_61c0])
         .run()
         .assert_same();
 }

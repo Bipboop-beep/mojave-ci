@@ -346,7 +346,6 @@ fn hkp_default_world_maintenance_mgr_perform_maintenance_paths() {
         simulation_operations::hkp_default_world_maintenance_mgr_perform_maintenance(Ptr, Ptr, Ptr)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00fd_f044, 0x00cb_6f30, 0x00d0_b3e0])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -395,7 +394,6 @@ fn hkp_default_world_maintenance_mgr_perform_maintenance_no_split_paths() {
         )
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00fd_f044, 0x00d0_b3e0])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -597,7 +595,6 @@ fn hkp_continuous_simulation_advance_time_internal_paths() {
         entry!(0x00d0_ed10, simulation_operations::hkp_continuous_simulation_advance_time_internal(Ptr) -> u32),
     )
     .control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00fd_f044, 0x00cf_8820, 0x00cf_89c0, 0x00d0_e9c0])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -673,13 +670,6 @@ fn find_text_value_paths() {
         ],
     ];
     Diff::new(entry!(0x00d4_8440, simulation_operations::find_text_value(u32, u32, u32) -> u32))
-        .goes_by_address(&[
-            0x00cb_1130,
-            0x00cb_10d0,
-            0x00d4_8420,
-            0x00cb_1140,
-            0x00cb_0c50,
-        ])
         .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
         .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
         .run()
@@ -706,7 +696,7 @@ fn hk_server_debug_display_handler_add_geometry_instance_paths() {
             Answer(0x00fd_f100, &[Sample(11)]),
         ],
     ];
-    Diff::new(entry!(0x00dd_97e0, simulation_operations::hk_server_debug_display_handler_add_geometry_instance(u32, u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00fd_f05c, 0x00d6_07e0, 0x00fd_f100])
+    Diff::new(entry!(0x00dd_97e0, simulation_operations::hk_server_debug_display_handler_add_geometry_instance(u32, u32, u32, u32, u32, u32) -> u32))
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -809,7 +799,6 @@ fn hk_calculate_penetration_depth_paths() {
         ],
     ];
     Diff::new(entry!(0x00df_aac0, simulation_operations::hk_calculate_penetration_depth(u32, u32, Ptr, f32, u32, u32, u32, u32, u32) -> i32)).control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00fd_f044, 0x00df_b1e0, 0x00df_a940, 0x00e2_db70])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -859,7 +848,6 @@ fn hkgp_mesh_nearest_feature_policy_add_leaf_paths() {
         entry!(0x00e2_21e0, simulation_operations::hkgp_mesh_nearest_feature_policy_add_leaf(Ptr, Ptr) -> f32),
     )
     .control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00de_9f10])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -949,7 +937,6 @@ fn calc_main_steering_angle_paths() {
         simulation_operations::calc_main_steering_angle(Ptr, u32, Ptr, Ptr, Ptr)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00c7_f700])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -997,7 +984,6 @@ fn hkpprojectilegun_invoke_offset_paths() {
         simulation_operations::hkpprojectilegun_invoke_offset(Ptr, f32)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00e4_4c70])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1023,7 +1009,6 @@ fn hkp_sphere_shape_cast_ray_impl_paths() {
         entry!(0x00cd_8190, simulation_operations::hkp_sphere_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr),
     )
     .control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00fd_f044, 0x00cd_85c0])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1048,7 +1033,6 @@ fn hk_cpu_split_simulation_island_job_paths() {
     Diff::new(
         entry!(0x00d9_4340, simulation_operations::hk_cpu_split_simulation_island_job(Ptr, u32, Ptr) -> u32),
     )
-    .goes_by_address(&[0x00fd_f044, 0x00d9_42f0, 0x00d0_4e80])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1072,7 +1056,6 @@ fn hk_cpu_solve_apply_gravity_job_paths() {
         Answer(0x00d0_4e80, &[Sample(14)]),
     ]];
     Diff::new(entry!(0x00d9_44d0, simulation_operations::hk_cpu_solve_apply_gravity_job(Ptr, u32, Ptr) -> u32))
-        .goes_by_address(&[0x00fd_f044, 0x00d8_9ed0, 0x00d0_4e80])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1097,7 +1080,7 @@ fn hkpcpusolveconstraintsjobs_query_export_impulses_and_rhs_paths() {
         Answer(0x00df_0680, &[Sample(12)]),
         Answer(0x00d0_4e80, &[Sample(16)]),
     ]];
-    Diff::new(entry!(0x00d9_4730, simulation_operations::hkpcpusolveconstraintsjobs_query_export_impulses_and_rhs(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00fd_f044, 0x00df_0680, 0x00d0_4e80])
+    Diff::new(entry!(0x00d9_4730, simulation_operations::hkpcpusolveconstraintsjobs_query_export_impulses_and_rhs(Ptr, u32, Ptr) -> u32))
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1122,7 +1105,6 @@ fn hk_cpu_build_accumulators_job_paths() {
         Answer(0x00d0_4e80, &[Sample(16)]),
     ]];
     Diff::new(entry!(0x00d9_4df0, simulation_operations::hk_cpu_build_accumulators_job(Ptr, u32, Ptr) -> u32))
-        .goes_by_address(&[0x00fd_f044, 0x00d2_9830, 0x00d0_4e80])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1165,7 +1147,6 @@ fn hk_cpu_solve_integrate_velocities_job_paths() {
     Diff::new(
         entry!(0x00d9_4670, simulation_operations::hk_cpu_solve_integrate_velocities_job(Ptr, u32, Ptr) -> u32),
     )
-    .goes_by_address(&[0x00fd_f044, 0x00d8_9f80, 0x00d0_4e80])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1269,7 +1250,6 @@ fn hkp_world_memory_util_watch_heap_memory_paths() {
         0x00d0_1d20,
         simulation_operations::hkp_world_memory_util_watch_heap_memory(Ptr)
     ))
-    .goes_by_address(&[0x00c9_3570, 0x00c8_5750, 0x00fd_f044, 0x00d8_8040])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1383,19 +1363,6 @@ fn build_tree_single_threaded_paths() {
         0x00d0_a560,
         simulation_operations::build_tree_single_threaded(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[
-        0x00d9_df50,
-        0x00d9_7850,
-        0x00c8_5750,
-        0x00d9_e000,
-        0x00d9_76d0,
-        0x00fd_f044,
-        0x00d9_d800,
-        0x00d9_dab0,
-        0x00d9_db30,
-        0x00d9_d840,
-        0x00d9_7970,
-    ])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1471,7 +1438,6 @@ fn hkp_continuous_simulation_advance_time_paths() {
     ];
     Diff::new(entry!(0x00d0_fe00, simulation_operations::hkp_continuous_simulation_advance_time(Ptr) -> u32))
         .control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00d0_ed10, 0x00fd_f044, 0x00d0_1380])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1525,7 +1491,6 @@ fn hkp_shape_collection_get_maximum_projection_paths() {
     )
     .family(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
-.goes_by_address(&[0x00fd_f044])
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -1613,7 +1578,6 @@ fn update_in_order_paths() {
         simulation_operations::update_in_order(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&HAVOK)
-    .goes_by_address(&[0x00fd_f044])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1674,7 +1638,6 @@ fn hkp_shape_collection_agent_linear_cast_paths() {
         simulation_operations::hkp_shape_collection_agent_linear_cast(Ptr, Ptr, u32, u32, u32, u32)
     ))
     .family(&HAVOK)
-    .goes_by_address(&[0x00fd_f044])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1763,7 +1726,6 @@ fn hkp_shape_collection_agent_get_penetrations_paths() {
         simulation_operations::hkp_shape_collection_agent_get_penetrations(Ptr, Ptr, u32, u32, u32)
     ))
     .family(&HAVOK)
-    .goes_by_address(&[0x00fd_f044])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1801,7 +1763,6 @@ fn hkp_dashpot_action_apply_action_paths() {
         simulation_operations::hkp_dashpot_action_apply_action(Ptr, Ptr)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00fd_f044, 0x00c7_f640, 0x00c9_c1d0])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1846,7 +1807,6 @@ fn hkp_shape_display_viewer_post_simulation_callback_paths() {
         simulation_operations::hkp_shape_display_viewer_post_simulation_callback(Ptr, u32)
     ))
     .family(&HAVOK)
-    .goes_by_address(&[0x00fd_f044])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1896,7 +1856,6 @@ fn hkp_gsk_base_agent_get_closest_points_paths() {
         simulation_operations::hkp_gsk_base_agent_get_closest_points(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x00fd_f044, 0x00cb_22f0, 0x00da_bca0])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(FLOAT_BITS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
@@ -1969,7 +1928,7 @@ fn hkp_pair_collision_filter_is_collision_enabled_ov2_paths() {
             Answer(0x00de_f3d0, &[Sample(12)]),
         ],
     ];
-    Diff::new(entry!(0x00de_f450, simulation_operations::hkp_pair_collision_filter_is_collision_enabled_ov2(Ptr, u32, u32, u32) -> u32)).goes_by_address(&[0x00de_f3d0])
+    Diff::new(entry!(0x00de_f450, simulation_operations::hkp_pair_collision_filter_is_collision_enabled_ov2(Ptr, u32, u32, u32) -> u32))
 .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
 .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
 .run().assert_same();
@@ -2048,27 +2007,12 @@ fn step_vehicles_synchronously_paths() {
         0x00e4_2960,
         simulation_operations::step_vehicles_synchronously(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[
-        0x00fd_f044,
-        0x00c8_5750,
-        0x00c8_5620,
-        0x00d0_4350,
-        0x00e4_2940,
-        0x00c9_11a0,
-        0x00d0_51b0,
-        0x00d0_4380,
-        0x00c9_11b0,
-        0x00d0_4370,
-        0x00c8_5660,
-    ])
     .inputs(&[Input::Of(&PATHS[..CASES.len()]), Input::Of(SEEDS)])
     .setup(|e, c| world(e, CASES[c.word(0) as usize], c.word(1)))
     .run()
     .assert_same();
 }
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-const COPY_BYTES: u32 = 0x00cb_1260;
 fn atom_source(e: &mut Engine, size: u32, constructor: Option<u32>, seed: u32) -> Vec<u32> {
     super::havok_allocator(e);
     let source = e.mem.alloc(size);
@@ -2092,7 +2036,6 @@ fn copy_constraint_atoms_ball_and_socket() {
     const SIZE: u32 = 0x50;
     const CONSTRUCTOR: u32 = 0x00d5_4290;
     Diff::new(entry!(0x00d8_5360, simulation_operations::copy_constraint_atoms_ball_and_socket(Ptr) -> Ptr))
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run().assert_same();
@@ -2103,7 +2046,6 @@ fn copy_constraint_atoms_hinge() {
     const SIZE: u32 = 0xb0;
     const CONSTRUCTOR: u32 = 0x00cb_e7b0;
     Diff::new(entry!(0x00d8_53a0, simulation_operations::copy_constraint_atoms_hinge(Ptr) -> Ptr))
-        .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
         .run()
@@ -2117,7 +2059,6 @@ fn copy_constraint_atoms_limited_hinge() {
     Diff::new(
         entry!(0x00d8_53f0, simulation_operations::copy_constraint_atoms_limited_hinge(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2131,7 +2072,6 @@ fn copy_constraint_atoms_point_to_path() {
     Diff::new(
         entry!(0x00d8_5440, simulation_operations::copy_constraint_atoms_point_to_path(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2145,7 +2085,6 @@ fn copy_constraint_atoms_prismatic() {
     Diff::new(
         entry!(0x00d8_5490, simulation_operations::copy_constraint_atoms_prismatic(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2159,7 +2098,6 @@ fn copy_constraint_atoms_ragdoll() {
     Diff::new(
         entry!(0x00d8_54e0, simulation_operations::copy_constraint_atoms_ragdoll(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2173,7 +2111,6 @@ fn copy_constraint_atoms_stiff_spring() {
     Diff::new(
         entry!(0x00d8_5530, simulation_operations::copy_constraint_atoms_stiff_spring(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2185,7 +2122,6 @@ fn copy_constraint_atoms_wheel() {
     const SIZE: u32 = 0x160;
     const CONSTRUCTOR: u32 = 0x00d4_edc0;
     Diff::new(entry!(0x00d8_5570, simulation_operations::copy_constraint_atoms_wheel(Ptr) -> Ptr))
-        .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
         .run()
@@ -2197,7 +2133,6 @@ fn copy_constraint_atoms_dual_transform() {
     const SIZE: u32 = 0xb0;
     const CONSTRUCTOR: u32 = 0x00d8_4bd0;
     Diff::new(entry!(0x00d8_55c0, simulation_operations::copy_constraint_atoms_dual_transform(Ptr) -> Ptr))
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run().assert_same();
@@ -2210,7 +2145,6 @@ fn copy_constraint_atoms_short_block() {
     Diff::new(
         entry!(0x00d8_5610, simulation_operations::copy_constraint_atoms_short_block(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2224,7 +2158,6 @@ fn copy_constraint_atoms_hinge_limits() {
     Diff::new(
         entry!(0x00d8_5660, simulation_operations::copy_constraint_atoms_hinge_limits(Ptr) -> Ptr),
     )
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run()
@@ -2236,7 +2169,6 @@ fn copy_constraint_atoms_ragdoll_limits() {
     const SIZE: u32 = 0xc0;
     const CONSTRUCTOR: u32 = 0x00d4_f2a0;
     Diff::new(entry!(0x00d8_56b0, simulation_operations::copy_constraint_atoms_ragdoll_limits(Ptr) -> Ptr))
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run().assert_same();

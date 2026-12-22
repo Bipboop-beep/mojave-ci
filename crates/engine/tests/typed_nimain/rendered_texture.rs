@@ -59,7 +59,6 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
 
     Diff::new(entry!(0x00a7_fb80, rendered_texture::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[TEXTURE_CONSTRUCT_STEP])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e, 0, true);
@@ -99,10 +98,8 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
         rendered_texture::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_DESTRUCTOR, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag, Input::Flag])
-    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         setup_world(e, 0, true);
         let this = e.mem.alloc(RENDERED_TEXTURE_SIZE);
@@ -133,7 +130,6 @@ fn rendered_texture_create() {
         rendered_texture::create(u32, u32, u32, Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_CONSTRUCT_STEP, CREATE_2D_BUFFER, NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, c| {

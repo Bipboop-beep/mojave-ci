@@ -639,9 +639,7 @@ fn nmsg_write() {
 /// the test names no family of the C runtime and every member goes by address on both sides.
 #[test]
 fn nmsg_write_strcpy_s_fails() {
-    let members: Vec<u32> = (crt::CRT.funcs)().iter().map(|f| f.0).collect();
     Diff::new(entry!(0x00ed_290c, threads::nmsg_write(u32)))
-        .goes_by_address(&members)
         .max_calls(MAX_CALLS)
         .expect_stops(|case| {
             case.word(0) == LONG_MESSAGE || (case.word(0) == 0x02 && case.word(3) != 0)

@@ -823,7 +823,6 @@ mod hkaabbtree_tree {
             set_wide_root(e, tree, 0);
             args![Ptr::<()>::new(tree), 0, 1, 2].to_vec()
         })
-        .goes_by_address(&[0x00d9_a4c0])
         .run()
         .assert_same();
     }
@@ -838,7 +837,7 @@ mod hkaabbtree_tree {
         let tree = three_leaf_wide(e);
         let out = e.mem.alloc(4);
 args![Ptr::<()>::new(tree), 1+case.word(0), Ptr::<()>::new(out)].to_vec()
-}).goes_by_address(&[0x00d9_a4c0]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -875,7 +874,6 @@ args![Ptr::<()>::new(tree), 1+case.word(0), Ptr::<()>::new(out)].to_vec()
             set_narrow_root(e, tree, 0);
             args![Ptr::<()>::new(tree), 0, 1, 2].to_vec()
         })
-        .goes_by_address(&[0x00d9_a4d0])
         .run()
         .assert_same();
     }
@@ -890,7 +888,7 @@ args![Ptr::<()>::new(tree), 1+case.word(0), Ptr::<()>::new(out)].to_vec()
         let tree = three_leaf_narrow(e);
         let out = e.mem.alloc(4);
 args![Ptr::<()>::new(tree), 1+case.word(0), Ptr::<()>::new(out)].to_vec()
-}).goes_by_address(&[0x00d9_a4d0]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -914,7 +912,6 @@ args![Ptr::<()>::new(tree), 1+case.word(0), Ptr::<()>::new(out)].to_vec()
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .run()
         .assert_same();
     }
@@ -972,7 +969,6 @@ args![Ptr::<()>::new(manager),
             let root = wide_at(e, tree, 5);
             args![Ptr::<()>::new(tree), root, case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d9_a4c0, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1000,7 +996,6 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .run()
         .assert_same();
     }
@@ -1025,7 +1020,6 @@ args![Ptr::<()>::new(manager),
             let root = narrow_at(e, tree, 5);
             args![Ptr::<()>::new(tree), root, 0].to_vec()
         })
-        .goes_by_address(&[0x00d9_a4d0, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1057,7 +1051,6 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00d9_c210, 0x00d9_a4d0])
         .run()
         .assert_same();
     }
@@ -1106,8 +1099,6 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d9_a4d0])
-        .goes_by_address(&[0x00d9_c280])
         .run()
         .assert_same();
     }
@@ -1209,8 +1200,6 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d9_a4c0])
-        .goes_by_address(&[0x00d9_ce00])
         .run()
         .assert_same();
     }

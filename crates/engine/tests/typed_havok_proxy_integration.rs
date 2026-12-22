@@ -151,12 +151,9 @@ mod hkpcharacterproxy_movement {
                 bool,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00ca_cf10, 0x00c9_c5b0])
-        .goes_by_address(&[0x00ca_d4c0, 0x00ca_fd90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x0062_12c0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for (addr, value) in [
@@ -481,14 +478,6 @@ mod hkpcharacterproxy_proxy_motion {
 
             args![proxy, step, velocity, c1, c2, 0u32, 0i32].to_vec()
         })
-        .goes_by_address(&[
-            0x00ca_c910,
-            0x00c8_5750,
-            0x00ca_d440,
-            0x00d2_4360,
-            0x00ca_cf80,
-            0x00c9_e990,
-        ])
         .run()
         .assert_same();
     }

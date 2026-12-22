@@ -32,7 +32,6 @@ fn creators_shader_18() {
     .with_shader_doubles()
     // A null shader is used as it is, and its slot call reads the zero page: both stop there.
     .expect_stops(|case| case.word(0) == 0)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_9000, 0x1000);
@@ -78,8 +77,6 @@ fn creators_texture_set_create() {
         shader::creators::texture_set_create_object() -> u32
     ))
     .common()
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0051_d0d0])
     .inputs(&[Input::Flag, Input::Of(&[0x4000, 0])])
     .setup(|e, case| {
         let block = if case.word(0) != 0 { case.word(1) } else { 0 };
@@ -105,7 +102,6 @@ fn creators_base_jumps() {
         e.register(0x00a9_50c0, |_, _| ret(0x77));
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00a9_50c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -119,7 +115,6 @@ fn creators_base_jumps() {
         e.register(0x00a9_9e40, |_, a| ret(a[1] + 1));
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00a9_9e40])
     .run()
     .assert_same();
 }

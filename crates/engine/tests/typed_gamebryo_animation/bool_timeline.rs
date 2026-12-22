@@ -91,7 +91,6 @@ fn bool_timeline_construct_with_data() {
         bool_timeline::construct_with_data(Ptr, u32) -> Ptr
     ))
     .inputs(&[Input::Of(&[0, 1])])
-    .goes_by_address(&[0x00a5_3280, 0x00a5_3480, 0x00a5_36d0])
     .setup(|e, case| {
         world(e);
         e.register(KEY_BASED_CONSTRUCT, |_, _| Ret::default());
@@ -104,7 +103,6 @@ fn bool_timeline_construct_with_data() {
         e.mem.write(this, &[0xcd; THIS_SIZE as usize]);
         vec![this, data]
     })
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -129,7 +127,6 @@ fn bool_timeline_scalar_deleting_destructor() {
         e.mem.set_u32(this + DATA, data);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -143,7 +140,6 @@ fn bool_timeline_create_clone() {
         bool_timeline::create_clone(Ptr, u32) -> Ptr
     ))
     .inputs(&[Input::Flag, Input::Of(&[0, 1]), Input::Of(&[0, 0x9000])])
-    .goes_by_address(&[0x00a5_3280, 0x00a5_3480, 0x00a5_36d0])
     .setup(|e, case| {
         world(e);
         // The member copy of the failed allocation writes at address 0.
@@ -168,8 +164,6 @@ fn bool_timeline_create_clone() {
         e.mem.set_u32(this + DATA, data);
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -179,7 +173,6 @@ fn bool_timeline_create_object() {
     // The allocator's answer.
     Diff::new(entry!(0x00a5_2fe0, bool_timeline::create_object() -> Ptr))
         .inputs(&[Input::Flag])
-        .goes_by_address(&[0x00a5_3280, 0x00a5_3480, 0x00a5_36d0])
         .setup(|e, case| {
             world(e);
             e.mem.set_u32(SCRATCH, case.word(0));
@@ -194,8 +187,6 @@ fn bool_timeline_create_object() {
             e.register(KEY_BASED_CONSTRUCT, |_, _| Ret::default());
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -208,7 +199,6 @@ fn bool_timeline_get_viewer_strings() {
         bool_timeline::get_viewer_strings(Ptr, Ptr)
     ))
     .inputs(&[Input::Flag])
-    .goes_by_address(&[0x00a5_3280, 0x00a5_3480, 0x00a5_36d0])
     .setup(|e, case| {
         world(e);
         e.register(BASE_GET_VIEWER_STRINGS, |_, _| Ret::default());
@@ -225,8 +215,6 @@ fn bool_timeline_get_viewer_strings() {
         let this = e.mem.alloc(THIS_SIZE);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

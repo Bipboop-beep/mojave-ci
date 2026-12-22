@@ -27,7 +27,6 @@ fn register_streamables_registers_every_key() {
         e.register(0x00a5_7850, |_, _| Ret::default());
         vec![this.addr(), if case.word(1) == 1 { 0x77 } else { 0x78 }]
     })
-    .goes_by_address(&[0x00a7_b290])
     .run()
     .assert_same();
 }
@@ -75,7 +74,6 @@ fn create_builds_an_empty_object() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a7_b2e0])
     .run()
     .assert_same();
 }
@@ -122,7 +120,6 @@ fn is_equal_compares_counts_times_and_texts() {
         e.register_double(0x00a5_d470, move |_, _| base.into_ret());
         vec![a, b]
     })
-    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -180,7 +177,6 @@ fn copy_members_copies_the_keys_of_a_text_key_object() {
         });
         vec![this, clone, case.word(2)]
     })
-    .goes_by_address(&[0x00a7_b330])
     .run()
     .assert_same();
 }
@@ -210,8 +206,6 @@ fn save_binary_writes_the_count_and_each_key() {
         });
         vec![this.addr(), stream]
     })
-    .goes_by_address(&[0x00a7_b2c0])
-    .goes_by_address(&[0x00a6_41f0])
     .run()
     .assert_same();
 }
@@ -239,7 +233,6 @@ fn destructor_destroys_the_keys_last_first() {
         e.register(0x00a7_b300, |_, _| Ret::default());
         vec![this.addr()]
     })
-    .goes_by_address(&[0x00a7_b300])
     .run()
     .assert_same();
 }
@@ -281,7 +274,6 @@ fn create_clone_builds_and_copies() {
         e.register(0x0040_1050, |_, _| Ret::default());
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a7_b2e0, 0x00a7_b330])
     .run()
     .assert_same();
 }
@@ -315,7 +307,6 @@ fn load_binary_reads_the_count_and_each_key() {
         e.register(0x00a5_78d0, |_, _| Ret::default());
         vec![this.addr(), stream]
     })
-    .goes_by_address(&[0x00a7_b4a0])
     .run()
     .assert_same();
 }
@@ -338,7 +329,6 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this.addr(), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460, 0x00a7_b300])
     .run()
     .assert_same();
 }
@@ -417,9 +407,6 @@ fn get_viewer_strings_lists_each_key() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this, strings]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0, 0x00a7_b580])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

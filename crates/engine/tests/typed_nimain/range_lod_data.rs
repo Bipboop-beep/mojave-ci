@@ -17,7 +17,6 @@ const HIGHEST_FLOAT: u32 = 0x010a_0730;
 const BASE_SAVE: u32 = 0x00a7_24d0;
 const BASE_LOAD: u32 = 0x00a8_8a40;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -116,7 +115,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
         range_lod_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -133,7 +131,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
         range_lod_data::set_num_ranges(Ptr, i32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -149,7 +146,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
 
     Diff::new(entry!(0x00a9_7c00, range_lod_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -164,7 +160,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
         range_lod_data::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -184,7 +179,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
 
     Diff::new(entry!(0x00a9_7c50, range_lod_data::duplicate(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -206,7 +200,6 @@ fn range_lod_data_lifecycle_clone_and_resize() {
         range_lod_data::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -337,7 +330,6 @@ fn range_lod_data_math_queries_and_io() {
 
     Diff::new(entry!(0x00a9_7d60, range_lod_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_SAVE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -354,7 +346,6 @@ fn range_lod_data_math_queries_and_io() {
 
     Diff::new(entry!(0x00a9_7e20, range_lod_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_LOAD, NI_ALLOC, NI_FREE, MEMCPY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -381,7 +372,6 @@ fn range_lod_data_math_queries_and_io() {
         range_lod_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, c| {
@@ -393,7 +383,6 @@ fn range_lod_data_math_queries_and_io() {
         let strings = make_viewer_strings(e, if c.word(1) != 0 { 0 } else { 8 }, 8);
         vec![obj, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -50,7 +50,7 @@ mod hkplatformobjectwriter_agent {
 
     #[test]
     fn hk_platform_object_writer_write_object() {
-        Diff::new(entry!(0x00e0_2a80, hkplatformobjectwriter_agent::hk_platform_object_writer_write_object(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00e0_2ef0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_2a80, hkplatformobjectwriter_agent::hk_platform_object_writer_write_object(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
         let cache: u32 = 0;
 let status_byte: u8 =  0;
@@ -124,7 +124,6 @@ mod hkplinearparametriccurve_computation {
             e.mem.set_f32(point + 8, -0.63);
             args![curve, point].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -194,7 +193,6 @@ mod hkplinkedcollidable_dispatch {
             fill_entries(e, collidable, &[(a, 0), (b, 0), (c, 0)]);
             args![collidable].to_vec()
         })
-        .goes_by_address(&[0x00d0_4200])
         .run()
         .assert_same();
     }
@@ -208,7 +206,6 @@ mod hkplinkedcollidable_dispatch {
                 Ptr<HkArrayBase>,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -341,7 +338,6 @@ mod hkplinearparametriccurve_geometry {
             e.mem.write(out, &[0x6b; 16]);
             args![this, parameter, out].to_vec()
         })
-        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -584,7 +580,6 @@ mod hkplinearparametriccurve_link {
             store(e, query, point);
             args![this, start, query, out].to_vec()
         })
-        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -626,7 +621,6 @@ mod hkplinearparametriccurve_link {
             let parameter = [0.0f32, 0.37, 1.13, 1.67, 2.29, -0.45, 3.41][c.word(0) as usize];
             args![this, parameter].to_vec()
         })
-        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -682,11 +676,9 @@ mod hkplinearparametriccurve_link {
                 HkpLinearParametricCurve,
             >
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00e4_8030, 0x00e4_7e80])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(THREE, 3.0f32);
@@ -1053,7 +1045,6 @@ mod hkpkdtreeworldmanager_numeric {
             let array = pointer_array(e, 0x10 + case.word(0));
             args![m.this, array].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1086,19 +1077,6 @@ mod hkpkdtreeworldmanager_numeric {
             ]
             .to_vec()
         })
-        .goes_by_address(&[
-            0x00d9_76d0,
-            0x00c8_5750,
-            0x00d9_7970,
-            0x00d9_d800,
-            0x00d0_4350,
-            0x00d0_4b50,
-            0x00d0_51b0,
-            0x00d0_4380,
-            0x00d9_d950,
-            0x00d9_d840,
-            0x00d0_4370,
-        ])
         .run()
         .assert_same();
     }
@@ -1134,7 +1112,6 @@ mod hkpkdtreeworldmanager_numeric {
             e.mem.set_u8(m.this + 0x20, case.word(0) as u8);
             args![m.this, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00d0_a6a0, 0x00d0_ac40, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1170,7 +1147,7 @@ mod hkplimitedhingeconstraintdata_query {
 
     #[test]
     fn hkp_limited_hinge_constraint_data_is_valid() {
-        Diff::new(entry!(0x00cb_9020, hkplimitedhingeconstraintdata_query::hkp_limited_hinge_constraint_data_is_valid(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00cb_2e70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3,4])]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_9020, hkplimitedhingeconstraintdata_query::hkp_limited_hinge_constraint_data_is_valid(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3,4])]).setup(|e,case|{
 
         let (answers, motor, limit, _expected, _asked) = [
             (vec![1u8, 1], 0u8, 0u8, 1u8, 2usize),
@@ -1343,7 +1320,6 @@ mod hkplinearparametriccurve_record {
             let parameter = [0.37f32, -0.29, 2.41][case.word(0) as usize];
             args![this, parameter, out].to_vec()
         })
-        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -1357,7 +1333,6 @@ mod hkplinearparametriccurve_record {
                 Ptr<HkArrayBase>,
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1609,7 +1584,7 @@ mod hkplatformobjectwriter_scene {
 
     #[test]
     fn hk_platform_object_writer_construct() {
-        Diff::new(entry!(0x00e0_2bb0, hkplatformobjectwriter_scene::hk_platform_object_writer_construct(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00e0_3120,0x00e0_2a70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00dc_1680, 0x00e0_2de0])
+        Diff::new(entry!(0x00e0_2bb0, hkplatformobjectwriter_scene::hk_platform_object_writer_construct(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -1628,7 +1603,7 @@ args![this, rules].to_vec()
 
     #[test]
     fn hk_platform_object_writer_cache_get() {
-        Diff::new(entry!(0x00e0_2cb0, hkplatformobjectwriter_scene::hk_platform_object_writer_cache_get(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00cb_1980])
+        Diff::new(entry!(0x00e0_2cb0, hkplatformobjectwriter_scene::hk_platform_object_writer_cache_get(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -1652,11 +1627,9 @@ args![cache, 0x77u32+case.word(0), 0x88u32].to_vec()
             0x00e0_2d40,
             hkplatformobjectwriter_scene::hk_platform_object_writer_cache_destruct(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00cb_1a90, 0x00a2_9680])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1675,7 +1648,7 @@ args![cache, 0x77u32+case.word(0), 0x88u32].to_vec()
 
     #[test]
     fn hk_platform_object_writer_cache_construct() {
-        Diff::new(entry!(0x00e0_2de0, hkplatformobjectwriter_scene::hk_platform_object_writer_cache_construct(Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e0_2de0, hkplatformobjectwriter_scene::hk_platform_object_writer_cache_construct(Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1686,7 +1659,7 @@ args![cache, 0x77u32+case.word(0), 0x88u32].to_vec()
         let cache = e.mem.alloc(0x24);
         e.mem.write(cache, &[if case.word(0)==0 {0xcd}else{0x55}; 0x24]);
 args![cache].to_vec()
-}).goes_by_address(&[0x00cb_1fe0]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkplimitedhingeconstraintdata_scene {
@@ -1736,7 +1709,7 @@ mod hkplimitedhingeconstraintdata_scene {
 
     #[test]
     fn hkp_limited_hinge_constraint_data_set_in_world_space() {
-        Diff::new(entry!(0x00cb_8b60, hkplimitedhingeconstraintdata_scene::hkp_limited_hinge_constraint_data_set_in_world_space(Ptr, Ptr, Ptr, Ptr, Ptr))).goes_by_address(&[0x004b_4ab0,0x00c7_f690]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_8b60, hkplimitedhingeconstraintdata_scene::hkp_limited_hinge_constraint_data_set_in_world_space(Ptr, Ptr, Ptr, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1808,7 +1781,7 @@ mod hkpkeyframedrigidmotion_sdk {
         e.mem.set_u32(this + 0x118, 0x1234);
         e.mem.set_u16(this + 0x11c, 9);
 args![this, 5u32+case.word(0), 6u32].to_vec()
-}).goes_by_address(&[0x00c8_6530]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpkdtreeworldlinearcaster_traversal {

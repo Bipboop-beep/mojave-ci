@@ -106,7 +106,6 @@ mod bhkmoppbvtreeshape_dispatch {
             0x00cc_a360,
             bhkmoppbvtreeshape_dispatch::builds_the_code_and_runs_init_with_a_stack_cinfo(Ptr, u32)
         ))
-        .goes_by_address(&[MOPP_BUILD_CODE, MOPP_CONFIG_INIT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -229,7 +228,6 @@ mod bhkmultisphereshape_dispatch {
             0x00cb_7c60,
             bhkmultisphereshape_dispatch::bhk_multi_sphere_shape_copy_cinfo(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_4e20, 0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -327,7 +325,6 @@ mod bhkmultisphereshape_link {
             0x00cb_7a90,
             bhkmultisphereshape_link::bhk_multi_sphere_shape_copy_members(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_4df0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -362,7 +359,6 @@ mod bhkmultisphereshape_link {
             0x00cb_8010,
             bhkmultisphereshape_link::bhk_multi_sphere_shape_save_binary(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cf_0cf0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -425,7 +421,6 @@ mod bhkmultisphereshape_link {
             e.mem.set_u8(stream + 0x1e4, 1);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_4d50])
         .run()
         .assert_same();
     }
@@ -536,14 +531,6 @@ mod bhkmoppbvtreeshape_object {
             0x00cc_a570,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x0045_8620,
-            0x0096_ae90,
-            0x00a5_9af0,
-            0x00a7_d330,
-            0x00a7_d5e0,
-            0x00ca_5190,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -599,7 +586,6 @@ mod bhkmoppbvtreeshape_object {
             0x00cc_a6f0,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_init(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cc_9d00, MOPP_BUILD_CODE, MOPP_CONFIG_INIT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -687,7 +673,6 @@ mod bhkmotoraction_object {
             0x00cc_3840,
             bhkmotoraction_object::bhk_motor_action_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[0x0096_ae90, 0x00a7_d330, 0x00a7_d550, 0x00c8_6b80])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -739,7 +724,6 @@ mod bhkmotoraction_object {
             e.mem.set_u16(strings + 0xe, 4);
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -876,7 +860,7 @@ mod bhkmousespringaction_service {
         let word = e.tls() + 0x2b4;
         e.mem.set_u32(word, 0x77);
 args![this, created].to_vec()
-}).goes_by_address(&[0x004b_4f40])
+})
 .run().assert_same();
     }
 
@@ -886,13 +870,6 @@ args![this, created].to_vec()
             0x00c8_73d0,
             bhkmousespringaction_service::bhk_mouse_spring_action_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_6d20,
-            0x0096_ae90,
-            0x00a7_d330,
-            0x00a7_d550,
-            0x00c8_6b80,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1027,7 +1004,7 @@ mod bhkmultisphereshape_service {
 
     #[test]
     fn bhk_multi_sphere_shape_is_equal() {
-        Diff::new(entry!(0x00cb_8150, bhkmultisphereshape_service::bhk_multi_sphere_shape_is_equal(Ptr, u32) -> u8)).goes_by_address(&[0x00cb_7c60,0x00c8_5750,0x00cf_08c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_8150, bhkmultisphereshape_service::bhk_multi_sphere_shape_is_equal(Ptr, u32) -> u8)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let block = e.mem.alloc(0x100);
@@ -1108,16 +1085,6 @@ mod bhkmultithreadedsystem_service {
                 u32,
             )
         ))
-        .goes_by_address(&[
-            0x00cb_f2f0,
-            0x00d2_d380,
-            0x00c8_5750,
-            0x00d2_d110,
-            0x00d0_5450,
-            0x00d0_5490,
-            0x00cb_f490,
-            0x00d2_cca0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1220,7 +1187,6 @@ mod bhkmoppbvtreeshape_shape_actions {
                 e.mem.set_u32(info + 0xc, 0x0102_0304);
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00c8_7710])
             .run()
             .assert_same();
     }
@@ -1231,7 +1197,6 @@ mod bhkmoppbvtreeshape_shape_actions {
             0x00cc_a130,
             bhkmoppbvtreeshape_shape_actions::bhk_mopp_bv_tree_shape_save_binary(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cf_0dc0, 0x00ca_4f80])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1381,7 +1346,6 @@ mod bhkmultisphereshape_shape_actions {
             e.mem.set_u8(stream + 0x1e5, 1);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_4d00, 0x00cf_0f40])
         .run()
         .assert_same();
     }
@@ -1655,13 +1619,6 @@ mod bhkmultisphereshape_state {
             0x00cb_7d80,
             bhkmultisphereshape_state::bhk_multi_sphere_shape_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x00ca_05b0,
-            0x0096_ae90,
-            0x00a5_9af0,
-            0x00a7_d330,
-            0x00a7_d550,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

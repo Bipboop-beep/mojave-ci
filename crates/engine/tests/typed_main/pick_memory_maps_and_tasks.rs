@@ -17,47 +17,6 @@ const TES: u32 = 0x011d_ea10;
 
 // ---- The pick ----------------------------------------------------------------------------------
 
-/// The callees of the pick outside the family: stand-ins where a case needs an answer, else the
-/// translations on the case's memory.
-const PICK_CALLEES: &[u32] = &[
-    0x0040_1170,
-    0x0043_b4f0,
-    0x0043_f8d0,
-    0x0045_bb20,
-    0x004f_1540,
-    0x008c_71b0,
-    0x0096_8670,
-    0x00a0_9030,
-    0x0040_3e20,
-    0x0040_8d60,
-    0x0045_43c0,
-    0x0040_ebd0,
-    0x0043_9e90,
-    0x0063_c8a0,
-    0x0043_9f50,
-    0x0045_70d0,
-    0x0045_71c0,
-    0x0045_8b50,
-    0x004a_39f0,
-    0x004a_3a20,
-    0x0056_7400,
-    0x0044_edb0,
-    0x0047_c860,
-    0x0048_1f30,
-    0x0052_4ac0,
-    0x0052_4d10,
-    0x0050_0940,
-    0x0059_ce80,
-    0x0056_f930,
-    0x0070_23a0,
-    0x008d_6f30,
-    0x0093_06d0,
-    0x0093_1d70,
-    0x0093_1ed0,
-    0x00e9_8f20,
-    0x00e9_8fa0,
-];
-
 /// What the pick finds, and how it looks for it.
 #[derive(Clone, Copy, PartialEq)]
 struct Pick {
@@ -228,7 +187,6 @@ impl MainDiff for Diff {
     ) -> Diff {
         self.family(&MAIN)
             .family(&leaf::LEAVES)
-            .goes_by_address(PICK_CALLEES)
             .control_words(ROUNDING_BY_THREAD)
             .max_cases(96)
             .float_sweep(24)
@@ -242,7 +200,6 @@ impl MainDiff for Diff {
     fn map_destructor(self, base_destructor: u32) -> Diff {
         self.family_with_doubles(&MAIN)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x004b_9ba0, 0x006b_7f20, 0x0084_4600])
             .inputs(&[Input::Of(&[3, 0, 1, 2])])
             .setup(move |e, c| {
                 world(e);
@@ -266,7 +223,6 @@ impl MainDiff for Diff {
     fn frame_drain(self) -> Diff {
         self.family(&MAIN)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_fc90])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 5, 0x8000_0000])])
             .setup(|e, c| {
                 world(e);
@@ -384,7 +340,6 @@ fn shoulder_offset_and_pick_handle() {
     Diff::new(entry!(0x0070_c440, activate_pick::fn_0070c440(Ptr, Ptr) -> Ptr))
         .family(&MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0043_b4f0, 0x008c_71b0])
         .inputs(&[Input::Of(&[0, 0x0301_8888])])
         .setup(|e, c| {
             world(e);
@@ -429,7 +384,6 @@ fn memory_is_freed_level_by_level() {
     Diff::new(entry!(0x0086_6a90, app_memory::fn_00866a90(Ptr, u32, u32, Ptr) -> u32))
         .family_with_doubles(&MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(MEMORY_CALLEES)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, u32::MAX]),
             Input::Flag,
@@ -484,7 +438,6 @@ fn menu_textures_by_path() {
     )
     .family(&MAIN)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_b1b0, 0x00ec_7690, 0x00ec_7ec0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         world(e);
@@ -537,13 +490,6 @@ fn forms_to_reconstruct_by_kind() {
     ))
     .family(&MAIN)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1170,
-        0x004b_0680,
-        0x0056_5450,
-        0x0084_4310,
-        0x0096_a2d0,
-    ])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 0xface_0100, 0xface_0101]),
@@ -607,7 +553,6 @@ fn profiler_list_frees_every_node() {
     ))
     .family(&MAIN)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004a_49e0])
     .inputs(&[Input::Of(&[3, 0, 1])])
     .setup(|e, c| {
         world(e);
@@ -697,7 +642,6 @@ fn a_script_command_packs_its_arguments() {
     Diff::new((0x0087_a8b0, script_task::queue_script_command as AbiFn))
         .family(&MAIN)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0087_d160])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::F64])
         .setup(|e, c| {

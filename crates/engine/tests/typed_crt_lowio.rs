@@ -21,7 +21,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_typed::crt::{self, files, io2, lowio};
+use engine_typed::crt::{files, io2, lowio};
 
 /// The most calls one run makes here is a few dozen.
 const MAX_CALLS: usize = 2_000;
@@ -296,10 +296,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        let members: Vec<u32> = (crt::CRT.funcs)().iter().map(|f| f.0).collect();
-        self.goes_by_address(&members)
-            .max_calls(MAX_CALLS)
-            .max_cases(400)
+        self.max_calls(MAX_CALLS).max_cases(400)
     }
 }
 
@@ -999,7 +996,6 @@ fn tsopen_nolock_arguments() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(ARGUMENTS)
     .setup(arguments(false))
     .run()
@@ -1013,7 +1009,6 @@ fn wtsopen_nolock_arguments() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(ARGUMENTS)
     .setup(arguments(true))
     .run()
@@ -1027,7 +1022,6 @@ fn tsopen_nolock_failures() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(FAILURES)
     .setup(failures(false))
     .run()
@@ -1041,7 +1035,6 @@ fn wtsopen_nolock_failures() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(FAILURES)
     .setup(failures(true))
     .run()
@@ -1055,7 +1048,6 @@ fn tsopen_nolock_ctrl_z() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(CTRL_Z)
     .setup(ctrl_z(false))
     .run()
@@ -1069,7 +1061,6 @@ fn wtsopen_nolock_ctrl_z() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(CTRL_Z)
     .setup(ctrl_z(true))
     .run()
@@ -1083,7 +1074,6 @@ fn tsopen_nolock_marks() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(MARKS)
     .max_cases(600)
     .setup(marks(false))
@@ -1098,7 +1088,6 @@ fn wtsopen_nolock_marks() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ee_6236])
     .inputs(MARKS)
     .max_cases(600)
     .setup(marks(true))

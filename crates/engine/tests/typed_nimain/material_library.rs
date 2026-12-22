@@ -15,7 +15,6 @@ fn material_library_scalar_deleting_destructor() {
         material_library::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[DESTRUCTOR_BODY, SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {

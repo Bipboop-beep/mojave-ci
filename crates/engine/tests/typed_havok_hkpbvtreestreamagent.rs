@@ -78,7 +78,6 @@ mod forward {
 
             args![this, 0x11, holder, 0x33, 0x44].to_vec()
         })
-        .goes_by_address(&[0x00da_48e0])
         .run()
         .assert_same();
     }
@@ -319,14 +318,6 @@ mod monitoring {
             }
             args![agent, body_a, body_b, input, OUTPUT].to_vec()
         })
-        .goes_by_address(&[
-            0x00cb_22f0,
-            0x00cb_21e0,
-            0x00c8_5750,
-            QUICK_SORT,
-            SET_OUT_OF_MEMORY_STATE,
-            AGENT_1N_PROCESS,
-        ])
         .run()
         .assert_same();
     }
@@ -348,7 +339,6 @@ mod utility {
             0x00d2_e6d0,
             hkpbvtreestreamagent::registration_for_the_types_8_and_0x12(Ptr)
         ))
-        .goes_by_address(&[REGISTER_AGENT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -378,7 +368,6 @@ mod utility {
             0x00d2_e760,
             hkpbvtreestreamagent::registration_for_the_types_8_and_0x18(Ptr)
         ))
-        .goes_by_address(&[REGISTER_AGENT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -408,7 +397,6 @@ mod utility {
             0x00d2_e8e0,
             hkpbvtreestreamagent::registration_for_the_types_8_and_0x16(Ptr)
         ))
-        .goes_by_address(&[REGISTER_AGENT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

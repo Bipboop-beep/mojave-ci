@@ -40,7 +40,6 @@ fn beam_impact() {
         run_009ab9c0::beam_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
     .with_projectile()
-    .goes_by_address(&[0x0047_0470])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = projectile_world::subclass(e);
@@ -79,7 +78,6 @@ fn forward_first() {
 
         vec![this, projectile_world::buffer(e)]
     })
-    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }
@@ -91,13 +89,11 @@ fn forward_second() {
         run_009ab9c0::forward_projectile_second(Ptr, Ptr)
     ))
     .with_projectile()
-    .goes_by_address(&[0x0056_2d00])
     .setup(|e, _| {
         let this = projectile_world::subclass(e);
 
         vec![this, projectile_world::buffer(e)]
     })
-    .goes_by_address(&[0x0056_29a0])
     .run()
     .assert_same();
 }
@@ -129,14 +125,6 @@ fn scale_geometry_particle_system() {
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[
-        0x0043_9180,
-        0x0043_b300,
-        0x004e_e4b0,
-        0x0053_7b10,
-        0x0063_9b20,
-    ])
-    .goes_by_address(&[0x004d_7d50, 0x0054_95f0])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -157,7 +145,6 @@ fn scale_geometry_particle_system() {
         let _ = factor;
         vec![0, node, case.f32(0).to_bits()]
     })
-    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
@@ -171,17 +158,6 @@ fn scale_geometry_locked_points() {
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[
-        0x0043_9180,
-        0x0043_b300,
-        0x0047_d370,
-        0x004a_8a90,
-        0x0053_4550,
-        0x0053_4570,
-        0x0053_7b10,
-        0x0065_b390,
-    ])
-    .goes_by_address(&[0x0054_95f0, 0x00a6_7360, 0x00a6_73d0, 0x00a6_7410])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -227,17 +203,6 @@ fn scale_geometry_arrays() {
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x007a_f430])
-    .goes_by_address(&[
-        0x0043_9180,
-        0x0043_b300,
-        0x004a_8a90,
-        0x004a_8ae0,
-        0x0053_7b10,
-        0x0055_b980,
-    ])
-    .goes_by_address(&[0x0043_c4b0])
-    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::F32])
     .setup(|e, _| {
         scale_doubles(e);
@@ -304,16 +269,6 @@ fn fit_tree() {
         run_009ab9c0::fit_tree(Ptr, u32, f32, f32)
     ))
     .family_with_doubles(&AI)
-    .goes_by_address(&[
-        0x0043_9180,
-        0x0043_b300,
-        0x0043_b480,
-        0x0043_b4a0,
-        0x0044_0460,
-        0x0053_7b10,
-    ])
-    .goes_by_address(&[0x0043_c490])
-    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         tree_doubles(e);
@@ -330,8 +285,6 @@ fn mark_changed() {
     const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
     Diff::new(entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
-        .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
         .setup(|e, _| {
             tree_doubles(e);
             let geometry = object(e, RTTI_NI_GEOMETRY);

@@ -20,11 +20,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::setup::{self, frame, lists, overlay, pass, shadows, world};
 
-/// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
-/// address to their translations here (`typed_dispatch`'s `scene_helpers` and `scene_frame` Diffs run
-/// them).
-const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
-
 const LOG: u32 = 0x0300_0000;
 /// Where the stand-in slot functions live, one per slot.
 const SLOT_FN: u32 = 0x00ff_4000;
@@ -476,75 +471,8 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&setup::SETUP)
-            .goes_by_address(&[0x0080_0f30])
-            .goes_by_address(crate::SCENE_HELPERS)
-            .goes_by_address(&[0x00b8_03b0, 0x00b8_b390, 0x00b8_b1e0])
-            .goes_by_address(&[
-                0x0087_09f0,
-                0x0087_1a10,
-                0x0087_1a30,
-                0x0087_2370,
-                0x0087_23d0,
-                0x0087_2930,
-            ])
             .family(&leaf::LEAVES)
             .ignore_calls(READ_IN_PLACE)
-            .goes_by_address(&[0x00ba_0110, 0x00a5_9c60])
-            .goes_by_address(&[0x0087_f200, 0x008b_bc10, 0x008c_51c0])
-            // The lights family's shadow-light calls (the fade restart, the position, the camera, the
-            // slot, the fence, the light update, the end of the update), the shader family's shadow
-            // maps and the scene node family's list add at the head and move (batch 5).
-            .goes_by_address(&[
-                0x00b9_bb10,
-                0x00b9_d150,
-                0x00b9_e970,
-                0x00b9_dfc0,
-                0x00b9_fba0,
-                0x00b5_d300,
-                0x00ba_02b0,
-                0x00b6_d4c0,
-                0x00c1_b4a0,
-                0x00b7_02e0,
-            ])
-            // The other families' members the world pass calls typed: the culling process's frustum,
-            // the shared add and the always-rendered objects (culling), the shadow scene node's
-            // `PreOnVisible` (scene node), the node's children (multibound, dispatch), the camera's
-            // rotation column (draw) and the point difference (pathing).
-            .goes_by_address(&[
-                0x00a6_94a0,
-                0x00c4_f320,
-                0x00c5_b5a0,
-                0x00c5_b5d0,
-                0x00b5_e870,
-                0x0045_bc00,
-                0x0043_b480,
-                0x0043_b4a0,
-                0x0045_bba0,
-                0x0043_9ef0,
-            ])
-            // The culling and shader families' members the set-up calls typed: the scene graph's field of
-            // view, the shader manager's field of view, accumulator and counters, the accumulator's count,
-            // the rendering system's task and its threads' stages (their own tests).
-            .goes_by_address(&[
-                0x00c5_2020,
-                0x00b5_4000,
-                0x00b5_4ac0,
-                0x00b5_40d0,
-                0x00b6_3a90,
-                0x00ba_3390,
-                0x00ba_30f0,
-                0x00ba_3130,
-            ])
-            // The scene node family's members the set-up calls typed: its passes, the counted list's
-            // `RemoveAll`, the list move and the shadow scene set.
-            .goes_by_address(&[
-                0x00b5_b1f0,
-                0x00b5_ba80,
-                0x00b5_b880,
-                0x00e7_4d40,
-                0x00b5_a8d0,
-                0x00b5_af30,
-            ])
             .max_calls(MAX_CALLS)
     }
 }
@@ -662,7 +590,6 @@ fn setup_first_and_next_shadow_light() {
         let l = lights(e, case.word(0), case.word(1));
         vec![scene_node(e, &l, 9, 9)]
     })
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b5_b010, lists::next_shadow_light(Ptr<_>) -> u32))
@@ -686,7 +613,6 @@ fn setup_first_and_next_shadow_light() {
             e.mem.set_u32(node + 0xcc, item);
             vec![node]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -702,7 +628,6 @@ fn setup_drop_shadow_maps() {
             let l = lights(e, case.word(0), case.word(1));
             vec![scene_node(e, &l, 1, 0)]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_c3c0, lists::drop_shadow_maps(Ptr<_>)))
@@ -713,7 +638,6 @@ fn setup_drop_shadow_maps() {
             let l = lights(e, case.word(0), case.word(1));
             vec![scene_node(e, &l, 1, 0)]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -764,8 +688,6 @@ fn setup_shadow_light_of() {
         e.mem.set_u32(0x011f_9ea4, 1);
         vec![node, object]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -816,7 +738,6 @@ fn setup_sort_shadow_lights() {
             };
             vec![node, given]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -851,7 +772,6 @@ fn setup_sort_share_at_the_low_limit() {
             // The active fence on the last light, so a light moved after it changes the order.
             vec![scene_node(e, &l, 3, 0), 0]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -947,8 +867,6 @@ fn setup_prepare() {
     // actors, lights and models; the saved object.
     Diff::new(entry!(0x0087_1290, shadows::prepare(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0087_1a50, 0x00b6_ee70])
-        .goes_by_address(&[0x005b_f7b0, 0x00b4_f570])
         .inputs(&[
             Input::Of(&[7, 0, 1, 2, 3, 5, 6]),
             Input::Of(&[0, 1, 2, 3]),
@@ -960,8 +878,6 @@ fn setup_prepare() {
         ])
         .max_cases(600)
         .setup(prepare_world)
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -976,13 +892,6 @@ fn setup_frame_target() {
         frame::frame_target(Ptr<_>, u32, u32, u8, u8) -> u32
     ))
     .common()
-    .goes_by_address(&[
-        0x0087_31a0,
-        0x0087_31d0,
-        0x00b6_b890,
-        0x00b6_b8d0,
-        0x00b6_e110,
-    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1021,7 +930,6 @@ fn setup_frame_target() {
         let screen = if case.word(2) == 1 { object(e) } else { 0 };
         vec![object(e), renderer, screen, case.word(1), case.word(3)]
     })
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -1168,7 +1076,6 @@ fn setup_world_frame() {
     // reflections; the margins; the water group and refraction; the interface; the picked reference.
     Diff::new(entry!(0x0087_0bd0, world::world_frame(Ptr<_>, u32, u8)))
         .common()
-        .goes_by_address(&[0x0064_26a0, 0x0064_2860])
         .ignore_calls(&[
             0x004e_3270,
             0x0040_3e20,
@@ -1177,39 +1084,6 @@ fn setup_world_frame() {
             0x0070_9cb0,
             0x004d_e080,
         ])
-        .goes_by_address(&[
-            0x0087_1a50,
-            0x0087_2e00,
-            0x0087_31a0,
-            0x0087_31d0,
-            0x0087_4c10,
-            0x0087_5110,
-            0x0087_5fd0,
-            0x0087_6850,
-            0x00b6_4570,
-            0x00b6_5550,
-            0x00b6_5ec0,
-            0x00b6_b790,
-            0x00b6_b890,
-            0x00b6_b8d0,
-            0x00b6_bee0,
-            0x00b6_e110,
-        ])
-        .goes_by_address(&[0x004f_b0b0])
-        .goes_by_address(&[0x004e_2120, 0x0068_3a60])
-        .goes_by_address(&[
-            0x004a_d0c0,
-            0x004a_d1d0,
-            0x004d_c310,
-            0x004e_2190,
-            0x004e_9510,
-            0x005b_9b00,
-            0x005b_f7b0,
-            0x0071_48c0,
-            0x008d_6f50,
-            0x00b4_f540,
-        ])
-        .goes_by_address(&[0x004e_bbc0, 0x005b_ac20, 0x005b_ac50])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 8, 0x18, 0x1f, 0x48, 0x2a, 0x7f, 0xc5]),
@@ -1221,10 +1095,6 @@ fn setup_world_frame() {
         ])
         .max_cases(500)
         .setup(world_world)
-        .goes_by_address(&[0x0054_68f0])
-        .goes_by_address(&[0x00a7_4480])
-        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
-        .goes_by_address(&[0x004e_1bc0])
         .run()
         .assert_same();
 }
@@ -1250,36 +1120,21 @@ fn setup_world_parts() {
     };
     Diff::new(entry!(0x0087_2ad0, world::frame_begin(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00a8_1a80])
-        .goes_by_address(&[0x0068_3a60])
-        .goes_by_address(&[0x0071_4a00])
-        .goes_by_address(&[0x0071_4960])
         .inputs(&inputs)
         .setup(first_only)
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2b00, world::camera_setup(Ptr<_>) -> u32))
         .common()
         .ignore_calls(&[0x0043_c490])
-        .goes_by_address(&[0x0087_2e00])
-        .goes_by_address(&[0x008d_6f50])
         .inputs(&inputs)
         .setup(first_only)
-        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_27d0, world::water_stages(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x004e_2120])
-        .goes_by_address(&[0x004e_2120])
-        .goes_by_address(&[0x004e_2190])
         .inputs(&inputs)
         .setup(first_only)
-        .goes_by_address(&[0x0054_68f0])
-        .goes_by_address(&[0x00a7_4480])
-        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
-        .goes_by_address(&[0x004e_1bc0])
         .run()
         .assert_same();
 }
@@ -1479,16 +1334,6 @@ fn setup_world_pass() {
     ))
     .common()
     .ignore_calls(&[0x0045_4b30])
-    .goes_by_address(&[
-        0x0045_7070,
-        0x0045_c4c0,
-        0x0048_f200,
-        0x00b6_bee0,
-        0x00b6_bfc0,
-    ])
-    .goes_by_address(&[0x004f_b0b0, 0x008c_80e0, 0x009b_4440])
-    .goes_by_address(&[0x004a_0eb0, 0x009d_9f20, 0x0064_26a0, 0x0064_2860])
-    .goes_by_address(&[0x004a_1a30, 0x004e_bbc0, 0x005b_ac50])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -1503,10 +1348,6 @@ fn setup_world_pass() {
         let object = if case.word(0) != 0 { object(e) } else { 0 };
         vec![main, object, 0x5a5a, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x00a7_4480])
-    .goes_by_address(&[0x00c4_9850])
-    .goes_by_address(&[0x004e_d8c0])
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }
@@ -1563,7 +1404,6 @@ fn setup_camera_motion() {
             words_at(e, camera + 0x8c, &[f[0], f[1], f[2]]);
             vec![camera]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1587,21 +1427,18 @@ fn setup_pass_getters() {
         .common()
         .inputs(&words)
         .setup(at(2))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4480, pass::word_fc(Ptr<_>) -> u32))
         .common()
         .inputs(&words)
         .setup(at(1))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4650, pass::byte_1dc(Ptr<_>) -> u8))
         .common()
         .inputs(&words)
         .setup(at(1))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1611,7 +1448,6 @@ fn setup_pass_getters() {
     .common()
     .inputs(&words)
     .setup(at(1))
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     // The held objects: none or one, for each of the three globals; the word to clear.
@@ -1636,35 +1472,30 @@ fn setup_pass_getters() {
         .common()
         .inputs(&patterns)
         .setup(held)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46a0, pass::held_7810() -> u32))
         .common()
         .inputs(&patterns)
         .setup(held)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46b0, pass::held_781c() -> u32))
         .common()
         .inputs(&patterns)
         .setup(held)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46c0, pass::clear_f0f0()))
         .common()
         .inputs(&patterns)
         .setup(held)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1260, pass::held_7810_set() -> bool))
         .common()
         .inputs(&patterns)
         .setup(held)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     // The water group's level against the double zero (NaN, zeros of both signs, denormals).
@@ -1677,7 +1508,6 @@ fn setup_pass_getters() {
             e.mem.set_u32(group + 0x70, case.f32(0).to_bits());
             vec![group]
         })
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     // The pass bytes.
@@ -1690,14 +1520,12 @@ fn setup_pass_getters() {
         .common()
         .inputs(&bytes)
         .setup(none)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2df0, pass::set_fc5(u8)))
         .common()
         .inputs(&bytes)
         .setup(none)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1780,16 +1608,8 @@ fn setup_overlay_passes() {
     };
     Diff::new(entry!(0x0087_46d0, overlay::first_person_node(Ptr<_>, u32)))
         .common()
-        .goes_by_address(&[
-            0x004e_bbc0,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .inputs(&inputs)
         .setup(main_and(2))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1799,43 +1619,18 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[
-        0x00a7_4480,
-        0x00bc_5c20,
-        0x00b6_b790,
-        0x00b6_b8d0,
-        0x00ba_3840,
-        0x00b6_4570,
-    ])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_49b0, overlay::overlay_target(Ptr<_>) -> u8))
         .common()
         .inputs(&inputs)
         .setup(main_and(1))
-        .goes_by_address(&[
-            0x00b6_e110,
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4ac0, overlay::overlay_draws(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
-        .goes_by_address(&[
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1843,32 +1638,14 @@ fn setup_overlay_passes() {
         overlay::texture_group(Ptr<_>, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[
-        0x004e_9510,
-        0x00b6_b790,
-        0x00b6_b8d0,
-        0x00ba_3840,
-        0x00b6_4570,
-    ])
     .inputs(&inputs)
     .setup(main_and(4))
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5e40, overlay::water_pass(Ptr<_>, u32, u32)))
         .common()
-        .goes_by_address(&[
-            0x004a_d0c0,
-            0x004a_d1d0,
-            0x00b6_5550,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .inputs(&inputs)
         .setup(main_and(3))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1878,15 +1655,6 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[
-        0x00b6_51e0,
-        0x00a7_4480,
-        0x00bc_5c20,
-        0x00b6_b790,
-        0x00b6_b8d0,
-        0x00ba_3840,
-        0x00b6_4570,
-    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1896,29 +1664,12 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[
-        0x00a7_4480,
-        0x00bc_5c20,
-        0x00b6_b790,
-        0x00b6_b8d0,
-        0x00ba_3840,
-        0x00b6_4570,
-    ])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_6a20, overlay::interface_end(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
-        .goes_by_address(&[
-            0x00b6_5ec0,
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     // The getters on an object with words at +0x118 and +0x674 and an image-space texture at +0x7c.
@@ -1935,56 +1686,24 @@ fn setup_overlay_passes() {
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4900, overlay::fov(Ptr<_>) -> f32))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4aa0, overlay::byte_118(Ptr<_>) -> u8))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6a00, overlay::return_texture(Ptr<_>)))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[
-            0x00a7_4480,
-            0x00bc_5c20,
-            0x00b6_b790,
-            0x00b6_b8d0,
-            0x00ba_3840,
-            0x00b6_4570,
-        ])
         .run()
         .assert_same();
 }

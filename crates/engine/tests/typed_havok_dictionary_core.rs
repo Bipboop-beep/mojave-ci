@@ -31,8 +31,7 @@ mod hkdataobjectdict_dictionary {
                     ..Ret::default()
                 });
                 args![1u32-case.word(0), 0u32, 0u32].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00dc_a1c0]).run()
+            }).run()
             .assert_same();
     }
 
@@ -64,7 +63,6 @@ mod hkdataobjectdict_dictionary {
 
             args![this, 0x9100u32 + 4 * case.word(0), 0u32].to_vec()
         })
-        .goes_by_address(&[0x00d8_7800, 0x00d8_7820, 0x00d8_74d0])
         .run()
         .assert_same();
     }

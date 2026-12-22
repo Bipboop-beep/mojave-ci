@@ -151,8 +151,6 @@ fn is_equal_compares_both_scalars() {
         bspline_comp_color::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00ba_87d0])
-    .goes_by_address(&[0x004a_4c90])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -200,8 +198,6 @@ fn the_deleting_destructor_deletes_only_on_bit_0() {
         0x00a5_1780,
         bspline_comp_color::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    // The destructor is typed in this family: its own module's test runs it direct.
-    .goes_by_address(&[0x00a5_7f80])
     .inputs(&[Input::Of(&[0, 1, 2, 0x8000_0001, 0xffff_ffff])])
     .setup(|e, c| {
         world(e);
@@ -211,7 +207,6 @@ fn the_deleting_destructor_deletes_only_on_bit_0() {
         let this = block(e, 0x3c, &[0; 15]);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -268,7 +263,6 @@ fn update_evaluates_the_compacted_curve() {
         ))
         .family(&ANIMATION)
         .ignore_calls(&[0x00a6_2660, 0x00a8_9650])
-        .goes_by_address(&[0x00ec_62c0])
         .allow_nan_payloads()
         .inputs(&[
             Input::Of(TIMES),
@@ -316,8 +310,6 @@ fn create_clone_copies_the_scalars() {
         0x00a5_1890,
         bspline_comp_color::create_clone(Ptr, u32) -> Ptr
     ))
-    // Both base methods are typed in this family: their module's tests run them direct.
-    .goes_by_address(&[0x00a5_1ab0, 0x00a5_1a60])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Word,
@@ -351,7 +343,6 @@ fn create_clone_copies_the_scalars() {
         e.mem.set_u32(this + 0x38, c.word(3));
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -364,8 +355,6 @@ fn create_object_builds_a_new_interpolator() {
         bspline_comp_color::create_object() -> Ptr
     ))
     .inputs(&[Input::Of(&[0, 1])])
-    // The constructor is typed in this family: its module's test runs it direct.
-    .goes_by_address(&[0x00a5_1ab0])
     .setup(|e, c| {
         world(e);
         let success = c.word(0) != 0;
@@ -382,7 +371,6 @@ fn create_object_builds_a_new_interpolator() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -397,8 +385,6 @@ fn load_binary_reads_the_scalars_through_the_reader() {
         0x00a5_1930,
         bspline_comp_color::load_binary(Ptr, Ptr)
     ))
-    // The base load is typed in this family: its module's test runs it direct.
-    .goes_by_address(&[0x00a5_1d30, 0x00a6_9800])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -441,7 +427,6 @@ fn save_binary_writes_the_scalars_through_the_writer() {
         bspline_comp_color::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a6_98a0, 0x00a7_24d0])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -488,8 +473,6 @@ fn get_viewer_strings_appends_the_class_name() {
         0x00a5_19b0,
         bspline_comp_color::get_viewer_strings(Ptr, Ptr)
     ))
-    // The base strings are typed in this family: its module's test runs them direct.
-    .goes_by_address(&[0x00a5_1d80])
     .inputs(&[
         Input::Of(&[4, 3, 0]),
         Input::Of(&[2, 3, 5]),
@@ -519,8 +502,6 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

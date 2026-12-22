@@ -610,58 +610,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// destructor): left out of the translations' calls.
 const IN_PLACE: &[u32] = &[0x0084_d030, 0x0040_3e20, 0x0048_3710];
 
-/// The other families' typed callees, by address in these tests (stand-ins or their translations).
-const BY_ADDRESS: &[u32] = &[
-    0x0064_8050,
-    0x0048_3710,
-    0x0040_6d70,
-    0x0056_7400,
-    0x0057_15d0,
-    0x0057_23b0,
-    // The magic target's update.
-    0x0082_3c40,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0062_1270,
-    0x0043_fcd0,
-    0x0043_9ef0,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0093_44a0,
-    0x0067_8610,
-    0x0067_4dd0,
-    0x00ec_62c0,
-    0x0096_d490,
-    0x0041_a250,
-    0x0041_8980,
-    0x0041_8900,
-    0x0041_a280,
-    0x0049_38e0,
-    0x0045_3a70,
-    // The animation family's working test and done-playing (`typed_animation_idles` runs them).
-    0x0049_85f0,
-    0x0049_8f80,
-    0x0045_87d0,
-    0x0048_f7f0,
-    0x0059_f3a0,
-    0x0066_dda0,
-    0x0081_8b10,
-    0x0086_7950,
-    0x0086_7da0,
-    0x005e_39b0,
-    0x0047_02f0,
-    0x004e_3d00,
-    0x0051_1840,
-    0x005c_0880,
-    // `009c8d60`'s callees outside the families named: VATS' target's tests (`0058d630`,
-    // `00507b00`), the setting's value and the timer rate.
-    0x0058_d630,
-    0x0050_7b00,
-    0x0040_3e20,
-    0x0071_6440,
-];
-
 /// The common part of every test here, and the world every Diff runs over.
 trait Common {
     fn common(self) -> Diff;
@@ -679,7 +627,6 @@ impl Common for Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&engine_typed::sky::SKY)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .stack_bytes(0x40)
@@ -743,7 +690,6 @@ fn update_thread_stage() {
 fn update_thread_is_special() {
     Diff::new(entry!(0x008c_7aa0, actor_update::thread_is_special() -> bool))
         .on_world(&[], |_, _| vec![])
-        .goes_by_address(&[0x0087_a730])
         .run()
         .assert_same();
 }
@@ -948,7 +894,6 @@ fn update_can_use_idle() {
         let idle = [0, w.idle, 0x0500_0000][case.word(1) as usize];
         vec![w.actor, idle]
     })
-    .goes_by_address(&[0x0060_0560, 0x0060_0630, 0x0060_07f0])
     .run()
     .assert_same();
 }
@@ -968,7 +913,6 @@ fn update_special_idles() {
         actor_update::randomly_play_special_idles(Ptr<_>, Ptr<_>)
     ))
     .on_world(&[], |w, _| vec![w.process, w.actor])
-    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     // The timer test (the function's last block) on a world past the early outs: every timer,
@@ -1034,7 +978,6 @@ fn update_check_for_new_package() {
     .on_world(&[Input::Of(&BOOLS)], |w, case| {
         vec![w.process, w.actor, case.word(1)]
     })
-    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }
@@ -1046,7 +989,6 @@ fn update_restore_values() {
         actor_update::restore_health(Ptr<_>, f32)
     ))
     .on_world(&[Input::Of(&TIMES)], |w, case| vec![w.actor, case.word(1)])
-    .goes_by_address(&[0x0057_9670])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1122,7 +1064,6 @@ fn update_magic() {
     .on_world(&[Input::Of(&BOOLS), Input::Of(&BOOLS)], |w, case| {
         vec![w.actor, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x0057_9670])
     .max_cases(384)
     .run()
     .assert_same();
@@ -1135,19 +1076,7 @@ fn update_timed_update() {
         // The process type (`00931850`, typed) reads the level (`0045cd60`) in place; its
         // translation calls it.
         .ignore_calls(&[0x0045_cd60])
-        .goes_by_address(&[0x005d_43c0])
-        .goes_by_address(&[0x0068_a7d0])
         .max_cases(384)
-        .goes_by_address(&[0x004e_75d0])
-        .goes_by_address(&[0x005f_92d0])
-        .goes_by_address(&[
-            0x00ad_8930,
-            0x00ad_88f0,
-            0x00ad_8d10,
-            0x00ad_8ce0,
-            0x00ad_8f20,
-            0x00ad_8830,
-        ])
         .run()
         .assert_same();
 }

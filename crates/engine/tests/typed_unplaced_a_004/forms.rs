@@ -804,7 +804,6 @@ fn polygon_edge_scale() {
             };
             vec![poly, pt, radius.to_bits()]
         })
-        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }

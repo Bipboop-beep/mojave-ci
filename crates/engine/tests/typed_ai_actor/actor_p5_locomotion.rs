@@ -437,23 +437,6 @@ impl OnWorld for Diff {
             .family(&GAME_UPDATE)
             .family(&SCENE)
             .ignore_calls(IN_PLACE)
-            .goes_by_address(&[
-                0x00ec_6e30,
-                0x00ec_7750,
-                0x0043_b1d0,
-                0x0049_4390,
-                0x00c8_21b0,
-                0x0057_15d0,
-                0x0040_6d30,
-                0x0040_6d50,
-                0x0049_7280,
-                0x0049_c390,
-                0x0040_1030,
-                0x0043_cc60,
-                0x0044_6500,
-                0x0044_65f0,
-                0x0044_5430,
-            ])
             .stack_bytes(0x104)
             .inputs(&inputs)
             .max_cases(96)
@@ -474,7 +457,6 @@ fn actor_p5_locomotion_move_delta() {
         e.mem.set_u32(w.actor + 0x68, w.process);
         vec![w.actor, w.out]
     })
-    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -505,8 +487,6 @@ fn actor_p5_locomotion_lists() {
             vec![w.actor, case.word(1), case.word(2), path, case.word(4)]
         },
     )
-    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
-    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
@@ -518,8 +498,6 @@ fn actor_p5_locomotion_lists() {
         &[Input::Of(&[0, 1]), Input::Of(&[0, REPLACEMENT])],
         |_, w, case| vec![w.actor, case.word(1), case.word(2)],
     )
-    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
-    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
@@ -534,13 +512,10 @@ fn actor_p5_locomotion_refresh() {
     .on_world(&[Input::Of(&[0, 1])], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
-    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
-    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
     Diff::new(entry!(0x008b_7b70, actor_locomotion::is_hurt(Ptr) -> bool))
-        .goes_by_address(&[0x0044_7330])
         .on_world(&[], |_, w, _| vec![w.actor])
         .control_words(&[OTHER_THREADS])
         .run()

@@ -856,7 +856,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         let mut members: Vec<u32> = (facegen::FACEGEN.funcs)().iter().map(|f| f.0).collect();
         members.push(0x00ec_7ce3);
-        self.goes_by_address(&members).max_cases(96)
+        self.max_cases(96)
     }
 }
 
@@ -1468,8 +1468,6 @@ fn facegen_files_bs_open_for_read() {
         words.push(case.word(4));
         words
     }))
-    .goes_by_address(&[0x0044_b0f0, 0x0044_b180])
-    .goes_by_address(&[0x0044_83a0])
     .run()
     .assert_same();
 }
@@ -1483,7 +1481,6 @@ fn facegen_files_bs_close_game_file() {
             game_file(e, BS_VTABLE, case.word(0), case.word(1), b"FREGM002");
             vec![OBJECT]
         }))
-        .goes_by_address(&[0x0044_b180])
         .run()
         .assert_same();
 }
@@ -1731,7 +1728,6 @@ fn facegen_files_read_linear_controls() {
         e.mem.zero(LINEAR, 0x60);
         vec![LINEAR, OBJECT, TABLE]
     }))
-    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -2499,7 +2495,6 @@ const ROOTS: [&[u8]; 11] = [
 fn facegen_files_path_after_root() {
     Diff::new(entry!(0x00ac_6e70, sdk_files::path_after_root(u32) -> u32))
         .common()
-        .goes_by_address(&[0x00ec_bf20])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(on_world(|e, case| {
             let k = case.word(0) as usize;

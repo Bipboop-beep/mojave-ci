@@ -10,19 +10,6 @@ use engine_typed::havok::character_controller_steps as steps;
 const SIZE: u32 = 0x650;
 const FLAGS: u32 = 0x414;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-const CALLEES: &[u32] = &[
-    0x0045_8620,
-    0x0056_e0b0,
-    0x0056_e120,
-    0x0056_e180,
-    0x0056_e270,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x00aa_13e0,
-    0x00c5_5170,
-    0x00ca_9600,
-    0x00ec_6040,
-];
 
 /// The controller's callees by address, under every rounding.
 trait ControllerDiff {
@@ -32,7 +19,6 @@ trait ControllerDiff {
 impl ControllerDiff for Diff {
     fn steps(self) -> Diff {
         self.hk()
-            .goes_by_address(CALLEES)
             .control_words(super::ROUNDING_BY_THREAD.as_slice())
     }
 }

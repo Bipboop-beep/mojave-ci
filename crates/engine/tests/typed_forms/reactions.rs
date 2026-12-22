@@ -48,7 +48,6 @@ fn component(e: &mut Engine, kind: u32) -> (u32, u32) {
 fn reaction_lookup_stops_at_missing_items_and_matches_second_form() {
     Diff::new(entry!(0x0048_bf50,reactions::modifier(Ptr,u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[0x0071_7e50])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (owner, forms) = component(e, 0);
@@ -73,13 +72,6 @@ fn edit_case(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
 }
 #[test]
 fn reaction_edits_distinguish_zero_sum_from_zero_modifier_with_kind() {
-    const TARGETS: &[u32] = &[
-        0x0071_7e50,
-        0x0040_1000,
-        0x0040_1030,
-        0x0090_5820,
-        0x0090_5330,
-    ];
     const CASES: &[Input] = &[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, (-8i32) as u32, u32::MAX]),
@@ -87,21 +79,18 @@ fn reaction_edits_distinguish_zero_sum_from_zero_modifier_with_kind() {
     ];
     Diff::new(entry!(0x0048_bfc0, reactions::set_modifier(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(TARGETS)
         .inputs(CASES)
         .setup(edit_case)
         .run()
         .assert_same();
     Diff::new(entry!(0x0048_c0b0, reactions::adjust(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(TARGETS)
         .inputs(CASES)
         .setup(edit_case)
         .run()
         .assert_same();
     Diff::new(entry!(0x0048_c220, reactions::set_kind(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(TARGETS)
         .inputs(CASES)
         .setup(edit_case)
         .run()
@@ -111,7 +100,6 @@ fn reaction_edits_distinguish_zero_sum_from_zero_modifier_with_kind() {
 fn reaction_chunks_filter_deleted_forms_and_swap_each_word() {
     Diff::new(entry!(0x0048_bb70, reactions::save_records(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0071_7e50, 0x0040_1500, 0x005a_6b10, 0x0048_5990])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 32])])
         .setup(|e, c| {
             let (owner, forms) = component(e, 13);
@@ -141,15 +129,6 @@ fn reaction_chunks_filter_deleted_forms_and_swap_each_word() {
 fn resolution_removes_missing_forms_and_retries_the_same_node() {
     Diff::new(entry!(0x0048_bc30, reactions::resolve(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0071_7e50,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x005b_5e40,
-            0x0063_f7b0,
-            0x0040_1030,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let (component, forms) = component(e, 1);
@@ -255,17 +234,6 @@ fn output_case(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
 }
 #[test]
 fn reaction_size_and_output_include_optional_block_and_patch_counts() {
-    const TARGETS: &[u32] = &[
-        0x0086_2110,
-        0x0040_8d60,
-        0x0082_5c00,
-        0x004f_d3e0,
-        0x0048_39c0,
-        0x0085_79b0,
-        0x0085_7a10,
-        0x0071_7e50,
-        0x005a_e380,
-    ];
     const CASES: &[Input] = &[
         Input::Of(&[0, 4]),
         Input::Of(&[0, 1]),
@@ -274,14 +242,12 @@ fn reaction_size_and_output_include_optional_block_and_patch_counts() {
     ];
     Diff::new(entry!(0x0048_c2e0,reaction_io::save_size(Ptr,u32)->u16))
         .family(&LEAVES)
-        .goes_by_address(TARGETS)
         .inputs(CASES)
         .setup(output_case)
         .run()
         .assert_same();
     Diff::new(entry!(0x0048_c400, reaction_io::save_game(Ptr, u32)))
         .family(&LEAVES)
-        .goes_by_address(TARGETS)
         .inputs(CASES)
         .setup(output_case)
         .run()
@@ -291,23 +257,6 @@ fn reaction_size_and_output_include_optional_block_and_patch_counts() {
 fn load_reactions_handles_bad_marker_under_and_overruns_with_or_without_form() {
     Diff::new(entry!(0x0048_c640, reaction_io::load_game(Ptr, u32, u32)))
         .family(&LEAVES)
-        .goes_by_address(&[0x0048_bfc0])
-        .goes_by_address(&[
-            0x0086_2110,
-            0x0082_5c00,
-            0x004f_d3c0,
-            0x0048_39c0,
-            0x0085_79e0,
-            0x0085_7aa0,
-            0x0071_7e50,
-            0x008d_f040,
-            0x005b_5e40,
-            0x0048_bb10,
-            0x0040_1000,
-            0x0090_5820,
-            0x0090_5330,
-            0x0040_1030,
-        ])
         .inputs(&[
             Input::Of(&[0, 4]),
             Input::Of(&[0, 1, 2]),
@@ -344,7 +293,6 @@ fn loaded_reactions_skip_empty_nodes_and_retry_missing_ids() {
         reaction_io::resolve_loaded(Ptr, u32, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0071_7e50, 0x0048_39c0, 0x0063_f7b0, 0x0040_1030])
     .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (owner, forms) = component(e, 1);

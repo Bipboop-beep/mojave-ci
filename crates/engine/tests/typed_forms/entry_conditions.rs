@@ -163,24 +163,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -461,7 +448,6 @@ fn media_location_controller_init_item_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x0059_6190])
     .run()
     .assert_same();
 }
@@ -844,7 +830,6 @@ fn tes_actor_base_test_actor_paths() {
 #[test]
 fn tesnpc_get_weight_paths() {
     Diff::new(entry!(0x0060_4250, entry_conditions::tesnpc_get_weight(Ptr) -> f32))
-        .goes_by_address(&[0x0060_42d0])
         .family(&LEAVES)
         .with_paths(
             &[
@@ -1082,7 +1067,6 @@ fn tes_skill_save_paths() {
             ],
             false,
         )
-        .goes_by_address(&[0x0061_80a0])
         .run()
         .assert_same();
 }
@@ -1108,7 +1092,6 @@ fn combat_formulas_calc_weapon_damage_for_display_paths() {
         0x0064_50f0,
         entry_conditions::combat_formulas_calc_weapon_damage_for_display(Ptr, f32, Ptr, Ptr) -> f32
     ))
-    .goes_by_address(&[0x0064_4ce0, 0x0064_5380])
     .with_paths(
         &[
             &[
@@ -1352,7 +1335,6 @@ fn combat_formulas_calc_hand_to_hand_damage_paths() {
         0x0064_6310,
         entry_conditions::combat_formulas_calc_hand_to_hand_damage(Ptr, bool, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0064_4ce0])
     .with_paths(
         &[
             &[
@@ -1911,7 +1893,6 @@ fn tes_dialogue_package_data_save_game_paths() {
         0x0067_b6f0,
         entry_conditions::tes_dialogue_package_data_save_game(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
@@ -2233,7 +2214,6 @@ fn tes_use_weapon_package_data_save_game_paths() {
         0x0067_d550,
         entry_conditions::tes_use_weapon_package_data_save_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
@@ -2695,7 +2675,6 @@ fn query_setting_paths() {
         ]],
         true,
     )
-    .goes_by_address(&[0x0064_7d10])
     .run()
     .assert_same();
 }
@@ -2749,7 +2728,6 @@ fn gameplayformulas_query_argument_2_paths() {
         ]],
         true,
     )
-    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
 }
@@ -3223,7 +3201,6 @@ fn tes_attack_damage_form_query_argument_paths() {
             ],
             false,
         )
-        .goes_by_address(&[0x005f_8f70])
         .run()
         .assert_same();
 }

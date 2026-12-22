@@ -13,16 +13,11 @@ const LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
-const LOCK_TAKE: u32 = 0x0040_fbf0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const NI_NEW: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2b00;
 const FAKE_WRITE: u32 = 0x00ff_2b04;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2b08;
@@ -70,7 +65,6 @@ fn ambient_light_rtti_and_thunks() {
 
     Diff::new(entry!(0x00a9_b360, ambient_light::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, POINTER_ASSIGN, NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -83,7 +77,6 @@ fn ambient_light_rtti_and_thunks() {
 
     Diff::new(entry!(0x00a9_b370, ambient_light::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -102,7 +95,6 @@ fn ambient_light_rtti_and_thunks() {
         ambient_light::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -133,7 +125,6 @@ fn ambient_light_destructor_clone_and_viewer_strings() {
         ambient_light::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -152,7 +143,6 @@ fn ambient_light_destructor_clone_and_viewer_strings() {
         ambient_light::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, LIGHT_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -175,7 +165,6 @@ fn ambient_light_destructor_clone_and_viewer_strings() {
         ambient_light::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -184,7 +173,6 @@ fn ambient_light_destructor_clone_and_viewer_strings() {
         let strings = make_viewer_strings(e, 16, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

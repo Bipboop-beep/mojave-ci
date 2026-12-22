@@ -178,7 +178,6 @@ mod hkstringbuf_dispatch {
                 Ptr,
             ) -> Ptr<HkStringBuf>
         ))
-        .goes_by_address(&[0x00cb_10d0, 0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -293,7 +292,6 @@ mod hkstringbuf_object {
             0x00d6_1cc0,
             hkstringbuf_object::reserves_one_byte_only_for_a_zero_capacity(Ptr<HkStringBuf>)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -387,7 +385,6 @@ mod hkstringbuf_record {
                 Ptr,
             ) -> Ptr<HkStringBuf>
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_10d0, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -420,7 +417,6 @@ mod hkstringbuf_record {
                 HkStringBuf,
             >
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -665,7 +661,7 @@ mod hkstreamstatisticscollector_scene {
 
     #[test]
     fn new_node() {
-        Diff::new(entry!(0x00dd_f070, hkstreamstatisticscollector_scene::new_node(Ptr, Ptr, Ptr, i32, i32) -> Ptr)).goes_by_address(&[0x00cb_0fa0]).control_words(super::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_f070, hkstreamstatisticscollector_scene::new_node(Ptr, Ptr, Ptr, i32, i32) -> Ptr)).control_words(super::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -817,7 +813,7 @@ mod hkstreamstatisticscollector_scene {
 
     #[test]
     fn hk_stream_statistics_collector_hk_stream_statistics_collector() {
-        Diff::new(entry!(0x00dd_f170, hkstreamstatisticscollector_scene::hk_stream_statistics_collector_hk_stream_statistics_collector(Ptr<HkStreamStatisticsCollector>, u32, i32) -> Ptr<HkStreamStatisticsCollector>)).goes_by_address(&[0x00d0_6f50,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_f170, hkstreamstatisticscollector_scene::hk_stream_statistics_collector_hk_stream_statistics_collector(Ptr<HkStreamStatisticsCollector>, u32, i32) -> Ptr<HkStreamStatisticsCollector>)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -958,7 +954,7 @@ mod hkstreamstatisticscollector_scene {
         let rig = Rig { e, log };
         let this = rig.e.mem.alloc(0x30);
 args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
-}).goes_by_address(&[0x00cb_1fe0]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -972,7 +968,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
                 u8,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1120,7 +1115,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
         Diff::new(
             entry!(0x00dd_f370, hkstreamstatisticscollector_scene::new_command(Ptr, i32) -> u32),
         )
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1271,7 +1265,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
                 i32,
             )
         ))
-        .goes_by_address(&[0x00cb_10d0, 0x00dd_f370, 0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1574,7 +1567,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00cb_10d0, 0x00dd_f370, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1722,13 +1714,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
             0x00dd_f680,
             hkstreamstatisticscollector_scene::sum_nodes(Ptr, Ptr)
         ))
-        .goes_by_address(&[
-            0x00dd_f070,
-            0x00c8_5750,
-            0x00d1_0710,
-            0x00dd_f680,
-            0x00ec_62c0,
-        ])
         .control_words(super::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1888,13 +1873,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
                 Ptr,
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00e0_d000,
-            0x00c9_0940,
-            0x00dd_f070,
-            0x00dd_f680,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2050,7 +2028,6 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
                 u32,
             )
         ))
-        .goes_by_address(&[0x00dd_f740, 0x00e0_d0a0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2196,7 +2173,7 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
 
     #[test]
     fn hk_stream_statistics_collector_add_referenced_object() {
-        Diff::new(entry!(0x00dd_fa10, hkstreamstatisticscollector_scene::hk_stream_statistics_collector_add_referenced_object(Ptr<HkStreamStatisticsCollector>, Ptr, Ptr, u8))).goes_by_address(&[0x00c8_5750,0x00d0_6d90,0x00dd_f420,0x00d0_6d50,0x00dd_f020]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_fa10, hkstreamstatisticscollector_scene::hk_stream_statistics_collector_add_referenced_object(Ptr<HkStreamStatisticsCollector>, Ptr, Ptr, u8))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -2346,7 +2323,7 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
         let name = rig.e.mem.alloc(8);
         rig.e.mem.write(name, b"obj\0");
 args![this, name, object, case.word(0) as u8].to_vec()
-}).goes_by_address(&[0x00cb_1930, 0x00cb_1870]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -2361,13 +2338,6 @@ args![this, name, object, case.word(0) as u8].to_vec()
                 u8,
             )
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d4_70d0,
-            0x00dd_f420,
-            0x00cf_6920,
-            0x00dd_f020,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2513,7 +2483,6 @@ args![this, name, object, case.word(0) as u8].to_vec()
             rig.e.mem.write(name, b"obj\0");
             args![this, 0xc1a5u32, name, 0x9000u32, case.word(0) as u8].to_vec()
         })
-        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -2655,7 +2624,6 @@ mod hkstring_sdk {
     #[test]
     fn hk_string_str_casecmp() {
         Diff::new(entry!(0x00cb_0fe0, hkstring_sdk::hk_string_str_casecmp(u32, u32) -> i32))
-            .goes_by_address(&[0x00cb_0f30])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2733,7 +2701,6 @@ mod formatting_text_replace {
                 let fmt = formatter(e, 0x00ec_ddf1);
                 vec![e.mem.alloc(32), 32, fmt, 11 + case.word(0), 22]
             })
-            .goes_by_address(&[0x00ec_ddf1])
             .run()
             .assert_same();
     }
@@ -2746,7 +2713,6 @@ mod formatting_text_replace {
                 let fmt = formatter(e, 0x00cb_0f50);
                 vec![buffer(e, 3), fmt, 11 + case.word(0), 22]
             })
-            .goes_by_address(&[0x00cb_0f50, 0x00c8_5750, 0x00c9_08c0])
             .run()
             .assert_same();
     }
@@ -2763,7 +2729,6 @@ mod formatting_text_replace {
                     .set_cstr(s + 4, if case.word(0) == 0 { b"cde" } else { b"abc" });
                 vec![b, s, s + 4, 0, s, 0, 0]
             })
-            .goes_by_address(&[0x00cb_10d0, 0x00cb_1260, 0x00c8_5750, 0x00c9_08c0])
             .run()
             .assert_same();
     }

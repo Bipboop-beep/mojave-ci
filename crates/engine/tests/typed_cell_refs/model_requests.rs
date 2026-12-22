@@ -497,281 +497,6 @@ const WRAPPER_VTABLE: u32 = 0x0ff1_5000;
 const YES: u32 = 0x0ff0_0001;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
-const LOADER_CALLS: &[u32] = &[
-    FACE_GEN_CACHE_LOOKUP,
-    STRSTR,
-    BS_STREAM_LOAD,
-    STREAM_FREE_ALL_OBJECTS,
-    TASK_THREAD_CONSTRUCT,
-    TASK_THREAD_DESTRUCT,
-    JOB_QUEUED_FILE_ENTRY_CONSTRUCT,
-    JOB_QUEUED_FILE_ENTRY_DESTRUCT,
-    JOB_QUEUED_FILE_ENTRY_GET_FILE,
-    QUEUED_FILE_ADD_ADDITIONAL_PARENT,
-    QUEUED_FILE_ADD_CHILD,
-    QUEUED_FILE_CANCEL,
-    QUEUED_FILE_CHECK_FINISHED,
-    QUEUED_FILE_DESTRUCT,
-    QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_SET_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME,
-    TASKS_QUEUED_FILE_CONSTRUCT,
-    FADE_NODE_SET_RANGE,
-    JOB_FADE_NODE_SET_LOD_MULT_TYPE,
-    THREAD_START,
-    0x0043_baf0,
-    0x0043_bd10,
-    0x0043_ef10,
-    0x0044_ddc0,
-    0x0087_7a30,
-    0x00af_3bd0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1170,
-    0x0040_1460,
-    0x0040_1970,
-    0x0040_19a0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3e20,
-    0x0040_3e60,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_64b0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_8790,
-    0x0040_8880,
-    0x0040_88a0,
-    0x0040_8970,
-    0x0040_8a20,
-    0x0040_ab30,
-    0x0040_ab50,
-    0x0040_b460,
-    0x0040_c110,
-    0x0040_fbe0,
-    0x0041_3f40,
-    0x0041_69a0,
-    0x0041_f050,
-    0x0042_ce10,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_aaf0,
-    0x0043_acb0,
-    0x0043_b1b0,
-    0x0043_b1e0,
-    0x0043_b200,
-    0x0043_b230,
-    0x0043_b250,
-    0x0043_b260,
-    0x0043_b290,
-    0x0043_b2a0,
-    0x0043_b2b0,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b640,
-    0x0043_b9d0,
-    0x0043_b9f0,
-    0x0043_baa0,
-    0x0043_bac0,
-    0x0043_be10,
-    0x0043_be60,
-    0x0043_bef0,
-    0x0043_c0d0,
-    0x0043_c3b0,
-    0x0043_c3d0,
-    0x0043_c430,
-    0x0043_c4b0,
-    0x0043_c4c0,
-    0x0043_c610,
-    0x0043_c6e0,
-    0x0043_c830,
-    0x0043_c890,
-    0x0043_c960,
-    0x0043_caa0,
-    0x0043_cc60,
-    0x0043_cc80,
-    0x0043_cca0,
-    0x0043_ccc0,
-    0x0043_ccf0,
-    0x0043_cf40,
-    0x0043_cf60,
-    0x0043_cf90,
-    0x0043_cfb0,
-    0x0043_cfd0,
-    0x0043_d090,
-    0x0043_d180,
-    0x0043_d410,
-    0x0043_d450,
-    0x0043_d490,
-    0x0043_d4b0,
-    0x0043_d4d0,
-    0x0043_d540,
-    0x0043_d690,
-    0x0043_d850,
-    0x0043_db30,
-    0x0043_dbb0,
-    0x0043_dc10,
-    0x0043_dc30,
-    0x0043_e0f0,
-    0x0043_e1b0,
-    0x0043_e210,
-    0x0043_e2a0,
-    0x0043_e480,
-    0x0043_e4b0,
-    0x0043_e580,
-    0x0043_e8b0,
-    0x0043_eaf0,
-    0x0043_f010,
-    0x0043_f1f0,
-    0x0043_f220,
-    0x0043_f850,
-    0x0043_f8d0,
-    0x0043_fab0,
-    0x0043_fad0,
-    0x0043_faf0,
-    0x0043_fb50,
-    0x0043_fcd0,
-    0x0044_08d0,
-    0x0044_1f80,
-    0x0044_20b0,
-    0x0044_2130,
-    0x0044_21d0,
-    0x0044_24c0,
-    0x0044_2510,
-    0x0044_2530,
-    0x0044_2a80,
-    0x0044_3190,
-    0x0044_31b0,
-    0x0044_31d0,
-    0x0044_31f0,
-    0x0044_3220,
-    0x0044_3240,
-    0x0044_3540,
-    0x0044_3aa0,
-    0x0044_3af0,
-    0x0044_3dc0,
-    0x0044_3ff0,
-    0x0044_4020,
-    0x0044_46a0,
-    0x0044_5a10,
-    0x0044_6390,
-    0x0044_63b0,
-    0x0044_6500,
-    0x0044_6990,
-    0x0044_69c0,
-    0x0044_7080,
-    0x0044_7190,
-    0x0044_72a0,
-    0x0044_7300,
-    0x0044_7330,
-    0x0044_7a40,
-    0x0044_7bf0,
-    0x0044_8a90,
-    0x0044_8bf0,
-    0x0044_8f80,
-    0x0044_9050,
-    0x0044_9110,
-    0x0044_9130,
-    0x0044_9150,
-    0x0044_9190,
-    0x0044_9210,
-    0x0044_9280,
-    0x0044_98e0,
-    0x0044_9960,
-    0x0044_a670,
-    0x0044_aed0,
-    0x0044_b070,
-    0x0044_b0c0,
-    0x0044_b160,
-    0x0044_b220,
-    0x0044_b270,
-    0x0044_b2c0,
-    0x0044_c640,
-    0x0044_cbf0,
-    0x0045_11e0,
-    0x0045_1e40,
-    0x0045_c6b0,
-    0x0045_cd60,
-    0x0045_cec0,
-    0x0046_17e0,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_fd90,
-    0x0048_1150,
-    0x0048_9190,
-    0x0048_cee0,
-    0x0049_0fa0,
-    0x004a_8a90,
-    0x004a_e8a0,
-    0x004f_bf00,
-    0x004f_ebb0,
-    0x004f_ebd0,
-    0x0050_0940,
-    0x0052_8cb0,
-    0x0053_7bd0,
-    0x0054_95f0,
-    0x0055_85e0,
-    0x0055_9450,
-    0x0055_b980,
-    0x0056_4e60,
-    0x0056_4f00,
-    0x0056_fc30,
-    0x0057_1630,
-    0x0057_bd60,
-    0x005b_5e40,
-    0x005d_43c0,
-    0x005f_2420,
-    0x005f_26c0,
-    0x005f_5f80,
-    0x0060_3ad0,
-    0x0063_3c90,
-    0x0063_f7b0,
-    0x0065_2110,
-    0x0065_3270,
-    0x0065_3520,
-    0x0065_36d0,
-    0x0065_a970,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x0069_b080,
-    0x006a_9540,
-    0x006e_bde0,
-    0x006f_74f0,
-    0x0070_2440,
-    0x0072_6070,
-    0x0079_2760,
-    0x007a_f430,
-    0x007f_a950,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0087_f4c0,
-    0x008a_1710,
-    0x008a_1760,
-    0x008a_c890,
-    0x008d_6f30,
-    0x0092_c820,
-    0x0092_c870,
-    0x0093_73f0,
-    0x0096_a2d0,
-    0x009e_e040,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_ecb0,
-    0x00a6_1040,
-    0x00a6_1b90,
-    0x00aa_13e0,
-    0x00af_4200,
-    0x00af_6540,
-    0x00af_d270,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_623a,
-    0x00ec_7ec0,
-];
 
 thread_local! { static REQUESTS:RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };}
 type Events = Rc<RefCell<Vec<String>>>;
@@ -5793,7 +5518,6 @@ fn prepare_init_model_runs_the_editor_branch_only_when_the_flag_is_set(
 #[test]
 fn loader_palette_bucket() {
     Diff::new(entry!(0x0043_c530, model_requests::palette_bucket(u32) -> u32))
-        .goes_by_address(LOADER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5816,7 +5540,6 @@ fn loader_task_priority_byte() {
         0x0043_cc60,
         model_requests::task_priority_byte(Ptr<IOTask>) -> u8
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_task_key_is_shifted_arithmetically_by_16(e, 1))
@@ -5827,7 +5550,6 @@ fn loader_task_priority_byte() {
 #[test]
 fn loader_biped_slot() {
     Diff::new(entry!(0x0043_f220, model_requests::biped_slot(Ptr, u32) -> Ptr))
-        .goes_by_address(LOADER_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5845,7 +5567,6 @@ fn loader_task_key() {
         0x0043_cc80,
         model_requests::task_key(Ptr<IOTask>) -> u64
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_task_key_is_shifted_arithmetically_by_16(e, 0))
@@ -5856,7 +5577,6 @@ fn loader_task_key() {
 #[test]
 fn loader_shifted_task_key() {
     Diff::new(entry!(0x0043_cca0, model_requests::shifted_task_key(Ptr) -> u64))
-        .goes_by_address(LOADER_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_task_key_is_shifted_arithmetically_by_16(e, 2))
@@ -5870,7 +5590,6 @@ fn loader_queue_named_model() {
         0x0044_40d0,
         model_requests::queue_named_model(Ptr<ModelLoader>, u32, Ptr, u32, Ptr, u32, u8, u8, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5900,7 +5619,6 @@ fn loader_queue_model_with_context() {
             u8,
         )
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5918,7 +5636,6 @@ fn loader_pack_task_key() {
         0x0043_dbb0,
         model_requests::pack_task_key(Ptr<IOTask>, i8, u32, u8, u16)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_key_packing_takes_the_low_byte_and_word(e))
@@ -5932,7 +5649,6 @@ fn loader_set_task_priority() {
         0x0044_05d0,
         model_requests::set_task_priority(Ptr<IOTask>, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_priority_replaces_bits_16_to_23_of_the_key(e))
@@ -5946,7 +5662,6 @@ fn loader_queued_kf_run() {
         0x0043_e2a0,
         model_requests::queued_kf_run(Ptr<QueuedKF>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5956,7 +5671,6 @@ fn loader_queued_kf_run() {
         3 => prepare_kf_run_logs_a_file_that_cannot_be_opened_or_read(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_83e0])
     .run()
     .assert_same();
 }
@@ -5967,7 +5681,6 @@ fn loader_queue_paired_task() {
         0x0044_4f10,
         model_requests::queue_paired_task(Ptr<ModelLoader>, u32, u32, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5986,7 +5699,6 @@ fn loader_queued_texture_run() {
         0x0043_c150,
         model_requests::queued_texture_run(Ptr<QueuedTexture>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6001,7 +5713,6 @@ fn loader_queued_texture_run() {
         8 => prepare_run_logs_why_no_file_could_be_opened(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0062_a100])
     .run()
     .assert_same();
 }
@@ -6012,7 +5723,6 @@ fn loader_io_task_generate_key() {
         0x0043_db70,
         model_requests::io_task_generate_key(Ptr<IOTask>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_generate_key_packs_kind_counters_and_priority(e))
@@ -6026,7 +5736,6 @@ fn loader_queued_model_run() {
         0x0043_ccf0,
         model_requests::queued_model_run(Ptr<QueuedModel>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6051,7 +5760,6 @@ fn loader_queued_model_finish() {
         0x0043_d180,
         model_requests::queued_model_finish(Ptr<QueuedModel>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230, 0x0043_d450, 0x0043_d4d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
@@ -6083,8 +5791,6 @@ fn loader_queued_model_finish() {
 #[test]
 fn loader_model_loader_queue_texture() {
     Diff::new(entry!(0x0044_36c0, model_requests::model_loader_queue_texture(Ptr<ModelLoader>, u32, i32, Ptr) -> bool))
-       .goes_by_address(&[0x0043_c130])
-       .goes_by_address(LOADER_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5])])
        .max_calls(4096)
@@ -6105,7 +5811,6 @@ fn loader_queue_post_process() {
         0x0043_d6b0,
         model_requests::queue_post_process(Ptr, Ptr<IOTask>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_post_process_body_queues_under_the_priority_byte(e))
@@ -6116,7 +5821,6 @@ fn loader_queue_post_process() {
 #[test]
 fn loader_model_loader_find_model() {
     Diff::new(entry!(0x0044_72a0, model_requests::model_loader_find_model(Ptr, u32, Ptr) -> bool))
-        .goes_by_address(LOADER_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6134,7 +5838,6 @@ fn loader_queue_child_task() {
         0x0044_4fe0,
         model_requests::queue_child_task(Ptr<ModelLoader>, u32, Ptr, u32, Ptr)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_task_0043eaf0_gets_its_parent_and_is_stored(e))
@@ -6148,7 +5851,6 @@ fn loader_queue_tree_model() {
         0x0044_45c0,
         model_requests::queue_tree_model(Ptr<ModelLoader>, Ptr, Ptr, Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_tree_model_queueing_builds_the_task_and_stores_it(e))
@@ -6162,7 +5864,6 @@ fn loader_drain_file_list() {
         0x0044_6500,
         model_requests::drain_file_list(Ptr, Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6180,7 +5881,6 @@ fn loader_queue_idle_animation() {
         0x0044_5200,
         model_requests::queue_idle_animation(Ptr<ModelLoader>, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6202,7 +5902,6 @@ fn loader_bs_shader_property_set_flag() {
         0x0044_1130,
         model_requests::bs_shader_property_set_flag(Ptr, u32, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6222,7 +5921,6 @@ fn loader_queued_helmet_run() {
         0x0043_f240,
         model_requests::queued_helmet_run(Ptr<QueuedHelmet>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6240,7 +5938,6 @@ fn loader_begin_queued_file() {
         0x0044_7980,
         model_requests::begin_queued_file(Ptr, u32, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_begin_queued_file_builds_and_starts_a_queued_file(e))
@@ -6254,7 +5951,6 @@ fn loader_ni_matrix3_make_y_rotation() {
         0x0043_f850,
         model_requests::ni_matrix3_make_y_rotation(Ptr, f32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6269,8 +5965,6 @@ fn loader_queue_models() {
         0x0044_63b0,
         model_requests::queue_models(Ptr, Ptr, Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(&[0x0044_4040, 0x0044_42c0])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6288,11 +5982,9 @@ fn loader_queued_helmet_attach() {
         0x0043_fb80,
         model_requests::queued_helmet_attach(Ptr<QueuedHelmet>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_helmet_attach_attaches_each_cloned_node(e))
-    .goes_by_address(&[0x004a_eb20])
     .run()
     .assert_same();
 }
@@ -6303,7 +5995,6 @@ fn loader_model_loader_queue_egm_file() {
         0x0044_7bf0,
         model_requests::model_loader_queue_egm_file(Ptr, Ptr, u32, u32, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6325,7 +6016,6 @@ fn loader_queue_keyframe() {
         0x0044_46a0,
         model_requests::queue_keyframe(Ptr<ModelLoader>, u32, u32, Ptr) -> bool
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6344,7 +6034,6 @@ fn loader_model_loader_queue_texture_ov2() {
         0x0044_3af0,
         model_requests::model_loader_queue_texture_ov2(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6364,7 +6053,6 @@ fn loader_release_keyframe() {
         0x0044_5370,
         model_requests::release_keyframe(Ptr<ModelLoader>, u32, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6383,7 +6071,6 @@ fn loader_release_keyframe() {
 #[test]
 fn loader_model_loader_load_kf() {
     Diff::new(entry!(0x0044_71c0, model_requests::model_loader_load_kf(Ptr, u32) -> Ptr))
-        .goes_by_address(LOADER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6402,7 +6089,6 @@ fn loader_queue_helmet() {
         0x0044_50c0,
         model_requests::queue_helmet(Ptr<ModelLoader>, Ptr, Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6421,7 +6107,6 @@ fn loader_model_loader_queue_face_gen_file() {
         0x0044_7a40,
         model_requests::model_loader_queue_face_gen_file(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6440,7 +6125,6 @@ fn loader_queued_helmet_queue_me() {
         0x0043_f120,
         model_requests::queued_helmet_queue_me(Ptr<QueuedHelmet>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_helmet_queue_me_queues_each_slot_in_use(e))
@@ -6454,7 +6138,6 @@ fn loader_queued_reference_background_clone() {
         0x0044_0a90,
         model_requests::queued_reference_background_clone(Ptr<QueuedReference>) -> bool
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_fcd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6475,8 +6158,6 @@ fn loader_queued_tree_queue_models() {
         0x0044_0ed0,
         model_requests::queued_tree_queue_models(Ptr<QueuedReference>)
     ))
-    .goes_by_address(&[0x0044_4540])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6497,7 +6178,6 @@ fn loader_queued_reference_use_distant_3d() {
         0x0044_0190,
         model_requests::queued_reference_use_distant_3d(Ptr<QueuedReference>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6512,7 +6192,6 @@ fn loader_queued_reference_use_distant_3d() {
         3 => prepare_use_distant_3d_without_a_model_only_releases_the_pointer(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -6523,8 +6202,6 @@ fn loader_queued_tree_billboard_create_billboard() {
         0x0043_d750,
         model_requests::queued_tree_billboard_create_billboard(Ptr<QueuedTreeBillboard>)
     ))
-    .goes_by_address(LOADER_CALLS)
-    .goes_by_address(&[BUILD_DISTANT_3D])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6532,7 +6209,6 @@ fn loader_queued_tree_billboard_create_billboard() {
         1 => prepare_tree_billboard_creates_the_distant_node_and_deletes_it_again(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[ZERO_THREE_WORDS, 0x00b5_9ae0])
     .run()
     .assert_same();
 }
@@ -6540,7 +6216,6 @@ fn loader_queued_tree_billboard_create_billboard() {
 #[test]
 fn loader_model_loader_load_file() {
     Diff::new(entry!(0x0044_7080, model_requests::model_loader_load_file(Ptr, u32, u32, u8, u32, u8, u8) -> Ptr))
-       .goes_by_address(LOADER_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10])])
@@ -6567,8 +6242,6 @@ fn loader_queued_helmet_check_finished() {
         0x0043_f2f0,
         model_requests::queued_helmet_check_finished(Ptr<QueuedHelmet>)
     ))
-    .goes_by_address(&[0x004a_e790])
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230, 0x0043_b480, 0x0043_b4a0, 0x0043_f8d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -6594,7 +6267,6 @@ fn loader_queued_helmet_check_finished() {
         15 => prepare_helmet_check_finished_skips_what_cannot_be_cloned(e, 6),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -6605,8 +6277,6 @@ fn loader_queued_model_queue_me_ov2() {
         0x0043_cb50,
         model_requests::queued_model_queue_me_ov2(Ptr<QueuedModel>, u32)
     ))
-    .goes_by_address(&[0x0059_30e0])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6625,7 +6295,6 @@ fn loader_queued_file_load_run() {
         0x0044_1e40,
         model_requests::queued_file_load_run(Ptr<QueuedFileLoad>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6645,7 +6314,6 @@ fn loader_model_loader_load_addons() {
         0x0044_8a90,
         model_requests::model_loader_load_addons(Ptr, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6667,7 +6335,6 @@ fn loader_queued_reference_queue_models() {
         0x0044_0050,
         model_requests::queued_reference_queue_models(Ptr<QueuedReference>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6677,7 +6344,6 @@ fn loader_queued_reference_queue_models() {
         3 => prepare_queue_models_does_nothing_without_a_model_name(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_5400, 0x0044_4dc0, 0x0047_7640])
     .run()
     .assert_same();
 }
@@ -6685,7 +6351,6 @@ fn loader_queued_reference_queue_models() {
 #[test]
 fn loader_model_loader_build_kf_file_list() {
     Diff::new(entry!(0x0044_7330, model_requests::model_loader_build_kf_file_list(Ptr, u32, u8, u8, u32) -> u32))
-       .goes_by_address(LOADER_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6])])
        .max_calls(4096)
@@ -6698,7 +6363,6 @@ fn loader_model_loader_build_kf_file_list() {
 6=>prepare_build_kf_file_list_adds_the_locomotion_directories(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0060_0170, 0x0060_0700])
        .run().assert_same();
 }
 
@@ -6708,8 +6372,6 @@ fn loader_take_over_task() {
         0x0044_3540,
         model_requests::take_over_task(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0043_c130, 0x0044_adb0])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6732,7 +6394,6 @@ fn loader_model_loader_queue_tri_file() {
         0x0044_8080,
         model_requests::model_loader_queue_tri_file(Ptr, Ptr, u32, u32, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6752,8 +6413,6 @@ fn loader_model_loader_queue_animations() {
         model_requests::model_loader_queue_animations(Ptr, Ptr, u32, Ptr, Ptr, u8, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0044_7850])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6766,7 +6425,6 @@ fn loader_model_loader_queue_animations() {
         6 => prepare_queue_animations_picks_the_child_and_male_idle_directories_variant_1(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6777,7 +6435,6 @@ fn loader_queued_reference_check_finished() {
         0x0044_0780,
         model_requests::queued_reference_check_finished(Ptr<QueuedReference>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_fcd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -6802,7 +6459,6 @@ fn loader_queued_reference_check_finished() {
 #[test]
 fn loader_background_clone_thread_thread_update() {
     Diff::new(entry!(0x0044_2350, model_requests::background_clone_thread_thread_update(Ptr<BackgroundCloneThread>)))
-       .goes_by_address(LOADER_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -6832,7 +6488,6 @@ fn loader_queue_form_model() {
             f32,
         )
     ))
-    .goes_by_address(LOADER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6852,8 +6507,6 @@ fn loader_queued_reference_queue_me() {
         0x0043_fed0,
         model_requests::queued_reference_queue_me(Ptr<QueuedReference>)
     ))
-    .goes_by_address(&[0x0059_30e0])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6873,8 +6526,6 @@ fn loader_queued_magic_item_queue_me() {
         0x0043_dc70,
         model_requests::queued_magic_item_queue_me(Ptr<QueuedMagicItem>)
     ))
-    .goes_by_address(&[0x0060_af90, 0x0044_3d30])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6899,7 +6550,6 @@ fn loader_finish_keyframe_model() {
         0x0043_b7e0,
         model_requests::finish_keyframe_model(Ptr<KFModel>, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b300])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -6914,7 +6564,6 @@ fn loader_finish_keyframe_model() {
         5 => prepare_finishing_a_kf_model_stores_the_group_in_sequences_of_the_checked_class(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005f_3a20])
     .run()
     .assert_same();
 }
@@ -6925,7 +6574,6 @@ fn loader_remove_unused_models() {
         0x0044_8620,
         model_requests::remove_unused_models(Ptr, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6944,8 +6592,6 @@ fn loader_model_loader_model_loader() {
         0x0044_2650,
         model_requests::model_loader_model_loader(Ptr<ModelLoader>) -> Ptr<ModelLoader>
     ))
-    .goes_by_address(&[ATTACH_TASK_QUEUE_CONSTRUCT])
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6964,7 +6610,6 @@ fn loader_model_loader_destructor() {
         0x0044_2aa0,
         model_requests::model_loader_destructor(Ptr<ModelLoader>)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6977,7 +6622,6 @@ fn loader_model_loader_destructor() {
         2 => prepare_model_loader_destructor_skips_maps_without_entries_and_null_members(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_3270])
     .run()
     .assert_same();
 }
@@ -6988,7 +6632,6 @@ fn loader_deliver_animation_model() {
         0x0044_65f0,
         model_requests::deliver_animation_model(Ptr, Ptr, Ptr, u32, Ptr, u32)
     ))
-    .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7010,7 +6653,6 @@ fn loader_model_init_model() {
         0x0043_ace0,
         model_requests::model_init_model(Ptr<Model>, u32, Ptr, u8, u8)
     ))
-    .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
@@ -7029,8 +6671,6 @@ fn loader_model_init_model() {
         11 => prepare_init_model_runs_the_editor_branch_only_when_the_flag_is_set(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_5bf0, 0x004b_5d10, 0x00b5_7e30])
-    .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();
 }

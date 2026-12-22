@@ -116,33 +116,6 @@ enum Pick {
 
 use Pick::{Object, Word};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x008b_0bd0,
-    0x008a_6970,
-    0x008a_16d0,
-    0x008a_1760,
-    0x0040_1170,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0045_2440,
-    0x005f_bdd0,
-    0x00c7_c150,
-];
-
-/// The game update family's functions these tests reach through `typed_call!`: their own tests run
-/// them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[
-    0x0062_c3c0,
-    0x0045_ce40,
-    0x0057_0f70,
-    0x0057_10c0,
-    0x0057_15d0,
-    0x0057_1630,
-    0x0057_22c0,
-];
-
 /// The answers of a test: false, true, and two words whose low byte decides (`AL`).
 const BOOL: &[Pick] = &[Word(0), Word(1), Word(0x100), Word(0xab01)];
 /// Mostly true, for the tests the deep branches need.
@@ -1067,62 +1040,6 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
 
 const LOAD_SEEDS: std::ops::Range<u32> = 0..512;
 
-/// The functions the load reaches by `typed_call!` that run in other tests: they stand in here.
-const BY_ADDRESS: &[u32] = &[
-    0x00c6_bd00,
-    0x0041_0220,
-    // The form type (`dispatch`).
-    0x0040_1170,
-    0x0042_ce10,
-    0x0041_fbe0,
-    0x0041_3f90,
-    0x0041_b6b0,
-    0x0042_2c20,
-    0x0041_8890,
-    0x0041_a250,
-    0x0041_f810,
-    0x0041_f7e0,
-    0x0042_0810,
-    0x0042_08b0,
-    0x0042_2a40,
-    0x0043_0830,
-    0x0043_fcd0,
-    0x0040_f6e0,
-    0x0045_cec0,
-    0x0048_3710,
-    0x0049_c680,
-    0x004b_4500,
-    0x0040_77c0,
-    0x0043_d410,
-    0x0045_1530,
-    0x0045_43c0,
-    0x004b_9930,
-    0x0057_25f0,
-    0x0045_0f90,
-    0x0056_c7f0,
-    0x0066_b0d0,
-    0x0082_2510,
-    0x00a5_9c60,
-    0x00a5_a040,
-    0x0044_0460,
-    0x0044_0490,
-    0x005f_3780,
-    0x0063_3c90,
-    0x0043_9ef0,
-    0x0063_c8a0,
-    0x006c_0720,
-    0x006c_0c30,
-    0x0045_0b80,
-    0x0070_ec90,
-    0x0040_30b0,
-    0x008d_6f30,
-    0x00b5_eed0,
-    0x0047_c850,
-    0x0048_7f50,
-    0x0049_fa80,
-    0x006e_5cc0,
-];
-
 /// `TESObjectREFR::Load3D` against its translation, over the seeds' worlds and `flag` 0, 1 and a
 /// word whose low byte is 0.
 #[test]
@@ -1130,95 +1047,14 @@ fn tes_object_refr_load_3d() {
     let seeds: Vec<u32> = LOAD_SEEDS.collect();
     Diff::new(entry!(0x0056_b2d0, cell_refs::load_3d::load_3d(u32, u8) -> u32))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0047_fd90,
-            0x004b_f220,
-            0x0042_5fd0,
-            0x00a5_fd70,
-            0x00b5_5b80,
-        ])
-        .goes_by_address(BATCH_NATIVES)
-        .goes_by_address(&[0x0041_8460, 0x0042_2020, 0x0042_0ed0, 0x004f_8960])
         .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x004f_2640, 0x004f_24e0])
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(INIT_ANIMATION_TYPED)
-        .goes_by_address(&[
-            0x0048_f7f0,
-            0x0049_1040,
-            0x0049_1180,
-            0x0049_3900,
-            0x0049_55c0,
-            0x0056_4f00,
-            0x00c9_b670,
-        ])
-        .goes_by_address(&[0x0052_7080])
-        .goes_by_address(&[0x0041_d6d0])
-        .goes_by_address(&[0x0050_8100, 0x0050_8d70, 0x005d_43c0, 0x0098_adb0])
-        .goes_by_address(&[
-            0x0040_ab30,
-            0x0044_7300,
-            0x0093_7090,
-            0x0094_4300,
-            0x0040_4eb0,
-            0x0040_4ee0,
-        ])
-        .goes_by_address(&[0x0056_5090, 0x0070_58c0, 0x0070_5b10, 0x00a5_bdd0])
-        .goes_by_address(&[
-            0x0043_b4a0,
-            0x0045_23e0,
-            0x0047_6ab0,
-            0x0047_6ae0,
-            0x004c_0bf0,
-            0x0060_56f0,
-        ])
         .inputs(&[
             Input::Of(Box::leak(seeds.into_boxed_slice())),
             Input::Of(&[0, 1, 0x100]),
         ])
         .max_cases(LOAD_SEEDS.len() * 3)
-        .goes_by_address(&[0x0048_afe0])
         .setup(|e, case| vec![load_world(e, case.word(0)), case.word(1)])
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_7780, 0x008d_a1a0, 0x00c6_a040, 0x0047_6f50])
-        // The other families' calls of the now-native `CreateLoadedData` (`0057c180`), addons'
-        // value (`005784f0`) and bound walk (`0057bd80`).
-        .goes_by_address(&[
-            0x0046_1130,
-            0x004b_4cf0,
-            0x0056_0d30,
-            0x0043_b610,
-            0x0043_b300,
-            0x0043_b480,
-            0x0045_3470,
-            0x0045_18e0,
-            0x0045_6610,
-            0x0057_cbe0,
-            0x004b_0460,
-            0x0040_8840,
-            0x0066_29f0,
-            0x00ec_43fb,
-            0x0050_0940,
-            0x0045_bb80,
-            0x008d_01e0,
-            0x0043_9180,
-            0x0043_9680,
-        ])
-        .goes_by_address(&[0x0047_5400, 0x0047_7560, 0x004b_5b20, 0x004b_7660])
-        .goes_by_address(&[0x00a5_8550])
-        .goes_by_address(&[0x00ba_9120, 0x00ba_91a0])
-        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8f20])
-        .goes_by_address(&[
-            0x0062_1990,
-            0x0096_11e0,
-            0x0041_3f40,
-            0x0047_6b00,
-            0x0043_b370,
-            0x00ec_6e30,
-            0x004e_d8c0,
-        ])
         .run()
         .assert_same();
 }

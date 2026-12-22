@@ -308,24 +308,11 @@ pub const BATCH: &[u32] = &[
 
 impl Common for Diff {
     fn with_projectile(self) -> Diff {
-        self.family(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
-            .goes_by_address(&[ALLOCATE, 0x0042_ede0, 0x005d_e0f0, 0x0085_3130, 0x0040_77c0])
+        self.family(&AI).family(&leaf::LEAVES)
     }
 
     fn common(self) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(BATCH)
-            .goes_by_address(CALLEES)
-            .goes_by_address(&[
-                0x0040_1000,
-                0x0043_b610,
-                0x0045_11e0,
-                0x004a_e6a0,
-                0x0081_0fd0,
-                0x00ec_43fb,
-            ])
     }
 }
 

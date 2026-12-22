@@ -31,7 +31,6 @@ fn actor_and_extra_data_locations_preserve_version_and_update_physics() {
         0x00a5_9c60,
     ];
     Diff::new(entry!(0x0085_7d10,load_location::restore_location(Ptr,Ptr,bool)->bool))
-        .goes_by_address(CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
             Input::Of(&[0, 1]),

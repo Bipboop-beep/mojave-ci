@@ -84,9 +84,7 @@ mod hkpsimulationislandviewer_dispatch {
 
     #[test]
     fn destructor_detaches_listeners_and_frees_the_box_arrays() {
-        Diff::new(entry!(0x00d6_4ae0, hkpsimulationislandviewer_dispatch::destructor_detaches_listeners_and_frees_the_box_arrays(Ptr)))
-
-            .goes_by_address(&[0x00c9_18e0,0x00c8_5750,0x00dd_cc60]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_4ae0, hkpsimulationislandviewer_dispatch::destructor_detaches_listeners_and_frees_the_box_arrays(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -408,7 +406,6 @@ mod hkpsphereboxagent_dispatch {
             0x00d3_c910,
             hkpsphereboxagent_dispatch::sphere_box_closest(u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c7_f690])
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| closest_args(e, true, 3.0 + case.word(0) as f32))
         .run()
@@ -421,7 +418,6 @@ mod hkpsphereboxagent_dispatch {
             0x00d3_cc00,
             hkpsphereboxagent_dispatch::static_sphere_box_closest(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c7_f690])
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| closest_args(e, false, 3.0 + case.word(0) as f32))
         .run()
@@ -436,7 +432,6 @@ mod hkpsphereboxagent_dispatch {
                 u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c7_f690])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -475,7 +470,6 @@ mod hkpsphereboxagent_dispatch {
                 u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c7_f690])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -634,7 +628,6 @@ mod hkpspheresphereagent_dispatch {
             ))
             .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
-            .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, true, true))
             .run()
             .assert_same();
@@ -650,7 +643,6 @@ mod hkpspheresphereagent_dispatch {
             ))
             .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
-            .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, true, false))
             .run()
             .assert_same();
@@ -666,7 +658,6 @@ mod hkpspheresphereagent_dispatch {
             ))
             .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
-            .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, false, false))
             .run()
             .assert_same();
@@ -720,7 +711,6 @@ mod hkpsphereshape_geometry {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1209,7 +1199,6 @@ args![params, 0i32, block, 0u32, flag].to_vec()
             0x00d8_a3a0,
             hkpsolver_link::hk_solver_solve_powered_chain(u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00df_0810])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1308,7 +1297,6 @@ args![params, 0i32, block, 0u32, flag].to_vec()
                 .collect();
             args![0x5000_0000u32, step, bodies, chain, results].to_vec()
         })
-        .goes_by_address(&[0x00df_0d30, 0x00df_11a0, 0x00df_2040, 0x00df_1060])
         .run()
         .assert_same();
     }
@@ -1681,11 +1669,9 @@ mod hkpsimulationisland_record {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00d9_7360, 0x00d9_7130])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00d0_6f80])
         .setup(|e, case| {
             let log = new_log();
             let collector = collector(e, &log);
@@ -1745,7 +1731,6 @@ mod hkpsimulationisland_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1989,7 +1974,6 @@ mod hkpspherecapsuleagent_request {
                 vec![s.a, s.b, 0xcace, collector]
             }
         })
-        .goes_by_address(&[0x00d2_30e0])
         .run()
         .assert_same();
     }
@@ -2005,7 +1989,6 @@ mod hkpspherecapsuleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let virtual_method: bool = true;
 
@@ -2026,7 +2009,6 @@ mod hkpspherecapsuleagent_request {
                 vec![s.a, s.b, s.input, collector]
             }
         })
-        .goes_by_address(&[0x00d2_30e0, 0x00ed_2808, 0x00ed_2795])
         .run()
         .assert_same();
     }
@@ -2040,7 +2022,6 @@ mod hkpspherecapsuleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let virtual_method: bool = false;
 
@@ -2061,7 +2042,6 @@ mod hkpspherecapsuleagent_request {
                 vec![s.a, s.b, s.input, collector]
             }
         })
-        .goes_by_address(&[0x00d2_30e0, 0x00ed_2808, 0x00ed_2795])
         .run()
         .assert_same();
     }
@@ -2077,7 +2057,6 @@ mod hkpspherecapsuleagent_request {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             let address: u32 = 0x00d3_f080;
             let closest: Vec4 = if case.word(0) == 0 { NEAR } else { FAR };
@@ -2118,7 +2097,6 @@ mod hkpspherecapsuleagent_request {
             };
             words.to_vec()
         })
-        .goes_by_address(&[0x00d2_30e0, 0x00ed_2808, 0x00ed_2795])
         .run()
         .assert_same();
     }
@@ -2199,8 +2177,7 @@ mod hkpsimulationisland_sdk {
         Diff::new(entry!(
             0x00d0_74c0,
             hkpsimulationisland_sdk::pairs_entity_indexes_with_ids_in_the_first_pass(u32, u32) -> bool
-        ))
-        .goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        )).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let entity_zero = entity_with_records(e, &[(1, 11+case.word(0) as u16, 0x20), (5, 12, 0)]);
@@ -2208,7 +2185,7 @@ mod hkpsimulationisland_sdk {
         let this = island(e, &[entity_zero, entity_one], &[]);
         let (context, _log) = stop_context(e, 0);
 args![this, context].to_vec()
-}).goes_by_address(&[0x00d2_8030]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpsphereboxagent_service {
@@ -2346,8 +2323,7 @@ mod hkpsphereboxagent_service {
         Diff::new(entry!(
             0x00d3_d080,
             hkpsphereboxagent_service::hkp_symmetric_agent_linear_cast_sphere_box_agent_process_collision(u32, u32, u32, u32, u32)
-        ))
-        .goes_by_address(&[0x00d3_c5b0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        )).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2500,13 +2476,6 @@ mod solver {
             solver::solve_step_jacobians(u32, u32, u32, u32)
         ))
         .family_with_doubles(&HAVOK)
-        .goes_by_address(&[
-            0x00ec_6040,
-            0x00ed_2808,
-            0x00ed_2795,
-            0x00ed_5ae4,
-            0x00ed_5abb,
-        ])
         .ignore_calls(&[
             0x005d_bf20,
             0x00c7_f750,
@@ -2534,13 +2503,6 @@ mod solver {
     fn solver_solve_by_steps() {
         Diff::new(entry!(0x00d8_fb70,solver::solve_by_steps(u32, u32, u32, u32, u32, u32) -> u32))
             .family_with_doubles(&HAVOK)
-            .goes_by_address(&[
-                0x00ec_6040,
-                0x00ed_2808,
-                0x00ed_2795,
-                0x00ed_5ae4,
-                0x00ed_5abb,
-            ])
             .ignore_calls(&[
                 0x005d_bf20,
                 0x00c7_f750,
@@ -2758,7 +2720,7 @@ mod hkpspherecapsuleagent_triangle {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00ec_6040])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let tolerance = case.word(0) as f32;
@@ -2788,8 +2750,7 @@ mod hkpspherecapsuleagent_triangle {
                 );
                 let out = e.mem.alloc(0x20);
                 args![a, b, input, out].to_vec()
-            })
-            .goes_by_address(&[0x00d2_30e0,0x00ed_2808,0x00ed_2795]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -2818,7 +2779,6 @@ mod hkpspherecapsuleagent_utility {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cf_bbe0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2934,7 +2894,6 @@ mod hkpsimulationislandviewer_vector {
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00de_1210, 0x00de_1170])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

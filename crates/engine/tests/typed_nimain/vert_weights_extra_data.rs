@@ -9,11 +9,8 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{vert_weights_extra_data, NIMAIN};
 
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RTTI_A: u32 = 0x00ff_3330;
 const FAKE_RTTI_B: u32 = 0x00ff_3334;
 const FAKE_READ: u32 = 0x00ff_3338;
@@ -62,7 +59,6 @@ fn vert_weights_extra_data_rtti_equality_and_lifecycle() {
         vert_weights_extra_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -81,7 +77,6 @@ fn vert_weights_extra_data_rtti_equality_and_lifecycle() {
         vert_weights_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -111,7 +106,6 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         vert_weights_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -164,7 +158,6 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         vert_weights_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -174,7 +167,6 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         let strings = make_viewer_strings(e, if c.word(0) == 0 { 1 } else { 8 }, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

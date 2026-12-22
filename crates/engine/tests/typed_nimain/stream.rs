@@ -17,51 +17,7 @@ use engine_typed::nimain::{stream, NIMAIN};
 // Exercise NiStream and its NiMain array operations together. Other families supply
 // the file, allocation and container callbacks controlled by each fixture.
 fn stream_diff(diff: Diff) -> Diff {
-    diff.family(&NIMAIN).goes_by_address(&[
-        SIZES_ARRAY_SET_SIZE,
-        FIXED_STRINGS_FREE_STORAGE,
-        0x0040_1050,
-        0x0040_4d80,
-        0x0040_fbf0,
-        0x0043_a010,
-        0x00a2_6df0,
-        0x00a3_11e0,
-        0x00a4_71d0,
-        0x00a4_7600,
-        0x00a5_3c30,
-        0x00a6_1b90,
-        0x00a6_1c50,
-        0x00a6_42a0,
-        0x00a6_4330,
-        0x00a6_43b0,
-        0x00a8_a620,
-        0x00aa_1070,
-        0x00aa_10f0,
-        0x00aa_13e0,
-        0x00aa_1a20,
-        0x00aa_1d40,
-        0x00aa_1f10,
-        0x00aa_1fd0,
-        0x00aa_2a00,
-        0x00aa_2d30,
-        0x00aa_2d60,
-        0x00aa_2fb0,
-        0x00aa_2ff0,
-        0x00aa_3040,
-        0x00b5_7ea0,
-        0x00b6_01a0,
-        0x00ba_3aa0,
-        0x00c1_d790,
-        0x00c7_4990,
-        0x00e9_1fd0,
-        0x00ec_61c0,
-        0x00ec_65a6,
-        0x00ec_6bd2,
-        STRSTR,
-        0x00ec_8d5f,
-        0x00ec_a6d3,
-        0x00ec_c5f8,
-    ])
+    diff.family(&NIMAIN)
 }
 
 // Check the exe result on each path even when both implementations could agree on a mistake.

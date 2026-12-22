@@ -19,7 +19,6 @@ const BOUND_UNEQUAL: u32 = 0x00a9_26b0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RTTI: u32 = 0x00ff_3380;
 const FAKE_GET_GROUP: u32 = 0x00ff_3384;
 const FAKE_READ: u32 = 0x00ff_3388;
@@ -54,7 +53,6 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
         tri_strips_data::is_equal(Ptr, Ptr) -> bool
     ))
     .with(sd_diff)
-    .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         object_world(e);
@@ -113,12 +111,6 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
 
     Diff::new(entry!(0x00a7_6040, tri_strips_data::destruct(Ptr)))
         .with(sd_diff)
-        .goes_by_address(&[
-            NI_FREE,
-            OBJECT_GROUP_DESTRUCT,
-            NI_SIZED_DELETE,
-            TRI_BASED_DESTRUCT,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             object_world(e);
@@ -148,7 +140,6 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
         tri_strips_data::replace_strips(Ptr, u32, u32, u32)
     ))
     .with(sd_diff)
-    .goes_by_address(&[NI_FREE, OBJECT_GROUP_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register(NI_FREE, |_, _| Ret::default());
@@ -189,7 +180,6 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
         tri_strips_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .with(sd_diff)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE, TRI_BASED_DESTRUCT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         object_world(e);
@@ -207,7 +197,6 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
 fn tri_strips_data_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a7_61c0, tri_strips_data::load_binary(Ptr, Ptr)))
         .with(sd_diff)
-        .goes_by_address(&[GEOM_DATA_LOAD, NI_ALLOC])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             object_world(e);
@@ -270,7 +259,6 @@ fn tri_strips_data_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_6340, tri_strips_data::save_binary(Ptr, Ptr)))
         .with(sd_diff)
-        .goes_by_address(&[GEOM_DATA_SAVE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             object_world(e);
@@ -299,7 +287,6 @@ fn tri_strips_data_streaming_and_viewer_strings() {
         tri_strips_data::get_viewer_strings(Ptr, Ptr)
     ))
     .with(sd_diff)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
@@ -310,7 +297,6 @@ fn tri_strips_data_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

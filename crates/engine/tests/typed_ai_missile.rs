@@ -85,7 +85,6 @@ fn constraint_cinfo_destruct() {
         run_009ba550::hk_constraint_cinfo_destruct(Ptr<HkConstraintCinfo>)
     ))
     .family(&AI)
-    .goes_by_address(&[0x00c8_9ac0])
     .setup(|e, _| {
         e.register(CONSTRAINT_SET_DATA, |_, _| Ret::default());
         vec![cinfo(e).addr()]
@@ -102,7 +101,6 @@ fn hinge_constraint_cinfo_destruct() {
         run_009ba550::hk_hinge_constraint_cinfo_destruct(Ptr<HkConstraintCinfo>)
     ))
     .family(&AI)
-    .goes_by_address(&[0x00c8_9ac0])
     .setup(|e, _| {
         e.register(CONSTRAINT_SET_DATA, |_, _| Ret::default());
         vec![cinfo(e).addr()]
@@ -124,7 +122,6 @@ fn constraint_cinfo_scalar_deleting_destructor() {
             -> Ptr<HkConstraintCinfo>
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030, 0x00c8_9ac0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stub(e, &[CONSTRAINT_SET_DATA, FREE]);
@@ -148,7 +145,6 @@ fn hinge_constraint_cinfo_scalar_deleting_destructor() {
         >
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030, 0x00c8_9ac0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stub(e, &[CONSTRAINT_SET_DATA, FREE]);
@@ -170,7 +166,6 @@ fn missile_save() {
         stub(e, &[0x0086_5e50]);
         vec![this, projectile_world::buffer(e)]
     })
-    .goes_by_address(&[0x0056_2230])
     .run()
     .assert_same();
 }
@@ -182,7 +177,6 @@ fn missile_load() {
         run_009ba550::missile_projectile_load_game(Ptr<MissileProjectile>, Ptr)
     ))
     .with_projectile()
-    .goes_by_address(&[0x00ec_43fb])
     .setup(|e, _| {
         let this = projectile_world::subclass(e);
         stub(e, &[0x0086_4980]);
@@ -228,7 +222,6 @@ fn missile_finish_load_game() {
         projectile_world::answer(e, this.addr(), 0x1d0, node);
         vec![this.addr(), projectile_world::buffer(e)]
     })
-    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }
@@ -240,7 +233,6 @@ fn missile_revert() {
         run_009ba550::missile_projectile_revert(Ptr<MissileProjectile>, u32)
     ))
     .with_projectile()
-    .goes_by_address(&[0x0056_2d00])
     .setup(|e, _| {
         let this = projectile_world::subclass(e);
 
@@ -248,7 +240,6 @@ fn missile_revert() {
         e.set(this, MissileProjectile::eImpactResult, 4);
         vec![this.addr(), projectile_world::buffer(e)]
     })
-    .goes_by_address(&[0x0056_29a0])
     .run()
     .assert_same();
 }
@@ -261,7 +252,6 @@ fn missile_predicate() {
         run_009ba550::missile_predicate(Ptr<MissileProjectile>) -> bool
     ))
     .family(&AI)
-    .goes_by_address(&[0x0097_8f10])
     .inputs(&[Input::Of(&[0, 3, 4])])
     .setup(|e, case| {
         let answer = case.word(0);
@@ -298,13 +288,6 @@ fn impact_dispatch() {
         0x009b_abe0,
         run_009ba550::impact_dispatch(Ptr<MissileProjectile>)
     ))
-    .goes_by_address(&[
-        LIST_NEXT,
-        LIST_IS_EMPTY,
-        NODE_ITEM,
-        0x009b_a660,
-        0x009b_90b0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 3, 4])])
     .setup(|e, case| {
         let state = case.word(0);
@@ -358,8 +341,6 @@ fn muzzle_flash_construct() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0050_7e10])
     .setup(|e, _| {
         let source = 0;
         e.register(SOURCE_OBJECT, |_, a| ret(a[0] + 1));
@@ -370,7 +351,6 @@ fn muzzle_flash_construct() {
         let flash = e.new_object::<MuzzleFlash>();
         vec![flash.addr(), source, 0x600]
     })
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -401,35 +381,7 @@ fn impact_handling() {
         run_009ba550::impact_handling(Ptr<MissileProjectile>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[
-        LIST_IS_EMPTY,
-        HOLDER_GET,
-        SELF_GETTER,
-        0x009b_7cb0,
-        0x009b_8c90,
-    ])
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0042_ce10,
-        0x0043_9e90,
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0043_d410,
-        0x0045_bb20,
-        0x0046_0140,
-        0x0046_10f0,
-        0x0046_1130,
-        0x0047_6a80,
-        0x004b_4880,
-        0x0062_c250,
-        0x006f_a820,
-        0x009b_f470,
-        0x00a5_9c60,
-    ])
-    .goes_by_address(&[0x0044_4d00, 0x004a_39f0, 0x005d_e0a0])
-    .goes_by_address(&[0x004b_5a80, 0x0051_7630])
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         let missing_target = case.word(0) == 1;
         let motion = if case.word(0) == 2 { 4 } else { 5 };
@@ -517,10 +469,6 @@ fn impact_handling() {
         vec![this.addr()]
     })
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-    .goes_by_address(&[0x0062_8f30])
-    .goes_by_address(&[0x004b_5820, 0x009b_7010, 0x00c6_9f50, 0x00c6_a350])
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0057_5830])
     .run()
     .assert_same();
 }

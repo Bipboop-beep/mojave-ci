@@ -3,8 +3,6 @@ use engine_core::grid_steps::{
 };
 use engine_core::prelude::*;
 
-pub const CELL_QUERIES: &[u32] = &[0x005f_36f0, 0x004f_d3e0];
-
 // The grid changed worlds after the border crossing. Both entries must look up and
 // discard this pending place before starting any file work.
 pub fn after_border_crossing(e: &mut Engine) {

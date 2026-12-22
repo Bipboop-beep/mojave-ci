@@ -52,26 +52,6 @@ const SLOT_F0_FN: u32 = 0x7100_00f0;
 const SLOT_DC_FN: u32 = 0x7100_00dc;
 const LOG: u32 = 0x0300_0000;
 
-/// The `typed_call!` addresses that go by address here: no family is named (the natives run
-/// through their translations), so every one of them is listed; their direct branches run in
-/// other tests.
-const BY_ADDRESS: &[u32] = &[
-    0x004e_e050, // dispatch: the default constructor
-    0x004e_e1e0, // dispatch: the destructor
-    0x004e_e2e0, // dispatch: the object release
-    0x004e_e360, // dispatch: the list's deleting destructor
-    0x004e_e390, // dispatch: the decal list
-    0x004e_e4b0, // dispatch: the property's float
-    0x004e_e4f0, // dispatch: the object removal
-    0x004e_e5d0, // dispatch: the detach
-    0x004e_e770, // dispatch: the node's clear
-    0x004e_e810, // dispatch: the list node
-    0x004e_e840, // dispatch: the list destructor
-    0x004e_e8a0, // dispatch: the head removal
-    0x0055_9450, // leaf: the word getters
-    0x0068_15c0, // leaf
-    0x0072_6070, // leaf
-];
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -210,7 +190,6 @@ fn decal_node_get_rtti() {
     Diff::new(entry!(0x004e_e0d0, dispatch::decal_node::get_rtti(u32) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, case| vec![case.word(0)])
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -227,7 +206,6 @@ fn decal_node_default_node_value() {
         e.mem.set_u32(DEFAULT_NODE_VALUE, case.word(0));
         vec![]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -238,7 +216,6 @@ fn decal_node_list_node_construct() {
         0x004e_e810,
         dispatch::decal_node::list_node_construct(Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -247,7 +224,6 @@ fn decal_node_list_node_construct() {
         e.mem.set_u32(node + 4, 0xbeef);
         vec![node]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -256,7 +232,6 @@ fn decal_node_list_node_construct() {
 fn decal_node_construct() {
     Diff::new(entry!(0x004e_e050, dispatch::decal_node::construct(u32) -> u32))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00a5_ecb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -265,7 +240,6 @@ fn decal_node_construct() {
             e.mem.set_u32(0x0300_0100, case.word(0));
             vec![this]
         })
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -276,7 +250,6 @@ fn decal_node_scalar_deleting_destructor() {
         0x004e_e0e0,
         dispatch::decal_node::scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -284,7 +257,6 @@ fn decal_node_scalar_deleting_destructor() {
         decal_list(e, this, &[]);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -296,7 +268,6 @@ fn decal_node_construct_from() {
         dispatch::decal_node::construct_from(u32, u32, u8) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0043_d410, 0x00a5_9c60, 0x00a5_ecb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -306,7 +277,6 @@ fn decal_node_construct_from() {
         e.mem.set_u32(source + 0x10, 0x5000);
         vec![this, source, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -314,7 +284,6 @@ fn decal_node_construct_from() {
 #[test]
 fn decal_node_destructor() {
     Diff::new(entry!(0x004e_e1e0, dispatch::decal_node::destructor(u32)))
-        .goes_by_address(&[0x004a_4460, 0x00a5_e930])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -326,8 +295,6 @@ fn decal_node_destructor() {
             }
             vec![this]
         })
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -338,14 +305,12 @@ fn decal_node_release_object() {
         0x004e_e2e0,
         dispatch::decal_node::release_object(u32)
     ))
-    .goes_by_address(&[0x0045_cec0, 0x0063_1620, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
         e.mem.set_u32(RELEASED_COUNT, 7);
         vec![case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -356,14 +321,12 @@ fn decal_node_free_list() {
         0x004e_e360,
         dispatch::decal_node::free_list(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
         let list = e.mem.alloc(8);
         vec![list, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -374,8 +337,6 @@ fn decal_node_make_decal_list() {
         0x004e_e390,
         dispatch::decal_node::make_decal_list(u32)
     ))
-    .goes_by_address(&[0x0040_1000, 0x004e_e440])
-    .goes_by_address(&[0x004a_2c60])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -389,8 +350,6 @@ fn decal_node_make_decal_list() {
         });
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -401,7 +360,6 @@ fn decal_node_attach_child() {
         0x004e_e450,
         dispatch::decal_node::attach_child(u32, u32, u8)
     ))
-    .goes_by_address(&[0x00a5_9d30, 0x00a5_ed10])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -417,7 +375,6 @@ fn decal_node_attach_child() {
         });
         vec![this, child, case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -436,7 +393,6 @@ fn decal_node_set_property_float() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -447,7 +403,6 @@ fn decal_node_attach_child_ov2() {
         0x004e_e4d0,
         dispatch::decal_node::attach_child_ov2(u32, u32, u8)
     ))
-    .goes_by_address(&[0x00a5_ed10])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -455,7 +410,6 @@ fn decal_node_attach_child_ov2() {
         let child = e.mem.alloc(0x10);
         vec![this, child, case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -466,7 +420,6 @@ fn decal_node_remove_object() {
         0x004e_e4f0,
         dispatch::decal_node::remove_object(u32, u32)
     ))
-    .goes_by_address(&[0x0045_cec0, 0x0063_1620, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
@@ -475,7 +428,6 @@ fn decal_node_remove_object() {
         e.mem.set_u32(list, 0x9000);
         vec![this, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -486,7 +438,6 @@ fn decal_node_detach_object() {
         0x004e_e5d0,
         dispatch::decal_node::detach_object(u32, u32, u32)
     ))
-    .goes_by_address(&[0x00a5_e780])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -499,7 +450,6 @@ fn decal_node_detach_object() {
         let holder = e.mem.alloc(8);
         vec![this, object, holder]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -510,7 +460,6 @@ fn decal_node_detach_with_holder() {
         0x004e_e560,
         dispatch::decal_node::detach_with_holder(u32, u32)
     ))
-    .goes_by_address(&[0x0045_cec0, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -522,7 +471,6 @@ fn decal_node_detach_with_holder() {
         e.mem.set_u32(object + 0x60, 0x4000);
         vec![this, object]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -533,7 +481,6 @@ fn decal_node_on_visible() {
         0x004e_e610,
         dispatch::decal_node::on_visible(u32, u32)
     ))
-    .goes_by_address(&[0x0045_cec0, 0x004a_4460, 0x0063_3c90])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -546,8 +493,6 @@ fn decal_node_on_visible() {
         e.mem.set_u32(this + 0xa8, u32::from(case.word(1) != 0));
         vec![this, case.word(1)]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004b_2960])
     .run()
     .assert_same();
 }
@@ -558,7 +503,6 @@ fn decal_node_create_clone() {
         0x004e_e6f0,
         dispatch::decal_node::create_clone(u32, u32) -> u32
     ))
-    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -568,7 +512,6 @@ fn decal_node_create_clone() {
         });
         vec![0x1234, case.word(0)]
     })
-    .goes_by_address(BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -579,7 +522,6 @@ fn decal_node_clear_and_detach() {
         0x004e_e770,
         dispatch::decal_node::clear_and_detach(u32)
     ))
-    .goes_by_address(&[0x0043_b480])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         world(e);
@@ -591,8 +533,6 @@ fn decal_node_clear_and_detach() {
         }
         vec![this]
     })
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x004e_e920])
     .run()
     .assert_same();
 }
@@ -620,7 +560,6 @@ fn decal_node_clear_all_nodes() {
             }
             vec![]
         })
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -628,7 +567,6 @@ fn decal_node_clear_all_nodes() {
 #[test]
 fn decal_node_remove_head() {
     Diff::new(entry!(0x004e_e8a0, dispatch::decal_node::remove_head(Ptr)))
-        .goes_by_address(&[0x0066_b0d0, 0x006e_5cc0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -652,7 +590,6 @@ fn decal_node_remove_head() {
             }
             vec![head]
         })
-        .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -660,7 +597,6 @@ fn decal_node_remove_head() {
 #[test]
 fn decal_node_destroy_list() {
     Diff::new(entry!(0x004e_e840, dispatch::decal_node::destroy_list(Ptr)))
-        .goes_by_address(&[0x0045_cec0])
         .inputs(&[Input::Word])
         .setup(|e, _case| {
             world(e);
@@ -668,8 +604,6 @@ fn decal_node_destroy_list() {
             e.mem.set_u32(list, 0x1000);
             vec![list]
         })
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

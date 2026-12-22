@@ -1323,335 +1323,6 @@ const WORN_ITEM_DELETE: u32 = 0x0044_59e0;
 const WOUND_FORMULA: u32 = 0x0064_8d70;
 const XBOX_IMAGES: u32 = 0x0070_9d40;
 const ZOOM_RATE_DOUBLE: u32 = 0x0107_5af8;
-const CHARACTER_CALLS: &[u32] = &[
-    FACE_BUILD,
-    WHEEL_DELTA,
-    CURSOR_SCALE,
-    CAPTION_UPPER_CASE,
-    0x00a0_0940,
-    0x00a0_1530,
-    0x00a0_1b00,
-    0x00a0_3c90,
-    0x00a0_3eb0,
-    0x00a0_40a0,
-    0x00a0_4200,
-    0x00a0_9030,
-    0x00a0_1860,
-    0x00a1_d910,
-    0x00a1_d9e0,
-    0x00a1_dc20,
-    0x00a1_dc70,
-    WOBBLE,
-    0x0094_4300,
-    0x0044_0460,
-    0x004b_c2e0,
-    0x0050_dd50,
-    0x0061_a2d0,
-    0x0043_fa80,
-    0x0040_1000,
-    0x0040_3550,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_3df0,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_4a70,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_8840,
-    0x0040_8b20,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_ebd0,
-    0x0041_3f40,
-    0x0041_4430,
-    0x0041_6870,
-    0x0041_69d0,
-    0x0041_8900,
-    0x0041_a250,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_8390,
-    0x0043_b1b0,
-    0x0043_b230,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_c490,
-    0x0043_c4b0,
-    0x0043_d410,
-    0x0043_d450,
-    0x0043_d4d0,
-    0x0043_f8d0,
-    0x0044_0490,
-    0x0044_1110,
-    0x0044_59e0,
-    0x0044_a670,
-    0x0044_ddc0,
-    0x0044_edb0,
-    0x0045_0410,
-    0x0045_0b80,
-    0x0045_0f90,
-    0x0045_3a70,
-    0x0045_64f0,
-    0x0045_68c0,
-    0x0045_7fe0,
-    0x0045_8b30,
-    0x0045_a5e0,
-    0x0045_bb80,
-    0x0045_c670,
-    0x0045_cd60,
-    0x0045_cec0,
-    0x0047_0470,
-    0x0047_aa40,
-    0x0047_aab0,
-    0x0047_b220,
-    0x0048_1610,
-    0x0048_1680,
-    0x0048_2720,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_fef0,
-    0x0049_37a0,
-    0x0049_54c0,
-    0x0049_5d00,
-    0x0049_5d20,
-    0x0049_6940,
-    0x0049_fef0,
-    0x004a_0fd0,
-    0x004a_4240,
-    0x004a_8a90,
-    0x004a_8f20,
-    0x004a_ae30,
-    0x004b_3ab0,
-    0x004b_71d0,
-    0x004b_7210,
-    0x004b_7220,
-    0x004d_5c60,
-    0x004d_c1f0,
-    0x004d_c200,
-    0x0050_0940,
-    0x0050_4e00,
-    0x0050_4e20,
-    0x0050_4e40,
-    0x0050_4e60,
-    0x0050_8100,
-    0x0050_8120,
-    0x0050_dd20,
-    0x0053_2fd0,
-    0x0053_7bd0,
-    0x0055_9450,
-    0x0056_c7f0,
-    0x0057_5610,
-    0x0057_6260,
-    0x0057_cbe0,
-    0x0057_dd70,
-    0x0058_6150,
-    0x0058_9850,
-    0x0058_db10,
-    0x005a_6260,
-    0x005b_5e40,
-    0x005d_9fb0,
-    0x005d_d560,
-    0x005d_d590,
-    0x005d_d6f0,
-    0x005f_0cc0,
-    0x005f_5f80,
-    0x0060_1800,
-    0x0060_2130,
-    0x0060_2150,
-    0x0060_3ad0,
-    0x0060_7310,
-    0x0060_7370,
-    0x0060_c9c0,
-    0x0061_51d0,
-    0x0063_3c90,
-    0x0064_04b0,
-    0x0064_7b70,
-    WOUND_FORMULA,
-    GET_PAIN_CAUSED_BY_WOUND,
-    GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES,
-    0x0065_1b30,
-    0x0065_21b0,
-    0x0065_2230,
-    0x0065_2af0,
-    0x0065_2e00,
-    0x0065_3270,
-    0x0065_3470,
-    0x0065_7820,
-    0x0065_a840,
-    0x0065_a970,
-    0x0065_b410,
-    0x0066_29f0,
-    0x0066_b0d0,
-    0x0066_e950,
-    0x0066_ef20,
-    0x0068_15c0,
-    0x006a_7ad0,
-    0x006a_9540,
-    0x006a_d180,
-    0x006e_cd40,
-    0x0070_0320,
-    0x0070_2450,
-    0x0070_3e80,
-    0x0070_3fa0,
-    0x0070_5100,
-    0x0070_52f0,
-    0x0070_5fc0,
-    0x0070_6ff0,
-    0x0070_7af0,
-    0x0070_9d40,
-    0x0070_9d50,
-    0x0071_2e60,
-    0x0071_48c0,
-    0x0071_81d0,
-    0x0072_0010,
-    0x0072_3f00,
-    0x0072_6070,
-    0x0072_6c60,
-    0x0072_fa60,
-    0x0073_16d0,
-    0x0073_3f50,
-    0x0073_3fd0,
-    0x0073_7e30,
-    0x0074_7d00,
-    0x0075_9450,
-    0x0076_40a0,
-    0x0079_2760,
-    0x0079_2780,
-    0x007a_c9c0,
-    0x007a_c9d0,
-    0x007a_dc30,
-    0x007a_dc60,
-    0x007a_dcc0,
-    0x007a_f180,
-    0x007a_f430,
-    0x007a_f6b0,
-    0x007a_fa40,
-    0x007b_16d0,
-    0x007b_18f0,
-    0x007b_1970,
-    0x007b_1b60,
-    0x007b_1e70,
-    0x007b_2550,
-    0x007b_2570,
-    0x007b_2b50,
-    0x007b_3660,
-    0x007b_3720,
-    0x007b_3760,
-    0x007b_3810,
-    0x007b_3ca0,
-    0x007b_3fd0,
-    0x007b_41c0,
-    0x007b_4210,
-    0x007b_4410,
-    0x007b_4930,
-    0x007c_1440,
-    0x007c_1450,
-    0x007c_1490,
-    0x007c_16b0,
-    0x007c_1af0,
-    0x007c_2180,
-    0x007c_2420,
-    0x007c_40b0,
-    0x007c_4d70,
-    0x007c_5760,
-    0x007c_5e60,
-    0x007c_6110,
-    0x007c_6120,
-    0x007c_9dc0,
-    0x007c_a080,
-    0x007c_a200,
-    0x007c_a2c0,
-    0x007c_acd0,
-    0x007c_add0,
-    0x007c_b2e0,
-    0x007d_cc00,
-    0x007d_f4e0,
-    0x007e_28b0,
-    0x007e_2de0,
-    0x007e_3890,
-    0x007e_42c0,
-    0x007e_4540,
-    0x007e_4920,
-    0x007e_4fc0,
-    0x007e_5420,
-    0x007e_5720,
-    0x007e_5780,
-    0x007e_58e0,
-    0x007e_59f0,
-    0x007e_5a90,
-    0x007e_5ff0,
-    0x007f_d640,
-    0x007f_e950,
-    0x0082_2b90,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0084_54f0,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0087_7720,
-    0x0087_f4c0,
-    0x0088_53a0,
-    0x0088_b740,
-    0x0088_c650,
-    0x0088_c830,
-    0x0088_d7d0,
-    0x008a_6840,
-    0x008a_6970,
-    0x008a_dcf0,
-    0x008d_6f30,
-    0x008d_80e0,
-    0x008d_8520,
-    0x0094_4460,
-    0x0095_0a60,
-    0x0095_0b00,
-    0x0095_0bb0,
-    0x0096_11e0,
-    0x0096_8670,
-    0x0096_9b40,
-    0x0096_9b80,
-    0x0096_a2d0,
-    0x0097_ae90,
-    0x0098_4f60,
-    0x009a_9350,
-    0x00a0_0f30,
-    0x00a0_11b0,
-    0x00a0_1290,
-    0x00a0_12d0,
-    0x00a0_1350,
-    0x00a0_13d0,
-    0x00a0_1440,
-    0x00a0_8b20,
-    0x00a2_3390,
-    0x00a2_3a50,
-    0x00a2_4180,
-    0x00a2_4660,
-    0x00a3_28b0,
-    0x00a3_2b80,
-    0x00a3_4ba0,
-    0x00a5_9c60,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a5_c570,
-    0x00a5_ecb0,
-    0x00a6_e960,
-    0x00a6_faf0,
-    0x00a7_12f0,
-    0x00a7_1b70,
-    0x00a7_d670,
-    0x00aa_13e0,
-    0x00ad_7550,
-    0x00b5_c940,
-    0x00b5_ca70,
-    0x00b5_d180,
-    0x00b6_c0d0,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_6130,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_7ec0,
-];
 
 type Log = Rc<RefCell<Vec<(u32, u32)>>>;
 struct Rig {
@@ -4751,7 +4422,6 @@ fn character_slot_tiles_ready() {
         0x007c_1450,
         character_menus::slot_tiles_ready(Ptr<SlotMachineMenu>) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4766,12 +4436,9 @@ fn character_slot_tiles_ready() {
 #[test]
 fn character_render_slot_machine() {
     Diff::new(entry!(0x007c_19c0, character_menus::render_slot_machine()))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 1))
-        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00b6_bee0])
-        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4779,7 +4446,6 @@ fn character_render_slot_machine() {
 #[test]
 fn character_render_book_scene() {
     Diff::new(entry!(0x007c_9ca0, character_menus::render_book_scene()))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4788,8 +4454,6 @@ fn character_render_book_scene() {
             2 => prepare_render_needs_the_menu_and_the_camera(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
-        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4797,7 +4461,6 @@ fn character_render_book_scene() {
 #[test]
 fn character_render_surgery_skin() {
     Diff::new(entry!(0x007e_47a0, character_menus::render_surgery_skin()))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4805,8 +4468,6 @@ fn character_render_surgery_skin() {
             1 => prepare_skin_shading_render_placement_and_switch(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
-        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4817,7 +4478,6 @@ fn character_special_book_menu_refresh_page() {
         0x007c_acd0,
         character_menus::special_book_menu_refresh_page(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4835,7 +4495,6 @@ fn character_surgery_menu_reset_all_limbs() {
         0x007e_5890,
         character_menus::surgery_menu_reset_all_limbs()
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_limb_wounds_are_found_and_reset(e, 3))
@@ -4849,7 +4508,6 @@ fn character_option_step_count() {
         0x007b_3900,
         character_menus::option_step_count(Ptr<MenuOption>) -> i32
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c: &Case| option_step_fixture(e, c.word(0)))
@@ -4862,7 +4520,6 @@ fn character_surgery_menu_get_current_limb_wound() {
     Diff::new(
         entry!(0x007e_5720, character_menus::surgery_menu_get_current_limb_wound(Ptr) -> u32),
     )
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4880,7 +4537,6 @@ fn character_refresh_face_sliders() {
         0x007b_18f0,
         character_menus::refresh_face_sliders(Ptr<RaceSexMenu>, u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4901,7 +4557,6 @@ fn character_surgery_menu_reset_limb() {
         0x007e_5810,
         character_menus::surgery_menu_reset_limb(u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4916,7 +4571,6 @@ fn character_surgery_menu_reset_limb() {
 #[test]
 fn character_create_book_button() {
     Diff::new(entry!(0x007c_a080, character_menus::create_book_button(Ptr, u32, u32, u32) -> Ptr))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4933,7 +4587,6 @@ fn character_create_text_item() {
     Diff::new(
         entry!(0x007c_a2c0, character_menus::create_text_item(Ptr, u32, u32, u32, u32) -> Ptr),
     )
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4948,7 +4601,6 @@ fn character_create_text_item() {
 #[test]
 fn character_build_actor_value_button() {
     Diff::new(entry!(0x007c_a200,character_menus::build_actor_value_button(u32,u32,u32,u32,u32,i32,engine_typed::scripts::run_manager::VarArgs) -> u32))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_actor_value_button_adds_its_items(e))
@@ -4962,7 +4614,6 @@ fn character_race_sex_menu_set_hair_color_sliders() {
         0x007a_fa40,
         character_menus::race_sex_menu_set_hair_color_sliders(Ptr<RaceSexMenu>, u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4977,7 +4628,6 @@ fn character_slot_machine_menu_interpret_spin() {
         0x007c_5760,
         character_menus::slot_machine_menu_interpret_spin(Ptr<SlotMachineMenu>) -> u32
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5001,7 +4651,6 @@ fn character_surgery_menu_limb_wound_reset_limb() {
         0x007e_5780,
         character_menus::surgery_menu_limb_wound_reset_limb(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_limb_wounds_are_found_and_reset(e, 5))
@@ -5015,7 +4664,6 @@ fn character_set_reel_faces() {
         0x007c_40b0,
         character_menus::set_reel_faces(Ptr<SlotMachineMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_reel_faces_follow_the_results(e, 0))
@@ -5026,7 +4674,6 @@ fn character_set_reel_faces() {
 #[test]
 fn character_special_book_menu_turn_page() {
     Diff::new(entry!(0x007c_9dc0, character_menus::special_book_menu_turn_page(Ptr, u8) -> bool))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5035,7 +4682,6 @@ fn character_special_book_menu_turn_page() {
             2 => prepare_turn_page_stops_at_the_ends(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -5046,7 +4692,6 @@ fn character_surgery_menu_set_limb_sequences() {
         0x007e_59f0,
         character_menus::surgery_menu_set_limb_sequences(Ptr, f32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5061,7 +4706,6 @@ fn character_menu_option_set_value() {
         0x007b_3760,
         character_menus::menu_option_set_value(Ptr<MenuOption>, i32) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5083,7 +4727,6 @@ fn character_race_sex_menu_update_scroll_arrows() {
         0x007a_f6b0,
         character_menus::race_sex_menu_update_scroll_arrows(Ptr<RaceSexMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5101,7 +4744,6 @@ fn character_refresh_reel_faces() {
         0x007c_4d70,
         character_menus::refresh_reel_faces(Ptr<SlotMachineMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5119,7 +4761,6 @@ fn character_race_sex_menu_zoom_player() {
         0x007b_1b60,
         character_menus::race_sex_menu_zoom_player(Ptr<RaceSexMenu>, f32, u32) -> u8
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5140,7 +4781,6 @@ fn character_pack_hair_color() {
         0x007b_3660,
         character_menus::pack_hair_color(Ptr<RaceSexMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5156,7 +4796,6 @@ fn character_pack_hair_color() {
 #[test]
 fn character_find_closest_point() {
     Diff::new(entry!(0x007e_5420, character_menus::find_closest_point(u32, u32, u32) -> u32))
-        .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -5175,7 +4814,6 @@ fn character_show_remaining_points() {
         0x007c_a5f0,
         character_menus::show_remaining_points(u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5193,7 +4831,6 @@ fn character_special_book_menu_close() {
         0x007c_6120,
         character_menus::special_book_menu_close()
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5202,7 +4839,6 @@ fn character_special_book_menu_close() {
         2 => prepare_close_without_the_book_global_skips_the_fade(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004d_ef90])
     .run()
     .assert_same();
 }
@@ -5213,12 +4849,10 @@ fn character_surgery_menu_update_animations() {
         0x007e_5a90,
         character_menus::surgery_menu_update_animations(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_animations_start_and_advance(e))
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5226,8 +4860,6 @@ fn character_surgery_menu_update_animations() {
 #[test]
 fn character_surgery_menu_get_limb_percent_from_sequences() {
     Diff::new(entry!(0x007e_58e0, character_menus::surgery_menu_get_limb_percent_from_sequences(Ptr) -> f32))
-       .goes_by_address(&[0x0049_3770])
-       .goes_by_address(CHARACTER_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -5244,11 +4876,9 @@ fn character_special_book_menu_load_button_and_text_images() {
         0x007c_add0,
         character_menus::special_book_menu_load_button_and_text_images(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_images_load_into_their_slots(e))
-    .goes_by_address(&[0x004b_7240])
     .run()
     .assert_same();
 }
@@ -5259,7 +4889,6 @@ fn character_slot_machine_menu_setup_active_reels() {
         0x007c_16b0,
         character_menus::slot_machine_menu_setup_active_reels(Ptr<SlotMachineMenu>) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5268,7 +4897,6 @@ fn character_slot_machine_menu_setup_active_reels() {
         1 => prepare_setup_active_reels_places_the_symbol_pairs(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5280,7 +4908,6 @@ fn character_slot_machine_menu_do_idle() {
         character_menus::slot_machine_menu_do_idle(Ptr<SlotMachineMenu>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -5300,8 +4927,6 @@ fn character_slot_machine_menu_do_idle() {
         12 => prepare_do_idle_closing_settles_the_chips(e, 0),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5312,7 +4937,6 @@ fn character_slot_machine_menu_initialize_casino_data() {
         0x007c_1490,
         character_menus::slot_machine_menu_initialize_casino_data(Ptr<SlotMachineMenu>) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5321,7 +4945,6 @@ fn character_slot_machine_menu_initialize_casino_data() {
         1 => prepare_initialize_casino_data_makes_the_textures_and_models(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_7080, 0x004b_7240])
     .run()
     .assert_same();
 }
@@ -5332,8 +4955,6 @@ fn character_race_sex_menu_rotate_player() {
         0x007b_1970,
         character_menus::race_sex_menu_rotate_player(Ptr<RaceSexMenu>, f32, u32) -> u8
     ))
-    .goes_by_address(&[0x0060_4250])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5345,8 +4966,6 @@ fn character_race_sex_menu_rotate_player() {
         4 => prepare_rotate_player_returns_zero_when_nothing_changes(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_92c0])
-    .goes_by_address(&[0x0064_2660])
     .run()
     .assert_same();
 }
@@ -5357,7 +4976,6 @@ fn character_settle_idle_chips() {
         0x007c_5e60,
         character_menus::settle_idle_chips(Ptr<SlotMachineMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_do_idle_closing_settles_the_chips(e, 1))
@@ -5371,7 +4989,6 @@ fn character_race_sex_menu_set_active_list() {
         0x007a_f180,
         character_menus::race_sex_menu_set_active_list(Ptr<RaceSexMenu>, i32) -> u8
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5393,8 +5010,6 @@ fn character_special_book_menu_do_click() {
         0x007c_6550,
         character_menus::special_book_menu_do_click(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00a7_1080])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5407,8 +5022,6 @@ fn character_special_book_menu_do_click() {
         5 => prepare_do_click_picks_the_button_under_the_cursor(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5419,7 +5032,6 @@ fn character_race_sex_menu_on_hair_color_slider_change() {
         0x007a_f900,
         character_menus::race_sex_menu_on_hair_color_slider_change(Ptr<RaceSexMenu>, u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5429,15 +5041,13 @@ fn character_race_sex_menu_on_hair_color_slider_change() {
         2 => prepare_hair_color_slider_change_for_another_option_sets_the_caption(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004f_8a90])
     .run()
     .assert_same();
 }
 
 #[test]
 fn character_surgery_menu_sort_sequence_by_cursor_distance() {
-    Diff::new(entry!(0x007e_5250, character_menus::surgery_menu_sort_sequence_by_cursor_distance(u32, u32) -> i32)).goes_by_address(&[0x00a6_fc50])
-       .goes_by_address(CHARACTER_CALLS)
+    Diff::new(entry!(0x007e_5250, character_menus::surgery_menu_sort_sequence_by_cursor_distance(u32, u32) -> i32))
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -5454,8 +5064,6 @@ _=>unreachable!(),
 #[test]
 fn character_is_surgery_window_open() {
     Diff::new(entry!(0x007e_4540, character_menus::is_surgery_window_open(Ptr) -> bool))
-        .goes_by_address(&[0x00a6_fc50])
-        .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -5465,7 +5073,6 @@ fn character_is_surgery_window_open() {
             2 => prepare_window_test_and_tool_placement(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[CURSOR_Y])
         .run()
         .assert_same();
 }
@@ -5476,7 +5083,6 @@ fn character_refresh_face_slider() {
         0x007b_16d0,
         character_menus::refresh_face_slider(Ptr<RaceSexMenu>, i32, i32, u32) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5497,7 +5103,6 @@ fn character_special_book_menu_do_idle() {
         0x007c_6200,
         character_menus::special_book_menu_do_idle(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5513,7 +5118,6 @@ fn character_special_book_menu_do_idle() {
 #[test]
 fn character_race_sex_menu_close() {
     Diff::new(entry!(0x007a_da40, character_menus::race_sex_menu_close()))
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5533,8 +5137,6 @@ fn character_surgery_menu_place_tool_in_window() {
         0x007e_42c0,
         character_menus::surgery_menu_place_tool_in_window(Ptr, i32, i32)
     ))
-    .goes_by_address(&[0x004e_7560, 0x00a6_fc50])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5553,8 +5155,6 @@ fn character_race_sex_menu_do_still_down() {
         0x007a_e240,
         character_menus::race_sex_menu_do_still_down(Ptr<RaceSexMenu>, i32, u32)
     ))
-    .goes_by_address(&[0x004b_d510])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5574,8 +5174,6 @@ fn character_race_sex_menu_add_face_sliders() {
         0x007a_faf0,
         character_menus::race_sex_menu_add_face_sliders(Ptr<RaceSexMenu>)
     ))
-    .goes_by_address(&[0x00a6_e8e0])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5592,8 +5190,6 @@ fn character_race_sex_menu_add_face_sliders() {
 #[test]
 fn character_race_sex_menu_create() {
     Diff::new(entry!(0x007a_c730, character_menus::race_sex_menu_create(u32) -> u32))
-        .goes_by_address(&[0x004b_f220, 0x004c_8c10])
-        .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5613,7 +5209,6 @@ fn character_update_eyes() {
         0x007b_27c0,
         character_menus::update_eyes(Ptr<RaceSexMenu>) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5629,14 +5224,10 @@ fn character_update_eyes() {
 #[test]
 fn character_create_slot_camera() {
     Diff::new(entry!(0x007c_2180, character_menus::create_slot_camera(Ptr) -> u32))
-        .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 0))
-        .goes_by_address(&[0x00a5_b950])
-        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00a7_01b0])
-        .goes_by_address(&[0x0050_7700])
         .run()
         .assert_same();
 }
@@ -5647,7 +5238,6 @@ fn character_slot_machine_menu_do_click() {
         0x007c_2460,
         character_menus::slot_machine_menu_do_click(Ptr<SlotMachineMenu>, u32, u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5664,7 +5254,6 @@ fn character_slot_machine_menu_do_click() {
         10 => prepare_do_click_spins_and_changes_the_bet(e, 10),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5675,8 +5264,6 @@ fn character_surgery_menu_burn_flesh() {
         0x007e_28b0,
         character_menus::surgery_menu_burn_flesh(Ptr)
     ))
-    .goes_by_address(&[0x0064_8e10, 0x00a6_fc50, 0x00a7_1080])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5685,7 +5272,6 @@ fn character_surgery_menu_burn_flesh() {
         1 => prepare_flesh_burns_hurts_and_shows_luck(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5693,13 +5279,10 @@ fn character_surgery_menu_burn_flesh() {
 #[test]
 fn character_special_book_menu_init_camera() {
     Diff::new(entry!(0x007c_99c0, character_menus::special_book_menu_init_camera(Ptr) -> u32))
-        .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_init_camera_sets_the_frustum(e))
-        .goes_by_address(&[0x00a5_b950, 0x00a7_01b0])
-        .goes_by_address(&[0x0050_7700])
         .run()
         .assert_same();
 }
@@ -5710,13 +5293,10 @@ fn character_special_book_menu_init_book() {
         0x007c_6ce0,
         character_menus::special_book_menu_init_book(Ptr)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_book_builds_every_page(e))
-    .goes_by_address(&[0x004b_7660, 0x0044_7080])
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5727,13 +5307,10 @@ fn character_surgery_menu_place_decal() {
         0x007e_5ff0,
         character_menus::surgery_menu_place_decal(Ptr, f32, f32, u8)
     ))
-    .goes_by_address(&[0x00a7_1080])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_sorting_by_cursor_and_decals(e, 4))
-    .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .run()
     .assert_same();
 }
@@ -5744,13 +5321,10 @@ fn character_slot_machine_menu_prepare_3d_elements() {
         0x007c_1af0,
         character_menus::slot_machine_menu_prepare_3d_elements(Ptr<SlotMachineMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_prepare_3d_elements_builds_the_model(e))
-    .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -5761,7 +5335,6 @@ fn character_race_sex_menu_do_gamepad() {
         0x007a_ecb0,
         character_menus::race_sex_menu_do_gamepad(Ptr<RaceSexMenu>, i32, u32) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
     ])])
@@ -5788,7 +5361,6 @@ fn character_race_sex_menu_do_gamepad() {
         18 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5799,8 +5371,6 @@ fn character_surgery_menu_do_idle() {
         0x007e_23c0,
         character_menus::surgery_menu_do_idle(Ptr)
     ))
-    .goes_by_address(&[0x00a6_fc50, 0x00a7_1080])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5811,7 +5381,6 @@ fn character_surgery_menu_do_idle() {
         3 => prepare_idle_eases_the_pain_and_shows_health(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5822,8 +5391,6 @@ fn character_update_head() {
         0x007b_1e70,
         character_menus::update_head(Ptr<RaceSexMenu>, bool, bool, bool)
     ))
-    .goes_by_address(&[0x0060_7420, 0x00a6_e8e0])
-    .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5844,7 +5411,6 @@ fn character_recolor_hair() {
         0x007b_2b50,
         character_menus::recolor_hair(Ptr<RaceSexMenu>, bool) -> bool
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5854,7 +5420,6 @@ fn character_recolor_hair() {
         2 => prepare_hair_recolour_rebuild_detaches_and_rebuilds_the_head(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0060_62e0, 0x0061_41f0, 0x00b5_7e30])
     .run()
     .assert_same();
 }
@@ -5865,7 +5430,6 @@ fn character_surgery_menu_do_click() {
         0x007e_1b10,
         character_menus::surgery_menu_do_click(Ptr, u32, u32)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5889,7 +5453,6 @@ fn character_surgery_menu_prepare_sequences() {
         character_menus::surgery_menu_prepare_sequences(u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5908,7 +5471,6 @@ fn character_race_sex_menu_do_idle() {
         0x007a_e420,
         character_menus::race_sex_menu_do_idle(Ptr<RaceSexMenu>)
     ))
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
@@ -5927,7 +5489,6 @@ fn character_race_sex_menu_do_idle() {
         11 => prepare_idle_releases_a_slider_when_the_stick_button_is_up(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_88b0, 0x00ad_8830, 0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5938,8 +5499,6 @@ fn character_surgery_menu_update_tool_location() {
         0x007e_3890,
         character_menus::surgery_menu_update_tool_location(Ptr, bool)
     ))
-    .goes_by_address(&[0x004e_88d0, 0x00a6_fc50])
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5950,7 +5509,6 @@ fn character_surgery_menu_update_tool_location() {
         3 => prepare_tool_location_follows_the_cursor_or_the_burn(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[CURSOR_Y])
     .run()
     .assert_same();
 }
@@ -5958,8 +5516,6 @@ fn character_surgery_menu_update_tool_location() {
 #[test]
 fn character_surgery_menu_update_flesh() {
     Diff::new(entry!(0x007e_2de0, character_menus::surgery_menu_update_flesh(Ptr) -> f32))
-        .goes_by_address(&[0x00a6_fc50, 0x00a7_1080, LIST_SORT])
-        .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -5978,7 +5534,6 @@ fn character_slot_machine_menu_create() {
         entry!(0x007c_0a40, character_menus::slot_machine_menu_create(u32, i32, i32, i32) -> u32),
     )
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5988,8 +5543,6 @@ fn character_slot_machine_menu_create() {
         2 => prepare_create_refuses_or_builds_the_menu(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00a7_01b0])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

@@ -37,8 +37,6 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 #[test]
 fn copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_f3c0, effect::lock_effect_copy(Ptr) -> u32))
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0080_f390])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);
@@ -59,9 +57,7 @@ fn copy_allocates_constructs_and_copies_data() {
 fn start_locks_the_reference_or_dispels() {
     Diff::new(entry!(0x0080_f470, effect::lock_effect_start(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0080_4210, 0x00ec_62c0])
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x0056_9160, 0x0056_9250, 0x0057_89b0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Flag,
@@ -102,7 +98,6 @@ fn start_locks_the_reference_or_dispels() {
             e.register(0x0080_4210, ok);
             vec![super::effect_with_magnitude(e, 0x48, magnitude)]
         })
-        .goes_by_address(&[0x0056_90a0])
         .run()
         .assert_same();
 }

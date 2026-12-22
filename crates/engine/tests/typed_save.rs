@@ -401,7 +401,6 @@ fn save_numeric_form_id() {
         refs::save_numeric_form_id(Ptr<_>, u32, u32)
     ))
     .families()
-    .goes_by_address(&[0x0040_1460, 0x0042_4940])
     .inputs(&[Input::Of(LOOKED_UP), Input::Of(&[0, 9]), Input::Word])
     .setup(|e, case| {
         let buffer = save_form_id_world(e, case);
@@ -415,7 +414,6 @@ fn save_numeric_form_id() {
 fn save_form_id() {
     Diff::new(entry!(0x0086_5df0, refs::save_form_id(Ptr<_>, Ptr<_>, u32)))
         .families()
-        .goes_by_address(&[0x0040_1460, 0x0042_4940])
         .inputs(&[
             Input::Of(&[0, 1, 37, 2, 0xff00_0000, 0xffff_ffff]),
             Input::Of(&[0, 9]),
@@ -518,7 +516,6 @@ fn many_form_ids_through_one_map() {
     Diff::new(entry!(0x00ff_4000, save_loop_typed(Ptr<_>, u32)))
         .translation(entry!(0x00ff_4000, save_loop_translated(Ptr<_>, u32)).1)
         .families()
-        .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0042_4940])
         .inputs(&[Input::Of(&[37, 1]), Input::Of(&[0, 4])])
         .setup(|e, case| {
             stand_ins(e);
@@ -818,7 +815,6 @@ mod references_map_tests {
                 .family(&engine_typed::game_update::GAME_UPDATE)
                 .family(&engine_typed::interface::INTERFACE)
                 .family(&engine_typed::scene::SCENE)
-                .goes_by_address(&[0x0043_8af0])
                 .ignore_calls(&IN_PLACE)
         }
 
@@ -1207,7 +1203,6 @@ mod references_map_tests {
             let this = references_map_of(e, case.word(3) != 0, map);
             vec![this, case.word(0), case.word(1), point(e, case.word(2))]
         })
-        .goes_by_address(&[0x0058_7440])
         .run()
         .assert_same();
     }
@@ -1244,7 +1239,6 @@ mod references_map_tests {
                 vec![this, case.word(0), case.word(1), point(e, case.word(2))]
             },
         )
-        .goes_by_address(&[0x0058_7440])
         .run()
         .assert_same();
     }
@@ -1351,16 +1345,6 @@ mod references_map_tests {
             changes(e);
             vec![dirty(e, 0x40), case.word(0), case.word(1)]
         })
-        .goes_by_address(&[
-            0x0084_3750,
-            0x0084_38b0,
-            0x0084_9280,
-            0x0084_95d0,
-            0x0084_e730,
-            0x0084_e930,
-            0x0084_f8e0,
-            0x0086_6390,
-        ])
         .run()
         .assert_same();
     }
@@ -1411,8 +1395,6 @@ mod references_map_tests {
             references_map::load_references_for_cell(Ptr<_>, Ptr<_>, u32)
         ))
         .family(&engine_typed::cell_refs::CELL_REFS)
-        // `LoadChangedReference` is load_changed_reference's own test, direct.
-        .goes_by_address(&[0x00852e40])
         .over_without_save(
             &[
                 Input::Flag,
@@ -1423,7 +1405,6 @@ mod references_map_tests {
             ],
             load_references_words,
         )
-        .goes_by_address(&[0x0085_3240])
         .run()
         .assert_same();
     }
@@ -1489,7 +1470,6 @@ fn save_world(e: &mut Engine) {
 #[test]
 fn defines_00845cc0_save_game_warning() {
     Diff::new((0x0084_5cc0, save::defines::save_game_warning as AbiFn))
-        .goes_by_address(&[0x0084_ab00])
         .inputs(&[Input::Flag, Input::Word, Input::Word])
         .setup(|e, case| {
             e.map(LOG, 0x100);
@@ -1514,7 +1494,6 @@ fn defines_00845cc0_save_game_warning() {
 #[test]
 fn global_data_0084cbd0_print_entry() {
     Diff::new((0x0084_cbd0, save::global_data::print_entry as AbiFn))
-        .goes_by_address(&[0x00ec_be60])
         .inputs(&[Input::Of(&[0x0107_0000, 0xffff_ffff])])
         .setup(|e, case| {
             e.map(LOG, 0x100);
@@ -1527,7 +1506,6 @@ fn global_data_0084cbd0_print_entry() {
         .run()
         .assert_same();
     Diff::new((0x0084_cbd0, save::global_data::print_entry as AbiFn))
-        .goes_by_address(&[0x00ec_be60])
         .inputs(&[
             Input::Of(&[0x0107_0000]),
             Input::Word,
@@ -1556,7 +1534,6 @@ fn game_0084ab00_save_game_warning_function() {
         0x0084ab00,
         save::game::bgssaveloadgame_save_game_warning_function(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0084_e020])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1578,7 +1555,6 @@ fn game_0084a580_cancel_init_package_locations() {
         save::game::bgssaveloadgame_cancel_init_package_locations(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_5430])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1599,7 +1575,6 @@ fn game_0084a810_queue_sub_buffer() {
         0x0084a810,
         save::game::bgssaveloadgame_queue_sub_buffer(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x0086_52f0])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1620,7 +1595,6 @@ fn game_0084aa30_add_changed_form_id() {
         0x0084aa30,
         save::game::bgssaveloadgame_add_changed_form_id(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0084_4700, 0x0085_3130])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1653,7 +1627,6 @@ fn game_0084a520_queue_init_package_locations() {
         save::game::bgssaveloadgame_queue_init_package_locations(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_81e0, 0x0084_4700])
     .inputs(&[Input::Of(&[
         0,
         0x3ff0_0000,
@@ -1696,15 +1669,6 @@ fn game_00847590_save_plugin_list() {
         0x00847590,
         save::game::bgssaveloadgame_save_plugin_list(Ptr, Ptr)
     ))
-    .goes_by_address(&[
-        0x0086_5bd0,
-        0x0086_5c10,
-        0x0086_5c40,
-        0x0086_5e50,
-        0x0086_5e70,
-        0x0089_1170,
-    ])
-    .goes_by_address(&[0x0051_f550])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1764,7 +1728,6 @@ fn savegame_buffer_00865ee0_save_data() {
         save::savegame_buffer::bgs_save_game_buffer_save_data(Ptr, u32, u32, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0086_5e50, 0x00a6_df40])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         stand_ins(e);
@@ -1808,7 +1771,6 @@ fn global_map_scalar_deleting_destructors() {
         0x0084d270,
         save::global_data::ni_t_map_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_1030, 0x0084_d3f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
     .setup(global_map_destructor_words)
     .run()
@@ -1817,7 +1779,6 @@ fn global_map_scalar_deleting_destructors() {
         0x0084d480,
         save::global_data::ni_t_map_base_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_1030, 0x0084_d450])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
     .setup(global_map_destructor_words)
     .run()
@@ -1976,33 +1937,8 @@ fn game_00849730_unload_form() {
         save::game::bgssaveloadgame_unload_form(Ptr, Ptr, bool)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1170,
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0042_26e0,
-        0x0042_5fd0,
-        0x0042_8110,
-        0x0042_ce10,
-        0x0050_f9c0,
-        0x0084_5a80,
-        0x0084_7cd0,
-        0x0084_7dd0,
-        0x0084_9a50,
-        0x0084_9a70,
-        0x0084_9a90,
-        0x0084_eb80,
-        0x0085_1110,
-        0x0085_2c00,
-        0x0086_59c0,
-        0x0086_5ad0,
-        0x0086_6570,
-        0x008d_6f30,
-        0x009a_4250,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(unload_form_words)
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2055,15 +1991,6 @@ fn global_data_0084c490_save_location_data() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_6aa0,
-        0x004f_d3e0,
-        WRITE_LOCATION,
-        0x0084_c580,
-        0x0086_5df0,
-        0x0086_5e50,
-        0x008d_6f30,
-    ])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 0x6000]),
@@ -2093,7 +2020,6 @@ fn global_data_0084c490_save_location_data() {
         let buffer = e.mem.alloc(0x40);
         vec![buffer]
     })
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2150,22 +2076,7 @@ fn global_data_0084be40_load_global_data() {
         0x0084be40,
         save::global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x00c4_59d0])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0045_34f0,
-        0x0045_95e0,
-        0x0046_dd00,
-        0x0066_e750,
-        0x0070_6860,
-        0x0083_68b0,
-        0x0084_c5a0,
-        0x0084_cd40,
-        0x0084_d070,
-        0x0097_5930,
-    ])
-    .goes_by_address(&[0x0082_ec60])
-    .goes_by_address(&[0x0063_ecb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);
@@ -2244,8 +2155,6 @@ fn global_data_0084be40_load_global_data() {
         e.register(0x0054_5cb0, |_, _| ret(1));
         vec![case.word(0), e.mem.alloc(0x40)]
     })
-    .goes_by_address(&[0x0099_3440])
-    .goes_by_address(&[0x004d_6020])
     .run()
     .assert_same();
 }
@@ -2259,27 +2168,11 @@ fn global_data_0084bcd0_save_global_data() {
         save::global_data::bgs_save_load_global_data_save_global_data(u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0045_34f0,
-        0x0045_9490,
-        0x0046_dd00,
-        0x0066_e6d0,
-        0x0070_66d0,
-        0x0083_66e0,
-        0x0084_c490,
-        0x0084_cc90,
-        0x0084_cf30,
-        0x0097_5840,
-    ])
-    .goes_by_address(&[0x0082_ec40])
-    .goes_by_address(&[0x0099_32d0])
-    .goes_by_address(&[0x0063_eb70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);
         vec![case.word(0), e.mem.alloc(0x40)]
     })
-    .goes_by_address(&[0x004d_5fa0])
     .run()
     .assert_same();
 }

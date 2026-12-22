@@ -51,7 +51,6 @@ fn post_load_runs_both_passes_places_unattached_actors_and_reloads_worlds() {
         load_queue::finish_load(Ptr, Ptr, Ptr, bool)
     ))
     .family(&LEAVES)
-    .goes_by_address(CALLS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
         Input::Of(&[0, 1]),

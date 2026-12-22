@@ -92,7 +92,7 @@ const SETTING_COMBAT_SPLASH_DAMAGE_MIN_RADIUS: u32 = 0x011c_f270;
 const SETTING_COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: u32 = 0x011c_eb5c;
 const SETTING_AIMING_NUM_ITERATIONS: u32 = 0x011c_fc08;
 
-/// External non-native and other-family callees mocked via `goes_by_address` / `e.register`.
+/// External non-native and other-family callees doubled with `e.register`.
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const FLOAT_MAX: u32 = 0x0040_4010;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
@@ -131,39 +131,6 @@ const CONTROLLER_WEAPON: u32 = 0x0070_31c0;
 const MATH_755660: u32 = 0x0075_5660;
 const COMBAT_STATE: u32 = 0x9c;
 const SEGMENT_IN_VIEW: u32 = 0x7c;
-
-/// External native callees mocked in test setups.
-const NATIVES_BY_ADDRESS: &[u32] = &[
-    TRIG_5B9E80,
-    PROJECTILE_EXPLOSION,
-    SETTING_VALUE,
-    SIN_COS,
-    REFR_ANGLE_430830,
-    REFR_POSITION_436AA0,
-    POINT_ADD,
-    POINT_SUBTRACT,
-    SETTING_INT_VALUE,
-    POINT2_SET,
-    POINT_LENGTH,
-    MATH_4579E0,
-    POINT_TIMES,
-    NODE_WORLD_TRANSLATE,
-    ACTOR_FLAG_4997B0,
-    POINT_LENGTH_SQUARED,
-    PLAYER_4EAF60,
-    REFR_GET_SCALE,
-    POINT_LENGTH_XY,
-    CHARACTER_PROXY_GET_LINEAR_VELOCITY,
-    PROJECTILE_SPEED,
-    POINT2_DOT,
-    CONTROLLER_WEAPON,
-    FLOAT_MAX,
-    FLOAT_MIN,
-    0x0045_7910,
-    0x0057_dd70,
-    0x006a_78f0,
-    0x0075_5660,
-];
 
 /// Fake vtable callback addresses for test objects.
 const VT_IS_ACTOR: u32 = 0xf020_0000;
@@ -502,7 +469,6 @@ impl ProjectionDiff for Diff {
     fn proj(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(NATIVES_BY_ADDRESS)
             .family(&engine_typed::magic::MAGIC)
             .stack_bytes(12)
             .local_at(SIN_COS, 1, 4)
@@ -553,9 +519,7 @@ fn attacker_firing_location() {
         0x009a_8050,
         projection::get_attacker_firing_location(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x004c_0c30])
     .proj()
-    .goes_by_address(&[0x0044_6390])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor, 1: actor w/o ranged weapon (fallback), 2: actor w/o acquire obj + node,
@@ -748,7 +712,6 @@ fn target_firing_z_offset() {
         projection::get_target_firing_z_offset(Ptr, u32, bool) -> f32
     ))
     .proj()
-    .goes_by_address(&[0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor, 1: normal actor, 2: sneaking actor, 3: vt +0x230, 4: flag 579670, 5: vt +0x22c
@@ -786,7 +749,6 @@ fn target_firing_location() {
         projection::get_target_firing_location(Ptr, Ptr, u32) -> Ptr
     ))
     .proj()
-    .goes_by_address(&[0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                 // actor vs non-actor
@@ -870,7 +832,6 @@ fn angle_to_projected_target() {
             1,
         ]
     })
-    .goes_by_address(&[0x004b_54c0])
     .run()
     .assert_same();
 }
@@ -905,7 +866,6 @@ fn angle_to_projected_target_ov2() {
         words.push(1);
         words
     })
-    .goes_by_address(&[0x004b_54c0])
     .run()
     .assert_same();
 }
@@ -936,7 +896,6 @@ fn angle_to_projected_point() {
         words.extend_from_slice(&target_pt.0);
         words
     })
-    .goes_by_address(&[0x004b_54c0])
     .run()
     .assert_same();
 }
@@ -982,7 +941,6 @@ fn angle_to_projected_point_from_origin() {
         words.extend_from_slice(&point.0);
         words
     })
-    .goes_by_address(&[0x004b_54c0])
     .run()
     .assert_same();
 }
@@ -1010,7 +968,6 @@ fn angle_to_projected_point_ov2() {
         words.extend_from_slice(&to.0);
         words
     })
-    .goes_by_address(&[0x004b_54c0])
     .run()
     .assert_same();
 }
@@ -1022,8 +979,6 @@ fn projected_point_for_target() {
         projection::get_projected_point_for_target(Ptr, Ptr, Ptr, Ptr, Ptr, f32, bool) -> Ptr
     ))
     .proj()
-    .goes_by_address(&[0x005b_9e80])
-    .goes_by_address(&[0x004f_d420, 0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor + lobbed, 1: actor w/o ctrl + high arc w/ gravity (mode 2),
@@ -1100,7 +1055,6 @@ fn projected_point_for_target() {
             u32::from(high),
         ]
     })
-    .goes_by_address(&[0x0047_7900])
     .run()
     .assert_same();
 }
@@ -1112,7 +1066,6 @@ fn projected_point_for_target_ov2() {
         projection::get_projected_point_for_target_ov2(Ptr, Ptr, Ptr, Ptr, Ptr, f32, bool) -> Ptr
     ))
     .proj()
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag, // lobbed vs straight
@@ -1150,8 +1103,6 @@ fn projected_point_for_target_ov3() {
         ) -> Ptr
     ))
     .proj()
-    .goes_by_address(&[0x005b_9e80])
-    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                            // lobbed vs non-lobbed
@@ -1204,7 +1155,6 @@ fn projected_point_for_target_ov4() {
         ) -> Ptr
     ))
     .proj()
-    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: straight moving, 1: straight < 1, 2: straight > 8192, 3: straight still,
@@ -1273,17 +1223,6 @@ fn ranged_diagnostics() {
         engine_typed::ai::ranged_debug::display(Ptr, u32, u32, u32)
     ))
     .proj()
-    .goes_by_address(&[0x00ec_6cde])
-    .goes_by_address(&[
-        0x004b_54c0,
-        0x004b_1480,
-        0x004b_15e0,
-        0x0040_8840,
-        0x0043_9090,
-        0x0043_5dd0,
-        0x0043_5e00,
-        0x006b_9130,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2, 3, 4]),

@@ -134,7 +134,6 @@ fn inner_shape() {
 #[test]
 fn wind_random() {
     Diff::new(entry!(0x0062_e910, shape::wind_random(Ptr, f32) -> f32))
-        .goes_by_address(&[0x0047_6b70])
         .inputs(&[Input::Of(&[
             0,
             0x8000_0000,
@@ -164,7 +163,6 @@ fn wind_random() {
 #[test]
 fn collidable_reference() {
     Diff::new(entry!(0x0062_b4e0, shape::collidable_reference(Ptr) -> Ptr))
-        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -222,7 +220,6 @@ fn dynamic_mass() {
             });
             vec![body]
         })
-        .goes_by_address(&[0x004b_4ea0])
         .run()
         .assert_same();
 }

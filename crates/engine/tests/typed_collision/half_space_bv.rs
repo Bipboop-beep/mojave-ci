@@ -1,7 +1,6 @@
 use super::query_support::{
     alloc_cstr, alloc_floats, alloc_stream, alloc_viewer_strings, map_collision_globals,
-    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs, NI_ALLOC,
-    ROUNDING_BY_THREAD, STRINGS_SET_AT, UNITIZE_GET_LENGTH,
+    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -93,7 +92,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
 
     Diff::new(entry!(0x00e9_cbb0, half_space_bv::set_plane(Ptr, Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[UNITIZE_GET_LENGTH])
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             register_unitize_stubs(e);
@@ -106,7 +104,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
 
     Diff::new(entry!(0x00e9_cc10, half_space_bv::copy(Ptr, Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[UNITIZE_GET_LENGTH])
         .setup(|e, _| {
             register_unitize_stubs(e);
             let dst = make_half_space(e, FAKE_TYPE_5, [0.0; 3], 0.0);
@@ -160,7 +157,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
     ))
     .family(&COLLISION)
     .family(&CULLING)
-    .goes_by_address(&[UNITIZE_GET_LENGTH])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         e.map(0x011f_4000, 0x1000);
@@ -176,7 +172,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
     Diff::new(entry!(0x00e9_e700, half_space_bv::create() -> Ptr))
         .family(&COLLISION)
         .family(&CULLING)
-        .goes_by_address(&[UNITIZE_GET_LENGTH])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             map_collision_globals(e);
@@ -190,7 +185,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
     Diff::new(entry!(0x00e9_e730, half_space_bv::clone(Ptr) -> Ptr))
         .family(&COLLISION)
         .family(&CULLING)
-        .goes_by_address(&[UNITIZE_GET_LENGTH])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             register_alloc_stubs(e, c.word(0) != 0);
@@ -208,7 +202,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
     ))
     .family(&COLLISION)
     .family(&CULLING)
-    .goes_by_address(&[UNITIZE_GET_LENGTH])
     .setup(|e, _| {
         map_collision_globals(e);
         register_alloc_stubs(e, true);
@@ -227,7 +220,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
         half_space_bv::add_viewer_strings(Ptr, Ptr, Ptr)
     ))
     .family(&COLLISION)
-    .goes_by_address(&[NI_ALLOC, STRINGS_SET_AT])
     .setup(|e, _| {
         register_alloc_stubs(e, true);
         register_viewer_stubs(e);
@@ -236,7 +228,6 @@ fn half_space_lifecycle_serialization_and_viewer() {
         let strings = alloc_viewer_strings(e, 0);
         vec![hs, name, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -484,7 +475,6 @@ fn half_space_find_queries() {
         );
         vec![1.0f32.to_bits(), hs, vh, cap, vc, ot, op, 1, n1, n2]
     })
-    .goes_by_address(&[0x0041_6870])
     .run()
     .assert_same();
 
@@ -553,7 +543,6 @@ fn half_space_find_queries() {
         );
         vec![1.0f32.to_bits(), hs, vh, v0, v1, v2, vt, ot, op, 1, n1, n2]
     })
-    .goes_by_address(&[0x0041_6870])
     .run()
     .assert_same();
 }

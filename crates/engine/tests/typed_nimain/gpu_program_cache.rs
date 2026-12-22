@@ -340,7 +340,6 @@ fn cache_map_and_set_operations() {
         gpu_program_cache::clear(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL])
     .setup(|e, _| {
         let empty = setup_cache_world(e);
         let this = make_cache(e, empty);
@@ -426,15 +425,12 @@ fn cache_map_and_set_operations() {
     .assert_same();
 
     let configure = |diff: Diff| {
-        diff.family(&NIMAIN)
-            .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_cache_world(e);
-                let map = e.mem.alloc(0x10);
-                e.mem.set_u32(map + 8, 0x00f1_0000);
-                vec![map, c.word(0)]
-            })
+        diff.family(&NIMAIN).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_cache_world(e);
+            let map = e.mem.alloc(0x10);
+            e.mem.set_u32(map + 8, 0x00f1_0000);
+            vec![map, c.word(0)]
+        })
     };
     Diff::new(entry!(0x00ee_9070, gpu_program_cache::map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
     Diff::new(
@@ -490,12 +486,6 @@ fn cache_paths_and_directory_checks() {
         gpu_program_cache::set_working_directory(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        PATH_IS_RELATIVE,
-        PATH_GET_CWD,
-        PATH_CONVERT_TO_ABS,
-        FIXED_STRING_ASSIGN,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -526,7 +516,6 @@ fn cache_paths_and_directory_checks() {
         gpu_program_cache::compute_full_filename(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[PATH_CONVERT_TO_ABS])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -554,7 +543,6 @@ fn cache_paths_and_directory_checks() {
         gpu_program_cache::ensure_working_directory(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CREATE_DIRECTORY])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -580,7 +568,6 @@ fn cache_prune_and_string_io() {
         gpu_program_cache::prune_unused_constants(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MEMSET])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cache_world(e);
@@ -639,7 +626,6 @@ fn cache_prune_and_string_io() {
         gpu_program_cache::load_string(Ptr, Ptr, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STREAM_READ_PLAIN])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_cache_world(e);
@@ -665,7 +651,6 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::append_entry(Ptr, Ptr, Ptr) -> u8
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_ACCESS, FILE_GET_FILE])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -702,14 +687,7 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::load(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        FILE_GET_FILE,
-        STREAM_READ_PLAIN,
-        NI_STRICMP,
-        CREATE_DIRECTORY,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
-    .goes_by_address(&[0x00a5_7580, 0x00a5_75b0])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
         let this = make_cache(e, empty);
@@ -761,7 +739,6 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::save(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_GET_FILE, CREATE_DIRECTORY, SAVE_HEADER_BYTES])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -797,13 +774,6 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::save_entry(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        BSPLINE_DEGREE3_BASIS,
-        RES_GET_18,
-        RESOURCE_GET_FIELD_20,
-        HAVOK_ELEM_TYPE,
-        RES_GET_28,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -839,7 +809,6 @@ fn cache_load_save_append_and_entries() {
         e.mem.set_u32(name_slot, name);
         vec![this, file, desc, name_slot]
     })
-    .goes_by_address(&[0x00be_0ad0])
     .run()
     .assert_same();
 
@@ -848,22 +817,6 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::load_entry(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        STREAM_READ_PLAIN,
-        NI_NEW,
-        PROGRAM_ASSIGN,
-        RES_CONSTRUCT,
-        RES_STR_1,
-        RES_STR_2,
-        RES_STR_3,
-        RES_STR_4,
-        RES_SET_1C,
-        RES_SET_20,
-        RES_SET_24,
-        RES_SET_28,
-        RESOURCE_SET_ADD,
-        MAP_SET_AT,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -915,7 +868,6 @@ fn cache_find_construct_and_destruct() {
         gpu_program_cache::find_cached_program(Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[RESOURCE_SET_ADD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -943,7 +895,6 @@ fn cache_find_construct_and_destruct() {
         gpu_program_cache::construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, MEMSET, 0x0040_1050])
     .setup(|e, _| {
         setup_cache_world(e);
         let this = e.mem.alloc(0x3c);
@@ -953,9 +904,7 @@ fn cache_find_construct_and_destruct() {
     .assert_same();
 
     Diff::new(entry!(0x00ee_9a60, gpu_program_cache::destruct(Ptr)))
-        .goes_by_address(&[FREE_STRING_ARRAY])
         .family(&NIMAIN)
-        .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
         .setup(|e, _| {
             let empty = setup_cache_world(e);
             let this = make_cache(e, empty);
@@ -976,9 +925,7 @@ fn cache_find_construct_and_destruct() {
         0x00ee_9ca0,
         gpu_program_cache::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[FREE_STRING_ARRAY])
     .family(&NIMAIN)
-    .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);

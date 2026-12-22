@@ -148,7 +148,6 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
         .record()
         // tesform::set_file follows the parent chain and reads master flags and the list head in place.
         .ignore_calls(&[0x0047_3c70, 0x0047_1c20, 0x0046_0140])
-        .goes_by_address(&[0x0040_3550, 0x0040_77c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(NODE_COUNTS)])
         .setup(|e, case| {
             install_region_lists(e, 0);
@@ -378,7 +377,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         .record()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x0085_3130])
         .translation_calls_plainly(&[0x0040_19d0])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
@@ -678,7 +676,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1036,8 +1033,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
     const PIXEL_BYTES: u32 = 64 * 64 * 4;
     Diff::new(entry!(0x004f_2ee0, region::default_full_mask() -> Ptr))
         .record()
-        .goes_by_address(&[0x00a7_c190, 0x00a6_9dd0, 0x00a6_abb0])
-        .goes_by_address(&[0x0043_81b0])
         .control_words(&ROUNDING_BY_THREAD)
         .max_calls(100_000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1123,7 +1118,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1134,7 +1128,6 @@ fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_it
     const GET_WORLD_LOCATION: u32 = 0x0057_5650;
     Diff::new(entry!(0x004f_2640, region::player_has_imposter(u32) -> bool))
         .record()
-        .goes_by_address(&[0x0054_7110, 0x0057_5650])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 0x1234, 0x5678, 0x9876]),
@@ -1390,7 +1383,6 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
     Diff::new(entry!(0x004f_0f80, region::init_region(Ptr)))
         .record()
         .ignore_calls(&[0x0047_c850, 0x0046_0140])
-        .goes_by_address(&[0x0058_6280])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(NODE_COUNTS)])
         .setup(|e, case| {
             install_sound_records(e, 0, 7);
@@ -1585,7 +1577,6 @@ fn weather_update_clears_stale_weather_before_lookup_and_cast() {
             weather_head(e, data + MEMBER, 0x1234_5678, 1);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1717,7 +1708,6 @@ fn imposter_visibility_preserves_root_and_child_paths() {
         region::set_imposter_visible(Ptr, u8, u8)
     ))
     .with(|diff| check(diff, 0x004f_24e0))
-    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1725,7 +1715,6 @@ fn imposter_visibility_preserves_root_and_child_paths() {
         region::set_imposters_visible(Ptr, u8, u8)
     ))
     .with(|diff| check(diff, 0x004f_2480))
-    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }
@@ -1955,7 +1944,6 @@ fn weather_load_restores_warnings_and_reports_only_signed_count_growth_with_a_fo
         region::load_weather_data(Ptr, Ptr, Ptr)
     ))
     .record()
-    .goes_by_address(&[0x0043_b2b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let (before, after) = match case.word(1) {
@@ -2666,7 +2654,6 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
 fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
     let check = |diff: Diff| {
         diff.record()
-            .goes_by_address(&[0x0040_8da0])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
                 install_record_resources(e, 0);
@@ -2776,7 +2763,6 @@ fn texture_revision_prefs_and_clamp_keep_wrap_and_word_truncation() {
     Diff::new(entry!(0x004f_3200, region::set_base_clamp_mode(Ptr, u32)))
         .record()
         .family(&engine_typed::process::PROCESS)
-        .goes_by_address(&[0x00a6_9dd0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 0x1234_ffff])])
         .expect_stops(|case| case.word(0) == 2)
         .setup(|e, case| {
@@ -3451,8 +3437,6 @@ trait RegionDiff {
 impl RegionDiff for Diff {
     fn record(self) -> Diff {
         self.family_with_doubles(&FORMS)
-            .goes_by_address(&[chunks::READ_DATA])
-            .goes_by_address(&[LIST_REMOVE_HEAD, 0x0048_3710, 0x0054_9580, HEADER_PRIORITY])
             .ignore_calls(&[0x0040_2d30])
             .translation_calls_plainly(&[0x00ed_4563])
             .family(&engine_typed::facegen::FACEGEN)
@@ -3622,7 +3606,6 @@ fn record_copy_constructors_keep_source_aliasing_and_allocation_failures() {
     };
     Diff::new(entry!(0x004f_2870, region::copy_construct_landscape_data(Ptr, Ptr) -> Ptr))
         .with(|diff| check(diff, false))
-        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3d50, region::copy_construct_map_data(Ptr, Ptr) -> Ptr))
@@ -3651,7 +3634,6 @@ fn record_copies_handle_outer_and_inner_allocation_failures() {
     };
     Diff::new(entry!(0x004f_2b10, region::copy_landscape_data(Ptr) -> Ptr))
         .with(|diff| check(diff, false))
-        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3f80, region::copy_map_data(Ptr) -> Ptr))
@@ -4245,7 +4227,6 @@ fn points_match_checks_x_before_y() {
             let (this, other) = comparison_points(e, case.word(0));
             vec![this, other]
         })
-        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }
@@ -4264,7 +4245,6 @@ fn point_and_value_match_rejects_null_or_mismatched_inputs() {
             let value = if case == 4 { 7.25f32 } else { 7.125 };
             vec![this, other, value.to_bits()]
         })
-        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }

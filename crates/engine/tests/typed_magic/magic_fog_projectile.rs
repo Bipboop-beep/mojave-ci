@@ -2,8 +2,8 @@
 //!
 //! What stands in: the projectile's vtable slots, the node, particle, Havok, light and
 //! save-load calls, the settings and the allocator. A function that reaches this family's own
-//! functions names the magic family where they run natively, or doubles them and lists them in
-//! `goes_by_address`; the leaf family's getters are named where they are reached.
+//! functions names the magic family where they run natively, or doubles them;
+//! the leaf family's getters are named where they are reached.
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -252,15 +252,8 @@ fn float_setter_stores_at_0x18_quieting_nans() {
 fn constructor_initialises_the_fog() {
     Diff::new(entry!(0x0081_9360, fog::magic_fog_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0081_9a90, 0x0081_9ca0])
     .family(&engine_typed::draw_f::DRAW_F)
-.goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
-.goes_by_address(&[0x0058_6150])
-.goes_by_address(&[0x0081_c470])
-.goes_by_address(&[0x0081_c470])
-.goes_by_address(&[0x0081_c4a0, 0x0091_85e0])
 .control_words(&super::ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let with_location = case.word(0) != 0;
@@ -321,9 +314,6 @@ fn constructor_initialises_the_fog() {
             if with_light { 0x4400 } else { 0 },
         ]
     })
-    .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .goes_by_address(&[0x00ad_8ce0])
-.goes_by_address(&[0x0081_dd00, 0x0081_e570, 0x0081_eba0])
 .run()
     .assert_same();
 }
@@ -331,10 +321,6 @@ fn constructor_initialises_the_fog() {
 #[test]
 fn destructor_releases_everything() {
     Diff::new(entry!(0x0081_96e0, fog::fn_008196e0(Ptr)))
-        .goes_by_address(&[0x0081_9830])
-        .goes_by_address(&[0x0040_3e20, 0x0048_3710, 0x0080_fcc0])
-        .goes_by_address(&[0x0091_85e0])
-        .goes_by_address(&[0x0081_de70])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let sound_valid = case.word(0) != 0;
@@ -361,7 +347,6 @@ fn destructor_releases_everything() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -369,7 +354,6 @@ fn destructor_releases_everything() {
 #[test]
 fn list_free_releases_each_record() {
     Diff::new(entry!(0x0081_9830, fog::fn_00819830(Ptr)))
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let records = case.word(0);
@@ -392,19 +376,6 @@ fn list_free_releases_each_record() {
 fn particles_are_scaled_through_the_tree() {
     Diff::new(entry!(0x0081_9890, fog::fn_00819890(Ptr, u32)))
         .family(&magic::MAGIC)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_b300,
-            0x0043_b480,
-            0x0043_b4a0,
-            0x0065_3270,
-            SPAWNER_SPREAD,
-        ])
-        .goes_by_address(&[0x0063_9aa0])
-        .goes_by_address(&[0x0075_9450, 0x0098_adb0])
-        .goes_by_address(&[0x004a_7bd0])
-        .goes_by_address(&[0x0044_4020, 0x004d_7d50])
-        .goes_by_address(&[0x0044_4020, 0x004d_7d50])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -440,7 +411,6 @@ fn particles_are_scaled_through_the_tree() {
             e.register_double(CHILD_AT, move |_, _| ret(child));
             vec![this, node]
         })
-        .goes_by_address(&[0x004d_7d70])
         .run()
         .assert_same();
 }
@@ -458,22 +428,6 @@ fn float_setter_at_0x2c_quietens_nans() {
 fn init_3d_scales_the_area_effect_and_starts_the_idle() {
     Diff::new(entry!(0x0081_9a90, fog::magic_fog_projectile_init_3d(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0081_9890])
-        .goes_by_address(&[
-            0x0043_0830,
-            0x0043_b230,
-            0x0043_d410,
-            0x0044_0460,
-            0x0044_0490,
-            0x0047_aa40,
-            0x0048_fef0,
-            0x0065_3270,
-            0x00a5_9c60,
-        ])
-        .goes_by_address(&[0x0098_adb0])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_81b0, 0x0047_aab0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -516,10 +470,6 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x00a5_9660])
-        .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
-        .goes_by_address(&[0x0047_a520])
         .run()
         .assert_same();
 }
@@ -528,40 +478,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
 fn controller_setup_asks_the_reference_first() {
     Diff::new(entry!(0x0081_9ca0, fog::fn_00819ca0(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_7860,
-            0x0045_43c0,
-            0x0047_c850,
-            0x0063_3c90,
-            0x0081_0510,
-            0x0081_0530,
-            0x0081_0550,
-            0x0081_0570,
-            0x0081_0590,
-            0x0081_05c0,
-            0x0081_05e0,
-            0x0081_0610,
-            0x0081_0640,
-            0x0081_0660,
-            0x0081_06b0,
-            0x008a_c890,
-            0x008d_6f30,
-            0x0093_06d0,
-            0x00aa_13e0,
-            0x00c6_d7a0,
-            0x00c6_da50,
-            0x00c6_de10,
-            0x00c7_0c90,
-        ])
-        .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
-        .goes_by_address(&[0x0052_5420])
-        .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
-        .goes_by_address(&[0x0057_b1d0])
-        .goes_by_address(&[0x004a_3a20, 0x005d_be10])
-        .goes_by_address(&[0x004a_3a20, 0x005d_be10])
-        .goes_by_address(&[0x0055_3300, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
-        .goes_by_address(&[0x0062_1ad0, SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let save_flag = case.word(1) != 0;
@@ -628,10 +545,6 @@ fn controller_setup_asks_the_reference_first() {
             });
             vec![this]
         })
-        .goes_by_address(&[0x004b_5260])
-        .goes_by_address(&[0x00c6_a350])
-        .goes_by_address(&[0x0054_71e0])
-        .goes_by_address(&[0x0056_20e0, 0x0070_c440])
         .run()
         .assert_same();
 }
@@ -643,17 +556,6 @@ fn update_ages_and_pulses() {
         fog::magic_fog_projectile_update(Ptr, f32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0040_6cc0,
-        0x0044_0460,
-        0x0045_7990,
-        0x0045_87d0,
-        0x0081_06b0,
-        0x0081_0a80,
-        0x0093_06d0,
-        0x00ec_62c0,
-    ])
     .inputs(&[Input::F32, Input::Flag, Input::Flag, Input::Flag])
     .max_cases(64)
     .setup(|e, case| {
@@ -702,9 +604,7 @@ fn update_ages_and_pulses() {
         }
         vec![this, time.to_bits()]
     })
-    .goes_by_address(&[0x00ad_8ce0])
     .control_words(&super::ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0081_c320])
     .run()
     .assert_same();
 }
@@ -715,12 +615,7 @@ fn save_and_load_the_records() {
         0x0081_ade0,
         fog::magic_fog_projectile_save_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0062_1b00])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79b0])
-    .goes_by_address(&[0x0081_e8c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -759,12 +654,6 @@ fn save_and_load_the_records() {
 fn load_reads_the_records() {
     Diff::new(entry!(0x0081_afa0, fog::fn_0081afa0(Ptr, u32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0081_9830])
-        .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
-        .goes_by_address(&[0x0081_aa80])
-        .goes_by_address(&[super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79e0])
-        .goes_by_address(&[0x0081_e980])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -821,21 +710,7 @@ fn init_load_game_resolves_the_records() {
         0x0081_b180,
         fog::magic_fog_projectile_init_load_game(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0062_1b20])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0081_9a90])
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_1460,
-        0x0048_39c0,
-        0x0081_0fd0,
-        0x008d_6f30,
-    ])
-    .goes_by_address(&[0x004f_d400, super::SAVE_VERSION])
-    .goes_by_address(&[0x004f_d380])
-    .goes_by_address(&[0x0081_c470, 0x0081_ea40])
-    .goes_by_address(&[0x0081_c470, 0x0081_ea40])
-    .goes_by_address(&[0x0081_bf80])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;
@@ -884,7 +759,6 @@ fn init_load_game_resolves_the_records() {
         }
         vec![this, 0x77, 3]
     })
-    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }
@@ -895,17 +769,6 @@ fn finish_init_load_game_sets_the_filter() {
         0x0081_b430,
         fog::magic_fog_projectile_finish_init_load_game(Ptr, u32, u32)
     ))
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0059_ce80,
-        0x0081_0ff0,
-        0x0093_06d0,
-        0x0093_1ed0,
-        0x0093_2520,
-    ])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
-    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
-    .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_controller = case.word(0) != 0;
@@ -940,8 +803,6 @@ fn finish_init_load_game_sets_the_filter() {
         }
         vec![this, 0x77, 3]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

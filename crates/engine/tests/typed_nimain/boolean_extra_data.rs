@@ -9,8 +9,6 @@ use engine_typed::nimain::{boolean_extra_data, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 
@@ -60,7 +58,6 @@ fn boolean_extra_data_lifecycle_and_equality() {
         boolean_extra_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -77,7 +74,6 @@ fn boolean_extra_data_lifecycle_and_equality() {
         boolean_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, INT_MAP_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -96,7 +92,6 @@ fn boolean_extra_data_lifecycle_and_equality() {
         boolean_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
@@ -113,7 +108,6 @@ fn boolean_extra_data_streaming_and_viewer_strings() {
         boolean_extra_data::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, 0x0053_9f50, 0x00a4_71d0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -133,7 +127,6 @@ fn boolean_extra_data_streaming_and_viewer_strings() {
         boolean_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -151,7 +144,6 @@ fn boolean_extra_data_streaming_and_viewer_strings() {
         boolean_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
@@ -164,7 +156,6 @@ fn boolean_extra_data_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

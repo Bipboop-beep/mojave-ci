@@ -249,7 +249,6 @@ fn color_interp_get_channel_posed() {
         words(e, this + COLOR_VALUE, &color);
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }
@@ -311,7 +310,6 @@ fn color_interp_save_binary() {
     // Data or none.
     Diff::new(entry!(0x00a3_bce0, color_interp::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a6_98a0, 0x00a7_24d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -380,7 +378,6 @@ fn color_interp_collapse() {
     // Data or none; the key count; the key type; the key size; a later key differs or not.
     Diff::new(entry!(0x00a3_bdc0, color_interp::collapse(Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 3]),
@@ -524,7 +521,6 @@ fn color_interp_update() {
         let value = block(e, 0x10, &[0xdead_beef; 4]);
         vec![this, time.to_bits(), 0, value]
     })
-    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }
@@ -538,7 +534,6 @@ fn color_interp_copy_members() {
         color_interp::copy_members(Ptr, Ptr, u32)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2]),
@@ -586,7 +581,6 @@ fn color_interp_create() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -597,8 +591,6 @@ fn color_interp_is_equal() {
     // answer.
     Diff::new(entry!(0x00a3_c190, color_interp::is_equal(Ptr, Ptr) -> bool))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00c8_5800])
-        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -647,7 +639,6 @@ fn color_interp_create_clone() {
         color_interp::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -678,8 +669,6 @@ fn color_interp_create_clone() {
         e.mem.set_u32(source + LAST_INDEX, case.word(3));
         vec![source, case.word(4)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -727,8 +716,6 @@ fn color_interp_get_viewer_strings() {
             .set_u16(strings + 0xe, u16::try_from(case.word(2)).unwrap());
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -780,7 +767,6 @@ fn color_interp_scalar_deleting_destructor() {
         }
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }

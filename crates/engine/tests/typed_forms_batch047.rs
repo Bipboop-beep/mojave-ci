@@ -21,7 +21,6 @@ fn furniture_marker_bounds() {
 #[test]
 fn health_component_full_form_type_and_null() {
     Diff::new(entry!(0x0048_72e0,record_loaders::health_component(Ptr)->u32))
-        .goes_by_address(&[0x0040_1170])
         .inputs(&[Input::Of(&[0, 1, 0x18, 0x28, 0x2a, 0x2b, 0x118, 0x128])])
         .setup(|e, c| {
             let kind = c.word(0);
@@ -31,19 +30,6 @@ fn health_component_full_form_type_and_null() {
         .run()
         .assert_same();
 }
-const CALLS: &[u32] = &[
-    0x0047_2660,
-    0x0048_5110,
-    0x0048_4ab0,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0040_1660,
-    0x0047_2890,
-    0x0048_7050,
-    0x0048_61f0,
-    0x0040_1680,
-    0x0047_27f0,
-];
 const MODES: Input = Input::Of(&[0, 1, 2, 3, 4, 5]);
 fn stream(e: &mut Engine, mode: u32, kind: u32, tags: &'static [&'static [u8; 4]]) -> Vec<u32> {
     let form = e.mem.alloc(0xc0);
@@ -101,9 +87,7 @@ fn stream(e: &mut Engine, mode: u32, kind: u32, tags: &'static [&'static [u8; 4]
 #[test]
 fn hair_load_accepts_only_exact_type() {
     Diff::new(entry!(0x005f_dcb0,record_loaders::load_hair(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
         .inputs(&[MODES])
-        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             stream(
                 e,
@@ -114,15 +98,12 @@ fn hair_load_accepts_only_exact_type() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
 #[test]
 fn image_space_old_layout_inserts_exposure_before_swap() {
     Diff::new(entry!(0x0052_b440,record_loaders::load_image_space(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x00b8_ad00, 0x004b_7580])
         .inputs(&[MODES])
         .setup(|e, c| {
             e.register_double(0x004b_7580, |e, a| {
@@ -143,12 +124,7 @@ fn image_space_old_layout_inserts_exposure_before_swap() {
 fn furniture_loads_script_swaps_and_marker_bits() {
     const PARTS: &[u32] = &[0x0047_81e0, 0x006e_cd40, 0x0048_cd90];
     Diff::new(entry!(0x0050_8fd0,record_loaders::load_furniture(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
-        .goes_by_address(PARTS)
-        .goes_by_address(&[0x0040_3570])
         .inputs(&[MODES])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -175,11 +151,7 @@ fn furniture_loads_script_swaps_and_marker_bits() {
 fn idle_load_conditions_and_link_ids() {
     const PARTS: &[u32] = &[0x0068_0960, 0x0040_3d30, 0x0046_2230, 0x005f_ea20];
     Diff::new(entry!(0x005f_e810,record_loaders::load_idle(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
-        .goes_by_address(PARTS)
-        .goes_by_address(&[0x0043_6aa0])
         .inputs(&[MODES])
-        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             e.map(0x011c_b6a0, 4);
             e.mem.set_u32(0x011c_b6a0, 0x5678);
@@ -200,7 +172,6 @@ fn idle_load_conditions_and_link_ids() {
                 ],
             )
         })
-        .goes_by_address(&[0x005f_fbf0])
         .run()
         .assert_same();
 }
@@ -223,25 +194,10 @@ fn idle_world(e: &mut Engine) -> u32 {
     }
     idle
 }
-const IDLE_CALLS: &[u32] = &[0x0040_37b0, 0x0040_37d0, 0x00ec_43fb];
 #[test]
 fn idle_resolves_compiled_ids_and_validates_sections() {
     Diff::new(entry!(0x005f_eb90, idle_order::initialize_idle(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(IDLE_CALLS)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0043_6aa0,
-            0x0068_0a20,
-            0x005f_f160,
-            0x005f_f190,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x008d_8040,
-            0x0067_3400,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Of(&[0, 7, 8, 19, 20, 21, 22, u32::MAX])])
         .setup(|e, c| {
             let section = c.word(0);
@@ -282,10 +238,7 @@ fn idle_resolves_compiled_ids_and_validates_sections() {
 #[test]
 fn idle_inserts_into_root_child_or_loose_arrays() {
     Diff::new(entry!(0x005f_edb0,idle_order::insert_idle(Ptr)->bool))
-        .goes_by_address(&[0x005f_efa0])
         .family(&LEAVES)
-        .goes_by_address(IDLE_CALLS)
-        .goes_by_address(&[0x005f_f200, 0x005f_e770])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -330,17 +283,13 @@ fn idle_inserts_into_root_child_or_loose_arrays() {
             });
             vec![idle]
         })
-        .goes_by_address(&[0x004d_6100, 0x0060_04f0, 0x0060_0690, 0x0061_bc10])
         .run()
         .assert_same();
 }
 #[test]
 fn idle_reorders_followers_and_reports_duplicates() {
     Diff::new(entry!(0x005f_efa0, idle_order::order_successors(Ptr, u32)))
-        .goes_by_address(&[0x005f_efa0])
         .family(&LEAVES)
-        .goes_by_address(IDLE_CALLS)
-        .goes_by_address(&[0x0067_33e0])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -380,7 +329,6 @@ fn idle_reorders_followers_and_reports_duplicates() {
             });
             vec![idle, if mode == 0 { 0 } else { array }]
         })
-        .goes_by_address(&[0x0061_bc10, 0x0061_bd20, 0x0061_bdc0])
         .run()
         .assert_same();
 }
@@ -388,8 +336,6 @@ fn idle_reorders_followers_and_reports_duplicates() {
 fn screen_type_swaps_after_the_final_chunk() {
     Diff::new(entry!(0x005a_72f0,record_loaders::load_screen_type(Ptr,Ptr)->bool))
         .inputs(&[MODES])
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x005a_7400])
         .setup(|e, c| {
             e.register_double(0x005a_7400, |e, a| {
                 e.mem.set_u32(a[0], 0x1234);
@@ -405,8 +351,6 @@ fn screen_load_locations_and_legacy_warning() {
     Diff::new(entry!(0x005a_68d0,record_loaders::load_screen_record(Ptr,Ptr)->bool))
         .inputs(&[MODES])
         .family(&LEAVES)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0040_37f0, 0x0040_1000, 0x005a_6b10, 0x0089_1170])
         .setup(|e, c| {
             e.register_double(0x0040_37f0, |_, _| true.into_ret());
             e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -430,8 +374,6 @@ fn screen_load_locations_and_legacy_warning() {
                 ],
             )
         })
-        .goes_by_address(&[0x0048_e3d0])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -439,17 +381,6 @@ fn screen_load_locations_and_legacy_warning() {
 fn screen_matching_uses_cell_id_or_world_and_grid() {
     Diff::new(entry!(0x005a_6ec0,record_loaders::can_display_screen(Ptr,Ptr)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_1170,
-            0x0042_5fd0,
-            0x0054_ddd0,
-            0x0054_4c60,
-            0x0054_4c30,
-            0x0058_7410,
-            0x008d_6f30,
-            0x0057_5d70,
-            0x0058_7440,
-        ])
         .inputs(&[Input::Of(&[0, 0x39, 0x3a, 0x40, 0x41, 0x69, 0x139]), MODES])
         .setup(|e, c| {
             let kind = c.word(0);
@@ -511,8 +442,6 @@ fn land_load_reads_zero_tags_and_only_appends_nonzero_grass() {
         b"TNAM",
     ];
     Diff::new(entry!(0x0054_12a0,land_records::load_land(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0089_1170, 0x0090_5820])
         .inputs(&[MODES])
         .setup(|e, c| {
             let args = stream(e, c.word(0), 0x12, TAGS);
@@ -545,13 +474,6 @@ fn land_load_reads_zero_tags_and_only_appends_nonzero_grass() {
 fn land_compare_checks_grass_order_and_length() {
     Diff::new(entry!(0x0054_0ec0,land_records::different_land(Ptr,Ptr)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_5270,
-            0x00ec_4835,
-            0x0096_11e0,
-            0x0089_1170,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -577,13 +499,6 @@ fn land_compare_checks_grass_order_and_length() {
         .run()
         .assert_same();
 }
-const RESOLVE: &[u32] = &[
-    0x0048_4e60,
-    0x0048_5d50,
-    0x0048_39c0,
-    0x00ec_43fb,
-    0x0063_f7b0,
-];
 fn resolution(e: &mut Engine) -> u32 {
     let owner = idle_world(e);
     e.register_double(0x0048_4e60, |_, _| 0x5500u32.into_ret());
@@ -609,15 +524,6 @@ fn resolution(e: &mut Engine) -> u32 {
 fn land_grass_resolution_removes_missing_nodes_and_checks_textures() {
     Diff::new(entry!(0x0054_0fe0, land_records::resolve_land(Ptr)))
         .family(&LEAVES)
-        .goes_by_address(RESOLVE)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0089_1170,
-            0x0090_5330,
-            0x0072_6c60,
-            0x0054_1250,
-            0x0048_4ab0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -666,8 +572,6 @@ fn land_grass_resolution_removes_missing_nodes_and_checks_textures() {
 fn leveled_resolution_removes_missing_objects_and_reports_global() {
     Diff::new(entry!(0x0048_8570, land_records::resolve_leveled(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(RESOLVE)
-        .goes_by_address(&[0x0048_1760, 0x0040_e7f0])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -703,34 +607,13 @@ fn leveled_resolution_removes_missing_objects_and_reports_global() {
             e.register_double(0x0047_4cb0, move |_, _| (mode & 1).into_ret());
             vec![list, if mode == 0 { 0 } else { owner }]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
 #[test]
 fn furniture_activates_seats_and_checks_every_sleep_denial() {
     use engine_typed::forms::furniture_use;
-    const CALLS: &[u32] = &[
-        0x00ec_43fb,
-        0x0095_0340,
-        0x0050_98c0,
-        0x0050_9890,
-        0x0050_94b0,
-        0x0050_94f0,
-        0x0095_3d80,
-        0x0056_7790,
-        0x0057_85e0,
-        0x008d_6f30,
-        0x0054_44c0,
-        0x0057_5d10,
-        0x0097_64a0,
-        0x0050_98e0,
-        0x0082_2e00,
-        0x0070_54f0,
-        0x0040_3df0,
-    ];
     Diff::new(entry!(0x0050_95b0,furniture_use::activate(Ptr,Ptr,Ptr,u32,u32,u32)->bool))
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -805,18 +688,7 @@ use engine_typed::forms::lights;
 #[test]
 fn light_load_handles_script_sound_and_data_defaults() {
     Diff::new(entry!(0x0050_caf0,record_loaders::load_light(Ptr,Ptr)->bool))
-        .goes_by_address(CALLS)
-        .goes_by_address(&[
-            0x0040_3570,
-            0x006e_cd40,
-            0x0048_cd90,
-            0x0047_81e0,
-            0x0047_a290,
-            0x0069_3dc0,
-        ])
         .inputs(&[MODES])
-        .goes_by_address(&[0x0048_92d0])
-        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             let mode = c.word(0);
             let args = stream(
@@ -852,24 +724,12 @@ fn light_load_handles_script_sound_and_data_defaults() {
             });
             args
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
 #[test]
 fn light_attenuation_checks_flags_methods_and_zero_distance() {
     Diff::new(entry!(0x0050_c350, lights::attenuate(u32, u32)))
-        .goes_by_address(&[
-            0x0065_3270,
-            0x0040_3e20,
-            0x0050_c630,
-            0x0050_c660,
-            0x0050_c690,
-            0x005f_36f0,
-            0x0050_e620,
-            0x0043_d4d0,
-            0x0045_0410,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
             Input::Of(&[0, 7, u32::MAX]),
@@ -960,14 +820,6 @@ fn light_tree(e: &mut Engine, mode: u32) -> Vec<u32> {
 fn light_find_walks_nulls_branches_and_geometry() {
     Diff::new(entry!(0x0050_d6d0,lights::find_light(u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0043_b480,
-            0x0043_b4a0,
-            0x0063_3c90,
-            0x0045_cec0,
-            0x0043_b300,
-            0x0050_d6d0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| light_tree(e, c.word(0)))
         .run()
@@ -976,17 +828,14 @@ fn light_find_walks_nulls_branches_and_geometry() {
 #[test]
 fn light_stop_particles_descends_and_skips_missing_properties() {
     Diff::new(entry!(0x0050_d640, lights::stop_particles(u32)))
-        .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x00a5_9d30, 0x0050_d640])
         .inputs(&[MODES])
         .setup(|e, c| light_tree(e, c.word(0)))
-        .goes_by_address(&[0x004b_c450])
         .run()
         .assert_same();
 }
 #[test]
 fn light_model_node_wraps_non_nodes_and_handles_failed_allocations() {
     Diff::new(entry!(0x0050_d4c0,lights::model_node(Ptr,u32)->u32))
-        .goes_by_address(&[0x0044_a670, 0x00aa_13e0, 0x00a5_ecb0])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -1005,7 +854,6 @@ fn light_model_node_wraps_non_nodes_and_handles_failed_allocations() {
             e.register_double(0x00a5_ecb0, |_, a| a[0].into_ret());
             vec![form, 0x1234]
         })
-        .goes_by_address(&[0x0050_fe50])
         .run()
         .assert_same();
 }
@@ -1022,18 +870,6 @@ fn light_clone_releases_models_and_covers_named_and_fade_nodes() {
     ];
     Diff::new(entry!(0x0050_d250,lights::clone_3d(Ptr,u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(EFFECTS)
-        .goes_by_address(&[
-            0x0063_3c90,
-            0x0045_cec0,
-            0x0048_cee0,
-            0x0043_8170,
-            0x00b4_e150,
-            0x0050_d4a0,
-            0x0056_7400,
-            0x00aa_13e0,
-            0x00a5_d2c0,
-        ])
         .inputs(&[MODES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -1084,26 +920,6 @@ fn light_generate_checks_water_addons_and_jip_point_light_size() {
     ];
     Diff::new(entry!(0x0050_d810,lights::generate(Ptr,u32,u32,bool)->u32))
         .family(&LEAVES)
-        .goes_by_address(EFFECTS)
-        .goes_by_address(&[
-            0x008d_6f30,
-            0x0057_b0a0,
-            0x0040_1170,
-            0x0057_8400,
-            0x004a_0bd0,
-            0x0050_de10,
-            0x0050_d6d0,
-            0x00aa_13e0,
-            0x00a7_d670,
-            0x0043_8170,
-            0x0056_8cb0,
-            0x0043_b230,
-            0x004a_8a90,
-            0x005d_43c0,
-            0x0041_f810,
-            0x0050_dd90,
-            0x0045_0b80,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
             let mode = c.word(0);

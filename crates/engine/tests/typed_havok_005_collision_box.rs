@@ -61,7 +61,6 @@ mod collision_box {
             serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -91,7 +90,6 @@ mod collision_box {
             }
             vec![this, world]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -105,21 +103,6 @@ mod collision_box {
             cb::bhk_collision_box_update(Ptr<cb::BhkCollisionBox>)
         ))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x00a2_9680])
-        .goes_by_address(&[
-            0x0044_ddc0,
-            0x0045_8b20,
-            0x004a_3e00,
-            0x0062_0b80,
-            0x0068_15c0,
-        ])
-        .goes_by_address(&[
-            0x0044_ddc0,
-            0x0045_8b20,
-            0x004a_3e00,
-            0x0062_0b80,
-            0x0068_15c0,
-        ])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3, 4])])
         .local_at(SET_POSITION, 1, 16)
         .setup(|e, c| {
@@ -168,7 +151,6 @@ mod collision_box {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -196,7 +178,6 @@ mod collision_box {
             let controller = if scenario == 2 { 0 } else { controller };
             vec![this, 0x3000, controller]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -208,7 +189,6 @@ mod collision_box {
             cb::bhk_collision_box_get_viewer_strings(Ptr<cb::BhkCollisionBox>, Ptr)
         ))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let thread = e.tls();
@@ -233,8 +213,6 @@ mod collision_box {
             e.mem.set_u16(array + 0xe, 4);
             vec![this, array]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

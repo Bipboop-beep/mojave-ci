@@ -12,8 +12,6 @@ const FIELD_FLAGS: u32 = 0x18;
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const OBJECT_NET_COPY_MEMBERS: u32 = 0x00a5_d7a0;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 fn setup_world(e: &mut Engine) {
     object_world(e);
@@ -40,7 +38,6 @@ fn specular_property_create_clone() {
         specular_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, OBJECT_NET_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -66,7 +63,6 @@ fn specular_property_get_viewer_strings() {
         specular_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRING_ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -78,7 +74,6 @@ fn specular_property_get_viewer_strings() {
         let strings = make_viewer_strings(e, cap, 2);
         vec![prop, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

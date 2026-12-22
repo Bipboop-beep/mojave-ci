@@ -494,17 +494,6 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
 fn do_idle_diff() {
     Diff::new(engine_core::entry!(0x0077_0430, hud::idle::do_idle(Ptr<_>)))
         .families()
-        .goes_by_address(&[0x008b_c700])
-        .goes_by_address(&[0x0045_8030, 0x0096_7090])
-        .goes_by_address(&[0x0059_5d10, 0x005c_bb50])
-        .goes_by_address(&[0x0047_7ba0])
-        .goes_by_address(&[0x006b_f8f0, 0x0077_1520])
-        .goes_by_address(&[
-            0x0077_5670,
-            INTERFACE_RECORD_VALUE,
-            DISPLAY_QUEST_REMINDER,
-            HUD_GLOBAL_UPDATE,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2]),
@@ -522,8 +511,6 @@ fn do_idle_diff() {
         .max_cases(96)
         .float_sweep(4)
         .setup(idle_world)
-        .goes_by_address(&[0x0077_1540])
-        .goes_by_address(&[0x0057_9690])
         .run()
         .assert_same();
 }

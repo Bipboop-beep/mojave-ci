@@ -11,7 +11,7 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 
 fn viewer_diff(diff: Diff) -> Diff {
-    diff.family(&NIMAIN).goes_by_address(&[NI_ALLOC])
+    diff.family(&NIMAIN)
 }
 
 fn setup_name(e: &mut Engine, label: &[u8]) -> u32 {

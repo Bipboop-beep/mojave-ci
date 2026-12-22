@@ -46,7 +46,6 @@ fn render_state_materials_and_properties() {
         d3d_render_state::apply_material(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .setup(|e, _| {
         let (rs, _) = setup_rs_world(e);
         let rec = e.mem.alloc(0x4c);
@@ -61,7 +60,6 @@ fn render_state_materials_and_properties() {
         d3d_render_state::purge_material(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let (rs, _) = setup_rs_world(e);
@@ -77,18 +75,16 @@ fn render_state_materials_and_properties() {
     .assert_same();
 
     let configure = |diff: Diff| {
-        diff.family(&SHADER)
-            .goes_by_address(&[NI_NEW])
-            .setup(|e, _| {
-                let (rs, _) = setup_rs_world(e);
-                let def_mat = e.mem.alloc(0x4c);
-                e.mem.set_u32(def_mat + 0x44, 3);
-                e.mem.set_u32(0x011f_4a64, def_mat);
-                e.mem.set_u32(rs + 0x74, 0x0e0f_0000);
-                e.mem.set_u32(rs + 0x10e0, 0x1111);
-                e.mem.set_u32(rs + 0x10e8, 0x2222);
-                vec![rs]
-            })
+        diff.family(&SHADER).setup(|e, _| {
+            let (rs, _) = setup_rs_world(e);
+            let def_mat = e.mem.alloc(0x4c);
+            e.mem.set_u32(def_mat + 0x44, 3);
+            e.mem.set_u32(0x011f_4a64, def_mat);
+            e.mem.set_u32(rs + 0x74, 0x0e0f_0000);
+            e.mem.set_u32(rs + 0x10e0, 0x1111);
+            e.mem.set_u32(rs + 0x10e8, 0x2222);
+            vec![rs]
+        })
     };
     Diff::new(entry!(
         0x00e8_7a50,
@@ -327,7 +323,6 @@ fn render_state_defaults_construct_and_accessors() {
         d3d_render_state::construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[MEMBER_SET_UP, NI_NEW, OBJECT_NET_CONSTRUCT, MEMSET])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::F32])
     .float_sweep(6)
@@ -642,7 +637,6 @@ fn render_state_defaults_construct_and_accessors() {
 
     Diff::new(entry!(0x00e8_8b00, d3d_render_state::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_DELETE])
         .inputs(&[Input::Flag])
         .setup(move |e, c| vec![setup_destruct_rs(e, c.word(0) != 0)])
         .run()
@@ -653,7 +647,6 @@ fn render_state_defaults_construct_and_accessors() {
         d3d_render_state::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| vec![setup_destruct_rs(e, true), c.word(0)])
     .run()

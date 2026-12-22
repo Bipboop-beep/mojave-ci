@@ -16,7 +16,6 @@ const FAKE_SAVE_LINK: u32 = 0x00ff_3108;
 fn transform_not_equal_and_load_binary() {
     Diff::new(entry!(0x00a8_6c30, transform::not_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {

@@ -47,7 +47,6 @@ fn finish_checks(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>, dependencie
 fn check_finished_waits_for_dependencies_and_queueing() {
     Diff::new(entry!(0x006f_7140, terrain_chunk::check_finished(Ptr)))
         .family(&DISTANT_TERRAIN)
-        .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Of(&[1, 2, 3]), Input::Flag])
@@ -216,11 +215,6 @@ fn load_task_constructor_names_the_entry_without_the_data_prefix() {
         ) -> Ptr<BGSTerrainChunkLoadTask>
     ))
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[
-        QUEUED_FILE_ENTRY_CONSTRUCT,
-        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-        QUEUED_FILE_ENTRY_SET_FILE_NAME,
-    ])
     .family(&animation::ANIMATION)
     .inputs(&[
         Input::Of(&[0xffff_8000, 0x4242_7fff]),
@@ -287,7 +281,6 @@ fn load_task_drop_releases_each_held_object() {
         terrain_chunk::load_task_drop(Ptr<BGSTerrainChunkLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
@@ -306,7 +299,6 @@ fn deleting_load_task_destructor_frees_it_only_with_the_low_bit() {
         ) -> Ptr<BGSTerrainChunkLoadTask>
     ))
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
     .family(&engine_typed::draw_f::DRAW_F)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
@@ -322,9 +314,7 @@ fn queue_load_submits_diffuse_and_normal_maps_before_checking_completion() {
         0x006f_bbd0,
         terrain_chunk::queue_chunk_load(Ptr<BGSTerrainChunkLoadTask>)
     ))
-    .goes_by_address(&[0x0043_cc60, 0x0044_36c0])
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[1, 2, 3]), Input::Flag])
@@ -370,7 +360,6 @@ fn cancel_records_the_flag_before_forwarding_both_words() {
         terrain_chunk::cancel_chunk_load(Ptr<BGSTerrainChunkLoadTask>, u32, u32)
     ))
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[QUEUED_FILE_CANCEL])
     .inputs(&[Input::Of(&[0, 0x80, 1]), Input::Of(&[0, 0x100, u32::MAX])])
     .setup(|e, case| {
         let w = World::new(e);

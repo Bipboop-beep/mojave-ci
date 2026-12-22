@@ -13,22 +13,6 @@ impl ArrowCases for Diff {
             .family(&engine_typed::distant_terrain::DISTANT_TERRAIN)
             .family(&engine_typed::game_update::GAME_UPDATE)
             .translation_calls_plainly(&[0x0065_3290])
-            .goes_by_address(&[
-                0x0040_1000,
-                0x005d_3d10,
-                0x004b_5400,
-                0x00cb_2d90,
-                0x00cb_21e0,
-                0x00cb_2240,
-                0x005d_bf20,
-                0x0062_7920,
-                0x00ca_85f0,
-                0x00c9_c1d0,
-                0x0056_0d80,
-                0x0056_1690,
-                0x0040_1030,
-                0x0090_5330,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
                 Input::Of(&[0, 1, 2, u32::MAX]),
@@ -136,7 +120,6 @@ impl ArrowCases for Diff {
 fn lodge() {
     Diff::new(entry!(0x0062_a7e0, balance::lodge(Ptr, Ptr)))
         .arrow_cases()
-        .goes_by_address(&[0x005a_e3d0, 0x0062_1990])
         .run()
         .assert_same();
 }
@@ -144,7 +127,6 @@ fn lodge() {
 fn dislodge() {
     Diff::new(entry!(0x0062_ab60, balance::dislodge(Ptr, Ptr)))
         .arrow_cases()
-        .goes_by_address(&[0x0062_1990])
         .run()
         .assert_same();
 }

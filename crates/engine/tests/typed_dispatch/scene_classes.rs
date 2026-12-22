@@ -409,7 +409,6 @@ fn scene_multi_bound_world_bound() {
         classes::multi_bound_world_bound(Ptr<_>)
     ))
     .culling_translated(0x00c4_7250)
-    .goes_by_address(&[0x0054_67e0])
     .main_thread(0)
     .inputs(&[
         Input::Of(&[0x8_0000]),
@@ -551,7 +550,6 @@ fn scene_temp_remove_expired() {
         .common(0x00c4_4ed0)
         // Two NaN operands: the x87 keeps the larger payload, `f32` the first.
         .allow_nan_payloads()
-        .goes_by_address(&[0x0086_9260])
         .inputs(&[
             Input::Of(&[0, HALF, ONE, 0x7f80_0001]),
             Input::Of(&[ONE, TWO, 0x7f80_0001]),
@@ -578,7 +576,6 @@ fn scene_temp_update_downward() {
     ))
     .common(0x00c4_4e40)
     .other_threads()
-    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -597,7 +594,6 @@ fn scene_temp_update_selected() {
     ))
     .common(0x00c4_4e70)
     .other_threads()
-    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -617,7 +613,6 @@ fn scene_temp_update_rigid() {
     ))
     .common(0x00c4_4ea0)
     .other_threads()
-    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1019,16 +1014,6 @@ fn compound_bound_past_occluder() {
 
 // ---- The shadow scene node's shared compound frustum ----
 
-/// The culling family's frustum functions the build calls, standing in here (their own tests are
-/// above), and the op list's preparation.
-const SHARED_FRUSTUM_CALLS: &[u32] = &[
-    0x00c4_7980,
-    0x00c4_7a70,
-    0x00c4_8800,
-    0x00c4_7ae0,
-    0x00c4_9700,
-];
-
 /// A room of the portal graph: none, one in view with a frustum (its `iFreeOp` `ops`), out of view
 /// with one (a room in view always has one: the exe reads it).
 fn room(e: &mut Engine, kind: u32, ops: u32) -> u32 {
@@ -1058,7 +1043,6 @@ fn scene_node_build_shared_compound_frustum() {
     ))
     .family(&engine_typed::scene_node::SCENE_NODE)
     .family(&leaf::LEAVES)
-    .goes_by_address(SHARED_FRUSTUM_CALLS)
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1, 3]),
@@ -1093,7 +1077,6 @@ fn scene_node_build_shared_compound_frustum() {
         e.mem.set_u32(portal + 0x100, second);
         vec![node, 0x00ca_3e7a, portal]
     })
-    .goes_by_address(&[0x00c4_9850])
     .run()
     .assert_same();
 }

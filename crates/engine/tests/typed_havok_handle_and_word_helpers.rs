@@ -168,7 +168,7 @@ mod support_91_adjusts_the_pointers_and_removes_the_reference_group {
 
     #[test]
     fn adjusts_the_pointers_and_removes_the_reference() {
-        Diff::new(entry!(0x00d0_b530, support_91_adjusts_the_pointers_and_removes_the_reference_group::adjusts_the_pointers_and_removes_the_reference(Ptr, u32))).goes_by_address(&[0x00c9_1a70,0x00c9_18e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d0_b530, support_91_adjusts_the_pointers_and_removes_the_reference_group::adjusts_the_pointers_and_removes_the_reference(Ptr, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         let log = Rc::new(RefCell::new(Vec::new()));
@@ -329,7 +329,7 @@ mod support_91_compares_the_second_words_when_the_first_words_match_group {
 
     #[test]
     fn a_pair_is_queued_under_the_lock() {
-        Diff::new(entry!(0x00cf_7540, support_91_compares_the_second_words_when_the_first_words_match_group::a_pair_is_queued_under_the_lock(Ptr, u32, u32, u32, u32))).goes_by_address(&[0x00c9_0490,0x00c8_5750,0x00c9_0940,0x00c9_04e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_7540, support_91_compares_the_second_words_when_the_first_words_match_group::a_pair_is_queued_under_the_lock(Ptr, u32, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -379,7 +379,7 @@ args![queue, 0x11u32, 0x22u32, 0x33u32, 0x44u32+case.word(0)].to_vec()
 
     #[test]
     fn execute_object_calls_collision_updates_and_activation() {
-        Diff::new(entry!(0x00cf_7690, support_91_compares_the_second_words_when_the_first_words_match_group::execute_object_calls_collision_updates_and_activation(Ptr, Ptr))).goes_by_address(&[0x00c9_0490,0x00c8_5750,0x00c9_04e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_7690, support_91_compares_the_second_words_when_the_first_words_match_group::execute_object_calls_collision_updates_and_activation(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0101_1000, 0x1000);
@@ -462,7 +462,7 @@ args![queue, filter_op].to_vec()
 
     #[test]
     fn flush_pairs_sorts_calls_the_listeners_and_releases() {
-        Diff::new(entry!(0x00cf_7ae0, support_91_compares_the_second_words_when_the_first_words_match_group::flush_pairs_sorts_calls_the_listeners_and_releases(Ptr))).goes_by_address(&[0x00d9_ec10,0x00c8_5750,0x00c9_08c0,0x00cf_83c0,0x00c9_0490,0x00c9_04e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_7ae0, support_91_compares_the_second_words_when_the_first_words_match_group::flush_pairs_sorts_calls_the_listeners_and_releases(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0101_1000, 0x1000);
@@ -547,7 +547,7 @@ args![queue].to_vec()
 
     #[test]
     fn execute_runs_entity_operations_and_releases_their_objects() {
-        Diff::new(entry!(0x00cf_7c10, support_91_compares_the_second_words_when_the_first_words_match_group::execute_runs_entity_operations_and_releases_their_objects(Ptr))).goes_by_address(&[0x00c9_0490,0x00d9_ec10,0x00c9_14d0,0x00c9_1620,0x00cb_5750,0x00c9_04e0,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_7c10, support_91_compares_the_second_words_when_the_first_words_match_group::execute_runs_entity_operations_and_releases_their_objects(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0101_1000, 0x1000);
@@ -612,7 +612,7 @@ args![queue].to_vec()
         enqueue(e, queue, 4, [member, 0x0302_0100+case.word(0), 0, 0]);
         calls.borrow_mut().clear();
 args![queue].to_vec()
-}).goes_by_address(&[0x00ca_8420])
+})
 .run().assert_same();
     }
 
@@ -679,7 +679,7 @@ args![queue].to_vec()
         let keys = [7, 3, 9, 1, 8, 2, 6, 4, 5, 0];
         let base = keyed(e, &keys, 16);
 args![base, 0u32, 9u32-case.word(0), 0x0900_0200u32].to_vec()
-}).goes_by_address(&[0x00cf_83c0])
+})
 .run().assert_same();
     }
 
@@ -750,7 +750,7 @@ args![base, 0u32, 9u32-case.word(0), 0x0900_0200u32].to_vec()
         let keys = [4, 8, 1, 9, 2, 7, 3, 6, 0, 5];
         let base = keyed(e, &keys, 20);
 args![base, 0u32, 9u32-case.word(0), 0x0900_0210u32].to_vec()
-}).goes_by_address(&[0x00cf_8510])
+})
 .run().assert_same();
     }
 }
@@ -870,9 +870,7 @@ mod support_91_query_builds_the_records_and_runs_both_casts_object {
 
     #[test]
     fn query_builds_the_records_and_runs_both_casts() {
-        Diff::new(entry!(0x00d0_8420, support_91_query_builds_the_records_and_runs_both_casts_object::query_builds_the_records_and_runs_both_casts(Ptr, u32, u32, u32)))
-
-            .goes_by_address(&[0x00d9_a040]).allow_nan_payloads()
+        Diff::new(entry!(0x00d0_8420, support_91_query_builds_the_records_and_runs_both_casts_object::query_builds_the_records_and_runs_both_casts(Ptr, u32, u32, u32))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -906,7 +904,6 @@ mod support_91_query_builds_the_records_and_runs_both_casts_object {
                 let this = object(e, 0x7777, 1);
                 args![this, 0x1000u32, 0x2000u32, 0x3000u32+4*case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00d9_8ca0, 0x00d1_bd00])
             .run()
             .assert_same();
     }

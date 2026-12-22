@@ -29,7 +29,6 @@ impl BlendCases for Diff {
             .family(&engine_typed::cell_refs::CELL_REFS)
             .family(&engine_typed::magic::MAGIC)
             .family(&engine_typed::ai::AI)
-            .goes_by_address(&[0x0040_1000])
     }
 }
 
@@ -100,7 +99,6 @@ fn construct_setting() {
 #[test]
 fn delete_setting() {
     Diff::new(entry!(0x0063_2f60,blend::delete_setting(Ptr,u32)->Ptr))
-        .goes_by_address(&[0x0063_2f90, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3, u32::MAX])])
         .setup(|e, c| {
             let setting = e.mem.alloc(12);

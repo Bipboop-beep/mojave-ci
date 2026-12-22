@@ -106,29 +106,13 @@ fn world(e: &mut Engine) -> World {
 }
 
 trait Frame {
-    /// The AI family and the leaves on, the other families' typed callees by address.
-    fn ai(self, by_address: &[u32]) -> Diff;
+    /// The AI family and the leaves on.
+    fn ai(self) -> Diff;
 }
 
 impl Frame for Diff {
-    fn ai(self, by_address: &[u32]) -> Diff {
-        self.family(&AI)
-            .family(&leaf::LEAVES)
-            .goes_by_address(by_address)
-            .goes_by_address(&[
-                0x00c7_d630,
-                0x0040_ab30,
-                0x0048_f810,
-                0x0049_0330,
-                0x0049_55a0,
-                0x0084_9730,
-                0x0087_b850,
-                0x0040_6d30,
-                0x0056_53d0,
-                0x0056_6970,
-                0x0056_7730,
-                0x0056_7750,
-            ])
+    fn ai(self) -> Diff {
+        self.family(&AI).family(&leaf::LEAVES)
     }
 }
 
@@ -151,23 +135,6 @@ fn actor_p2_frame_process_level() {
         actor_p2_frame::change_process_level(Ptr<_>) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_f810,
-        0x0049_0330,
-        0x0049_55a0,
-        0x0084_9730,
-        0x0087_b850,
-        0x0056_53d0,
-        0x0096_11e0,
-        0x008d_0370,
-        0x008d_6f30,
-        0x0082_4970,
-        0x008b_3ab0,
-        0x008c_26e0,
-        0x008c_2b60,
-        0x009d_ccf0,
-    ])
-    .goes_by_address(&[0x008c_51f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&PROCESS_LEVEL_CASES)])
     .setup(|e, case| {
@@ -206,7 +173,6 @@ fn actor_p2_frame_process_level() {
         e.mem.set_u32(0x011d_df38, save_load);
         vec![w.actor]
     })
-    .goes_by_address(&[0x0057_4400])
     .run()
     .assert_same();
 }
@@ -220,26 +186,13 @@ const ANIMATION_CASES: [u32; 15] = [
     0x0800, 0x1840, 0x1c00,
 ];
 
-/// The thread test's typed callees in other families, and the animation's: by address.
-const ANIMATION_BY_ADDRESS: &[u32] = &[
-    0x0040_1000,
-    0x0041_81e0,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0057_15d0,
-    0x0057_2e50,
-];
-
 #[test]
 fn actor_p2_frame_loaded_animations() {
     Diff::new(entry!(
         0x0088_7d00,
         actor_p2_frame::reset_loaded_animations(Ptr<_>)
     ))
-    .ai(ANIMATION_BY_ADDRESS)
-    .goes_by_address(&[0x0044_6390, 0x0047_fd90])
-    .goes_by_address(&[0x0087_a730])
+    .ai()
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&ANIMATION_CASES)])
     .setup(|e, case| {
@@ -322,8 +275,6 @@ fn actor_p2_frame_loaded_animations() {
         set(e, 32, (s >> 12) & 1);
         vec![w.actor]
     })
-    .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -338,7 +289,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8970,
         actor_p2_frame::ragdoll_face_step(Ptr<_>, u32)
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&[0, 1, 3, 4, 7, 2]), Input::Of(&FLOATS)])
     .setup(|e, case| {
         let s = case.word(0);
@@ -363,7 +314,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8a20,
         actor_p2_frame::set_face_floats(Ptr<_>, f32, f32)
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&FLOATS), Input::Of(&FLOATS)])
     .setup(|e, case| vec![e.mem.alloc(0x160), case.word(0), case.word(1)])
     .run()
@@ -372,7 +323,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8a50,
         actor_p2_frame::ragdoll_byte_b3(Ptr<_>) -> u8
     ))
-    .ai(&[])
+    .ai()
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 0xff])])
     .setup(|e, case| {
@@ -386,7 +337,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8a70,
         actor_p2_frame::ragdoll_floats(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&FLOATS), Input::Of(&FLOATS)])
     .setup(|e, case| {
         let controller = e.mem.alloc(0x240);
@@ -401,7 +352,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8aa0,
         actor_p2_frame::clear_ragdoll_float(Ptr<_>)
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&FLOATS)])
     .setup(|e, case| {
         let controller = e.mem.alloc(0x240);
@@ -414,7 +365,7 @@ fn actor_p2_frame_ragdoll_and_face() {
         0x0088_8960,
         actor_p2_frame::pick_count_override() -> u8
     ))
-    .ai(&[])
+    .ai()
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 7])])
     .setup(|e, case| {
@@ -432,7 +383,7 @@ fn actor_p2_frame_process_forwarders() {
         0x0088_8ac0,
         actor_p2_frame::process_slot_2f0(Ptr<_>, f32)
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&FLOATS)])
     .setup(|e, case| vec![world(e).actor, case.word(0)])
     .run()
@@ -441,7 +392,7 @@ fn actor_p2_frame_process_forwarders() {
         0x0088_8af0,
         actor_p2_frame::detection_timer(Ptr<_>) -> f64
     ))
-    .ai(&[])
+    .ai()
     .inputs(&[Input::Of(&FLOATS)])
     .setup(|e, case| {
         let w = world(e);
@@ -454,7 +405,7 @@ fn actor_p2_frame_process_forwarders() {
         0x0088_8b20,
         actor_p2_frame::process_slot_2f8(Ptr<_>)
     ))
-    .ai(&[])
+    .ai()
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| vec![world(e).actor])
     .run()
@@ -464,8 +415,7 @@ fn actor_p2_frame_process_forwarders() {
         0x0088_b4e0,
         actor_p2_frame::process_after_light(Ptr<_>) -> u32
     ))
-    .ai(&[0x0041_8250])
-    .goes_by_address(&[0x005d_43c0])
+    .ai()
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[1, 0])])
     .setup(|e, case| {
@@ -481,7 +431,7 @@ fn actor_p2_frame_process_forwarders() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_6b10, actor_p2_frame::reset_ai(Ptr<_>) -> u8))
-        .ai(&[])
+        .ai()
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -503,30 +453,14 @@ const POSITION_CASES: [u32; 14] = [
     0x2000, 0x3d00,
 ];
 
-/// The other families' typed callees: the position, the bone's translate, the matrix product,
-/// the dismemberment, the parent cell, the moving test, the rigid body, the shadow scene node and
-/// its lighting update.
-const POSITION_BY_ADDRESS: &[u32] = &[
-    0x0043_6aa0,
-    0x0044_0460,
-    0x0043_f8d0,
-    0x0042_e8c0,
-    0x008d_6f30,
-    0x0049_38e0,
-    0x006f_a820,
-    0x0045_0b80,
-    0x00b5_d9f0,
-];
-
 #[test]
 fn actor_p2_frame_3d_position() {
     Diff::new(entry!(
         0x0088_b150,
         actor_p2_frame::update_3d_position(Ptr<_>)
     ))
-    .ai(POSITION_BY_ADDRESS)
+    .ai()
     .ignore_calls(&[0x0043_0830])
-    .goes_by_address(&[0x005d_43c0, 0x0043_f850])
     .inputs(&[Input::Of(&POSITION_CASES)])
     .setup(|e, case| {
         let s = case.word(0);
@@ -593,9 +527,6 @@ fn actor_p2_frame_3d_position() {
         set(e, 72, 0x0000_7272);
         vec![w.actor]
     })
-    .goes_by_address(&[0x0043_fa80, 0x0056_09b0])
-    .goes_by_address(&[0x0052_4ac0, 0x00c8_02d0])
-    .goes_by_address(&[0x004a_0c90, 0x0054_a070])
     .run()
     .assert_same();
 }

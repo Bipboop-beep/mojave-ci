@@ -43,9 +43,7 @@ mod support_93_counts_the_indices_of_the_layouts_dispatch {
 
     #[test]
     fn releases_the_pointers_and_the_array_then_the_base() {
-        Diff::new(entry!(0x00d4_b400, support_93_counts_the_indices_of_the_layouts_dispatch::releases_the_pointers_and_the_array_then_the_base(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_b400, support_93_counts_the_indices_of_the_layouts_dispatch::releases_the_pointers_and_the_array_then_the_base(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -72,16 +70,13 @@ mod support_93_counts_the_indices_of_the_layouts_dispatch {
 
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00d4_bd60])
             .run()
             .assert_same();
     }
 
     #[test]
     fn points_the_records_at_the_objects_data() {
-        Diff::new(entry!(0x00d4_ba30, support_93_counts_the_indices_of_the_layouts_dispatch::points_the_records_at_the_objects_data(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00dc_d380]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_ba30, support_93_counts_the_indices_of_the_layouts_dispatch::points_the_records_at_the_objects_data(Ptr, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -147,9 +142,7 @@ mod support_93_destructs_the_elements_then_frees_the_block_dispatch {
 
     #[test]
     fn destructs_the_elements_then_frees_the_block() {
-        Diff::new(entry!(0x00d4_7fe0, support_93_destructs_the_elements_then_frees_the_block_dispatch::destructs_the_elements_then_frees_the_block(Ptr, u32) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_7fe0, support_93_destructs_the_elements_then_frees_the_block_dispatch::destructs_the_elements_then_frees_the_block(Ptr, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -157,7 +150,6 @@ mod support_93_destructs_the_elements_then_frees_the_block_dispatch {
 
                 args![array, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00cb_0c00])
             .run()
             .assert_same();
     }
@@ -300,9 +292,7 @@ mod support_93_with_no_keys_returns_this_without_checking_dispatch {
 
     #[test]
     fn with_no_keys_returns_this_without_checking() {
-        Diff::new(entry!(0x00d4_40f0, support_93_with_no_keys_returns_this_without_checking_dispatch::with_no_keys_returns_this_without_checking(Ptr, u32, u32, u32, u32) -> Ptr))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_40f0, support_93_with_no_keys_returns_this_without_checking_dispatch::with_no_keys_returns_this_without_checking(Ptr, u32, u32, u32, u32) -> Ptr)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -449,7 +439,7 @@ mod support_93_adds_a_sub_part_with_16_bit_indices_and_byte_materials_link {
 
     #[test]
     fn adds_a_sub_part_with_16_bit_indices_and_byte_materials() {
-        Diff::new(entry!(0x00d4_b480, support_93_adds_a_sub_part_with_16_bit_indices_and_byte_materials_link::adds_a_sub_part_with_16_bit_indices_and_byte_materials(Ptr, u32))).goes_by_address(&[0x00c8_5750,0x00c9_0940,0x00d4_bbb0,0x00c9_08c0,0x00d4_b390]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_b480, support_93_adds_a_sub_part_with_16_bit_indices_and_byte_materials_link::adds_a_sub_part_with_16_bit_indices_and_byte_materials(Ptr, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         install(e);
@@ -490,9 +480,7 @@ mod support_93_asks_both_shapes_with_the_outermost_parents_object {
 
     #[test]
     fn asks_both_shapes_with_the_outermost_parents() {
-        Diff::new(entry!(0x00d4_2800, support_93_asks_both_shapes_with_the_outermost_parents_object::asks_both_shapes_with_the_outermost_parents(u32, u32, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750,0x00d4_2790]).allow_nan_payloads()
+        Diff::new(entry!(0x00d4_2800, support_93_asks_both_shapes_with_the_outermost_parents_object::asks_both_shapes_with_the_outermost_parents(u32, u32, u32, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -545,7 +533,7 @@ mod support_93_copies_the_object_and_its_records_sdk {
 
     #[test]
     fn copies_the_object_and_its_records() {
-        Diff::new(entry!(0x00d4_bab0, support_93_copies_the_object_and_its_records_sdk::copies_the_object_and_its_records(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00dc_d310,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_bab0, support_93_copies_the_object_and_its_records_sdk::copies_the_object_and_its_records(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0104_d000, 0x1000);
@@ -601,7 +589,7 @@ mod support_93_copies_the_object_and_its_records_sdk {
         e.mem.set_u32(source + 0x44, 3);
         let this = e.mem.alloc(0x100);
 args![this, source].to_vec()
-}).goes_by_address(&[0x00d4_b480])
+})
 .run().assert_same();
     }
 }
@@ -709,7 +697,6 @@ mod support_93_registers_the_two_records_sdk {
             let queue = e.mem.alloc(0x10);
             args![queue].to_vec()
         })
-        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -748,7 +735,7 @@ mod support_93_rotates_the_first_vector_about_the_second_sdk {
         store_00d4e480(e, this + 0x140, [1.0, 0.0, 0.0, 0.0]);
         store_00d4e480(e, this + 0x150, [0.0, 1.0, 0.0, 0.0]);
 args![this, 0.5f32 + case.word(0) as f32 * 0.25].to_vec()
-}).goes_by_address(&[0x00ec_a0a0, 0x00ec_6040])
+})
 .run().assert_same();
     }
 }
@@ -772,7 +759,7 @@ mod support_93_finds_the_entry_and_calls_utility {
         }
 
 args![0u32, object, 0x1_0009u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00da_e340])
+})
 .run().assert_same();
     }
 }

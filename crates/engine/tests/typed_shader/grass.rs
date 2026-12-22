@@ -13,7 +13,6 @@ use engine_typed::shader::grass;
 
 const MODES: Input = Input::Of(&[0, 1, 2]);
 const FLAGS: Input = Input::Of(&[0, 1, 2, 0xff]);
-const FREE_MAP: &[u32] = &[0x00aa_10f0, 0x00b6_01a0];
 
 fn filled(e: &mut Engine, bytes: u32) -> u32 {
     let ptr = e.mem.alloc(bytes);
@@ -150,7 +149,6 @@ fn record(e: &mut Engine, mode: u32) -> u32 {
 fn loader_lifetime() {
     Diff::new(entry!(0x00b6_0060, grass::load_model(Ptr)))
         .common()
-        .goes_by_address(&[0x00af_4250])
         .setup(|e, _| vec![load_task(e)])
         .run()
         .assert_same();
@@ -160,22 +158,18 @@ fn loader_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0640,grass::new_loader(Ptr,u32) -> Ptr))
-        .goes_by_address(&[0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
         .common()
         .inputs(&[Input::Of(&[0, 0x7130])])
         .setup(|e, c| vec![load_task(e), c.word(0)])
-        .goes_by_address(&[0x00a6_6150])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_06f0, grass::destroy_loader(Ptr)))
         .common()
-        .goes_by_address(&[0x0043_d090, 0x00c3_cea0])
         .setup(|e, _| vec![load_task(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0c90,grass::delete_loader(Ptr,u32) -> Ptr))
         .common()
-        .goes_by_address(&[0x0043_d090, 0x00c3_cea0])
         .inputs(&[FLAGS])
         .setup(|e, c| vec![load_task(e), c.word(0)])
         .run()
@@ -231,7 +225,6 @@ fn loader_references() {
         .assert_same();
     Diff::new(entry!(0x00b6_0f30,grass::delete_entry(Ptr,u32) -> Ptr))
         .common()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[MODES, FLAGS])
         .setup(|e, c| vec![entry_object(e, c.word(0)), c.word(1)])
         .run()
@@ -298,7 +291,6 @@ fn streamed_texture() {
         .assert_same();
     Diff::new(entry!(0x00b6_0160,grass::register(Ptr,u32) -> u32))
         .with_shader_doubles()
-        .goes_by_address(&[0x00bc_3770])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             let answer = c.word(0);
@@ -309,19 +301,16 @@ fn streamed_texture() {
         .assert_same();
     Diff::new(entry!(0x00b6_0210, grass::save(Ptr, u32)))
         .with_shader_doubles()
-        .goes_by_address(&[0x00a8_15c0])
         .inputs(&[MODES])
         .setup(|e, c| {
             let stream = base_property::stream(e, 0)[1];
             e.register(0x00a6_4160, |_, _| ret(0));
             vec![grass_property(e, c.word(0)), stream]
         })
-        .goes_by_address(&[0x00a6_4160])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0240, grass::post_link(Ptr, u32)))
         .with_shader_doubles()
-        .goes_by_address(&[0x00a5_c6a0])
         .inputs(&[MODES, Input::Flag])
         .setup(|e, c| {
             let this = grass_property(e, c.word(0));
@@ -337,7 +326,6 @@ fn streamed_texture() {
         .assert_same();
     Diff::new(entry!(0x00b6_0fc0, grass::load(Ptr, u32)))
         .with_shader_doubles()
-        .goes_by_address(&[0x0040_37f0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let text = if c.word(0) == 0 {
@@ -359,7 +347,6 @@ fn streamed_texture() {
             e.register(0x00aa_10f0, |_, _| ret(0));
             vec![filled(e, 0x98), e.mem.alloc(24)]
         })
-        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
 }
@@ -444,61 +431,51 @@ fn copy_and_clone() {
 fn map_cleanup() {
     Diff::new(entry!(0x00b6_0360, grass::destroy_groups(Ptr)))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .setup(|e, _| vec![map_for_cleanup(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_03e0, grass::destroy_group_base(Ptr)))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .setup(|e, _| vec![map_for_cleanup(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0400, grass::destroy_name_base(Ptr)))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .setup(|e, _| vec![map_for_cleanup(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0420, grass::destroy_names(Ptr)))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0))])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_05a0,grass::delete_group_base(Ptr,u8) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .inputs(&[FLAGS])
         .setup(|e, c| vec![map_for_cleanup(e), c.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_05e0,grass::delete_name_base(Ptr,u8) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .inputs(&[FLAGS])
         .setup(|e, c| vec![map_for_cleanup(e), c.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0620,grass::delete_names(Ptr,u8) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .inputs(&[Input::Flag, FLAGS])
         .setup(|e, c| vec![names(e, c.word(0)), c.word(1)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0c70,grass::delete_groups(Ptr,u32) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
         .inputs(&[FLAGS])
         .setup(|e, c| vec![map_for_cleanup(e), c.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_1250, grass::destroy_record(Ptr)))
         .with_shader_doubles()
-        .goes_by_address(FREE_MAP)
-        .goes_by_address(&[0x00b7_1300])
         .inputs(&[MODES])
         .setup(|e, c| vec![record(e, c.word(0))])
         .run()
@@ -509,7 +486,6 @@ fn map_cleanup() {
 fn static_caches() {
     Diff::new(entry!(0x00b6_1170,grass::groups() -> u32))
         .common()
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0, 0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             static_maps(e, c.word(0));
@@ -523,7 +499,6 @@ fn static_caches() {
         .assert_same();
     Diff::new(entry!(0x00b6_1890,grass::names() -> u32))
         .common()
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0, 0x00ec_658f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             static_maps(e, c.word(0));
@@ -544,7 +519,6 @@ fn cache_values() {
         grass::set_name_item(Ptr, Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00aa_1070, 0x00ec_65a6])
     .inputs(&[Input::Flag, MODES, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         interlocked(e);
@@ -571,7 +545,6 @@ fn cache_values() {
     .assert_same();
     Diff::new(entry!(0x00b6_1010, grass::set_entry(Ptr, u32, u32)))
         .common()
-        .goes_by_address(&[0x0043_a010])
         .inputs(&[
             Input::Flag,
             MODES,
@@ -686,8 +659,6 @@ impl Cache for Diff {
             .family(&engine_typed::animation::ANIMATION)
             .family(&engine_typed::misc_arrays::MISC_ARRAYS)
             .family(&engine_typed::scene_node::SCENE_NODE)
-            .goes_by_address(FREE_MAP)
-            .goes_by_address(&[0x0040_fbf0, 0x00e9_1fd0, 0x00b7_1300])
     }
 }
 
@@ -695,7 +666,6 @@ impl Cache for Diff {
 fn nested_lookup() {
     Diff::new(entry!(0x00b6_17f0,grass::new_record(Ptr) -> Ptr))
         .with_shader_doubles()
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
         .setup(|e, _| {
             static_maps(e, 0);
             vec![filled(e, 0x40)]

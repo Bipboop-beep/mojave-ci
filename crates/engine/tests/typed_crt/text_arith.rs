@@ -426,7 +426,6 @@ fn gcvt_s_stand_in(e: &mut Engine, a: &[u32]) -> Ret {
 fn gcvt() {
     Diff::new(entry!(0x00ec_dd16, text::gcvt(f64, i32, u32) -> u32))
         .max_calls(MAX_CALLS)
-        .goes_by_address(&[0x00ec_dbf6])
         .inputs(&[
             Input::F64,
             Input::Of(&[6, 1, 0, 17, 0xffff_ffff]),
@@ -553,13 +552,6 @@ fn sptype_stand_in(e: &mut Engine, a: &[u32]) -> Ret {
 #[test]
 fn ceil_classes() {
     Diff::new(entry!(0x00ec_9e10, arith::ceil(f64) -> f64))
-        .goes_by_address(&[
-            0x00ee_23bc,
-            0x00ed_5981,
-            0x00ed_5837,
-            0x00ed_588c,
-            0x00ed_429f,
-        ])
         .family(&leaf::LEAVES)
         .max_calls(MAX_CALLS)
         .sets_control_word()

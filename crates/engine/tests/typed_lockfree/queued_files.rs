@@ -14,20 +14,6 @@ const PARENTS: u32 = TASK + 0x500;
 const CHILDREN: u32 = TASK + 0x600;
 const NAME: u32 = TASK + 0x700;
 
-const TASK_CALLS: &[u32] = &[
-    0x0044_ac40,
-    0x0044_0540,
-    0x0044_dd60,
-    0x0042_fb60,
-    0x00ec_6130,
-    0x00ec_65a6,
-    0x00af_4250,
-    0x00af_d270,
-    0x00af_6540,
-    0x00af_6340,
-    0x00af_df20,
-];
-
 fn array(e: &mut Engine, base: u32, entries: &[u32], capacity: u32) {
     let data = if capacity == 0 {
         0
@@ -182,7 +168,6 @@ fn file(e: &mut Engine, mode: u32) {
 fn array_lifetime() {
     Diff::new(entry!(0x00c3_c4e0, queued_files::new_children(u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .setup(|e, _| {
             world(e);
             e.mem.write(TASK, &[0x6b; 20]);
@@ -192,7 +177,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c540, queued_files::new_parents(u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .setup(|e, _| {
             world(e);
             e.mem.write(TASK, &[0x6b; 20]);
@@ -202,7 +186,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c520, queued_files::destroy_children(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -215,7 +198,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c570, queued_files::destroy_parents(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -228,7 +210,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_d930, queued_files::destroy_array(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -241,7 +222,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_d780, queued_files::init_array(u32, u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -252,7 +232,6 @@ fn array_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_d980, queued_files::clear(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -274,7 +253,6 @@ fn growth_and_unordered_removal() {
         queued_files::resize_links(u32, u32, u32)
     ))
     .family(&LOCKFREE)
-    .goes_by_address(TASK_CALLS)
     .inputs(&[Input::Of(&[0, 2, 5])])
     .setup(|e, c| {
         world(e);
@@ -290,7 +268,6 @@ fn growth_and_unordered_removal() {
     .assert_same();
     Diff::new(entry!(0x00c3_d6c0, queued_files::add_index(u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 2, 0x400, 0x401])])
         .setup(|e, c| {
             world(e);
@@ -303,7 +280,6 @@ fn growth_and_unordered_removal() {
         .assert_same();
     Diff::new(entry!(0x00c3_d4f0, queued_files::append(u32, u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, SECOND])])
         .setup(|e, c| {
             world(e);
@@ -316,7 +292,6 @@ fn growth_and_unordered_removal() {
         .assert_same();
     Diff::new(entry!(0x00c3_d5e0, queued_files::remove_at(u32, u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -331,7 +306,6 @@ fn growth_and_unordered_removal() {
 fn task_lifetime() {
     Diff::new(entry!(0x00c3_c590, queued_files::construct(u32, u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .setup(|e, _| {
             world(e);
             e.mem.write(TASK, &[0x6b; 48]);
@@ -341,7 +315,6 @@ fn task_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_ce60, queued_files::construct_entry(u32, u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .setup(|e, _| {
             world(e);
             e.mem.write(TASK, &[0x6b; 48]);
@@ -351,7 +324,6 @@ fn task_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c620, queued_files::destroy(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 6, 7])])
         .setup(|e, c| {
             links(e, c.word(0));
@@ -362,7 +334,6 @@ fn task_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_cea0, queued_files::destroy_entry(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 6, 7])])
         .setup(|e, c| {
             links(e, c.word(0));
@@ -373,7 +344,6 @@ fn task_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c700, queued_files::add_child(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, SECOND])])
         .setup(|e, c| {
             links(e, c.word(0));
@@ -383,7 +353,6 @@ fn task_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c3_c7e0, queued_files::add_parent(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[FIRST, THIRD])])
         .setup(|e, c| {
             links(e, c.word(0));
@@ -401,7 +370,6 @@ fn failed_link_allocation_passes_null_to_append() {
     ] {
         Diff::new(entry)
             .family_with_doubles(&LOCKFREE)
-            .goes_by_address(TASK_CALLS)
             .setup(|e, _| {
                 world(e);
                 e.register(0x00aa_3e40, |_, _| ret(0));
@@ -423,7 +391,6 @@ fn failed_link_allocation_passes_null_to_append() {
 fn wait_for_children_before_notifying_parents() {
     Diff::new(entry!(0x00c3_c930, queued_files::check_finished(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 7]),
             Input::Of(&[3, 4, u32::MAX]),
@@ -439,13 +406,11 @@ fn wait_for_children_before_notifying_parents() {
         .assert_same();
     Diff::new(entry!(0x00c3_cae0, queued_files::requeue(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, c| {
             links(e, c.word(0));
             vec![TASK, 17]
         })
-        .goes_by_address(&[0x00c3_df40])
         .run()
         .assert_same();
 }
@@ -454,7 +419,6 @@ fn wait_for_children_before_notifying_parents() {
 fn cancel_one_parent_or_the_entire_tree() {
     Diff::new(entry!(0x00c3_cb70, queued_files::cancel(u32, u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 7, 14]),
             Input::Of(&[1, 5]),
@@ -473,7 +437,6 @@ fn cancel_one_parent_or_the_entire_tree() {
 fn file_entry_and_archive_fallback() {
     Diff::new(entry!(0x00c3_cee0, queued_files::set_name(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, NAME])])
         .setup(|e, c| {
             file(e, 0);
@@ -483,7 +446,6 @@ fn file_entry_and_archive_fallback() {
         .assert_same();
     Diff::new(entry!(0x00c3_cf40, queued_files::set_entry(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, THIRD])])
         .setup(|e, c| {
             file(e, 2);
@@ -493,7 +455,6 @@ fn file_entry_and_archive_fallback() {
         .assert_same();
     Diff::new(entry!(0x00c3_d090, queued_files::entry_path(u32, u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             file(e, 1);
@@ -503,7 +464,6 @@ fn file_entry_and_archive_fallback() {
         .assert_same();
     Diff::new(entry!(0x00c3_cf60, queued_files::find_entry(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x102])])
         .setup(|e, c| {
             file(e, c.word(0));
@@ -513,7 +473,6 @@ fn file_entry_and_archive_fallback() {
         .assert_same();
     Diff::new(entry!(0x00c3_cff0, queued_files::open(u32, u32, u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(TASK_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2])])
         .setup(|e, c| {
             file(e, c.word(0));
@@ -543,40 +502,33 @@ fn task_map_world(e: &mut Engine, depth: u32, answer: u32) {
 fn task_map_operations() {
     Diff::new(entry!(0x00c3_f160,task_map::find_task(Ptr,u32,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
         .setup(|e, c| {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c3_fe80])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f1f0,task_map::insert_task(Ptr,u32,u32,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
         .setup(|e, c| {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST, 0x1f2]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c3_ffb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f2b0,task_map::remove_task(Ptr,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
         .setup(|e, c| {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c4_03d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f360,task_map::visit_held_task(Ptr,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0x100, 0x180]),
@@ -586,29 +538,24 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, c.word(2)]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c4_0680])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f430,task_map::insert_task_at(Ptr,u32,u32,u32,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
         .setup(|e, c| {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 8, 0x21, 0x32, FIRST, 0x1f2]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c3_ffb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f4c0,task_map::find_task_unlocked(Ptr,u32,u32,u32) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
         .setup(|e, c| {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST]
         })
-        .goes_by_address(&[0x00c3_f750, 0x00c3_fe80])
         .run()
         .assert_same();
 }
@@ -631,7 +578,6 @@ fn task_queue_allocation() {
             });
             vec![MANAGER, 3]
         })
-        .goes_by_address(&[0x00c3_fe00])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_da50,queued_files::new_io_manager(Ptr) -> Ptr))
@@ -651,7 +597,6 @@ fn task_queue_allocation() {
             e.register(0x00c3_e8b0, |_, a| ret(a[0]));
             vec![MANAGER]
         })
-        .goes_by_address(&[0x00c3_e4f0, 0x00c3_e8b0])
         .run()
         .assert_same();
 }
@@ -660,7 +605,6 @@ fn task_queue_allocation() {
 fn priority_and_sequence_on_collision() {
     Diff::new(entry!(0x00c3_de80,queued_files::enqueue_io_task(Ptr,Ptr) -> bool))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_77e0, 0x00ec_7810])
         .inputs(&[Input::Of(&[3, 4, 6, u32::MAX]), Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);
@@ -687,7 +631,6 @@ fn priority_and_sequence_on_collision() {
             });
             vec![MANAGER, TASK]
         })
-        .goes_by_address(&[0x00c3_fb50])
         .run()
         .assert_same();
 }
@@ -696,7 +639,6 @@ fn priority_and_sequence_on_collision() {
 fn task_node_release() {
     Diff::new(entry!(0x00c4_1f40, retirement::retire_map_node(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0044_dd60, 0x00ec_44d0])
         .inputs(&[Input::Of(&[0, THIRD]), Input::Of(&[1, 2, 3])])
         .setup(|e, c| {
             hazards(e, true, 0, 2);
@@ -711,7 +653,6 @@ fn task_node_release() {
         .assert_same();
     Diff::new(entry!(0x00c4_1fe0, retirement::release_map_node(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0044_dd60])
         .inputs(&[Input::Of(&[0, THIRD])])
         .setup(|e, c| {
             world(e);
@@ -811,14 +752,12 @@ fn hazards(e: &mut Engine, map: bool, count: u32, threads: u32) -> Vec<u32> {
 fn retired_map_nodes() {
     Diff::new(entry!(0x00c4_2960, retirement::collect_map(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, true, c.word(0), c.word(1)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_2b40, retirement::drain_map(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .max_calls(80)
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, true, c.word(0), c.word(1)))
@@ -830,14 +769,12 @@ fn retired_map_nodes() {
 fn retired_queue_nodes() {
     Diff::new(entry!(0x00c4_2b80, retirement::collect_queue(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, false, c.word(0), c.word(1)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_2b60, retirement::drain_queue(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .max_calls(80)
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, false, c.word(0), c.word(1)))
@@ -849,7 +786,6 @@ fn retired_queue_nodes() {
 fn task_thread_lifetime() {
     Diff::new(entry!(0x00c4_2dd0,retirement::new_thread(u32,u32,u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00aa_2740])
         .inputs(&[Input::Of(&[0, NAME])])
         .setup(|e, c| {
             world(e);
@@ -870,7 +806,6 @@ fn task_thread_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c4_2da0,retirement::run_thread(u32) -> u32))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00c8_0130])
         .setup(|e, _| {
             world(e);
             let table = e.mem.u32(TASK);

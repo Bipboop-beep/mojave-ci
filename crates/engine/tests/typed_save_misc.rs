@@ -54,14 +54,12 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
 #[test]
 fn form_id_map_00846c50() {
     Diff::new(entry!(0x00846c50, refs::clear_form_id_map(Ptr)))
-        .goes_by_address(&[0x0084_6c90])
         .setup(|e, _| {
             e.register(0x0043_8af0, |_, _| Ret::default());
             e.register(0x0084_6c90, |_, _| ret(0));
             let map = block(e, 0x24, &[0xa5; 9]);
             vec![map]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -69,7 +67,6 @@ fn form_id_map_00846c50() {
 #[test]
 fn form_id_map_00846d80() {
     Diff::new(entry!(0x00846d80, refs::translate_form_id(Ptr, u32) -> u32))
-        .goes_by_address(&[0x0084_6de0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.map(0x011d_d000, 0x1000);
@@ -91,7 +88,6 @@ fn form_id_map_00846d80() {
 #[test]
 fn form_id_map_00846e00() {
     Diff::new(entry!(0x00846e00, refs::form_id_map_save(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_5d00, 0x0084_6d20])
         .inputs(&[Input::Of(&[1, 2, 4, 7])])
         .setup(|e, c| {
             log_world(e);
@@ -114,7 +110,6 @@ fn form_id_map_00846e00() {
 #[test]
 fn form_id_map_00846e70() {
     Diff::new(entry!(0x00846e70, refs::form_id_map_load(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_4700, 0x0084_5d20, 0x0084_6c50, 0x0084_6d80])
         .setup(|e, _| {
             log_world(e);
             e.map(0x011d_d000, 0x1000);
@@ -159,7 +154,6 @@ fn form_id_map_00846e70() {
 #[test]
 fn defines_00845cc0() {
     Diff::new((0x0084_5cc0, defines::save_game_warning as AbiFn))
-        .goes_by_address(&[0x0084_ab00])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             log_world(e);
@@ -180,7 +174,6 @@ fn defines_00845cc0() {
 #[test]
 fn defines_00845d00() {
     Diff::new(entry!(0x00845d00, defines::save_game_data_to_file_function(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0084_6330])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             e.register(0x0084_6330, |_, a| ret(a[2] ^ a[1]));
@@ -193,7 +186,6 @@ fn defines_00845d00() {
 #[test]
 fn defines_00845d20() {
     Diff::new(entry!(0x00845d20, defines::load_game_data_from_file_function(u32, u32, u32) -> u32))
-        .goes_by_address(&[0x0084_6300])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             e.register(0x0084_6300, |_, a| ret(a[2].wrapping_add(a[1])));
@@ -232,7 +224,6 @@ fn defines_00845d80() {
         0x00845d80,
         defines::save_game_size_to_file(u32, u32, u32)
     ))
-    .goes_by_address(&[0x0084_6330])
     .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         log_world(e);
@@ -255,7 +246,6 @@ fn defines_00845de0() {
         0x00845de0,
         defines::save_game_size_to_buffer(u32, u32, u32)
     ))
-    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register(0x0040_1460, |e, a| {
@@ -273,7 +263,6 @@ fn defines_00845de0() {
 #[test]
 fn defines_00845e50() {
     Diff::new(entry!(0x00845e50, defines::load_game_size_from_file(u32, Ptr, u32) -> u32))
-        .goes_by_address(&[0x0084_6300])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register(0x0084_6300, |e, a| {
@@ -293,7 +282,6 @@ fn defines_00845e50() {
 #[test]
 fn defines_00845ee0() {
     Diff::new(entry!(0x00845ee0, defines::load_game_size_from_buffer(u32, Ptr, u32) -> u32))
-        .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register(0x0040_1460, |e, a| {
@@ -325,7 +313,6 @@ fn defines_00845fc0() {
         0x00845fc0,
         defines::save_variable_sized_value_to_buffer(u32, u32)
     ))
-    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         log_world(e);
@@ -350,7 +337,6 @@ fn defines_00845fc0() {
 #[test]
 fn defines_00846080() {
     Diff::new(entry!(0x00846080, defines::load_variable_sized_value_from_buffer(u32, Ptr) -> u32))
-        .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 6, 7])])
         .setup(|e, c| {
             log_world(e);
@@ -380,7 +366,6 @@ fn defines_00846080() {
 #[test]
 fn defines_00846190() {
     Diff::new(entry!(0x00846190, defines::get_location_cell_or_world(u32, Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0040_1170])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register(0x0040_1170, |e, a| ret(u32::from(e.mem.u8(a[0] + 4))));
@@ -477,7 +462,6 @@ fn changes_map(e: &mut Engine) -> u32 {
 #[test]
 fn changes_map_00845580() {
     Diff::new(entry!(0x00845580, changes_map::changes_map_delete(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_55b0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -491,7 +475,6 @@ fn changes_map_00845580() {
 #[test]
 fn changes_map_008455b0() {
     Diff::new(entry!(0x008455b0, changes_map::fn_008455b0(Ptr)))
-        .goes_by_address(&[0x0084_5610, 0x0084_5c00])
         .setup(|e, _| {
             changes_world(e);
             vec![changes_map(e)]
@@ -503,7 +486,6 @@ fn changes_map_008455b0() {
 #[test]
 fn changes_map_00845610() {
     Diff::new(entry!(0x00845610, changes_map::fn_00845610(Ptr)))
-        .goes_by_address(&[0x004b_9ba0, 0x006b_7f20, 0x0084_5690])
         .setup(|e, _| {
             changes_world(e);
             let map = changes_map(e);
@@ -517,7 +499,6 @@ fn changes_map_00845610() {
             });
             vec![map]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -525,7 +506,6 @@ fn changes_map_00845610() {
 #[test]
 fn changes_map_00845690() {
     Diff::new(entry!(0x00845690, changes_map::fn_00845690(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_56c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -539,7 +519,6 @@ fn changes_map_00845690() {
 #[test]
 fn changes_map_008456c0() {
     Diff::new(entry!(0x008456c0, changes_map::fn_008456c0(Ptr)))
-        .goes_by_address(&[0x0070_2220])
         .setup(|e, _| {
             changes_world(e);
             vec![block(e, 8, &[0x1234, 0x5678])]
@@ -551,7 +530,6 @@ fn changes_map_008456c0() {
 #[test]
 fn changes_map_008456e0() {
     Diff::new(entry!(0x008456e0, changes_map::fn_008456e0(Ptr, Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x008c_71b0, 0x009a_4250])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -571,7 +549,6 @@ fn changes_map_00845720() {
     Diff::new(entry!(0x00845720, changes_map::fn_00845720(Ptr, u32, u32) -> u8))
         .family(&leaf::LEAVES)
         .family(&engine_typed::extra_data::EXTRA_DATA)
-        .goes_by_address(&[0x009a_4250])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             changes_world(e);
@@ -588,7 +565,6 @@ fn changes_map_00845720() {
 #[test]
 fn changes_map_00845760() {
     Diff::new(entry!(0x00845760, changes_map::fn_00845760(Ptr, Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x008c_71b0, 0x009a_4250])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -606,7 +582,6 @@ fn changes_map_00845760() {
 #[test]
 fn changes_map_00845880() {
     Diff::new(entry!(0x00845880, changes_map::fn_00845880(Ptr) -> Ptr))
-        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             changes_world(e);
             vec![block(e, 8, &[0xa5a5, 0x5a5a])]
@@ -619,13 +594,6 @@ fn changes_map_00845880() {
 fn changes_map_008458b0() {
     Diff::new(entry!(0x008458b0, changes_map::fn_008458b0(Ptr, u32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0053_7e90,
-            0x0084_4700,
-            0x0084_5880,
-            0x009a_4250,
-        ])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             changes_world(e);
@@ -646,13 +614,6 @@ fn changes_map_00845960() {
         changes_map::fn_00845960(Ptr, u32, u32, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0053_7e90,
-        0x0084_4700,
-        0x0084_5880,
-        0x009a_4250,
-    ])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, c| {
         changes_world(e);
@@ -669,7 +630,6 @@ fn changes_map_00845960() {
 #[test]
 fn changes_map_00845a20() {
     Diff::new(entry!(0x00845a20, changes_map::remove_changes(Ptr, u32) -> bool))
-        .goes_by_address(&[0x0040_5430, 0x0084_5690, 0x009a_4250])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -687,8 +647,6 @@ fn changes_map_00845a20() {
 fn changes_map_00845a80() {
     Diff::new(entry!(0x00845a80, changes_map::fn_00845a80(Ptr, u32, u32) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_5430, 0x0046_9860, 0x0084_5690, 0x009a_4250])
-        .goes_by_address(&[0x0056_2210])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             changes_world(e);
@@ -723,7 +681,6 @@ fn changes_map_bucket_count_uses_the_fix_only_when_the_site_answers() {
             e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
             vec![block(e, OBJECT_BYTES, &[0; 4])]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -731,7 +688,6 @@ fn changes_map_bucket_count_uses_the_fix_only_when_the_site_answers() {
 #[test]
 fn changes_map_00845b30() {
     Diff::new(entry!(0x00845b30, changes_map::fn_00845b30(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0084_5b90])
         .inputs(&[Input::Of(&[1, 3, 0x25])])
         .setup(|e, c| {
             changes_world(e);
@@ -744,7 +700,6 @@ fn changes_map_00845b30() {
 #[test]
 fn changes_map_00845b60() {
     Diff::new(entry!(0x00845b60, changes_map::pointer_map_delete(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_5c00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -758,13 +713,11 @@ fn changes_map_00845b60() {
 #[test]
 fn changes_map_00845b90() {
     Diff::new(entry!(0x00845b90, changes_map::fn_00845b90(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             changes_world(e);
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 0x3f]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -772,12 +725,10 @@ fn changes_map_00845b90() {
 #[test]
 fn changes_map_00845c00() {
     Diff::new(entry!(0x00845c00, changes_map::fn_00845c00(Ptr)))
-        .goes_by_address(&[0x0084_5c60])
         .setup(|e, _| {
             changes_world(e);
             vec![changes_map(e)]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -789,8 +740,6 @@ fn changes_map_00845c60() {
             changes_world(e);
             vec![changes_map(e)]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -798,7 +747,6 @@ fn changes_map_00845c60() {
 #[test]
 fn changes_map_00845c90() {
     Diff::new(entry!(0x00845c90, changes_map::map_base_delete(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_5c60])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             changes_world(e);
@@ -849,7 +797,6 @@ fn file_object(e: &mut Engine, file: u32) -> u32 {
 #[test]
 fn save_file_008461e0() {
     Diff::new(entry!(0x008461e0, save_file::file_construct(Ptr, u32, u8, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1000, 0x0042_4940, 0x00b0_0260])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -895,7 +842,6 @@ fn save_file_00846300() {
             let this = file_object(e, 0x7000);
             vec![this, c.word(0), c.word(1)]
         })
-        .goes_by_address(&[0x0046_2d80])
         .run()
         .assert_same();
 }
@@ -903,7 +849,6 @@ fn save_file_00846300() {
 #[test]
 fn save_file_00846330() {
     Diff::new(entry!(0x00846330, save_file::file_write(Ptr, u32, u32) -> u32))
-        .goes_by_address(&[0x0042_4940])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0x10, 0x20]),
@@ -919,7 +864,6 @@ fn save_file_00846330() {
             e.mem.set_u32(this + 0x10c, c.word(2));
             vec![this, 0x8000, c.word(3)]
         })
-        .goes_by_address(&[0x0047_3180])
         .run()
         .assert_same();
 }
@@ -927,7 +871,6 @@ fn save_file_00846330() {
 #[test]
 fn save_file_008463c0() {
     Diff::new(entry!(0x008463c0, save_file::fn_008463c0(Ptr) -> u8))
-        .goes_by_address(&[0x0042_4940])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -948,8 +891,6 @@ fn save_file_008463c0() {
 #[test]
 fn save_file_00846400() {
     Diff::new(entry!(0x00846400, save_file::get_file_position(Ptr) -> u32))
-        .goes_by_address(&[0x0042_4940])
-        .goes_by_address(&[0x0047_20a0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -966,7 +907,6 @@ fn save_file_00846400() {
 #[test]
 fn save_file_00846440() {
     Diff::new(entry!(0x00846440, save_file::seek_set(Ptr, u32)))
-        .goes_by_address(&[0x0042_4940])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             file_world(e);
@@ -985,7 +925,6 @@ fn save_file_00846440() {
 #[test]
 fn save_file_00846490() {
     Diff::new(entry!(0x00846490, save_file::seek_current(Ptr, u32)))
-        .goes_by_address(&[0x0042_4940])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             file_world(e);
@@ -1005,7 +944,6 @@ fn save_file_00846490() {
 #[test]
 fn save_file_008464f0() {
     Diff::new(entry!(0x008464f0, save_file::fn_008464f0(Ptr, u32)))
-        .goes_by_address(&[0x0040_6d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             file_world(e);
@@ -1020,7 +958,6 @@ fn save_file_008464f0() {
 #[test]
 fn save_file_00846520() {
     Diff::new(entry!(0x00846520, save_file::fn_00846520(u32, u8, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1000, 0x0084_61e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -1044,7 +981,6 @@ fn save_file_00846520() {
 #[test]
 fn save_file_008465b0() {
     Diff::new(entry!(0x008465b0, save_file::fn_008465b0(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0040_6d30, 0x00ec_6130])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             file_world(e);
@@ -1061,7 +997,6 @@ fn save_file_008465b0() {
 #[test]
 fn save_file_00846690() {
     Diff::new(entry!(0x00846690, save_file::fn_00846690(Ptr)))
-        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             file_world(e);
             let this = block(e, 0x7c, &[0; 0x1f]);
@@ -1087,7 +1022,6 @@ fn save_file_00846690() {
 #[test]
 fn save_file_00846710() {
     Diff::new(entry!(0x00846710, save_file::entry_save_game(Ptr) -> bool))
-        .goes_by_address(&[0x0084_67e0, 0x0085_1620, 0x0085_1980, 0x0085_1a20])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -1114,7 +1048,6 @@ fn save_file_00846710() {
 #[test]
 fn save_file_00846820() {
     Diff::new(entry!(0x00846820, save_file::get_screenshot(Ptr) -> u32))
-        .goes_by_address(&[0x0084_dab0, 0x0085_0100])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -1142,15 +1075,6 @@ fn save_file_00846820() {
 #[test]
 fn save_file_00846900() {
     Diff::new(entry!(0x00846900, save_file::load_data(Ptr)))
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_1030,
-            0x0040_6d30,
-            0x0044_a670,
-            0x0084_dab0,
-            0x0085_0100,
-            0x0085_1aa0,
-        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -1183,7 +1107,6 @@ fn save_file_00846900() {
 #[test]
 fn save_file_00846a20() {
     Diff::new(entry!(0x00846a20, save_file::fn_00846a20(Ptr)))
-        .goes_by_address(&[0x0084_ff90])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             file_world(e);
@@ -1213,7 +1136,6 @@ fn save_file_00846a20() {
 #[test]
 fn save_file_00846ad0() {
     Diff::new(entry!(0x00846ad0, save_file::fn_00846ad0(Ptr) -> u8))
-        .goes_by_address(&[0x0085_1a60])
         .setup(|e, _| {
             file_world(e);
             let this = block(e, 0x7c, &[0; 0x1f]);
@@ -1253,7 +1175,6 @@ fn save_file_00846af0() {
 #[test]
 fn save_file_00846b10() {
     Diff::new(entry!(0x00846b10, save_file::fn_00846b10(Ptr) -> u8))
-        .goes_by_address(&[0x0085_1b00])
         .setup(|e, _| {
             file_world(e);
             let this = block(e, 0x7c, &[0; 0x1f]);
@@ -1268,7 +1189,6 @@ fn save_file_00846b10() {
 #[test]
 fn save_file_00846b30() {
     Diff::new(entry!(0x00846b30, save_file::is_corrupt(Ptr) -> u8))
-        .goes_by_address(&[0x0084_6900])
         .inputs(&[Input::Of(&[0, 0x80])])
         .setup(|e, c| {
             file_world(e);
@@ -1370,7 +1290,6 @@ fn savegame_buffer_00865bd0() {
 #[test]
 fn savegame_buffer_00865c10() {
     Diff::new(entry!(0x00865c10, savegame_buffer::destruct(Ptr)))
-        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             buffer_world(e);
             let bytes = e.mem.alloc(0x10);
@@ -1383,7 +1302,6 @@ fn savegame_buffer_00865c10() {
 #[test]
 fn savegame_buffer_00865c40() {
     Diff::new(entry!(0x00865c40, savegame_buffer::save(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_5d00, 0x0086_5c80])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             buffer_world(e);
@@ -1399,7 +1317,6 @@ fn savegame_buffer_00865c40() {
 #[test]
 fn savegame_buffer_00865c80() {
     Diff::new(entry!(0x00865c80, savegame_buffer::save_ov2(Ptr, Ptr, u32)))
-        .goes_by_address(&[0x0042_4940, 0x0084_6330])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             buffer_world(e);
@@ -1419,7 +1336,6 @@ fn savegame_buffer_00865ce0() {
         0x00865ce0,
         savegame_buffer::write_at(Ptr, Ptr, u32, u32, u8)
     ))
-    .goes_by_address(&[0x0040_1460, 0x0042_4940, 0x0086_60b0])
     .inputs(&[
         Input::Of(&[0, 1, 0x10]),
         Input::Of(&[0, 0x20, 0x3f]),
@@ -1444,7 +1360,6 @@ fn savegame_buffer_00865e50() {
         0x00865e50,
         savegame_buffer::save_bytes(Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0086_5570])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         buffer_world(e);
@@ -1463,7 +1378,6 @@ fn savegame_buffer_00865e70() {
         0x00865e70,
         savegame_buffer::save_string(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x0086_5570, 0x00ec_6130])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         buffer_world(e);
@@ -1493,7 +1407,6 @@ fn savegame_buffer_00865ee0() {
         savegame_buffer::bgs_save_game_buffer_save_data(Ptr, u32, u32, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0086_5e50, 0x00a6_df40])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         buffer_world(e);
@@ -1512,7 +1425,6 @@ fn savegame_buffer_00865ee0() {
 #[test]
 fn savegame_buffer_00865f20() {
     Diff::new(entry!(0x00865f20, savegame_buffer::start_variable_value(Ptr) -> u32))
-        .goes_by_address(&[0x0086_5ce0])
         .setup(|e, _| {
             buffer_world(e);
             let bytes = e.mem.alloc(0x40);
@@ -1529,7 +1441,6 @@ fn savegame_buffer_00865f60() {
         0x00865f60,
         savegame_buffer::save_variable_sized_value(Ptr, u32)
     ))
-    .goes_by_address(&[0x0086_5570])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         buffer_world(e);
@@ -1547,7 +1458,6 @@ fn savegame_buffer_00865ff0() {
         0x00865ff0,
         savegame_buffer::finish_variable_value(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0086_5ce0, 0x0086_6140])
     .inputs(&[Input::Word, Input::Of(&[0, 4])])
     .setup(|e, c| {
         buffer_world(e);
@@ -1566,7 +1476,6 @@ fn savegame_buffer_00866140() {
         0x00866140,
         savegame_buffer::insert_space(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0042_4940, 0x0086_60b0, 0x0086_61e0])
     .inputs(&[Input::Of(&[0, 0x10, 0x18]), Input::Of(&[0, 8, 0x10])])
     .setup(|e, c| {
         buffer_world(e);
@@ -1651,10 +1560,6 @@ const DISPATCH_HANDLERS: &[u32] = &[
 #[test]
 fn global_data_0084bcd0() {
     Diff::new(entry!(0x0084bcd0, global_data::bgs_save_load_global_data_save_global_data(u32, u32) -> bool))
-        .goes_by_address(&[0x0063_eb70])
-        .goes_by_address(&[0x0045_34f0, 0x0045_9490, 0x0046_dd00, 0x0066_e6d0, 0x0070_66d0, 0x0083_66e0, 0x0097_5840])
-        .goes_by_address(&[0x0082_ec40])
-        .goes_by_address(&[0x0099_32d0])
         .inputs(&[Input::Of(&[0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000])])
         .setup(|e, c| {
             global_singletons(e);
@@ -1662,7 +1567,6 @@ fn global_data_0084bcd0() {
             e.register(0x0046_dd00, |_, _| ret(0x5600));
             vec![c.word(0), 0x6000]
         })
-        .goes_by_address(&[0x004d_5fa0])
         .run()
         .assert_same();
 }
@@ -1696,14 +1600,6 @@ fn global_data_0084c490() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_6aa0,
-        0x004f_d3e0,
-        WRITE_LOCATION,
-        0x0084_c580,
-        0x0086_5df0,
-        0x0086_5e50,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         global_singletons(e);
@@ -1711,7 +1607,6 @@ fn global_data_0084c490() {
         e.mem.set_u32(0x1000, c.word(0) * 0x99);
         vec![0x6000]
     })
-    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -1749,14 +1644,6 @@ fn global_data_0084cc90() {
         global_data::bgs_save_load_global_data_save_globals(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0046_1190,
-        0x0086_5df0,
-        0x0086_5e50,
-        0x0086_5f20,
-        0x0086_5ff0,
-    ])
-    .goes_by_address(&[0x0054_9580])
     .setup(|e, _| {
         global_singletons(e);
         let globals = list(e, &[0x4000, 0, 0x4100, 0x4200]);
@@ -1772,7 +1659,6 @@ fn global_data_0084cc90() {
         e.register(0x0086_5e50, |_, _| Ret::default());
         vec![0x6000]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -1782,18 +1668,6 @@ fn global_data_0084cf30() {
     Diff::new(entry!(0x0084cf30, global_data::fn_0084cf30(u32)))
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x0084_d030])
-        .goes_by_address(&[
-            0x0043_b5d0,
-            0x0044_1110,
-            0x0047_c860,
-            0x0052_9990,
-            0x0084_d030,
-            0x0084_d050,
-            0x0086_5df0,
-            0x0086_5e50,
-            0x0086_5f20,
-            0x0086_5ff0,
-        ])
         .setup(|e, _| {
             global_singletons(e);
             let flagged = block(e, 0x20, &[0, 0, 0, 0, 0, 0, 1, 0]);
@@ -1874,7 +1748,6 @@ fn global_data_0084d310() {
 #[test]
 fn global_data_0084c270() {
     Diff::new(entry!(0x0084c270, global_data::fn_0084c270(u8)))
-        .goes_by_address(&[0x0084_c2a0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             global_singletons(e);
@@ -1888,8 +1761,6 @@ fn global_data_0084c270() {
 #[test]
 fn global_data_0084be40() {
     Diff::new(entry!(0x0084be40, global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool))
-        .goes_by_address(&[0x0045_34f0, 0x0045_95e0, 0x0046_dd00, 0x0063_ecb0, 0x0066_e750, 0x0070_6860, 0x0083_68b0, 0x0097_5930])
-        .goes_by_address(&[0x0082_ec60])
         .inputs(&[Input::Of(&[0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000])])
         .setup(|e, c| {
             global_singletons(e);
@@ -1897,8 +1768,6 @@ fn global_data_0084be40() {
             e.register(0x0046_dd00, |_, _| ret(0x5600));
             vec![c.word(0), 0x6000]
         })
-        .goes_by_address(&[0x0099_3440])
-        .goes_by_address(&[0x004d_6020])
         .run()
         .assert_same();
 }
@@ -1906,7 +1775,6 @@ fn global_data_0084be40() {
 #[test]
 fn global_data_0084bfb0() {
     Diff::new(entry!(0x0084bfb0, global_data::fn_0084bfb0(u32, u32)))
-        .goes_by_address(&[0x0084_c030, 0x0086_46b0, 0x0086_46f0])
         .inputs(&[Input::Of(&[0, 4, 12]), Input::Of(&[0, 2, 6, 13])])
         .setup(|e, c| {
             global_singletons(e);
@@ -1925,7 +1793,6 @@ fn global_data_0084bfb0() {
 #[test]
 fn global_data_0084c030() {
     Diff::new(entry!(0x0084c030, global_data::fn_0084c030(u32, u32) -> bool))
-        .goes_by_address(&[0x0066_e810, 0x0083_6af0, 0x0097_5af0, 0x0099_3600])
         .inputs(&[Input::Of(&[0, 1, 3, 4, 5, 9, 10, 11, 12, 1000])])
         .setup(|e, c| {
             global_singletons(e);
@@ -1939,7 +1806,6 @@ fn global_data_0084c030() {
 #[test]
 fn global_data_0084c110() {
     Diff::new(entry!(0x0084c110, global_data::fn_0084c110(u32, u32)))
-        .goes_by_address(&[0x0084_c190, 0x0086_46b0, 0x0086_46f0])
         .inputs(&[Input::Of(&[0, 2, 12]), Input::Of(&[0, 3, 7, 13])])
         .setup(|e, c| {
             global_singletons(e);
@@ -1958,14 +1824,12 @@ fn global_data_0084c110() {
 #[test]
 fn global_data_0084c190() {
     Diff::new(entry!(0x0084c190, global_data::fn_0084c190(u32, u32) -> bool))
-        .goes_by_address(&[0x0045_9750, 0x0070_6a90, 0x0083_6e20])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 5, 6, 7, 10, 11, 12, 1000])])
         .setup(|e, c| {
             global_singletons(e);
             quiet(e, DISPATCH_HANDLERS);
             vec![c.word(0), 0x6000]
         })
-        .goes_by_address(&[0x0099_3790])
         .run()
         .assert_same();
 }
@@ -1973,7 +1837,6 @@ fn global_data_0084c190() {
 #[test]
 fn global_data_0084c2a0() {
     Diff::new(entry!(0x0084c2a0, global_data::fn_0084c2a0(u32, u32, u8)))
-        .goes_by_address(&[0x0084_c330, 0x0086_46b0, 0x0086_46f0])
         .inputs(&[Input::Of(&[4]), Input::Of(&[4, 5, 6]), Input::Flag])
         .setup(|e, c| {
             global_singletons(e);
@@ -1993,15 +1856,6 @@ fn global_data_0084c2a0() {
 fn global_data_0084c330() {
     Diff::new(entry!(0x0084c330, global_data::fn_0084c330(u32, u32, u8) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0045_9840,
-            0x0070_6ae0,
-            0x0083_6ef0,
-            0x0097_5b60,
-            0x0097_5c50,
-        ])
-        .goes_by_address(&[0x0066_e910])
-        .goes_by_address(&[0x0099_3800])
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000]),
             Input::Flag,
@@ -2012,7 +1866,6 @@ fn global_data_0084c330() {
             e.register(0x0107_f710, |_, _| Ret::default());
             vec![c.word(0), 0x6000, c.word(1)]
         })
-        .goes_by_address(&[0x004d_60c0])
         .run()
         .assert_same();
 }
@@ -2020,31 +1873,7 @@ fn global_data_0084c330() {
 #[test]
 fn global_data_0084c5a0() {
     Diff::new(entry!(0x0084c5a0, global_data::fn_0084c5a0(u32)))
-        .goes_by_address(&[0x00c4_59d0])
         .family(&leaf::LEAVES)
-        .goes_by_address(&[READ_LOCATION])
-        .goes_by_address(&[
-            0x0040_1170,
-            0x0040_3df0,
-            0x0040_6d90,
-            0x0043_0830,
-            0x0045_2580,
-            0x0045_39a0,
-            0x0045_4450,
-            0x0045_5600,
-            0x0045_7d70,
-            0x0045_8200,
-            0x0048_39c0,
-            0x0070_37c0,
-            0x0084_cbf0,
-            0x0084_cc40,
-            0x0086_48a0,
-            0x0086_4980,
-            0x008d_6f30,
-            0x00ec_8d08,
-        ])
-        .goes_by_address(&[0x0058_6260, 0x0061_cc40])
-        .goes_by_address(&[0x0095_f530])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             global_singletons(e);
@@ -2131,8 +1960,6 @@ fn global_data_0084c5a0() {
             e.mem.set_u32(0x1000, if kind == 0 { location } else { 0 });
             vec![0x6000]
         })
-        .goes_by_address(&[0x0054_ca90])
-        .goes_by_address(&[0x0086_8d70])
         .run()
         .assert_same();
 }
@@ -2140,7 +1967,6 @@ fn global_data_0084c5a0() {
 #[test]
 fn global_data_0084cbd0() {
     Diff::new((0x0084cbd0, global_data::print_entry as AbiFn))
-        .goes_by_address(&[0x00ec_be60])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             global_singletons(e);
@@ -2188,19 +2014,6 @@ fn global_data_0084cd40() {
         global_data::bgs_save_load_global_data_load_globals(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_5430,
-        0x0046_1190,
-        0x0048_39c0,
-        0x004b_9ba0,
-        0x0084_d240,
-        0x0084_d310,
-        0x0084_d3f0,
-        0x0086_48a0,
-        0x0086_4980,
-        0x0086_4a60,
-    ])
-    .goes_by_address(&[0x0046_dce0, 0x0054_9580])
     .setup(|e, _| {
         global_singletons(e);
         let globals = list(e, &[0x4000, 0, 0x4100, 0x4200]);
@@ -2285,7 +2098,6 @@ fn global_data_0084cd40() {
 fn global_data_0084ced0() {
     Diff::new(entry!(0x0084ced0, global_data::fn_0084ced0()))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0046_1190, 0x0084_3630])
         .setup(|e, _| {
             global_singletons(e);
             let globals = list(e, &[0x4000, 0, 0x4100]);
@@ -2303,14 +2115,6 @@ fn global_data_0084d070() {
         0x0084d070,
         global_data::bgs_save_load_global_data_load_effects(u32)
     ))
-    .goes_by_address(&[
-        0x0048_39c0,
-        0x0066_94c0,
-        0x0086_48a0,
-        0x0086_4980,
-        0x0086_4a60,
-        0x0052_99a0,
-    ])
     .setup(|e, _| {
         global_singletons(e);
         e.mem.set_u32(EFFECT_TIME_GLOBAL, 10.0f32.to_bits());
@@ -2355,16 +2159,6 @@ fn global_data_0084d160() {
         global_data::bgs_save_load_global_data_revert_effects()
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_b5d0,
-        0x0045_a190,
-        0x0045_cec0,
-        0x0063_1620,
-        0x0063_3c90,
-        0x0084_d050,
-    ])
-    .goes_by_address(&[0x0063_f790])
-    .goes_by_address(&[0x004e_0870])
     .setup(|e, _| {
         global_singletons(e);
         for address in [
@@ -2393,8 +2187,6 @@ fn global_data_0084d160() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00c5_0930])
-    .goes_by_address(&[0x004d_efb0])
     .run()
     .assert_same();
 }
@@ -2402,7 +2194,6 @@ fn global_data_0084d160() {
 #[test]
 fn global_data_0084d240() {
     Diff::new(entry!(0x0084d240, global_data::fn_0084d240(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0084_d2a0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             global_singletons(e);
@@ -2422,7 +2213,6 @@ fn global_data_0084d240() {
 #[test]
 fn global_data_0084d270() {
     Diff::new(entry!(0x0084d270, global_data::ni_t_map_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_d3f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             global_singletons(e);
@@ -2437,7 +2227,6 @@ fn global_data_0084d270() {
 #[test]
 fn global_data_0084d2a0() {
     Diff::new(entry!(0x0084d2a0, global_data::fn_0084d2a0(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             global_singletons(e);
@@ -2450,7 +2239,6 @@ fn global_data_0084d2a0() {
             });
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 0x3f]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -2458,13 +2246,11 @@ fn global_data_0084d2a0() {
 #[test]
 fn global_data_0084d3f0() {
     Diff::new(entry!(0x0084d3f0, global_data::fn_0084d3f0(Ptr)))
-        .goes_by_address(&[0x0084_d450])
         .setup(|e, _| {
             global_singletons(e);
             quiet(e, &[0x0043_8af0, 0x00aa_10f0]);
             vec![block(e, 0x10, &[0x0107_f714, 4, 0x7000, 0])]
         })
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -2477,8 +2263,6 @@ fn global_data_0084d450() {
             quiet(e, &[0x0043_8af0, 0x00aa_10f0]);
             vec![block(e, 0x10, &[0x0107_f734, 4, 0x7000, 0])]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -2486,7 +2270,6 @@ fn global_data_0084d450() {
 #[test]
 fn global_data_0084d480() {
     Diff::new(entry!(0x0084d480, global_data::ni_t_map_base_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_d450])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             global_singletons(e);

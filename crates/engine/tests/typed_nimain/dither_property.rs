@@ -11,7 +11,6 @@ use engine_typed::nimain::{dither_property, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_23c0;
 const FAKE_WRITE: u32 = 0x00ff_23c4;
 const FAKE_SAVE_LINK: u32 = 0x00ff_23c8;
@@ -25,7 +24,6 @@ fn dither_property_rtti_factory_clone_load_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_a640, dither_property::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -44,7 +42,6 @@ fn dither_property_rtti_factory_clone_load_and_viewer_strings() {
         dither_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, PROPERTY_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0x0000, 0x8001])])
     .setup(|e, c| {
@@ -91,7 +88,6 @@ fn dither_property_rtti_factory_clone_load_and_viewer_strings() {
         dither_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -102,7 +98,6 @@ fn dither_property_rtti_factory_clone_load_and_viewer_strings() {
         let strings = make_viewer_strings(e, 4, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

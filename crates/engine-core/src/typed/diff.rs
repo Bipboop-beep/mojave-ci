@@ -424,7 +424,6 @@ pub struct Diff {
     plain_callees: Vec<u32>,
     /// [`Diff::compares_calls_to_stand_ins`].
     stand_in_calls_only: bool,
-    by_address: Vec<u32>,
     local_words: Vec<LocalWord>,
     control_words: Option<Vec<u16>>,
     /// [`Diff::sets_control_word`]: the function under test changes the control word on purpose.
@@ -453,7 +452,6 @@ impl Diff {
             ignored_calls: Vec::new(),
             plain_callees: Vec::new(),
             stand_in_calls_only: false,
-            by_address: Vec::new(),
             local_words: Vec::new(),
             control_words: None,
             sets_control_word: false,
@@ -501,13 +499,6 @@ impl Diff {
     pub fn family_with_doubles(mut self, family: &'static Family) -> Diff {
         self.fixture_families |= family.id.bit();
         self.family(family)
-    }
-
-    /// Leaves these addresses out of [`Report::unnamed`]: `typed_call!`s this test sends by address on purpose.
-    /// No test needs it to pass.
-    pub fn goes_by_address(mut self, addrs: &[u32]) -> Diff {
-        self.by_address.extend_from_slice(addrs);
-        self
     }
 
     /// What to generate for each argument.
@@ -879,7 +870,7 @@ impl Diff {
             for addr in direct.engine.typed.unnamed.take() {
                 let fixture = watched.replaceable.contains(&addr)
                     && direct.registered.contains_key(&watched.first[&addr]);
-                if !fixture && !self.by_address.contains(&addr) && !report.unnamed.contains(&addr) {
+                if !fixture && !report.unnamed.contains(&addr) {
                     report.unnamed.push(addr);
                 }
             }
@@ -2686,8 +2677,8 @@ pub struct Report {
     /// The `typed_call!`s that went direct on those runs. 0 for a function with one means no family
     /// named holds its address, and the direct branch has run nowhere.
     pub direct_calls: usize,
-    /// The addresses of `typed_call!`s on those runs that no named family holds and
-    /// [`Diff::goes_by_address`] doesn't list: their translations ran.
+    /// The addresses of `typed_call!`s on those runs that no named family holds:
+    /// their translations ran.
     pub unnamed: Vec<u32>,
     /// Differences found.
     pub found: usize,
@@ -3779,8 +3770,6 @@ mod tests {
         }
         report.assert_same();
         assert!(report.is_same());
-        let report = diff.goes_by_address(&[0x0040_2200]).run();
-        assert!(report.unnamed.is_empty());
     }
 
     /// A setup that registers at a watched address where nothing was, on one side only: a double on

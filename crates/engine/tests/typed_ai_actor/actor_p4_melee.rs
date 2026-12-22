@@ -695,109 +695,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins, or translations that
-/// run on both sides), with those the AI family's own callees (`008a5340`, `008acff0`,
-/// `008adcf0`) reach.
-const BY_ADDRESS: &[u32] = &[
-    0x0040_1170,
-    0x0046_1130,
-    0x004a_e6a0,
-    0x0070_3350,
-    0x0040_6cc0,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_8d60,
-    0x0040_ebd0,
-    0x0041_3f40,
-    0x0041_81e0,
-    0x0041_8520,
-    0x0041_8900,
-    0x0041_a250,
-    0x0043_01b0,
-    0x0043_6aa0,
-    0x0043_9180,
-    0x0043_9ef0,
-    0x0043_b4d0,
-    0x0043_b4f0,
-    0x0043_b540,
-    0x0043_d410,
-    0x0043_d4d0,
-    0x0043_f8d0,
-    0x0043_fcd0,
-    0x0045_3a70,
-    0x0045_43c0,
-    0x0045_bb20,
-    0x0045_bb80,
-    0x0046_0140,
-    0x0047_6a80,
-    0x0048_3710,
-    0x0049_97b0,
-    0x004a_0bd0,
-    0x004a_0c10,
-    0x004a_3760,
-    0x004a_3e00,
-    0x004b_4880,
-    0x0052_5430,
-    0x0056_f930,
-    0x005f_2440,
-    0x0062_4070,
-    0x0062_c250,
-    0x0063_c8a0,
-    0x0067_33e0,
-    0x006b_9130,
-    0x006f_a820,
-    0x008c_71b0,
-    0x008d_6f30,
-    0x00a5_9c60,
-    0x00c7_fa90,
-    0x00ec_43fb,
-    0x00ec_62c0,
-    0x0045_7620,
-    0x0045_7880,
-    0x0045_78c0,
-    0x0045_8620,
-    0x0066_ef20,
-    0x00ad_73b0,
-    0x0047_9430,
-    0x0062_3090,
-    0x0062_31a0,
-    0x0062_6d20,
-    0x0080_7770,
-    0x0081_f1e0,
-    0x0047_7ba0,
-    0x0050_8100,
-    0x0052_4d10,
-    0x005d_43c0,
-    0x0064_47f0,
-    0x0068_a810,
-    0x0068_a830,
-    0x004a_1a10,
-    0x0051_1840,
-    0x00cb_9900,
-    0x0044_6390,
-    0x0046_16c0,
-    0x004a_3a20,
-    0x004a_3a40,
-    0x004a_3fe0,
-    0x0055_33c0,
-    0x0047_6b70,
-    0x004a_40a0,
-    0x004a_40c0,
-    0x004a_40e0,
-    0x004a_4100,
-    0x004a_4140,
-    0x004a_4180,
-    0x004a_41c0,
-    0x004a_41e0,
-    0x004a_4220,
-    0x004a_4240,
-    0x004b_5950,
-    0x004b_59f0,
-    0x004b_5a80,
-    0x0051_7670,
-    0x0064_4520,
-];
-
 /// What the AI family's typed bodies do in place: `MobileObject::GetLooking` reads the angle
 /// (`00430830`) itself.
 const IN_PLACE: &[u32] = &[0x0043_0830];
@@ -817,7 +714,6 @@ impl OnWorld for Diff {
         inputs.extend_from_slice(extra);
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .inputs(&inputs)
             .max_cases(128)
@@ -871,20 +767,17 @@ fn actor_p4_melee_getters_and_setters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_ff10, actor_melee::impact_value_54(Ptr) -> f64))
-        .goes_by_address(&[0x0062_1b00])
         .on_world(&[0], &[], |_, w, _| vec![w.impact])
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_ff30, actor_melee::collector_new(Ptr) -> Ptr))
         .on_world(&[0, 8], &[], |_, w, _| vec![w.block])
-        .goes_by_address(&[0x0062_d350])
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_ff50, actor_melee::collector_delete(Ptr, u32) -> Ptr))
         .on_world(&[0, 8], &[Input::Of(&[0, 1, 2, 3])], |_, w, case| {
             vec![w.block, case.word(1)]
         })
-        .goes_by_address(&[0x0062_d470])
         .run()
         .assert_same();
 }
@@ -904,7 +797,6 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
             vec![w.actor, item, shape & 1, shape >> 1 & 1]
         },
     )
-    .goes_by_address(&[0x00ad_8930, 0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -914,9 +806,6 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
     .on_world(&[0, 8, 44], &[Input::Of(&[0, 1])], |_, w, case| {
         vec![w.actor, w.eye, w.eye + 0x10, case.word(1)]
     })
-    .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x004a_0c90, 0x0070_c410])
     .run()
     .assert_same();
 }
@@ -924,12 +813,9 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
 #[test]
 fn actor_p4_melee_explosion_push() {
     Diff::new(entry!(0x008a_e000, actor_melee::explosion_push(Ptr, Ptr)))
-        .goes_by_address(&[0x0052_4c40, 0x00cb_9650])
         .on_world(&[0, 2, 5, 13, 30, 32, 33, 34], &[], |_, w, _| {
             vec![w.actor, w.record]
         })
-        .goes_by_address(&[0x0062_b660, 0x00c6_a350])
-        .goes_by_address(&[0x0064_63e0, 0x0064_66e0])
         .run()
         .assert_same();
 }
@@ -939,8 +825,6 @@ fn actor_p4_melee_swing() {
     const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0068_90b0, 0x0064_5c20])
-        .goes_by_address(&[0x004b_5820, 0x0052_4c40, 0x0051_4410, 0x0083_7520])
         .on_world(
             &[
                 2, 3, 5, 6, 8, 9, 10, 11, 14, 15, 17, 18, 19, 23, 25, 28, 29, 30, 33, 45, 47, 48,
@@ -949,33 +833,7 @@ fn actor_p4_melee_swing() {
             &[],
             |_, w, case| vec![w.actor, case.word(0) >> 5 & 1],
         )
-        .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
-        .goes_by_address(&[0x004b_df00, 0x004b_e380, 0x004c_8c10])
-        .goes_by_address(&[0x0043_9f50, 0x0064_6310, 0x0064_63e0])
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x005f_bf20])
-        .goes_by_address(&[0x00ad_8830])
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x004b_4ea0])
-        .goes_by_address(&[
-            0x0045_19d0,
-            0x004a_0c90,
-            0x004a_1060,
-            0x004a_37b0,
-            0x0062_05a0,
-            0x0062_1b00,
-            0x0062_2a70,
-            0x0062_33c0,
-            0x0062_40d0,
-            0x0062_6b30,
-            0x0062_6c50,
-            0x0062_6dd0,
-            0x0062_d350,
-            0x0062_dee0,
-            0x0062_e150,
-            0x0070_c440,
-            0x0083_7550,
-        ])
         .run()
         .assert_same();
 }

@@ -2,7 +2,7 @@
 
 use super::math_world::{
     object_viewer_doubles, object_world, stream_groups_all, stream_lifecycle_doubles,
-    stream_tables, sync_doubles, STREAM_LIFECYCLE,
+    stream_tables, sync_doubles,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -29,8 +29,6 @@ const MEM_STREAM_DESTRUCT: u32 = 0x00aa_2d30;
 const MEM_STREAM_TAKE_BUFFER: u32 = 0x00aa_2d60;
 const NI_FREE: u32 = 0x00aa_10f0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_DELETE_THIS: u32 = 0x00ff_2900;
 const FAKE_GET_RTTI: u32 = 0x00ff_2904;
@@ -253,7 +251,6 @@ fn object_clone_helpers_and_copy_members() {
 
     Diff::new(entry!(0x00a5_d450, object::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[CLONE_MAP_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
@@ -272,13 +269,6 @@ fn object_clone_helpers_and_copy_members() {
 fn object_create_deep_copy_load_clone_default() {
     Diff::new(entry!(0x00a5_d510, object::create_deep_copy(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(STREAM_LIFECYCLE)
-        .goes_by_address(&[
-            MEM_STREAM_CONSTRUCT,
-            MEM_STREAM_CONSTRUCT_EMPTY,
-            MEM_STREAM_DESTRUCT,
-            MEM_STREAM_TAKE_BUFFER,
-        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
@@ -364,7 +354,6 @@ fn object_create_deep_copy_load_clone_default() {
 
     Diff::new(entry!(0x00a5_d680, object::clone_default(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[CLONING_PROCESS_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -435,7 +424,6 @@ fn object_is_equal_deleting_dtor_and_viewer_strings() {
         object::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -454,7 +442,6 @@ fn object_is_equal_deleting_dtor_and_viewer_strings() {
         object::get_viewer_strings(Ptr, Ptr<NiTArray>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -470,7 +457,6 @@ fn object_is_equal_deleting_dtor_and_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

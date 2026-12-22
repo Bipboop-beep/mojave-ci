@@ -46,17 +46,6 @@ use engine_typed::crt::{rtti, CRT};
 mod rtti_records;
 use rtti_records::Rtti;
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[
-    0x0047_02f0,
-    0x0047_0470,
-    0x0040_1030,
-    0x004f_f7e0,
-    0x005d_43c0,
-    0x0073_b460,
-];
-
 /// Where the stand-in slots are registered: `VT_FN + slot`.
 const VT_FN: u32 = 0x00ff_4000;
 /// A vtable's stand-in answers sit this far past it, at the same slot offset.
@@ -318,10 +307,6 @@ const DOUBLES_2: &[(u32, &[u32])] = &[
 ];
 /// The object list's remove.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
-/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
-/// (`006b9130`) and the float setter (`004f5d90`).
-const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90];
 /// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
 /// goes into the list (`005ae3d0`) and not into the fast slots.
 const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
@@ -677,32 +662,6 @@ const OWNER_READS_5: &[(OwnerRead, &[u32])] = &[
     (OwnerRead::WorldZone, &[0, FORM]),            // the world space's encounter zone
     (OwnerRead::DefaultZone, &[0, FORM]),          // the default zone
 ];
-/// The fifth part's typed callees of families its tests do not run (`00418b70`, the extra data
-/// list's package start location, under the start location's point; `0042e800`, the faction
-/// changes, under `GetFactionFightReaction`; `00418520`, the extra data list's changes, under the
-/// changes' tests; `00470440`, the scene family's list node constructor under the lists' add; and
-/// [`SHOULD_ATTACK_DOUBLES`]' outside callees).
-const BY_ADDRESS_5: &[u32] = &[
-    0x0040_1170,
-    0x0047_0440,
-    0x0041_8660,
-    0x0042_1c30,
-    0x0041_c8d0,
-    0x0042_2480,
-    0x0042_1310,
-    0x0090_7650,
-    0x0067_2930,
-    0x0041_8b70,
-    0x0042_e800,
-    0x0041_8520,
-    0x0041_cf00,
-    0x0071_9b20,
-    0x0041_8830,
-    0x0083_c850,
-    0x0084_aa90,
-    0x0086_7da0,
-    0x005b_e5c0,
-];
 /// The callees outside the family under `Actor::GetShouldAttackActor` (its own callees run as
 /// themselves), doubled in the alarm's world with an answer drawn from the sixth stream: the player
 /// crime list (`IsAngryWithPlayer`'s), the combat targets' search (`IsInCombatWithActor`'s: found
@@ -850,37 +809,6 @@ const DOUBLES_6: &[(u32, &[u32])] = &[
     (0x005a_e3d0, UNREAD), // the list's add
     (0x0067_2dd0, &[0, LOCATION_2, LOCATION_2]), // TESPackage::GetSecondLocation
 ];
-/// The sixth part's typed callees of families its tests do not run.
-const BY_ADDRESS_6: &[u32] = &[
-    0x0042_e800,
-    0x0042_2700,
-    0x0042_2690,
-    0x0042_2720,
-    0x0067_28a0,
-    0x0067_a480,
-    0x0045_7990,
-    0x0067_2930,
-    0x0042_16f0,
-    0x0041_8770,
-    0x004b_ffb0,
-    0x0067_4dd0,
-    0x0067_0f90,
-    0x0067_0ef0,
-    0x0067_0f10,
-    0x004c_8f30,
-    0x0047_f590,
-    0x0051_9b00, // the escorted item's package target (forms, `008a2d40`'s)
-    0x0068_0050,
-    0x0068_0080,
-    0x0042_ce10, // the reference's flag (extra data, `0090c3e0`'s)
-    0x0067_0ed0, // the package's flags 0x40, 0x20 and 0x100 (forms, `0090c3e0`'s)
-    0x0067_0f40,
-    0x0067_0f60,
-    0x0083_c850,
-    0x0084_aa90,
-    0x0086_7da0,
-    0x0073_b460,
-];
 /// The slots the sixth part's functions call that the worlds had none of, stand-ins unless the
 /// seed gives the exe's body.
 const SLOTS_6: &[u32] = &[0x1c0, 0x28c, 0x294, 0x34c, 0x350, 0x3cc, 0x7f4];
@@ -974,71 +902,6 @@ const TES: u32 = 0x011d_ea10;
 const PLAYER: u32 = 0x011d_ea3c;
 /// An actor's player-teammate byte (`00566950`'s).
 const TEAMMATE: u32 = 0x18d;
-
-/// The typed callees of families this test does not run, so they stand in on both sides.
-const BY_ADDRESS: &[u32] = &[
-    0x0063_f7b0,
-    0x006d_2c00,
-    0x0048_3710,
-    0x0041_81e0,
-    0x0046_ffb0,
-    0x0069_e390,
-    0x0067_4d70, // the forms family's package functions: the created flag, the creation, the second
-    // location
-    0x0067_0b90,
-    0x0067_2dd0,
-    0x0042_12b0,
-    0x0040_8840,
-    0x0040_4010,
-    0x006a_7f50,
-    0x004a_7290,
-    0x0040_b460,
-    0x0040_19a0,
-    0x0048_39c0,
-    0x0041_c930,
-    0x0041_cb10,
-    0x0041_cb40,
-    0x0041_cb70,
-    0x0041_cba0,
-    0x0041_cc00,
-    0x0041_cc30,
-    0x0041_cc60,
-    0x0042_11d0,
-    0x0042_12e0,
-    0x0067_a480, // the travel step's flag test and length (forms, pathing)
-    0x0045_7990,
-    0x0042_2700, // the group's move's followers (dispatch) and spacing (settings)
-    0x0040_3e20,
-    0x0041_ad00, // ExtraDataList::SetPackageStartLocation (extra data)
-    0x0047_f520, // the AI form's package and the pathing under the family's functions (forms,
-    // pathing, movers, nodes)
-    0x0067_8610,
-    0x006d_cee0,
-    0x006e_29f0,
-    0x006d_1bc0,
-    0x006e_25d0,
-    0x006d_61e0,
-    0x005f_0b50,
-    0x005f_0c40,
-    0x006e_2420,
-    0x006e_2620,
-    0x006e_2b20,
-    0x0066_b0d0,
-    0x006e_bf30,
-    0x0055_9a40,
-    0x0047_d0b0,
-    0x0043_0830,
-    0x0083_c850,
-    0x0084_aa90,
-    0x0086_7da0,
-    0x0057_23b0,
-    0x0040_1030,
-    0x004f_f7e0,
-    0x005d_43c0,
-    0x0073_b460,
-    0x0082_5c00,
-    0x00aa_10f0,
-];
 
 /// The callees the translations call and the typed code does in place (one load, store or test
 /// each), or leaves out (a getter whose answer the exe never reads).
@@ -3061,8 +2924,6 @@ impl InWorld for Diff {
             .family(&AI_QUERIES)
             .family(&CRT)
             .ignore_calls(IN_PLACE)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(MODIFIER_LIST_OTHERS)
             // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
             // `00937991`).
             .inputs(&[Input::Of(seeds)])
@@ -3081,17 +2942,14 @@ fn lock_map() {
     };
     Diff::new(entry!(0x0091_37b0, low_process::lock_map_construct(Ptr, u32) -> Ptr))
         .in_world(&FEW, buckets)
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_3810, low_process::lock_map_base_construct(Ptr, u32) -> Ptr))
         .in_world(&FEW, buckets)
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_3880, low_process::lock_map_destructor(Ptr)))
         .in_world(&FEW, |w| vec![w.objects[9]])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3099,7 +2957,6 @@ fn lock_map() {
         low_process::lock_map_base_destructor(Ptr)
     ))
     .in_world(&FEW, |w| vec![w.objects[9]])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     let flags = |w: &mut World| {
@@ -3111,7 +2968,6 @@ fn lock_map() {
         low_process::lock_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3119,7 +2975,6 @@ fn lock_map() {
         low_process::lock_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3255,23 +3110,6 @@ fn procedure_steps() {
             words
         })
         .ignore_calls(&[NI_POINTER_GET])
-        .goes_by_address(&[
-            0x004f_1540,
-            0x0067_5920,
-            0x0072_6bf0,
-            0x0076_1540,
-            0x0076_b610,
-        ])
-        .goes_by_address(&[0x0084_54f0])
-        .goes_by_address(&[
-            0x0041_e410,
-            0x0042_5fd0,
-            0x0042_f3d0,
-            0x0043_9ef0,
-            0x0059_5c80,
-        ])
-        .goes_by_address(&[0x006d_dbe0])
-        .goes_by_address(&[0x006e_b9d0])
         .run()
         .assert_same();
 }
@@ -3341,10 +3179,6 @@ fn damage_modifiers() {
         let amount = w.pick(FLOATS);
         vec![w.process(), actor, code, amount]
     })
-    // A modifier's value's get and set, of the pathing and forms families.
-    .goes_by_address(&[0x006b_9130, 0x004f_5d90])
-    .goes_by_address(&[0x0047_02f0, 0x0066_e920])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -3398,7 +3232,6 @@ fn packages() {
         low_process::change_package(Ptr, Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.process_actor_package())
-    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3406,7 +3239,6 @@ fn packages() {
         low_process::start_new_package(Ptr, Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.process_actor_package())
-    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3414,10 +3246,6 @@ fn packages() {
         low_process::update_package_target_for_combat(Ptr, u32, u32) -> bool
     ))
     .in_world(&MOST, |w| w.process_actor_package())
-    .goes_by_address(&[0x0067_5920, 0x0076_b610])
-    .goes_by_address(&[0x004f_1540, 0x0072_6bf0, 0x0076_1540])
-    .goes_by_address(&[0x0084_54f0])
-    .goes_by_address(&[0x0041_e410, 0x0042_f3d0, 0x0043_9ef0, 0x0059_5c80])
     .run()
     .assert_same();
 }
@@ -3426,16 +3254,10 @@ fn packages() {
 fn doors() {
     Diff::new(entry!(0x0090_d570, low_process::unlock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
-        .goes_by_address(&[0x0056_9140])
-        .goes_by_address(&[0x0040_1170, 0x0041_8660])
-        .goes_by_address(&[0x0041_8460])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
-        .goes_by_address(&[0x0056_9140])
-        .goes_by_address(&[0x0040_1170, 0x0041_8660])
-        .goes_by_address(&[0x0041_8460])
         .run()
         .assert_same();
 }
@@ -3443,7 +3265,6 @@ fn doors() {
 #[test]
 fn targets_greetings_and_schedules() {
     Diff::new(entry!(0x0090_a070, low_process::reset_target(Ptr)))
-        .goes_by_address(&[0x0097_ede0])
         .in_world(&MOST, |w| w.process_and(0))
         .run()
         .assert_same();
@@ -3452,7 +3273,6 @@ fn targets_greetings_and_schedules() {
         low_process::package_done(Ptr, Ptr, Ptr)
     ))
     .in_world(&MANY, |w| w.process_actor_package())
-    .goes_by_address(&[0x0061_b320, 0x0097_ede0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3469,22 +3289,12 @@ fn targets_greetings_and_schedules() {
         words.push(say_to);
         words
     })
-    .goes_by_address(&[0x004b_c4a0, 0x0097_ede0])
-    .goes_by_address(&[
-        0x0040_fba0,
-        0x0040_fbf0,
-        0x0042_ec70,
-        0x0042_ee00,
-        0x004f_1540,
-    ])
-    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0091_19b0,
         low_process::add_to_procedure_index_running(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x0097_ede0])
     .in_world(&MOST, |w| {
         let mut words = w.process_actor();
         let delta = w.pick(&[0, 1, 2, 0xffff_ffff, 0x8000_0000]);
@@ -3498,28 +3308,12 @@ fn targets_greetings_and_schedules() {
         low_process::set_current_package_from_schedule(Ptr, Ptr) -> bool
     ))
     .in_world(&MOST, |w| w.process_actor())
-    // `CombatController::UpdatePackageData`'s callees in the forms, extra data, multibound and
-    // pathing families, which their own tests run.
-    .goes_by_address(&[
-        0x0067_a700,
-        0x0067_a720,
-        0x0042_ea20,
-        0x0067_33e0,
-        0x0044_1110,
-        0x0067_8ca0,
-        0x0068_0020,
-        0x0042_5fd0,
-        0x0097_ede0,
-    ])
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0090_c360,
         low_process::update_buffer(Ptr, Ptr, f32)
     ))
-    .goes_by_address(&[0x0097_ede0])
     .in_world(&MANY_TURNS, |w| {
         let actor = w.one_of(&[0, ACTOR, TARGET]);
         let time = w.pick(&[
@@ -3543,8 +3337,6 @@ fn patrols_copies_and_clears() {
         low_process::clear_current_data_for_process(Ptr, u32)
     ))
     .in_world(&MANY, |w| w.process_and(1))
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x007b_3fa0, 0x0066_e920])
     .run()
     .assert_same();
     // The waits' differences of two floats: SSE keeps the first NaN's payload, x87 the larger one's.
@@ -3553,19 +3345,6 @@ fn patrols_copies_and_clears() {
         .ignore_calls(&[NI_POINTER_GET])
         .allow_nan_payloads()
         .stack_bytes(REQUEST_BYTES)
-        .goes_by_address(&[
-            0x004f_1540,
-            0x0067_5920,
-            0x0072_6bf0,
-            0x0076_1540,
-            0x0076_b610,
-            0x0066_e920,
-        ])
-        .goes_by_address(&[0x0084_54f0])
-        .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
-        .goes_by_address(&[0x005a_e3d0])
-        .goes_by_address(&[0x006d_cd70, 0x006d_dbe0])
-        .goes_by_address(&[0x006e_b9d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3582,10 +3361,6 @@ fn patrols_copies_and_clears() {
     .ignore_calls(&[NI_POINTER_GET])
     .allow_nan_payloads()
     .stack_bytes(REQUEST_BYTES)
-    .goes_by_address(&[0x0076_b610, 0x0066_e920])
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x006d_dbe0])
-    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3599,22 +3374,16 @@ fn patrols_copies_and_clears() {
     })
     .ignore_calls(&[NI_POINTER_GET])
     .stack_bytes(REQUEST_BYTES)
-    .goes_by_address(&[0x0076_b610, 0x0066_e920])
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x006d_dbe0, 0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)))
-        .goes_by_address(&[0x0066_e920])
         .in_world(&MANY, |w| vec![w.process(), w.objects[5]])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(
         0x0090_e600,
         low_process::objects_to_acquire_construct(Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0066_e920])
     .in_world(&FEW, |w| vec![w.objects[9]])
     .run()
     .assert_same();
@@ -3624,8 +3393,6 @@ fn patrols_copies_and_clears() {
 fn acquire_lists_procedures_and_loads() {
     Diff::new(entry!(0x0090_70a0, low_process::release_acquire_data(Ptr)))
         .in_world(&MANY, |w| vec![w.process()])
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3636,8 +3403,6 @@ fn acquire_lists_procedures_and_loads() {
         let reference = w.one_of(&[0, TARGET, ACTOR, ACTOR, FORM]);
         vec![w.process(), reference]
     })
-    .goes_by_address(&[0x007b_3fa0])
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3648,8 +3413,6 @@ fn acquire_lists_procedures_and_loads() {
         let form = w.pick(&[0x1001, 0x1002, 0x1002, 0x1003, 7]);
         vec![w.process(), form]
     })
-    .goes_by_address(&[0x007b_3fa0])
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     // The time delta's float steps: SSE keeps the first NaN's payload, x87 the larger one's.
@@ -3688,14 +3451,11 @@ fn acquire_lists_procedures_and_loads() {
         words.push(advance);
         words
     })
-    .goes_by_address(&[0x005f_9e00])
-    .goes_by_address(&[0x0060_6540])
     .run()
     .assert_same();
     Diff::new(entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)))
         .in_world(&MOST, |w| w.process_actor())
         .ignore_calls(&[NI_POINTER_GET])
-        .goes_by_address(&[0x0041_e410])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3703,7 +3463,6 @@ fn acquire_lists_procedures_and_loads() {
         low_process::current_destination_world_space(Ptr, Ptr) -> u32
     ))
     .in_world(&MOST, |w| w.process_actor())
-    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3727,7 +3486,6 @@ fn acquire_lists_procedures_and_loads() {
     .in_world(&MOST_TURNS, |w| w.process_and(1))
     // The embedded package's typed `InitLoadGame_ov2` reads flag 0 (`008c6b00`) in place.
     .ignore_calls(&[0x008c_6b00])
-    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3745,9 +3503,6 @@ fn acquire_lists_procedures_and_loads() {
     // The translation reads the embedded package through the leaf `00559450`, the typed version in
     // place (the first part's functions call that leaf themselves, so it is not in `IN_PLACE`).
     .ignore_calls(&[0x0055_9450])
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x007b_3fa0])
-    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
 }
@@ -4410,8 +4165,6 @@ impl InWorld5 for Diff {
             .family(&CRT)
             .ignore_calls(IN_PLACE)
             .ignore_calls(IN_PLACE_5)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(BY_ADDRESS_5)
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -4489,9 +4242,6 @@ fn location_callback_and_object_test() {
         vec![reference, actor]
     })
     .local_at(0x0090_5820, 1, 4)
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&[0x004b_ddd0])
-    .goes_by_address(&[0x004b_c5f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4504,7 +4254,6 @@ fn location_callback_and_object_test() {
     })
     .local_at(0x0089_1db0, 5, 4)
     .local_at(0x004c_ffe0, 4, 4)
-    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
 }
@@ -4513,10 +4262,6 @@ fn location_callback_and_object_test() {
 fn combat_alarm_and_follow() {
     Diff::new(entry!(0x0090_d000, low_process::process_combat(Ptr, u32)))
         .in_world_5(&MOST_TURNS, process_actor_5)
-        .goes_by_address(&[0x004f_f7e0])
-        .goes_by_address(&[0x0042_5fd0])
-        .goes_by_address(&[0x006d_dbe0])
-        .goes_by_address(&[0x006e_b9d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d240, low_process::process_alarm(Ptr, u32)))
@@ -4529,9 +4274,6 @@ fn combat_alarm_and_follow() {
             process_actor_5(&mut w)
         })
         .local_at(0x008b_06d0, 3, 4)
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0042_5fd0])
-        .goes_by_address(&[0x005d_8a70, 0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4543,11 +4285,6 @@ fn combat_alarm_and_follow() {
         words.extend([0, 0x101, 0]);
         words
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x007b_3fa0])
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x006d_dbe0])
-    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4555,7 +4292,6 @@ fn combat_alarm_and_follow() {
         low_process::create_follow_for_escort(Ptr, u32, u32, u32)
     ))
     .in_world_5(&MANY_TURNS, escort_follow_words)
-    .goes_by_address(&[0x0067_f1f0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -4574,16 +4310,10 @@ fn acquire_ambush_and_guard() {
     ))
     .in_world_5(&MOST_TURNS, process_actor_5)
     .local_at(0x0090_5820, 1, 4)
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x007b_3fa0])
-    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0, 0x0056_9140])
-    .goes_by_address(&[0x0041_8460, 0x0048_e8a0])
-    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
         .in_world_5(&MOST_TURNS, process_actor_5)
-        .goes_by_address(&[0x004c_ffe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5079,9 +4809,6 @@ impl InWorld6 for Diff {
             .ignore_calls(IN_PLACE)
             .ignore_calls(IN_PLACE_5)
             .ignore_calls(IN_PLACE_6)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(BY_ADDRESS_5)
-            .goes_by_address(BY_ADDRESS_6)
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -5130,7 +4857,6 @@ fn followers_locations_and_travels() {
         w.seed_follower_lists_6(e);
         words
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5145,8 +4871,6 @@ fn followers_locations_and_travels() {
         words.extend([package, second]);
         words
     })
-    .goes_by_address(&[0x0046_f280])
-    .goes_by_address(&[0x0041_e410])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5164,10 +4888,6 @@ fn followers_locations_and_travels() {
         e.mem.set_u32(FOLLOWERS_6 + FOLLOWERS_LIST, 0);
         patrol_step_words(&mut w)
     })
-    .goes_by_address(&[0x0076_b610, 0x005f_65d0])
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x005a_e3d0])
-    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5179,9 +4899,6 @@ fn followers_locations_and_travels() {
         words.push(w.objects[7]);
         words
     })
-    .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
-    .goes_by_address(&[0x006d_dbe0])
-    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
 }
@@ -5190,24 +4907,16 @@ fn followers_locations_and_travels() {
 fn escort_activate_acquire_and_missed_packages() {
     Diff::new(entry!(0x0090_9430, low_process::process_escort(Ptr, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x004b_f220])
         .in_world_6(&ESCORT, process_actor_6)
-        .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
-        .goes_by_address(&[0x004b_c5f0, 0x004d_0650])
-        .goes_by_address(&[0x0047_0470, 0x0047_02f0])
-        .goes_by_address(&[0x006d_cd70, 0x006d_dbe0])
-        .goes_by_address(&[0x006e_b9d0])
         .run()
         .assert_same();
     Diff::new(entry!(
         0x0090_d620,
         low_process::process_activate(Ptr, Ptr, u8) -> bool
     ))
-    .goes_by_address(&[0x004b_f220])
     // `WIDE`: the combat branch needs a reached actor target, a living acquire object and its byte 9
     // at once.
     .in_world_6(&WIDE, activate_words)
-    .goes_by_address(&[0x007b_3fa0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -5217,9 +4926,6 @@ fn escort_activate_acquire_and_missed_packages() {
         e.register(0x0057_3170, |_, _| 1u32.into_ret());
         activate_words(&mut w)
     })
-    .goes_by_address(&[0x0042_5fd0])
-    .goes_by_address(&[0x006d_dbe0])
-    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5227,10 +4933,8 @@ fn escort_activate_acquire_and_missed_packages() {
         low_process::acquire_callback(u32, u32) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     // `WIDE`: an inventory record needs a searched reference, its changes or items and the same space.
     .in_world_6(&WIDE, callback_words)
-    .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -5238,9 +4942,6 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_acquire_inventory(e);
         callback_words(&mut w)
     })
-    .goes_by_address(&[0x004b_ddd0])
-    .goes_by_address(&[0x004b_c5f0, 0x004f_8960])
-    .goes_by_address(&[0x0047_0470, 0x0047_02f0])
     .run()
     .assert_same();
     // `MOST`, as its reach row: the levelled base asked.
@@ -5249,9 +4950,7 @@ fn escort_activate_acquire_and_missed_packages() {
         low_process::acquire_callback(u32, u32) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_f220])
     .in_world_6(&MOST, callback_words)
-    .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -5259,8 +4958,6 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_acquire_levelled(e);
         callback_words(&mut w)
     })
-    .goes_by_address(&[0x004b_ddd0])
-    .goes_by_address(&[0x004b_c5f0, 0x004f_8960])
     .run()
     .assert_same();
     // `WIDE_TURNS`, as its reach rows: the guard's body in slot 0x7f4 with a true procedure 0xe
@@ -5269,9 +4966,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_c3e0,
         low_process::update_missed_packages(Ptr, Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world_6(&WIDE_TURNS, missed_words)
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
     // `MOST_TURNS`, as its reach rows: one missed package of procedure 0 or 1 placed at its target.
@@ -5279,7 +4974,6 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_c3e0,
         low_process::update_missed_packages(Ptr, Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .in_world_6(&MOST_TURNS, missed_words)
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
@@ -5288,7 +4982,6 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_missed_placement(e);
         missed_words(&mut w)
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -5299,12 +4992,10 @@ fn escort_activate_acquire_and_missed_packages() {
 fn acquire_and_guard_reach_the_sixth_part() {
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
         .in_world_6(&MOST_TURNS, process_actor_6)
-        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_2b00, low_process::process_guard(Ptr, Ptr)))
         .in_world_6(&MOST, process_actor_6)
-        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }

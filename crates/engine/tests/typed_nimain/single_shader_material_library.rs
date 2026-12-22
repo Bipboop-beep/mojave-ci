@@ -118,7 +118,6 @@ fn single_shader_material_library_lifecycle_and_get_material() {
             .set_u32(slot, if c.word(0) == 0 { empty } else { named });
         vec![this, slot]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -131,7 +130,6 @@ fn single_shader_material_library_lifecycle_and_get_material() {
         setup_lib_world(e);
         vec![e.mem.alloc(0x14)]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -140,7 +138,6 @@ fn single_shader_material_library_lifecycle_and_get_material() {
         single_shader_material_library::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIBRARY_BASE_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_lib_world(e);
@@ -174,7 +171,6 @@ fn single_shader_material_library_lifecycle_and_get_material() {
         single_shader_material_library::get_material(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATERIAL_FIND, NI_NEW, MAP_SET_AT])
     .setup(|e, _| {
         let (_empty, named) = setup_lib_world(e);
         e.register(MATERIAL_FIND, |_, _| 0x5555_6666u32.into_ret());

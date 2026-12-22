@@ -9,8 +9,6 @@ use engine_typed::nimain::{culling_property, NIMAIN};
 
 const CULLING_DEFAULT_SLOT: u32 = 0x011f_5d28;
 const NI_NEW: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const PROPERTY_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
 const PROPERTY_IS_EQUAL: u32 = 0x00a6_2140;
@@ -41,7 +39,6 @@ fn culling_property_lifecycle_sdm_and_equality() {
         culling_property::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -58,7 +55,6 @@ fn culling_property_lifecycle_sdm_and_equality() {
         culling_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, PROPERTY_COPY_MEMBERS])
     .setup(|e, _| {
         setup_world(e);
         let this = e.mem.alloc(0x1c);
@@ -70,7 +66,6 @@ fn culling_property_lifecycle_sdm_and_equality() {
 
     Diff::new(entry!(0x00a8_f5b0, culling_property::sdm_init()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_world(e);
@@ -112,7 +107,6 @@ fn culling_property_lifecycle_sdm_and_equality() {
         culling_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[PROPERTY_IS_EQUAL])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let base_eq = u32::from(c.word(0) != 0);
@@ -132,7 +126,6 @@ fn culling_property_lifecycle_sdm_and_equality() {
 fn culling_property_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a8_15c0, culling_property::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[PROPERTY_SAVE_BINARY])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -163,7 +156,6 @@ fn culling_property_streaming_and_viewer_strings() {
         culling_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
@@ -176,7 +168,6 @@ fn culling_property_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

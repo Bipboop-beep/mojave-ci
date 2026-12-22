@@ -286,7 +286,6 @@ fn bool_interp_is_equal() {
         0x00a5_3220,
         bool_interp::is_equal(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -393,7 +392,6 @@ fn bool_interp_copy_members() {
         0x00a5_3480,
         bool_interp::copy_members(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -432,7 +430,6 @@ fn bool_interp_create() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -453,7 +450,6 @@ fn bool_interp_scalar_deleting_destructor() {
         let this = interpolator(e, if case.word(0) == 1 { data } else { 0 });
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -466,7 +462,6 @@ fn bool_interp_create_clone() {
         bool_interp::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -493,8 +488,6 @@ fn bool_interp_create_clone() {
     })
     // A failed allocation leaves the clone null, and the member copy writes through it.
     .expect_stops(|case| case.word(0) == 0)
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -531,7 +524,6 @@ fn bool_interp_load_binary() {
             });
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }
@@ -615,8 +607,6 @@ fn bool_interp_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

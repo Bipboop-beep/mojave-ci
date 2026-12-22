@@ -89,22 +89,6 @@ enum Kind {
 }
 use Kind::{Bits, Fixed, Float};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x008a_1760,
-    0x008a_16d0,
-    0x008a_6970,
-    0x0040_1170,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0057_10c0,
-    0x0057_15d0,
-    0x0057_1760,
-    0x0057_26e0,
-    0x005f_bdd0,
-];
-
 const NONE: &[Pick] = &[Word(0)];
 const MAYBE_OBJECT: &[Pick] = &[Word(0), Object, Object];
 const AN_OBJECT: &[Pick] = &[Object];
@@ -201,70 +185,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0060_0700, Fixed(&[Word(0x0b30_0000)])),
     (0x008a_1710, Fixed(&[Word(0), Word(0x0b40_0000)])),
     (0x005f_0cc0, Fixed(&[Word(0), Word(1), Word(2)])),
-];
-
-/// The `typed_call!`s into families these Diffs do not name: here they go to their stand-ins.
-const BY_ADDRESS: &[u32] = &[
-    0x00ec_6e30,
-    0x00ec_7750,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x005d_43c0,
-    0x0041_8460,
-    0x004f_8960,
-    0x0041_0220,
-    0x0044_a670,
-    0x0040_1000,
-    0x0048_4e60,
-    0x0047_c850,
-    0x0042_26e0,
-    0x0042_5fd0,
-    0x005f_36f0,
-    0x0040_77c0,
-    0x0043_b230,
-    0x0043_0830,
-    0x0057_cbe0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0042_ce10,
-    0x0041_b3a0,
-    0x0043_fcd0,
-    0x00ec_7ec0,
-    0x0041_8200,
-    0x0041_ae10,
-    0x0043_d410,
-    // `SetAnimation`'s (`00572e50`) callees in other families: the form's change flag, the
-    // process level's change and the extra list's animation, its set and its removal.
-    0x0093_1920,
-    0x0041_8220,
-    0x0041_8c40,
-    0x0041_adf0,
-    // The part lock's entry and exit and the model loader's recursive lock, which
-    // `RemoveAllParts` (`004aae70`) takes.
-    0x0045_38a0,
-    0x0045_38c0,
-    0x0040_fbf0,
-    0x0040_fba0,
-    // The animation family's idle manager (`typed_animation_idles` runs it).
-    0x0049_6940,
-    0x00a5_9c60,
-    0x0065_3270,
-    0x0048_4b90,
-    0x0057_2d30,
-    0x008c_71b0,
-    0x0047_aa40,
-    0x0049_5d20,
-    0x0056_6950,
-    0x008b_70d0,
-    0x008c_7aa0,
-    0x0045_37b0,
-    0x0055_85e0,
-    0x0095_0a60,
-    0x00a5_c570,
-    0x0047_aa60,
-    0x008a_1710,
-    0x005f_0cc0,
-    0x0040_5430,
 ];
 
 fn answer_at(addr: u32) -> u32 {
@@ -762,9 +682,7 @@ trait Case {
 
 impl Case for Diff {
     fn animation_case(self) -> Diff {
-        self.family_with_doubles(&CELL_REFS)
-            .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
+        self.family_with_doubles(&CELL_REFS).family(&leaf::LEAVES)
     }
 
     fn on_reference(self) -> Diff {
@@ -787,10 +705,7 @@ fn seeds_and(words: &'static [u32]) -> [Input; 2] {
 #[test]
 fn must_ref_persist() {
     Diff::new(entry!(0x0056_5260, refr_animation::must_ref_persist(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[0x0046_1580, 0x0051_94d0])
-        .goes_by_address(&[0x004f_ede0])
         .run()
         .assert_same();
 }
@@ -798,7 +713,6 @@ fn must_ref_persist() {
 #[test]
 fn get_ref_persists() {
     Diff::new(entry!(0x0056_53d0, refr_animation::get_ref_persists(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -807,7 +721,6 @@ fn get_ref_persists() {
 #[test]
 fn persistent_flag() {
     Diff::new(entry!(0x0056_5450, refr_animation::persistent_flag(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -820,36 +733,10 @@ fn set_ref_persists() {
         0x0056_5480,
         refr_animation::set_ref_persists(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
-    // The persistent data add's and removal's translations run the key helper (`00587440`, called
-    // at 00587d99 and 00587eaa) as a plain function.
-    // What the world space's persistent add and removal reach through the cell's `AddReference`
-    // (`00548230`) and `RemoveReference` (`0054ca90`) in the other families.
-    .goes_by_address(&[
-        0x0056_4e60,
-        0x005d_43c0,
-        0x0042_1c30,
-        0x008d_6f30,
-        0x0046_10d0,
-        0x0054_1ac0,
-        0x0096_04f0,
-        0x0054_1ae0,
-        0x0045_0ff0,
-        0x0041_d390,
-        0x00ec_43fb,
-        0x0057_28c0,
-        0x0088_5a30,
-        0x0040_6d90,
-        0x0090_5330,
-        0x00ec_7595,
-        0x00ec_75b1,
-    ])
     .animation_case()
     .inputs(&seeds_and(&[0, 1, 0x80, 0x100]))
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x0085_3130])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -858,7 +745,6 @@ fn set_ref_persists() {
 #[test]
 fn has_time_controllers() {
     Diff::new(entry!(0x0056_5580, refr_animation::has_time_controllers(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -871,7 +757,6 @@ fn has_time_controllers() {
 #[test]
 fn map_remove() {
     Diff::new(entry!(0x0056_5670, refr_animation::map_remove(u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .animation_case()
         .inputs(&seeds_and(&[0, 1, 0x1234_5678, u32::MAX]))
         .max_cases(SEEDS.len() * 4)
@@ -886,7 +771,6 @@ fn map_remove() {
 #[test]
 fn base_slot_94() {
     Diff::new(entry!(0x0056_5690, refr_animation::base_slot_94(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .run()
         .assert_same();
@@ -895,12 +779,9 @@ fn base_slot_94() {
 #[test]
 fn has_script_or_inventory() {
     Diff::new(entry!(0x0056_56d0, refr_animation::has_script_or_inventory(u32) -> u8))
-        .goes_by_address(&[0x004b_f220])
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         // `HasContainer` (`0055d310`) reads the base form's type in place.
         .ignore_calls(&[0x0040_1170])
-        .goes_by_address(&[0x004d_0490])
         .run()
         .assert_same();
 }
@@ -909,24 +790,9 @@ fn has_script_or_inventory() {
 fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00ec_43fb, 0x004b_f220, 0x0096_a2d0])
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
-        .goes_by_address(&[
-            0x0048_f810,
-            0x0048_fef0,
-            0x0049_0330,
-            0x0049_1180,
-            0x0084_a6d0,
-            0x0087_b360,
-        ])
-        .goes_by_address(&[0x005d_43c0, 0x0075_9450, 0x0098_adb0])
-        .goes_by_address(&[0x0040_ab30, 0x0044_7300])
-        .goes_by_address(&[0x0047_fd90])
-        .goes_by_address(&[0x0040_19a0, 0x0047_aab0, 0x004c_0bf0])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
-        .goes_by_address(&[0x0047_b200, 0x004c_8c10])
         .run()
         .assert_same();
 }
@@ -935,7 +801,6 @@ fn init_animation() {
 #[test]
 fn manager_byte_68() {
     Diff::new(entry!(0x0056_6910, refr_animation::manager_byte_68(u32) -> u8))
-        .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .setup(|e, case| {
             world(e, case.word(0));
@@ -952,7 +817,6 @@ fn set_controller_flag_40() {
         0x0056_6930,
         refr_animation::set_controller_flag_40(u32, u8)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .animation_case()
     .inputs(&seeds_and(&[0, 1, 0x80, 0x100]))
     .max_cases(SEEDS.len() * 4)
@@ -965,15 +829,11 @@ fn set_controller_flag_40() {
 #[test]
 fn build_kf_file_list() {
     Diff::new(entry!(0x0056_6970, refr_animation::build_kf_file_list(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .animation_case()
-        .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0096_a2d0])
         .inputs(&seeds_and(&[0, 1, 0x0e00_0007]))
         .max_cases(SEEDS.len() * 3)
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .stack_bytes(0x500)
-        .goes_by_address(&[0x005a_e3d0])
-        .goes_by_address(&[0x0060_0700])
         .run()
         .assert_same();
 }

@@ -419,9 +419,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.goes_by_address(&[0x0045_0410, 0x0065_3e50])
-            .goes_by_address(&[0x008d_8660, 0x009d_7c60, 0x0043_b1b0, 0x0043_7730])
-            .family(&FACE)
+        self.family(&FACE)
             .family(&engine_typed::multibound::MULTIBOUND)
             .family(&leaf::LEAVES)
             .allow_nan_payloads()
@@ -443,7 +441,6 @@ fn facegen_ninode_construct() {
             e.mem.write(n, &[0xa5u8; 0xf0]);
             vec![n]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }
@@ -462,7 +459,6 @@ fn facegen_ninode_destructors() {
             e.mem.set_u32(n + 0xe8, 0x1234);
             vec![n]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -476,7 +472,6 @@ fn facegen_ninode_destructors() {
         let n = node(e, true, 0x0700_0000);
         vec![n, case.word(0)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -515,7 +510,6 @@ fn facegen_ninode_flags() {
         world(e);
         vec![block(e, case.word(0))]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -528,7 +522,6 @@ fn facegen_ninode_flags() {
         world(e);
         vec![block(e, 0), case.word(0)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -541,7 +534,6 @@ fn facegen_ninode_flags() {
         world(e);
         vec![block(e, case.word(0))]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -554,7 +546,6 @@ fn facegen_ninode_flags() {
         world(e);
         vec![block(e, 1), case.word(0)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
     Diff::new(entry!(0x0066_2aa0, ninode::set_fixed_normals(Ptr<_>, u8)))
@@ -564,7 +555,6 @@ fn facegen_ninode_flags() {
             world(e);
             vec![block(e, 2), case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x009a_0240, ninode::get_fixed_normals(Ptr<_>) -> u8))
@@ -574,7 +564,6 @@ fn facegen_ninode_flags() {
             world(e);
             vec![block(e, case.word(0))]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_39f0, ninode::data_updated(Ptr<_>) -> u8))
@@ -587,7 +576,6 @@ fn facegen_ninode_flags() {
             e.mem.set_u8(b + 0x188, 0x77);
             vec![b]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_3a10, ninode::set_data_updated(Ptr<_>, u8)))
@@ -597,7 +585,6 @@ fn facegen_ninode_flags() {
             world(e);
             vec![e.mem.alloc(0x200), case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_3a50, ninode::timer_paused(Ptr<_>) -> u8))
@@ -608,7 +595,6 @@ fn facegen_ninode_flags() {
             e.mem.set_u8(TIMER + 0x1d, case.word(0) as u8);
             vec![TIMER]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_3a30, ninode::distance_switch_setting() -> u8))
@@ -619,7 +605,6 @@ fn facegen_ninode_flags() {
             e.mem.set_u8(SETTING_SWITCH, case.word(0) as u8);
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }
@@ -633,7 +618,6 @@ fn facegen_ninode_pointers() {
             world(e);
             vec![block(e, 3), case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_3b40, ninode::accumulator(Ptr<_>) -> u32))
@@ -645,7 +629,6 @@ fn facegen_ninode_pointers() {
             e.mem.set_u32(b + 0xc4, case.word(0));
             vec![b]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_3b60, ninode::grouping(Ptr<_>) -> u32))
@@ -657,7 +640,6 @@ fn facegen_ninode_pointers() {
             e.mem.set_u32(b + 0x19c, case.word(0));
             vec![b]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -665,7 +647,6 @@ fn facegen_ninode_pointers() {
         ninode::construct_context(Ptr<_>) -> Ptr<_>
     ))
     .common()
-    .goes_by_address(&[0x0053_4550])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         world(e);
@@ -673,7 +654,6 @@ fn facegen_ninode_pointers() {
         e.mem.write(b, &[0x5au8; 0x20]);
         vec![b]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -696,7 +676,6 @@ fn facegen_ninode_base_rotation() {
         };
         vec![n, out]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
     Diff::new(entry!(0x0066_2b70, ninode::set_base_rotation(Ptr<_>, u32)))
@@ -711,8 +690,6 @@ fn facegen_ninode_base_rotation() {
             }
             vec![n, rotation]
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }
@@ -727,7 +704,6 @@ fn facegen_ninode_settings() {
             e.mem.set_u32(SETTING_FAR, case.word(0));
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_33e0, ninode::near_distance() -> f64))
@@ -738,7 +714,6 @@ fn facegen_ninode_settings() {
             e.mem.set_u32(SETTING_NEAR, case.word(0));
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_33f0, ninode::camera_position() -> u32))
@@ -752,7 +727,6 @@ fn facegen_ninode_settings() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }
@@ -799,7 +773,6 @@ fn facegen_ninode_distance_switch() {
             }
             vec![n, case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -912,7 +885,6 @@ fn facegen_ninode_update_morphing() {
         .common()
         // The morph pass's context cursor, which the typed pass builds in place.
         .ignore_calls(&[0x0053_4550])
-        .goes_by_address(&[0x0096_e7d0])
         .inputs(&UPDATE_INPUTS)
         .max_cases(400)
         .setup(|e, case: &Case| {
@@ -931,7 +903,6 @@ fn facegen_ninode_update_passes() {
     ))
     .common()
     .ignore_calls(&[0x0053_4550])
-    .goes_by_address(&[0x0096_e7d0])
     .inputs(&UPDATE_INPUTS)
     .max_cases(60)
     .setup(|e, case: &Case| {
@@ -946,7 +917,6 @@ fn facegen_ninode_update_passes() {
     ))
     .common()
     .ignore_calls(&[0x0053_4550])
-    .goes_by_address(&[0x0096_e7d0])
     .inputs(&UPDATE_INPUTS)
     .max_cases(60)
     .setup(|e, case: &Case| {
@@ -975,7 +945,6 @@ fn facegen_ninode_on_visible() {
             e.mem.set_u32(culler + 0xc4, accumulator);
             vec![n, culler]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00b6_3090, 0x00b6_3500])
         .run()
         .assert_same();
 }
@@ -1060,7 +1029,6 @@ fn facegen_ninode_fix_skin_instances() {
         ninode::fix_skin_instances(Ptr<_>, u32, u8)
     ))
     .common()
-    .goes_by_address(&[0x0043_fad0, 0x004a_dda0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         Input::Of(&[1, 0]),
@@ -1079,7 +1047,6 @@ fn facegen_ninode_fix_skin_instances() {
         };
         vec![n, root, case.word(2)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1105,8 +1072,6 @@ fn facegen_ninode_clone() {
             };
             vec![n, clone, 0x0300_0040]
         })
-        .goes_by_address(&[0x00a5_dc80])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1122,8 +1087,6 @@ fn facegen_ninode_clone() {
         e.mem.set_u32(n + 0xdc, 0x7f80_0001);
         vec![n, 0x0300_0040]
     })
-    .goes_by_address(&[0x00a5_dc80])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1133,7 +1096,6 @@ fn facegen_ninode_viewer_strings() {
     Diff::new(entry!(0x0066_3d10, ninode::get_viewer_strings(Ptr<_>, u32)))
         .common()
         .family(&engine_typed::scripts::SCRIPTS)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[1, 0]),
@@ -1167,8 +1129,6 @@ fn facegen_ninode_viewer_strings() {
         // Every float on the first pattern with data and an actor, every pattern, data and actor
         // on 0.5 (12 cases), and some mixed: the float's text does not depend on the rest.
         .max_cases(24)
-        .goes_by_address(&[0x00a5_ea70])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }

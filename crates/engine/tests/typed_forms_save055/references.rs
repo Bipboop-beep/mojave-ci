@@ -12,25 +12,6 @@ use engine_typed::forms::saved_references;
 fn saved_objects_reuse_matching_bases_replace_stale_forms_and_select_projectiles() {
     Diff::new(entry!(0x0085_9a90,saved_references::create_saved(Ptr,u32,Ptr)->Ptr))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0040_4eb0,
-            0x0040_4ee0,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0085_a2e0,
-            0x0040_1170,
-            0x0040_1000,
-            0x008d_1d30,
-            0x008d_43a0,
-            0x0055_a2f0,
-            0x008c_ab20,
-            0x0080_f6e0,
-            0x0081_92a0,
-            0x0081_17d0,
-            0x0057_5690,
-            0x0046_a010,
-            0x005b_5e40,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 3]),
@@ -109,26 +90,6 @@ fn saved_objects_reuse_matching_bases_replace_stale_forms_and_select_projectiles
 #[test]
 fn moved_reference_uses_last_matching_plugin_and_restores_actor_or_extra_data() {
     Diff::new(entry!(0x0085_9f20,saved_references::load_moved(Ptr,u32,Ptr)->Ptr))
-        .goes_by_address(&[
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0055_04e0,
-            0x0040_6d90,
-            0x0048_4e60,
-            0x0047_39b0,
-            0x0047_34d0,
-            0x0058_54f0,
-            0x0055_0e10,
-            0x0047_2660,
-            0x0056_4480,
-            0x0046_01d0,
-            0x0043_0830,
-            0x0087_f890,
-            0x005d_43c0,
-            0x0041_b180,
-            0x0041_b120,
-            0x005b_5e40,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);

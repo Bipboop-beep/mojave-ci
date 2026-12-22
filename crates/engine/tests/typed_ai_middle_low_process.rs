@@ -289,10 +289,6 @@ const REACH_DOUBLES: &[u32] = &[
     0x008a_6730,
 ];
 
-/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
-/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
-/// (`006b9130`), the float setter (`004f5d90`) and the free (`00401030`, doubled here).
-const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90, 0x0040_1030];
 /// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
 /// goes into the list (`005ae3d0`) and not into the fast slots.
 const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
@@ -1154,40 +1150,6 @@ impl InWorld for Diff {
             .family(&CRT)
             .family(&MULTIBOUND)
             .ignore_calls(IN_PLACE)
-            .goes_by_address(MODIFIER_LIST_OTHERS)
-            // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
-            // `00937991`).
-            // The form for an id (`004839c0`, the forms family's) stands in on both sides, and so
-            // do the pathing, extra data and forms functions under the family's (`UNDER_MEMBERS`).
-            .goes_by_address(&[
-                0x0057_23b0,
-                0x006d_2c00,
-                0x0048_3710,
-                0x0041_81e0,
-                0x0070_3180,
-                0x0048_39c0,
-                0x0067_4d70,
-                0x0067_0b90,
-                0x0067_2dd0,
-                0x0067_8610,
-                0x0042_26e0,
-                0x0042_2700,
-                0x006e_2420,
-                0x006e_2620,
-                0x006d_cee0,
-                0x006e_29f0,
-                0x006d_1bc0,
-                0x006e_25d0,
-                0x006d_61e0,
-                0x006e_2b20,
-                0x0047_d0b0,
-                0x0055_9a40,
-                0x005f_0b50,
-                0x005f_0c40,
-                0x0066_b0d0,
-                0x006e_bf30,
-                0x0043_0830,
-            ])
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -1219,7 +1181,6 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value_float(Ptr, u32, u32, f32)
     ))
     .in_world(&MANY, |w| w.modifier_call(true))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1227,7 +1188,6 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MANY, |w| w.modifier_call(false))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1235,7 +1195,6 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value_ov2(Ptr, u32, u32, f32)
     ))
     .in_world(&MOST, |w| w.modifier_call(true))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1243,7 +1202,6 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MOST, |w| w.modifier_call(false))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -1333,10 +1291,6 @@ fn calendar_day() {
 fn update() {
     Diff::new(entry!(0x0092_d050, middle_low_process::update(Ptr, u32)))
         .in_world(&ALL, update_words)
-        // The world again, with a form lookup that keeps no count: the typed side never asks it.
-        .goes_by_address(&[0x004f_f7e0])
-        .goes_by_address(&[0x007b_3fa0])
-        .goes_by_address(&[0x0046_f280])
         .setup(|e, case| {
             let mut w = World::new(e, case.word(0));
             let form = w.objects[7];
@@ -1344,8 +1298,6 @@ fn update() {
             update_words(&mut w)
         })
         .ignore_calls(UPDATE_LEFT_OUT)
-        .goes_by_address(&[0x0047_02f0])
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }

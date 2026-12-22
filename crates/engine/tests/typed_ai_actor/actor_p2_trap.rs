@@ -371,7 +371,6 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
 #[test]
 fn actor_p2_trap_weapon_hit_decals() {
     Diff::new(entry!(0x0089_05f0, actor_p2_trap::byte_at_2c(Ptr<_>) -> u8))
-        .goes_by_address(&[0x004c_0c30])
         .family(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&[Input::Of(&[0, 1, 0xff])])
@@ -386,54 +385,8 @@ fn actor_p2_trap_weapon_hit_decals() {
         0x0088_fb00,
         actor_p2_trap::weapon_hit_effects(Ptr<_>, f32, Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x004c_0c30])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0048_f7f0,
-        0x0049_1040,
-        0x005e_50f0,
-        0x0040_6cc0,
-        0x009a_9350,
-        0x0041_81e0,
-        0x00ec_43fb,
-        0x0040_8d60,
-        0x008b_a410,
-        0x0067_33e0,
-        0x0040_3e20,
-        0x0040_4010,
-        0x0045_bb80,
-        0x0043_9ef0,
-        0x0053_d280,
-        0x004e_af60,
-        0x0084_d030,
-        0x0089_05f0,
-        0x0045_bc00,
-        0x0043_b4a0,
-        0x00a5_bdd0,
-        0x008b_70d0,
-        0x0043_9e90,
-        0x00ec_62c0,
-        0x004a_0bd0,
-        0x008d_6f30,
-        0x0088_53a0,
-        0x008a_5340,
-        0x008b_a470,
-    ])
     .stack_bytes(0x80)
-    .goes_by_address(&[0x0059_8040, 0x008d_01e0])
-    .goes_by_address(&[0x004a_b220, 0x004f_d400])
-    .goes_by_address(&[0x004a_3fe0, 0x0095_0a10, 0x0095_0b00])
-    .goes_by_address(&[
-        0x0043_81b0,
-        0x0047_6b70,
-        0x004a_40a0,
-        0x004a_40c0,
-        0x004a_40e0,
-        0x004a_4140,
-        0x004a_4180,
-        0x004a_4220,
-        0x004a_4240,
-    ])
     .inputs(&[Input::Of(&WEAPON_SCENARIOS)])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -441,9 +394,6 @@ fn actor_p2_trap_weapon_hit_decals() {
         let damage: f32 = if scenario == 5 { 40.0 } else { 60.0 };
         vec![w[0], damage.to_bits(), w[1], w[2]]
     })
-    .goes_by_address(&[0x004a_b230])
-    .goes_by_address(&[0x005f_bf20])
-    .goes_by_address(&[0x004a_37b0])
     .run()
     .assert_same();
 }
@@ -712,62 +662,10 @@ fn actor_p2_trap_do_trap() {
         0x0089_0610,
         actor_p2_trap::do_trap(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x0062_40d0, 0x0062_aea0, 0x0062_b660, 0x0063_0b40])
-    .goes_by_address(&[
-        0x0045_86d0,
-        0x0080_7080,
-        0x005a_c6a0,
-        0x0045_8620,
-        0x005d_bf20,
-        0x00cb_9650,
-    ])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0096_1190,
-        0x0048_f7f0,
-        0x0049_1040,
-        0x005e_50f0,
-        0x0088_e8d0,
-        0x0041_8800,
-        0x0041_8830,
-        0x005a_9140,
-        0x004a_3e90,
-        0x0093_06d0,
-        0x0043_6aa0,
-        0x0089_1170,
-        0x0056_0dc0,
-        0x004a_3e00,
-        0x0056_0d30,
-        0x0088_53a0,
-        0x0043_b540,
-        0x008c_71b0,
-        0x0043_b4d0,
-        0x0040_ebd0,
-        0x0084_d030,
-        0x0045_bb20,
-        0x0045_bb80,
-        0x0043_9e90,
-        0x0043_9ef0,
-        0x008d_6f30,
-        0x004a_0c10,
-        0x0043_9180,
-        0x005a_9290,
-        0x0087_f9f0,
-        0x0089_1060,
-        0x0089_10c0,
-        0x0089_1130,
-        0x0089_1150,
-        0x0089_f4e0,
-        0x008a_7d50,
-    ])
     .stack_bytes(0x80)
-    .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[0x004b_59f0, 0x004b_5a80, 0x009b_4d90])
     .inputs(&[Input::Of(&TRAP_SCENARIOS)])
     .setup(|e, case| trap_world(e, case.word(0)))
-    .goes_by_address(&[0x00c6_a350])
-    .goes_by_address(&[0x004b_4ec0])
-    .goes_by_address(&[0x004a_3f10, 0x0083_7550, 0x00c6_d4d0])
     .run()
     .assert_same();
 }

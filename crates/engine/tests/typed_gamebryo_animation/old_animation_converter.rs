@@ -60,7 +60,6 @@ fn convert_path_controller_links_the_interpolator() {
         old_animation_converter::convert_path_controller(Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -197,10 +196,6 @@ fn convert_path_controller_links_the_interpolator() {
         e.mem.set_u32(old.wrapping_add(0x60), 0x5678);
         vec![old]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-    .goes_by_address(&[0x00a5_c480, 0x00a5_d3a0])
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -281,7 +276,6 @@ fn set_float_and_pos_keys_replace_and_allocate_data() {
     .family(&ANIMATION)
     .family(&engine_typed::scene::SCENE)
     .family(&engine_typed::dispatch::DISPATCH)
-    .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
     .inputs(&[Input::Flag, Input::Of(&[0, 3]), Input::Flag])
     .expect_stops(|case| case.word(0) == 0 && case.word(1) > 0 && case.word(2) == 0)
     .setup(setup(0x10))
@@ -294,7 +288,6 @@ fn set_float_and_pos_keys_replace_and_allocate_data() {
     .family(&ANIMATION)
     .family(&engine_typed::scene::SCENE)
     .family(&engine_typed::dispatch::DISPATCH)
-    .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
     .inputs(&[Input::Flag, Input::Of(&[0, 3]), Input::Flag])
     .expect_stops(|case| case.word(0) == 0 && case.word(1) > 0 && case.word(2) == 0)
     .setup(setup(0x18))
@@ -390,7 +383,6 @@ fn convert_look_at_controller_handles_new_and_existing_controllers() {
         0x00a4_2570,
         old_animation_converter::convert_look_at_controller(Ptr)
     ))
-    .goes_by_address(&[0x00a5_c480, 0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&engine_typed::crt::CRT)
     .family(&engine_typed::scene::SCENE)
@@ -483,7 +475,6 @@ fn convert_look_at_controller_handles_new_and_existing_controllers() {
         e.mem.set_u16(old + 0x34, case.word(2) as u16);
         vec![old]
     })
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -495,7 +486,6 @@ fn convert_roll_controller_walks_controllers_and_attaches_roll() {
         old_animation_converter::convert_roll_controller(Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00aa_13e0, 0x00a5_c480, 0x00a5_d3a0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x2000);
@@ -562,7 +552,6 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
         0x00a4_2b70,
         old_animation_converter::recurse_scene(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a5_c480, 0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&engine_typed::crt::CRT)
     .family(&engine_typed::scene::SCENE)
@@ -627,7 +616,6 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
         e.mem.set_u16(node + 0xa6, 1);
         vec![0x10, node]
     })
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 
@@ -635,7 +623,6 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
         0x00a4_2c80,
         old_animation_converter::convert_controller(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a5_c480, 0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {

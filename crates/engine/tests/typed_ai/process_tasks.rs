@@ -145,24 +145,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -799,7 +786,6 @@ fn ni_pointer_invoke_scope_guard_begin_paths() {
         process_tasks::ni_pointer_invoke_scope_guard_begin(Ptr, u32, u32)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0090_6050])
     .with_paths(
         &[
             &[
@@ -852,7 +838,6 @@ fn lip_sync_background_manager_cancel_lip_file_paths() {
         0x0090_6050,
         process_tasks::lip_sync_background_manager_cancel_lip_file(Ptr, u32)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family_with_doubles(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -1607,8 +1592,7 @@ fn query_level_begin_paths() {
 fn combat_action_move_check_location_identical_paths() {
     Diff::new(
         entry!(0x0097_bd20, process_tasks::combat_action_move_check_location_identical(u32, u32) -> bool),
-    )
-    .goes_by_address(&[0x0097_be80]).with_paths(
+    ).with_paths(
         &[
             &[Arguments(&[Sample(0), Zero]), Answer(0x004f_d3e0, &[Zero])],
             &[
@@ -3070,7 +3054,6 @@ fn ni_pointer_update_iterator_at_end_paths() {
         0x0090_5e50,
         process_tasks::ni_pointer_update_iterator_at_end(Ptr)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -3262,7 +3245,6 @@ fn modifier_list_load_game_ov2_paths() {
         0x0093_7c60,
         process_tasks::modifier_list_load_game_ov2(Ptr, u32)
     ))
-    .goes_by_address(&[0x0093_7380])
     .with_paths(
         &[
             &[
@@ -3386,7 +3368,6 @@ fn player_character_force_temp_1st_person_paths() {
     Diff::new(
         entry!(0x0095_0460, process_tasks::player_character_force_temp_1st_person(Ptr, u8) -> bool),
     )
-    .goes_by_address(&[0x0095_00a0])
     .with_paths(
         &[
             &[
@@ -4071,8 +4052,6 @@ fn combatcovermap_test_lock_for_read_paths() {
        }
        vec![map,99,node,42,1.0f32.to_bits(),search,0,0]
     })
-    .goes_by_address(&[0x0085_3130])
-    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
 .run().assert_same();
 }
 

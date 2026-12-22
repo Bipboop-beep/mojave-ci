@@ -45,7 +45,6 @@ fn compare_slot_3() {
         0x009b_30b0,
         run_009b30b0::compare_slot_3(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0062_2570])
     .family(&AI)
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
@@ -105,8 +104,6 @@ fn flame_scalar_deleting_destructor() {
         stub(e, &[RELEASE]);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
-    .goes_by_address(&[0x0055_a430])
     .run()
     .assert_same();
 }
@@ -119,7 +116,6 @@ fn havok_object_scalar_deleting_destructor() {
         run_009b30b0::havok_object_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(RELEASE, |_, _| Ret::default());
@@ -137,7 +133,6 @@ fn flame_construct() {
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_3160, run_009b30b0::flame_construct(Ptr, u8) -> Ptr))
         .with_projectile()
-        .goes_by_address(&[0x0055_a2f0])
         .inputs(&[Input::Of(&[0, 1, 0x101])])
         .setup(|e, case| {
             let this = projectile_world::subclass(e);
@@ -157,7 +152,6 @@ fn flame_construct_with() {
         run_009b30b0::flame_construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
     .with_projectile()
-    .goes_by_address(&[0x0055_a2f0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         let this = projectile_world::subclass(e);
@@ -182,21 +176,6 @@ fn flame_set_flags() {
             stub(e, &[SET_FLAG]);
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[
-            0x0040_3d30,
-            0x0044_b070,
-            0x0050_9890,
-            0x0052_8cb0,
-            0x0056_8ab0,
-            0x0061_cc40,
-            0x0064_65f0,
-            0x006e_bf60,
-            0x006f_74f0,
-            0x0086_7510,
-            0x0096_a970,
-            0x00c5_4550,
-        ])
         .run()
         .assert_same();
 }
@@ -214,8 +193,6 @@ fn flame_update_rotation() {
         run_009b30b0::flame_update_rotation(Ptr)
     ))
     .family(&AI)
-    .goes_by_address(&[0x0043_b300, 0x0043_d410, 0x0046_1130, 0x0087_4480])
-    .goes_by_address(&[0x004d_7d50])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(EXTENT_SCALE & !0xfff, 0x1000);
@@ -264,7 +241,6 @@ fn flame_update_rotation() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
@@ -290,7 +266,6 @@ fn flame_clear_impacts() {
             e.mem.set_f32(this + 0x150, 2.0);
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -301,8 +276,6 @@ fn object_entry() {
     const GET_ENTRY: u32 = 0x006a_b360;
     Diff::new(entry!(0x009b_aee0, run_009baee0::object_entry(Ptr) -> u32))
         .family(&AI)
-        .goes_by_address(&[0x006a_b360])
-        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0, 0x5000, 0x5100])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| {
@@ -322,7 +295,6 @@ fn flag_test() {
     const HAS_FLAG: u32 = 0x004f_d420;
     Diff::new(entry!(0x009b_af30, run_009baee0::flag_test(Ptr) -> u32))
         .family(&AI)
-        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| ret(a[0] + a[1]));
@@ -351,18 +323,7 @@ fn refresh_model() {
     const GAME_TIME: u32 = 0x011c_3c08;
     const TIME_STEP: u32 = 0x0109_0008;
     Diff::new(entry!(0x009b_af50, run_009baee0::refresh_model(Ptr, u32)))
-        .goes_by_address(&[0x0062_bc10])
         .family(&leaf::LEAVES)
-        .goes_by_address(&[FLAG_TEST, 0x009b_aee0, 0x0044_7080])
-        .goes_by_address(&[
-            0x0043_d410,
-            0x0048_cee0,
-            0x0066_b0d0,
-            0x009b_b240,
-            0x00a5_9c60,
-            0x00a5_a040,
-        ])
-        .goes_by_address(&[0x009b_b7f0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(GAME_TIME & !0xfff, 0x1000);
@@ -402,8 +363,6 @@ fn refresh_model() {
             e.mem.set_u32(this + 0x14, 0x5000);
             vec![this, 0x77]
         })
-        .goes_by_address(&[0x00a5_d680])
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

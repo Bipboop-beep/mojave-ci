@@ -94,7 +94,6 @@ fn create_pose_interpolator_holds_the_extra_data_value() {
         float_extra_controller::create_pose_interpolator(Ptr<_>, u32) -> Ptr<_>
     ))
     .inputs(&[Input::Flag, Input::F32])
-    .goes_by_address(&[0x00a3_c390])
     .setup(|e, case| {
         let block = e.mem.alloc(0x18);
         let allocated = case.word(0) != 0;
@@ -116,7 +115,6 @@ fn create_pose_interpolator_holds_the_extra_data_value() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), extra);
         vec![this, 9]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -162,8 +160,6 @@ fn create_clone_builds_and_copies() {
         e.mem.set_u32(this.wrapping_add(0x38), name);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -309,8 +305,6 @@ fn get_viewer_strings_appends_the_class_name() {
             .set_u16(strings.wrapping_add(0xe), case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

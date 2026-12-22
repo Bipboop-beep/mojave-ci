@@ -22,7 +22,6 @@ const MATRIX_ROTATE: u32 = 0x004b_4500;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const PLANE_DIFFERS: u32 = 0x00a9_26b0;
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
@@ -31,7 +30,6 @@ const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const HALF_FLOAT: u32 = 0x0101_6248;
 const MINUS_HALF_DOUBLE: u32 = 0x0101_1598;
 const CONSTRUCT_MATRIX: u32 = 0x011a_9448;
@@ -158,7 +156,6 @@ fn texture_effect_sdm_lookup_and_lifecycle() {
         texture_effect::find_texture_type(u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_STRICMP])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -185,7 +182,6 @@ fn texture_effect_sdm_lookup_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_2710, texture_effect::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT, PLANE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             effect_globals(e);
@@ -198,7 +194,6 @@ fn texture_effect_sdm_lookup_and_lifecycle() {
 
     Diff::new(entry!(0x00a9_29b0, texture_effect::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, AV_CONSTRUCT, PLANE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -219,7 +214,6 @@ fn texture_effect_sdm_lookup_and_lifecycle() {
         texture_effect::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -252,7 +246,6 @@ fn texture_effect_sdm_lookup_and_lifecycle() {
 fn texture_effect_projection_and_precision() {
     Diff::new(entry!(0x00a9_2c40, texture_effect::update_projection(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[MATRIX_TRANSPOSE, MATRIX_MULTIPLY, MATRIX_ROTATE])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -268,12 +261,6 @@ fn texture_effect_projection_and_precision() {
         texture_effect::update_world_data(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        AV_UPDATE_WORLD_DATA,
-        MATRIX_TRANSPOSE,
-        MATRIX_MULTIPLY,
-        MATRIX_ROTATE,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         effect_globals(e);
@@ -378,7 +365,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::get_texture_type_viewer_string(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -396,7 +382,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::get_coord_gen_viewer_string(u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -414,7 +399,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -449,10 +433,8 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS, PLANE_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
-    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         object_world(e);
         let mode = c.word(0);
@@ -493,7 +475,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, PLANE_CONSTRUCT, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -519,7 +500,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
     Diff::new(entry!(0x00a9_3140, texture_effect::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[PLANE_LOAD_BINARY, 0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0a03_0000, 0x1402_0007])])
         .setup(|e, c| {
@@ -545,7 +525,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
 
     Diff::new(entry!(0x00a9_32f0, texture_effect::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, PLANE_SAVE_BINARY])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -568,7 +547,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -584,7 +562,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

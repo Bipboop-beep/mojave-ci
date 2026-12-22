@@ -8,16 +8,6 @@ use engine_core::{
     },
 };
 use engine_typed::forms::save_output;
-const PLAYER_CALLS: &[u32] = &[
-    0x0040_37b0,
-    0x0055_d520,
-    0x0057_8870,
-    0x008d_6f30,
-    0x0085_1cb0,
-    0x0087_f9f0,
-    0x0086_2370,
-    0x0040_37d0,
-];
 
 fn setup_player(e: &mut Engine, mode: u32) -> u32 {
     let game = e.mem.alloc(192);
@@ -51,16 +41,6 @@ fn setup_player(e: &mut Engine, mode: u32) -> u32 {
 fn automatic_name_cleans_each_invalid_character_and_retries_collisions() {
     Diff::new(entry!(0x0086_0ae0, save_output::automatic_name(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(PLAYER_CALLS)
-        .goes_by_address(&[
-            0x0040_6d30,
-            0x0040_6d00,
-            0x0086_0e00,
-            0x0040_3df0,
-            0x0046_4f30,
-            0x004d_c110,
-            0x0045_6a20,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -114,28 +94,6 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
         save_output::write_header(Ptr, Ptr, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(PLAYER_CALLS)
-    .goes_by_address(&[
-        0x0086_20f0,
-        0x0085_6850,
-        0x0044_a670,
-        0x0085_7b50,
-        0x00fd_f0e0,
-        0x0086_7de0,
-        0x0086_7da0,
-        0x00fd_f0d8,
-        0x0047_c850,
-        0x00c3_e340,
-        0x0087_8f60,
-        0x00c3_e310,
-        0x0086_1610,
-        0x004d_c200,
-        0x004d_c1f0,
-        0x00ec_62c0,
-        0x0064_dac0,
-        0x0047_20a0,
-        0x0085_58a0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -228,7 +186,6 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
         }
         vec![game, file, if kind == 0 { 0 } else { name }]
     })
-    .goes_by_address(&[0x00ec_7750])
     .run()
     .assert_same();
     save_picture::on_for_tests(None);

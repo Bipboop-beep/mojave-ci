@@ -112,9 +112,6 @@ fn facegen_coords_sum() {
     // The translation copies a single source plainly; the typed sum through `typed_call!`.
     .translation_calls_plainly(&[0x0065_29a0])
     .family(&engine_typed::scripts::SCRIPTS)
-    .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980, 0x00a5_ff10])
-    .goes_by_address(&[0x0060_b340, 0x0060_b3f0, 0x0060_b980])
-    .goes_by_address(&[0x0060_b370, 0x0062_9ab0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         // The second block's length against the first's: the same, 3 or 20 longer, one shorter.
@@ -176,14 +173,13 @@ fn facegen_coords_sum() {
     })
     .max_cases(400)
     .max_calls(200_000)
-    .goes_by_address(&[0x0044_ac20, 0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
 
 // ------------------------------------------------------------------------------------------------
 // The rest of the block API (fgH2). These name the leaves only: each `typed_call!` into the face
-// family goes by address to its translation on both sides (`goes_by_address`), so every function
+// family goes by address to its translation on both sides, so every function
 // here is compared alone, its callees in other units doubled or run as their translations.
 // ------------------------------------------------------------------------------------------------
 
@@ -336,7 +332,6 @@ fn control_doubles(e: &mut Engine) {
 fn facegen_coords_last_statistic() {
     Diff::new(entry!(0x0065_21b0, coords::last_statistic(u32, u32) -> i32))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_1b30, 0x0065_7a30, 0x00a5_ff10])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -370,8 +365,6 @@ fn facegen_coords_face_coordinates() {
 fn facegen_coords_init() {
     Diff::new(entry!(0x0065_21f0, coords::init_coordinates(u32)))
         .family(&leaf::LEAVES)
-        // No block, a new one, one already sized otherwise.
-        .goes_by_address(&[0x0060_b340])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
             globals(e);
@@ -395,16 +388,6 @@ fn facegen_coords_set_statistic() {
         coords::set_statistic(u32, u32, u32, u32, f32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0065_1b30,
-        0x0065_7a30,
-        0x0065_2230,
-        0x0065_7a50,
-        0x0065_86c0,
-        0x0065_87a0,
-        0x0044_9680,
-        0x00a5_ff10,
-    ])
     .translation_calls_plainly(&[0x0065_2230])
     .inputs(&[
         Input::Flag,
@@ -454,7 +437,6 @@ fn facegen_coords_control_value() {
         coords::control_value(u32, u32, u32) -> f64
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
     .inputs(&[
         Input::Of(&[0x100, 0x7000]),
         Input::Of(&[0, 1, 5]),
@@ -477,7 +459,6 @@ fn facegen_coords_set_control() {
         coords::set_control(u32, u32, u32, f32) -> u32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_2440, 0x0065_24e0, 0x00a5_ff10])
     .inputs(&[
         Input::Of(&[0x100, 0x7003]),
         // Either slot, or neither (both values asked).
@@ -502,7 +483,6 @@ fn facegen_coords_set_controls() {
         coords::set_controls(u32, u32, u32) -> u32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
     .inputs(&[Input::Of(&[0x100, 0x7003]), Input::Of(&[0, 3])])
     .setup(|e, case: &Case| {
         globals(e);
@@ -520,7 +500,6 @@ fn facegen_coords_set_controls() {
 fn facegen_coords_controls_step() {
     Diff::new(entry!(0x0065_2fc0, coords::controls_step(f32, u32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
         .inputs(&[
             Input::Of(&[0, 0x3f00_0000, 0x7f80_0001]),
             Input::Of(&[0, 0x100]),
@@ -669,19 +648,7 @@ const SWEEP_CASES: [[u32; 6]; 16] = [
 fn facegen_coords_debug_sweep() {
     Diff::new(entry!(0x0065_2510, coords::debug_sweep(u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x005d_9fb0,
-            0x0060_1800,
-            0x0060_3ad0,
-            0x0060_7310,
-            0x0065_2230,
-            0x0065_2320,
-            0x0065_2e00,
-            0x0065_a970,
-            0x00a5_ff10,
-        ])
         .translation_calls_plainly(&[0x0065_2230])
-        .goes_by_address(&[0x005d_9fb0, 0x0060_1800, 0x0060_3ad0, 0x0060_7310])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
         ])])
@@ -771,7 +738,6 @@ fn facegen_coords_differ() {
 fn facegen_coords_difference() {
     Diff::new(entry!(0x0065_2e00, coords::difference(u32, u32, u32, u8)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0060_b340])
         .inputs(&[
             Input::Of(&[0, 2, 3, 4]),
             // The second block's length against the first's: the same, longer, one shorter.
@@ -820,7 +786,6 @@ fn facegen_coords_copy() {
         coords::copy_coordinates(u32, u32, u8, u8)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0060_b340])
     .inputs(&[
         Input::Of(&[0, 2, 3]),
         // Both blocks, no source, no destination.

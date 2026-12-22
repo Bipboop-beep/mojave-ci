@@ -21,7 +21,6 @@ fn float(st0: f64) -> Ret {
 #[test]
 fn cursor_height_is_sampled_twice_before_truncation() {
     Diff::new(entry!(0x0073_b020,book::cursor_y(Ptr)->u64))
-        .goes_by_address(&[0x00ec_62c0])
         .inputs(&[Input::Of(&[
             0,
             0x8000_0000,
@@ -59,13 +58,6 @@ fn scroll_grab_and_drag_round_to_single_before_changing_lines() {
         book::grab_scroll(Ptr<BookMenu>, i32, u32)
     ))
     .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .goes_by_address(&[
-        0x004b_7210,
-        0x00a0_1440,
-        0x00ec_62c0,
-        0x00a0_11b0,
-        0x0070_0320,
-    ])
     .inputs(SCROLL_FIXTURE_INPUTS)
     .setup(scroll_fixture)
     .run()
@@ -75,13 +67,6 @@ fn scroll_grab_and_drag_round_to_single_before_changing_lines() {
         book::drag_scroll(Ptr<BookMenu>, i32, u32)
     ))
     .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .goes_by_address(&[
-        0x004b_7210,
-        0x00a0_1440,
-        0x00ec_62c0,
-        0x00a0_11b0,
-        0x0070_0320,
-    ])
     .inputs(SCROLL_FIXTURE_INPUTS)
     .setup(scroll_fixture)
     .run()
@@ -118,15 +103,6 @@ fn scroll_fixture(e: &mut engine_core::Engine, c: &engine_core::typed::diff::Cas
 fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
     Diff::new(entry!(0x0073_b150, book::wheel(Ptr<BookMenu>, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x004b_7210,
-            0x0070_ec70,
-            0x00a0_1230,
-            0x0071_57b0,
-            0x00a0_11b0,
-            0x00ec_62c0,
-            0x0070_0320,
-        ])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 120, 0xffff_ff10]),
@@ -181,22 +157,6 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
 fn book_creation_validates_the_class_and_uses_the_book_after_population() {
     Diff::new(entry!(0x0073_ad50,book::create(u32,u32)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x00a0_9030,
-            0x004b_7210,
-            0x00a0_1530,
-            0x0058_6150,
-            0x00a0_1b00,
-            0x00a0_3c90,
-            0x00ec_43fb,
-            0x00a1_dc70,
-            0x0073_af60,
-            0x00a0_11b0,
-            0x00a0_12d0,
-            0x0073_b2f0,
-            0x0040_9700,
-            0x00a1_dc20,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag])
         .setup(|e, c| {
             let mode = c.word(0);

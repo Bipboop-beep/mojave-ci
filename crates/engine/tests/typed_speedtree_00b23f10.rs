@@ -20,18 +20,6 @@ use engine_core::typed::leaf;
 use engine_typed::speedtree::{self, frond_leaf_geometry as native};
 use engine_typed::{crt, forms, scene};
 
-/// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
-/// differential tests are in `typed_lockfree.rs`.
-const LOCKFREE_HELPERS: &[u32] = &[
-    0x0044_ccd0,
-    0x0044_cd00,
-    0x0044_d580,
-    0x0044_d600,
-    0x0044_d670,
-    0x0044_e010,
-    0x0044_e360,
-];
-
 const ONE: u32 = 0x3f80_0000;
 const HALF: u32 = 0x3f00_0000;
 const SPECIAL: &[u32] = &[
@@ -164,20 +152,6 @@ fn atan2_stand_in(e: &mut Engine) {
     e.register(0x00ec_9760, |_, a| real(double(a, 0).atan2(double(a, 2))));
 }
 
-/// The CRT functions SpeedTree's natives reach through `typed_call!`: strlen, `_ftol2_sse`,
-/// `_errno`, rand, memcpy and strcpy. They go by address in the tests that name no CRT family;
-/// every one of them has its own Diff in `typed_crt`.
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x0040_1000,
-    0x00ec_9760,
-    0x00ec_6130,
-    0x00ec_62c0,
-    0x00ec_85e3,
-    0x00ec_adb8,
-    0x00ec_44d0,
-    0x00ec_6370,
-];
-
 trait FrondDiff {
     fn frond(self) -> Diff;
 
@@ -200,11 +174,7 @@ fn frond_families(d: Diff, name_crt: bool) -> Diff {
         .family(&speedtree::SPEEDTREE)
         .family(&forms::FORMS)
         .family(&scene::SCENE);
-    let d = if name_crt {
-        d.family(&crt::CRT)
-    } else {
-        d.goes_by_address(CRT_BY_ADDRESS)
-    };
+    let d = if name_crt { d.family(&crt::CRT) } else { d };
     d.family(&leaf::LEAVES)
         // The Forms string/vector implementations fold these empty constructors and accessors;
         // their stores and callees still compare (the same exclusions as typed_forms).
@@ -227,7 +197,6 @@ fn frond_families(d: Diff, name_crt: bool) -> Diff {
         .local_at(0x00b2_49d0, 0, 0x38)
         .local_at(0x00b2_49d0, 1, 0x38)
         .local_at(0x00b1_e970, 0, 0x18)
-        .goes_by_address(&[0x00ec_6054, 0x00ec_adb8])
         .max_calls(100_000)
         .max_cases(80)
 }
@@ -433,7 +402,6 @@ fn leaf_lists(e: &mut Engine) -> u32 {
 #[test]
 fn speedtree_copy_textures() {
     Diff::new(entry!(0x00b2_3f10, native::copy_textures(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -453,7 +421,6 @@ fn speedtree_fill_vertices() {
         0x00b2_3f60,
         native::fill_vertices(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -470,7 +437,6 @@ fn speedtree_fill_vertices() {
 #[test]
 fn speedtree_copy_guides() {
     Diff::new(entry!(0x00b2_4030, native::copy_guides(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -489,7 +455,6 @@ fn speedtree_assign_guides_backward() {
     Diff::new(
         entry!(0x00b2_40b0, native::assign_guides_backward(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -509,7 +474,6 @@ fn speedtree_fill_guides() {
         0x00b2_4180,
         native::fill_guides(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -529,7 +493,6 @@ fn speedtree_fill_guide_vectors() {
         0x00b2_4290,
         native::fill_guide_vectors(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -549,7 +512,6 @@ fn speedtree_fill_textures() {
         0x00b2_43a0,
         native::fill_textures(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -569,7 +531,6 @@ fn speedtree_fill_vectors() {
         0x00b2_44a0,
         native::fill_vectors(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -589,7 +550,6 @@ fn speedtree_fill_float_vectors() {
         0x00b2_4580,
         native::fill_float_vectors(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -599,7 +559,6 @@ fn speedtree_fill_float_vectors() {
         a.truncate(6);
         a
     })
-    .goes_by_address(&[0x0065_dc90])
     .run()
     .assert_same();
 }
@@ -607,7 +566,6 @@ fn speedtree_fill_float_vectors() {
 #[test]
 fn speedtree_copy_vertices() {
     Diff::new(entry!(0x00b2_4690, native::copy_vertices(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -626,7 +584,6 @@ fn speedtree_copy_vertices_backward() {
     Diff::new(
         entry!(0x00b2_4710, native::copy_vertices_backward(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -643,7 +600,6 @@ fn speedtree_copy_vertices_backward() {
 #[test]
 fn speedtree_copy_texture_range() {
     Diff::new(entry!(0x00b2_47b0, native::copy_texture_range(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -662,7 +618,6 @@ fn speedtree_assign_textures_backward() {
     Diff::new(
         entry!(0x00b2_4830, native::assign_textures_backward(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -681,7 +636,6 @@ fn speedtree_copy_vectors_backward() {
     Diff::new(
         entry!(0x00b2_48c0, native::copy_vectors_backward(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
@@ -698,7 +652,6 @@ fn speedtree_copy_vectors_backward() {
 #[test]
 fn speedtree_move_words() {
     Diff::new(entry!(0x00b2_4960, native::move_words(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -714,7 +667,6 @@ fn speedtree_move_words() {
 #[test]
 fn speedtree_assign_guide() {
     Diff::new(entry!(0x00b2_49d0, native::assign_guide(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -733,7 +685,6 @@ fn speedtree_assign_guide() {
 #[test]
 fn speedtree_assign_texture() {
     Diff::new(entry!(0x00b2_4a80, native::assign_texture(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -752,7 +703,6 @@ fn speedtree_assign_texture() {
 #[test]
 fn speedtree_assign_vertices() {
     Diff::new(entry!(0x00b2_4ae0, native::assign_vertices(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
@@ -774,7 +724,6 @@ fn speedtree_assign_vertices() {
 #[test]
 fn speedtree_assign_guides() {
     Diff::new(entry!(0x00b2_4f40, native::assign_guides(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
@@ -796,7 +745,6 @@ fn speedtree_assign_guides() {
 #[test]
 fn speedtree_assign_guide_range() {
     Diff::new(entry!(0x00b2_53f0, native::assign_guide_range(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -813,7 +761,6 @@ fn speedtree_assign_guide_range() {
 #[test]
 fn speedtree_clear_vertices() {
     Diff::new(entry!(0x00b2_5490, native::clear_vertices(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -830,7 +777,6 @@ fn speedtree_clear_vertices() {
 #[test]
 fn speedtree_erase_vertices() {
     Diff::new(entry!(0x00b2_5580, native::erase_vertices(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -850,7 +796,6 @@ fn speedtree_erase_vertices() {
 #[test]
 fn speedtree_partition_guides() {
     Diff::new(entry!(0x00b2_5680, native::partition_guides(Ptr, u32, u32, u8) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(|e, c| {
@@ -883,7 +828,6 @@ fn speedtree_partition_guides() {
 #[test]
 fn speedtree_copy_records() {
     Diff::new(entry!(0x00b2_5a90, native::copy_records(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -900,7 +844,6 @@ fn speedtree_copy_records() {
 #[test]
 fn speedtree_construct_textures() {
     Diff::new(entry!(0x00b2_5ba0, native::construct_textures(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -917,7 +860,6 @@ fn speedtree_construct_textures() {
 #[test]
 fn speedtree_move_guide_vectors() {
     Diff::new(entry!(0x00b2_5ca0, native::move_guide_vectors(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .expect_stops(|case| case.word(0) == 3)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -935,7 +877,6 @@ fn speedtree_move_guide_vectors() {
 #[test]
 fn speedtree_move_float_vectors() {
     Diff::new(entry!(0x00b2_5e20, native::move_float_vectors(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .expect_stops(|case| case.word(0) == 3)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -946,7 +887,6 @@ fn speedtree_move_float_vectors() {
             a.truncate(6);
             a
         })
-        .goes_by_address(&[0x0065_d3a0, 0x0065_dc90])
         .run()
         .assert_same();
 }
@@ -954,7 +894,6 @@ fn speedtree_move_float_vectors() {
 #[test]
 fn speedtree_construct_guides() {
     Diff::new(entry!(0x00b2_5fa0, native::construct_guides(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -971,7 +910,6 @@ fn speedtree_construct_guides() {
 #[test]
 fn speedtree_assign_vertex_range() {
     Diff::new(entry!(0x00b2_60c0, native::assign_vertex_range(u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -988,7 +926,6 @@ fn speedtree_assign_vertex_range() {
 #[test]
 fn speedtree_select_pivot() {
     Diff::new(entry!(0x00b2_6160, native::select_pivot(u32, u32, u32, u8)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
@@ -1016,7 +953,6 @@ fn speedtree_make_heap() {
         0x00b2_6260,
         native::make_heap(u32, u32, u8, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
@@ -1047,7 +983,6 @@ fn speedtree_insertion_sort() {
         0x00b2_62d0,
         native::insertion_sort(u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c| {
@@ -1072,7 +1007,6 @@ fn speedtree_insertion_sort() {
 #[test]
 fn speedtree_copy_guide_range() {
     Diff::new(entry!(0x00b2_6450, native::copy_guide_range(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1089,7 +1023,6 @@ fn speedtree_copy_guide_range() {
 #[test]
 fn speedtree_copy_vertex_range() {
     Diff::new(entry!(0x00b2_64a0, native::copy_vertex_range(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1108,7 +1041,6 @@ fn speedtree_assign_vertex_records() {
     Diff::new(
         entry!(0x00b2_64f0, native::assign_vertex_records(u32, u32, u32, u32, u32, u32) -> u32),
     )
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1125,7 +1057,6 @@ fn speedtree_assign_vertex_records() {
 #[test]
 fn speedtree_swap_float_vectors() {
     Diff::new(entry!(0x00b2_6570, native::swap_float_vectors(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1144,7 +1075,6 @@ fn speedtree_swap_float_vectors() {
 #[test]
 fn speedtree_swap_guide_vectors() {
     Diff::new(entry!(0x00b2_67a0, native::swap_guide_vectors(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1166,7 +1096,6 @@ fn speedtree_median_three() {
         0x00b2_69d0,
         native::median_three(u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c| {
@@ -1182,7 +1111,6 @@ fn speedtree_median_three() {
 #[test]
 fn speedtree_swap_guides() {
     Diff::new(entry!(0x00b2_6ab0, native::swap_guides(Ptr, Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
@@ -1201,7 +1129,6 @@ fn speedtree_adjust_heap() {
         0x00b2_6b50,
         native::adjust_heap(u32, i32, i32, native::GuideArgument, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1224,7 +1151,6 @@ fn speedtree_adjust_heap() {
 #[test]
 fn speedtree_pop_heap() {
     Diff::new(entry!(0x00b2_6ca0, native::pop_heap(u32, u32, u8)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
@@ -1249,7 +1175,6 @@ fn speedtree_pop_heap() {
 #[test]
 fn speedtree_move_guides_backward() {
     Diff::new(entry!(0x00b2_6ce0, native::move_guides_backward(u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 4])])
         .setup(|e, c| {
@@ -1266,7 +1191,6 @@ fn speedtree_move_guides_backward() {
 #[test]
 fn speedtree_construct_vertices() {
     Diff::new(entry!(0x00b2_6db0, native::construct_vertices(u32, u32, u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -1286,7 +1210,6 @@ fn speedtree_push_heap() {
         0x00b2_6e80,
         native::push_heap(u32, i32, i32, native::GuideArgument, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1312,7 +1235,6 @@ fn speedtree_pop_heap_unchecked() {
         0x00b2_6f90,
         native::pop_heap_unchecked(u32, u32, u8, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c| {
@@ -1337,7 +1259,6 @@ fn speedtree_pop_heap_unchecked() {
 #[test]
 fn speedtree_invalidate_billboard() {
     Diff::new(entry!(0x00b2_7060, native::invalidate_billboard(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1354,7 +1275,6 @@ fn speedtree_invalidate_billboard() {
 #[test]
 fn speedtree_billboard_directions() {
     Diff::new(entry!(0x00b2_7080, native::billboard_directions(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond_doubling_atan2()
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 16, 31])])
         .setup(|e, c| {
@@ -1373,7 +1293,6 @@ fn speedtree_billboard_directions() {
 #[test]
 fn speedtree_rotate_z() {
     Diff::new(entry!(0x00b2_73d0, native::rotate_z(Ptr, f32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1393,7 +1312,6 @@ fn speedtree_construct_lod() {
         0x00b2_74a0,
         native::construct_lod(Ptr<native::SLodGeometry>) -> Ptr<native::SLodGeometry>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _c| {
@@ -1414,7 +1332,6 @@ fn speedtree_destroy_lod() {
         0x00b2_74d0,
         native::destroy_lod(Ptr<native::SLodGeometry>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1441,7 +1358,6 @@ fn speedtree_construct() {
         0x00b2_7660,
         native::construct(Ptr<native::CLeafGeometry>, Ptr) -> Ptr<native::CLeafGeometry>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1463,7 +1379,6 @@ fn speedtree_tidy() {
         0x00b2_76f0,
         native::tidy(Ptr<native::CLeafGeometry>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1485,7 +1400,6 @@ fn speedtree_tidy() {
 #[test]
 fn speedtree_delete_lods() {
     Diff::new(entry!(0x00b2_77b0, native::delete_lods(Ptr, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -1508,7 +1422,6 @@ fn speedtree_invalidate() {
         0x00b2_7820,
         native::invalidate(Ptr<native::CLeafGeometry>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1536,7 +1449,6 @@ fn speedtree_transform() {
         0x00b2_8280,
         native::transform(Ptr<native::CLeafGeometry>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1560,7 +1472,6 @@ fn speedtree_transform() {
 #[test]
 fn speedtree_scale_vector() {
     Diff::new(entry!(0x00b2_8440, native::scale_vector(Ptr, f32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
@@ -1581,7 +1492,6 @@ fn speedtree_set_leaf_data() {
         0x00b2_8480,
         native::set_leaf_data(Ptr<native::CLeafGeometry>, u16, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1621,7 +1531,6 @@ fn speedtree_set_texture_coordinates() {
         0x00b2_8720,
         native::set_texture_coordinates(Ptr<native::CLeafGeometry>, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1653,7 +1562,6 @@ fn speedtree_build_corners() {
         0x00b2_88f0,
         native::build_corners(Ptr<native::CLeafGeometry>, Ptr, u16, u32, u32, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c| {
@@ -1686,7 +1594,6 @@ fn speedtree_free_lod_arrays() {
         0x00b2_8ed0,
         native::free_lod_arrays(Ptr<native::CLeafGeometry>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1711,7 +1618,6 @@ fn speedtree_blend_wind() {
         0x00b2_9190,
         native::blend_wind(Ptr<native::CLeafGeometry>, u16)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
@@ -1743,7 +1649,6 @@ fn speedtree_blend_wind() {
 #[test]
 fn speedtree_construct_lighting() {
     Diff::new(entry!(0x00b2_9fd0, native::construct_lighting(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
@@ -1761,7 +1666,6 @@ fn speedtree_construct_lighting() {
 #[test]
 fn speedtree_dot() {
     Diff::new(entry!(0x00b2_a180, native::dot(Ptr, Ptr) -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .setup(|e, c| {
@@ -1783,9 +1687,7 @@ fn speedtree_expand_extents() {
         0x00b2_7910,
         native::expand_extents(Ptr<native::CLeafGeometry>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
-    .goes_by_address(&[0x005c_a4f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1797,10 +1699,6 @@ fn speedtree_expand_extents() {
         let out = block(e, 48);
         vec![t, out]
     })
-    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-    .goes_by_address(&[0x00aa_7830])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
 }
@@ -1811,7 +1709,6 @@ fn speedtree_build_lods() {
         0x00b2_9380,
         native::build_lods(Ptr<native::CLeafGeometry>, u16, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
@@ -1846,7 +1743,6 @@ fn rounding_dot_and_subnormal_scale() {
     // 0x3f000004 * 0x00800001: 0x00400002 on main, 0x00400003 on loaders.
     for word in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x00b2_a180, native::dot(Ptr, Ptr) -> f32))
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .control_words(&[word])
             .float_sweep(0)
@@ -1862,7 +1758,6 @@ fn rounding_dot_and_subnormal_scale() {
             .run()
             .assert_same();
         Diff::new(entry!(0x00b2_8440, native::scale_vector(Ptr, f32) -> Ptr))
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .control_words(&[word])
             .float_sweep(0)
@@ -1884,7 +1779,6 @@ fn rounding_dot_sums_left_to_right() {
     // Right grouping loses the unit before cancellation and instead returns zero.
     for word in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x00b2_a180, native::dot(Ptr, Ptr) -> f32))
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .control_words(&[word])
             .float_sweep(0)
@@ -1921,9 +1815,7 @@ fn rounding_leaf_corners_wind_and_extents() {
         ] {
             let address = entry.0;
             Diff::new(entry)
-                .goes_by_address(LOCKFREE_HELPERS)
                 .frond()
-                .goes_by_address(&[0x005c_a4f0])
                 .control_words(&[word])
                 .float_sweep(0)
                 .inputs(&[Input::Flag])
@@ -1937,10 +1829,6 @@ fn rounding_leaf_corners_wind_and_extents() {
                         _ => vec![t, out],
                     }
                 })
-                .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-                .goes_by_address(&[0x00aa_7830])
-                .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-                .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
                 .run()
                 .assert_same();
         }
@@ -1963,11 +1851,9 @@ fn rounding_rotations_billboards_and_texture_coordinates() {
             // family.
             let billboards = address == 0x00b2_7080;
             let diff = if billboards {
-                Diff::new(entry)
-                    .goes_by_address(LOCKFREE_HELPERS)
-                    .frond_doubling_atan2()
+                Diff::new(entry).frond_doubling_atan2()
             } else {
-                Diff::new(entry).goes_by_address(LOCKFREE_HELPERS).frond()
+                Diff::new(entry).frond()
             };
             diff.control_words(&[word])
                 .float_sweep(0)
@@ -2023,9 +1909,7 @@ fn leaf_empty_ranges_and_cached_corners() {
     ] {
         let address = entry.0;
         Diff::new(entry)
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
-            .goes_by_address(&[0x005c_a4f0])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, c| {
                 world(e);
@@ -2061,10 +1945,6 @@ fn leaf_empty_ranges_and_cached_corners() {
                     _ => vec![t, out],
                 }
             })
-            .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-            .goes_by_address(&[0x00aa_7830])
-            .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-            .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
             .run()
             .assert_same();
     }
@@ -2076,7 +1956,6 @@ fn median_all_orders_and_single_heap_child() {
         0x00b2_69d0,
         native::median_three(u32, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -2101,7 +1980,6 @@ fn median_all_orders_and_single_heap_child() {
         0x00b2_6b50,
         native::adjust_heap(u32, i32, i32, native::GuideArgument, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -2132,7 +2010,6 @@ fn float_nan_operand_roles() {
     ] {
         let address = entry.0;
         Diff::new(entry)
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
@@ -2174,7 +2051,6 @@ fn float_nan_operand_roles() {
 #[test]
 fn invalid_iterator_bounds_and_shared_proxies() {
     Diff::new(entry!(0x00b2_5580, native::erase_vertices(Ptr,Ptr,u32,u32,u32,u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -2196,7 +2072,6 @@ fn invalid_iterator_bounds_and_shared_proxies() {
         entry!(0x00b2_67a0, native::swap_guide_vectors(Ptr, Ptr)),
     ] {
         Diff::new(entry)
-            .goes_by_address(LOCKFREE_HELPERS)
             .frond()
             .inputs(&[Input::Flag])
             .setup(|e, _| {
@@ -2244,9 +2119,7 @@ fn invalid_texture_and_wrapped_lod() {
         0x00b2_7910,
         native::expand_extents(Ptr<native::CLeafGeometry>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
-    .goes_by_address(&[0x005c_a4f0])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -2257,17 +2130,12 @@ fn invalid_texture_and_wrapped_lod() {
         let out = block(e, 48);
         vec![t, out]
     })
-    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
-    .goes_by_address(&[0x00aa_7830])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
-    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b2_9190,
         native::blend_wind(Ptr<native::CLeafGeometry>, u16)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Flag])
     .setup(|e, _| {
@@ -2279,7 +2147,6 @@ fn invalid_texture_and_wrapped_lod() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00b2_5580, native::erase_vertices(Ptr,Ptr,u32,u32,u32,u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .frond()
         .inputs(&[Input::Flag])
         .expect_stops(|_| true)
@@ -2298,7 +2165,6 @@ fn leaf_allocation_null_and_table_overflow() {
         0x00b2_8480,
         native::set_leaf_data(Ptr<native::CLeafGeometry>, u16, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .inputs(&[Input::Of(&[0, 513])])
     .setup(|e, c| {
@@ -2329,7 +2195,6 @@ fn guide_word_arguments_with_invalid_proxies() {
         0x00b2_6e80,
         native::push_heap(u32, i32, i32, native::GuideArgument, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .expect_stops(|case| case.word(0) != 0)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])

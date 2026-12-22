@@ -145,24 +145,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -1705,8 +1692,7 @@ fn teswater_query_allocation_scope_construct_paths() {
             ],
         ],
         false,
-    )
-    .goes_by_address(&[0x00a7_4480]).run()
+    ).run()
     .assert_same();
 }
 
@@ -1716,7 +1702,6 @@ fn exteriorcellloader_invoke_frame_bytes_paths() {
         0x0052_7fc0,
         reference_lifecycle::exteriorcellloader_invoke_frame_bytes(Ptr)
     ))
-    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2614,7 +2599,6 @@ fn queued_reference_attach_distant_3d_paths() {
         reference_lifecycle::queued_reference_attach_distant_3d(Ptr, Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x00a6_9e00, 0x00a6_aa40])
     .with_paths(
         &[
             &[
@@ -3096,7 +3080,6 @@ fn bhk_rigid_body_get_rotation_paths() {
         0x0056_0c20,
         reference_lifecycle::bhk_rigid_body_get_rotation(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_40d0])
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1)]),
@@ -3117,7 +3100,6 @@ fn ni_quaternion_invoke_quaternion_construct_paths() {
         0x0056_1150,
         reference_lifecycle::ni_quaternion_invoke_quaternion_construct(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0062_40d0])
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1)]),

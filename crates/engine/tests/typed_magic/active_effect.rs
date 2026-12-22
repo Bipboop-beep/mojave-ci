@@ -153,7 +153,6 @@ fn insert_keeps_the_list_in_order() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .inputs(&[Input::Of(&[0, 5, 15, 25]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -202,9 +201,6 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
         effect::active_effect_copy(Ptr<effect::ActiveEffect>) -> u32
     ))
     .family_with_doubles(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000])
-    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -272,7 +268,6 @@ fn finalize_reevaluates_only_when_allowed() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -282,7 +277,6 @@ fn finalize_reevaluates_only_when_allowed() {
         answer(e, EFFECT_TARGET, 0);
         vec![this.addr()]
     })
-    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }
@@ -295,7 +289,6 @@ fn dispel_marks_done_and_updates_when_asked() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -321,7 +314,6 @@ fn find_blocking_effect_checks_the_target_and_the_spells() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0083_3c20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         world(e);
@@ -374,7 +366,6 @@ fn re_evaluate_needs_a_boundary_unless_forced() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0x3f80_0000, 0x4000_0000, 0x0000_0000]),
@@ -431,18 +422,6 @@ fn update_advances_starts_and_finishes_the_effect() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x004f_d3e0,
-        0x006b_9130,
-        0x0070_2360,
-        0x007d_f1d0,
-        0x007d_f1f0,
-        0x007d_f210,
-        0x0080_41a0,
-        0x0082_5c00,
-        0x008c_7aa0,
-    ])
-    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[
         Input::Of(&[
             0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 0x1ff, 0xfff, 0xaaa, 0x555,
@@ -550,7 +529,6 @@ fn update_advances_starts_and_finishes_the_effect() {
         );
         vec![base, c.f32(1).to_bits()]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0])
     .control_words(&super::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
@@ -655,8 +633,6 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_5460, 0x0069_3d50, 0x007d_f1f0, 0x0082_5c00])
-    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, c| {
         world(e);
@@ -687,7 +663,6 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
         let factor = c.f32(1);
         vec![this.addr(), factor.to_bits()]
     })
-    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1024,7 +999,6 @@ fn get_save_size_counts_the_hit_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1066,9 +1040,6 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0082_5c00, 0x00ec_43fb])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1087,7 +1058,6 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
         e.set(this, effect::ActiveEffect::pHitEffects, hits);
         vec![this.addr(), 0]
     })
-    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -1101,10 +1071,6 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0044_dee0, super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79e0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1127,8 +1093,6 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         e.mem.set_u8(BUFFER + 0x28, 1);
         vec![this_of(e), 0]
     })
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1145,8 +1109,6 @@ fn init_load_game_turns_ids_into_objects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0])
-    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1185,9 +1147,6 @@ fn finish_init_load_game_adds_temp_effects_and_restarts_the_sound() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004f_d3e0, 0x007d_f1d0, 0x0097_3fd0])
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1221,7 +1180,6 @@ fn one_effect_size_counts_its_own() {
         effect::fn_00805810(Ptr<effect::ActiveEffect>, u32) -> u16
     ))
     .family_with_doubles(&magic::MAGIC)
-    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1244,9 +1202,6 @@ fn save_active_effect_writes_its_size_id_and_index() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_79b0])
-    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1260,7 +1215,6 @@ fn save_active_effect_writes_its_size_id_and_index() {
         e.set(this, effect::ActiveEffect::pEffect, 0x555);
         vec![this.addr(), 0]
     })
-    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -1273,11 +1227,6 @@ fn load_active_effect_makes_it_or_skips_it() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[super::SAVE_VERSION])
-    .goes_by_address(&[0x0085_7bd0])
-    .goes_by_address(&[0x0085_7bd0])
-    .goes_by_address(&[0x0085_79e0])
-    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, if c.word(0) != 0 { 0x2a } else { 0x29 }, false);
@@ -1292,7 +1241,6 @@ fn load_active_effect_makes_it_or_skips_it() {
         }
         vec![0]
     })
-    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -1307,8 +1255,6 @@ fn list_size_counts_the_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0, 0x004f_d3e0])
-    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1323,7 +1269,6 @@ fn list_size_counts_the_effects() {
         e.register_double(SOUND_OBJECT, |e, a| ret(e.mem.u32(a[0] + SAVING_RECORD)));
         vec![effects, 0]
     })
-    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -1333,10 +1278,6 @@ fn save_effect_list_writes_a_block_and_a_count() {
     Diff::new(entry!(0x0080_5b40, effect::fn_00805b40(u32, u32)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
-        .goes_by_address(&[super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79b0])
-        .goes_by_address(&[0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1346,7 +1287,6 @@ fn save_effect_list_writes_a_block_and_a_count() {
             let effects = list(e, items);
             vec![effects, 0]
         })
-        .goes_by_address(&[0x0086_2110, 0x0085_7a10])
         .run()
         .assert_same();
 }
@@ -1356,9 +1296,6 @@ fn load_effect_list_reverts_then_inserts() {
     Diff::new(entry!(0x0080_5d40, effect::fn_00805d40(u32, u32)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_0470, 0x0082_5c00])
-        .goes_by_address(&[0x004f_d3c0, super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let blocks = c.word(0) != 0;
@@ -1380,7 +1317,6 @@ fn load_effect_list_reverts_then_inserts() {
             answer(e, RT_CAST, 0);
             vec![head, 0]
         })
-        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }
@@ -1453,13 +1389,6 @@ fn save_game_buffer_writes_the_effect_and_hit_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0086_5db0,
-        0x0086_5df0,
-        0x0086_5e50,
-        0x0086_5f20,
-        0x0086_5ff0,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1486,18 +1415,6 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0047_0440,
-        0x0048_39c0,
-        0x0086_48a0,
-        0x0086_48e0,
-        0x0086_4980,
-        0x0086_4a60,
-        0x00aa_13e0,
-    ])
-    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
-    .goes_by_address(&[0x0044_dee0, 0x0098_4f60])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         super::reference_counter(e);
@@ -1517,7 +1434,6 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         e.mem.set_u8(BUFFER + 0x29, kinds[c.word(0) as usize % 3]);
         vec![this.addr(), game]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1530,7 +1446,6 @@ fn init_load_game_buffer_turns_ids_into_objects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1568,8 +1483,6 @@ fn finish_load_game_runs_the_hit_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x007d_f1d0, 0x0097_3fd0])
-    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1598,15 +1511,6 @@ fn save_one_effect_of_a_list() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0082_5c00,
-        0x0086_5db0,
-        0x0086_5e50,
-        0x0086_5f20,
-        0x0086_5f60,
-        0x0086_5ff0,
-    ])
-    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1643,8 +1547,6 @@ fn load_one_effect_of_a_list() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_bb50, 0x0086_48e0, 0x0086_4980, 0x0086_4a60])
-    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1674,14 +1576,6 @@ fn save_effect_list_buffer_writes_each_effect() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0082_5c00,
-        0x0086_5db0,
-        0x0086_5e50,
-        0x0086_5f20,
-        0x0086_5f60,
-        0x0086_5ff0,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1709,14 +1603,6 @@ fn load_effect_list_buffer_reverts_then_loads() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_0470,
-        0x0049_bb50,
-        0x0086_48e0,
-        0x0086_4980,
-        0x0086_4a60,
-    ])
-    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1784,7 +1670,6 @@ fn revert_list_destroys_the_effects() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_0470])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1808,17 +1693,6 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0041_8900,
-        0x0041_a250,
-        0x0045_3a70,
-        0x0048_3710,
-        0x004f_d3e0,
-        0x007d_f1d0,
-        0x00ad_73b0,
-    ])
-    .goes_by_address(&[0x005e_39b0])
-    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 10, 18, 22, 50, 54])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1870,8 +1744,6 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         answer(e, SOUND_RELEASE, 0);
         vec![this.addr()]
     })
-    .goes_by_address(&[0x004e_75d0])
-    .goes_by_address(&[SOUND_PLAY, SOUND_IS_VALID, SOUND_STOP, SOUND_RELEASE])
     .run()
     .assert_same();
 }

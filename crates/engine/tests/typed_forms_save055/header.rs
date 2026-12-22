@@ -8,18 +8,6 @@ use engine_typed::forms::save_header;
 #[test]
 fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined_warnings() {
     Diff::new(entry!(0x0086_0e20,save_header::read_header(Ptr,Ptr,bool)->u32))
-        .goes_by_address(&[
-            0x0044_a670,
-            0x0085_7ba0,
-            0x00ec_8a19,
-            0x0085_6850,
-            0x008d_f040,
-            0x0040_3d30,
-            0x00ec_623a,
-            0x0045_34f0,
-            0x0040_3df0,
-            0x0070_4010,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 1]),
@@ -98,7 +86,6 @@ fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined
 #[test]
 fn old_headers_skip_absent_outputs_and_decode_non_square_screenshots() {
     Diff::new(entry!(0x0086_0390,save_header::read_details(Ptr,Ptr,u32,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr)->u32))
-.goes_by_address(&[0x0085_8600,0x0085_86d0,0x008d_f040,0x0085_79e0,0x0085_7bd0,0x0040_3df0,0x0040_6d30,0x0040_3d30,0x00b0_03c0,0x00aa_13e0,0x00a7_c190,0x0064_dac0,0x004f_31d0,0x0043_8170,0x0043_b1b0,0x00a5_ff10,0x0043_81b0,0x0040_f6e0,0x0085_8700])
 .inputs(&[Input::Of(&[0x1c,0x1d,0x2d,0x2e,0x34,0x38]),Input::Of(&[0,1,2,3]),Input::Of(&[0,1])])
 .setup(|e,c|{
 let version=c.word(0);

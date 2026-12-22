@@ -157,24 +157,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -187,7 +174,6 @@ fn queued_tree_use_distant_3d_paths() {
         reference_streams::queued_tree_use_distant_3d(Ptr)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0051_cba0])
     .with_paths(
         &[
             &[
@@ -306,15 +292,6 @@ fn biped_anim_load_face_gen_model_paths() {
         entry!(0x004a_e790, reference_streams::biped_anim_load_face_gen_model(Ptr, u32) -> Ptr),
     )
     .family(&CELL_REFS)
-    .goes_by_address(&[
-        0x0045_38a0,
-        0x0040_37b0,
-        0x0040_6d30,
-        0x0040_6d50,
-        0x0065_3520,
-        0x0040_37d0,
-        0x0045_38c0,
-    ])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         if case.word(2) != 0 {
@@ -2948,8 +2925,6 @@ fn bhk_shape_phantom_set_transform_paths() {
         });
         vec![phantom, source]
     })
-    .goes_by_address(&[0x00c9_e910])
-    .goes_by_address(&[0x0062_1990])
     .run()
     .assert_same();
     assert!(applied.get() > 0);

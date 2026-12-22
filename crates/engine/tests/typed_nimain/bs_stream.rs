@@ -6,32 +6,7 @@ use engine_typed::nimain::{bs_stream, NIMAIN};
 
 use engine_typed::havok::blend_controller::NiTLargeArray;
 fn stream(diff: Diff) -> Diff {
-    diff.family_with_doubles(&NIMAIN).goes_by_address(&[
-        0x00ec_6e30,
-        0x0040_5430,
-        0x0065_32c0,
-        0x0066_b0d0,
-        0x0068_ac40,
-        0x0085_3130,
-        0x00a4_7600,
-        0x00a5_3c30,
-        0x00a6_1b90,
-        0x00a6_1c50,
-        0x00aa_10f0,
-        0x00aa_1380,
-        0x00aa_13e0,
-        0x00aa_1460,
-        0x00aa_1a20,
-        0x00aa_1a30,
-        0x00b5_7ea0,
-        0x00c1_d790,
-        0x00c6_4c40,
-        0x00ec_2f00,
-        0x00ec_6130,
-        0x00ec_65a6,
-        0x00ec_6bd2,
-        0x00ec_7ec0,
-    ])
+    diff.family_with_doubles(&NIMAIN)
 }
 fn block(e: &mut Engine, size: u32, data: &[u32]) -> u32 {
     let p = e.mem.alloc(size);
@@ -143,7 +118,6 @@ fn reference_lifetime() {
             }
             vec![block(e, 12, &[0, 2, 0x1234]), c.word(0)]
         })
-        .goes_by_address(&[0x00c6_4780])
         .run()
         .assert_same();
 
@@ -368,7 +342,6 @@ fn save_references() {
         .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .setup(|e, c| vec![save_scene(e, c.word(0)), counted(e) * c.word(1)])
-        .goes_by_address(&[0x00c6_4780])
         .run()
         .assert_same();
 

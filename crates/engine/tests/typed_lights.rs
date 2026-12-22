@@ -12,11 +12,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::lights::{self, walk};
 
-/// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
-/// address to their translations here (`typed_dispatch`'s `scene_helpers` and `scene_frame` Diffs run
-/// them).
-const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
-
 #[path = "typed_lights/scene_node.rs"]
 mod scene_node;
 #[path = "typed_lights/update.rs"]
@@ -39,28 +34,6 @@ const SCENE_NODE: u32 = 0x011f_91c8;
 const RADIUS_FREE_RTTI: u32 = 0x011f_4a68;
 const OTHER_RTTI: u32 = 0x011f_4a00;
 const ADD_GUARD: u32 = 0x011f_ffe4;
-
-/// What the lights family's code calls typed in families these tests leave off (their own tests run
-/// them; here their stand-ins or translations answer by address): the geometry test (`draw_f`), the
-/// property's light add and removal, the lists' adds, move, item free and `RemoveAll`, the arrays'
-/// search, reservation and removal (scene node), the shadow maps (shader) and the portal graph's
-/// always-rendered objects (culling).
-pub(crate) const LIGHTS_CROSS: [u32; 14] = [
-    0x00b4_f580,
-    0x00b7_1560,
-    0x00c1_b4a0,
-    0x00b7_02e0,
-    0x00b7_17a0,
-    0x00e6_e830,
-    0x00e7_4d40,
-    0x00b5_a930,
-    0x00b5_c360,
-    0x00b5_aea0,
-    0x00b6_d4c0,
-    0x00b6_d3f0,
-    0x00c5_b5d0,
-    0x00c5_b5a0,
-];
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -180,9 +153,6 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&lights::LIGHTS)
-            .goes_by_address(crate::SCENE_HELPERS)
-            .goes_by_address(&crate::LIGHTS_CROSS)
-            .goes_by_address(&[0x00b7_a870])
             .family(&leaf::LEAVES)
             // The typed radius test takes its square root natively, not through the CRT's `_CIsqrt`.
             .ignore_calls(&[0x00ec_6040])
@@ -938,8 +908,6 @@ mod lists {
         // for the bound's centre and the lighting offset.
         Diff::new(entry!(0x00b7_0390, resort::resort_lights(Ptr<_>, u32)))
             .family(&lights::LIGHTS)
-            .goes_by_address(crate::SCENE_HELPERS)
-            .goes_by_address(&crate::LIGHTS_CROSS)
             .family(&leaf::LEAVES)
             .ignore_calls(&[0x00b9_dbe0, 0x00ec_6040])
             .control_words(&BOTH)
@@ -1017,11 +985,8 @@ mod lists {
             weighted::compute_weighted(Ptr<_>, u32, u32, u32, u32)
         ))
         .family(&lights::LIGHTS)
-        .goes_by_address(crate::SCENE_HELPERS)
-        .goes_by_address(&crate::LIGHTS_CROSS)
         .family(&leaf::LEAVES)
         .ignore_calls(&[0x00b5_ac20, 0x00ec_6040])
-        .goes_by_address(&[0x00b7_0600, 0x00b7_0700, 0x004a_0c10, 0x00a5_9c60])
         .control_words(&BOTH)
         .inputs(&[
             Input::Flag,
@@ -1087,11 +1052,8 @@ mod lists {
             dominant::dominant_light_direction(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> u32
         ))
         .family(&lights::LIGHTS)
-        .goes_by_address(crate::SCENE_HELPERS)
-        .goes_by_address(&crate::LIGHTS_CROSS)
         .family(&leaf::LEAVES)
         .ignore_calls(&[0x00b5_ac20, 0x00ec_6040])
-        .goes_by_address(&[0x004a_0c10])
         .control_words(&BOTH)
         .inputs(&[
             Input::Flag,
@@ -1310,22 +1272,8 @@ mod queue {
     impl QueueCommon for Diff {
         fn queue_common(self) -> Diff {
             self.family(&lights::LIGHTS)
-                .goes_by_address(crate::SCENE_HELPERS)
-                .goes_by_address(&crate::LIGHTS_CROSS)
                 .family(&leaf::LEAVES)
                 .ignore_calls(&[0x00ec_6040])
-                // The scene node family's members the drain and the object walk call typed.
-                .goes_by_address(&[
-                    0x00b5_cd00,
-                    0x00b5_eca0,
-                    0x00b5_d930,
-                    0x00b5_ef90,
-                    0x00e7_4d40,
-                    0x00b5_aa40,
-                    // The property's light list fence, the scene node family's.
-                    0x00b7_18b0,
-                    0x00b7_1600,
-                ])
                 .max_calls(50_000)
                 .float_sweep(64)
         }
@@ -1669,7 +1617,6 @@ mod queue {
             ])
             .max_cases(300)
             .setup(|e, case| vec![drain_world(e, case)])
-            .goes_by_address(&[0x00a7_4480, 0x00c5_b8d0])
             .run()
             .assert_same();
     }
@@ -1705,7 +1652,6 @@ mod queue {
                 }
                 vec![]
             })
-            .goes_by_address(&[0x00a7_4480, 0x00c5_b8d0])
             .run()
             .assert_same();
     }
@@ -2145,8 +2091,6 @@ mod scene_light {
     impl Own for Diff {
         fn own(self) -> Diff {
             self.family(&lights::LIGHTS)
-                .goes_by_address(crate::SCENE_HELPERS)
-                .goes_by_address(&crate::LIGHTS_CROSS)
                 .family(&leaf::LEAVES)
                 .ignore_calls(&EXE_BODIES)
                 .max_calls(20_000)
@@ -2621,7 +2565,6 @@ mod scene_light {
         .own()
         .family(&engine_typed::culling::CULLING)
         .family_with_doubles(&engine_typed::shader::SHADER)
-        .goes_by_address(&[0x00aa_0ff0])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -2674,7 +2617,6 @@ mod scene_light {
             let culler = object(e, 0x40, 0, 0, OTHER_RTTI);
             vec![l, culler]
         })
-        .goes_by_address(&[0x00b7_a870])
         .run()
         .assert_same();
     }
@@ -3053,7 +2995,6 @@ mod scene_light {
                 scene_frustum::volumes_meet(Ptr<_>, Ptr<_>, Ptr<_>) -> bool
             ))
             .frustum()
-            .goes_by_address(&[0x00a6_94a0])
             .inputs(&volume_inputs())
             .max_cases(900)
             .float_sweep(200)
@@ -3075,13 +3016,6 @@ mod scene_light {
                 scene_frustum::cube_face_meets(Ptr<_>, u32, u32, u32, u32, Ptr<_>, u16) -> bool
             ))
             .frustum()
-            .goes_by_address(&[
-                0x00a6_94a0,
-                0x00a5_9c60,
-                0x00bd_7200,
-                0x00bd_74a0,
-                0x00bd_8290,
-            ])
             .inputs(&[
                 Input::F32Swept(MINUS_ONE),
                 Input::F32Swept(HALF),
@@ -3202,15 +3136,6 @@ mod scene_light {
             ))
             .frustum()
             .ignore_calls(&[0x00ec_6040])
-            .goes_by_address(&[
-                0x00a6_94a0,
-                0x00a5_9c60,
-                0x00b4_f5c0,
-                0x00a5_9d30,
-                0x00bd_7200,
-                0x00bd_74a0,
-                0x00bd_8290,
-            ])
             .inputs(&inputs)
             .max_cases(1500)
             .float_sweep(200)
@@ -3282,18 +3207,6 @@ mod scene_light {
             ))
             .frustum()
             .ignore_calls(&[0x00a7_1b70, 0x0040_4010, 0x0040_ebd0])
-            .goes_by_address(&[
-                0x00a5_9c60,
-                0x004a_0c10,
-                0x0045_bb20,
-                0x0045_7990,
-                0x0063_c8a0,
-                0x00a7_4e10,
-                // The map setter (the scene node family's): its stand-in stores the map.
-                0x00b5_aee0,
-                0x00b5_40f0,
-            ])
-            .goes_by_address(&[0x005b_f7b0])
             .inputs(&[
                 Input::Flag,
                 Input::Flag,
@@ -3397,8 +3310,6 @@ mod scene_light {
                 e.mem.set_u32(0x011f_91b0, case.word(15));
                 vec![l, 0x7777, case.word(13) + 2]
             })
-            .goes_by_address(&[0x00aa_13e0])
-            .goes_by_address(&[0x0053_d1a0, 0x00a7_0080, 0x00a7_01b0])
             .run()
             .assert_same();
         }
@@ -3413,17 +3324,6 @@ mod scene_light {
                 scene_frustum::render_frustum_depth_map(Ptr<_>, u32, u32)
             ))
             .frustum()
-            .goes_by_address(&[
-                0x00b6_c0d0,
-                0x004e_9bb0,
-                0x00ee_6de0,
-                0x00b5_5560,
-                0x00b6_b790,
-                0x00b6_b8d0,
-                0x00b9_7550,
-                0x00bd_22c0,
-            ])
-            .goes_by_address(&[0x004e_ba20, 0x004e_ba90])
             .inputs(&[
                 Input::Of(&[0, 1, 2]),
                 Input::Flag,
@@ -3520,7 +3420,6 @@ mod scene_light {
                 e.mem.set_u8(l + 0x208, 1);
                 vec![l, holder, case.word(4)]
             })
-            .goes_by_address(&[0x00bc_5c20])
             .run()
             .assert_same();
         }

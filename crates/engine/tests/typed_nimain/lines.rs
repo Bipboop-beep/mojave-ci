@@ -11,15 +11,11 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{lines, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
 const LINES_DATA_CONSTRUCT: u32 = 0x00a8_a680;
 const GEOM_RENDER_IMMEDIATE: u32 = 0x00a8_0610;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const FAKE_READ: u32 = 0x00ff_2840;
@@ -43,7 +39,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
         lines::construct(Ptr, u32, u32, u32, u32, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, LINES_DATA_CONSTRUCT, AV_CONSTRUCT, STATE_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -62,7 +57,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
 
     Diff::new(entry!(0x00a7_4750, lines::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, AV_CONSTRUCT, STATE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -79,7 +73,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
 
     Diff::new(entry!(0x00a7_47a0, lines::render_immediate(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[GEOM_RENDER_IMMEDIATE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
@@ -98,7 +91,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
 
     Diff::new(entry!(0x00a8_0400, lines::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[CLONE_MAP_SET_AT])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -120,7 +112,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
 
     Diff::new(entry!(0x00a7_47e0, lines::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, AV_CONSTRUCT, STATE_CONSTRUCT, CLONE_MAP_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
@@ -152,7 +143,6 @@ fn lines_rtti_constructors_render_clone_and_copy() {
 fn lines_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a7_4780, lines::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, POINTER_ASSIGN])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -164,7 +154,6 @@ fn lines_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_9770, lines::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -233,7 +222,6 @@ fn lines_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_b1a0, lines::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -249,7 +237,6 @@ fn lines_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_4830, lines::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -258,7 +245,6 @@ fn lines_streaming_equality_and_viewer_strings() {
             let strings = make_viewer_strings(e, 16, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

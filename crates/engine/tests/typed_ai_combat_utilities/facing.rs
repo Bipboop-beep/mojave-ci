@@ -346,32 +346,6 @@ impl FacingDiffExt for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&magic::MAGIC)
             .family(&multibound::MULTIBOUND)
-            // Run `pathing`, `dispatch`, `animation` and `crt` via their translations so their
-            // own rounding/call differences (`047f` `-0.0`, `normalize` `f32`, `005f_2440`,
-            // `00ed_27c5`) don't mask `facing` results.
-            .goes_by_address(&[
-                WEAPON_VALUE_6447F0,
-                0x0040_1050,
-                0x0040_3d30,
-                0x0040_8840,
-                0x0043_6aa0,
-                0x0043_9180,
-                0x0043_9e90,
-                0x0043_9ef0,
-                0x0043_fcd0,
-                0x0044_1110,
-                0x0045_7990,
-                0x0045_bb80,
-                0x0048_f7f0,
-                0x004a_0c10,
-                0x005a_2030,
-                0x005f_2420,
-                0x006a_7ad0,
-                0x006d_5320,
-                0x0085_3130,
-                0x00ec_62c0,
-                0x00ec_6cde,
-            ])
     }
 }
 
@@ -509,7 +483,6 @@ fn get_weapon_reach_branches_and_rounding() {
         };
         vec![actor, weapon]
     })
-    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -569,7 +542,6 @@ fn compute_face_target_distance_branches_and_rounding() {
         }
         vec![attacker, target, c.word(0)]
     })
-    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -729,8 +701,6 @@ fn is_target_in_hit_cone_branches_and_rounding() {
         facing::is_target_in_hit_cone(Ptr, Ptr, Ptr) -> bool
     ))
     .facing_families()
-    .goes_by_address(&[FIND_NODE])
-    .goes_by_address(&[0x004a_ae30])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), // scenario
@@ -885,7 +855,6 @@ fn is_target_within_firing_arc_branches_and_rounding() {
         }
         vec![actor, point, c.word(0), c.word(1)]
     })
-    .goes_by_address(&[0x004b_1480, 0x004b_54c0])
     .run()
     .assert_same();
 }

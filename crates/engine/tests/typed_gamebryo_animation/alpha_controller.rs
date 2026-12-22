@@ -35,8 +35,6 @@ fn create_clone_builds_the_controller_or_copies_into_nothing() {
         alpha_controller::create_clone(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a5_7620])
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         let object = e.mem.alloc(0x38);
@@ -61,7 +59,6 @@ fn create_clone_builds_the_controller_or_copies_into_nothing() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -74,7 +71,6 @@ fn create_object_builds_the_controller() {
         alpha_controller::create_object() -> Ptr<_>
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let object = e.mem.alloc(0x38);
@@ -92,7 +88,6 @@ fn create_object_builds_the_controller() {
         });
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -142,8 +137,6 @@ fn get_viewer_strings_appends_the_class_name_growing_a_full_array() {
         });
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

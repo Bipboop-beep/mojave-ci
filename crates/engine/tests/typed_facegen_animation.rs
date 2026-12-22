@@ -184,8 +184,7 @@ trait Faces {
 
 impl Faces for Diff {
     fn faces(self) -> Diff {
-        self.goes_by_address(&[0x0043_8170, 0x0045_0410, 0x005c_5420])
-            .family(&facegen::FACEGEN)
+        self.family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
             .family(&game_update::GAME_UPDATE)
@@ -609,7 +608,6 @@ fn animation_destructors() {
     ))
     .faces()
     .family(&engine_typed::nimain::NIMAIN)
-    .goes_by_address(&[0x004a_1a30])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(move |e, case: &Case| {
         let this = setup(e, case);
@@ -620,7 +618,6 @@ fn animation_destructors() {
     Diff::new(entry!(0x0064_9ce0, animation::destructor(Ptr<_>)))
         .faces()
         .family(&engine_typed::nimain::NIMAIN)
-        .goes_by_address(&[0x004a_1a30])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(move |e, case: &Case| vec![setup(e, case)])
         .run()
@@ -641,7 +638,6 @@ fn animation_sdm() {
         .assert_same();
     Diff::new(entry!(0x0064_9ec0, animation::kill_sdm()))
         .faces()
-        .goes_by_address(&[0x004b_9900])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case: &Case| {
             stand_ins(e);
@@ -741,7 +737,6 @@ fn animation_rotation() {
     ))
     .faces()
     .family(&engine_typed::nimain::NIMAIN)
-    .goes_by_address(&[0x00ec_9f70, 0x00ec_a0a0])
     .inputs(&[
         Input::Of(&ROTATION),
         Input::Of(&ROTATION),
@@ -1185,7 +1180,6 @@ fn animation_update() {
             }
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }
@@ -1241,7 +1235,6 @@ fn animation_head_track_vector() {
         animation::set_head_track_vector(Ptr<_>, f32, f32, f32, u32)
     ))
     .faces()
-    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::Flag, Input::Flag])
     .max_cases(96)
     .setup(|e, case: &Case| {
@@ -1265,7 +1258,6 @@ fn animation_head_track_vector() {
         };
         vec![this, x, y, z, 0x5555]
     })
-    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -1291,7 +1283,6 @@ fn animation_eyes() {
         animation::modify_eye_heading_and_pitch(Ptr<_>, i32, Ptr<_>, Ptr<_>, f32)
     ))
     .faces()
-    .goes_by_address(&[0x0047_6b70])
     .inputs(&[
         Input::Of(&[
             0xffff_fffe,
@@ -1352,7 +1343,6 @@ fn animation_eyes() {
         animation::update_eye_tracking(Ptr<_>, f32, u32) -> u8
     ))
     .faces()
-    .goes_by_address(&[0x0047_6b70])
     .inputs(&[
         Input::Of(&TIMES),
         Input::Flag,

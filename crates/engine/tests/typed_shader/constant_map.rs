@@ -57,7 +57,6 @@ const BSPLINE_NAME: u32 = 0x00a6_2660;
 const LOOKUP_PREDEF_TYPE: u32 = 0x00a9_bbf0;
 const LOOKUP_OBJ_TYPE: u32 = 0x00a9_bcd0;
 const LOOKUP_PREDEF: u32 = 0x00a9_bfd0;
-const LOOKUP_PREDEF_BY_KEY: u32 = 0x00a9_c0a0;
 const LOOKUP_OBJ: u32 = 0x00a9_c0e0;
 const GET_DYNAMIC_EFFECT: u32 = 0x00a9_c130;
 const REPORT_ERROR: u32 = 0x00aa_0020;
@@ -263,7 +262,6 @@ fn entry_lifecycle_setters_and_renderer() {
         constant_map::base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -325,7 +323,6 @@ fn entry_lifecycle_setters_and_renderer() {
 
     Diff::new(entry!(0x00e8_1c00, constant_map::entry_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let empty = setup_world(e);
@@ -344,7 +341,6 @@ fn entry_lifecycle_setters_and_renderer() {
         constant_map::entry_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -379,7 +375,6 @@ fn entry_lifecycle_setters_and_renderer() {
         constant_map::entry_set_data(Ptr, u32, u32, u32, u8)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_FREE, NI_ALLOC, MEMCPY])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -418,7 +413,6 @@ fn entry_lifecycle_setters_and_renderer() {
 #[test]
 fn entry_arrays_lookups_and_adders() {
     Diff::new(entry!(0x00e8_7510, constant_map::array_set_size(Ptr, u32)))
-        .goes_by_address(&[0x00ec_5fce])
         .family(&SHADER)
         .inputs(&[Input::Of(&[0, 2, 4, 6])])
         .setup(|e, c| {
@@ -437,7 +431,6 @@ fn entry_arrays_lookups_and_adders() {
         0x00e8_7800,
         constant_map::array_add_first_empty(Ptr, Ptr) -> u32
     ))
-    .goes_by_address(&[0x00ec_5fce])
     .family(&SHADER)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -483,7 +476,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::get_entry(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_STRICMP])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -525,7 +517,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::get_entry_index(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_STRICMP])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -544,7 +535,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::remove_entry(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[RELEASE_GLOBAL])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -570,7 +560,6 @@ fn entry_arrays_lookups_and_adders() {
 
     Diff::new(entry!(0x00e8_7690, constant_map::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[RELEASE_GLOBAL, 0x00ec_5fce])
         .setup(|e, _| {
             let empty = setup_world(e);
             let k = make_handle(e, 1, 2);
@@ -621,7 +610,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::add_predefined_entry(Ptr, u32, u32, u32, u32, u32, u32, u32, bool) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_FREE, NI_ALLOC, MEMCPY])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -643,7 +631,6 @@ fn entry_arrays_lookups_and_adders() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_FREE, NI_ALLOC, MEMCPY])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -665,7 +652,6 @@ fn entry_arrays_lookups_and_adders() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_FREE, NI_ALLOC, MEMCPY, REGISTER_GLOBAL])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -683,7 +669,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::add_operator_entry(Ptr, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -700,7 +685,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::add_object_entry(Ptr, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
@@ -719,7 +703,6 @@ fn entry_arrays_lookups_and_adders() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, NI_FREE, NI_ALLOC, MEMCPY])
     .inputs(&[Input::Of(&[8, 0x0c, 0x10, 0x24, 0x40, 0x14])])
     .setup(|e, c| {
         setup_world(e);
@@ -737,7 +720,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::setup_predefined_entry(Ptr, Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[LOOKUP_PREDEF, LOOKUP_PREDEF_TYPE])
     .inputs(&[Input::Of(&[0xffff, 0, 0x1c, 0x21, 0x24, 0x30, 0x50, 0x51])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -759,7 +741,6 @@ fn entry_arrays_lookups_and_adders() {
         constant_map::setup_object_entry(Ptr, Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[LOOKUP_OBJ, LOOKUP_OBJ_TYPE])
     .inputs(&[Input::Of(&[0xffff, 0, 12])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -786,7 +767,6 @@ fn constant_attribute_global_and_texture_mapping() {
         constant_map::setup_texture_transform_matrix(Ptr, Ptr, u8, u8, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[MATRIX_INVERSE, MATRIX_TRANSPOSE])
     .inputs(&[Input::Of(&[0, 2, 3, 4])])
     .setup(|e, c| {
         setup_world(e);
@@ -806,7 +786,6 @@ fn constant_attribute_global_and_texture_mapping() {
         constant_map::map_attribute_value(Ptr, Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[IS_EXACTLY])
     .inputs(&[Input::Of(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -895,7 +874,6 @@ fn constant_attribute_global_and_texture_mapping() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[BSPLINE_NAME, GET_EXTRA_DATA, IS_EXACTLY])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -942,12 +920,6 @@ fn operators_and_operand_setup_rounding() {
         constant_map::perform_operator_multiply(u32, u32, u32, u32, u8, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        MATRIX_INVERSE,
-        MATRIX_TRANSPOSE,
-        MATRIX_MULTIPLY,
-        VEC4_TRANSFORM,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -987,7 +959,6 @@ fn operators_and_operand_setup_rounding() {
         constant_map::perform_operator_divide(u32, u32, u32, u32, u8, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[MATRIX_INVERSE, MATRIX_TRANSPOSE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1067,7 +1038,6 @@ fn operators_and_operand_setup_rounding() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[GET_EXTRA_DATA, IS_EXACTLY])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1099,16 +1069,6 @@ fn operators_and_operand_setup_rounding() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        REPORT_ERROR,
-        LOOKUP_PREDEF_BY_KEY,
-        GET_EXTRA_DATA,
-        IS_EXACTLY,
-        MATRIX_INVERSE,
-        MATRIX_TRANSPOSE,
-        MATRIX_MULTIPLY,
-        VEC4_TRANSFORM,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -1153,21 +1113,6 @@ fn setup_defined_and_dynamic_effect_data() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        MATRIX_INVERSE,
-        MATRIX_TRANSPOSE,
-        MATRIX_MULTIPLY,
-        UPDATE_MATRIX,
-        SHADER_MAP_AT,
-        FS_CONSTRUCT,
-        GET_EXTRA_DATA,
-        FS_DESTRUCT,
-        CI_SIN,
-        CI_COS,
-        CI_TAN,
-        SCENE_CAST,
-        SCALE_POINT,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         1, 4, 5, 8, 9, 12, 14, 15, 18, 19, 22, 23, 26, 30, 33, 38, 42, 47, 52, 53, 57, 62, 66, 73,
@@ -1239,21 +1184,6 @@ fn setup_defined_and_dynamic_effect_data() {
         ) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        MEMSET,
-        POINT_SCALE,
-        POINT_SUBTRACT,
-        IS_KIND_OF,
-        MATRIX_MUL_NI,
-        MATRIX_TRANSPOSE_NI,
-        NORMALIZE,
-        ROTATE,
-        INVERT_NON_UNIFORM,
-        POINT3_DOT,
-        TRANSFORM_POINT,
-        COMPOSE,
-        CI_COS,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[
@@ -1348,7 +1278,6 @@ fn setup_defined_and_dynamic_effect_data() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[GET_DYNAMIC_EFFECT, LOOKUP_OBJ_TYPE, MEMSET])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_world(e);

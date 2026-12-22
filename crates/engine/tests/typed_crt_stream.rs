@@ -24,7 +24,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_typed::crt::{self, stream};
+use engine_typed::crt::stream;
 
 /// The most calls one run makes here is a few hundred.
 const MAX_CALLS: usize = 4_000;
@@ -313,9 +313,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        let members: Vec<u32> = (crt::CRT.funcs)().iter().map(|f| f.0).collect();
         self.family(&leaf::LEAVES)
-            .goes_by_address(&members)
             .max_calls(MAX_CALLS)
             .max_cases(400)
     }

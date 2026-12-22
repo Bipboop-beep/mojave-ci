@@ -224,14 +224,6 @@ mod hkclassupdate_dispatch {
             0x00e0_4af0,
             hkclassupdate_dispatch::walk_members(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d4_6f70,
-            0x00d4_6f80,
-            0x00d8_6920,
-            0x00d4_6d60,
-        ])
-        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -311,7 +303,6 @@ mod hkclassupdate_dispatch {
 
             args![c, MAP, 2u32 - case.word(0), callback].to_vec()
         })
-        .goes_by_address(&[0x00e0_4af0])
         .run()
         .assert_same();
     }
@@ -322,15 +313,6 @@ mod hkclassupdate_dispatch {
             0x00e0_4bb0,
             hkclassupdate_dispatch::update_class_version1_inplace(u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d4_6fe0,
-            0x00d4_6d60,
-            0x00d4_6f70,
-            0x00d4_6f80,
-            0x00d8_6910,
-        ])
-        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -412,7 +394,6 @@ mod hkclassupdate_dispatch {
             e.mem.set_u32(root + 0xc, 5 + case.word(0));
             args![c, MAP].to_vec()
         })
-        .goes_by_address(&[0x00e0_4bb0])
         .run()
         .assert_same();
     }
@@ -546,7 +527,6 @@ mod hkclassenum_group {
             0x00db_75b0,
             hkclassenum_group::hk_class_enum_get_value_of_name(Ptr<HkClassEnum>, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00cb_0fe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -577,7 +557,6 @@ mod hkclassenum_group {
             0x00db_7600,
             hkclassenum_group::hk_class_enum_write_signature(Ptr<HkClassEnum>, u32)
         ))
-        .goes_by_address(&[0x00d6_0830, 0x00cb_10d0, 0x00d6_07b0, 0x00d6_0590])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -590,7 +569,6 @@ mod hkclassenum_group {
             let writer = 0x0abc_0000 + 4 * case.word(0);
             args![this, writer].to_vec()
         })
-        .goes_by_address(&[0x00d6_0940])
         .run()
         .assert_same();
     }
@@ -606,7 +584,6 @@ mod hkclassenum_group {
                 u32,
             ) -> bool
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -651,7 +628,7 @@ mod hkclassmember_link {
 
     #[test]
     fn hk_class_member_get_enum_value() {
-        Diff::new(entry!(0x00d8_6b80, hkclassmember_link::hk_class_member_get_enum_value(Ptr, Ptr) -> i32)).goes_by_address(&[0x00d8_6980]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_6b80, hkclassmember_link::hk_class_member_get_enum_value(Ptr, Ptr) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x011b_6000, 0x1000);
@@ -800,7 +777,7 @@ mod hkbuiltintyperegistry_sdk {
         let this = e.mem.alloc(0x30);
         e.mem.set_u32(this + 0x18, 5);
 args![this, 0x4444u32+case.word(0), 0x8888u32].to_vec()
-}).goes_by_address(&[0x00d8_7800])
+})
 .run().assert_same();
     }
 
@@ -818,7 +795,7 @@ args![this, 0x4444u32+case.word(0), 0x8888u32].to_vec()
         answer(e, STRING_MAP_GET_WITH_DEFAULT, entry);
         let this = e.mem.alloc(0x30);
 args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00d8_7800])
+})
 .run().assert_same();
     }
 
@@ -841,14 +818,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             let other = e.mem.alloc(0x20);
             args![this, other].to_vec()
         })
-        .goes_by_address(&[
-            0x00d8_7410,
-            0x00d8_74b0,
-            0x00d8_7440,
-            0x00d8_7430,
-            0x00d8_74d0,
-            0x00d8_7480,
-        ])
         .run()
         .assert_same();
     }
@@ -871,7 +840,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             let other = e.mem.alloc(0x20);
             args![this, other].to_vec()
         })
-        .goes_by_address(&[0x00d8_7410, 0x00d8_74b0, 0x00d8_7440, 0x00d8_7480])
         .run()
         .assert_same();
     }
@@ -882,7 +850,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             0x00d4_7bb0,
             hkbuiltintyperegistry_sdk::hk_dynamic_class_name_registry_get_classes(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -896,7 +863,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             let array = small_array(e, 2);
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x00d8_7410, 0x00d8_74b0, 0x00d8_7440, 0x00d8_7480])
         .run()
         .assert_same();
     }
@@ -907,7 +873,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             0x00d4_7ce0,
             hkbuiltintyperegistry_sdk::hk_vtable_class_registry_get_classes(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -940,7 +905,6 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             0x00d4_7eb0,
             hkbuiltintyperegistry_sdk::hk_dynamic_class_name_registry_merge_ov2(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1063,7 +1027,7 @@ mod hkclassmember_service {
 
     #[test]
     fn hk_class_member_get_size_in_bytes() {
-        Diff::new(entry!(0x00d8_6980, hkclassmember_service::hk_class_member_get_size_in_bytes(Ptr) -> i32)).goes_by_address(&[0x00d8_6940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d8_6980, hkclassmember_service::hk_class_member_get_size_in_bytes(Ptr) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x011b_6000, 0x1000);

@@ -47,7 +47,6 @@ fn create_goal() {
     Diff::new(entry!(0x0098_4490,factories::create_goal(u32)->Ptr))
         .family(&engine_typed::crt::CRT)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x0068_0890])
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::scene::SCENE)

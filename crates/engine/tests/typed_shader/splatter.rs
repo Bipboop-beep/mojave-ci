@@ -37,16 +37,6 @@ fn construct() {
 fn create() {
     Diff::new(entry!(0x00b8_0e70,splatter::create()->Ptr))
         .with_shader_doubles()
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x00aa_1420,
-            0x0040_1050,
-            0x00ee_88b0,
-            0x00ec_61c0,
-            0x00e7_ecd0,
-            0x00ec_658f,
-            0x0040_6d00,
-        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let w = world(e);
@@ -63,17 +53,14 @@ fn create() {
 #[test]
 fn load_and_reload() {
     Diff::new(entry!(0x00b8_0090, splatter::load_shaders(Ptr)))
-        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_07d0,splatter::load_passes(Ptr)->bool))
-        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_0b20,splatter::reload(Ptr)->bool))
-        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
@@ -171,7 +158,6 @@ fn project_light() {
     Diff::new(entry!(0x00b8_03b0, splatter::project_light(Ptr)))
         .common()
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x00b5_bca0, 0x00a6_fdb0, 0x0045_7990])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -286,7 +272,6 @@ trait Fixtures {
 impl Fixtures for Diff {
     fn with_load_and_reload(self) -> Diff {
         self.with_shader_doubles()
-            .goes_by_address(&[0x00ec_61c0, 0x00e7_ecd0, 0x00ec_658f])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 2])])
             .setup(|e, c| {
                 world(e);

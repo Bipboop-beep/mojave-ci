@@ -81,59 +81,6 @@ const FIRST_PERSON_ANIMATION: u32 = 26;
 const THIRD_PERSON_ANIMATION: u32 = 27;
 const PROCESS_VT: u32 = 28;
 
-/// The other families' typed callees, by address in these tests (stand-ins, or their
-/// translations).
-const BY_ADDRESS: &[u32] = &[
-    0x0082_5c00,
-    0x0085_79b0,
-    0x0085_79e0,
-    0x0048_cee0,
-    0x0049_6940,
-    0x0040_1170,
-    0x0040_6d90,
-    0x0055_0890,
-    0x0056_53d0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_fba0,
-    0x0040_fbf0,
-    0x0041_81e0,
-    0x0041_ca90,
-    0x0042_2700,
-    0x0043_fcd0,
-    0x0045_0ff0,
-    0x0045_34f0,
-    0x0047_c850,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_4ce0,
-    0x0048_4d00,
-    0x0048_4d20,
-    0x0048_4d40,
-    0x004e_af60,
-    0x004f_8960,
-    0x004f_d3e0,
-    0x005f_0f50,
-    0x0069_3d50,
-    0x008d_6f30,
-    0x0093_44a0,
-    0x0095_0a60,
-    0x0096_a970,
-    0x00ec_43fb,
-    0x0049_4710,
-    0x0086_7da0,
-    0x0057_1b50,
-    0x0063_f7b0,
-    0x0044_1b00,
-    0x0055_f5b0,
-    0x0093_7b30,
-    0x0061_cc40,
-    0x0043_7bd0,
-    0x005b_9b00,
-    0x0046_1c20,
-    0x0056_21f0,
-];
-
 /// What the module reads in place: the save/load game's version (and its blocks test), position
 /// and record being loaded, the save log setting's value, the extra data list and the load
 /// buffer's change flags.
@@ -627,8 +574,6 @@ impl OnWorld for Diff {
     fn on_world(self, seeds: &'static [u32], words: Words) -> Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(&[0x0047_02f0])
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .inputs(&[Input::Of(seeds)])
@@ -649,7 +594,6 @@ fn actor_p4_save_load_size_and_save() {
     .on_world(&[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13], |_, w| {
         vec![w.actor, w.flags]
     })
-    .goes_by_address(&[0x0055_e730])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -658,8 +602,6 @@ fn actor_p4_save_load_size_and_save() {
     ))
     // 67 and 8: the blocks' tag and length, and the forms at +0xc0, +0x148 and +0x70 saved.
     .on_world(&[6, 8, 11, 30, 63, 67], |_, w| vec![w.actor, w.flags])
-    .goes_by_address(&[0x0085_7a10])
-    .goes_by_address(&[0x0055_e940])
     .run()
     .assert_same();
 }
@@ -682,10 +624,6 @@ fn actor_p4_save_load_load() {
             vec![w.actor, w.flags, w.extra_flags]
         },
     )
-    .goes_by_address(&[0x0057_7330, 0x004f_5d90, 0x0066_e920])
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(&[0x005f_9e00])
-    .goes_by_address(&[0x0055_ec40])
     .run()
     .assert_same();
     // A base that does not start dead, the life state saved only in the extra flags: the life
@@ -697,15 +635,6 @@ fn actor_p4_save_load_load() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[
-        0x008a_1800,
-        0x008a_cc80,
-        0x0093_20e0,
-        0x0093_79c0,
-        0x004f_5d90,
-        0x0066_e920,
-    ])
     .ignore_calls(IN_PLACE)
     .max_calls(4000)
     .inputs(&[Input::Of(&[1, 2, 3, 4])])
@@ -717,7 +646,6 @@ fn actor_p4_save_load_load() {
         e.register(0x008a_1800, answer::<NONE>);
         vec![w.actor, w.flags & !0x400, w.extra_flags | 0x400]
     })
-    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -729,7 +657,6 @@ fn actor_p4_save_load_revert_and_init_loads() {
         actor_save_load::revert_game(Ptr<_>, u32)
     ))
     .on_world(&[2, 3, 4, 36], |_, w| vec![w.actor, w.flags])
-    .goes_by_address(&[0x0055_f240])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -739,9 +666,6 @@ fn actor_p4_save_load_revert_and_init_loads() {
     .on_world(&[2, 3, 4, 6, 7, 8, 11, 14, 23, 29, 36, 40], |_, w| {
         vec![w.actor, w.flags, 0x33]
     })
-    .goes_by_address(&[0x0054_8230])
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(&[0x0055_f5f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -751,9 +675,6 @@ fn actor_p4_save_load_revert_and_init_loads() {
     .on_world(&[1, 2, 3, 7, 11, 14, 40, 59], |_, w| {
         vec![w.actor, w.flags, w.extra_flags]
     })
-    .goes_by_address(&[0x0040_a300])
-    .goes_by_address(&[0x0081_e440])
-    .goes_by_address(&[0x0055_f780])
     .run()
     .assert_same();
 }
@@ -779,7 +700,6 @@ fn actor_p4_save_load_followers_and_tests() {
         actor_save_load::clear_change_flag_without_animation(Ptr<_>, u32)
     ))
     .on_world(&[1, 2, 4], |_, w| vec![w.actor, w.buffer])
-    .goes_by_address(&[0x0056_2140])
     .run()
     .assert_same();
 }

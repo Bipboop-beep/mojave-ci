@@ -83,7 +83,6 @@ fn frame(e: &mut Engine, case: &Case, count: usize, calls: &[u32]) -> Vec<u32> {
 fn script_force_weather() {
     const CALLS: &[u32] = &[0x0046_dd00, 0x0063_d0e0];
     Diff::new(entry!(0x005b_7660, commands::script_force_weather(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -95,7 +94,6 @@ fn script_apply_image_space_modifier() {
     const CALLS: &[u32] = &[0x0052_99a0];
     Diff::new(entry!(0x005b_76f0, commands::script_apply_image_space_modifier(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -109,7 +107,6 @@ fn script_remove_image_space_modifier() {
         entry!(0x005b_7760, commands::script_remove_image_space_modifier(ScriptArgs) -> bool),
     )
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| frame(e, case, 2, CALLS))
     .run()
@@ -120,7 +117,6 @@ fn script_remove_image_space_modifier() {
 fn script_set_cell_extra_form() {
     const CALLS: &[u32] = &[0x0054_7750];
     Diff::new(entry!(0x005b_77c0, commands::script_set_cell_extra_form(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -250,7 +246,6 @@ fn script_parse_optional_word() {
 fn script_get_current_time() {
     const CALLS: &[u32] = &[0x0059_c8e0];
     Diff::new(entry!(0x005c_0db0, commands::script_get_current_time(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 0, CALLS))
         .run()
@@ -261,7 +256,6 @@ fn script_get_current_time() {
 fn script_get_seconds_passed() {
     const CALLS: &[u32] = &[0x0059_c430];
     Diff::new(entry!(0x005c_0dd0, commands::script_get_seconds_passed(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 0, CALLS))
         .run()
@@ -272,7 +266,6 @@ fn script_get_seconds_passed() {
 fn script_update_audio_media() {
     const CALLS: &[u32] = &[0x0082_fb70, 0x0083_0010, 0x0083_04c0];
     Diff::new(entry!(0x005c_24b0, commands::script_update_audio_media(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -284,7 +277,6 @@ fn script_show() {
     const CALLS: &[u32] = &[0x0070_3c00];
     Diff::new(entry!(0x005c_3c90, commands::script_show(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -295,7 +287,6 @@ fn script_show() {
 fn script_get_talked_to_pc_param() {
     const CALLS: &[u32] = &[0x0059_e0f0];
     Diff::new(entry!(0x005c_6f50, commands::script_get_talked_to_pc_param(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -306,7 +297,6 @@ fn script_get_talked_to_pc_param() {
 fn script_get_stage_done() {
     const CALLS: &[u32] = &[0x0059_e490];
     Diff::new(entry!(0x005c_70d0, commands::script_get_stage_done(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -318,7 +308,6 @@ fn script_set_stage() {
     const CALLS: &[u32] = &[0x0060_d510];
     Diff::new(entry!(0x005c_7140, commands::script_set_stage(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -329,7 +318,6 @@ fn script_set_stage() {
 fn script_start_quest() {
     const CALLS: &[u32] = &[0x0060_c9c0];
     Diff::new(entry!(0x005c_71c0, commands::script_start_quest(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -340,7 +328,6 @@ fn script_start_quest() {
 fn script_stop_quest() {
     const CALLS: &[u32] = &[0x0060_c9c0];
     Diff::new(entry!(0x005c_7220, commands::script_stop_quest(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -351,7 +338,6 @@ fn script_stop_quest() {
 fn script_complete_quest() {
     const CALLS: &[u32] = &[0x0060_ca30];
     Diff::new(entry!(0x005c_7280, commands::script_complete_quest(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -364,7 +350,6 @@ fn script_get_faction_rank_difference() {
     Diff::new(
         entry!(0x005c_72e0, commands::script_get_faction_rank_difference(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| frame(e, case, 2, CALLS))
     .run()
@@ -375,7 +360,6 @@ fn script_get_faction_rank_difference() {
 fn script_set_cell_flag_20() {
     const CALLS: &[u32] = &[0x0054_4340];
     Diff::new(entry!(0x005c_7660, commands::script_set_cell_flag_20(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -386,7 +370,6 @@ fn script_set_cell_flag_20() {
 fn script_get_is_used_item_type() {
     const CALLS: &[u32] = &[0x0059_fa90];
     Diff::new(entry!(0x005c_7d00, commands::script_get_is_used_item_type(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -398,7 +381,6 @@ fn script_set_faction_reaction() {
     const CALLS: &[u32] = &[0x005f_d3d0];
     Diff::new(entry!(0x005c_80a0, commands::script_set_faction_reaction(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 3, CALLS))
         .run()
@@ -410,7 +392,6 @@ fn script_modify_faction_reaction() {
     const CALLS: &[u32] = &[0x005f_d400];
     Diff::new(entry!(0x005c_82c0, commands::script_modify_faction_reaction(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 3, CALLS))
         .run()
@@ -421,7 +402,6 @@ fn script_modify_faction_reaction() {
 fn script_set_reference_flag_800000() {
     const CALLS: &[u32] = &[0x0048_4650];
     Diff::new(entry!(0x005c_e2f0, commands::script_set_reference_flag_800000(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -432,7 +412,6 @@ fn script_set_reference_flag_800000() {
 fn script_has_perk() {
     const CALLS: &[u32] = &[0x005a_4630];
     Diff::new(entry!(0x005d_4fa0, commands::script_has_perk(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -443,7 +422,6 @@ fn script_has_perk() {
 fn script_reward_karma() {
     const CALLS: &[u32] = &[0x0094_fd30];
     Diff::new(entry!(0x005d_51a0, commands::script_reward_karma(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -454,7 +432,6 @@ fn script_reward_karma() {
 fn script_open_chargen_menu() {
     const CALLS: &[u32] = &[0x0070_62a0];
     Diff::new(entry!(0x005d_7290, commands::script_open_chargen_menu(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -467,7 +444,6 @@ fn script_open_chargen_menu_with_option() {
     Diff::new(
         entry!(0x005d_72f0, commands::script_open_chargen_menu_with_option(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| frame(e, case, 1, CALLS))
     .run()
@@ -480,7 +456,6 @@ fn script_open_alternate_chargen_menu() {
     Diff::new(
         entry!(0x005d_7350, commands::script_open_alternate_chargen_menu(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| frame(e, case, 2, CALLS))
     .run()
@@ -493,7 +468,6 @@ fn script_open_alternate_chargen_menu_with_option() {
     Diff::new(
             entry!(0x005d_73d0, commands::script_open_alternate_chargen_menu_with_option(ScriptArgs) -> bool),
         )
-.goes_by_address(CALLS)
 .inputs(CASES)
 .setup(|e, case| frame(e, case, 1, CALLS))
 .run()
@@ -504,7 +478,6 @@ fn script_open_alternate_chargen_menu_with_option() {
 fn script_set_switch_flag() {
     const CALLS: &[u32] = &[0x005d_7930];
     Diff::new(entry!(0x005d_78c0, commands::script_set_switch_flag(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -515,7 +488,6 @@ fn script_set_switch_flag() {
 fn script_start_radio_conversation() {
     const CALLS: &[u32] = &[0x0083_5be0];
     Diff::new(entry!(0x005d_82a0, commands::script_start_radio_conversation(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -526,7 +498,6 @@ fn script_start_radio_conversation() {
 fn script_clear_merchant_container() {
     const CALLS: &[u32] = &[0x0056_a9b0];
     Diff::new(entry!(0x005d_83b0, commands::script_clear_merchant_container(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 0, CALLS))
         .run()
@@ -537,7 +508,6 @@ fn script_clear_merchant_container() {
 fn script_set_merchant_container() {
     const CALLS: &[u32] = &[0x0056_a9b0];
     Diff::new(entry!(0x005d_83d0, commands::script_set_merchant_container(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -549,7 +519,6 @@ fn script_add_screen_splatter() {
     const CALLS: &[u32] = &[0x004d_e8e0];
     Diff::new(entry!(0x005d_87a0, commands::script_add_screen_splatter(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 4, CALLS))
         .run()
@@ -560,7 +529,6 @@ fn script_add_screen_splatter() {
 fn script_clear_faction_flag_10() {
     const CALLS: &[u32] = &[0x0047_eb90];
     Diff::new(entry!(0x005d_9500, commands::script_clear_faction_flag_10(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -571,7 +539,6 @@ fn script_clear_faction_flag_10() {
 fn script_force_active_quest() {
     const CALLS: &[u32] = &[0x0095_29d0];
     Diff::new(entry!(0x005d_9ac0, commands::script_force_active_quest(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -582,7 +549,6 @@ fn script_force_active_quest() {
 fn script_reset_quest() {
     const CALLS: &[u32] = &[0x0060_d720];
     Diff::new(entry!(0x005d_a180, commands::script_reset_quest(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -593,7 +559,6 @@ fn script_reset_quest() {
 fn script_refresh_damaged_reference() {
     const CALLS: &[u32] = &[0x0047_7d10];
     Diff::new(entry!(0x005d_a260, commands::script_refresh_damaged_reference(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 0, CALLS))
         .run()
@@ -604,7 +569,6 @@ fn script_refresh_damaged_reference() {
 fn script_set_player_young() {
     const CALLS: &[u32] = &[0x0096_9820];
     Diff::new(entry!(0x005d_a980, commands::script_set_player_young(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -615,7 +579,6 @@ fn script_set_player_young() {
 fn script_set_player_toddler() {
     const CALLS: &[u32] = &[0x0096_97c0];
     Diff::new(entry!(0x005d_a9e0, commands::script_set_player_toddler(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -627,7 +590,6 @@ fn script_square_root() {
     Diff::new(entry!(0x005d_c350, commands::script_square_root(ScriptArgs) -> bool))
         .family(&pathing::PATHING)
         .translation_calls_plainly(&[0x0040_19d0])
-        .goes_by_address(&[0x00ec_6054])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(CASES)
         .setup(|e, case| {
@@ -642,7 +604,6 @@ fn script_square_root() {
 fn script_absolute_value() {
     Diff::new(entry!(0x005d_c480, commands::script_absolute_value(ScriptArgs) -> bool))
         .family(&pathing::PATHING)
-        .goes_by_address(&[0x00ec_6cde])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(CASES)
         .setup(|e, case| {
@@ -658,7 +619,6 @@ fn script_reputation_title_index() {
     const CALLS: &[u32] = &[0x0061_6a90];
     Diff::new(entry!(0x005d_dc90, commands::script_reputation_title_index(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -669,7 +629,6 @@ fn script_reputation_title_index() {
 fn script_set_first_short_setting() {
     const CALLS: &[u32] = &[0x005d_e240];
     Diff::new(entry!(0x005d_e1d0, commands::script_set_first_short_setting(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -680,7 +639,6 @@ fn script_set_first_short_setting() {
 fn script_set_second_short_setting() {
     const CALLS: &[u32] = &[0x005d_e2c0];
     Diff::new(entry!(0x005d_e250, commands::script_set_second_short_setting(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -691,7 +649,6 @@ fn script_set_second_short_setting() {
 fn script_set_task_thread_sleep() {
     const CALLS: &[u32] = &[0x005d_e410, 0x0070_3c00];
     Diff::new(entry!(0x005d_e3a0, commands::script_set_task_thread_sleep(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()
@@ -704,7 +661,6 @@ fn script_set_task_thread_update_sleep() {
     Diff::new(
         entry!(0x005d_e420, commands::script_set_task_thread_update_sleep(ScriptArgs) -> bool),
     )
-    .goes_by_address(CALLS)
     .inputs(CASES)
     .setup(|e, case| frame(e, case, 1, CALLS))
     .run()
@@ -716,7 +672,6 @@ fn script_add_to_form_list() {
     const CALLS: &[u32] = &[0x0059_0010];
     Diff::new(entry!(0x005d_e600, commands::script_add_to_form_list(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 2, CALLS))
         .run()
@@ -728,7 +683,6 @@ fn script_add_to_container() {
     const CALLS: &[u32] = &[0x0048_7a00];
     Diff::new(entry!(0x005d_e670, commands::script_add_to_container(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 3, CALLS))
         .run()
@@ -739,7 +693,6 @@ fn script_add_to_container() {
 fn script_set_flag_if_one() {
     const CALLS: &[u32] = &[0x005e_0080];
     Diff::new(entry!(0x005e_0020, commands::script_set_flag_if_one(ScriptArgs) -> bool))
-        .goes_by_address(CALLS)
         .inputs(CASES)
         .setup(|e, case| frame(e, case, 1, CALLS))
         .run()

@@ -412,18 +412,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&scripts::SCRIPTS)
-            .goes_by_address(&[
-                0x0044_8a80,
-                0x0047_7ba0,
-                0x004f_d3c0,
-                0x005a_29b0,
-                0x0060_08f0,
-                0x0060_0910,
-                0x0060_0930,
-                0x0095_3f60,
-            ])
-            .family(&leaf::LEAVES)
+        self.family(&scripts::SCRIPTS).family(&leaf::LEAVES)
     }
 }
 
@@ -453,9 +442,6 @@ fn script_get_is_playable_race_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
-    .goes_by_address(&[0x004a_c110])
-    .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -505,7 +491,6 @@ fn script_get_in_faction_condition_function_is_the_translation() {
         conditions::script_get_in_faction_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x008b_8e90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -540,7 +525,6 @@ fn fn_0059f730_is_the_translation() {
         conditions::fn_0059f730(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x0050_2430])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -568,9 +552,6 @@ fn fn_0059f750_is_the_translation() {
         conditions::fn_0059f750(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
-    .goes_by_address(&[0x004a_c110])
-    .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -598,7 +579,6 @@ fn fn_0059f770_is_the_translation() {
         conditions::fn_0059f770(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x005f_0cc0])
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -621,7 +601,6 @@ fn fn_0059f790_is_the_translation() {
         conditions::fn_0059f790(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x008b_8e90])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -716,7 +695,6 @@ fn script_is_in_list_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, 1);
         vec![reference, list_form, 0, result(e)]
     })
-    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -750,7 +728,6 @@ fn script_get_is_used_item_condition_function_is_the_translation() {
         conditions::script_get_is_used_item_condition_function(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0x2a, 0x55]),
@@ -772,7 +749,6 @@ fn script_get_is_used_item_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, case.word(3));
         vec![0, form, 0, result(e)]
     })
-    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -784,7 +760,6 @@ fn script_get_is_used_item_type_condition_function_is_the_translation() {
         conditions::script_get_is_used_item_type_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Of(&[0, 0x28, 0x2a]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -840,7 +815,6 @@ fn script_get_is_ref_condition_function_is_the_translation() {
         conditions::script_get_is_ref_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -872,7 +846,6 @@ fn script_get_faction_rank_condition_function_is_the_translation() {
         conditions::script_get_faction_rank_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x0041_81e0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -916,7 +889,6 @@ fn script_get_global_value_condition_function_is_the_translation() {
         conditions::script_get_global_value_condition_function(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -929,7 +901,6 @@ fn script_get_global_value_condition_function_is_the_translation() {
         set_f32_answer(e, 0x0052_6ac0, 2.5);
         vec![0, global_form, 0, result(e)]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -964,7 +935,6 @@ fn script_get_disposition_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, target, 0, result(e)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -976,8 +946,6 @@ fn script_get_unconscious_condition_function_is_the_translation() {
         conditions::script_get_unconscious_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0043_7bd0])
-    .goes_by_address(&[0x0043_7bd0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -992,7 +960,6 @@ fn script_get_unconscious_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1004,8 +971,6 @@ fn script_get_restrained_condition_function_is_the_translation() {
         conditions::script_get_restrained_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0043_7bf0])
-    .goes_by_address(&[0x0043_7bf0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1020,7 +985,6 @@ fn script_get_restrained_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1032,8 +996,6 @@ fn script_get_random_percent_condition_function_is_the_translation() {
         conditions::script_get_random_percent_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0047_6c00])
-    .goes_by_address(&[0x0047_6c00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1042,7 +1004,6 @@ fn script_get_random_percent_condition_function_is_the_translation() {
         set_answer(e, 0x00aa_5230, 42);
         vec![0, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -1051,8 +1012,6 @@ fn script_get_random_percent_condition_function_is_the_translation() {
 fn fn_005a00a0_is_the_translation() {
     Diff::new(entry!(0x005a_00a0, conditions::fn_005a00a0(u32) -> u32))
         .common()
-        .goes_by_address(&[0x0047_6c00])
-        .goes_by_address(&[0x0047_6c00])
         .inputs(&[Input::Of(&[0, 1, 100, 0xffff_ffff])])
         .setup(|e, case| {
             world(e);
@@ -1060,7 +1019,6 @@ fn fn_005a00a0_is_the_translation() {
             set_answer(e, 0x00aa_5230, 7);
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1072,7 +1030,6 @@ fn script_get_level_condition_function_is_the_translation() {
         conditions::script_get_level_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0087_f9f0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1119,7 +1076,6 @@ fn script_get_dead_count_condition_function_is_the_translation() {
         conditions::script_get_dead_count_condition_function(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0045_9000])
     .inputs(&[Input::Flag, Input::Of(&[1, 0xffff, 0x8000]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1144,7 +1100,6 @@ fn script_get_alert_condition_function_is_the_translation() {
         conditions::script_get_alert_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008a_5e80])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1208,8 +1163,6 @@ fn script_get_heading_angle_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0043_9ef0])
-    .goes_by_address(&[0x004b_13c0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1238,7 +1191,6 @@ fn script_is_weapon_out_condition_function_is_the_translation() {
         conditions::script_is_weapon_out_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008a_16d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1267,7 +1219,6 @@ fn script_is_weapon_in_list_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1298,7 +1249,6 @@ fn script_is_weapon_in_list_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, case.word(3));
         vec![reference, list_form, 0, result(e)]
     })
-    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -1310,8 +1260,6 @@ fn script_is_facing_up_condition_function_is_the_translation() {
         conditions::script_is_facing_up_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x00c6_b7b0])
-    .goes_by_address(&[0x0043_fcd0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1359,8 +1307,6 @@ fn script_is_left_up_condition_function_is_the_translation() {
         conditions::script_is_left_up_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x00c6_b860])
-    .goes_by_address(&[0x0043_fcd0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1420,9 +1366,6 @@ fn script_get_weapon_anim_type_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170])
-    .goes_by_address(&[0x0044_6390])
-    .goes_by_address(&[0x0044_6390])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1460,7 +1403,6 @@ fn script_is_weapon_skill_type_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x008d_85e0])
     .inputs(&[Input::Flag, Input::Of(&[0x2d, 0x28, 1]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1487,7 +1429,6 @@ fn script_get_current_ai_package_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0041_ca90, 0x0093_44a0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1519,7 +1460,6 @@ fn script_is_waiting_condition_function_is_the_translation() {
         conditions::script_is_waiting_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008a_6210])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1567,7 +1507,6 @@ fn script_get_crime_condition_function_is_the_translation() {
         conditions::script_get_crime_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x0097_2600])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1602,8 +1541,6 @@ fn script_is_guard_condition_function_is_the_translation() {
         conditions::script_is_guard_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x0050_2430])
-    .goes_by_address(&[0x005f_6e60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1632,7 +1569,6 @@ fn script_is_talking_condition_function_is_the_translation() {
         conditions::script_is_talking_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008a_67f0, 0x0092_f160])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1661,9 +1597,6 @@ fn fn_005a1210_is_the_translation() {
         conditions::fn_005a1210(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0041_ca90, 0x0093_44a0, 0x0096_11e0])
-    .goes_by_address(&[0x0098_1990])
-    .goes_by_address(&[0x0098_1990])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1707,7 +1640,6 @@ fn fn_005a1770_is_the_translation() {
         conditions::fn_005a1770(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0041_ca90, 0x0093_44a0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0xe, 0x17, 0x2a]),
@@ -1739,7 +1671,6 @@ fn script_get_wind_speed_condition_function_is_the_translation() {
         conditions::script_get_wind_speed_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0045_36e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1785,8 +1716,6 @@ fn script_is_in_my_owned_cell_condition_function_is_the_translation() {
         conditions::script_is_in_my_owned_cell_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008d_6f30])
-    .goes_by_address(&[0x0054_6ca0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1839,8 +1768,6 @@ fn script_can_have_flames_condition_function_is_the_translation() {
         conditions::script_can_have_flames_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x00a5_bdd0])
-    .goes_by_address(&[0x0044_8a40])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1879,7 +1806,6 @@ fn script_has_flames_condition_function_is_the_translation() {
         set_answer(e, 0x0057_8400, case.word(1));
         vec![reference, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x0057_8400])
     .run()
     .assert_same();
 }
@@ -1903,7 +1829,6 @@ fn script_get_open_state_condition_function_is_the_translation() {
         set_answer(e, 0x0047_b250, case.word(1));
         vec![reference, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x0047_b250])
     .run()
     .assert_same();
 }
@@ -1920,7 +1845,6 @@ fn script_get_is_current_package_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0040_1170, 0x0041_cb10, 0x0067_4d40])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1977,7 +1901,6 @@ fn script_get_day_of_week_condition_function_is_the_translation() {
         );
         vec![0, 0, 0, result(e)]
     })
-    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -2055,7 +1978,6 @@ fn script_get_detection_level_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![reference, target, 0, result(e)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -2126,7 +2048,6 @@ fn script_get_pc_expelled_condition_function_is_the_translation() {
         conditions::script_get_pc_expelled_condition_function(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0047_d720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2290,7 +2211,6 @@ fn script_has_magic_effect_condition_function_is_the_translation() {
         conditions::script_has_magic_effect_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0082_2d80])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2320,7 +2240,6 @@ fn script_is_spell_target_condition_function_is_the_translation() {
         conditions::script_is_spell_target_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0082_2b90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2400,8 +2319,6 @@ fn script_get_vats_target_height_condition_function_is_the_translation() {
     ))
     .common()
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0041_81e0, 0x0066_dde0, 0x00c4_b310])
-    .goes_by_address(&[0x009c_71c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -2445,7 +2362,6 @@ fn fn_005a27e0_is_the_translation() {
         conditions::fn_005a27e0(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0057_2d30])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2541,8 +2457,6 @@ fn script_has_been_eaten_condition_function_is_the_translation() {
         conditions::script_has_been_eaten_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x008a_8170])
-    .goes_by_address(&[0x008a_8170])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

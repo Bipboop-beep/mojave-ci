@@ -219,7 +219,6 @@ fn queries_from_0078a230() {
         ]],
         true,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -234,7 +233,6 @@ fn queries_from_0078a230() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0078_d1f0, operations::loadingmenu_test_redraw_lock() -> bool))
@@ -242,7 +240,6 @@ fn queries_from_0078a230() {
             &[&[Arguments(&[]), Answer(0x0078_d200, &[Sample(0)])]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0079_15e0, operations::lovetestermenu_create()))
@@ -250,10 +247,9 @@ fn queries_from_0078a230() {
             &[&[Arguments(&[]), Answer(0x0079_15f0, &[Sample(0)])]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x007a_af80, operations::messagemenu_query_c_string_length(u32, u32, u32, u32) -> u32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0044_a670, &[Sample(4)]), Answer(0x007a_b0a0, &[Sample(5)])]], false).goes_by_address(&[0x00a6_d2d0]).run().assert_same();
+    Diff::new(entry!(0x007a_af80, operations::messagemenu_query_c_string_length(u32, u32, u32, u32) -> u32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0044_a670, &[Sample(4)]), Answer(0x007a_b0a0, &[Sample(5)])]], false).run().assert_same();
     Diff::new(
         entry!(0x007b_3b80, operations::racesexmenu_query_list_item_template(Ptr, u32, u32) -> Ptr),
     )
@@ -264,7 +260,6 @@ fn queries_from_0078a230() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x007c_5fb0, operations::special_book_menu_create()))
@@ -272,7 +267,6 @@ fn queries_from_0078a230() {
             &[&[Arguments(&[]), Answer(0x007c_5fc0, &[Sample(0)])]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007d_7a80, operations::startmenu_test(Ptr, Ptr) -> bool))
@@ -283,14 +277,12 @@ fn queries_from_0078a230() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
         0x007d_8420,
         operations::list_box_file_entry_sort(Ptr, u32)
     ))
-    .goes_by_address(&[0x007d_9590])
     .with_paths(
         &[&[
             Arguments(&[Sample(0), Sample(1)]),
@@ -299,7 +291,6 @@ fn queries_from_0078a230() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x007d_8d60, operations::list_box_file_entry_set_selection(Ptr, Ptr) -> bool))
@@ -310,7 +301,6 @@ fn queries_from_0078a230() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007d_8d80, operations::startmenu_test_2(Ptr, Ptr) -> bool))
@@ -321,7 +311,6 @@ fn queries_from_0078a230() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007d_8fe0, operations::startmenu_test_3(Ptr, Ptr) -> bool))
@@ -332,7 +321,6 @@ fn queries_from_0078a230() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -347,7 +335,6 @@ fn queries_from_0078a230() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -362,14 +349,12 @@ fn queries_from_0078a230() {
         ]],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x007f_d640, operations::ni_pointer_get_offset(Ptr) -> u32))
         .family(&INTERFACE)
         .family(&LEAVES)
         .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x94)]], false)
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -2376,7 +2361,6 @@ fn writes_from_00718c90() {
         0x007d_6f80,
         operations::list_box_option_ptr_destruct(Ptr)
     ))
-    .goes_by_address(&[0x007d_7290])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),
@@ -2397,7 +2381,6 @@ fn writes_from_007d7d30() {
         0x007d_7d30,
         operations::list_box_file_entry_destruct(Ptr)
     ))
-    .goes_by_address(&[0x007d_81f0])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),

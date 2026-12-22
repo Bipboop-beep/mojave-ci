@@ -8,16 +8,6 @@ trait CollectorCases {
 impl CollectorCases for Diff {
     fn collector_cases(self, deleting: bool) -> Self {
         self.family_with_doubles(&HAVOK)
-            .goes_by_address(&[
-                0x004a_3b30,
-                0x004a_3d00,
-                0x004a_3b50,
-                0x004a_3d60,
-                0x004a_3d80,
-                0x0059_cee0,
-                0x0055_45d0,
-                0x0040_1030,
-            ])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
                 let object = e.mem.alloc(0x80);
@@ -96,7 +86,6 @@ fn configure_layer() {
         });
         vec![object, c.word(0), source]
     })
-    .goes_by_address(&[0x00ec_7810])
     .run()
     .assert_same();
 }
@@ -149,7 +138,6 @@ fn construct_query() {
     Diff::new(entry!(0x0062_a190,ray_collector::construct_query(Ptr,u32,u32)->Ptr))
         .family_with_doubles(&HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x008c_71b0, 0x0093_1ed0])
         .family(&engine_core::typed::leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 39])])
         .setup(|e, c| {
@@ -166,7 +154,6 @@ fn construct_query() {
             e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
             vec![object, 0x25, c.word(0)]
         })
-        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }

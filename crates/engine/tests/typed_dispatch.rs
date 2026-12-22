@@ -488,38 +488,6 @@ const PLAIN: &[(u32, &[u32])] = &[
     (0x004a_3e00, &[0x004a_3e90]),
 ];
 
-/// What every test adds to its comparison: the families, the plain callees, the call budget.
-/// The culling family's functions other families call (by `typed_call!` or a vtable slot): the plane
-/// side, the world transform and data, the frustum's set-up, the bounds' merge and updates, the
-/// geometry's world bound, the box's frustum test and the compound frustum's camera.
-const CULLING_CALLED: &[u32] = &[
-    0x004b_6100,
-    0x00a6_8bf0,
-    0x00a6_8c60,
-    0x00a6_94a0,
-    0x00a7_f3f0,
-    0x00a7_fdd0,
-    0x00a7_fea0,
-    0x00a8_0710,
-    0x00a9_2660,
-    0x00c3_87f0,
-    0x00c4_7980,
-];
-
-/// The pathing family's functions the dispatch and scene families call: the point helpers, the
-/// absolute value, and the word maps' key test and hash.
-const PATHING_CALLED: &[u32] = &[
-    0x0040_8840,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0045_7990,
-    0x004a_0bd0,
-    0x004a_3760,
-    0x004a_7290,
-    0x006b_81d0,
-    0x006c_6a60,
-];
-
 trait Common {
     fn common(self, function: u32) -> Diff;
     /// [`Common::common`] with the culling family's functions by address, to their translations on
@@ -544,31 +512,13 @@ impl Common for Diff {
     }
 
     fn culling_translated(self, function: u32) -> Diff {
-        families(self.goes_by_address(CULLING_CALLED), function)
+        families(self, function)
     }
 
     fn scene_alone(self, function: u32) -> Diff {
-        scene_families(
-            self.goes_by_address(CULLING_CALLED)
-                .goes_by_address(SCENE_DISPATCH_CALLED),
-            function,
-        )
+        scene_families(self, function)
     }
 }
-
-/// This family's functions the scene family calls: the spin lock, the controller and children walks'
-/// getters, the rotate and the transform product, and the rest of its calls into this family.
-const SCENE_DISPATCH_CALLED: &[u32] = &[
-    0x0040_fba0,
-    0x0040_fbf0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0045_cec0,
-    0x004b_4500,
-    0x004e_ff50,
-    0x0062_c250,
-    0x00a5_dd70,
-];
 
 /// [`Common`]'s families but culling, the plain callees of `function`'s translation, and the rest.
 fn families(d: Diff, function: u32) -> Diff {
@@ -583,16 +533,8 @@ fn scene_families(d: Diff, function: u32) -> Diff {
     }
     callees.retain(|c| *c != function);
     d.family(&engine_typed::scene::SCENE)
-        // The pathing family's functions this family calls, by address to their translations: their maths
-        // is native, and its own tests compare it on both words (NaN payloads and the main thread's last
-        // bit within their tolerance), which these comparisons, bit for bit, would not allow.
-        .goes_by_address(PATHING_CALLED)
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&callees)
-        // The draw family's `D3DXMatrixInverse` thunk, which the 4x4 inverse calls.
-        .goes_by_address(&[0x00ee_6dda])
-        // The animation family's absolute value (`00408820`), which the 3x3 inverse calls.
-        .goes_by_address(&[0x0040_8820])
         .max_calls(MAX_CALLS)
         .float_sweep(FLOAT_SWEEP)
 }
@@ -1683,8 +1625,6 @@ fn in_frustum() {
         scene::in_frustum(Ptr<_>, Ptr<_>) -> bool
     ))
     .common(0x004b_5ff0)
-    .goes_by_address(&[0x0045_c620])
-    .goes_by_address(&[0x00a7_55d0])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -1706,8 +1646,6 @@ fn bound_in_frustum() {
         scene::bound_in_frustum(Ptr<_>, Ptr<_>) -> bool
     ))
     .common(0x004b_5fc0)
-    .goes_by_address(&[0x0045_c620])
-    .goes_by_address(&[0x00a7_55d0])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -2005,7 +1943,6 @@ fn reaction() {
             let l = entries(e, 0x55, case.word(1) == 0);
             vec![block(e, 0x14, &[0, 0, 0, 0, l]), case.word(0)]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -2086,7 +2023,6 @@ fn item_count() {
             stand_ins(e);
             vec![inventory(e, case), case.word(0)]
         })
-        .goes_by_address(&[0x0048_2a90])
         .run()
         .assert_same();
 }
@@ -2171,7 +2107,6 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(location_words)
-    .goes_by_address(&[0x0057_b0a0])
     .run()
     .assert_same();
     // Under the main thread's, as play has the floats ([`play`]): the ceiling and the rise are a
@@ -2187,7 +2122,6 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(|e, case| location_words(e, &folded(case, play)))
-    .goes_by_address(&[0x0057_b0a0])
     .run();
     println!("location_on_reference on the main thread: {report}");
     report.assert_same();
@@ -2352,7 +2286,6 @@ fn word_cc() {
 fn array_clear() {
     Diff::new(entry!(0x0084_54f0, refs::array_clear(Ptr<_>, u8)))
         .common(0x0084_54f0)
-        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0]), Input::Of(&[1, 0, 0x100])])
         .setup(|e, case| {
             stand_ins(e);
@@ -2382,7 +2315,6 @@ fn order_array_new() {
 fn info_array_drop() {
     Diff::new(entry!(0x0069_af10, refs::info_array_drop(Ptr<_>) -> Ptr<_>))
         .common(0x0069_af10)
-        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0])])
         .setup(|e, case| {
             stand_ins(e);
@@ -3229,10 +3161,6 @@ fn scene_run_queued() {
         engine_typed::scene::queue::run_queued()
     ))
     .common(0x0055_2570)
-    // `FindReferenceFor3D`'s step to a node's parent: the AI family's getter, by address.
-    .goes_by_address(&[0x0096_11e0])
-    // `RemoveHead`'s translation calls these two plainly; its native version types them.
-    .goes_by_address(&[0x0040_1030, 0x006e_5cc0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -3260,7 +3188,6 @@ fn scene_run_queued() {
         words(e, PENDING_LOCK, &[0, 0]);
         vec![]
     })
-    .goes_by_address(&[0x004e_e920, 0x0054_a070])
     .run()
     .assert_same();
 }
@@ -3435,9 +3362,6 @@ fn extra_get_extra_data() {
     .common(0x0041_0220)
     // Every combination: 5 chains x 3 bitmaps x 4 cache states x 10 types.
     .max_cases(600)
-    // The cache's memset wrapper, a C runtime family member: translated on both sides here (this
-    // file stands in for that family's square root).
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&inputs)
     .setup(|e, case| {
         let asked = case.word(3) as u8;
@@ -3457,9 +3381,6 @@ trait ExtraGetter {
 impl ExtraGetter for Diff {
     fn extra_getter(self, address: u32, asked: u8) -> Diff {
         self.common(address)
-            // The cache's memset wrapper, a C runtime family member: translated on both sides
-            // here (this file stands in for that family's square root).
-            .goes_by_address(&[0x0040_3d30])
             .inputs(&extra_inputs())
             .setup(move |e, case| {
                 vec![extra_world(
@@ -3935,8 +3856,6 @@ fn scene_property_update_particle_controller() {
     Diff::new(entry!(0x00a5_d7c0, passes::property_update(Ptr<_>, u32)))
         .common(0x00a5_d7c0)
         .family(&particles::PARTICLES)
-        // The update controller's `DontDoUpdate` (the animation family's; `typed_animation` runs it).
-        .goes_by_address(&[0x00a3_6250])
         .inputs(&[
             Input::Of(&[0x08, 0, 0x0c, 0x0a]),
             Input::Of(&[ONE, 0, HALF, TWO]),
@@ -3999,8 +3918,6 @@ fn scene_billboard_update_selected() {
         passes::billboard_update_selected(Ptr<_>, Ptr<_>, u32)
     ))
     .common(0x00a7_da80)
-    // The exe's world bound (one input) reaches the C runtime's square root, run in its own tests.
-    .goes_by_address(&[0x00ec_6040])
     .inputs(&BILLBOARD)
     .setup(|e, case| {
         let (n, d) = billboard(e, case);
@@ -4017,8 +3934,6 @@ fn scene_billboard_update_downward() {
         passes::billboard_update_downward(Ptr<_>, Ptr<_>, u32)
     ))
     .common(0x00a7_dae0)
-    // The exe's world bound (one input) reaches the C runtime's square root, run in its own tests.
-    .goes_by_address(&[0x00ec_6040])
     .inputs(&BILLBOARD)
     .setup(|e, case| {
         let (n, d) = billboard(e, case);
@@ -4035,8 +3950,6 @@ fn scene_billboard_update_rigid() {
         passes::billboard_update_rigid(Ptr<_>, Ptr<_>, u32)
     ))
     .common(0x00a7_dab0)
-    // The exe's world bound (one input) reaches the C runtime's square root, run in its own tests.
-    .goes_by_address(&[0x00ec_6040])
     .inputs(&BILLBOARD)
     .setup(|e, case| {
         let (n, d) = billboard(e, case);
@@ -4054,7 +3967,6 @@ fn scene_fade_update_selected() {
         0x00b4_ea20,
         passes::fade_update_selected(Ptr<_>, Ptr<_>, u32)
     ))
-    .goes_by_address(&[0x00c8_0090])
     .common(0x00b4_ea20)
     .inputs(&[
         Input::Of(NODE_FLAGS),
@@ -4166,7 +4078,6 @@ fn update_selected_downward_scene_children() {
         0x00a5_ded0,
         scene::update_selected_downward(Ptr<_>, u32, u32)
     ))
-    .goes_by_address(&[0x00c8_0090])
     .common(0x00a5_ded0)
     .inputs(&inputs(&[
         &PASS,
@@ -4416,13 +4327,7 @@ trait MasterSystem {
 
 impl MasterSystem for Diff {
     fn master(self, function: u32) -> Diff {
-        self.common(function).goes_by_address(&[
-            ARRAY_ADD,
-            LIST_REMOVE_AT,
-            0x00a9_23a0,
-            0x00a6_69e0,
-            0x00e7_4d40,
-        ])
+        self.common(function)
     }
 }
 
@@ -4599,7 +4504,6 @@ fn master_particle_system_list() {
         set_slot(e, m, 0xc, AS_SELF);
         vec![m]
     })
-    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }
@@ -4885,11 +4789,8 @@ fn master_destructors() {
         engine_typed::scene::master::destruct(Ptr<_>)
     ))
     .master(0x00c5_db90)
-    .goes_by_address(&[0x004b_0220])
     .inputs(&CHILDREN[..1])
     .setup(move |e, case| vec![world(e, case)])
-    .goes_by_address(&[0x004a_4650])
-    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4897,12 +4798,8 @@ fn master_destructors() {
         engine_typed::scene::master::delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .master(0x00c5_eb20)
-    .goes_by_address(&[0x004b_0220])
     .inputs(&[CHILDREN[0], Input::Of(&[0, 1, 3])])
     .setup(move |e, case| vec![world(e, case), case.word(1)])
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x004a_4650])
-    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }
@@ -4925,7 +4822,6 @@ fn misc_018_array_adds() {
         misc_018::fn_008693c0(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0086_9640])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(add(0x0086_9640))
@@ -4936,7 +4832,6 @@ fn misc_018_array_adds() {
         misc_018::fn_008693f0(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0086_9680])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(add(0x0086_9680))
@@ -4974,17 +4869,14 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7e30, misc_018::fn_00867e30(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
         .other_threads()
-        .goes_by_address(&[0x0040_6cc0])
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7ea0, misc_018::fn_00867ea0(Ptr<_>) -> f32))
@@ -4993,7 +4885,6 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7ef0, misc_018::fn_00867ef0(Ptr<_>) -> u32))
@@ -5001,16 +4892,13 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7f10, misc_018::fn_00867f10(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_3df0])
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
-        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -5023,7 +4911,6 @@ fn misc_018_set_at_grow() {
         misc_018::ni_t_array_set_at_grow(Ptr<_>, u32, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -5034,7 +4921,6 @@ fn misc_018_set_at_grow() {
         e.mem.set_u16(this + 0xe, (case.word(1) & 3) as u16);
         vec![this, case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -5154,10 +5040,8 @@ fn misc_018_read_setting() {
         misc_018::game_setting_collection_read_setting(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0, 0x0047_2890])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(world)
-    .goes_by_address(&[0x00ec_6130, 0x00ec_6370, 0x00ec_65a6])
     .run()
     .assert_same();
 }
@@ -5210,7 +5094,6 @@ fn misc_018_get_viewer_strings() {
         misc_018::game_setting_collection_get_viewer_strings(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0096_a610])
     .inputs(&[Input::Word])
     .max_cases(8)
     .setup(|e, _| {
@@ -5226,7 +5109,6 @@ fn misc_018_get_viewer_strings() {
         });
         vec![e.mem.alloc(0x110), e.mem.alloc(0x10)]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
     .run()
     .assert_same();
 }
@@ -5269,7 +5151,6 @@ fn misc_018_scene_graph() {
         };
         vec![e.mem.alloc(0xc0), c.word(0), c.word(1), camera]
     })
-    .goes_by_address(&[0x00c5_17b0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5286,8 +5167,6 @@ fn misc_018_scene_graph() {
         misc_018::scene_graph_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x00c5_1df0])
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, c| {
@@ -5299,7 +5178,6 @@ fn misc_018_scene_graph() {
     .assert_same();
     Diff::new(entry!(0x0087_8690, misc_018::fn_00878690(Ptr<_>)))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x00c5_1df0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             graph::setup_engine(e);
@@ -5365,7 +5243,6 @@ fn misc_018_seen_bits() {
         misc_018::seen_data_scalar_deleting_destructor(Ptr, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(8)
     .setup(|e, c| {
@@ -5426,7 +5303,6 @@ fn misc_018_seen_geometry() {
     Diff::new(entry!(0x0087_9ad0, misc_018::fn_00879ad0(Ptr, u32, u32) -> bool))
         .family(&dispatch::DISPATCH)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0043_9ef0, 0x0043_d4d0, 0x0045_7990, 0x0063_c8a0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, c| {
@@ -5457,7 +5333,6 @@ fn misc_018_seen_geometry() {
 fn misc_018_seen_snapping() {
     Diff::new(entry!(0x0087_9ca0, misc_018::fn_00879ca0(u32)))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_6d90, 0x00ec_62c0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, c| {
@@ -5475,7 +5350,6 @@ fn misc_018_seen_snapping() {
         misc_018::fn_00879da0(u32, u8, u32, u32)
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0040_6d90, 0x00ec_62c0])
     .inputs(&[Input::Flag])
     .max_cases(4)
     .setup(|e, c| {
@@ -5510,7 +5384,6 @@ fn misc_018_seen_draw() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_4430, 0x0063_c8a0, 0x004b_3b90])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {
@@ -5538,7 +5411,6 @@ fn misc_018_seen_draw() {
         };
         vec![this, node, e.mem.alloc(0x10), c.word(0)]
     })
-    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -5562,7 +5434,6 @@ fn misc_018_int_seen_sections() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&main_unit::MAIN)
-    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(8)
     .setup(|e, c| {
@@ -5577,7 +5448,6 @@ fn misc_018_int_seen_sections() {
         misc_018::int_seen_data_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {
@@ -5614,7 +5484,6 @@ fn misc_018_int_seen_sections() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_4430])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.map(0x011a_3000, 0x1000);

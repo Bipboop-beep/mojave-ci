@@ -114,9 +114,7 @@ mod bhkforcecontroller_agent {
 
     #[test]
     fn first_add_force_creates_a_controller_and_stores_the_scaled_vector() {
-        Diff::new(entry!(0x00cb_9320, bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(u32, u32, u32)))
-    .goes_by_address(&[0x0062_ab20])
-.goes_by_address(&[0x0065_3290, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_9320, bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(u32, u32, u32))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -134,9 +132,7 @@ args![node, vector, 0u32].to_vec()
 
     #[test]
     fn second_add_force_uses_the_other_lane_formula_and_the_limit_argument() {
-        Diff::new(entry!(0x00cb_94a0, bhkforcecontroller_agent::second_add_force_uses_the_other_lane_formula_and_the_limit_argument(u32, u32, f32)))
-    .goes_by_address(&[0x0062_ab20])
-.goes_by_address(&[0x0065_3290, 0x00a5_c570, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_94a0, bhkforcecontroller_agent::second_add_force_uses_the_other_lane_formula_and_the_limit_argument(u32, u32, f32))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -204,7 +200,6 @@ mod bhkdashpotaction_dispatch {
             0x00cc_3a50,
             bhkdashpotaction_dispatch::bhk_dashpot_action_copy_cinfo(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_a800])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -232,7 +227,6 @@ mod bhkdashpotaction_dispatch {
 
             args![this, cinfo].to_vec()
         })
-        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -368,13 +362,6 @@ mod bhkentity_group {
             0x00c9_d6b0,
             bhkentity_group::bhk_entity_get_viewer_strings(Ptr<BhkEntity>, u32)
         ))
-        .goes_by_address(&[
-            0x00c9_bff0,
-            0x0096_ae90,
-            0x00a7_d330,
-            0x00a7_d5e0,
-            0x00c8_6190,
-        ])
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -412,7 +399,6 @@ mod bhkentity_group {
             e.mem.set_u32(tls + SCOPE_WORD, 7);
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -514,7 +500,7 @@ mod bhkfixedconstraint_link {
 
     #[test]
     fn constructor_builds_the_generic_part_then_attaches_the_holder() {
-        Diff::new(entry!(0x00cc_7dc0, bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_7c30, 0x00c8_9dd0]).max_calls(2000).float_sweep(24).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e, case|{
+        Diff::new(entry!(0x00cc_7dc0, bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(Ptr, u32) -> Ptr)).max_calls(2000).float_sweep(24).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e, case|{
 
 
 
@@ -529,7 +515,7 @@ args![this, holder].to_vec()
 
     #[test]
     fn factory_builds_a_fixed_constraint_or_nothing() {
-        Diff::new(entry!(0x00cc_7e70, bhkfixedconstraint_link::factory_builds_a_fixed_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_7e70, bhkfixedconstraint_link::factory_builds_a_fixed_constraint_or_nothing() -> u32)).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -542,7 +528,7 @@ args![].to_vec()
 
     #[test]
     fn bhk_fixed_constraint_create_clone() {
-        Diff::new(entry!(0x00cc_80d0, bhkfixedconstraint_link::bhk_fixed_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_80d0, bhkfixedconstraint_link::bhk_fixed_constraint_create_clone(Ptr, u32) -> u32)).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -571,7 +557,6 @@ mod bhkforcecontroller_link {
             0x00cb_9650,
             bhkforcecontroller_link::bhk_force_controller_remove_force(u32)
         ))
-        .goes_by_address(&[0x00a5_c570])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -707,7 +692,6 @@ mod bhkgenericconstraint_link {
         Diff::new(
             entry!(0x00cc_7f30,bhkgenericconstraint_link::clone_fixed_data(Ptr,u32,u32)->u32),
         )
-        .goes_by_address(&[0x00d5_0090])
         .setup(|e, _| {
             e.register(0x00d5_0090, |_, _| Ret {
                 eax: 0x99,
@@ -723,7 +707,7 @@ mod bhkgenericconstraint_link {
 
     #[test]
     fn create_data_builds_the_block_once() {
-        Diff::new(entry!(0x00d5_0140, bhkgenericconstraint_link::create_data_builds_the_block_once(Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d5_0140, bhkgenericconstraint_link::create_data_builds_the_block_once(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -741,7 +725,7 @@ args![holder].to_vec()
 
     #[test]
     fn bhk_generic_constraint_create_clone() {
-        Diff::new(entry!(0x00d5_01f0, bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d5_01f0, bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32)).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -836,7 +820,6 @@ mod bhkdashpotaction_object {
             0x00cc_3f40,
             bhkdashpotaction_object::bhk_dashpot_action_init(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1018,7 +1001,6 @@ mod bhkextradata_object {
     #[test]
     fn bhk_extra_data_register_streamables() {
         Diff::new(entry!(0x00cc_1990, bhkextradata_object::bhk_extra_data_register_streamables(Ptr, u32) -> u8))
-            .goes_by_address(&[0x00a7_b290])
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
@@ -1044,7 +1026,6 @@ mod bhkextradata_object {
             0x00cc_1b40,
             bhkextradata_object::set_size_grows_by_copying_entries_and_adding_references(Ptr, u32)
         ))
-        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1089,7 +1070,6 @@ mod bhkextradata_object {
             0x00cc_1f80,
             bhkextradata_object::bhk_extra_data_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[0x0096_ae90, 0x00a7_b580, 0x00a7_d330])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1120,7 +1100,6 @@ mod bhkextradata_object {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cc_1b40, 0x00cc_2080, 0x00a7_b330])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1249,9 +1228,7 @@ mod bhkfixedconstraint_object {
 
     #[test]
     fn bhk_fixed_constraint_fix_constraint() {
-        Diff::new(entry!(0x00cc_81c0, bhkfixedconstraint_object::bhk_fixed_constraint_fix_constraint(Ptr, f32) -> u32))
-
-            .goes_by_address(&[0x00cc_7fe0, 0x00aa_13e0, 0x00c8_9ac0, 0x00cc_7dc0]).allow_nan_payloads()
+        Diff::new(entry!(0x00cc_81c0, bhkfixedconstraint_object::bhk_fixed_constraint_fix_constraint(Ptr, f32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -1325,8 +1302,6 @@ mod bhkforcecontroller_object {
     #[test]
     fn bhk_force_controller_create_clone() {
         Diff::new(entry!(0x00cb_96c0, bhkforcecontroller_object::bhk_force_controller_create_clone(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
 
             .allow_nan_payloads()
             .max_calls(2000)
@@ -1437,7 +1412,6 @@ mod bhkgeometryutil_sdk {
             0x00d5_a510,
             bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00cc_e530, 0x00d5_a630])
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -1577,7 +1551,6 @@ args![this, created].to_vec()
             0x00cc_4070,
             bhkdashpotaction_service::bhk_dashpot_action_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cc_3a50, 0x0096_ae90, 0x00a7_d330, 0x00c8_ad40])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1760,8 +1733,6 @@ mod bhkextendedmeshshape_state {
     #[test]
     fn factory_builds_a_shape_or_nothing() {
         Diff::new(entry!(0x00cc_bd70, bhkextendedmeshshape_state::factory_builds_a_shape_or_nothing() -> u32))
-
-            .goes_by_address(&[0x00c8_7c30, 0x00aa_13e0])
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -1791,9 +1762,7 @@ mod bhkextendedmeshshape_state {
 
     #[test]
     fn bhk_extended_mesh_shape_create_clone() {
-        Diff::new(entry!(0x00cc_be10, bhkextendedmeshshape_state::bhk_extended_mesh_shape_create_clone(Ptr, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_7c30, 0x00aa_13e0, 0x00c8_76f0, 0x00c8_7700]).allow_nan_payloads()
+        Diff::new(entry!(0x00cc_be10, bhkextendedmeshshape_state::bhk_extended_mesh_shape_create_clone(Ptr, u32) -> u32)).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {

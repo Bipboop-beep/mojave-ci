@@ -206,7 +206,6 @@ fn destroy_listener() {
         .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
         .setup(|e, _| vec![listener_args(e, 0, 0)[0]])
         .run()
         .assert_same();
@@ -218,7 +217,6 @@ fn delete_listener() {
         .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, c| listener_args(e, c.word(0), 0))
         .run()
@@ -231,7 +229,6 @@ fn delete_zone_listener() {
         .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, c| listener_args(e, c.word(0), 0x14))
         .run()
@@ -267,7 +264,6 @@ fn destroy_collidables() {
     Diff::new(entry!(0x0063_1780, water::destroy_collidables(Ptr)))
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![collidable_array(e, c.word(0) != 0)])
         .run()
@@ -279,7 +275,6 @@ fn delete_collidables() {
         .family(&env::ENV)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0072_ba80, 0x0040_1030])
         .inputs(&[Input::Flag, Input::Of(FLAGS)])
         .setup(|e, c| vec![collidable_array(e, c.word(0) != 0), c.word(1)])
         .run()
@@ -326,7 +321,6 @@ fn map_creation(e: &mut Engine, count: u32) -> Vec<u32> {
 fn construct_map_base() {
     Diff::new(entry!(0x0063_18b0, water::construct_map_base(Ptr,u32) -> Ptr))
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x00aa_1070])
         .inputs(&[Input::Of(&[0, 1, 7, 0x4000_0002])])
         .setup(|e, c| map_creation(e, c.word(0)))
         .run()
@@ -337,7 +331,6 @@ fn construct_body_map() {
     Diff::new(entry!(0x0063_1850, water::construct_body_map(Ptr,u32) -> Ptr))
         .family(&env::ENV)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x00aa_1070])
         .inputs(&[Input::Of(&[0, 1, 7, 0x4000_0002])])
         .setup(|e, c| map_creation(e, c.word(0)))
         .run()
@@ -384,7 +377,6 @@ fn body_map(e: &mut Engine, count: u32) -> u32 {
 fn destroy_map_base() {
     Diff::new(entry!(0x0063_1980, water::destroy_map_base(Ptr)))
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00aa_10f0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| vec![body_map(e, c.word(0))])
         .run()
@@ -395,7 +387,6 @@ fn destroy_body_map() {
     Diff::new(entry!(0x0063_1920, water::destroy_body_map(Ptr)))
         .family(&env::ENV)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00aa_10f0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| vec![body_map(e, c.word(0))])
         .run()
@@ -406,7 +397,6 @@ fn delete_body_map() {
     Diff::new(entry!(0x0063_1880, water::delete_body_map(Ptr,u32) -> Ptr))
         .family(&env::ENV)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00aa_10f0, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(FLAGS)])
         .setup(|e, c| vec![body_map(e, c.word(0)), c.word(1)])
         .run()
@@ -417,7 +407,6 @@ fn delete_map_base() {
     Diff::new(entry!(0x0063_19b0, water::delete_map_base(Ptr,u32) -> Ptr))
         .family(&env::ENV)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x00aa_10f0, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(FLAGS)])
         .setup(|e, c| vec![body_map(e, c.word(0)), c.word(1)])
         .run()
@@ -438,7 +427,6 @@ fn exp_input(e: &mut Engine, bits: u32) -> Vec<u32> {
 #[test]
 fn exp_single() {
     Diff::new(entry!(0x0063_0ac0, water::exp_single(f32) -> f32))
-        .goes_by_address(&[0x00ec_ae30])
         .inputs(&[Input::F32])
         .setup(|e, c| exp_input(e, c.f32(0).to_bits()))
         .run()
@@ -449,7 +437,6 @@ fn exp_single() {
 fn decay_factor() {
     Diff::new(entry!(0x0063_0aa0, water::decay_factor(f32) -> f32))
         .family(&env::ENV)
-        .goes_by_address(&[0x00ec_ae30])
         .inputs(&[Input::F32])
         .setup(|e, c| exp_input(e, c.f32(0).to_bits()))
         .run()
@@ -511,7 +498,6 @@ fn force_args(e: &mut Engine, bits: u32, at_point: bool) -> Vec<u32> {
 fn apply_force() {
     Diff::new(entry!(0x0063_1100, water::apply_force(u32, f32, u32)))
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x00c9_c1d0])
         .inputs(&[Input::Of(FLOATS)])
         .setup(|e, c| force_args(e, c.word(0), false))
         .run()
@@ -525,7 +511,6 @@ fn apply_force_at_point() {
         water::apply_force_at_point(u32, f32, u32, u32)
     ))
     .family(&engine_typed::dispatch::DISPATCH)
-    .goes_by_address(&[0x00c9_c1d0])
     .inputs(&[Input::Of(FLOATS)])
     .setup(|e, c| force_args(e, c.word(0), true))
     .run()
@@ -567,10 +552,8 @@ fn holder_args(e: &mut Engine, path: u32) -> Vec<u32> {
 fn water_holder() {
     Diff::new(entry!(0x0062_fec0, water::water_holder(u32) -> u32))
         .family(&engine_typed::ai_queries::AI_QUERIES)
-        .goes_by_address(&[0x0045_43c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| holder_args(e, c.word(0)))
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -580,10 +563,8 @@ fn water_entry() {
     Diff::new(entry!(0x0062_fe80, water::water_entry(u32) -> u32))
         .family(&env::ENV)
         .family(&engine_typed::ai_queries::AI_QUERIES)
-        .goes_by_address(&[0x0045_43c0, 0x0057_6830])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| holder_args(e, c.word(0)))
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -650,7 +631,6 @@ fn length_args(e: &mut Engine, bits: u32, mode: u32) -> Vec<u32> {
 #[test]
 fn squared_length() {
     Diff::new(entry!(0x0063_0100,water::squared_length(u32,u32)->u32))
-        .goes_by_address(&[0x0062_b0a0])
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| length_args(e, c.word(0), c.word(1)))
         .run()
@@ -662,7 +642,6 @@ fn vector_length() {
     Diff::new(entry!(0x0063_0b40,water::vector_length(u32,u32)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0062_b0a0])
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| length_args(e, c.word(0), c.word(1)))
         .run()
@@ -723,7 +702,6 @@ fn listener_enabled() {
 fn water_body() {
     Diff::new(entry!(0x0062_f320,water::water_body(Ptr,Ptr)->u32))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x004b_5a80, 0x0065_3270, 0x0051_7630, 0x0043_b4f0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 29, 30]),
@@ -816,7 +794,6 @@ fn enter_water() {
     Diff::new(entry!(0x0062_f5b0,water::enter_water(Ptr,Ptr,u32)->bool))
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x004b_59f0, 0x0063_1540])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| entity_args(e, c.word(0), 0x0063_1540))
         .run()
@@ -828,7 +805,6 @@ fn leave_water() {
     Diff::new(entry!(0x0062_f630,water::leave_water(Ptr,Ptr,u32)->bool))
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x004b_59f0, 0x0063_1620])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| entity_args(e, c.word(0), 0x0063_1620))
         .run()
@@ -885,7 +861,6 @@ fn construct_listener() {
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::multibound::MULTIBOUND)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 5, 0x8000, 0x10000, 0x10001])])
         .setup(|e, c| allocation_args(e, c.word(0), 0))
         .run()
@@ -902,7 +877,6 @@ fn water_listener() {
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::multibound::MULTIBOUND)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[1, 2, 3, 4])])
         .setup(|e, c| allocation_args(e, 5, c.word(0)))
         .run()
@@ -922,7 +896,6 @@ fn refresh_levels() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::ai::AI)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0054_71e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(FLOATS)])
         .setup(|e, c| {
             let path = c.word(0);
@@ -1037,7 +1010,6 @@ fn construct_target() {
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x007c_b2e0])
         .setup(|e, _| {
             let mut args = zone_args(e, 0);
             args[0] = e.mem.alloc(0x60);
@@ -1080,7 +1052,6 @@ fn remove_water_target() {
     .family(&engine_typed::dispatch::DISPATCH)
     // array_find compares words in place for this comparator.
     .ignore_calls(&[0x009a_3830])
-    .goes_by_address(&[0x0057_b730, 0x009a_4320, 0x0061_ff30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 6])])
     .setup(|e, c| zone_args(e, c.word(0)))
     .run()
@@ -1122,7 +1093,6 @@ fn construct_single_cell_listener() {
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1])])
         .expect_stops(|c| c.word(1) == 0)
         .setup(|e, c| {

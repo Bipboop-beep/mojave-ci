@@ -257,7 +257,6 @@ fn flips_bv_tree_stream_static_penetrations() {
         0x00d2_e970,
         symmetric_agents::bv_tree_stream_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_12f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -280,7 +279,6 @@ fn flips_bv_tree_stream_static_closest_points() {
         0x00d2_e9b0,
         symmetric_agents::bv_tree_stream_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_1110])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -303,7 +301,6 @@ fn flips_bv_tree_stream_static_linear_cast() {
         0x00d2_e9f0,
         symmetric_agents::bv_tree_stream_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_0f50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -326,7 +323,6 @@ fn flips_bv_tree_stream_penetrations() {
         0x00d2_ebb0,
         symmetric_agents::bv_tree_stream_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d2_dd30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -349,7 +345,6 @@ fn flips_bv_tree_stream_closest_points() {
         0x00d2_ebf0,
         symmetric_agents::bv_tree_stream_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d2_dd50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -372,7 +367,6 @@ fn flips_bv_tree_stream_process_collision() {
         0x00d2_ec50,
         symmetric_agents::bv_tree_stream_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d2_df90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -395,7 +389,6 @@ fn flips_shape_collection_penetrations() {
         0x00d2_ed90,
         symmetric_agents::shape_collection_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_3cd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -418,7 +411,6 @@ fn flips_shape_collection_closest_points() {
         0x00d2_edd0,
         symmetric_agents::shape_collection_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_3880])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -441,7 +433,6 @@ fn flips_shape_collection_process_collision() {
         0x00d2_ee10,
         symmetric_agents::shape_collection_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d4_37a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -464,7 +455,6 @@ fn flips_bv_tree_stream_linear_cast() {
         0x00d2_ef30,
         symmetric_agents::bv_tree_stream_linear_cast(Ptr, Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d2_dd70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -487,7 +477,6 @@ fn flips_shape_collection_linear_cast() {
         0x00d2_f000,
         symmetric_agents::shape_collection_linear_cast(Ptr, Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_3aa0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -510,7 +499,6 @@ fn flips_height_field_static_penetrations() {
         0x00d3_2370,
         symmetric_agents::height_field_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_17d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, false, None))
@@ -524,7 +512,6 @@ fn flips_height_field_static_closest_points() {
         0x00d3_23b0,
         symmetric_agents::height_field_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_19e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, false, None))
@@ -538,7 +525,6 @@ fn flips_height_field_static_linear_cast() {
         0x00d3_23f0,
         symmetric_agents::height_field_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_1d30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Cast, Shape::Simple, false, None))
@@ -552,7 +538,6 @@ fn flips_height_field_process_collision() {
         0x00d3_2850,
         symmetric_agents::height_field_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d3_24e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Simple, true, None))
@@ -566,7 +551,6 @@ fn flips_height_field_penetrations() {
         0x00d3_2970,
         symmetric_agents::height_field_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_2150])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -589,7 +573,6 @@ fn flips_height_field_closest_points() {
         0x00d3_29b0,
         symmetric_agents::height_field_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_2170])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -612,7 +595,6 @@ fn flips_height_field_linear_cast() {
         0x00d3_29f0,
         symmetric_agents::height_field_linear_cast(Ptr, Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_2030])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -635,7 +617,6 @@ fn flips_multi_sphere_triangle_penetrations() {
         0x00d3_8a80,
         symmetric_agents::multi_sphere_triangle_penetrations(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_7ed0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -658,7 +639,6 @@ fn flips_multi_sphere_triangle_static_penetrations() {
         0x00d3_8ac0,
         symmetric_agents::multi_sphere_triangle_static_penetrations(u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_8130])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -681,7 +661,6 @@ fn flips_multi_sphere_triangle_closest_points() {
         0x00d3_8e90,
         symmetric_agents::multi_sphere_triangle_closest_points(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_8390])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, true, None))
@@ -695,7 +674,6 @@ fn flips_multi_sphere_triangle_static_closest_points() {
         0x00d3_8ed0,
         symmetric_agents::multi_sphere_triangle_static_closest_points(u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d3_86c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, false, None))
@@ -709,7 +687,6 @@ fn flips_sphere_triangle_penetrations() {
         0x00d3_dd10,
         symmetric_agents::sphere_triangle_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_d2a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, true, None))
@@ -723,7 +700,6 @@ fn flips_sphere_triangle_static_penetrations() {
         0x00d3_dd50,
         symmetric_agents::sphere_triangle_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_d3e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, false, None))
@@ -737,7 +713,6 @@ fn flips_sphere_triangle_closest_points() {
         0x00d3_e0d0,
         symmetric_agents::sphere_triangle_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_d6b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, true, None))
@@ -751,7 +726,6 @@ fn flips_sphere_triangle_static_closest_points() {
         0x00d3_e110,
         symmetric_agents::sphere_triangle_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_d8c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, false, None))
@@ -765,7 +739,6 @@ fn flips_sphere_triangle_process_collision() {
         0x00d3_e150,
         symmetric_agents::sphere_triangle_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d3_dd90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Simple, true, None))
@@ -779,7 +752,6 @@ fn flips_sphere_capsule_penetrations() {
         0x00d3_f000,
         symmetric_agents::sphere_capsule_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_e510])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -802,7 +774,6 @@ fn flips_sphere_capsule_static_penetrations() {
         0x00d3_f040,
         symmetric_agents::sphere_capsule_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_e330])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, false, None))
@@ -816,7 +787,6 @@ fn flips_sphere_capsule_closest_points() {
         0x00d3_f480,
         symmetric_agents::sphere_capsule_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_e850])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, true, None))
@@ -830,7 +800,6 @@ fn flips_sphere_capsule_static_closest_points() {
         0x00d3_f4c0,
         symmetric_agents::sphere_capsule_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d3_ebe0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, false, None))
@@ -844,7 +813,6 @@ fn flips_sphere_capsule_process_collision() {
         0x00d3_f500,
         symmetric_agents::sphere_capsule_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d3_f080])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Simple, true, None))
@@ -858,7 +826,6 @@ fn flips_transform_static_penetrations() {
         0x00d4_32f0,
         symmetric_agents::transform_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_2f40])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Transform, false, None))
@@ -872,7 +839,6 @@ fn flips_transform_static_closest_points() {
         0x00d4_3330,
         symmetric_agents::transform_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_2e50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Transform, false, None))
@@ -886,7 +852,6 @@ fn flips_transform_static_linear_cast() {
         0x00d4_3370,
         symmetric_agents::transform_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_2d60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Cast, Shape::Transform, false, None))
@@ -900,7 +865,6 @@ fn flips_transform_penetrations() {
         0x00d4_3460,
         symmetric_agents::transform_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_2ed0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Transform, true, None))
@@ -914,7 +878,6 @@ fn flips_transform_closest_points() {
         0x00d4_34a0,
         symmetric_agents::transform_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_2de0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Transform, true, None))
@@ -928,7 +891,6 @@ fn flips_transform_process_collision() {
         0x00d4_34e0,
         symmetric_agents::transform_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d4_2b50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Transform, true, None))
@@ -955,7 +917,6 @@ fn flips_multi_sphere_static_penetrations() {
         0x00d4_4de0,
         symmetric_agents::multi_sphere_static_penetrations(u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_49f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -978,7 +939,6 @@ fn flips_multi_sphere_static_closest_points() {
         0x00d4_4e20,
         symmetric_agents::multi_sphere_static_closest_points(u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_45e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, false, None))
@@ -992,7 +952,6 @@ fn flips_multi_sphere_penetrations() {
         0x00d4_4f50,
         symmetric_agents::multi_sphere_penetrations(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_4900])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1015,7 +974,6 @@ fn flips_multi_sphere_closest_points() {
         0x00d4_4f90,
         symmetric_agents::multi_sphere_closest_points(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_44f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, true, None))
@@ -1029,7 +987,6 @@ fn flips_bounding_volume_static_penetrations() {
         0x00d4_6010,
         symmetric_agents::bounding_volume_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_5dd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1052,7 +1009,6 @@ fn flips_bounding_volume_static_closest_points() {
         0x00d4_6050,
         symmetric_agents::bounding_volume_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_5af0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1075,7 +1031,6 @@ fn flips_bounding_volume_static_linear_cast() {
         0x00d4_6090,
         symmetric_agents::bounding_volume_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_5800])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1098,7 +1053,6 @@ fn flips_bounding_volume_penetrations() {
         0x00d4_61a0,
         symmetric_agents::bounding_volume_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_5c50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1121,7 +1075,6 @@ fn flips_bounding_volume_closest_points() {
         0x00d4_61e0,
         symmetric_agents::bounding_volume_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d4_5970])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1144,7 +1097,6 @@ fn flips_bounding_volume_process_collision() {
         0x00d4_6220,
         symmetric_agents::bounding_volume_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00d4_54c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1167,7 +1119,6 @@ fn flips_bounding_volume_linear_cast() {
         0x00d4_6340,
         symmetric_agents::bounding_volume_linear_cast(Ptr, Ptr, Ptr, Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x00d4_5660])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {

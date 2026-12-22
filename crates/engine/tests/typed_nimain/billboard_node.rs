@@ -12,14 +12,12 @@ use engine_typed::nimain::{billboard_node, NIMAIN};
 use engine_typed::scene::SCENE;
 
 const NI_ALLOC: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2240;
 const FAKE_WRITE: u32 = 0x00ff_2244;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2248;
@@ -30,7 +28,6 @@ const FAKE_RTTI_B: u32 = 0x00ff_2250;
 fn billboard_node_factory_clone_and_equality() {
     Diff::new(entry!(0x00a7_e770, billboard_node::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, NODE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -52,7 +49,6 @@ fn billboard_node_factory_clone_and_equality() {
         billboard_node::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .expect_stops(|c| c.word(0) == 0)
@@ -79,7 +75,6 @@ fn billboard_node_factory_clone_and_equality() {
         billboard_node::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -130,7 +125,6 @@ fn billboard_node_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a9_a730, billboard_node::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[CHILD_ARRAY_SET_SIZE])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -144,7 +138,6 @@ fn billboard_node_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a7_e7b0, billboard_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0500_0000, 0x1402_0007])])
         .setup(|e, c| {
@@ -189,7 +182,6 @@ fn billboard_node_streaming_and_viewer_strings() {
         billboard_node::get_viewer_string(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -212,7 +204,6 @@ fn billboard_node_streaming_and_viewer_strings() {
         billboard_node::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRINGS_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3, 7])])
     .setup(|e, c| {
@@ -232,7 +223,6 @@ fn billboard_node_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 4, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

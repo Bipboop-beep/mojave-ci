@@ -1,8 +1,6 @@
 //! Actor hooks with the patch absent, installed without an answer, and handling the call.
 
-use super::actor_p3_world::{
-    answer, answer_slot, eax, quiet, ACTOR, GOES_BY_ADDRESS, PROCESS, SPARE,
-};
+use super::actor_p3_world::{answer, answer_slot, eax, quiet, ACTOR, PROCESS, SPARE};
 use engine_core::extend::{jip_patches, Hook};
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -104,7 +102,6 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
     for mode in [OFF, PASS, REPLACE, ADJUST] {
         Diff::new(entry)
             .family_with_doubles(&engine_typed::ai::AI)
-            .goes_by_address(GOES_BY_ADDRESS)
             .setup(move |e, _| {
                 quiet(e, at);
                 install(e, mode);
@@ -112,19 +109,6 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
                 answer(e, GET_PROCESS, eax(PROCESS));
                 seed(e)
             })
-            .goes_by_address(&[0x0055_32a0])
-            .goes_by_address(&[0x004c_8c10])
-            .goes_by_address(&[0x0057_b0a0, 0x005f_5950, 0x0070_14e0])
-            .goes_by_address(&[0x0057_b0a0])
-            .goes_by_address(&[
-                0x00ad_8930,
-                0x00ad_8d10,
-                0x00ad_88f0,
-                0x00ad_8ce0,
-                0x00ad_8830,
-            ])
-            .goes_by_address(&[0x0057_4900])
-            .goes_by_address(&[0x0043_5e00, 0x0055_d520, 0x005d_8a70])
             .run()
             .assert_same();
         let wanted = if mode == OFF { &[][..] } else { expected };

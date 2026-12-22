@@ -14,31 +14,6 @@ trait SelectionCases {
 impl SelectionCases for Diff {
     fn selection_cases(self, linked: bool) -> Diff {
         self.family(&LEAVES)
-            .goes_by_address(&[
-                0x0096_a2d0,
-                0x0046_ffb0,
-                0x0047_0470,
-                0x0048_7f50,
-                0x009e_32d0,
-                0x0046_0140,
-                0x0067_33e0,
-                0x0045_5620,
-                0x005f_5760,
-                0x0068_0c30,
-                0x0061_aef0,
-                0x0093_5a40,
-                0x0061_aed0,
-                0x0061_9410,
-                0x0061_97c0,
-                0x0086_3d90,
-                0x006a_7af0,
-                0x0061_8920,
-                0x0061_b9f0,
-                0x0061_af10,
-                0x0082_5c00,
-                0x0044_edb0,
-                0x0061_a2d0,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
                 Input::Flag,
@@ -190,13 +165,6 @@ fn topic_selection_orders_links_filters_candidates_and_uses_said_fallback() {
         entry!(0x0061_a7d0,dialogue_selection::pick_topic_info(Ptr,Ptr,u32,u32,u8,u32,u32)->u32),
     )
     .selection_cases(false)
-    .goes_by_address(&[
-        0x005a_e3d0,
-        0x005d_8a70,
-        0x0061_9df0,
-        0x0061_bc10,
-        0x0071_7e50,
-    ])
     .run()
     .assert_same();
 }
@@ -206,7 +174,6 @@ fn linked_selection_tests_quest_exclusion_group_end_and_random_choice() {
         entry!(0x0061_af30,dialogue_selection::pick_linked_info(Ptr,Ptr,u32,u32,u8,u32)->u32),
     )
     .selection_cases(true)
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

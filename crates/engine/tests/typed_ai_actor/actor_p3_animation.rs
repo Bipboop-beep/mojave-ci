@@ -2,7 +2,7 @@
 //! their translations in the seeded world of [`super::actor_p3_world`].
 
 use super::actor_p3_world::{
-    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, GOES_BY_ADDRESS, PROCESS, SPARE,
+    answer, answer_slot, eax, quiet, st0, Arg, InWorld, ACTOR, PROCESS, SPARE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD};
@@ -19,7 +19,6 @@ fn actor_p3_attacks() {
         0x0089_35f0,
         actor_p3::actor_queue_attack(Ptr<Actor>, u32) -> bool
     ))
-    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_35f0, &[Arg::This, Arg::Word])
     .run()
     .assert_same();
@@ -28,7 +27,6 @@ fn actor_p3_attacks() {
         actor_p3::actor_start_attack(Ptr<Actor>, u32) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_3a40, &[Arg::This, Arg::Word])
     .run()
     .assert_same();
@@ -40,9 +38,7 @@ fn actor_p3_attacks() {
         actor_p3::actor_start_attack(Ptr<Actor>, u32) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0047_4a40])
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x30])])
     .setup(|e, case| {
         quiet(e, 0x0089_3a40);
@@ -70,22 +66,18 @@ fn actor_p3_attacks() {
         });
         vec![ACTOR, case.word(0)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_4940, actor_p3::fn_00894940(Ptr<Actor>)))
-        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4940, &[Arg::This])
         .run()
         .assert_same();
     Diff::new(entry!(0x0089_4d90, actor_p3::fn_00894d90(Ptr<Actor>, u32)))
-        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4d90, &[Arg::This, Arg::Word])
         .control_words(&[MAIN_THREAD])
         .run()
         .assert_same();
     Diff::new(entry!(0x0089_4e90, actor_p3::fn_00894e90(Ptr<Actor>)))
-        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4e90, &[Arg::This])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -94,7 +86,6 @@ fn actor_p3_attacks() {
         0x0089_4f90,
         actor_p3::fn_00894f90(Ptr<Actor>, u8) -> u32
     ))
-    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_4f90, &[Arg::This, Arg::Byte])
     .run()
     .assert_same();
@@ -118,9 +109,6 @@ fn queued_transition_checks_the_form_before_reading_the_item() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
-    // typed_forms_shared covers the getter. Here vanilla must record even its null call.
-    .goes_by_address(&[ATTACK_ANIMATION])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(move |e, case| {
         quiet(e, PICK);
@@ -175,7 +163,6 @@ fn actor_p3_animation_groups() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::ai::AI)
-    .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x11, 3, 5, 6, 0xb, 0xc])])
     .setup(|e, case| {
         quiet(e, 0x0089_5110);
@@ -329,7 +316,6 @@ fn actor_p3_process_flags() {
         actor_p3::fn_008990f0(Ptr<Actor>) -> u32
     ))
     .in_world(0x0089_90f0, &[Arg::This])
-    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -362,11 +348,6 @@ fn actor_p3_packages() {
         actor_p3::fn_00898650(Ptr<Actor>, Ptr<Actor>, f32)
     ))
     .in_world(0x0089_8650, &[Arg::This, Arg::Ptr, Arg::Float])
-    .goes_by_address(&[0x0055_32a0])
-    .goes_by_address(&[0x00ca_20e0])
-    .goes_by_address(&[0x00ca_2ad0])
-    .goes_by_address(&[0x00ad_8930, 0x00ad_8da0, 0x00ad_8d10, 0x00ad_88f0])
-    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(

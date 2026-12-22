@@ -29,7 +29,6 @@ fn delete_attached() {
     .family(&engine_typed::forms::FORMS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&engine_typed::scene::SCENE)
-    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         Input::Flag,
@@ -91,7 +90,6 @@ fn delete_attached() {
         e.register_double(0x00ec_43fb, |e, a| e.mem.u32(a[0] + 12).into_ret());
         vec![if mode == 0 { 0 } else { target }, c.word(1)]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

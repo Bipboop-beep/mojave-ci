@@ -10,11 +10,8 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{vector_extra_data, NIMAIN};
 
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_3320;
 const FAKE_WRITE: u32 = 0x00ff_3324;
 const FAKE_SAVE_LINK: u32 = 0x00ff_3328;
@@ -64,7 +61,6 @@ fn vector_extra_data_rtti_equality_destructor_and_clone() {
         vector_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -80,7 +76,6 @@ fn vector_extra_data_rtti_equality_destructor_and_clone() {
         vector_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, CLONE_MAP_SET_AT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -148,7 +143,6 @@ fn vector_extra_data_streaming_and_viewer_strings() {
         vector_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -167,7 +161,6 @@ fn vector_extra_data_streaming_and_viewer_strings() {
         vector_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         object_world(e);
@@ -176,7 +169,6 @@ fn vector_extra_data_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -10,15 +10,6 @@ use engine_typed::forms::save_records;
 #[test]
 fn plugin_count_and_name_lengths_use_the_low_byte() {
     Diff::new(entry!(0x0085_b240, save_records::write_plugins(Ptr, Ptr)))
-        .goes_by_address(&[
-            0x0051_f550,
-            0x0047_20a0,
-            0x0085_7b50,
-            0x0046_5010,
-            0x0089_1170,
-            0x0044_a670,
-            0x0085_58a0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 0x103]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let count = c.word(0);
@@ -55,7 +46,6 @@ fn plugin_count_and_name_lengths_use_the_low_byte() {
 fn created_cells_match_both_signed_coordinates_before_removal() {
     Diff::new(entry!(0x0086_1640,save_records::take_exterior_id(Ptr,u32,i32,i32)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[0x0085_3130, 0x0090_5330, 0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let game = e.mem.alloc(0x14);

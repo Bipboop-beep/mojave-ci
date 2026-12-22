@@ -2,8 +2,8 @@
 //!
 //! What stands in: the projectile's vtable slots, the node, Havok, shader, audio and save-load
 //! calls, the settings and the allocator. A function that reaches this family's own functions
-//! names the magic family where they are meant to run natively, or doubles them and lists them
-//! in `goes_by_address`; the leaf family's getters are named where they are reached.
+//! names the magic family where they are meant to run natively, or doubles them;
+//! the leaf family's getters are named where they are reached.
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -264,7 +264,6 @@ fn position_is_copied_through_a_local() {
         bolt::bhk_character_controller_get_position(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_8620, 0x00c6_e300])
     .setup(|e, _| {
         e.register(GET_POSITION_OV2, |e, a| {
             for (i, v) in [1.0f32, 2.0, 3.0, 4.0].into_iter().enumerate() {
@@ -342,19 +341,7 @@ fn destructor_releases_everything() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0040_3e20,
-        0x0045_cec0,
-        0x0046_10f0,
-        0x0048_3710,
-        0x0066_b0d0,
-        0x0096_11e0,
-    ])
-    .goes_by_address(&[0x0090_5330, 0x0091_85e0])
-    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
-    .goes_by_address(&[0x00bc_1470])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
         let sound_valid = case.word(1) != 0;
@@ -370,7 +357,6 @@ fn destructor_releases_everything() {
         e.mem.set_u32(this + 0xb0, first);
         vec![this]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -379,14 +365,12 @@ fn destructor_releases_everything() {
 fn segment_deleting_destructor_frees_when_asked() {
     Diff::new(entry!(0x0081_2170, bolt::fn_00812170(Ptr, u32) -> Ptr))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1030, 0x0045_cec0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(POINTER_DESTRUCT, ok);
             e.register(DEALLOCATE, ok);
             vec![e.mem.alloc(0x20), case.word(0)]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -394,12 +378,10 @@ fn segment_deleting_destructor_frees_when_asked() {
 #[test]
 fn segment_destructor_destroys_its_pointers() {
     Diff::new(entry!(0x0081_21a0, bolt::fn_008121a0(Ptr)))
-        .goes_by_address(&[0x0045_cec0])
         .setup(|e, _| {
             e.register(POINTER_DESTRUCT, ok);
             vec![e.mem.alloc(0x20)]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -408,10 +390,6 @@ fn segment_destructor_destroys_its_pointers() {
 fn constructor_builds_the_bolt() {
     Diff::new(entry!(0x0081_1980, bolt::magic_bolt_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
         .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0040_3e20, 0x0041_a250, 0x0043_6aa0, 0x0043_d4d0, 0x0045_6610, 0x0045_cec0, 0x0057_0f70, 0x0063_3c90, 0x0066_b0d0, 0x0080_fae0, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0, 0x0095_0bb0])
-    .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
-    .goes_by_address(&[0x0091_85e0])
-    .goes_by_address(&[0x0081_e440])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -474,16 +452,7 @@ fn constructor_builds_the_bolt() {
         }
         e.register_double(0x0055_9450, |e, a| ret(e.mem.u32(a[0])));
         vec![this, caster, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    })
-    .goes_by_address(&[
-        0x0081_1e00,
-        0x0081_33d0,
-        0x0081_2220,
-        0x0081_3f30,
-        0x0055_9450,
-    ])
-    .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .goes_by_address(&[0x00a6_d2d0]).control_words(&super::ROUNDING_BY_THREAD).goes_by_address(&[0x0057_5830, 0x0081_dd00, 0x0081_eba0]).run()
+    }).control_words(&super::ROUNDING_BY_THREAD).run()
     .assert_same();
 }
 
@@ -525,29 +494,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_0830,
-        0x0043_d4d0,
-        0x0044_0460,
-        0x0066_b0d0,
-        0x0080_3a50,
-        0x0080_3a70,
-        0x0080_3a90,
-        0x0080_3ab0,
-        0x0080_3ae0,
-        0x0080_3b30,
-        0x0080_3b50,
-        0x00a5_bdd0,
-        0x00a5_ecb0,
-        0x00aa_13e0,
-    ])
-    .goes_by_address(&[0x004f_00e0])
-    .goes_by_address(&[0x0044_8a80])
-    .goes_by_address(&[0x0081_26e0])
-    .goes_by_address(&[0x0051_9230])
     .inputs(&[Input::Flag])
-    .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
         engine(e);
@@ -572,10 +519,6 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x0043_fa80])
-    .goes_by_address(&[0x00a5_9660, 0x00a5_bc40])
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x00c4_2f70])
     .run()
     .assert_same();
 }
@@ -584,18 +527,8 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
 fn segment_update_follows_its_nodes() {
     Diff::new(entry!(0x0081_2700, bolt::fn_00812700(Ptr, f32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_9ef0,
-            0x0044_0460,
-            0x0045_7990,
-            0x0045_bb80,
-            0x004b_5550,
-        ])
-        .goes_by_address(&[0x0081_2870])
         .inputs(&[Input::F32, Input::Flag, Input::Flag])
         .max_cases(64)
-        .goes_by_address(&[0x00bc_2740])
         .setup(|e, case| {
             let time = case.f32(0);
             let has_source = case.word(1) != 0;
@@ -634,9 +567,6 @@ fn segment_update_follows_its_nodes() {
             e.mem.set_u32(segment + 0x18, target);
             vec![this, time.to_bits(), segment]
         })
-        .goes_by_address(&[0x0043_fa80])
-        .goes_by_address(&[0x00a5_9780])
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -646,8 +576,6 @@ fn post_process_needs_magic_node_controller_and_node() {
     Diff::new(entry!(0x0081_2890, bolt::magic_bolt_projectile_post_process(Ptr) -> bool))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0093_06d0])
-        .goes_by_address(&[0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Of(&[0, 1])])
         .max_cases(48)
         .setup(|e, case| {
@@ -691,7 +619,6 @@ fn post_process_needs_magic_node_controller_and_node() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -738,24 +665,6 @@ fn state_setter_stores_the_word() {
 fn update_flies_and_finishes() {
     Diff::new(entry!(0x0081_2b60, bolt::fn_00812b60(Ptr, f32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0081_3370,
-            0x0081_2700,
-            0x0081_2170,
-            0x0081_33d0,
-            0x0081_33b0,
-            0x0081_2b00,
-        ])
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0043_9ef0,
-            0x0043_d4d0,
-            0x0045_7990,
-            0x0045_87d0,
-            0x0081_0a80,
-            0x0093_06d0,
-        ])
-        .goes_by_address(&[0x0043_c490, 0x0081_2870])
         .inputs(&[
             Input::F32,
             Input::Flag,
@@ -810,8 +719,6 @@ fn update_flies_and_finishes() {
             }
             vec![this, time.to_bits()]
         })
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x00ad_8ce0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
@@ -824,27 +731,8 @@ fn hit_targets_and_makes_the_effect() {
         bolt::fn_008133f0(Ptr, u32, u32, u32, u32, u32, u8)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0081_33d0, 0x0068_90b0])
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_9ef0,
-        0x0045_7990,
-        0x0046_1130,
-        0x0066_b0d0,
-        0x006a_9540,
-        0x0081_0fd0,
-        0x0081_7160,
-        0x008a_ce90,
-        0x008d_6f30,
-        0x0093_06d0,
-    ])
-    .goes_by_address(&[0x0081_f000, 0x008c_e390])
-    .goes_by_address(&[0x0043_c490, 0x004f_d400, 0x0081_2870])
-    .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
-    .goes_by_address(&[0x0040_4420, 0x0043_81b0, 0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
-    .goes_by_address(&[0x00bc_28b0])
     .setup(|e, case| {
         let is_actor = case.word(0) != 0;
         let stops = case.word(1) != 0;
@@ -906,8 +794,6 @@ fn hit_targets_and_makes_the_effect() {
             u32::from(flag),
         ]
     })
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x0068_9920])
     .run()
     .assert_same();
 }
@@ -917,28 +803,7 @@ fn chaining_makes_a_segment_in_front() {
     Diff::new(entry!(0x0081_39f0, bolt::fn_008139f0(Ptr, u32, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0081_2700, 0x0081_2b00, 0x0081_3ea0])
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_3e20,
-            0x0043_d4d0,
-            0x0066_b0d0,
-            0x0080_3a50,
-            0x0080_3a70,
-            0x0080_3a90,
-            0x0080_3ab0,
-            0x0080_3ae0,
-            0x0080_3b30,
-            0x0080_3b50,
-            0x008d_6f30,
-            0x0093_06d0,
-            0x00aa_13e0,
-        ])
-        .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
-        .goes_by_address(&[0x0081_26e0])
-        .goes_by_address(&[0x0043_81b0, 0x0054_97a0])
         .inputs(&[Input::Flag, Input::Flag])
-        .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
         .setup(|e, case| {
             let has_item = case.word(0) != 0;
             let target_node_present = case.word(1) != 0;
@@ -1020,7 +885,6 @@ fn chaining_makes_a_segment_in_front() {
             e.register_double(target_vtable + 4, move |_, _| ret(reference));
             vec![this, target, if has_item { item } else { 0 }]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1029,7 +893,6 @@ fn chaining_makes_a_segment_in_front() {
 fn segment_constructor_makes_the_pointers() {
     Diff::new(entry!(0x0081_3ea0, bolt::fn_00813ea0(Ptr) -> Ptr))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0063_3c90])
         .setup(|e, _| {
             e.register(POINTER_CONSTRUCT, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
@@ -1045,40 +908,7 @@ fn segment_constructor_makes_the_pointers() {
 fn controller_setup_runs_the_steps_in_the_bolt_order() {
     Diff::new(entry!(0x0081_3f30, bolt::fn_00813f30(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_7860,
-            0x0045_43c0,
-            0x0047_c850,
-            0x0063_3c90,
-            0x0081_0510,
-            0x0081_0530,
-            0x0081_0550,
-            0x0081_0570,
-            0x0081_0590,
-            0x0081_05c0,
-            0x0081_05e0,
-            0x0081_0610,
-            0x0081_0640,
-            0x0081_0660,
-            0x0081_06b0,
-            0x008a_c890,
-            0x008d_6f30,
-            0x0093_06d0,
-            0x00aa_13e0,
-            0x00c6_d7a0,
-            0x00c6_da50,
-            0x00c6_de10,
-            0x00c7_0c90,
-        ])
-        .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
-        .goes_by_address(&[0x0052_5420])
-        .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
-        .goes_by_address(&[0x0057_b1d0])
-        .goes_by_address(&[0x004a_3a20])
-        .goes_by_address(&[0x004a_3a20])
-        .goes_by_address(&[0x0055_3300])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
-        .goes_by_address(&[0x0062_1ad0, SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let has_controller = case.word(1) != 0;
@@ -1150,10 +980,6 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
             });
             vec![this]
         })
-        .goes_by_address(&[0x00c6_a350])
-        .goes_by_address(&[0x0054_71e0])
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x0056_20e0, 0x0070_c440])
         .run()
         .assert_same();
 }
@@ -1161,7 +987,6 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
 #[test]
 fn save_size_counts_segments() {
     Diff::new(entry!(0x0081_4590, bolt::fn_00814590(Ptr, u32) -> u16))
-        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1184,17 +1009,6 @@ fn save_size_counts_segments() {
 fn save_writes_the_segment_ids() {
     Diff::new(entry!(0x0081_4670, bolt::fn_00814670(Ptr, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0048_4ce0,
-            0x0048_4d20,
-            0x0051_b860,
-            0x0056_d230,
-            0x0056_f930,
-            0x0082_5c00,
-        ])
-        .goes_by_address(&[0x0043_c490, super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79b0])
-        .goes_by_address(&[0x0081_e8c0])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1231,7 +1045,6 @@ fn save_writes_the_segment_ids() {
             }
             vec![this, 0x77]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1240,11 +1053,6 @@ fn save_writes_the_segment_ids() {
 fn load_reads_the_record_and_the_ids() {
     Diff::new(entry!(0x0081_4870, bolt::fn_00814870(Ptr, u32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0081_4aa0])
-        .goes_by_address(&[0x0040_1000, 0x0048_4d00, 0x0048_4d40])
-        .goes_by_address(&[super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79e0])
-        .goes_by_address(&[0x0081_e980])
         .inputs(&[Input::Of(&[0x2f, 0x30]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1283,7 +1091,6 @@ fn load_reads_the_record_and_the_ids() {
             e.register(vtable + 0x1c4, ok);
             vec![this, 0x77, 3]
         })
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1308,12 +1115,6 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
         bolt::magic_bolt_projectile_init_load_game(Ptr, u32, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0081_2220])
-    .goes_by_address(&[0x0048_39c0, 0x0057_0f70, 0x0066_b0d0, 0x008d_6f30])
-    .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
-    .goes_by_address(&[0x0081_ea40])
-    .goes_by_address(&[0x0081_ea40])
-    .goes_by_address(&[0x0043_81b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_id = case.word(0) != 0;
@@ -1358,9 +1159,6 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
         }
         vec![this, 0x77, 3]
     })
-    .goes_by_address(&[0x0054_8230])
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -1371,9 +1169,6 @@ fn collide_finds_targets_with_the_remaining_strength() {
         0x0081_a760,
         bolt::magic_bolt_projectile_collide(Ptr, u32, u32, u32, u32, u32, u8)
     ))
-    .goes_by_address(&[0x0081_0f90, 0x0081_0ff0, 0x0093_06d0])
-    .goes_by_address(&[0x008c_e390])
-    .goes_by_address(&[0x004f_d400])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -1406,8 +1201,6 @@ fn collide_finds_targets_with_the_remaining_strength() {
         e.register(SOUND_HANDLE_DESTRUCT, ok);
         vec![this, 0, 0, 0, 0, 0x8800, u32::from(flag)]
     })
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

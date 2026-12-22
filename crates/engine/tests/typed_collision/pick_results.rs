@@ -1,6 +1,4 @@
-use super::query_support::{
-    register_alloc_stubs, register_ref_release_stubs, FAKE_DTOR, NI_ALLOC, NI_FREE,
-};
+use super::query_support::{register_alloc_stubs, register_ref_release_stubs, FAKE_DTOR};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::collision::{pick_results, COLLISION};
@@ -41,7 +39,6 @@ fn pick_record_array_and_pick_construct() {
         pick_results::record_array_construct(Ptr, u16, u16) -> Ptr
     ))
     .family(&COLLISION)
-    .goes_by_address(&[NI_ALLOC])
     .inputs(&[Input::Of(&[0, 1, 8]), Input::Of(&[1, 4])])
     .setup(|e, c| {
         register_alloc_stubs(e, true);
@@ -57,7 +54,6 @@ fn pick_record_array_and_pick_construct() {
         pick_results::pick_construct(Ptr, u32, u32) -> Ptr
     ))
     .family(&COLLISION)
-    .goes_by_address(&[NI_ALLOC])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         register_alloc_stubs(e, true);
@@ -106,7 +102,6 @@ fn pick_results_sort_and_keep_nearest() {
 
     Diff::new(entry!(0x00e9_8be0, pick_results::results_keep_nearest(Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[ARRAY_SET_AT])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             e.register(ARRAY_SET_AT, |e, a| {
@@ -153,7 +148,6 @@ fn pick_objects_and_destructors() {
         pick_results::pick_objects(Ptr, u32, u32, bool) -> bool
     ))
     .family(&COLLISION)
-    .goes_by_address(&[ARRAY_SET_AT, PICK_GEOMETRY])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         e.register(ARRAY_SET_AT, |e, a| {
@@ -210,7 +204,6 @@ fn pick_objects_and_destructors() {
 
     Diff::new(entry!(0x00e9_8e90, pick_results::results_destruct(Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             register_alloc_stubs(e, true);
@@ -239,7 +232,6 @@ fn pick_objects_and_destructors() {
 
     Diff::new(entry!(0x00e9_8fa0, pick_results::pick_destruct(Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             register_alloc_stubs(e, true);
@@ -262,7 +254,6 @@ fn pick_objects_and_destructors() {
         pick_results::results_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&COLLISION)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         register_alloc_stubs(e, true);

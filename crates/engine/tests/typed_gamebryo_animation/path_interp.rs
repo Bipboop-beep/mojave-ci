@@ -165,7 +165,6 @@ fn path_interp_pos_data_scalar_deleting_destructor() {
         let this = block(e, 0x18, &[0x5555_5555; 6]);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -321,7 +320,6 @@ fn path_interp_process_clone() {
             );
             vec![this, 0x5555]
         })
-        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }
@@ -409,7 +407,6 @@ fn path_interp_destruct() {
                 .set_u32(this + 0x20, if c.word(2) != 0 { 0x4444 } else { 0 });
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -559,7 +556,6 @@ fn path_interp_calc_ref_frame() {
         let matrix = block(e, 0x24, &[0x6666_6666; 9]);
         vec![this, c.word(9), c.word(10), folded(c, 0), matrix]
     })
-    .goes_by_address(&[0x0053_d1a0, 0x004b_3800, 0x00a2_77c0])
     .run()
     .assert_same();
 }
@@ -663,7 +659,6 @@ fn path_interp_is_equal() {
         path_interp::is_equal(Ptr, Ptr) -> bool
     ))
     .translation_calls_plainly(&[0x00a3_dd00])
-    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2, 3]),
@@ -705,7 +700,6 @@ fn path_interp_scalar_deleting_destructor() {
         let this = object(e, 0x5c, &[0; 22]);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -759,7 +753,6 @@ fn path_interp_load_binary() {
             let stream = stream(e, 0x0090_0300, 0);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -802,7 +795,6 @@ fn path_interp_link_object() {
             e.mem.set_u32(this + 0x24, (-1.0f32).to_bits());
             vec![this, 0x6000]
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -885,7 +877,6 @@ fn path_interp_copy_members() {
         0x00a3_f2f0,
         path_interp::copy_members(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0x7e, 0x10, 0x11, 0, 0x7f]),
         Input::Of(&[0, 1]),
@@ -921,7 +912,6 @@ fn path_interp_copy_members() {
         e.mem.set_u32(destination + 0x24, (-1.0f32).to_bits());
         vec![this, destination, 0x5555]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -953,7 +943,6 @@ fn path_interp_create() {
             words(e, 0x011f_4208, &[ONE, 0, 0, 0]);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -989,8 +978,6 @@ fn path_interp_get_viewer_strings() {
         e.map(0x0300_0000, 0x1000);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1045,7 +1032,6 @@ fn path_interp_create_clone() {
         e.mem.set_u32(this + 0x24, c.word(1));
         vec![this, 0x5555]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }

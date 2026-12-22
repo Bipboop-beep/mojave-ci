@@ -18,9 +18,7 @@ const TENTH_FLOAT: u32 = 0x0101_e2bc;
 const ROTATION_MATRIX: u32 = 0x0041_68a0;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const CLAMPED_ACOS: u32 = 0x00a5_8510;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const CRT_ACOS: u32 = 0x00ec_a1d0;
 const REF_DELETE_THIS: u32 = 0x0350_1000;
@@ -98,7 +96,6 @@ fn renderer_rtti_destruct_and_viewer_strings() {
         renderer::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -111,7 +108,6 @@ fn renderer_rtti_destruct_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_3260, renderer::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -120,7 +116,6 @@ fn renderer_rtti_destruct_and_viewer_strings() {
             let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 4 }, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -132,13 +127,6 @@ fn renderer_build_frame_corners() {
         renderer::build_frame_corners(Ptr, Ptr, Ptr, f32, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        ROTATION_MATRIX,
-        POINT_UNITIZE,
-        MATRIX_TIMES_POINT,
-        CLAMPED_ACOS,
-        CRT_ACOS,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
     .setup(|e, c| {

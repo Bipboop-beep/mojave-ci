@@ -47,10 +47,6 @@ const HALF: u32 = 0x3f00_0000;
 
 const TWO_WAYS: &[u32] = &[0, 1];
 
-/// draw_f's helpers (`engine_typed::draw_f`): the float maximum and minimum, the class test, the list
-/// node pool's allocation.
-const DRAW_F_HELPERS: &[u32] = &[0x0040_4010, 0x0040_ebd0, 0x0043_b300, 0x0043_a010];
-
 /// The Gamebryo heap behind `00aa13e0` and `00aa1460` (native in the CRT family): the allocator
 /// reference at `011f6080`, through a word to an allocator whose vtable's +4 and +8 are `allocate`
 /// and `free` (thiscall: after the allocator, allocate's first word points at the size; free's are block, 3, size).
@@ -229,22 +225,6 @@ fn stand_ins(e: &mut Engine) {
     }
 }
 
-/// The dispatch family's functions the draw, render and shader families' typed code calls: `compose`,
-/// `invert_non_uniform`, `inverse_4x4`, `normalize`, the RTTI cast, the two immediate renders, the node pool's lock
-/// and NiAlloc's allocate and free (`00aa10b0`, `00aa1110`).
-const DISPATCH_CALLED: &[u32] = &[
-    0x0062_c250,
-    0x004b_4880,
-    0x00c4_c2d0,
-    0x004a_0c10,
-    0x0065_3290,
-    0x00a8_0610,
-    0x00a7_1d70,
-    0x0040_fbf0,
-    0x00aa_10b0,
-    0x00aa_1110,
-];
-
 trait Common {
     fn common(self) -> Diff;
     fn packing_families(self) -> Diff;
@@ -267,7 +247,7 @@ impl Common for Diff {
     }
 
     fn dispatch_translated(self) -> Diff {
-        families(self.goes_by_address(DISPATCH_CALLED))
+        families(self)
     }
 }
 
@@ -280,9 +260,6 @@ fn families(d: Diff) -> Diff {
         .family(&pathing::PATHING)
         .family(&culling::CULLING)
         .family(&crt::CRT)
-        // draw_f's helpers: off until its gate, so by address, as in play; run in their own tests.
-        .goes_by_address(DRAW_F_HELPERS)
-        .goes_by_address(&[0x00a5_3c30])
         .max_calls(MAX_CALLS)
         .max_cases(240)
 }
@@ -388,7 +365,6 @@ fn particles_render_immediate() {
         0x00a9_b1f0,
         shapes::particles_render_immediate(Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(IMMEDIATE_INPUTS)
     .setup(|e, c| {
@@ -1040,7 +1016,6 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
 #[test]
 fn draw_points() {
     Diff::new(entry!(0x00e7_0140, packed::draw_points(Ptr<_>, Ptr<_>)))
-        .goes_by_address(&[0x00a9_0180])
         .common()
         .inputs(&[
             Input::Of(&[
@@ -1514,7 +1489,6 @@ fn remake_chip() {
         0x00e8_bfa0,
         packing::remake_chip(Ptr<_>, Ptr<_>, u32) -> bool
     ))
-    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -1537,7 +1511,6 @@ fn remake_chip() {
         let stream = if real { 0 } else { c.word(2) };
         vec![0x0bad_0001, data, stream]
     })
-    .goes_by_address(&[0x0053_7d60])
     .run()
     .assert_same();
 }
@@ -1638,7 +1611,6 @@ fn create_chip() {
         packing::create_chip(Ptr<_>, u32, u32) -> u32
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(&[
         Input::Of(&[1, 2, 3]),
@@ -1875,7 +1847,6 @@ fn pack_stream() {
         packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .packing_families()
-    .goes_by_address(&[0x00e7_a200, 0x00a9_0180])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[1, 0]),
@@ -1981,7 +1952,6 @@ fn pack_skinned() {
         0x00e6_d780,
         packing::pack_skinned(Ptr<_>, Ptr<_>, Ptr<_>, u32, Ptr<_>, Ptr<_>, u8) -> bool
     ))
-    .goes_by_address(&[0x00a9_0180, 0x00a6_6960])
     .common()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -2523,7 +2493,6 @@ fn allocate_node() {
     ))
     .family(&draw_f::DRAW_F)
     .family(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0040_1000, 0x0040_fbf0, 0x0040_fba0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[3, 4, 8]),
@@ -2742,7 +2711,6 @@ fn lists_pass_in() {
 fn remove_all() {
     Diff::new(entry!(0x00b7_1300, own::remove_all(u32)))
         .family(&draw::DRAW)
-        .goes_by_address(&[0x0040_fbf0, 0x0040_fba0])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0, 1, 2]),

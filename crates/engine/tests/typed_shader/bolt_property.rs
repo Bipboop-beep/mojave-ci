@@ -917,7 +917,6 @@ fn viewer_strings() {
         let this = bolt(e, 1, 2);
         args![this, strings].to_vec()
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

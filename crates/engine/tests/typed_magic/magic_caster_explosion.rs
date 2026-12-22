@@ -102,7 +102,6 @@ const FORCE_PER_VALUE: u32 = 0x011d_1cd0;
 const DUR_MAG_BASE_COST_MULT: u32 = 0x011d_1998;
 const COST_SCALE: u32 = 0x011d_198c;
 const POWF: u32 = 0x004d_d130;
-const FLOAT_MAX: u32 = 0x0040_4010;
 const SETTING_BASE_COST: u32 = 0x0063_9b20;
 const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e4e0;
 const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_d730;
@@ -166,13 +165,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
         0x0081_7970,
         explosion::magic_caster_check_will_kill(Ptr, u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0081_5410])
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_5460, 0x007d_f1d0, 0x007d_f1f0])
-    .goes_by_address(&[SETTING_HAS_FLAG])
-    .goes_by_address(&[0x0040_3e80])
-    .goes_by_address(&[0x0040_3e80])
-    .goes_by_address(&[0x0040_3ea0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -224,7 +217,6 @@ fn check_will_kill_adds_up_the_spells_effects() {
         e.register_double(ADJUST_HEALTH_MODIFIER, |_, _| st0(1.0));
         vec![this, if w == 0 { 0 } else { target }, 0x7777]
     })
-    .goes_by_address(&[0x0056_8ad0])
     .run()
     .assert_same();
 }
@@ -232,7 +224,6 @@ fn check_will_kill_adds_up_the_spells_effects() {
 #[test]
 fn the_phantom_body_list_needs_a_proxy() {
     Diff::new(entry!(0x0081_8110, explosion::fn_00818110(Ptr) -> u32))
-        .goes_by_address(&[0x0045_c650, 0x004a_e750])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let proxy = e.mem.alloc(8);
@@ -256,22 +247,6 @@ fn a_body_gets_the_explosions_impulse() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_9ef0,
-        0x0045_7910,
-        0x0045_8620,
-        0x0045_bb20,
-        0x004a_3e00,
-        0x005d_bf20,
-        0x0062_7920,
-        0x009d_9f40,
-        0x00c9_c1d0,
-        0x00ec_62c0,
-    ])
-    .goes_by_address(&[0x004a_51b0])
-    .goes_by_address(&[0x004a_51b0])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         constants(e);
@@ -344,8 +319,6 @@ fn a_body_gets_the_explosions_impulse() {
             case.f32(1).to_bits(),
         ]
     })
-    .goes_by_address(&[0x004b_4ea0])
-    .goes_by_address(&[0x0063_10c0])
     .run()
     .assert_same();
 }
@@ -358,18 +331,6 @@ fn an_actor_explosion_pushes_or_knocks_down() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_9ef0,
-        0x0045_7990,
-        0x0046_1130,
-        0x0047_6a80,
-        0x004b_4880,
-        0x0089_3530,
-        0x00ec_62c0,
-    ])
-    .goes_by_address(&[0x005b_6f70])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -454,8 +415,6 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         e.register_double(CONSOLE_PRINT, ok);
         vec![this, actor, 1, 2, 3, explosion_item(e), 1.5f32.to_bits()]
     })
-    .goes_by_address(&[0x0052_4c40])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -468,21 +427,6 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3e20,
-        0x0043_9e90,
-        0x0045_43c0,
-        0x0045_c650,
-        0x004a_3e00,
-        0x004a_e750,
-        0x0082_5c00,
-        0x00c9_f530,
-        0x00ec_62c0,
-    ])
-    .goes_by_address(&[0x0063_9b20, 0x00c8_5810, POWF, FLOAT_MAX])
-    .goes_by_address(&[SETTING_HAS_FLAG])
-    .goes_by_address(&[0x005d_be10, 0x00c9_f420])
-    .goes_by_address(&[0x005d_be10, 0x00c9_f420])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -551,18 +495,6 @@ fn the_line_of_sight_pick() {
         0x0081_90d0,
         explosion::magic_caster_run_explosion_los_pick(Ptr, u32, u32, u32, u32) -> bool
     ))
-    .goes_by_address(&[
-        0x0045_43c0,
-        0x0059_ce80,
-        0x0088_53a0,
-        0x008c_71b0,
-        0x008d_6f30,
-        0x0093_06d0,
-        0x00c8_2870,
-    ])
-    .goes_by_address(&[0x0081_9250])
-    .goes_by_address(&[0x004a_39f0, 0x005d_be10])
-    .goes_by_address(&[0x004a_39f0, 0x005d_be10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -596,8 +528,6 @@ fn the_line_of_sight_pick() {
         e.register_double(PICK_SET_TO, ok);
         vec![e.mem.alloc(0x10), 1, 2, 3, if w == 0 { 0 } else { actor }]
     })
-    .goes_by_address(&[0x004a_3f70])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }

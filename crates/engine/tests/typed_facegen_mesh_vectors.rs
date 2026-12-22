@@ -22,26 +22,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, mesh_vectors};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0040_1000,
-    0x00ec_7ce3,
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0044_10f0,
-    0x0044_abd0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x006e_6da0,
-    0x008c_71b0,
-    0x00ec_7894,
-    0x0044_abd0,
-    0x006e_6da0,
-    0x008c_71b0,
-];
-
 /// The counters of the stand-ins: `_invalid_parameter_noinfo`, `_CxxThrowException`, the
 /// exception's constructor, the string's constructor from text, the two errors' constructors and
 /// the memory manager's free.
@@ -201,7 +181,6 @@ fn value(e: &mut Engine, this: u32, bytes: u32, kind: u32) -> u32 {
 #[test]
 fn mesh_vectors_iterators() {
     Diff::new(entry!(0x00ab_beb0, mesh_vectors::make_iterator(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         // The vector's state, or none (8).
         .inputs(&[
@@ -236,21 +215,18 @@ fn mesh_vectors_iterators() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_bf00, mesh_vectors::iterators_equal(Ptr, Ptr) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(iterator_pair)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0460, mesh_vectors::iterators_differ(Ptr, Ptr) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(iterator_pair)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_bf50, mesh_vectors::dereference(Ptr) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case: &Case| {
@@ -313,28 +289,24 @@ const ADVANCE: [Input; 3] = [STATE, Input::Flag, Input::Of(&[1, 0, 2, 5, 0xffff_
 #[test]
 fn mesh_vectors_advance() {
     Diff::new(entry!(0x00ac_1000, mesh_vectors::advance_words(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ADVANCE)
         .setup(advance_setup(WORDS))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0f40, mesh_vectors::advance_pairs(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ADVANCE)
         .setup(advance_setup(PAIRS))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0dc0, mesh_vectors::advance_triples(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ADVANCE)
         .setup(advance_setup(TRIPLES))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0e80, mesh_vectors::advance_quads(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ADVANCE)
         .setup(advance_setup(QUADS))
@@ -345,7 +317,6 @@ fn mesh_vectors_advance() {
 #[test]
 fn mesh_vectors_storage() {
     Diff::new(entry!(0x00ac_0b00, mesh_vectors::throw_too_long()))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .setup(|e, _: &Case| {
             world(e);
@@ -354,7 +325,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_c0a0, mesh_vectors::tidy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(|e, case: &Case| {
@@ -364,7 +334,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_c120, mesh_vectors::free_proxy(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(|e, case: &Case| {
@@ -374,7 +343,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_03a0, mesh_vectors::buy_bytes(Ptr, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE, Input::Of(&[1, 0, 100])])
         .setup(|e, case: &Case| {
@@ -387,7 +355,6 @@ fn mesh_vectors_storage() {
         0x00ab_bfc0,
         mesh_vectors::construct_bytes(Ptr, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&[STATE, Input::Of(&[3, 0, 64]), Input::Flag])
     .setup(|e, case: &Case| {
@@ -406,7 +373,6 @@ fn mesh_vectors_storage() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00ab_a0d0, mesh_vectors::bytes_with_count(Ptr, u32) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[Input::Of(&[7, 0, 300])])
         .setup(|e, case: &Case| {
@@ -416,7 +382,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_a1a0, mesh_vectors::destroy_bytes(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(|e, case: &Case| {
@@ -426,7 +391,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_1720, mesh_vectors::allocate_words(u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[
             Input::Of(&[1, 0, 100, 0x4000_0000, 0xffff_ffff]),
@@ -439,7 +403,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_c260, mesh_vectors::buy_words(Ptr, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE, Input::Of(&[3, 0, 0x3fff_ffff, 0x4000_0000])])
         .setup(|e, case: &Case| {
@@ -449,7 +412,6 @@ fn mesh_vectors_storage() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_a4f0, mesh_vectors::words_new(Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .setup(|e, _: &Case| {
             world(e);
@@ -495,7 +457,6 @@ const MOVES: [Input; 2] = [
 #[test]
 fn mesh_vectors_word_moves() {
     Diff::new(entry!(0x00ac_13c0, mesh_vectors::move_words(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&MOVES)
         .setup(|e, case: &Case| {
@@ -505,7 +466,6 @@ fn mesh_vectors_word_moves() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_1440, mesh_vectors::move_words_backward(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&MOVES)
         .setup(|e, case: &Case| {
@@ -515,7 +475,6 @@ fn mesh_vectors_word_moves() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_35d0, mesh_vectors::move_words_to(u32, u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&MOVES)
         .setup(|e, case: &Case| {
@@ -528,7 +487,6 @@ fn mesh_vectors_word_moves() {
         0x00ac_2060,
         mesh_vectors::move_words_between(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&MOVES)
     .setup(|e, case: &Case| {
@@ -566,7 +524,6 @@ fn backward(bytes: u32, extra: usize) -> impl Fn(&mut Engine, &Case) -> Vec<u32>
 #[test]
 fn mesh_vectors_copies() {
     Diff::new(entry!(0x00ac_1170, mesh_vectors::copy_triples(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(forward(TRIPLES, 0))
@@ -576,21 +533,18 @@ fn mesh_vectors_copies() {
         0x00ac_2c20,
         mesh_vectors::copy_triples_tagged(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(TRIPLES, 3))
     .run()
     .assert_same();
     Diff::new(entry!(0x00ac_1220, mesh_vectors::copy_quads(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(forward(QUADS, 0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_12d0, mesh_vectors::copy_pairs(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(forward(PAIRS, 0))
@@ -600,7 +554,6 @@ fn mesh_vectors_copies() {
         0x00ac_1a50,
         mesh_vectors::copy_triples_backward(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(backward(TRIPLES, 3))
@@ -610,7 +563,6 @@ fn mesh_vectors_copies() {
         0x00ac_1bf0,
         mesh_vectors::copy_quads_backward(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(backward(QUADS, 3))
@@ -620,28 +572,24 @@ fn mesh_vectors_copies() {
         0x00ac_1d10,
         mesh_vectors::copy_pairs_backward(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(backward(PAIRS, 3))
     .run()
     .assert_same();
     Diff::new(entry!(0x00ac_1370, mesh_vectors::move_triples_backward(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(backward(TRIPLES, 0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_14e0, mesh_vectors::move_quads_backward(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(backward(QUADS, 0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_1530, mesh_vectors::move_pairs_backward(u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&COPIES)
         .setup(backward(PAIRS, 0))
@@ -655,7 +603,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3370,
         mesh_vectors::construct_triples(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(TRIPLES, 3))
@@ -665,7 +612,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3820,
         mesh_vectors::construct_quads(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(QUADS, 3))
@@ -675,7 +621,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3900,
         mesh_vectors::construct_pairs(u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(PAIRS, 3))
@@ -685,7 +630,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3580,
         mesh_vectors::construct_triples_into(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(TRIPLES, 1))
@@ -695,7 +639,6 @@ fn mesh_vectors_constructs() {
         0x00ac_1af0,
         mesh_vectors::construct_triples_past(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(TRIPLES, 1))
@@ -705,7 +648,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3640,
         mesh_vectors::construct_quads_into(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(QUADS, 1))
@@ -715,7 +657,6 @@ fn mesh_vectors_constructs() {
         0x00ac_1b70,
         mesh_vectors::construct_quads_past(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(QUADS, 1))
@@ -725,7 +666,6 @@ fn mesh_vectors_constructs() {
         0x00ac_3690,
         mesh_vectors::construct_pairs_into(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(PAIRS, 1))
@@ -735,7 +675,6 @@ fn mesh_vectors_constructs() {
         0x00ac_1c90,
         mesh_vectors::construct_pairs_past(u32, u32, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&COPIES)
     .setup(forward(PAIRS, 1))
@@ -776,7 +715,6 @@ fn fill6(bytes: u32) -> impl Fn(&mut Engine, &Case) -> Vec<u32> {
 #[test]
 fn mesh_vectors_fills() {
     Diff::new(entry!(0x00ac_3300, mesh_vectors::fill_bytes(u32, u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[
             Input::Of(&[7, 0, 1, 300]),
@@ -793,7 +731,6 @@ fn mesh_vectors_fills() {
         0x00ac_16e0,
         mesh_vectors::fill_bytes_with(u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&[
         Input::Of(&[7, 0, 1, 300]),
@@ -807,7 +744,6 @@ fn mesh_vectors_fills() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00ac_3450, mesh_vectors::fill_words(u32, u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&FILLS)
         .setup(|e, case: &Case| {
@@ -817,7 +753,6 @@ fn mesh_vectors_fills() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_0ab0, mesh_vectors::fill_words_at(u32, u32, u32, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&FILLS)
         .setup(|e, case: &Case| {
@@ -830,7 +765,6 @@ fn mesh_vectors_fills() {
         0x00ac_20d0,
         mesh_vectors::fill_triples(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&FILLS)
     .setup(fill6(TRIPLES))
@@ -840,7 +774,6 @@ fn mesh_vectors_fills() {
         0x00ac_21b0,
         mesh_vectors::fill_quads(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&FILLS)
     .setup(fill6(QUADS))
@@ -850,7 +783,6 @@ fn mesh_vectors_fills() {
         0x00ac_2290,
         mesh_vectors::fill_pairs(u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&FILLS)
     .setup(fill6(PAIRS))
@@ -910,7 +842,6 @@ fn mesh_vectors_erase_and_clear() {
         0x00ab_c180,
         mesh_vectors::erase_words(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&ERASES)
     .setup(erase(WORDS))
@@ -920,7 +851,6 @@ fn mesh_vectors_erase_and_clear() {
         0x00ab_a9a0,
         mesh_vectors::erase_triples(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&ERASES)
     .setup(erase(TRIPLES))
@@ -930,7 +860,6 @@ fn mesh_vectors_erase_and_clear() {
         0x00ab_ac80,
         mesh_vectors::erase_quads(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&ERASES)
     .setup(erase(QUADS))
@@ -940,28 +869,24 @@ fn mesh_vectors_erase_and_clear() {
         0x00ab_af60,
         mesh_vectors::erase_pairs(Ptr, Ptr, u32, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&ERASES)
     .setup(erase(PAIRS))
     .run()
     .assert_same();
     Diff::new(entry!(0x00ac_2f70, mesh_vectors::clear_words(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(clear(WORDS))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_9cd0, mesh_vectors::clear_triples(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(clear(TRIPLES))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ab_9dc0, mesh_vectors::clear_quads(Ptr)))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(clear(QUADS))
@@ -1006,7 +931,6 @@ fn mesh_vectors_inserts() {
         0x00ab_c320,
         mesh_vectors::insert_words(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&INSERTS)
     .setup(insert(WORDS, 0x4000_0000))
@@ -1017,7 +941,6 @@ fn mesh_vectors_inserts() {
         0x00ab_ca90,
         mesh_vectors::insert_triples(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&INSERTS)
     .setup(insert(TRIPLES, 0x1555_5556))
@@ -1028,7 +951,6 @@ fn mesh_vectors_inserts() {
         0x00ab_d2e0,
         mesh_vectors::insert_quads(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&INSERTS)
     .setup(insert(QUADS, 0x1000_0000))
@@ -1039,7 +961,6 @@ fn mesh_vectors_inserts() {
         0x00ab_db10,
         mesh_vectors::insert_pairs(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&INSERTS)
     .setup(insert(PAIRS, 0x2000_0000))
@@ -1053,7 +974,6 @@ fn mesh_vectors_inserts() {
         0x00ab_db10,
         mesh_vectors::insert_pairs(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[1, 3]), Input::Flag])
@@ -1080,7 +1000,6 @@ fn mesh_vectors_triple_members() {
         0x00ab_a3c0,
         mesh_vectors::insert_triple(Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     // The state, the place (first, second, end), the iterator's proxy (the vector's, another, 0)
     // and the value.
@@ -1115,7 +1034,6 @@ fn mesh_vectors_triple_members() {
         0x00ab_9bc0,
         mesh_vectors::push_back_triple(Ptr, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&[STATE, Input::Of(&[0, 1, 2])])
     .setup(|e, case: &Case| {
@@ -1148,7 +1066,6 @@ fn mesh_vectors_resize() {
         0x00ab_a5d0,
         mesh_vectors::resize_words(Ptr, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&RESIZES)
     .setup(resize(WORDS))
@@ -1158,7 +1075,6 @@ fn mesh_vectors_resize() {
         0x00ab_a7b0,
         mesh_vectors::resize_triples(Ptr, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&RESIZES)
     .setup(resize(TRIPLES))
@@ -1168,7 +1084,6 @@ fn mesh_vectors_resize() {
         0x00ab_aaa0,
         mesh_vectors::resize_quads(Ptr, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&RESIZES)
     .setup(resize(QUADS))
@@ -1178,7 +1093,6 @@ fn mesh_vectors_resize() {
         0x00ab_ad80,
         mesh_vectors::resize_pairs(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .plain()
     .inputs(&RESIZES)
     .setup(resize(PAIRS))
@@ -1214,28 +1128,24 @@ const ASSIGNS: [Input; 2] = [STATE, Input::Of(&[2, 0, 1, 3, 4, 5, 6, 7, 8])];
 #[test]
 fn mesh_vectors_copy_and_assign() {
     Diff::new(entry!(0x00ac_0640, mesh_vectors::copy_triples_vector(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(copy(TRIPLES))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_08b0, mesh_vectors::copy_words_vector(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&[STATE])
         .setup(copy(WORDS))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_27c0, mesh_vectors::assign_triples(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ASSIGNS)
         .setup(assign(TRIPLES))
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_2ca0, mesh_vectors::assign_words(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
         .plain()
         .inputs(&ASSIGNS)
         .setup(assign(WORDS))

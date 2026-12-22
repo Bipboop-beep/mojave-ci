@@ -34,7 +34,6 @@ const CLEAR_WORD_AT_8: u32 = 0x00aa_0fe0;
 const USHORT_ARRAY_GROW: u32 = 0x00a5_b790;
 const CONTROLLER_HEAD_ASSIGN: u32 = 0x00a5_f860;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const NI_OBJECT_RTTI: u32 = 0x011f_4418;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
@@ -232,7 +231,6 @@ fn object_net_extra_data_operations() {
         0x00a5_b990,
         object_net::remove_extra_data_at(Ptr<NiObjectNET>, u16)
     ))
-    .goes_by_address(&[0x00a5_74b0])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -253,7 +251,6 @@ fn object_net_extra_data_operations() {
         object_net::insert_extra_data(Ptr<NiObjectNET>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -292,7 +289,6 @@ fn object_net_extra_data_operations() {
         object_net::set_extra_data_size(Ptr<NiObjectNET>, u16) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -311,7 +307,6 @@ fn object_net_extra_data_operations() {
         object_net::add_extra_data(Ptr<NiObjectNET>, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -341,16 +336,6 @@ fn object_net_extra_data_operations() {
         object_net::add_extra_data_unnamed(Ptr<NiObjectNET>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        STRSTR,
-        ALLOCATE,
-        FREE,
-        MEMCPY,
-        NAME_ADDRESS,
-        STRCAT_S,
-        FIXED_STRING_CONSTRUCT,
-        0x00a5_74b0,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -414,7 +399,6 @@ fn object_net_removals_and_controllers() {
         object_net::remove_extra_data(Ptr<NiObjectNET>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NAME_ADDRESS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -464,7 +448,6 @@ fn object_net_removals_and_controllers() {
         object_net::remove_all_extra_data(Ptr<NiObjectNET>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -533,7 +516,6 @@ fn object_net_removals_and_controllers() {
         object_net::remove_controller(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONTROLLER_HEAD_ASSIGN, NI_POINTER_DESTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -620,7 +602,6 @@ fn object_net_streaming_lifecycle_and_cloning() {
         object_net::link_object(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LINK_STUB, ALLOCATE, FREE, MEMCPY, NAME_ADDRESS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0x0500_000a, 0x0500_000b])])
     .setup(|e, c| {
@@ -708,7 +689,6 @@ fn object_net_streaming_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a5_c240, object_net::destruct(Ptr<NiObjectNET>)))
         .family(&NIMAIN)
-        .goes_by_address(&[FREE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -737,14 +717,6 @@ fn object_net_streaming_lifecycle_and_cloning() {
         object_net::copy_members(Ptr<NiObjectNET>, Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        CLONE_MAP_SET_AT,
-        ALLOCATE,
-        FREE,
-        MEMCPY,
-        NAME_ADDRESS,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -803,7 +775,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::save_binary(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LINK_STUB])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -850,14 +821,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::post_link_object(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        LINK_STUB,
-        NAME_ADDRESS,
-        CLEAR_WORD_AT_8,
-        ALLOCATE,
-        FREE,
-        MEMCPY,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -900,7 +863,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::ushort_array_scalar_deleting_destructor(Ptr, u8) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -917,7 +879,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::scalar_deleting_destructor(Ptr<NiObjectNET>, u8) -> Ptr<NiObjectNET>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FREE, SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -933,7 +894,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::is_equal(Ptr<NiObjectNET>, Ptr<NiObjectNET>) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FREE, USHORT_ARRAY_GROW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -1009,7 +969,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::get_viewer_strings(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, ALLOCATE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -1026,7 +985,6 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![obj, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

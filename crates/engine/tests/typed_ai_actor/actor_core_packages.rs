@@ -220,55 +220,6 @@ fn part_condition(e: &mut Engine, a: &[u32]) -> Ret {
     ret_f(answer_of(e, if a[1] == 0x1d { PART_29 } else { PART_30 }))
 }
 
-/// The callees of the other families, in this test by address: each a stand-in.
-const BY_ADDRESS: &[u32] = &[
-    0x0056_7d20,
-    0x0047_f520,
-    0x0047_f590,
-    0x0067_8610,
-    0x0067_4d40,
-    0x0067_5de0,
-    0x0067_5c20,
-    0x0067_6140,
-    0x0067_6280,
-    0x0047_d3f0,
-    0x005f_0bf0,
-    0x005f_0b50,
-    0x005f_0c40,
-    0x0041_cb10,
-    0x0042_26e0,
-    0x0041_81e0,
-    0x0043_9ef0,
-    0x0043_9e90,
-    0x0045_7990,
-    0x004a_7290,
-    0x006d_6f80,
-    0x006a_0480,
-    0x006e_3f30,
-    0x006e_29f0,
-    0x006e_5ee0,
-    0x006d_33c0,
-    0x006d_ad70,
-    0x0045_bb20,
-    0x0040_fc90,
-    0x0043_d4d0,
-    0x0044_edb0,
-    0x0086_7da0,
-    0x0086_7e30,
-    0x0070_5a00,
-    0x0045_7910,
-    0x0087_b190,
-    0x0087_b650,
-    0x0052_6100,
-    0x0052_6320,
-    0x004f_f7e0,
-    0x005d_43c0,
-    0x0067_8ca0,
-    0x0043_7bd0,
-    0x0043_7bf0,
-    0x0087_a730,
-];
-
 fn stand_ins(e: &mut Engine) {
     e.map(ANSWERS, 0x1000);
     for page in [
@@ -581,7 +532,6 @@ fn common(
         .family(&AI_QUERIES)
         .family(&DRAW)
         .family(&GAME_UPDATE)
-        .goes_by_address(BY_ADDRESS)
         .inputs(&inputs)
         .max_cases(96)
         .setup(move |e, case| {
@@ -762,9 +712,6 @@ fn actor_core_packages_move_to_navmesh_point() {
         actor_core_packages::move_to_navmesh_point(Ptr<_>, bool) -> bool
     ))
     .on_world(&[Input::Flag], |w, case| vec![w.actor, case.word(1)])
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(&[0x0050_7610])
-    .goes_by_address(&[0x006d_ce10])
     .run()
     .assert_same();
     // JIP LN's "AI Z fix": the seam keeps the direction's height, or declines and it is flattened.
@@ -785,9 +732,6 @@ fn actor_core_packages_move_to_navmesh_point() {
             vec![w.actor, 1]
         })
         .inputs(&[Input::Of(&SEEDS_WITH_JIP)])
-        .goes_by_address(&[0x0057_5d70])
-        .goes_by_address(&[0x0050_7610])
-        .goes_by_address(&[0x006d_ce10])
         .run()
         .assert_same();
     }

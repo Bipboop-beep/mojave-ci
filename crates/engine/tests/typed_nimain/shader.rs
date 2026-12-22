@@ -93,7 +93,6 @@ fn shader_destructors_and_library_accessors() {
         shader::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         object_world(e);
@@ -116,7 +115,6 @@ fn shader_destructors_and_library_accessors() {
         shader::declaration_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         object_world(e);

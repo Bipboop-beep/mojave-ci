@@ -23,7 +23,6 @@ fn answers(_: &mut Engine, a: &[u32]) -> Ret {
 fn ua_anim_delete() {
     Diff::new(entry!(0x0041_8d20, extra_data::access::anim_delete(u32, u32) -> u32))
         .extra_data_case()
-        .goes_by_address(&[0x0048_fb50])
         .inputs(&[Input::Of(&[0, 1, 2, 3, u32::MAX])])
         .setup(|e, case| {
             e.register(0x0048_fb50, noted);
@@ -370,10 +369,6 @@ fn ua_init_loaded() {
     .extra_data_case()
     .family_with_doubles(&engine_typed::save::SAVE)
     .family(&engine_typed::interface::INTERFACE)
-    .goes_by_address(&[0x0067_77b0])
-    .goes_by_address(&[0x0063_f7b0])
-    .goes_by_address(&[0x008d_f040])
-    .goes_by_address(&[0x0096_a2d0])
     .max_cases(3 * 2 * 2 * 5 * 3 * 3)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -384,8 +379,6 @@ fn ua_init_loaded() {
         Input::Of(&[0, 1, 2]),
     ])
     .setup(|e, c| ua_init_world(e, std::array::from_fn(|k| c.word(k))))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -482,7 +475,6 @@ fn ensure_ini_collection() {
         cell_refs::operations::ensure_ini_collection()
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_1000, 0x0040_4d00, 0x0096_a2d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         e.map(0x011f_9000, 0x1000);
@@ -508,13 +500,6 @@ fn cancel_manager_task() {
         cell_refs::queue::cancel_task(Ptr, Ptr, u32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[
-        0x0044_91c0,
-        0x0044_e050,
-        0x0040_b460,
-        0x0040_fca0,
-        0x0044_dd60,
-    ])
     .inputs(&[Input::Of(&[0, 1, 3, 4, 5, 6, 9]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0120_2000, 0x1000);
@@ -601,14 +586,6 @@ fn enqueue_task() {
         cell_refs::queue::enqueue_task(Ptr, u32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[
-        0x0044_91c0,
-        0x0092_c820,
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0040_1000,
-        0x0044_dfc0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         let interface = task_interface(e, c.word(0), c.word(1) != 0);
@@ -629,7 +606,6 @@ fn enqueue_task() {
 fn dequeue_task() {
     Diff::new(entry!(0x0044_cec0,cell_refs::queue::dequeue_task(Ptr,Ptr)->bool))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0044_91c0, 0x0092_c820, 0x0044_e4f0, 0x0044_dd60])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1]),

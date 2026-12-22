@@ -38,7 +38,6 @@ mod bhkshapephantom_dispatch {
             e.mem.set_u32(out + 0x40, 0xaa + case.word(0));
             args![this, out].to_vec()
         })
-        .goes_by_address(&[0x00a2_9680])
         .run()
         .assert_same();
     }
@@ -183,7 +182,6 @@ mod bhkstream_dispatch {
     #[test]
     fn bhk_stream_load_binary() {
         Diff::new(entry!(0x00cf_0f40, bhkstream_dispatch::bhk_stream_load_binary(u32, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -227,7 +225,6 @@ mod bhkstream_dispatch {
         Diff::new(
             entry!(0x00cf_10f0, bhkstream_dispatch::bhk_stream_load_binary_ov2(u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -326,7 +323,6 @@ mod bhkshape_geometry {
             e.mem.set_u8(stream + 0x1e5, byte);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_7650])
         .run()
         .assert_same();
     }
@@ -383,8 +379,6 @@ mod bhkshape_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x00c8_78c0, 0x0096_ae90, 0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -502,7 +496,6 @@ mod bhkshapecollection_object {
                 let (this, _, _shapes) = collection(e, &[5, 7], &[true, case.word(0)==0]);
                 args![this, 0x4444u32].to_vec()
             })
-            .goes_by_address(&[0x00c8_4ec0])
             .run()
             .assert_same();
     }
@@ -632,7 +625,6 @@ mod bhksimpleshapephantom_object {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 args![this, 0x9999u32 + case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_76f0, 0x00aa_13e0, 0x00c6_d190, 0x00c8_5900, 0x00c8_7700])
             .run()
             .assert_same();
     }
@@ -643,7 +635,6 @@ mod bhksimpleshapephantom_object {
             0x00c9_f050,
             bhksimpleshapephantom_object::bhk_simple_shape_phantom_init(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2fc0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -683,7 +674,6 @@ mod bhksimpleshapephantom_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, cinfo].to_vec()
         })
-        .goes_by_address(&[0x00d1_f730])
         .run()
         .assert_same();
     }
@@ -742,8 +732,6 @@ mod bhksimpleshapephantom_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x00c9_ed30, 0x0096_ae90, 0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -811,7 +799,6 @@ mod bhkspcollisionobject_object {
             let this = object(e, scene, world);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00a6_8bf0, 0x0040_fbf0, 0x0056_df20])
         .run()
         .assert_same();
     }
@@ -845,7 +832,6 @@ mod bhksphererepshape_object {
             0x00ca_05b0,
             bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_51c0, 0x00a7_d330])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -868,7 +854,6 @@ mod bhksphererepshape_object {
             e.mem.set_u32(word, 0x42 + case.word(0));
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90])
         .run()
         .assert_same();
     }
@@ -959,7 +944,6 @@ mod bhksphereshape_object {
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 args![this, 0x9999u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_76f0, 0x00aa_13e0, 0x0094_dbb0, 0x00c8_7700])
             .run()
             .assert_same();
     }
@@ -997,7 +981,6 @@ mod bhksphereshape_object {
             0x00ca_0900,
             bhksphereshape_object::bhk_sphere_shape_init(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1021,7 +1004,6 @@ mod bhksphereshape_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, cinfo].to_vec()
         })
-        .goes_by_address(&[0x00cd_8160])
         .run()
         .assert_same();
     }
@@ -1058,8 +1040,6 @@ mod bhksphereshape_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1146,7 +1126,6 @@ mod bhkspringaction_object {
             e.mem.set_u16(strings + 8, 16 + case.word(0) as u16);
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x00c8_ad40, 0x0096_ae90, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1226,7 +1205,6 @@ mod bhkstream_object {
         Diff::new(
             entry!(0x00cf_1270, bhkstream_object::bhk_stream_load_binary_ov3(u32, Ptr) -> u32),
         )
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1294,7 +1272,6 @@ mod bhkshape_query {
             0x00c8_4d50,
             bhkshape_query::bhk_shape_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_7850])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1377,7 +1354,6 @@ mod bhkshapephantom_service {
             0x00c9_ed30,
             bhkshapephantom_service::bhk_shape_phantom_get_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c9_f480, 0x00c9_ec00, 0x00a7_d330])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -1407,9 +1383,6 @@ mod bhkshapephantom_service {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90, 0x0045_8620, 0x00a5_9af0])
-        .goes_by_address(&[0x0062_4b10])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1448,7 +1421,6 @@ mod bhkspringaction_service {
     #[test]
     fn bhk_spring_action_create_cinfo() {
         Diff::new(entry!(0x00cc_2f90, bhkspringaction_service::bhk_spring_action_create_cinfo(Ptr, Ptr) -> u32))
-            .goes_by_address(&[0x00cc_2f40, 0x00cc_2b60])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -1737,7 +1709,6 @@ mod bhkshape_state {
             0x00c8_4fa0,
             bhkshape_state::bhk_shape_build_display_from_hk_geometry(Ptr, u32, Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_11f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1774,7 +1745,6 @@ mod bhkshape_state {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             args![this, 0x1111u32, geometry, 0x3333u32 + case.word(0), 0u32].to_vec()
         })
-        .goes_by_address(&[0x0045_8620, 0x00aa_13e0, 0x00a6_69f0])
         .run()
         .assert_same();
     }
@@ -1913,7 +1883,6 @@ mod bhkspringdamperconstraintmotor_state {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00d8_6100])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1938,9 +1907,7 @@ mod bhkspringdamperconstraintmotor_state {
 
     #[test]
     fn writes_the_two_words_through_the_output_object() {
-        Diff::new(entry!(0x00cf_4670, bhkspringdamperconstraintmotor_state::writes_the_two_words_through_the_output_object(Ptr<BhkSpringDamperConstraintMotor>, Ptr)))
-
-            .goes_by_address(&[0x00d8_6160]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_4670, bhkspringdamperconstraintmotor_state::writes_the_two_words_through_the_output_object(Ptr<BhkSpringDamperConstraintMotor>, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2005,7 +1972,6 @@ mod bhkstiffspringconstraint_state {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d4_f0f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2046,7 +2012,6 @@ mod bhkstiffspringconstraint_state {
             e.mem.set_f32(info + 0x10, 1.0 + case.word(0) as f32);
             args![cinfo, 0u32, info].to_vec()
         })
-        .goes_by_address(&[0x00c8_a1b0])
         .run()
         .assert_same();
     }

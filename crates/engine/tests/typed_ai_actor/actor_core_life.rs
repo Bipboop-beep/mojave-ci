@@ -192,110 +192,6 @@ fn npc_perks_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
     (answer != NO_ANSWER).then_some(answer)
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins), the AI family's
-/// members' among them.
-const BY_ADDRESS: &[u32] = &[
-    0x00ec_7750,
-    0x00c7_c3a0,
-    0x00c7_b1f0,
-    0x00c7_de60,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0046_ffb0,
-    0x0047_0470,
-    0x0047_d0b0,
-    0x0048_7f70,
-    0x0047_ded0,
-    0x004c_8f30,
-    0x0041_81e0,
-    0x0040_8d60,
-    0x0043_b370,
-    0x004a_e750,
-    0x0040_1000,
-    0x0040_3e20,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0041_a250,
-    0x0041_8890,
-    0x0040_77c0,
-    0x0042_26e0,
-    0x0082_4970,
-    0x0097_6680,
-    0x0096_f600,
-    0x00b4_f5c0,
-    0x0048_3710,
-    0x005f_0c80,
-    0x0050_fd90,
-    0x0050_fdf0,
-    0x004b_46a0,
-    0x0063_3c90,
-    0x0045_cec0,
-    0x008c_71b0,
-    0x0067_77b0,
-    0x0041_ca90,
-    0x0067_4d70,
-    0x0045_34f0,
-    0x0049_3bb0,
-    0x0044_1110,
-    0x0041_8520,
-    0x0048_26d0,
-    0x0041_0360,
-    0x0041_9ad0,
-    0x0041_8800,
-    0x0041_9ed0,
-    0x0041_9f80,
-    0x0040_ea20,
-    0x0056_b2d0,
-    0x0050_ea90,
-    0x00a5_bdd0,
-    0x0040_fbf0,
-    0x0040_fba0,
-    0x005b_e5c0,
-    0x005d_e0f0,
-    0x0043_fcd0,
-    0x0043_b230,
-    0x0065_3270,
-    0x0042_2700,
-    0x0056_fac0,
-    0x0045_c6b0,
-    0x0051_b860,
-    0x005a_bf60,
-    0x005e_5320,
-    0x0066_e100,
-    0x0081_53b0,
-    0x0083_5980,
-    0x0096_aaf0,
-    0x004e_a950,
-    0x005b_a180,
-    0x005b_a360,
-    0x005b_a540,
-    0x005c_6b40,
-    0x005d_43c0,
-    0x005f_78e0,
-    0x0040_ab30,
-    0x0043_b1b0,
-    0x004a_de00,
-    0x004e_4660,
-    0x004f_d380,
-    0x0048_1610,
-    0x0081_5300,
-    0x0043_8170,
-    0x0046_a010,
-    0x004a_3a20,
-    0x005b_a130,
-    0x005b_a310,
-    0x005b_a4f0,
-    0x0047_6b70,
-    0x0048_1680,
-    0x0055_3300,
-    0x0055_a2f0,
-    0x0043_81b0,
-    0x0072_6bf0,
-    0x0076_1540,
-    0x0087_a730,
-];
-
 /// The stand-ins (each tag answers its word) and the exe's pages.
 fn stand_ins(e: &mut Engine) {
     const ALLOCATE_BYTES: u32 = 0x00aa_1070;
@@ -624,14 +520,6 @@ fn on_seeds(
     inputs.extend_from_slice(extra);
     diff.family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[
-            0x0061_cc40,
-            0x0065_8930,
-            0x0052_8cb0,
-            0x0044_cbf0,
-            0x00c7_f060,
-        ])
         .max_calls(4000)
         .inputs(&inputs)
         .max_cases(32)
@@ -659,14 +547,12 @@ const FLAGS_3: [u32; 3] = [0, 1, 0x100];
 #[test]
 fn actor_core_accessors_3d_load_and_item_count() {
     Diff::new(entry!(0x0087_d860, actor_core::second_owner_init(Ptr) -> Ptr))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, w, _| vec![w.actor + 0xa8])
         .max_cases(4)
         .integer_only()
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_e920, actor_core::node_flag_4(Ptr) -> bool))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[Input::Of(&BYTES)], |e, w, case| {
             e.mem.set_u8(w.node + 0x60, case.word(1) as u8);
             vec![w.node]
@@ -676,7 +562,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_e940, actor_core::node_flag_20(Ptr) -> bool))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[Input::Of(&BYTES)], |e, w, case| {
             e.mem.set_u8(w.node + 0x60, case.word(1) as u8);
             vec![w.node]
@@ -689,7 +574,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         0x0087_e960,
         actor_core::set_turret_behavior(Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(&[Input::Of(&FLAGS_3)], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
@@ -698,32 +582,27 @@ fn actor_core_accessors_3d_load_and_item_count() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_e980, actor_core::controller_proxy_word(Ptr) -> u32))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, w, _| vec![w.character_controller])
         .max_cases(4)
         .integer_only()
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_e9a0, actor_core::bip01_yaw_name() -> u32))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, _, _| vec![])
         .max_cases(2)
         .integer_only()
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_e9b0, actor_core::free_block(Ptr)))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, w, _| vec![w.controller])
         .max_cases(2)
         .integer_only()
-        .goes_by_address(&[0x0055_3380])
         .run()
         .assert_same();
     Diff::new(entry!(
         0x0087_e9d0,
         actor_core::set_controller_byte_255(Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(
         &[Input::Of(&[0, 1, 2]), Input::Of(&FLAGS_3)],
         |e, w, case| {
@@ -736,7 +615,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_ea20, actor_core::controller_init_flag(Ptr) -> u8))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, w, _| vec![w.controller])
         .max_cases(6)
         .integer_only()
@@ -746,7 +624,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         0x0087_ea40,
         actor_core::set_controller_group(Ptr, u32)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(&[Input::Of(&[7, 0xffff_ffff])], |_, w, case| {
         vec![w.controller, case.word(1)]
     })
@@ -758,7 +635,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         0x0087_ea60,
         actor_core::set_controller_byte_224(Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(&[Input::Of(&FLAGS_3)], |_, w, case| {
         vec![w.controller, case.word(1)]
     })
@@ -770,14 +646,12 @@ fn actor_core_accessors_3d_load_and_item_count() {
         0x0087_ea80,
         actor_core::set_controller_proxy(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(&[], |_, w, _| vec![w.controller, w.character_controller])
     .max_cases(4)
     .integer_only()
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_eaa0, actor_core::address_40(Ptr) -> u32))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[Input::Of(&[0x0400_0000, 0xffff_fff0])], |_, _, case| {
             vec![case.word(1)]
         })
@@ -786,7 +660,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_eed0, actor_core::package_byte_be(Ptr) -> u8))
-        .goes_by_address(&[0x004b_f220])
         .on_few(&[], |_, w, _| vec![w.package])
         .max_cases(6)
         .integer_only()
@@ -796,7 +669,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
         0x0087_e100,
         actor_core::set_node_flag_800000(Ptr, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
     .on_few(&[Input::Of(&FLAGS_3)], |_, w, case| {
         vec![w.node, case.word(1)]
     })
@@ -805,7 +677,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0057_5610, actor_core::item_count_in_container(Ptr, u32) -> u32))
-        .goes_by_address(&[0x004b_f220])
         .on_world(&[], |_, w, _| vec![w.actor, 0x0400_0200])
         .max_cases(8)
         .integer_only()
@@ -814,7 +685,6 @@ fn actor_core_accessors_3d_load_and_item_count() {
     // The 3D load: no node, a node with or without a process, the setting on or off; the actor is
     // never hurt (`008b7b70`), so the locomotion's reload (`008b7360`) is not reached.
     Diff::new(entry!(0x0087_e060, actor_core::load_3d(Ptr, u8) -> u32))
-        .goes_by_address(&[0x004b_f220])
         .on_world(&[Input::Of(&FLAGS_3)], |_, w, case| {
             vec![w.actor, case.word(1)]
         })
@@ -833,11 +703,8 @@ fn actor_core_construction() {
         .on_world(&[Input::Of(&FLAGS_3)], |_, w, case| {
             vec![w.actor, case.word(1)]
         })
-        .goes_by_address(&[0x0082_2a40])
         .max_cases(24)
         .integer_only()
-        .goes_by_address(&[0x00ca_0dc0])
-        .goes_by_address(&[0x004e_de70, 0x0096_a970, 0x0096_afc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_d890, actor_core::init_fields(Ptr, u8)))
@@ -846,9 +713,6 @@ fn actor_core_construction() {
             vec![w.actor, case.word(1)]
         })
         .max_cases(24)
-        .goes_by_address(&[0x005f_65d0])
-        .goes_by_address(&[0x00ca_0dc0])
-        .goes_by_address(&[0x004e_de70, 0x0096_a970, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -862,7 +726,6 @@ fn actor_core_destruction() {
     // destructor puts in holds the actor's own stand-ins (answering 0), for the members it runs on
     // the actor after that (the interrupt package's end, the other mobile objects' clean-up).
     Diff::new(entry!(0x0087_dcb0, actor_core::destroy(Ptr)))
-        .goes_by_address(&[0x004b_f220, 0x00b6_6050])
         .on_world(&[Input::Of(&[0, jip_patches::NPC_PERKS])], |e, w, case| {
             e.set_jip_patches(case.word(1));
             e.on_site(SiteSlot::new(Owner::Jip, 0x0087_de3f), npc_perks_seam);
@@ -875,11 +738,6 @@ fn actor_core_destruction() {
             vec![w.actor]
         })
         .integer_only()
-        .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
-        .goes_by_address(&[0x004c_8c10])
-        .goes_by_address(&[0x0057_6760])
-        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8d10])
-        .goes_by_address(&[0x0055_a430, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -909,11 +767,8 @@ fn actor_core_ragdoll_set_up() {
             case.word(3),
         ]
     })
-    .goes_by_address(&[0x004b_05d0, 0x0063_f7b0, 0x0044_7080])
     .max_cases(48)
     .integer_only()
-    .goes_by_address(&[0x0060_7810, 0x00c7_5ad0])
-    .goes_by_address(&[0x0055_d520, 0x0063_d040, 0x0070_c440])
     .run()
     .assert_same();
 }
@@ -937,7 +792,6 @@ fn actor_core_package_start_and_end() {
     .ignore_calls(&[0x0048_3710, 0x005d_43c0])
     .max_cases(40)
     .integer_only()
-    .goes_by_address(&[0x0056_9b80])
     .run()
     .assert_same();
 }
@@ -951,9 +805,6 @@ fn actor_core_default_inventory() {
         .on_world(&[], |_, w, _| vec![w.actor])
         .max_cases(16)
         .integer_only()
-        .goes_by_address(&[0x004d_1960])
-        .goes_by_address(&[0x0048_72e0])
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

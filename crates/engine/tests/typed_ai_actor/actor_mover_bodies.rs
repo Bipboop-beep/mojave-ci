@@ -831,113 +831,6 @@ const IN_PLACE: &[u32] = &[
     0x006a_9520,
 ];
 
-/// The other families' typed callees, by address in these tests.
-const BY_ADDRESS: &[u32] = &[
-    0x008e_ea60,
-    0x009d_9ec0,
-    0x0082_2510,
-    0x006d_2c00,
-    // The reference's world space and water height (cell references).
-    0x0057_5d70,
-    0x0057_b0a0,
-    0x0048_3710,
-    0x0040_1000,
-    0x0040_1030,
-    0x0045_cbc0,
-    0x00aa_13e0,
-    // Pathing.
-    0x0043_9ef0,
-    0x0059_5c80,
-    0x0045_7990,
-    0x0040_8840,
-    0x0058_9850,
-    0x006b_05a0,
-    0x006b_7850,
-    0x006c_93a0,
-    0x006d_0900,
-    0x006d_1bc0,
-    0x006d_3ac0,
-    0x006d_53b0,
-    0x006d_5420,
-    0x006d_61e0,
-    0x006d_cbb0,
-    0x006d_cce0,
-    0x006d_cee0,
-    0x006d_d4f0,
-    0x006d_d6a0,
-    0x006e_22f0,
-    0x006e_2420,
-    0x006e_25d0,
-    0x006e_2620,
-    0x006e_26a0,
-    0x006e_29f0,
-    0x006e_2b20,
-    0x006e_2f80,
-    0x006e_5940,
-    0x006e_6010,
-    0x006e_7650,
-    0x006e_7720,
-    0x006e_78b0,
-    0x006e_78d0,
-    0x006e_8790,
-    0x006e_8b10,
-    0x006e_8d50,
-    0x006e_8f40,
-    0x006e_bf30,
-    0x006e_bf60,
-    0x006e_bf90,
-    0x006d_6f80,
-    0x004a_7290,
-    // Scene, animation, dispatch, forms, the C runtime, save, the thread test's.
-    0x0066_b0d0,
-    0x0055_9a40,
-    0x0063_3c90,
-    0x0045_cec0,
-    0x0040_1970,
-    0x0040_f6e0,
-    0x0040_fc90,
-    0x005f_0b50,
-    0x005f_0c40,
-    0x0047_d0b0,
-    0x00ec_62c0,
-    0x0086_5db0,
-    0x0043_d4d0,
-    0x0044_edb0,
-    // What the `Actor` members ask: their queries, forms, extra data, draw and game update.
-    0x0049_3bb0,
-    0x0093_44a0,
-    0x0041_ca90,
-    0x008d_6f30,
-    0x005f_0bf0,
-    0x0067_0b90,
-    0x0067_77b0,
-    0x0041_81e0,
-    0x0047_c850,
-    0x004e_af60,
-    0x0045_af00,
-    0x0049_1040,
-    0x0049_4390,
-    0x0049_5be0,
-    0x0086_5e50,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0087_b190,
-    0x0087_b650,
-    0x004f_f7e0,
-    0x0049_68b0,
-    0x0043_7bd0,
-    0x0043_7bf0,
-    0x004b_13c0,
-    0x0087_a730,
-    0x004b_4500,
-    0x0084_d030,
-    0x0040_3e20,
-    0x0045_7910,
-    0x0069_ef80,
-    0x0076_b610,
-    0x0084_54f0,
-];
-
 /// The common part of every Diff here, and the worlds it runs over: the seed first, then the other
 /// inputs.
 trait Mover {
@@ -959,10 +852,6 @@ impl Mover for Diff {
     fn on_world(self, inputs: &[Input], full: bool, words: Words) -> Diff {
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
-            // The heading's sine and cosine (`009e1640`): the sky's angle tables and the string
-            // length.
-            .goes_by_address(&[0x0063_9730, 0x0082_5c00])
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .inputs(inputs)
@@ -1261,24 +1150,10 @@ const RADII: &[u32] = &[0, 0x4248_0000, 0xbf80_0000];
 fn actor_mover_pathing_requests() {
     Diff::new(entry!(0x009d_b090, actor_mover::start_pathing(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(ALL)], false, |_, w, _| vec![w.mover, w.given])
-        .goes_by_address(&[
-            0x004e_de70,
-            0x005e_03d0,
-            0x006d_dbe0,
-            0x006e_b9d0,
-            0x0096_afc0,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_ba30, actor_mover::request_path(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(FEW)], false, |_, w, _| vec![w.mover, w.given])
-        .goes_by_address(&[
-            0x004e_de70,
-            0x005e_03d0,
-            0x006d_dbe0,
-            0x006e_b9d0,
-            0x0096_afc0,
-        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1288,13 +1163,6 @@ fn actor_mover_pathing_requests() {
     .on_world(&[Input::Of(FEW), Input::Of(RADII)], false, |_, w, case| {
         vec![w.mover, w.position, w.cell, 1, case.word(1), 0x0bad_a001]
     })
-    .goes_by_address(&[
-        0x004e_de70,
-        0x005e_03d0,
-        0x006d_dbe0,
-        0x006e_b9d0,
-        0x0096_afc0,
-    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1316,7 +1184,6 @@ fn actor_mover_pathing_requests() {
             ]
         },
     )
-    .goes_by_address(&[0x005e_03d0, 0x006d_dbe0, 0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1326,7 +1193,6 @@ fn actor_mover_pathing_requests() {
     .on_world(&[Input::Of(FEW), Input::Of(RADII)], false, |_, w, case| {
         vec![w.mover, w.player, case.word(1), 0x0bad_a001]
     })
-    .goes_by_address(&[0x005e_03d0, 0x006d_dbe0, 0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1336,7 +1202,6 @@ fn actor_mover_pathing_requests() {
     .on_world(&[Input::Of(FEW), Input::Of(RADII)], false, |_, w, case| {
         vec![w.mover, w.player, case.word(1), 0x0bad_a001]
     })
-    .goes_by_address(&[0x005e_03d0, 0x006d_dbe0, 0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1439,14 +1304,12 @@ fn actor_mover_pathing_failures() {
     .assert_same();
     Diff::new(entry!(0x009d_e8b0, actor_mover::unstick(Ptr)))
         .on_mover(ALL, false)
-        .goes_by_address(&[0x0057_3800, 0x0057_5830, 0x006d_cd70])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_f010, actor_mover::move_actor_to_location(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(FEW)], false, |_, w, _| {
             vec![w.mover, w.position]
         })
-        .goes_by_address(&[0x0057_3800, 0x0057_5830])
         .run()
         .assert_same();
 }
@@ -1461,7 +1324,6 @@ fn actor_mover_save_and_load() {
     Diff::new(entry!(0x009d_f3d0, actor_mover::load_game(Ptr, Ptr)))
         .on_world(&[Input::Of(ALL)], false, |_, w, _| vec![w.mover, w.buffer])
         .integer_only()
-        .goes_by_address(&[0x006d_d540])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_f8c0, actor_mover::init_load_game(Ptr, Ptr)))
@@ -1472,7 +1334,6 @@ fn actor_mover_save_and_load() {
     Diff::new(entry!(0x009d_fa00, actor_mover::finish_load_game(Ptr, u32)))
         .on_mover_and(FEW, false, &[0])
         .integer_only()
-        .goes_by_address(&[0x006e_b9d0])
         .run()
         .assert_same();
 }
@@ -1585,8 +1446,6 @@ fn combat_move_request() {
     Diff::new(entry!(0x009d_7d00,engine_typed::ai::move_ai::request_path(Ptr,Ptr)->bool))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0063_9730, 0x0082_5c00])
         .ignore_calls(IN_PLACE)
         .max_calls(4000)
         .inputs(&[Input::Of(FEW), Input::Of(&[1, 2, 3, 8]), Input::Of(RADII)])
@@ -1623,16 +1482,6 @@ fn combat_move_request() {
             e.mem.set_u32(state + 0x90, 0);
             vec![p, avoid]
         })
-        .goes_by_address(&[
-            0x0040_30b0,
-            0x0058_6150,
-            0x0070_58c0,
-            0x006e_4a50,
-            0x006e_4bf0,
-            0x006e_2980,
-        ])
-        .goes_by_address(&[0x0040_1170, 0x0069_e390, 0x0068_38b0])
-        .goes_by_address(&[0x004e_de70, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -1694,22 +1543,6 @@ fn engage_optimal_path() {
                 vec![p, c.word(1)]
             },
         )
-        .goes_by_address(&[
-            0x0040_30b0,
-            0x0058_6150,
-            0x0043_5e00,
-            0x0097_ede0,
-            0x006e_5d10,
-            0x006d_ad70,
-            0x006e_5ee0,
-            0x006e_4ef0,
-            0x006e_4320,
-            0x0057_5650,
-            0x0040_1170,
-            0x0069_e390,
-            0x0068_38b0,
-        ])
-        .goes_by_address(&[0x004e_de70, 0x0050_7610, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -1775,21 +1608,6 @@ fn evade_start_wait_fail_and_arrive() {
                 vec![p]
             },
         )
-        .goes_by_address(&[
-            0x0058_6150,
-            0x006e_5390,
-            0x006e_29f0,
-            0x006e_2bb0,
-            0x006d_61e0,
-            0x006d_ad70,
-            0x0040_1030,
-            0x0057_5650,
-            0x0040_3e20,
-            0x008d_f000,
-            0x004f_b070,
-        ])
-        .goes_by_address(&[0x005a_4320])
-        .goes_by_address(&[0x004e_de70, 0x0050_7610, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -1831,7 +1649,6 @@ fn hiding_without_cover_and_path_failure() {
                 vec![p]
             },
         )
-        .goes_by_address(&[0x0040_30b0, 0x0058_6150, 0x0043_5dd0, 0x0043_9ef0])
         .run()
         .assert_same();
 }

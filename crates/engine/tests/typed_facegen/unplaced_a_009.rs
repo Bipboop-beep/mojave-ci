@@ -248,7 +248,6 @@ fn model_map_lookup_holders_and_kill_by_name() {
     .family_with_doubles(&PATHING)
     .family_with_doubles(&AI)
     .family_with_doubles(&CELL_REFS)
-    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         map_facegen_globals(e);
@@ -329,7 +328,6 @@ fn model_map_lookup_holders_and_kill_by_name() {
     .family_with_doubles(&DISPATCH)
     .family_with_doubles(&PATHING)
     .family_with_doubles(&CRT)
-    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         map_facegen_globals(e);
@@ -517,7 +515,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
     .family_with_doubles(&DISPATCH)
     .family_with_doubles(&SCENE)
     .family_with_doubles(&PATHING)
-    .goes_by_address(&[0x0082_f1f0])
     .ignore_calls(&[
         0x0065_7c00,
         0x0065_7c20,
@@ -550,7 +547,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
     .family_with_doubles(&SCENE)
     .family_with_doubles(&PATHING)
     .family_with_doubles(&AI)
-    .goes_by_address(&[0x0082_f1f0, 0x0044_b130, 0x0040_1030, 0x0044_a170])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -565,13 +561,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         e.mem.set_u8(this + 0x20, 1);
         vec![this, u32::from(mode == 0)]
     })
-    .goes_by_address(&[
-        0x0044_dee0,
-        0x0044_ac20,
-        0x005c_a4f0,
-        0x0043_b1d0,
-        0x00ec_5fce,
-    ])
     .run()
     .assert_same();
 
@@ -588,7 +577,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
     .family_with_doubles(&PATHING)
     .family_with_doubles(&AI)
     .family_with_doubles(&GAME_UPDATE)
-    .goes_by_address(&[0x0082_f1f0, 0x0040_1030, 0x0044_a170])
     .ignore_calls(&[
         0x0065_7c00,
         0x0065_7c20,
@@ -623,7 +611,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         };
         vec![this, model]
     })
-    .goes_by_address(&[0x0044_dee0, 0x0044_ac20, 0x005c_a4f0, 0x0043_b1d0])
     .run()
     .assert_same();
 
@@ -632,7 +619,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         0x0065_0cb0,
         unplaced_a_009::model_map_evict_oldest(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0044_dee0, 0x0044_ac20, 0x005c_a4f0, 0x0043_b1d0])
     .family(&FACEGEN)
     .family(&leaf::LEAVES)
     .family_with_doubles(&ANIMATION)
@@ -641,7 +627,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
     .family_with_doubles(&PATHING)
     .family_with_doubles(&AI)
     .family_with_doubles(&GAME_UPDATE)
-    .goes_by_address(&[0x0082_f1f0, 0x0040_1030, 0x0044_a170])
     .ignore_calls(&[
         0x0065_7c00,
         0x0065_7c20,
@@ -668,7 +653,6 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         let this = alloc_sentinel(e, 0x24);
         vec![this, case.word(0), skipped]
     })
-    .goes_by_address(&[0x00ec_5fce])
     .run()
     .assert_same();
 }
@@ -725,7 +709,6 @@ fn replace_property_holder_and_swap_face_lod() {
         .family_with_doubles(&SCENE)
         .family_with_doubles(&CRT)
         .family(&SKY)
-        .goes_by_address(&[0x0082_f1f0, 0x0045_7b80])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -1718,7 +1701,6 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
         unplaced_a_009::string_map_subclass_construct(Ptr, u32, u8) -> Ptr
     ))
     .family(&FACEGEN)
-    .goes_by_address(&[0x00aa_1070])
     .inputs(&[Input::Of(&[7, 37]), Input::Of(&[0, 1, 0xff])])
     .setup(|e, case| {
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
@@ -1835,13 +1817,6 @@ fn model_extra_data_egm_and_file_size_helpers() {
         .family_with_doubles(&MAGIC)
         .family_with_doubles(&CRT)
         .family_with_doubles(&ARCHIVES)
-        .goes_by_address(&[
-            0x0044_a4c0,
-            0x0044_a500,
-            0x0044_a540,
-            0x0044_a580,
-            0x0044_a730,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             map_facegen_globals(e);
@@ -1897,7 +1872,6 @@ fn model_extra_data_egm_and_file_size_helpers() {
         e.mem.set_u32(this + 8, if mode == 0 { 0 } else { data });
         vec![this]
     })
-    .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
     .run()
     .assert_same();
 
@@ -1943,13 +1917,6 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family_with_doubles(&MAGIC)
         .family_with_doubles(&CRT)
         .family_with_doubles(&ARCHIVES)
-        .goes_by_address(&[
-            0x0044_a4c0,
-            0x0044_a500,
-            0x0044_a540,
-            0x0044_a580,
-            0x0044_a730,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             map_facegen_globals(e);
@@ -2037,7 +2004,6 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
         })
-        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 
@@ -2060,7 +2026,6 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
         })
-        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 
@@ -2189,7 +2154,6 @@ fn std_vector_constructors_and_iterators() {
     .family(&FACEGEN)
     .inputs(&[Input::Of(&[0])])
     .setup(destruct_setup)
-    .goes_by_address(&[0x0048_3710])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2199,7 +2163,6 @@ fn std_vector_constructors_and_iterators() {
     .family(&FACEGEN)
     .inputs(&[Input::Of(&[0])])
     .setup(destruct_setup)
-    .goes_by_address(&[0x0048_3710])
     .run()
     .assert_same();
 
@@ -2320,7 +2283,6 @@ fn std_vector_constructors_and_iterators() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(clear_setup(0x1c))
-        .goes_by_address(&[0x0043_b1d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cef0, unplaced_a_009::vector_large_clear(Ptr)))
@@ -2333,7 +2295,6 @@ fn std_vector_constructors_and_iterators() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(clear_setup(0x58))
-        .goes_by_address(&[0x0043_b1d0])
         .run()
         .assert_same();
 }

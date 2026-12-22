@@ -190,7 +190,6 @@ impl Nodes for Diff {
         // The renderer's camera hand-over (the draw family's) stands in.
         // So does `NiPointer`'s assign (the AI family's), which the child array's `SetAt` calls.
         self.common(function)
-            .goes_by_address(&[0x004e_9bb0, 0x006e_5cc0])
     }
 }
 
@@ -645,7 +644,6 @@ fn scene_attach_child() {
         children::attach_child(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a5_ed10)
-    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 0x100]),
@@ -681,7 +679,6 @@ fn scene_add_first_empty() {
         children::add_first_empty(Ptr<_>, Ptr<_>) -> u32
     ))
     .nodes(0x00a5_eb20)
-    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -719,7 +716,6 @@ fn scene_detach_child() {
     // The slot (a stand-in or `NiNode`'s); the child (the first, the third, a stranger, null).
     Diff::new(entry!(0x00a5_d8f0, children::detach_child(Ptr<_>, u32)))
         .nodes(0x00a5_d8f0)
-        .goes_by_address(&[0x0086_9260])
         .inputs(&[Input::Flag, Input::Of(&[0, 2, 5, 6])])
         .setup(|e, case| {
             let n = through_slot_world(e, case, 0xe4, 0x00a5_e780);
@@ -740,7 +736,6 @@ fn scene_detach_child_at() {
     // The slot; the index (each, past the end).
     Diff::new(entry!(0x00a5_d8a0, children::detach_child_at(Ptr<_>, u32)))
         .nodes(0x00a5_d8a0)
-        .goes_by_address(&[0x0086_9260])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 0x10000])])
         .setup(|e, case| {
             let n = through_slot_world(e, case, 0xec, 0x00a5_e690);
@@ -759,7 +754,6 @@ fn scene_set_at_dropping() {
         children::set_at_dropping(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a9_3ea0)
-    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 3, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let n = through_slot_world(e, case, 0xf4, 0x00a5_ee30);
@@ -784,7 +778,6 @@ fn scene_detach_child_at_out() {
         children::detach_child_at_out(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a5_e690)
-    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x10002]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -809,7 +802,6 @@ fn scene_detach_child_out() {
         children::detach_child_out(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a5_e780)
-    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(&[0, 2, 5, 6]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -837,7 +829,6 @@ fn scene_set_at() {
     // one there); the out word (empty or a stranger).
     Diff::new(entry!(0x00a5_ee30, children::set_at(Ptr<_>, u32, u32, u32)))
         .nodes(0x00a5_ee30)
-        .goes_by_address(&[0x0060_bef0, 0x0063_1820])
         .inputs(&[Input::Of(&[0, 1, 3, 6]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -1110,7 +1101,6 @@ fn scene_object_new() {
             }
             vec![b]
         })
-        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
 }
@@ -1137,8 +1127,6 @@ fn scene_object_drop() {
             }
             vec![n]
         })
-        .goes_by_address(&[0x004a_4650])
-        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
 }
@@ -1148,7 +1136,6 @@ fn master_particle_node() {
     use engine_typed::scene::master;
     Diff::new(entry!(0x00c5_da70, master::construct(Ptr) -> Ptr))
         .nodes(0x00c5_da70)
-        .goes_by_address(&[0x004a_ff00, 0x00a5_c200, 0x00e7_4d40])
         .setup(|e, _| {
             world(e);
             let system = e.mem.alloc(0xe0);
@@ -1164,13 +1151,11 @@ fn scene_node_new() {
     // The initial size.
     Diff::new(entry!(0x00a5_ecb0, node::node_new(Ptr<_>, u32) -> Ptr<_>))
         .nodes(0x00a5_ecb0)
-        .goes_by_address(&[0x004a_ff00])
         .inputs(&[Input::Of(&[0, 1, 0x10000])])
         .setup(|e, case| {
             world(e);
             vec![e.mem.alloc(0xac), case.word(0)]
         })
-        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
 }
@@ -1181,7 +1166,6 @@ fn scene_node_drop() {
     // stores before it detaches (`NiNode`'s own, or a stand-in); a bound.
     Diff::new(entry!(0x00a5_e930, node::node_drop(Ptr<_>)))
         .nodes(0x00a5_e930)
-        .goes_by_address(&[0x004b_0220, 0x0086_9260])
         .inputs(&[Input::Of(&[0, 3]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -1194,8 +1178,6 @@ fn scene_node_drop() {
             }
             vec![n]
         })
-        .goes_by_address(&[0x004a_4650])
-        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
 }
@@ -1208,15 +1190,12 @@ fn scene_node_delete() {
         node::node_delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .nodes(0x00a5_ece0)
-    .goes_by_address(&[0x004b_0220, 0x0086_9260])
     .inputs(&[Input::Of(&[0, 1, 2, 0x101])])
     .setup(|e, case| {
         world(e);
         let n = parent_node(e, 3, 3);
         vec![n, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460, 0x004a_4650])
-    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }
@@ -1353,7 +1332,6 @@ fn culling_process_scene() {
         culling::process::process_scene(Ptr<_>, Ptr<_>, Ptr<_>, u32)
     ))
     .culling_translated(0x00a6_9570)
-    .goes_by_address(&[0x00a5_9e00, 0x004e_9bb0])
     .main_thread(0)
     .inputs(&PROCESS_SCENE_INPUTS)
     .setup(process_scene_words)
@@ -1411,7 +1389,6 @@ fn camera_new() {
         }
         vec![b]
     })
-    .goes_by_address(&[0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -1434,8 +1411,6 @@ fn camera_delete() {
         }
         vec![c, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460, 0x004a_4650])
-    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }
@@ -1505,7 +1480,6 @@ fn master_insert_emitter() {
     use engine_typed::scene::master;
     Diff::new(entry!(0x00c5_dcd0, master::add_emitter(Ptr, u32)))
         .master(0x00c5_dcd0)
-        .goes_by_address(&[0x00a5_a310])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let system = master_system(

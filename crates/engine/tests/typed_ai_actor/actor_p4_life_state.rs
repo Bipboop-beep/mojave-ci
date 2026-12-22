@@ -627,91 +627,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins, or their translations:
-/// the point maths, `_ftol2`, `0040ebd0`, the byte setting and the `NiPointer` assignment).
-const BY_ADDRESS: &[u32] = &[
-    0x0048_3710,
-    0x006d_2c00,
-    0x0040_1170,
-    0x0040_3550,
-    0x0046_ffb0,
-    0x0049_74a0,
-    0x004a_e6a0,
-    0x0056_73e0,
-    0x0056_7400,
-    0x0040_8d60,
-    0x0048_26d0,
-    0x005a_9140,
-    0x0066_b0d0,
-    0x0043_fcd0,
-    0x008d_6f30,
-    0x0045_43c0,
-    0x0049_3bd0,
-    0x004e_af60,
-    0x0095_0a60,
-    0x0045_0f90,
-    0x004f_8960,
-    0x0041_8a80,
-    0x0041_a960,
-    0x006f_a820,
-    0x0042_2700,
-    0x0040_3e20,
-    0x0045_11e0,
-    0x0045_bb20,
-    0x0043_9e90,
-    0x006e_7650,
-    0x006e_2420,
-    0x006e_29f0,
-    0x006e_2b50,
-    0x006d_1bc0,
-    0x006d_0900,
-    0x006e_7e70,
-    0x006e_2620,
-    0x006e_7720,
-    0x0043_0830,
-    0x0040_1000,
-    0x0047_0440,
-    0x0067_0fc0,
-    0x0067_1d30,
-    0x0067_a4a0,
-    0x0067_ff70,
-    0x0067_2fc0,
-    0x0068_00b0,
-    0x0068_0110,
-    0x00ec_62c0,
-    0x00ec_43fb,
-    0x0040_ebd0,
-    0x0043_d4d0,
-    0x0040_fc90,
-    0x0044_edb0,
-    0x0093_44a0,
-    0x005a_c6a0,
-    0x0062_9670,
-    0x0087_b190,
-    0x0087_b650,
-    0x00c9_bdf0,
-    0x0047_9430,
-    0x004f_b070,
-    0x004f_f7e0,
-    0x0050_94b0,
-    0x0056_8ab0,
-    0x005d_43c0,
-    0x0044_59e0,
-    0x0067_0b30,
-    0x0070_c3b0,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x0044_6390,
-    0x0057_5770,
-    0x0043_9090,
-    0x004e_4470,
-    0x004e_44b0,
-    0x0057_57d0,
-    0x0082_6b40,
-    0x0082_6b90,
-    0x0087_a730,
-];
-
 /// The mover omits the empty debug function.
 const IN_PLACE: &[u32] = &[0x0048_3710];
 
@@ -733,7 +648,6 @@ impl OnWorld for Diff {
         inputs.extend_from_slice(extra);
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .stack_bytes(0x40)
@@ -864,7 +778,6 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c990,
         actor_life_state::set_cached_float_2c(Ptr<_>, f32)
     ))
-    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -875,7 +788,6 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_cb70,
         actor_life_state::set_cached_float_10(Ptr<_>, f32)
     ))
-    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -886,7 +798,6 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c8b0,
         actor_life_state::second_base_height(Ptr<_>) -> f32
     ))
-    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 2, 3, 4], &[], |w, _| vec![w.actor + 0xa8])
     .run()
     .assert_same();
@@ -894,11 +805,8 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c9d0,
         actor_life_state::worn_weapon_value(Ptr<_>) -> f32
     ))
-    .goes_by_address(&[0x0064_5380])
-    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 3, 4, 5, 8], &[], |w, _| vec![w.actor + 0xa8])
     .allow_nan_payloads()
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }
@@ -976,9 +884,6 @@ fn actor_p4_life_state_collision_sound() {
         0x008a_cff0,
         actor_life_state::play_collision_sound(Ptr<_>, u32, u32, u32, Ptr<_>, u32, u32)
     ))
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(&[0x0062_05a0])
-    .goes_by_address(&[0x0083_7520])
     .on_world(
         &[1, 3, 5, 13],
         &[
@@ -1000,8 +905,6 @@ fn actor_p4_life_state_collision_sound() {
         },
     )
     .max_cases(96)
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0083_7550])
     .run()
     .assert_same();
 }
@@ -1042,9 +945,6 @@ fn actor_p4_life_state_moves() {
         },
     )
     .allow_nan_payloads()
-    .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
-    .goes_by_address(&[0x00c5_4550])
-    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830, 0x006d_ce10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1057,11 +957,6 @@ fn actor_p4_life_state_moves() {
         |w, case| vec![w.actor, w.reference, case.word(1), case.word(2)],
     )
     .allow_nan_payloads()
-    .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(&[0x00c5_4550])
-    .goes_by_address(&[0x005a_e3d0])
-    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }
@@ -1072,7 +967,6 @@ fn actor_p4_life_state_search_package() {
         0x008a_d970,
         actor_life_state::start_search_package(Ptr<_>, u32, u32, u32, u32, bool)
     ))
-    .goes_by_address(&[0x0067_07c0, 0x006e_4080, 0x006d_ae60])
     .on_world_with_process(
         &[2, 8],
         &[Input::Of(&[0, 1]), Input::Of(&BOOLS)],

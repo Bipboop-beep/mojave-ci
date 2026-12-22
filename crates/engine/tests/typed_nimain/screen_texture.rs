@@ -46,7 +46,6 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
 
     Diff::new(entry!(0x00a9_58b0, screen_texture::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_screen_world(e);
@@ -63,7 +62,6 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
         screen_texture::rect_set_realloc(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         setup_screen_world(e);
@@ -80,7 +78,6 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
 
     Diff::new(entry!(0x00a9_5590, screen_texture::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_screen_world(e);
@@ -108,7 +105,6 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
         screen_texture::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_screen_world(e);
@@ -147,7 +143,6 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
 fn screen_texture_link_equality_clone_and_streaming() {
     Diff::new(entry!(0x00a9_5600, screen_texture::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_screen_world(e);
             let prop = e.mem.alloc(0x10);
@@ -163,7 +158,6 @@ fn screen_texture_link_equality_clone_and_streaming() {
         screen_texture::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLOR_COMPARE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_screen_world(e);
@@ -204,7 +198,6 @@ fn screen_texture_link_equality_clone_and_streaming() {
         screen_texture::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, INT_MAP_SET_AT])
     .setup(|e, _| {
         setup_screen_world(e);
         let this = e.mem.alloc(0x20);
@@ -232,7 +225,6 @@ fn screen_texture_link_equality_clone_and_streaming() {
         screen_texture::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, INT_MAP_SET_AT])
     .setup(|e, _| {
         setup_screen_world(e);
         let this = e.mem.alloc(0x20);
@@ -250,7 +242,6 @@ fn screen_texture_link_equality_clone_and_streaming() {
 
     Diff::new(entry!(0x00a9_58f0, screen_texture::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, NI_FREE])
         .setup(|e, _| {
             setup_screen_world(e);
             e.register(FAKE_READ, |e, a| {
@@ -269,7 +260,6 @@ fn screen_texture_link_equality_clone_and_streaming() {
 
     Diff::new(entry!(0x00a9_5a90, screen_texture::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             setup_screen_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());

@@ -38,7 +38,6 @@ fn copy_hit_vectors() {
 #[test]
 fn set_cast_layers() {
     Diff::new(entry!(0x0063_2df0,cast::set_cast_layers(Ptr)->u32))
-        .goes_by_address(&[0x00c8_2870])
         .inputs(&[Input::Of(&[0, 1, 0x8000_0001])])
         .setup(|e, c| {
             let eax = c.word(0);
@@ -207,7 +206,6 @@ fn caster_world() {
 #[test]
 fn should_ragdoll() {
     Diff::new(entry!(0x0062_c3c0,cast::should_ragdoll(Ptr,Ptr) -> bool))
-        .goes_by_address(&[0x0062_4b70])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 8, 0x40, 0x48, 0x148]),

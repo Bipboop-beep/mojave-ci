@@ -19,18 +19,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::archives::{self, find_file, invalidation, records, registry};
 
-/// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
-/// so they go by address to their translations or the stand-ins).
-const CRT_BY_ADDRESS: &[u32] = &[
-    0x00ec_7750,
-    0x00ec_65a6,
-    0x00ec_68e4,
-    0x00ec_6130,
-    0x00ec_6bd2,
-    0x00ec_67aa,
-    0x00ec_8a19,
-    0x00ec_bf05,
-];
 /// The archive manager's data page and the words on it.
 const DATA_PAGE: u32 = 0x011f_8000;
 const LIST: u32 = 0x011f_8160;
@@ -574,7 +562,6 @@ fn find_by_name() {
     ];
     Diff::new(entry!(0x00af_5320, registry::find_by_name(Ptr) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case| {
             world(e, 0);
@@ -592,7 +579,6 @@ fn find_by_name() {
 fn add() {
     Diff::new(entry!(0x00af_5480, registry::add(u32)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Flag])
         .setup(|e, case| {
             let world = world(e, 0);
@@ -615,7 +601,6 @@ const ROW_MASKS: &[u32] = &[0, 0x7_ffff, 0x5_5555, 0x2_aaaa, (1 << 8) | (1 << 17
 fn remove() {
     Diff::new(entry!(0x00af_5550, registry::remove(u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 2, 4, 5]), Input::Flag, Input::Of(ROW_MASKS)])
         .setup(|e, case| {
             let world = world(e, 0);
@@ -629,7 +614,6 @@ fn remove() {
         .assert_same();
     Diff::new(entry!(0x00af_56d0, registry::remove_if_listed(u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 2, 4, 5]), Input::Flag, Input::Of(ROW_MASKS)])
         .setup(|e, case| {
             let world = world(e, 0);
@@ -654,7 +638,6 @@ fn remove_by_name() {
     ];
     Diff::new(entry!(0x00af_5700, registry::remove_by_name(u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Flag,
@@ -687,7 +670,6 @@ const ARRAY_COUNTS: &[u32] = &[u32::MAX, 0, 1, 3];
 fn shut_down() {
     Diff::new(entry!(0x00af_5820, registry::shut_down()))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Flag,
             Input::Of(ARRAY_COUNTS),
@@ -723,7 +705,6 @@ fn cleanup_strings_after_startup() {
         registry::cleanup_strings_after_startup()
     ))
     .family(&archives::ARCHIVES)
-    .goes_by_address(CRT_BY_ADDRESS)
     .setup(|e, _| {
         world(e, 0);
         vec![]
@@ -737,7 +718,6 @@ fn cleanup_strings_after_startup() {
 fn build_name_tables() {
     Diff::new(entry!(0x00af_59f0, registry::build_name_tables()))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 2])])
         .setup(|e, case| {
             // No null node: the exe hands each node's archive to `00af8f10` unchecked.
@@ -820,14 +800,12 @@ fn invalidation_file(e: &mut Engine, lines: u32, opens: u32) {
 fn read_invalidation_file() {
     Diff::new(entry!(0x00af_5ab0, invalidation::read_file(Ptr)))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 5]),
             Input::Flag,
             Input::Of(&[0, 1, 2, 3, 4, 6]),
         ])
-        .goes_by_address(&[0x00a1_1d20])
         // The game calls Add even when allocation of the directory or file array failed.
         .expect_stops(|case| {
             case.word(0) == 3
@@ -864,7 +842,6 @@ fn read_invalidation_file() {
 fn invalidate_file() {
     Diff::new(entry!(0x00af_5e40, invalidation::invalidate_file(u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Flag, Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let world = world(e, case.word(1));
@@ -939,7 +916,6 @@ fn hash_words(e: &mut Engine, keys: Keys, other_file: u32) -> Vec<u32> {
 fn archive_of_path() {
     Diff::new(entry!(0x00af_6160, find_file::archive_of(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -954,7 +930,6 @@ fn archive_of_path() {
         .assert_same();
     Diff::new(entry!(0x00af_6320, find_file::has_file(Ptr, u32) -> bool))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -974,7 +949,6 @@ fn archive_of_path() {
 fn get_file() {
     Diff::new(entry!(0x00af_5fa0, find_file::get_file(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -1008,7 +982,6 @@ fn directories(e: &mut Engine, archive: u32, entries: u32, count: u32) {
 fn file_of_entry() {
     Diff::new(entry!(0x00af_6340, find_file::file_of_entry(u32, Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 7]),
@@ -1036,7 +1009,6 @@ fn file_of_entry() {
 fn entry_in_slot() {
     Diff::new(entry!(0x00af_6430, find_file::entry_in_slot(u32, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 8]),
             Input::Of(ROW_MASKS),
@@ -1060,7 +1032,6 @@ fn entry_in_slot() {
 fn entry_of_type() {
     Diff::new(entry!(0x00af_6540, find_file::entry_of_type(u8, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
-        .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Of(&[0, 1, 4, 15, 16, 36, 0x100]),
             Input::Of(SEEDS),

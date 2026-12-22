@@ -11,10 +11,7 @@ use engine_typed::nimain::{vertex_color_property, NIMAIN};
 
 const PROPERTY_IS_EQUAL: u32 = 0x00a6_2140;
 const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_3300;
 const FAKE_WRITE: u32 = 0x00ff_3304;
 const FAKE_SAVE_LINK: u32 = 0x00ff_3308;
@@ -26,7 +23,6 @@ fn vertex_color_property_equality_enum_viewers_and_lifecycle() {
         vertex_color_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[PROPERTY_IS_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -56,7 +52,6 @@ fn vertex_color_property_equality_enum_viewers_and_lifecycle() {
         vertex_color_property::source_mode_viewer_string(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 99])])
     .setup(|e, c| {
@@ -73,7 +68,6 @@ fn vertex_color_property_equality_enum_viewers_and_lifecycle() {
         vertex_color_property::lighting_mode_viewer_string(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
     .setup(|e, c| {
@@ -90,7 +84,6 @@ fn vertex_color_property_equality_enum_viewers_and_lifecycle() {
         vertex_color_property::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -112,7 +105,6 @@ fn vertex_color_property_clone_load_and_viewer_strings() {
         vertex_color_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CLONE_MAP_SET_AT, NI_NEW, PROPERTY_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -178,7 +170,6 @@ fn vertex_color_property_clone_load_and_viewer_strings() {
         vertex_color_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0x0000, 0x0018, 0x0028, 0x0030])])
     .setup(|e, c| {
@@ -189,7 +180,6 @@ fn vertex_color_property_clone_load_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

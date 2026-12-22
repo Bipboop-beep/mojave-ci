@@ -525,7 +525,6 @@ fn facegen_morph_head() {
     ))
     .common()
     .family(&engine_typed::scripts::SCRIPTS)
-    .goes_by_address(&[0x0046_4f30])
     .inputs(&[
         Input::Of(&[7, 0, 1, 3]),
         Input::Of(&[5, 0, 1]),
@@ -710,14 +709,6 @@ fn facegen_morph_extra_data() {
         morph::extra_data_construct(Ptr<_>, u32, u32, u32) -> Ptr<_>
     ))
     .common()
-    .goes_by_address(&[0x0053_4550])
-    .goes_by_address(&[
-        0x0054_95f0,
-        0x00a6_7360,
-        0x00a6_73d0,
-        0x00a6_7410,
-        0x00a7_b440,
-    ])
     .inputs(&[
         Input::Of(&[3, 0, 1, 2, 4]),
         Input::Of(&[1, 0]),
@@ -760,7 +751,6 @@ fn facegen_morph_extra_data() {
     .assert_same();
     Diff::new(entry!(0x0066_2720, morph::extra_data_destruct(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x00a7_b300])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -773,7 +763,6 @@ fn facegen_morph_extra_data() {
         morph::extra_data_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
-    .goes_by_address(&[0x00a7_b300])
     .inputs(&[Input::Of(&FLAGS), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
@@ -797,7 +786,6 @@ fn extra_data(e: &mut Engine, with_points: bool) -> u32 {
 fn facegen_morph_extra_data_name() {
     Diff::new(entry!(0x0066_2760, morph::make_extra_data_name()))
         .common()
-        .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -810,7 +798,6 @@ fn facegen_morph_extra_data_name() {
         .assert_same();
     Diff::new(entry!(0x0066_27e0, morph::destroy_extra_data_name()))
         .common()
-        .goes_by_address(&[0x004b_9900])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);

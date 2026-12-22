@@ -15,9 +15,7 @@ const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const GEOM_DATA_DESTRUCT: u32 = 0x00a6_7c70;
 const GEOM_DATA_LOAD: u32 = 0x00a6_7ea0;
 const GEOM_DATA_SAVE: u32 = 0x00a6_8520;
-const NOTHING_STUB: u32 = 0x00a8_9af0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2880;
 const FAKE_WRITE: u32 = 0x00ff_2884;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2888;
@@ -47,7 +45,6 @@ fn lines_data_all_eight_functions() {
         lines_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUNDS_DIFFER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -93,7 +90,6 @@ fn lines_data_all_eight_functions() {
         lines_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, GEOM_DATA_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -108,7 +104,6 @@ fn lines_data_all_eight_functions() {
 
     Diff::new(entry!(0x00a8_a800, lines_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[GEOM_DATA_LOAD, NI_ALLOC])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             e.register(GEOM_DATA_LOAD, |_, _| Ret::default());
@@ -128,7 +123,6 @@ fn lines_data_all_eight_functions() {
 
     Diff::new(entry!(0x00a8_a850, lines_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[GEOM_DATA_SAVE])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             e.register(GEOM_DATA_SAVE, |_, _| Ret::default());
@@ -145,7 +139,6 @@ fn lines_data_all_eight_functions() {
         lines_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -154,13 +147,11 @@ fn lines_data_all_eight_functions() {
         let strings = make_viewer_strings(e, 16, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
     Diff::new(entry!(0x00a8_a9a0, lines_data::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0a03_0006, 0x0a03_0007])])
         .setup(|e, c| {

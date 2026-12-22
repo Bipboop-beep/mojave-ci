@@ -21,12 +21,10 @@ const LOCK_TAKE: u32 = 0x0040_fbf0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const POINT_LIGHT_CONSTRUCT: u32 = 0x00a7_d670;
 const POINT_LIGHT_COPY_MEMBERS: u32 = 0x00a7_d6a0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -73,7 +71,6 @@ fn spot_light_rtti_and_thunks() {
 
     Diff::new(entry!(0x00a9_4c60, spot_light::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, POINTER_ASSIGN, NOTHING_STUB])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e);
@@ -106,7 +103,6 @@ fn spot_light_rtti_and_thunks() {
 fn spot_light_construct_copy_clone_create_and_destructor() {
     Diff::new(entry!(0x00a9_4ce0, spot_light::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[POINT_LIGHT_CONSTRUCT])
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             setup_world(e);
@@ -117,7 +113,6 @@ fn spot_light_construct_copy_clone_create_and_destructor() {
 
     Diff::new(entry!(0x00a9_4c00, spot_light::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[POINT_LIGHT_COPY_MEMBERS])
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             setup_world(e);
@@ -139,7 +134,6 @@ fn spot_light_construct_copy_clone_create_and_destructor() {
         spot_light::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, POINT_LIGHT_CONSTRUCT, POINT_LIGHT_COPY_MEMBERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -157,7 +151,6 @@ fn spot_light_construct_copy_clone_create_and_destructor() {
 
     Diff::new(entry!(0x00a9_4e20, spot_light::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, POINT_LIGHT_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -175,7 +168,6 @@ fn spot_light_construct_copy_clone_create_and_destructor() {
         spot_light::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOCK_TAKE, AV_DESTRUCT, LIST_REMOVE_ALL, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -191,7 +183,6 @@ fn spot_light_construct_copy_clone_create_and_destructor() {
 fn spot_light_is_equal_stream_io_and_viewer_strings() {
     Diff::new(entry!(0x00a9_4c80, spot_light::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, NI_FREE])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
@@ -230,7 +221,6 @@ fn spot_light_is_equal_stream_io_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_4e40, spot_light::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[COLORS_DIFFER, POINTER_ASSIGN])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -248,7 +238,6 @@ fn spot_light_is_equal_stream_io_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_4ee0, spot_light::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, NI_ALLOC, NI_FREE])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e);
@@ -263,7 +252,6 @@ fn spot_light_is_equal_stream_io_and_viewer_strings() {
         spot_light::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         setup_world(e);
@@ -275,7 +263,6 @@ fn spot_light_is_equal_stream_io_and_viewer_strings() {
         let strings = make_viewer_strings(e, 4, 4);
         vec![light, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

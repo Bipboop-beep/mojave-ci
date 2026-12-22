@@ -15,10 +15,6 @@ use engine_typed::ai::AI;
 use engine_typed::process::{self, array, forget, levels, update};
 use engine_typed::{dispatch, multibound};
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0047_02f0, 0x0047_0470];
-
 const VT_FN: u32 = 0x00ff_2000;
 const VT_SLOTS: u32 = 0x400;
 const LOG: u32 = 0x0300_0000;
@@ -203,36 +199,9 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&process::PROCESS)
-            .goes_by_address(&[
-                0x00c4_4c90,
-                0x0040_7800,
-                0x005a_c740,
-                0x0086_7c60,
-                0x0086_7d20,
-                0x0086_7da0,
-                0x0092_f190,
-                0x0096_a2d0,
-                0x0097_7cb0,
-            ])
             .family(&dispatch::DISPATCH)
             .family(&multibound::MULTIBOUND)
             .family(&leaf::LEAVES)
-            // The AI queries family's functions the clean-up and the passes call: by address here,
-            // to the stand-ins these worlds give them; their own differential tests are in
-            // `typed_ai_queries.rs`.
-            .goes_by_address(&[
-                0x0041_ca90,
-                0x0049_3bb0,
-                0x0055_b980,
-                0x0067_f390,
-                0x0093_44a0,
-                0x008a_6650,
-                0x0088_15a0,
-                // MobileObject process update, covered in typed_ai_actor.
-                0x0092_f190,
-                // The animation family's actor add-on flag (`typed_animation_idles` runs it).
-                0x0049_6960,
-            ])
             // The translation's 64-bit multiply and divide of the time budget, which the typed pass
             // computes natively.
             .ignore_calls(&[0x00ec_c300, 0x00ec_c250])
@@ -537,7 +506,6 @@ fn process_array_add() {
         array::process_array_add_actor(Ptr<_>, u32, i32)
     ))
     .common()
-    .goes_by_address(&[0x0096_aca0])
     .setup(move |e, _| {
         stand_ins(e);
         let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 0);
@@ -565,7 +533,6 @@ fn process_array_add() {
         array::process_array_add_actor(Ptr<_>, u32, i32)
     ))
     .family(&process::PROCESS)
-    .goes_by_address(&[0x0065_8930, 0x0096_aca0])
     .setup(move |e, _| {
         stand_ins(e);
         let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 100);
@@ -726,8 +693,6 @@ fn process_update_low() {
             set_logged_answer(e, 0x03, 1);
             vec![lists, case.word(5), case.word(2)]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0040_1000, 0x0047_0440])
         .run()
         .assert_same();
 }
@@ -765,8 +730,6 @@ fn process_update_middle_low() {
     .inputs(&middle_inputs())
     .max_cases(256)
     .setup(|e, case| middle_setup(e, case, 2))
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .run()
     .assert_same();
 }
@@ -782,8 +745,6 @@ fn process_update_middle_high() {
     .inputs(&middle_inputs())
     .max_cases(256)
     .setup(|e, case| middle_setup(e, case, 1))
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .run()
     .assert_same();
 }
@@ -829,7 +790,6 @@ fn process_hour_rounding() {
                 set_logged_answer(e, 0x03, 0);
                 vec![lists, 0, 1]
             })
-            .goes_by_address(NATIVES_BY_ADDRESS)
             .run()
             .assert_same();
     }
@@ -1208,21 +1168,13 @@ fn process_null_out_target_ref() {
     // The acquire list clear of a process whose slot 0x47c holds it (pattern bit 32).
     .family(&AI)
     .family(&engine_typed::setup::SETUP)
-    // The extra data cache's memset wrapper, a C runtime family member, and the forms family's
-    // interrupt package test the AI family's package getters ask: translated on both sides.
-    .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
-    .goes_by_address(&[0x005e_3fa0])
-    .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
-    .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
-    .goes_by_address(&[0x0067_f3c0])
     .max_cases(320)
     .inputs(&inputs)
     .setup(|e, case| {
         let (lists, target) = forget_world(e, case.word(0), case.word(1), case.word(2));
         vec![lists, target, case.word(3)]
     })
-    .goes_by_address(&[0x00c5_4550])
     .run()
     .assert_same();
 }
@@ -1236,20 +1188,13 @@ fn process_reference_destructed() {
     .common()
     .family(&AI)
     .family(&engine_typed::setup::SETUP)
-    .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
-    // The actors close to the player, which the translation calls as a Rust function.
-    .goes_by_address(&[0x0042_0ba0])
-    .goes_by_address(&[0x0057_bd60])
-    .goes_by_address(&[0x0057_bd60])
-    .goes_by_address(&[0x0044_4d00])
     .max_cases(160)
     .inputs(&forget_inputs())
     .setup(|e, case| {
         let (lists, target) = forget_world(e, case.word(0), case.word(1), case.word(2));
         vec![lists, target]
     })
-    .goes_by_address(&[0x0042_ce10])
     .run()
     .assert_same();
 }
@@ -1423,11 +1368,6 @@ fn process_parallel_update_animation_scenegraph() {
         process::bones::parallel_update_animation_scenegraph(Ptr<_>)
     ))
     .common()
-    // The controllers' set (`00a5c000`, the scene family's, a typed call from the pass's set-up and end):
-    // by address to it on both sides here (typed_dispatch's scene_set_controllers compares it).
-    .goes_by_address(&[0x00a5_c000, 0x0096_c950])
-    .goes_by_address(&[0x0087_cf10, 0x0097_89e0, 0x0097_8a80])
-    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 3, 5]), Input::Flag, Input::Of(&[0, 1, 13])])
     .setup(|e, case| {
         stand_ins(e);
@@ -1537,7 +1477,6 @@ fn process_update_process_lists() {
     // level they are on; the clock (near its limit: the sum crosses 100000.0).
     Diff::new(entry!(0x0096_d810, update::update_process_lists(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0086_7d60])
         // The frame time, the setting's value, the held-back byte, the clock and `_ftol2`,
         // `_isnan` and `_finite` (the clock's setter): one-load bodies and maths done in place. The follower
         // barks' list node's item and next (`006815c0`, `00726070`): done in place there.
@@ -1552,7 +1491,6 @@ fn process_update_process_lists() {
             0x00ec_75b1,
             0x00ec_7595,
         ])
-        .goes_by_address(&[0x0078_d200])
         .inputs(&[
             Input::Of(&FRAME_TIMES),
             Input::Of(&PASSED),
@@ -1600,9 +1538,6 @@ fn process_update_process_lists() {
             set_logged_answer(e, 0x03, 1);
             vec![lists]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0047_72f0])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -1698,7 +1633,6 @@ fn process_run_queued_list() {
     // The queued list empty, of one item or of three (each answering its slot 0x1c4).
     Diff::new(entry!(0x008d_1560, update::run_queued_list()))
         .common()
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             stand_ins(e);
@@ -1727,8 +1661,6 @@ fn process_update_crimes() {
     Diff::new(entry!(0x0097_23f0, update::update_crimes(Ptr<_>)))
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
-        .goes_by_address(&[0x008f_25e0])
-        .goes_by_address(&[0x008f_25e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 7, 0xffff_fffd])])
         .setup(|e, case| {
             stand_ins(e);
@@ -1747,8 +1679,6 @@ fn process_update_crimes() {
             e.mem.set_u32(lists + 0x103b0, case.word(1));
             vec![lists]
         })
-        .goes_by_address(&[0x009e_b8a0, 0x009e_ba30])
-        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1760,8 +1690,6 @@ fn process_update_barks() {
     Diff::new(entry!(0x008d_5bc0, update::update_barks()))
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
-        .goes_by_address(&[0x0063_f7b0])
-        .goes_by_address(&[0x008d_6000])
         .inputs(&[
             Input::Of(&[0, 100, 1000]),
             Input::Flag,
@@ -1792,8 +1720,6 @@ fn process_update_barks() {
             e.mem.set_u32(0x011e_009c, next);
             vec![]
         })
-        .goes_by_address(&[0x008d_5e30])
-        .goes_by_address(&[0x008d_6050])
         .run()
         .assert_same();
 }

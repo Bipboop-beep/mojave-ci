@@ -173,50 +173,6 @@ const SAVE_FLAG: u32 = 4;
 const ARRAY_DATA: u32 = 4;
 const ARRAY_COUNT: u32 = 8;
 
-/// The `typed_call!`s into families these Diffs do not name: the game update family's cell lock,
-/// interior test and grid, the forms family's files, lookup, tag and template, the draw and
-/// dispatch families' save flag and setter, file list, flags word and count, the extra data
-/// family's loader flag, nav mesh pointer and leveled creature, the AI family's process type and
-/// save drop, the multibound family's nav meshes, the scene family's scope and the pathing family's
-/// nav mesh removal. Each has its own test; here they run as their translations or stand-ins.
-const BY_ADDRESS: &[u32] = &[
-    0x0088_1d10,
-    0x0088_1c90,
-    0x0045_2440,
-    0x0042_5fd0,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_1ac0,
-    0x0054_1ae0,
-    0x0048_4e60,
-    0x0048_39c0,
-    0x0048_6890,
-    0x0047_cdb0,
-    0x0047_ce10,
-    0x0047_c850,
-    0x0042_26e0,
-    0x0045_34f0,
-    0x0046_0140,
-    0x008c_71b0,
-    0x0062_0b80,
-    0x0042_ce10,
-    0x0042_fa40,
-    0x0042_16f0,
-    0x0042_1750,
-    0x0093_1850,
-    0x008d_0370,
-    0x0070_ec90,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0069_bc50,
-    0x006c_0720,
-    0x006c_0c80,
-    0x006c_1060,
-    0x007a_f430,
-    0x0068_15c0,
-    0x0072_6070,
-];
-
 /// Read in place: the file's record, its form id and master list, the cell's list, a reference's
 /// extra data list and a form's type.
 const IN_PLACE: &[u32] = &[
@@ -686,7 +642,6 @@ impl FileCase for Diff {
     fn file_case(self) -> Diff {
         self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
     }
 
@@ -718,8 +673,6 @@ fn find_in_master_file() {
         cell_file::find_in_master_file(u32, u32) -> bool
     ))
     .on_cell_and_file()
-    .goes_by_address(&[0x0047_1c20, 0x0047_2660])
-    .goes_by_address(&[0x0047_23a0])
     .run()
     .assert_same();
 }
@@ -727,15 +680,9 @@ fn find_in_master_file() {
 #[test]
 fn load_all_temp_data() {
     Diff::new(entry!(0x0055_0340, cell_file::load_all_temp_data(u32) -> bool))
-        .goes_by_address(&[0x0047_2150, 0x0046_7bd0])
         .file_case()
-        .goes_by_address(&[0x0084_9cc0])
-        .goes_by_address(&[0x0047_1c20, 0x0047_3660])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
-        .goes_by_address(&[0x0047_39b0, 0x0046_23f0])
-        .goes_by_address(&[0x0047_23a0, 0x0047_34d0, 0x0047_3ff0])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -746,7 +693,6 @@ fn file_count() {
         .file_case()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -757,12 +703,7 @@ fn load_temp_data_from_file() {
         0x0055_0500,
         cell_file::load_temp_data_from_file(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0047_2150, 0x0046_7bd0])
     .on_cell_and_file()
-    .goes_by_address(&[0x0084_9cc0])
-    .goes_by_address(&[0x0047_1c20, 0x0047_3660])
-    .goes_by_address(&[0x0047_3ff0])
-    .goes_by_address(&[0x0046_23f0])
     .run()
     .assert_same();
 }
@@ -788,7 +729,6 @@ fn group_holds_form_id() {
         0x0055_0e10,
         cell_file::group_holds_form_id(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0047_2150])
     .file_case()
     .inputs(&[
         Input::Of(SEEDS),
@@ -825,9 +765,7 @@ fn find_land_data_in_file() {
         0x0055_0f60,
         cell_file::find_land_data_in_file(u32) -> bool
     ))
-    .goes_by_address(&[0x0047_2150])
     .on_closed_file()
-    .goes_by_address(&[0x0047_2660, 0x0047_3660])
     .run()
     .assert_same();
 }
@@ -1077,21 +1015,8 @@ const REF_SEEDS: &[u32] = &[
 fn unload_temp_data() {
     Diff::new(entry!(0x0055_08b0, cell_file::unload_temp_data(u32)))
         .file_case()
-        .goes_by_address(&[
-            0x0084_9730,
-            0x0084_a700,
-            0x0096_04f0,
-            0x00a6_9e00,
-            0x00a6_aa40,
-        ])
-        .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
-        .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
-        .goes_by_address(&[0x0096_04f0, 0x0040_1170])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
-        .goes_by_address(&[0x0046_23f0])
-        .goes_by_address(&[0x0090_5330])
-        .goes_by_address(&[0x0086_7f90])
         .run()
         .assert_same();
 }
@@ -1103,8 +1028,6 @@ fn restore_leveled_bases() {
         cell_file::restore_leveled_bases(u32, u32)
     ))
     .file_case()
-    .goes_by_address(&[0x0086_7e30])
-    .goes_by_address(&[0x0047_53d0, 0x0048_46a0])
     .inputs(&[Input::Of(REF_SEEDS), Input::Of(&[0, 0x6b6b_6b6b])])
     .max_cases(REF_SEEDS.len() * 2)
     .setup(|e, case| vec![ref_world(e, case.word(0)), case.word(1)])

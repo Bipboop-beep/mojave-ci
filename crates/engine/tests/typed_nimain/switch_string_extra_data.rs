@@ -14,7 +14,6 @@ const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const STRCPY_S: u32 = 0x00ec_65a6;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_31a0;
 const FAKE_WRITE: u32 = 0x00ff_31a4;
 const FAKE_SAVE_LINK: u32 = 0x00ff_31a8;
@@ -94,7 +93,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
 
     Diff::new(entry!(0x00a9_3750, switch_string_extra_data::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -109,7 +107,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         switch_string_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -126,7 +123,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         switch_string_extra_data::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRCPY_S])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -142,7 +138,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         e.mem.set_u32(dest + 0x14, 9);
         vec![this, dest, super::math_world::cloning_process(e)]
     })
-    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 
@@ -151,7 +146,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         switch_string_extra_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -170,7 +164,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         switch_string_extra_data::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, STRCPY_S])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -190,7 +183,6 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         };
         vec![this, super::math_world::cloning_process(e)]
     })
-    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 }
@@ -202,7 +194,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         switch_string_extra_data::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -227,7 +218,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         switch_string_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -245,7 +235,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         switch_string_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -256,7 +245,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
             strings,
         ]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

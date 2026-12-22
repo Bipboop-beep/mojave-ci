@@ -531,7 +531,6 @@ fn local_unwind4_handler() {
         seh::local_unwind4_handler(u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ec_408c])
     .inputs(&[
         Input::Of(&[2, 0, 4, 6, 1, 8]),
         Input::Of(LEVELS4),
@@ -586,7 +585,6 @@ const FLAGS4: &[u32] = &[0, 2, 0x20, 0x40, 0x100];
 fn except_handler4() {
     Diff::new(entry!(0x00ec_c8e0, seh::except_handler4(u32, u32, u32, u32) -> u32))
         .common()
-        .goes_by_address(&[0x00ec_408c])
         .inputs(&[
             Input::Of(FLAGS4),
             Input::Of(&[3, 2, 0, TOP4]),
@@ -643,7 +641,6 @@ fn local_unwind2_handler() {
         seh::local_unwind2_handler(u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ec_408c])
     .inputs(&[
         Input::Of(&[2, 0, 4, 6, 1, 8]),
         Input::Of(LEVELS3),
@@ -751,13 +748,6 @@ fn except_handler3_walks_the_levels() {
     Diff::new(entry!(0x00ec_e104, seh::except_handler3(u32, u32, u32, u32) -> u32))
         .max_calls(MAX_CALLS)
         .max_cases(240)
-        .goes_by_address(&[
-            0x00ed_f6d0,
-            0x00ed_f49f,
-            0x00ed_f53d,
-            0x00ed_f4d8,
-            0x00ed_f5ed,
-        ])
         .inputs(&[
             Input::Of(&[1, 0, 0xffff_ffff, 2]),
             Input::Of(LEVELS3),
@@ -1010,7 +1000,6 @@ fn validate_eh3rn_cache_moved() {
     Diff::new(entry!(0x00ed_f6d0, seh::validate_eh3rn(u32) -> u32))
         .max_calls(MAX_CALLS)
         .max_cases(160)
-        .goes_by_address(&[0x00ed_dc30, 0x00ed_f610, 0x00ed_dc70])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[4, 16])])
         .setup(|e, case| {
             seh_world(e);
@@ -1205,7 +1194,6 @@ fn rt_dyn_cast_except() {
             stand_in(e, 0x00ec_7894, 0x7894, 2, 0);
             case.words()
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

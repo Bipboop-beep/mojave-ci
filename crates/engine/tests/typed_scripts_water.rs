@@ -228,20 +228,16 @@ fn scripts_water_switches() {
         .assert_same();
     Diff::new(entry!(0x005d_29d0, water::script_toggle_water_system(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0070_ec90])
-        .goes_by_address(&[0x004e_65d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             water_world(e);
             e.mem.set_u8(0x0118_9624, u8::from(case.word(0) != 0));
             script_words(0, 0)
         })
-        .goes_by_address(&[0x004e_6620])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_2a50, water::fn_005d2a50(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0070_ec90])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             water_world(e);
@@ -297,17 +293,14 @@ impl ColourCommand for Diff {
 fn scripts_water_colours() {
     Diff::new(entry!(0x005d_35d0, water::fn_005d35d0(commands::ScriptArgs) -> bool))
         .colour()
-        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_3780, water::fn_005d3780(commands::ScriptArgs) -> bool))
         .colour()
-        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_3930, water::fn_005d3930(commands::ScriptArgs) -> bool))
         .colour()
-        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
 }
@@ -369,8 +362,6 @@ fn scripts_modify_water_shader() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .family(&crt::CRT)
-        .goes_by_address(&[0x0040_8d60, 0x0045_7070, 0x0070_ec90, 0x00a5_9d30])
-        .goes_by_address(&[0x004d_e2d0, 0x004e_65d0])
         .inputs(&[Input::Of(cases), Input::Flag, Input::Flag])
         .setup(|e, case| {
             water_world(e);
@@ -429,8 +420,6 @@ fn scripts_modify_water_shader() {
             };
             script_words(this, 0)
         })
-        .goes_by_address(&[0x0049_c860])
-        .goes_by_address(&[0x0045_1cb0, 0x004e_6370])
         .run()
         .assert_same();
 }

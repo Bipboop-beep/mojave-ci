@@ -430,7 +430,6 @@ fn keyframe_add_to_list() {
         e.mem.set_u32(FAIL_NEW, case.word(4));
         vec![this, list]
     })
-    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }

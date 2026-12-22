@@ -27,37 +27,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, manager};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[
-    0x0040_5430,
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0044_10f0,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x0040_37b0,
-    0x0040_37d0,
-    0x0040_4d80,
-    0x0043_8170,
-    0x0044_abd0,
-    0x0044_b130,
-    0x0045_ceb0,
-    0x0045_cec0,
-    0x0048_3710,
-    0x004b_9ba0,
-    0x0055_9120,
-    0x006e_6da0,
-    0x0082_f1f0,
-    0x008c_71b0,
-    0x00a5_ff10,
-    0x0044_abd0,
-    0x0048_3710,
-    0x006e_6da0,
-    0x008c_71b0,
-];
-
 trait FaceGenCase {
     /// The face-gen family, with the other families' natives and the matrix-vector product by
     /// address.
@@ -66,11 +35,9 @@ trait FaceGenCase {
 
 impl FaceGenCase for Diff {
     fn face_gen(self) -> Diff {
-        self.goes_by_address(BATCH_NATIVES)
-            .family_with_doubles(&facegen::FACEGEN)
+        self.family_with_doubles(&facegen::FACEGEN)
             .family_with_doubles(&engine_typed::animation::ANIMATION)
             .family_with_doubles(&engine_typed::scene::SCENE)
-            .goes_by_address(MATRIX_VECTOR)
     }
 }
 
@@ -108,78 +75,6 @@ const MODEL_MAP_DELETE: u32 = 0x00ff_5004;
 /// The manager singleton and the lock's depth.
 const MANAGER: u32 = 0x011d_59e8;
 const LOCK_DEPTH: u32 = 0x011d_59dc;
-
-/// The addresses its `typed_call!`s name when their families are not named by a test.
-const UNIT: &[u32] = &[
-    0x004f_31b0,
-    0x0065_2140,
-    0x0065_2190,
-    0x0065_9210,
-    0x0064_fe10,
-    0x0065_8bb0,
-    0x0065_0100,
-    0x0065_8950,
-    0x0065_01a0,
-    0x0065_0480,
-    0x0065_0630,
-    0x0065_1e70,
-    0x0065_16c0,
-    0x0065_16e0,
-    0x0065_17e0,
-    0x0065_1450,
-    0x0065_7a80,
-    0x0065_cfb0,
-    0x0065_7af0,
-    0x0065_1e30,
-    0x0065_1830,
-    0x0065_1810,
-    0x0065_1760,
-    0x0065_0ea0,
-    0x0065_1b00,
-    0x0065_18e0,
-    0x0065_19f0,
-    0x0065_7dd0,
-    0x0065_7e60,
-    0x0065_8040,
-    0x0065_8090,
-    0x0065_8060,
-    0x0065_8130,
-    0x0065_8c60,
-    0x0065_8ca0,
-    0x0065_9290,
-    0x0065_9310,
-    0x0065_9370,
-    0x0065_93b0,
-    0x0065_9440,
-    0x0065_8d30,
-    0x0065_8d50,
-    0x0065_8e10,
-    0x0065_8e70,
-    0x0065_9330,
-    0x0065_9460,
-    0x0065_9490,
-    0x0065_8ad0,
-    0x0065_8b80,
-    0x0065_8d00,
-    0x0065_8ea0,
-    0x0065_8ed0,
-    0x0065_8f00,
-    0x0065_9230,
-    0x0065_92c0,
-    0x0065_0170,
-    0x0064_fde0,
-    0x0064_fd80,
-    0x0065_0200,
-    0x0064_ffd0,
-    0x0065_08e0,
-    0x0065_1520,
-    0x0065_15b0,
-    0x0065_1630,
-    0x0065_1650,
-    0x0065_1670,
-    0x0065_16a0,
-    0x0065_1b30,
-];
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -672,7 +567,6 @@ fn manager_lock_paths_of_the_model_map() {
     // of one or three buckets, copying keys or not; the lock's depth.
     Diff::new(entry!(0x0064_ffd0, manager::set_model(Ptr<_>, u32, u32)))
         .face_gen()
-        .goes_by_address(&[0x0040_5430])
         .family(&leaf::LEAVES)
         .inputs(&[
             Input::Of(&[0, 1]),
@@ -698,7 +592,6 @@ fn manager_lock_paths_of_the_model_map() {
             e.mem.set_u32(LOCK_DEPTH, case.word(4));
             vec![map, key, model]
         })
-        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     // A hit requires a live model. Exercise both missing and already loaded attachments.
@@ -817,7 +710,6 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x24)]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -831,8 +723,6 @@ fn manager_model_map() {
         let map = model_map(e, 3, case.word(1), &[b"Head", b"Hat", b"Eyes"]);
         vec![map, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0064_fe10, manager::model_map_destruct(Ptr<_>)))
@@ -842,8 +732,6 @@ fn manager_model_map() {
             world(e);
             vec![model_map(e, 2, case.word(0), &[b"Head", b"Hat"])]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     // The dump: none to three nodes, some without an entry (an entry always has a model: the exe
@@ -872,8 +760,6 @@ fn manager_model_map() {
         };
         vec![map, output]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -885,7 +771,6 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x10)]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -898,7 +783,6 @@ fn manager_model_map() {
         world(e);
         vec![entry(e, true), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_01a0, manager::entry_destruct(Ptr<_>)))
@@ -907,7 +791,6 @@ fn manager_model_map() {
             world(e);
             vec![entry(e, true)]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_08e0, manager::set_limit(Ptr<_>, u32, u32)))
@@ -917,7 +800,6 @@ fn manager_model_map() {
             world(e);
             vec![model_map(e, 1, 0, &[]), case.word(0), case.word(1)]
         })
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -1050,7 +932,6 @@ fn manager_parts() {
 #[test]
 fn manager_singleton() {
     Diff::new(entry!(0x0065_18e0, manager::manager_destruct(Ptr<_>)))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2])])
@@ -1068,7 +949,6 @@ fn manager_singleton() {
         0x0065_1b00,
         manager::manager_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(&[0x0065_03b0])
     .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[1, 2])])
@@ -1080,7 +960,6 @@ fn manager_singleton() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1ab0, manager::shutdown_system()))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1092,7 +971,6 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2110, manager::get_model_cache() -> u32))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1103,7 +981,6 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1e30, manager::update_model_map()))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1114,7 +991,6 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1f40, manager::walk_models()))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1128,7 +1004,6 @@ fn manager_singleton() {
         .assert_same();
     // The "already loaded" tests: no manager, no map, or a map whose look-ups hit by case.
     Diff::new(entry!(0x0065_1f70, manager::mesh_loaded(u32) -> bool))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
@@ -1145,7 +1020,6 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2040, manager::texture_loaded(u32) -> bool))
-        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
@@ -1173,12 +1047,7 @@ fn manager_construction() {
         0x0065_0ea0,
         manager::manager_construct(Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(UNIT)
-    .goes_by_address(&[0x00a7_c190, 0x0094_db80, 0x00a5_ff10])
-    .goes_by_address(&[0x0043_93c0, 0x0043_b1b0])
-    .goes_by_address(&[0x0043_81b0, 0x0043_91c0, 0x0043_93e0, 0x0060_b340])
     .inputs(&[Input::Of(&[1, 2, 0]), Input::Of(&[0, 1, 2])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1208,22 +1077,17 @@ fn manager_construction() {
         0x0065_16e0,
         manager::first_part_construct(Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(UNIT)
     .setup(|e, _| {
         world(e);
         other_units(e);
         vec![junk(e, 0xb8)]
     })
-    .goes_by_address(&[0x0065_7b50])
     .run()
     .assert_same();
     // The singleton made: none yet (constructed, or its block failing), or one already.
     Diff::new(entry!(0x0065_19f0, manager::initialize_system()))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -1236,9 +1100,7 @@ fn manager_construction() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1b30, manager::get_instance() -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -1287,9 +1149,7 @@ fn manager_part_vector() {
         0x0065_7dd0,
         manager::part_vector_reserve(Ptr<_>, u32) -> u8
     ))
-    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(UNIT)
     .inputs(&[Input::Of(&[0, 1, 3, 0x01e1_e1e1, 0x01e1_e1e2, 0xffff_ffff])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1299,9 +1159,7 @@ fn manager_part_vector() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_7e60, manager::part_vector_release(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 3, 4])])
         .setup(|e, case: &Case| {
             world(e);
@@ -1312,16 +1170,13 @@ fn manager_part_vector() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_7af0, manager::part_vector_destruct(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
-        .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, case: &Case| {
             world(e);
             other_units(e);
             vec![part_vector(e, case.word(0), case.word(0))]
         })
-        .goes_by_address(&[0x0065_cfb0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1353,7 +1208,6 @@ fn manager_part_vector() {
         world(e);
         vec![junk(e, 4), case.word(0)]
     })
-    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8ca0, manager::part_allocate(u32) -> u32))
@@ -1363,7 +1217,6 @@ fn manager_part_vector() {
             world(e);
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1468,7 +1321,6 @@ fn manager_string_map() {
         );
         vec![map, key, 0x4440]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1484,7 +1336,6 @@ fn manager_string_map() {
         let key = text(e, [b"Head".as_slice(), b""][case.word(1) as usize]);
         vec![map, item, key, 0x4440]
     })
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1501,7 +1352,6 @@ fn manager_string_map() {
         let item = junk(e, 0xc);
         vec![map, item]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     // The destructors, on maps of three buckets holding three keys, copying keys or not.
@@ -1516,8 +1366,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1527,8 +1375,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1538,21 +1384,18 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8e10, manager::ni_t_map_destruct(Ptr<_>)))
         .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_8e70, manager::map_base_destruct(Ptr<_>)))
         .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
-        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     let deleting_setup = |e: &mut Engine, case: &Case| {
@@ -1568,7 +1411,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1578,7 +1420,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1588,7 +1429,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1598,7 +1438,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1608,7 +1447,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     // The constructors: hash sizes 0, 1 and the model map's 0x25; the copy-keys byte from a word.
@@ -1624,7 +1462,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1634,7 +1471,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     let base_setup = |e: &mut Engine, case: &Case| {
@@ -1648,7 +1484,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1658,7 +1493,6 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
-    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }

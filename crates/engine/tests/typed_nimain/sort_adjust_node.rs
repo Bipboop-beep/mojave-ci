@@ -42,7 +42,6 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
         e.register(0x00a5_3c30, |_, _| 0u32.into_ret());
         vec![this, cloning]
     })
-    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -51,7 +50,6 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
         sort_adjust_node::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let ok = c.word(0) != 0;
@@ -69,7 +67,6 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
         sort_adjust_node::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register(NODE_DESTRUCT, |_, _| Ret::default());
@@ -81,7 +78,6 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
 
     Diff::new(entry!(0x00a9_5350, sort_adjust_node::on_visible(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NODE_ON_VISIBLE])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let obj0 = e.mem.alloc(0x40);
@@ -112,17 +108,6 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
         sort_adjust_node::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        NODE_CONSTRUCT,
-        INT_MAP_SET_AT,
-        0x0043_8170,
-        0x0043_9fd0,
-        0x00a6_2660,
-        0x00ec_44d0,
-        0x00ec_65a6,
-        0x00ec_6bd2,
-    ])
     .setup(|e, _| {
         object_world(e);
         e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -144,7 +129,6 @@ fn sort_adjust_node_equality_and_streaming() {
         sort_adjust_node::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS, 0x00a5_b790])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .family(&engine_typed::dispatch::DISPATCH)
@@ -171,15 +155,6 @@ fn sort_adjust_node_equality_and_streaming() {
     Diff::new(entry!(0x00a9_5410, sort_adjust_node::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[
-            CHILD_ARRAY_SET_SIZE,
-            0x0043_8170,
-            0x0043_9fd0,
-            0x00a5_a310,
-            0x00a6_2660,
-            0x00ec_44d0,
-            0x00ec_6bd2,
-        ])
         .inputs(&[Input::Of(&[0x1400_0003, 0x1400_0004])])
         .setup(|e, c| {
             object_world(e);
@@ -194,7 +169,6 @@ fn sort_adjust_node_equality_and_streaming() {
     Diff::new(entry!(0x00a9_5440, sort_adjust_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[CHILD_ARRAY_SET_SIZE, POINT_DIFFERS])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             object_world(e);
@@ -222,7 +196,6 @@ fn sort_adjust_node_equality_and_streaming() {
 
     Diff::new(entry!(0x00a9_54b0, sort_adjust_node::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
         .setup(|e, _| {
             object_world(e);
             register_stream_doubles(e);

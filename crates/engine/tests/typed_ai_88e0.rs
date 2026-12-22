@@ -36,7 +36,6 @@ fn stub(e: &mut Engine, addrs: &[u32]) {
 #[test]
 fn flag_800() {
     Diff::new(entry!(0x009b_88e0, run_009b88e0::flag_800(Ptr) -> u32))
-        .goes_by_address(&[0x004f_d420])
         .setup(|e, _| {
             e.register(0x004f_d420, |_, a| ret(a[0] + a[1]));
             vec![0x5000]
@@ -51,7 +50,6 @@ fn set_first_pointer() {
         0x009b_a350,
         run_009b88e0::set_first_pointer(Ptr, u32)
     ))
-    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         e.register(0x004a_e750, |_, a| ret(a[0] + 1));
@@ -67,7 +65,6 @@ fn set_second_pointer() {
         0x009b_a390,
         run_009b88e0::set_second_pointer(Ptr, u32)
     ))
-    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         e.register(0x004a_e750, |_, a| ret(a[0] + 1));
@@ -83,7 +80,6 @@ fn set_two_pointers() {
         0x009b_a320,
         run_009b88e0::set_two_pointers(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x009b_a350, 0x009b_a390])
     .inputs(&[Input::Of(&[0, 0x100, 0x200]), Input::Of(&[0, 0x300])])
     .setup(|e, case| {
         e.register(0x004a_e750, |_, a| ret(a[0] + 1));
@@ -102,9 +98,6 @@ fn advance_state() {
     const OBJECT_FLAGS: u32 = 0x004fd420;
     const OTHER_TEST: u32 = 0x009d9f00;
     Diff::new(entry!(0x009b_8a20, run_009b88e0::advance_state(Ptr)))
-        .goes_by_address(&[LIST_EMPTY])
-        .goes_by_address(&[0x0041_81e0, 0x009b_7c90])
-        .goes_by_address(&[0x0044_4d00, 0x004f_d420, 0x009d_9f00])
         .inputs(&[
             Input::Of(&[0, 1, 3, 7]),
             Input::Flag,
@@ -152,8 +145,6 @@ fn add_impact() {
         0x009b_8900,
         run_009b88e0::add_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
-    .goes_by_address(&[LIST_EMPTY, LIST_FIRST, 0x009b_8a20])
-    .goes_by_address(&[0x0041_81e0, 0x0043_b4d0, 0x0043_b540, 0x008c_71b0])
     .inputs(&[
         Input::Of(&[0, 0x4000]),
         Input::Flag,
@@ -207,10 +198,6 @@ fn process_impacts() {
     const STATE_3: u32 = 0x009b_90b0;
     const STATE_4: u32 = 0x009b_a660;
     Diff::new(entry!(0x009b_8b10, run_009b88e0::process_impacts(Ptr) -> bool))
-        .goes_by_address(&[LIST_EMPTY, 0x007a_f430])
-        .goes_by_address(&[0x0040_8840, 0x0044_1110, 0x0096_69c0, 0x009c_1b70])
-        .goes_by_address(&[0x0050_8070, 0x0064_4660, 0x0097_9260])
-        .goes_by_address(&[0x0044_4d00])
         .inputs(&[
             Input::Flag,
             Input::Of(&[1, 2, 5]),
@@ -249,7 +236,6 @@ fn process_impacts() {
             );
             vec![this]
         })
-        .goes_by_address(&[0x009c_8b90])
         .run()
         .assert_same();
 }
@@ -303,32 +289,7 @@ fn globals(e: &mut Engine) {
 fn bounce() {
     Diff::new(entry!(0x009b_8c90, run_009b88e0::bounce(Ptr) -> bool))
         .family_with_doubles(&AI)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0040_8820,
-            0x0041_81e0,
-            0x0043_9180,
-            0x0043_9e90,
-            0x0043_d410,
-            0x0044_0460,
-            0x0046_1130,
-            0x0047_c850,
-            0x004a_3760,
-            0x004b_4500,
-            0x004b_46a0,
-            0x0069_ef80,
-            0x00a5_9c60,
-        ])
-        .goes_by_address(&[0x0057_3ed0, 0x005d_be10, 0x005d_e0a0, 0x009d_9f00])
         .inputs(&[Input::Of(&[0, 1])])
-        .goes_by_address(&[
-            0x0082_56d0,
-            0x0068_15c0,
-            0x0072_6070,
-            0x007a_f430,
-            0x004b_6190,
-            0x0041_6870,
-        ])
         .setup(|e, case| {
             globals(e);
             let small = case.word(0) != 0;
@@ -394,10 +355,6 @@ fn bounce() {
             e.mem.set_u32(0x7e00, this);
             vec![this]
         })
-        .goes_by_address(&[0x004b_5260, 0x0052_5340])
-        .goes_by_address(&[0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
-        .goes_by_address(&[0x0063_1070])
-        .goes_by_address(&[0x0062_b8d0, 0x0062_ba80])
         .run()
         .assert_same();
 }
@@ -678,87 +635,12 @@ fn scene(e: &mut Engine) -> Scene {
 
 const RAY_SET_END: u32 = 0x007f_68a0;
 
-const CUT_TYPED: &[u32] = &[
-    0x0063_2b40,
-    0x0062_aea0,
-    0x00c8_ef80,
-    0x00c8_dac0,
-    RAY_SET_END,
-    0x0040_3e20,
-    0x0041_81e0,
-    0x0069_ef80,
-    0x009b_a320,
-    0x009b_a3d0,
-    0x009b_a410,
-    0x008c_71b0,
-    0x0042_ce10,
-    0x0042_e8c0,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b4d0,
-    0x0043_b4f0,
-    0x0043_b610,
-    0x0043_d410,
-    0x0044_0460,
-    0x0044_0490,
-    0x0045_0f90,
-    0x0045_43c0,
-    0x0045_8820,
-    0x0045_bb20,
-    0x0045_bc00,
-    0x0046_0140,
-    0x0046_1130,
-    0x0047_6a80,
-    0x0049_10d0,
-    0x004a_0bd0,
-    0x004a_0c10,
-    0x004a_3e00,
-    0x004a_e6a0,
-    0x004a_e750,
-    0x0056_f930,
-    0x0059_ce80,
-    0x0062_4070,
-    0x0069_6c30,
-    0x006f_a820,
-    0x0087_4480,
-    0x008b_42e0,
-    0x008d_6f30,
-    0x00a5_9c60,
-    0x00aa_13e0,
-    0x00c7_f690,
-    0x00c8_9ac0,
-    0x00c8_9dd0,
-    0x0043_81b0,
-    0x004a_3a70,
-    0x004a_3bc0,
-    0x004a_3d20,
-    0x004a_d050,
-    0x004a_d270,
-    0x004b_59f0,
-    0x004b_5a80,
-    0x0051_7630,
-    0x0057_3050,
-    0x0057_3090,
-];
-
 #[test]
 fn cut_limb_paths() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
         .family_with_doubles(&AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
-        .goes_by_address(&[0x0040_1170, 0x0040_8d60, 0x0046_9860, 0x0053_d280])
-        .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
-        .goes_by_address(&[
-            0x0043_8170,
-            0x004a_3a20,
-            0x004a_3fb0,
-            0x004a_d240,
-            0x005d_e0a0,
-            0x00c8_55f0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             cut_doubles(e);
@@ -778,27 +660,6 @@ fn cut_limb_paths() {
             }
             vec![s.this]
         })
-        .goes_by_address(&[
-            0x0043_fa80,
-            0x00c6_9f50,
-            0x00c6_a0b0,
-            0x00c6_a350,
-            0x00c6_a3d0,
-        ])
-        .goes_by_address(&[0x0043_9f50])
-        .goes_by_address(&[0x0052_4ac0])
-        .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
-        .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
-        .goes_by_address(&[0x0062_b8d0])
-        .goes_by_address(&[
-            0x004a_0c90,
-            0x004a_3c20,
-            0x004a_3da0,
-            0x004a_de40,
-            0x0056_ded0,
-            0x0057_4400,
-            0x0057_5830,
-        ])
         .run()
         .assert_same();
 }
@@ -808,19 +669,7 @@ fn cut_limb_cuts() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
         .family_with_doubles(&AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
-        .goes_by_address(&[0x0050_8070, 0x0056_09f0, 0x005d_43c0])
-        .goes_by_address(&[
-            0x0043_8170,
-            0x004a_39f0,
-            0x004a_3fb0,
-            0x004a_46b0,
-            0x004a_d240,
-            0x004b_5120,
-            0x005d_be10,
-            0x00c8_55f0,
-        ])
         .setup(|e, _| {
             cut_doubles(e);
             let s = scene(e);
@@ -837,25 +686,6 @@ fn cut_limb_cuts() {
             e.mem.set_u32(0x7ec0 + 0x10, 1);
             vec![s.this]
         })
-        .goes_by_address(&[0x0043_fa80, 0x004a_3f70, 0x0055_3fc0])
-        .goes_by_address(&[0x004b_5820, 0x00cb_2fc0, 0x0052_4c40])
-        .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
-        .goes_by_address(&[0x00c6_9f50, 0x00c6_a350])
-        .goes_by_address(&[0x0043_9f50, 0x00cb_dcb0])
-        .goes_by_address(&[0x00cb_e240])
-        .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
-        .goes_by_address(&[0x004b_4f00])
-        .goes_by_address(&[
-            0x004a_0c90,
-            0x004a_3c20,
-            0x004a_3da0,
-            0x004a_de40,
-            0x0056_ded0,
-            0x0057_5830,
-            0x0063_2c30,
-            0x0063_2c60,
-            0x0063_2ca0,
-        ])
         .run()
         .assert_same();
 }
@@ -876,14 +706,11 @@ fn hinge_helpers() {
         e.mem.set_u32(cinfo + 4, 0x6000);
         vec![cinfo, 1, 2, 3, 4]
     })
-    .goes_by_address(&[HINGE_SET_FRAMES])
     .run()
     .assert_same();
     // The hinge constraint counts itself.
     Diff::new(entry!(0x009b_a410, run_009b88e0::hinge_constraint_construct(Ptr, u32) -> Ptr))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x00c8_9dd0])
-        .goes_by_address(&[0x004b_5120])
         .setup(|e, _| {
             e.map(0x0126_8434 & !0xfff, 0x1000);
             e.map(0x0126_8188 & !0xfff, 0x1000);
@@ -896,7 +723,6 @@ fn hinge_helpers() {
         .assert_same();
     // The base constraint alone.
     Diff::new(entry!(0x009b_a4a0, run_009b88e0::constraint_construct(Ptr) -> Ptr))
-        .goes_by_address(&[0x004b_5120])
         .setup(|e, _| {
             e.map(0x0126_8188 & !0xfff, 0x1000);
             e.mem.set_u32(0x0126_8188, 7);

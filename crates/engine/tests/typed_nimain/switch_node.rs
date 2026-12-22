@@ -120,7 +120,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::detach_child(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_DETACH_CHILD])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -161,7 +160,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::detach_child_at(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_DETACH_CHILD_AT, REV_REMOVE_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, c| {
@@ -185,7 +183,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::construct(Ptr<NiSwitchNode>) -> Ptr<NiSwitchNode>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_CONSTRUCT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(NODE_CONSTRUCT, |_, a| a[0].into_ret());
@@ -200,7 +197,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::scalar_deleting_destructor(Ptr<NiSwitchNode>, u8) -> Ptr<NiSwitchNode>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NODE_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -219,7 +215,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::attach_child(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_ATTACH_CHILD, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -239,7 +234,6 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::set_at(Ptr<NiSwitchNode>, u32, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_SET_AT, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -261,7 +255,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::on_visible(Ptr<NiSwitchNode>, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, AV_CULL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -285,7 +278,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::update_world_bound(Ptr<NiSwitchNode>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_UPDATE_WORLD_BOUND])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -309,11 +301,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::update_downward_pass(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NODE_UPDATE_DOWNWARD,
-        UPDATE_OBJECT_CONTROLLERS,
-        ARRAY_SET_AT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -345,11 +332,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::update_selected_downward_pass(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NODE_UPDATE_SELECTED,
-        UPDATE_OBJECT_CONTROLLERS,
-        ARRAY_SET_AT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -379,7 +361,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::update_rigid_downward_pass(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_UPDATE_RIGID, UPDATE_OBJECT_CONTROLLERS, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -402,7 +383,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::update_controllers(Ptr<NiSwitchNode>, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_UPDATE_CONTROLLERS, UPDATE_OBJECT_CONTROLLERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -428,7 +408,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::create_object() -> Ptr<NiSwitchNode>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -448,7 +427,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         switch_node::create_clone(Ptr<NiSwitchNode>, u32) -> Ptr<NiSwitchNode>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -460,7 +438,6 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         let cloning = super::math_world::cloning_process(e);
         vec![this, cloning]
     })
-    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 }
@@ -472,7 +449,6 @@ fn switch_node_equality_streaming_and_viewer_strings() {
         switch_node::is_equal(Ptr<NiSwitchNode>, Ptr<NiSwitchNode>) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .family(&engine_typed::dispatch::DISPATCH)
@@ -536,7 +512,6 @@ fn switch_node_equality_streaming_and_viewer_strings() {
         switch_node::save_binary(Ptr<NiSwitchNode>, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -556,7 +531,6 @@ fn switch_node_equality_streaming_and_viewer_strings() {
         switch_node::get_viewer_strings(Ptr<NiSwitchNode>, Ptr<NiTArray>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
@@ -566,7 +540,6 @@ fn switch_node_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -24,10 +24,6 @@ use engine_typed::{ai, crt};
 use std::cell::Cell;
 use std::rc::Rc;
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x004b_0460];
-
 /// Where the test's map functions are registered: past `.text`, one per vtable slot.
 const VT_FN: u32 = 0x00ff_1000;
 /// The words the stand-ins read, at fixed guest addresses: the interface `AllocateInterface`
@@ -80,22 +76,6 @@ const INLINED: &[u32] = &[
     0x0096_a2d0,
 ];
 
-/// The other families' natives the lock-free code calls with `typed_call!` (the C runtime's, the
-/// cell references' counted pointers, dispatch's lock and decrement): by address here, each run
-/// by its own family's tests.
-const OTHER_FAMILIES: &[u32] = &[
-    0x0040_1460,
-    0x0040_19a0,
-    0x0040_fba0,
-    0x0040_fbf0,
-    0x0044_cbf0,
-    0x006f_74f0,
-    0x0092_c870,
-    0x00ec_78f1,
-    0x00ec_79a1,
-    0x00ec_7c66,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -140,10 +120,6 @@ const NUM_BUCKETS: u32 = 4;
 /// The most calls one run makes here is a few hundred: a version that loops stops at this many.
 const MAX_CALLS: usize = 5_000;
 
-/// The interlocked compare-exchange (`0043b460`, the dispatch family's): by address here, so the
-/// import it calls stands in and a test can make a swap fail ([`fail_cas`]).
-const COMPARE_EXCHANGE_BODY: u32 = 0x0043_b460;
-
 /// What nearly every Diff here names, leaves out and limits.
 trait LockfreeCase {
     fn lockfree_case(self) -> Diff;
@@ -155,8 +131,6 @@ impl LockfreeCase for Diff {
             .family(&leaf::LEAVES)
             .ignore_calls(INLINED)
             .max_calls(MAX_CALLS)
-            .goes_by_address(&[COMPARE_EXCHANGE_BODY])
-            .goes_by_address(OTHER_FAMILIES)
     }
 }
 
@@ -1568,8 +1542,7 @@ impl Kinds for Diff {
     }
 
     fn counted_local(self) -> Diff {
-        self.goes_by_address(OTHER_FAMILIES)
-            .local_at(0x0044_e370, 0, 4)
+        self.local_at(0x0044_e370, 0, 4)
             .local_at(0x0044_cbf0, 0, 4)
             .local_at(0x004b_0460, 0, 4)
     }
@@ -1882,7 +1855,6 @@ fn find_counted_value() {
         let wanted = wanted_holder(e, &w, case.word(0), case.word(1));
         vec![w.face, case.word(0), wanted]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1912,7 +1884,6 @@ fn remove_counted_value_in_bucket() {
         let wanted = wanted_holder(e, &w, case.word(0), case.word(1));
         vec![w.face, case.word(0), wanted]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -2733,7 +2704,6 @@ fn task_map_search() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
-    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2767,7 +2737,6 @@ fn task_map_search_meanwhile() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
-    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2802,7 +2771,6 @@ fn task_map_search_next_link_changed() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
-    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[Input::Of(TASK_KEY_PICKS), Input::Of(&[0, 1])])
@@ -2923,13 +2891,8 @@ fn delete_tree_node_map() {
     .assert_same();
 }
 
-/// The map lock's entry and exit (the dispatch family's): stand-ins here, their bodies in their
-/// family's tests.
-const LOCK: &[u32] = &[LOCK_ENTER, LOCK_LEAVE];
 /// `operator new`'s getter of the memory manager, which the native does in place.
 const MANAGER_GETTER: u32 = 0x0040_1020;
-/// The scope's entry and exit (the scene family's), by address on both sides.
-const SCOPE: &[u32] = &[0x0040_4eb0, 0x0040_4ee0];
 
 /// The locked members of the model loader's maps: the world's map, its interface the thread's or
 /// not yet made.
@@ -2939,7 +2902,7 @@ trait LockedCase {
 
 impl LockedCase for Diff {
     fn locked_case(self) -> Diff {
-        self.lockfree_case().goes_by_address(LOCK).scope_local()
+        self.lockfree_case().scope_local()
     }
 }
 
@@ -3051,7 +3014,6 @@ fn node_compare_and_swap() {
     ))
     .family(&lockfree::LOCKFREE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0043_b460])
     .inputs(&[Input::Of(HELD), Input::Of(HELD), Input::Of(HELD)])
     .max_cases(HELD.len().pow(3))
     .setup(|e, case| {
@@ -3093,7 +3055,6 @@ fn queue_interface_stand_ins(e: &mut Engine) {
 #[test]
 fn queue_push() {
     Diff::new(entry!(0x0044_9240, queue::push(Ptr<_>, u32)))
-        .goes_by_address(&[0x0044_cd40])
         .locked_case()
         .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Flag])
         .setup(|e, case| {
@@ -3108,7 +3069,6 @@ fn queue_push() {
 #[test]
 fn queue_pop() {
     Diff::new(entry!(0x0044_9280, queue::pop(Ptr<_>, u32) -> u8))
-        .goes_by_address(&[0x0044_cec0])
         .locked_case()
         .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Flag])
         .setup(|e, case| {
@@ -3127,7 +3087,6 @@ fn queue_pop() {
 #[test]
 fn queue_push_at() {
     Diff::new(entry!(0x0044_9210, queue::push_at(u32, u32, u32)))
-        .goes_by_address(&[0x0044_cd40])
         .locked_case()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x1234_5678])])
         .setup(|e, case| {
@@ -3263,7 +3222,6 @@ impl StringCase for Diff {
         self.locked_case()
             .family(&crt::CRT)
             .family(&FORMS)
-            .goes_by_address(SCOPE)
             .ignore_calls(&[MANAGER_GETTER])
     }
 
@@ -3437,7 +3395,6 @@ fn string_hash() {
         .family(&crt::CRT)
         .family(&FORMS)
         .max_calls(MAX_CALLS)
-        .goes_by_address(OTHER_FAMILIES)
         .inputs(&[Input::Of(NAME_INDICES), Input::Of(&[1, 4, 7, 0x8000_0001])])
         .setup(|e, case| {
             let w = world(e, true);
@@ -3509,7 +3466,6 @@ fn instance_iterator_destructors() {
 fn instance_iterator_deletes() {
     Diff::new(entry!(0x0044_9ae0, instances::model_key_iterator_delete(u32, u32) -> u32))
         .iterator_delete_case()
-        .goes_by_address(&[0x0044_31d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9b10, instances::model_iterator_delete(u32, u32) -> u32))
@@ -3518,7 +3474,6 @@ fn instance_iterator_deletes() {
         .assert_same();
     Diff::new(entry!(0x0044_9b40, instances::kf_key_iterator_delete(u32, u32) -> u32))
         .iterator_delete_case()
-        .goes_by_address(&[0x0044_3220])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9b70, instances::kf_iterator_delete(u32, u32) -> u32))
@@ -3541,17 +3496,14 @@ fn instance_iterator_deletes() {
 fn instance_map_deletes() {
     Diff::new(entry!(0x0044_9a50, instances::model_map_delete(u32, u32) -> u32))
         .deleting_case()
-        .goes_by_address(&[0x0044_9c30])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9a80, instances::kf_model_map_delete(u32, u32) -> u32))
         .deleting_case()
-        .goes_by_address(&[0x0044_9d40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9ab0, instances::loaded_file_map_delete(u32, u32) -> u32))
         .deleting_case()
-        .goes_by_address(&[0x0044_9ea0])
         .run()
         .assert_same();
 }
@@ -3799,7 +3751,6 @@ fn holder_copy_pointer() {
         holder::copy_pointer(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .family(&lockfree::LOCKFREE)
-    .goes_by_address(OTHER_FAMILIES)
     .ignore_calls(HOLDER_INLINED)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -3932,8 +3883,6 @@ const HOLDER_INLINED: &[u32] = &[
     0x0072_6070,
     0x0096_a2d0,
 ];
-/// The leaf getters the queue's typed code calls: by address on both sides, so the calls compare.
-const QUEUE_LEAVES: &[u32] = &[0x0055_9450, 0x0072_6070, 0x0084_e3a0];
 
 trait QueueCases {
     fn queue_case(self) -> Diff;
@@ -3942,8 +3891,6 @@ trait QueueCases {
 impl QueueCases for Diff {
     fn queue_case(self) -> Diff {
         self.family(&lockfree::LOCKFREE)
-            .goes_by_address(OTHER_FAMILIES)
-            .goes_by_address(QUEUE_LEAVES)
             .ignore_calls(QUEUE_INLINED)
             .max_calls(MAX_CALLS)
             .scope_local()
@@ -3970,7 +3917,6 @@ fn queue_construct_interface() {
 fn queue_construct_node() {
     Diff::new(entry!(0x0044_dfc0, queue::construct_node(Ptr<_>) -> Ptr<_>))
         .queue_case()
-        .goes_by_address(&[0x0052_8cb0])
         .inputs(&[])
         .setup(|e, _| {
             let _ = world(e, true);
@@ -4111,7 +4057,6 @@ fn queue_clear() {
     // An empty list, one node, three; kept empty or made afresh; the allocations failing or not.
     Diff::new(entry!(0x0044_e170, queue::clear(Ptr<_>, bool)))
         .queue_case()
-        .goes_by_address(&[0x0052_8cb0])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0, 1, 0x100]),
@@ -4157,8 +4102,6 @@ impl LibraryCases for Diff {
     fn library_case(self) -> Diff {
         // `_Unchecked` (`0065fe40`) is the face-gen family's.
         self.family(&lockfree::LOCKFREE)
-            .goes_by_address(&[0x0065_e750, 0x0065_fe40])
-            .goes_by_address(OTHER_FAMILIES)
             .family(&leaf::LEAVES)
             .max_calls(MAX_CALLS)
     }
@@ -4173,7 +4116,6 @@ fn library_traits_copy_s() {
             let (to, from) = buffers(e);
             vec![to, case.word(0), from, case.word(1)]
         })
-        .goes_by_address(&[0x0065_e750])
         .run()
         .assert_same();
 }
@@ -4191,7 +4133,6 @@ fn library_traits_move_s() {
             let (to, from) = buffers(e);
             vec![case.word(0), to, case.word(1), from, case.word(2)]
         })
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -4205,7 +4146,6 @@ fn library_copy_range() {
             let (to, from) = buffers(e);
             vec![from, from + case.word(0), to]
         })
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -4224,7 +4164,6 @@ fn library_allocate_words() {
             vec![case.word(0)]
         })
         .expect_stops(|case| case.word(0) >= 0x4000_0000)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -4414,7 +4353,6 @@ fn library_copy_s() {
 fn library_move_s_tagged() {
     Diff::new(entry!(0x0044_e460, library::move_s_tagged(u32, u32, u32, u32, u32) -> u32))
         .copy_case(true)
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -4423,7 +4361,6 @@ fn library_move_s_tagged() {
 fn library_move_s() {
     Diff::new(entry!(0x0044_e480, library::move_s(u32, u32, u32, u32) -> u32))
         .copy_case(false)
-        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -4448,7 +4385,6 @@ fn library_move_elements() {
             0,
         ]
     })
-    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -4464,7 +4400,6 @@ fn library_construct_float_ini_setting() {
     ))
     .library_case()
     .family(&engine_typed::cell_refs::CELL_REFS)
-    .goes_by_address(&[0x0040_e130])
     .inputs(&[Input::Word, Input::F32])
     .setup(|e, case| {
         let _ = world(e, true);
@@ -4493,15 +4428,6 @@ impl LoaderQueueCase for Diff {
     fn loader_queue(self) -> Diff {
         self.family(&lockfree::LOCKFREE)
             .family(&leaf::LEAVES)
-            .goes_by_address(OTHER_FAMILIES)
-            .goes_by_address(&[
-                0x0044_d7f0,
-                0x0096_a2d0,
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x0040_1000,
-                0x0052_8cb0,
-            ])
             .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 register_map_functions(e);

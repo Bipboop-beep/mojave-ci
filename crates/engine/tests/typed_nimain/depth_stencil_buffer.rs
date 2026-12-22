@@ -19,7 +19,6 @@ fn depth_stencil_buffer_rtti_and_destructor() {
         depth_stencil_buffer::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_DESTRUCTOR, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register(BASE_DESTRUCTOR, |_, _| Ret::default());

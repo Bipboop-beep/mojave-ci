@@ -56,8 +56,6 @@ fn rig(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
 #[test]
 fn copy_carries_the_started_byte() {
     Diff::new(entry!(0x0080_c8d0, effect::demoralize_effect_copy(Ptr) -> u32))
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0080_c890])
         .inputs(&[Input::Flag])
         .expect_stops(|case| case.word(0) == 0)
         .setup(|e, case| {
@@ -82,9 +80,6 @@ fn check_target_accepts_creatures_and_others_unless_00608d80() {
         0x0080_c980,
         effect::demoralize_effect_check_target(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0049_5460, 0x0082_2b40, 0x0087_f9f0, 0x0064_94d0])
-    .goes_by_address(&[0x0060_8d80])
-    .goes_by_address(&[0x0060_8d80])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .max_cases(64)
     .setup(|e, case| {
@@ -114,13 +109,6 @@ fn start_sets_a_controller_or_makes_the_actor_flee() {
     Diff::new(entry!(0x0080_ca50, effect::demoralize_effect_start(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0081_5410,
-            0x0082_2b40,
-            0x0088_1680,
-            0x008a_6650,
-            0x008d_0600,
-        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let controller = if case.word(0) != 0 { 0x4280 } else { 0 };
@@ -138,13 +126,6 @@ fn finish_restores_the_actor() {
     Diff::new(entry!(0x0080_cb60, effect::demoralize_effect_finish(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0049_3bb0,
-            0x0081_5410,
-            0x0082_2b40,
-            0x008a_6650,
-            0x008a_6730,
-        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let (actor, this) = rig(e, &[]);

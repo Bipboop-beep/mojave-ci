@@ -561,20 +561,6 @@ impl InitHavokCase for Diff {
             .family(&facegen::FACEGEN)
             .family(&engine_typed::crt::CRT)
             .ignore_calls(super::havok_members::RIGID_BODY_MATHS)
-            .goes_by_address(&[0x0056_0dc0])
-            .goes_by_address(&[0x00a2_9680])
-            .goes_by_address(&[0x00a8_10d0])
-            // The extra data lookup (the scene family's) and the quaternion (the collision family's,
-            // tested with its node below) stand in.
-            .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION, BSX_FLAGS_SET])
-            // The cell's Havok world and grid (the game update family's) as their translations: the
-            // typed world reads the exterior world in place where the translation reads it through
-            // `00559450`, which this function also calls itself, so the read can't be ignored here.
-            .goes_by_address(&[0x0045_18e0, 0x0042_5fd0])
-            .goes_by_address(&[BASE_IS_CELL_WATER, 0x0045_43c0, 0x0054_4c30, 0x0054_4c60])
-            // The forms family's: the Havok array's memory router (`004a4840`, which `00540750` asks)
-            // and its release (`0057cb20`, from `0057caf0`).
-            .goes_by_address(&[0x004a_4840, 0x0057_cb20])
             // What the dispatch family's translations call plainly: the Havok scale (`004a3e00`'s) and the
             // holder's lock, unlock and lock address (`0043b560`'s).
             .translation_calls_plainly(&[0x004a_3e90, 0x0043_b5b0, 0x0043_b5f0, 0x0043_b5d0])
@@ -591,18 +577,11 @@ fn init_havok_for_placeable_water() {
         placeable_water::init_havok_for_placeable_water(u32)
     ))
     .init_havok_case()
-    .goes_by_address(&[0x0063_3c90])
-    .goes_by_address(&[0x004b_5120])
-    .goes_by_address(&[0x004a_8b00])
     .inputs(&[Input::Of(SEEDS), Input::Of(indices)])
     .setup(|e, case| {
         let w = Water::draw(case.word(0));
         vec![water_world(e, w, HEIGHTS[case.word(1) as usize])]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_bca0])
-    .goes_by_address(&[0x00c4_2f70])
-    .goes_by_address(&[0x0053_7e90])
     .run()
     .assert_same();
 }
@@ -713,13 +692,9 @@ fn init_havok_box_depth_rounds_by_thread() {
             placeable_water::init_havok_for_placeable_water(u32)
         ))
         .init_havok_case()
-        .goes_by_address(&[0x0063_3c90])
-        .goes_by_address(&[0x004b_5120])
         .control_words(&[control])
         .inputs(&[Input::Of(tie)])
         .setup(move |e, case| vec![water_world(e, w, HEIGHTS[case.word(0) as usize])])
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x0053_7e90])
         .run()
         .assert_same();
     }
@@ -746,8 +721,6 @@ fn local_rotation_quaternion() {
     ))
     .family_with_doubles(&CELL_REFS)
     .family(&collision::COLLISION)
-    // The native quaternion takes its square roots with `FSQRT`, not the CRT's `_CIsqrt`.
-    .goes_by_address(&[0x00ec_6040])
     .ignore_calls(&[0x00ec_6040])
     .inputs(&[Input::Of(rotations)])
     .setup(|e, case| {

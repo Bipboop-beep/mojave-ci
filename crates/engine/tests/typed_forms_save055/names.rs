@@ -57,17 +57,6 @@ fn file_with_name(e: &mut Engine, text: &[u8]) -> u32 {
 #[test]
 fn standard_filename_parses_number_label_and_playtime_independently() {
     Diff::new(entry!(0x0086_07e0,save_names::parse_name(Ptr,Ptr,Ptr,Ptr,Ptr)->bool))
-        .goes_by_address(&[
-            0x0040_ab30,
-            0x0048_12f0,
-            0x00ec_8a19,
-            0x004a_dd50,
-            0x00ec_a6d3,
-            0x0044_a670,
-            0x0040_3df0,
-            0x0040_6d00,
-            0x0040_6d30,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Of(&[0, 1, 2, 4, 7]),
@@ -128,17 +117,6 @@ fn fallback_description_distinguishes_named_quick_auto_and_numbered_saves() {
         0x0085_fed0,
         save_names::describe(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0086_07e0,
-        0x0086_00b0,
-        0x0048_12f0,
-        0x0040_3df0,
-        0x0040_6d50,
-        0x0040_ab30,
-        0x00ec_7ec0,
-        0x0044_a670,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -181,7 +159,6 @@ fn fallback_description_distinguishes_named_quick_auto_and_numbered_saves() {
 #[test]
 fn header_description_clears_failed_reads_formats_fields_and_rewinds_the_open_handle() {
     Diff::new(entry!(0x0086_00b0,save_names::read_description(Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,Ptr,u8)->u32))
-.goes_by_address(&[0x0085_7370,0x0089_05f0,0x0086_0e20,0x0040_6d30,0x0085_78b0,0x0086_0390,0x0040_3df0,0x0040_6d00])
 .inputs(&[Input::Of(&[0,1,2,3,4,5]),Input::Of(&[0,1]),Input::Of(&[0,1])])
 .setup(|e,c|{
 let mode=c.word(0);

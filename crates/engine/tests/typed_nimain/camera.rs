@@ -19,9 +19,6 @@ const MIN_AXIS_LENGTH_SQUARED: u32 = 0x0101_6248;
 const MIN_DISTANCE_SQUARED: u32 = 0x0109_cc78;
 
 const NI_NEW: u32 = 0x00aa_13e0;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const MEMCPY: u32 = 0x00ec_44d0;
 const POINT_NORMALIZE: u32 = 0x004a_0c10;
 const UNIT_CROSS: u32 = 0x0053_d1a0;
@@ -330,7 +327,6 @@ fn camera_projection_rays_and_bounds() {
         camera::look_at_world_point(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE, UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(look_setup)
     .control_words(&[WORKER_THREAD])
@@ -341,7 +337,6 @@ fn camera_projection_rays_and_bounds() {
         camera::look_at_world_point(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE, UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(look_setup)
     .control_words(&[MAIN_THREAD])
@@ -366,7 +361,6 @@ fn camera_projection_rays_and_bounds() {
         camera::view_point_to_ray(Ptr, f32, f32, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Flag])
     .setup(ray_setup)
     .control_words(&[WORKER_THREAD])
@@ -377,7 +371,6 @@ fn camera_projection_rays_and_bounds() {
         camera::view_point_to_ray(Ptr, f32, f32, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Flag])
     .setup(ray_setup)
     .control_words(&[MAIN_THREAD])
@@ -408,7 +401,6 @@ fn camera_projection_rays_and_bounds() {
         camera::screen_space_bound_bound(Ptr, Ptr, Ptr, Ptr, f32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(ssb_setup)
     .control_words(&[WORKER_THREAD])
@@ -419,7 +411,6 @@ fn camera_projection_rays_and_bounds() {
         camera::screen_space_bound_bound(Ptr, Ptr, Ptr, Ptr, f32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(ssb_setup)
     .control_words(&[MAIN_THREAD])
@@ -454,7 +445,6 @@ fn camera_projection_rays_and_bounds() {
         camera::window_point_to_ray(Ptr, u32, u32, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(win_setup)
     .control_words(&[WORKER_THREAD])
@@ -465,7 +455,6 @@ fn camera_projection_rays_and_bounds() {
         camera::window_point_to_ray(Ptr, u32, u32, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(win_setup)
     .control_words(&[MAIN_THREAD])
@@ -497,7 +486,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_ff20, camera::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE, MATRIX_EQ, POINT_DIFFERS, 0x00a5_b790])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_camera_constants(e);
@@ -523,18 +511,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_0f60, camera::copy_members(Ptr, Ptr, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            NI_ALLOC,
-            NI_FREE,
-            MEMCPY,
-            INT_MAP_SET_AT,
-            0x0040_fbf0,
-            0x0043_8170,
-            0x0043_9fd0,
-            0x00a6_2660,
-            0x00ec_65a6,
-            0x00ec_6bd2,
-        ])
         .setup(|e, _| {
             setup_camera_constants(e);
             let src = make_camera(e, false);
@@ -553,20 +529,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_13e0, camera::create_clone(Ptr, u32) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            NI_NEW,
-            NI_ALLOC,
-            NI_FREE,
-            CAMERA_CONSTRUCT,
-            MEMCPY,
-            INT_MAP_SET_AT,
-            0x0040_fbf0,
-            0x0043_8170,
-            0x0043_9fd0,
-            0x00a6_2660,
-            0x00ec_65a6,
-            0x00ec_6bd2,
-        ])
         .setup(|e, _| {
             setup_camera_constants(e);
             let src = make_camera(e, false);
@@ -580,7 +542,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_1430, camera::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, CAMERA_CONSTRUCT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_camera_constants(e);
@@ -595,16 +556,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a7_11d0, camera::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[
-            NI_ALLOC,
-            NI_FREE,
-            0x0043_8170,
-            0x0043_9fd0,
-            0x00a5_a310,
-            0x00a6_2660,
-            0x00ec_44d0,
-            0x00ec_6bd2,
-        ])
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0107, 0x1402_0007])])
         .setup(|e, c| {
             setup_camera_constants(e);
@@ -618,7 +569,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             super::math_world::stream_links(e, stream, &[0, 0], 1, &[], obj);
             vec![make_camera(e, false), stream]
         })
-        .goes_by_address(&[0x0040_f6e0])
         .run()
         .assert_same();
 
@@ -626,7 +576,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
         .family(&NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
         .family(&SCENE)
-        .goes_by_address(&[POINT_DIFFERS])
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0107, 0x1402_0007])])
         .setup(|e, c| {
             setup_camera_constants(e);
@@ -648,7 +597,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a7_16c0, camera::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[NI_ALLOC, NI_FREE])
         .setup(|e, _| {
             setup_camera_constants(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -664,7 +612,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
         camera::rect_get_viewer_string(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .setup(|e, _| {
         object_viewer_doubles(e);
         let rect = e.mem.alloc(0x10);
@@ -681,7 +628,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_1920, camera::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
         .setup(|e, _| {
             setup_camera_constants(e);
             all_viewer_doubles(e);
@@ -692,7 +638,6 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             let strings = make_viewer_strings(e, 4, 4);
             vec![cam, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

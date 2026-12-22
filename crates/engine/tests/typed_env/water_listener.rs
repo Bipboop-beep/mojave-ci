@@ -258,7 +258,6 @@ fn splash_waits_for_timer_and_plays_when_surface_allows() {
         0x0062_e970,
         water_listener::splash_enter_water(Ptr, u32, f32)
     ))
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let path = c.word(0);
@@ -296,7 +295,6 @@ fn splash_waits_for_timer_and_plays_when_surface_allows() {
         setting(e, 0x011d_135c, 4.0);
         vec![this, object, 10.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0056_0bc0])
     .run()
     .assert_same();
 }
@@ -307,7 +305,6 @@ fn play_splash_effects_picks_sound_and_starts_particles() {
         0x0062_eb50,
         water_listener::play_splash_effects(f32, f32, f32, f32)
     ))
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let path = c.word(0);
@@ -366,7 +363,6 @@ fn play_splash_effects_picks_sound_and_starts_particles() {
             3.0f32.to_bits(),
         ]
     })
-    .goes_by_address(&[0x004a_0c90, 0x004e_8510])
     .run()
     .assert_same();
 }
@@ -374,7 +370,6 @@ fn play_splash_effects_picks_sound_and_starts_particles() {
 #[test]
 fn contact_added_adds_reference_or_records_player_water() {
     Diff::new(entry!(0x0062_f6b0, water_listener::contact_point_added(Ptr, u32) -> bool))
-        .goes_by_address(BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let path = c.word(0);
@@ -434,7 +429,6 @@ fn contact_added_adds_reference_or_records_player_water() {
 #[test]
 fn contact_removed_queues_once_or_clears_player_water() {
     Diff::new(entry!(0x0062_f900, water_listener::contact_point_removed(Ptr, u32) -> bool))
-        .goes_by_address(BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let path = c.word(0);
@@ -519,7 +513,6 @@ fn queued_removal_keeps_group_shared_by_another_zone() {
         0x0062_fc70,
         water_listener::carry_out_removal(Ptr, u32)
     ))
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let path = c.word(0);
@@ -581,7 +574,6 @@ fn update_listener_enabled_disabled_and_player_head() {
         0x0062_ee60,
         water_listener::update_listener(Ptr, f32)
     ))
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let path = c.word(0);
@@ -635,7 +627,6 @@ fn water_test_null_range_zone_and_cell_table_paths() {
     Diff::new(
         entry!(0x0062_ff10, water_listener::water_test(Ptr, u32, u32, f32, u32, u32) -> bool),
     )
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         let path = c.word(0);
@@ -816,7 +807,6 @@ fn buoyancy_fixture(e: &mut Engine, path: u32) -> u32 {
 #[test]
 fn buoyancy_status_and_damping_paths() {
     Diff::new(entry!(0x0063_0170, water_listener::buoyancy_of(Ptr, u32, f32, f32, bool) -> u32))
-        .goes_by_address(BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let path = c.word(0);

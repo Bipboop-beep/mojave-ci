@@ -65,7 +65,6 @@ fn be_in_cover_scalar_deleting_destructor() {
         run_009d2520::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stub(e, &[OPERATOR_DELETE]);
@@ -88,7 +87,6 @@ fn find_first_blast_node() {
         run_009c6380::find_first_blast_node(Ptr, u32, u32) -> bool
     ))
     .family(&AI)
-    .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0, 0x0045_bb80])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(IS_KIND_OF, |e, a| {
@@ -146,8 +144,6 @@ fn vats_command_construct() {
     const OPERATOR_NEW: u32 = 0x0040_1000;
     Diff::new(entry!(0x009c_a4a0, run_009ca4a0::construct(Ptr) -> Ptr))
         .family(&AI)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0068_15c0])
         .setup(|e, _| {
             zero_point(e);
             e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
@@ -164,8 +160,6 @@ fn vats_command_initialize() {
     const OPERATOR_NEW: u32 = 0x0040_1000;
     Diff::new(entry!(0x009c_a500, run_009ca4a0::initialize(Ptr)))
         .family(&AI)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0068_15c0])
         .inputs(&[Input::Of(&[1, 0])])
         .setup(|e, case| {
             zero_point(e);
@@ -187,7 +181,6 @@ fn vats_command_destruct() {
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     Diff::new(entry!(0x009c_a4c0, run_009ca4a0::destruct(Ptr)))
         .family(&AI)
-        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 0x5000])])
         .setup(|e, case| {
             e.register(OPERATOR_DELETE, |_, _| Ret::default());
@@ -241,7 +234,6 @@ fn attack_low_scalar_deleting_destructor() {
         run_009cbad0::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stub(e, &[OPERATOR_DELETE]);
@@ -262,8 +254,6 @@ fn attack_melee_construct() {
     const DEFAULT_POINT: u32 = 0x011f_426c;
     Diff::new(entry!(0x009c_c0c0, run_009cc0c0::construct(Ptr) -> Ptr))
         .family(&AI)
-        .goes_by_address(&[0x0043_00a0])
-        .goes_by_address(&[0x0043_5de0])
         .setup(|e, _| {
             e.map(MINUS_ONE & !0xfff, 0x1000);
             e.mem.set_f32(MINUS_ONE, -1.0);
@@ -306,7 +296,6 @@ fn attack_melee_scalar_deleting_destructor() {
         run_009cc0c0::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stub(e, &[OPERATOR_DELETE]);
@@ -351,7 +340,6 @@ fn attack_ranged_scalar_deleting_destructor() {
         run_009d0890::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
-    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stub(e, &[OPERATOR_DELETE]);

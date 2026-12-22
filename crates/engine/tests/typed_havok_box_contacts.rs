@@ -243,7 +243,7 @@ mod hkpboxboxcollisiondetection_box_axes {
     #[test]
     fn check_intersection() {
         Diff::new(entry!(0x00db_0ec0, hkpboxboxcollisiondetection_box_axes::check_intersection(Ptr, Ptr) -> u32)).havok_float()
-            .inputs(&[Input::Of(&[1,3,10,11])]).goes_by_address(&[0x00ec_6040])
+            .inputs(&[Input::Of(&[1,3,10,11])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -536,8 +536,7 @@ mod hkpboxboxcollisiondetection_box_axes {
                     e.mem.set_f32(t + 0x50, case.word(0) as f32 * 0.5);
                 }
                 args![t, result, out].to_vec()
-            })
-            .goes_by_address(&[0x00db_0920,0x00d4_0940,0x00db_0ec0,0x00db_1ed0]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -752,18 +751,6 @@ mod hkpboxboxcollisiondetection_box_refresh {
             }
             args![t, manifold].to_vec()
         })
-        .goes_by_address(&[
-            0x00d4_0940,
-            0x00db_15a0,
-            0x004b_4ab0,
-            0x00d9_75d0,
-            0x00db_0ec0,
-            0x00db_0900,
-            0x00db_1ed0,
-            0x00c7_f700,
-            0x00db_0960,
-            0x00db_09b0,
-        ])
         .run()
         .assert_same();
     }
@@ -801,7 +788,6 @@ mod hkpballsocketchaindata_chain_jacobian {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[2, 3, 4])])
-        .goes_by_address(&[0x00dd_0ad0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let router = e.mem.alloc(32);
@@ -878,13 +864,6 @@ mod hkpballsocketchaindata_chain_jacobian {
 
             args![this, input, output].to_vec()
         })
-        .goes_by_address(&[
-            0x00d6_f2b0,
-            0x00dd_13c0,
-            0x00c8_5750,
-            0x00dc_ee70,
-            0x00dc_fc00,
-        ])
         .run()
         .assert_same();
     }
@@ -961,7 +940,6 @@ mod hkpboxboxagent_collection {
                 );
                 args![a, b, input, 0x7777u32].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750, 0x00db_0920, 0x00da_cc00])
             .run()
             .assert_same();
     }
@@ -1178,11 +1156,9 @@ mod hkpagentregisterutil_dispatch {
                 u32
             )
         ))
-        .goes_by_address(&[0x00d3_14e0, REGISTER_00D2E6D0, 0x00d2_da20, 0x00cf_b1e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
-        .goes_by_address(&[0x00d2_f2c0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {
@@ -1191,7 +1167,6 @@ mod hkpagentregisterutil_dispatch {
 
             args![case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d2_dc70])
         .run()
         .assert_same();
     }
@@ -1202,12 +1177,9 @@ mod hkpagentregisterutil_dispatch {
             0x00cb_fc60,
             hkpagentregisterutil_dispatch::second_group_sets_the_flag_around_two_registrations(u32)
         ))
-        .goes_by_address(&[0x00d3_46b0, 0x00d3_31a0, 0x00cf_b1e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
-        .goes_by_address(&[0x00d3_6c60, 0x00d3_67d0, 0x00d3_62c0])
-        .goes_by_address(&[0x00d3_21e0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {
@@ -1222,13 +1194,9 @@ mod hkpagentregisterutil_dispatch {
 
     #[test]
     fn third_group_passes_the_two_extra_words_to_the_second_registration() {
-        Diff::new(entry!(0x00cb_fcb0, hkpagentregisterutil_dispatch::third_group_passes_the_two_extra_words_to_the_second_registration(u32)))
-            .goes_by_address(&[REGISTER_00D389F0, REGISTER_00D377D0])
-            .goes_by_address(&[0x00d4_1710,0x00d4_0910,0x00d4_0130,0x00d3_fd00,0x00d3_cef0,0x00d3_c010,0x00d3_abc0,0x00d3_9840,0x00d4_1fd0]).allow_nan_payloads()
+        Diff::new(entry!(0x00cb_fcb0, hkpagentregisterutil_dispatch::third_group_passes_the_two_extra_words_to_the_second_registration(u32))).allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0x1234,0xabcd])]).goes_by_address(&[0x00d4_1f00, REGISTER_00D2E760])
-            .goes_by_address(&[0x00d3_ef70])
-.goes_by_address(&[0x00d3_dca0])
+            .inputs(&[Input::Of(&[0x1234,0xabcd])])
 .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for address in CALLEES {
@@ -1281,7 +1249,6 @@ mod hkpballsocketchaindata_dispatch {
                 Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[8, 0x7f800001])])
@@ -1321,7 +1288,7 @@ mod hkpballsocketchaindata_dispatch {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0,1])]).goes_by_address(&[0x00d2_1ce0])
+            .inputs(&[Input::Of(&[0,1])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1665,7 +1632,6 @@ mod hkpballgun_geometry {
         ))
         .rounded()
         .inputs(&[Input::Of(&[0x7777, 0x8888])])
-        .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .setup(|e, case| {
             let probe = fire_setup(e, &[], 1, 1);
             if case.word(0) == 0x8888 {
@@ -1679,7 +1645,6 @@ mod hkpballgun_geometry {
             probe.e.mem.set_u32(queue + 0x10, 1);
             args![probe.gun, probe.world, probe.matrix].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00e4_64e0, 0x00c9_14d0, 0x00c9_1620])
         .run()
         .assert_same();
     }
@@ -1761,11 +1726,9 @@ mod hkpboxboxagent_link {
             0x00d4_0280,
             hkpboxboxagent_link::hkp_box_box_agent_process_collision(Ptr, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0xabcd])])
-        .goes_by_address(&[0x00db_2960])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1802,11 +1765,9 @@ mod hkpboxboxagent_link {
             0x00d4_0470,
             hkpboxboxagent_link::hkp_box_box_agent_static_get_closest_points(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00db_2750])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1856,11 +1817,9 @@ mod hkpboxboxagent_link {
             0x00d4_06c0,
             hkpboxboxagent_link::hkp_box_box_agent_static_get_penetrations(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00db_0ec0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1883,7 +1842,6 @@ mod hkpboxboxagent_link {
             });
             args![body_a, body_b, input, collector].to_vec()
         })
-        .goes_by_address(&[0x00d4_0940])
         .run()
         .assert_same();
     }
@@ -1927,7 +1885,6 @@ mod hkpallcdpointcollector_object {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2018,7 +1975,6 @@ mod hkpballgun_object {
             0x00e4_6ea0,
             hkpballgun_object::hkp_ball_gun_reset(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_1620])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
@@ -2229,7 +2185,6 @@ mod hkpagentmachineutil_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
-        .goes_by_address(&[0x00d0_6fb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2251,7 +2206,6 @@ mod hkpagentmachineutil_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[5, 0x80000005])])
-        .goes_by_address(&[0x00d0_6f80, 0x00d0_6fb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2275,7 +2229,6 @@ mod hkpagentmachineutil_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
-        .goes_by_address(&[0x00d0_6f80])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2333,7 +2286,6 @@ mod hkpallrayhitcollector_sdk {
             0x00c8_5520,
             hkpallrayhitcollector_sdk::hkp_all_ray_hit_collector_add_ray_hit(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cf_0860])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -2446,7 +2398,6 @@ mod hkpangulardashpotaction_sdk {
             hkpangulardashpotaction_sdk::hkp_angular_dashpot_action_apply_action(Ptr, u32)
         ))
         .rounded()
-        .goes_by_address(&[0x00c6_6320, 0x00c7_4c20, 0x00c9_c1d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -2501,7 +2452,7 @@ mod hkpballandsocketconstraintdata_sdk {
 
         let _block = e.next_stack_local(0x20);
 args![data].to_vec()
-}).goes_by_address(&[0x00ca_9360]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpboxboxmanifold_sdk {
@@ -2544,21 +2495,9 @@ mod hkpagentregisterutil_service {
             0x00cb_fd20,
             hkpagentregisterutil_service::hkp_agent_register_util_register_all_agents(u32)
         ))
-        .goes_by_address(&[
-            0x00d4_6410,
-            0x00d4_4d50,
-            0x00cb_fc10,
-            0x00cf_b1e0,
-            0x00d4_4310,
-            0x00cb_fc60,
-            0x00d4_2960,
-            0x00cb_fcb0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
-        .goes_by_address(&[0x00d4_5f80])
-        .goes_by_address(&[0x00d4_3120])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {
@@ -2623,7 +2562,6 @@ mod hkpballgun_service {
             0x00e4_7020,
             hkpballgun_service::hkp_ball_gun_destruct(Ptr)
         ))
-        .goes_by_address(&[0x00c9_1620, 0x00e4_7390, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
@@ -2670,7 +2608,6 @@ mod hkpballgun_service {
             let _data = e.mem.u32(queue);
             args![gun].to_vec()
         })
-        .goes_by_address(&[0x00e4_66e0])
         .run()
         .assert_same();
     }
@@ -2703,7 +2640,6 @@ mod hkpallcdbodypaircollector_state {
                 u32, u32, u32
             )
         ))
-        .goes_by_address(&[MEMORY_ROUTER, ARRAY_GROW_ONE])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 4])])
@@ -2828,7 +2764,6 @@ mod hkpboxboxcollisiondetection_sweep {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00db_1990])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -2967,7 +2902,7 @@ mod hkpboxboxagent3_vector {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0,0x5757])]).goes_by_address(&[0x00db_2960])
+            .inputs(&[Input::Of(&[0,0x5757])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
@@ -3098,7 +3033,6 @@ mod hkpboxmotion_vector {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 4])])
-        .goes_by_address(&[0x00cd_5610])
         .setup(|e, case| {
             let log: Log = Rc::default();
             let m = motion(e, &log);
@@ -3127,7 +3061,6 @@ mod hkpboxmotion_vector {
         ))
         .rounded()
         .inputs(&[Input::Of(&[1, 2, 3, 4])])
-        .goes_by_address(&[0x00cd_5880])
         .setup(|e, case| {
             let log: Log = Rc::default();
             let m = motion(e, &log);

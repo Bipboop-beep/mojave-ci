@@ -31,7 +31,6 @@ fn context_destructor_adjusts_the_controller_pointer() {
     const RELEASE: u32 = 0x0055_3380;
     Diff::new(entry!(0x009c_6a20, run_009c6490::forward_deleting_destructor(Ptr, u32) -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[DESTROY_CONTROLLER])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x654);
@@ -45,7 +44,6 @@ fn context_destructor_adjusts_the_controller_pointer() {
             });
             vec![this + CONTEXT, case.word(0)]
         })
-        .goes_by_address(&[0x0055_3380])
         .run()
         .assert_same();
 }
@@ -57,7 +55,6 @@ fn vats_object_construct() {
     const CLEARED_GLOBAL: u32 = 0x011f_21b8;
     Diff::new(entry!(0x009c_6a30, run_009c6490::construct(Ptr) -> Ptr))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .setup(|e, _| {
             e.map(CLEARED_GLOBAL & !0xfff, 0x1000);
             e.mem.set_u32(CLEARED_GLOBAL, 0x55);
@@ -79,7 +76,6 @@ fn vats_object_destruct() {
     const BASE_DESTRUCTOR: u32 = 0x0046_ffb0;
     Diff::new(entry!(0x009c_6b30, run_009c6490::destruct(Ptr)))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0045_cec0, 0x0046_ffb0])
         .setup(|e, _| {
             stub(e, &[CLEAR_DATA, MEMBER_DESTRUCTOR, BASE_DESTRUCTOR]);
             vec![e.mem.alloc(0x40)]
@@ -94,7 +90,6 @@ fn reference_of_collidable() {
     const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
     Diff::new(entry!(0x009c_69e0, run_009c6490::reference_of_collidable(u32) -> u32))
         .family_with_doubles(&AI)
-        .goes_by_address(&[0x0056_f930, 0x00c7_fa90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(GET_NI_AV_OBJECT, |e, a| ret(e.mem.u32(a[0])));
@@ -111,13 +106,6 @@ fn reference_of_collidable() {
 
 const GET_NI_AV_OBJECT: u32 = 0x00c7_fa90;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-const CONTACT_CALLS: &[u32] = &[
-    SELF_GETTER,
-    HIT_COUNT,
-    0x009c_69e0,
-    0x004b_5950,
-    0x004b_5a80,
-];
 const SELF_GETTER: u32 = 0x0068_15c0;
 const MEMBER_AT_10: u32 = 0x0046_0140;
 const COLLIDABLE_OBJECT: u32 = 0x004b_5950;
@@ -259,14 +247,11 @@ fn contact_listener_reports_the_contact() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(CONTACT_CALLS)
-    .goes_by_address(&[0x0043_b4d0, 0x0043_b4f0, 0x0045_8620, 0x0046_0140])
     .setup(|e, _| {
         doubles(e);
         let c = contact(e);
         vec![c.listener, 0, c.hit]
     })
-    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }
@@ -277,22 +262,12 @@ fn contact_listener_flags_the_script_on_layer_0x17() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(CONTACT_CALLS)
-    .goes_by_address(&[
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0045_8620,
-        0x0046_0140,
-        0x0047_6c90,
-    ])
-    .goes_by_address(&[0x005d_43c0])
     .setup(|e, _| {
         doubles(e);
         let c = contact(e);
         e.mem.set_u32(c.body + 0x10, 0x18);
         vec![c.listener, 0, c.hit]
     })
-    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }
@@ -303,30 +278,6 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(CONTACT_CALLS)
-    .goes_by_address(&[
-        0x0043_9e90,
-        0x0043_b4d0,
-        0x0043_b4f0,
-        0x0045_8620,
-        0x0045_bb20,
-        0x0046_0140,
-        0x004a_0c10,
-        0x0069_6c30,
-        0x006f_a820,
-        0x008c_dd90,
-        0x0093_1d70,
-        0x009c_19e0,
-        0x009c_5ba0,
-        0x004b_5260,
-    ])
-    .goes_by_address(&[
-        RAY_SET_END,
-        RAY_SET_COLLECTOR,
-        0x004a_46b0,
-        0x004a_3a70,
-        0x004a_3bc0,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         doubles(e);
@@ -340,10 +291,6 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         e.register_double(RAY_CAST, move |_, _| ret(u32::from(hit)));
         vec![c.listener, 0, c.hit]
     })
-    .goes_by_address(&[0x004a_3970])
-    .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0])
     .run()
     .assert_same();
 }

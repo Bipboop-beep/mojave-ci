@@ -39,83 +39,6 @@ const ENTRY_KEY: u32 = 2;
 const MATCH_TEXT: u32 = 0x0500_0000;
 const SNAN: u32 = 0x7f80_0001;
 
-/// The other families' typed functions these call, which go by address here (each family's own
-/// tests run them).
-const BY_ADDRESS: &[u32] = &[
-    0x0067_07c0,
-    0x0049_8910,
-    0x0049_bf10,
-    0x0070_3150,
-    0x0070_5210,
-    0x0040_1000,
-    0x0043_fcd0,
-    0x00ec_43fb,
-    0x0040_1030,
-    0x0040_3550,
-    0x0040_36b0,
-    0x0041_8900,
-    0x0041_a250,
-    0x0042_26e0,
-    0x0042_e130,
-    0x0042_ed70,
-    0x0042_edb0,
-    0x0042_ef20,
-    0x0042_efe0,
-    0x0044_1110,
-    0x0043_d4d0,
-    0x0046_0140,
-    0x0048_3710,
-    0x0062_0b80,
-    0x0065_3270,
-    0x0068_38b0,
-    0x0047_c850,
-    0x0048_39c0,
-    0x0067_0fc0,
-    0x0067_1d30,
-    0x0067_1e10,
-    0x0067_2dd0,
-    0x0067_2fc0,
-    0x0067_a1b0,
-    0x0067_a690,
-    0x0067_efd0,
-    0x0067_ff70,
-    0x0068_00b0,
-    0x0068_0110,
-    0x004b_5470,
-    0x007d_6bb0,
-    0x0082_5c00,
-    0x00a5_9c60,
-    0x00a5_c570,
-    0x006f_a820,
-    0x0043_9ef0,
-    0x0083_b9a0,
-    0x0096_aaf0,
-    0x00ad_73b0,
-    0x00ad_9060,
-    0x00ad_bfd0,
-    0x0057_23b0,
-    0x0083_c820,
-    0x0083_c850,
-    0x0044_dee0,
-    0x0057_9200,
-    0x005b_7470,
-    0x005d_43c0,
-    0x0067_0b30,
-    0x0051_6bf0,
-    0x0057_bd60,
-    0x0061_e760,
-    0x0042_eef0,
-    0x004b_c4a0,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x0040_48e0,
-    0x007b_3fa0,
-    0x0057_ad20,
-    0x0057_bd40,
-    0x0082_6b40,
-    0x0082_6b90,
-];
-
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -361,8 +284,6 @@ impl Common for Diff {
             .family(&LEAVES)
             .family(&AI_QUERIES)
             .family(&GAME_UPDATE)
-            .goes_by_address(BY_ADDRESS)
-            .goes_by_address(&[0x0052_8cb0, 0x0044_cbf0, 0x0047_02f0])
     }
 }
 
@@ -380,7 +301,6 @@ fn mobile_object_dialogue_voice_update() {
         dialogue::voice_update(Ptr<_>, f32, Ptr<_>, u8)
     ))
     .common()
-    .goes_by_address(&[0x005e_3fa0])
     .inputs(&[Input::Of(VOICE)])
     .setup(|e, case| {
         let v = case.word(0);
@@ -420,8 +340,6 @@ fn mobile_object_dialogue_voice_update() {
         let seconds = if bit(v, 0x100) { SNAN } else { 0x3c88_8889 };
         vec![b.this, seconds, save_buffer, u32::from(bit(v, 0x80))]
     })
-    .goes_by_address(&[0x0054_baf0])
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -442,7 +360,6 @@ const STOP: &[u32] = &[0, 0x01, 0x03, 0x07, 0x0f, 0x13, 0x20, 0x30, 0x3f, 0x23];
 fn mobile_object_dialogue_conversation_end_and_stop() {
     Diff::new(entry!(0x0093_3d20, dialogue::end_conversation(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(END)])
         .setup(|e, case| {
             let v = case.word(0);
@@ -481,8 +398,6 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             set_answer(e, 0x0047_c850, u32::from(bit(v, 0x400)));
             vec![b.this]
         })
-        .goes_by_address(&[0x005f_65d0])
-        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_4250, dialogue::stop_current_dialogue(Ptr<_>)))
@@ -506,7 +421,6 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             set_answer(e, 0x005d_43c0, 0x0067_0000);
             vec![b.this]
         })
-        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -625,7 +539,6 @@ fn mobile_object_dialogue_conversation_starts() {
             6,
         ]
     })
-    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -666,8 +579,6 @@ fn mobile_object_dialogue_conversation_starts() {
         on(e, b.process, 0x27c, 0x0075_0000);
         vec![b.this, source]
     })
-    .goes_by_address(&[0x00ad_8ce0])
-    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
 }
@@ -753,7 +664,6 @@ fn mobile_object_dialogue_said_once() {
     Diff::new(entry!(0x0093_5920, dialogue::add_said_once(Ptr<_>, u32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
-        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 0xd])])
         .setup(|e, case| {
             let v = case.word(0);
@@ -792,7 +702,6 @@ fn mobile_object_dialogue_said_once() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
-    .goes_by_address(&[0x005e_3fa0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, case| {
         let b = base(e);
@@ -886,7 +795,6 @@ fn mobile_object_dialogue_sound_callbacks() {
     Diff::new(entry!(0x0093_5d90, dialogue::voice_done_callback(u32, u8)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
-        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(CALLBACKS)])
         .setup(|e, case| {
             let v = case.word(0);
@@ -988,7 +896,6 @@ const FINISH: &[u32] = &[
 fn mobile_object_dialogue_callback_finish_and_counts() {
     Diff::new(entry!(0x0093_5f60, dialogue::sound_callback_finish(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x005e_3fc0])
         .inputs(&[Input::Of(FINISH)])
         .setup(|e, case| {
             let v = case.word(0);
@@ -1068,8 +975,6 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
             e.mem.set_u32(saved + STARTER, 0x0085_0000);
             vec![b.this]
         })
-        .goes_by_address(&[0x0061_f440])
-        .goes_by_address(&[0x0055_d520, 0x0061_f170])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_69a0, dialogue::list_count(Ptr<_>) -> u32))
@@ -1155,7 +1060,6 @@ fn mobile_object_dialogue_activator_heading_and_state() {
         set_answer(e, 0x004d_50e0, value.to_bits());
         vec![b.this, 0x1234]
     })
-    .goes_by_address(&[0x004d_50e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_6da0, dialogue::actual_heading(Ptr<_>) -> f32))
@@ -1203,7 +1107,6 @@ fn mobile_object_dialogue_activator_heading_and_state() {
             set_answer(e, 0x0062_0b80, entry);
             vec![b.this]
         })
-        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
     Diff::new(entry!(

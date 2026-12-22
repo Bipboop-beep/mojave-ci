@@ -1,8 +1,6 @@
 //! Bethesda particle controllers and modifiers from bs-013.
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-use super::cp9_support::{
-    make_stream, make_viewer_strings, setup_cp9_world, CP9_BY_ADDRESS, CP9_SCRATCH,
-};
+use super::cp9_support::{make_stream, make_viewer_strings, setup_cp9_world, CP9_SCRATCH};
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 #[path = "../bs_test_support/mod.rs"]
@@ -42,7 +40,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
@@ -58,7 +55,6 @@ mod bspsysmultitargetemitterctlr_cases {
         fn fn_00c5cea0_matches() {
             Diff::new(entry!(0x00c5_cea0,bspsysmultitargetemitterctlr::fn_00c5cea0(Ptr) -> u32))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|_e, _| args![0x1000u32].to_vec())
                 .run()
                 .assert_same();
@@ -153,7 +149,6 @@ mod bspsysmultitargetemitterctlr_cases {
                     -> Ptr<BSPSysMultiTargetEmitterCtlr>
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let this = e.new_object::<C>();
@@ -171,7 +166,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 bspsysmultitargetemitterctlr::fn_00c5c440(Ptr<BSPSysMultiTargetEmitterCtlr>)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let this = e.new_object::<C>();
@@ -195,7 +189,6 @@ mod bspsysmultitargetemitterctlr_cases {
                     Ptr,
                 )
             ))
-            .goes_by_address(&[0x00c5_c790])
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
             ])])
@@ -278,7 +271,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 }
                 args![this, time].to_vec()
             })
-            .goes_by_address(&[0x00ec_9130, 0x0063_9b60, 0x0055_9450])
             .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -298,7 +290,6 @@ mod bspsysmultitargetemitterctlr_cases {
                     f32,
                 )
             ))
-            .goes_by_address(&[0x00c5_ce40])
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
             ])])
@@ -368,7 +359,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 let [age, end, last, low, span, rate] = args;
                 args![this, age, end, last, low, span, rate].to_vec()
             })
-            .goes_by_address(&[0x00c1_c240])
             .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -378,7 +368,6 @@ mod bspsysmultitargetemitterctlr_cases {
         fn fn_00c5cbb0_matches() {
             Diff::new(entry!(0x00c5_cbb0, bspsysmultitargetemitterctlr::fn_00c5cbb0() -> Ptr<C>))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     setup_cp9_world(e);
@@ -400,7 +389,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x8002])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -413,8 +401,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 e.register(STREAM_RESOLVE_LINK_ID, |_, _| word(0x9000));
                 args![this, make_stream(e, 0x1402_0007, &[])].to_vec()
             })
-            .goes_by_address(&[0x00a3_0370])
-            .goes_by_address(&[STREAM_RESOLVE_LINK_ID])
             .run()
             .assert_same();
         }
@@ -432,7 +418,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 >
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -449,7 +434,6 @@ mod bspsysmultitargetemitterctlr_cases {
         fn fn_00c5ce40_matches() {
             Diff::new(entry!(0x00c5_ce40,bspsysmultitargetemitterctlr::fn_00c5ce40(Ptr) -> u32))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     setup_cp9_world(e);
@@ -475,7 +459,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 bspsysmultitargetemitterctlr::fn_00c1beb0(Ptr, u32)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2, 3, 4])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -494,7 +477,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 }
                 args![set, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
             .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -527,7 +509,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 >
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -561,7 +542,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 });
                 args![controller(e, 0x7000, 12), 0x5555u32].to_vec()
             })
-            .goes_by_address(&[NI_NEW, 0x00c5_cb20])
             .run()
             .assert_same();
         }
@@ -576,7 +556,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let this = controller(e, 0x7000, 1);
@@ -620,7 +599,6 @@ mod bspsysmultitargetemitterctlr_cases {
                     -> bool
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0x100, 0x101])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -641,7 +619,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -654,7 +631,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 let this = controller(e, 0x7000, 3);
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a3_03a0])
             .run()
             .assert_same();
         }
@@ -670,7 +646,6 @@ mod bspsysmultitargetemitterctlr_cases {
                     -> bool
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -697,7 +672,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 e.map(RTTI, 4);
@@ -716,7 +690,6 @@ mod bspsysmultitargetemitterctlr_cases {
                 let this = controller(e, 0x7000, 3);
                 args![this, make_viewer_strings(e, 32, 0, 4)].to_vec()
             })
-            .goes_by_address(&[0x0096_a610])
             .run()
             .assert_same();
         }
@@ -749,7 +722,6 @@ mod bspsyssimplecolormodifier_cases {
                 bspsyssimplecolormodifier::fn_00c60910(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
@@ -762,7 +734,6 @@ mod bspsyssimplecolormodifier_cases {
         fn fn_00c60930_matches() {
             Diff::new(entry!(0x00c6_0930,bspsyssimplecolormodifier::fn_00c60930(Ptr, Ptr) -> u8))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|e, _| {
                     setup_cp9_world(e);
                     // The double sets bit 8 too: only the low byte (AL) is the result.
@@ -780,7 +751,6 @@ mod bspsyssimplecolormodifier_cases {
         fn fn_00c60d40_matches() {
             Diff::new(entry!(0x00c6_0d40,bspsyssimplecolormodifier::fn_00c60d40(Ptr) -> u32))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|_e, _| args![0x1000u32].to_vec())
                 .run()
                 .assert_same();
@@ -790,7 +760,6 @@ mod bspsyssimplecolormodifier_cases {
         fn fn_00c60240_matches() {
             Diff::new(entry!(0x00c6_0240,bspsyssimplecolormodifier::fn_00c60240(Ptr) -> Ptr))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|e, _| {
                     setup_cp9_world(e);
                     let this = e.mem.alloc(0x60);
@@ -809,7 +778,6 @@ mod bspsyssimplecolormodifier_cases {
                 bspsyssimplecolormodifier::fn_00c60700(Ptr, Ptr, u32)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .control_words(super::super::ROUNDING_BY_THREAD)
             .setup(|e, _| {
                 setup_cp9_world(e);
@@ -829,7 +797,6 @@ mod bspsyssimplecolormodifier_cases {
         fn fn_00c607d0_matches() {
             Diff::new(entry!(0x00c6_07d0,bspsyssimplecolormodifier::fn_00c607d0() -> Ptr))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .inputs(&[engine_core::typed::diff::Input::Flag])
                 .setup(|e, c| {
                     setup_cp9_world(e);
@@ -852,7 +819,6 @@ mod bspsyssimplecolormodifier_cases {
                 ) -> Ptr
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -874,7 +840,6 @@ mod bspsyssimplecolormodifier_cases {
                 bspsyssimplecolormodifier::bs_psys_simple_color_modifier_load_binary(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -884,7 +849,6 @@ mod bspsyssimplecolormodifier_cases {
                 let this = e.mem.alloc(0x60);
                 args![this, make_stream(e, 0x1402_0007, &[])].to_vec()
             })
-            .goes_by_address(&[0x00a2_6df0])
             .run()
             .assert_same();
         }
@@ -899,7 +863,6 @@ mod bspsyssimplecolormodifier_cases {
                 ) -> Ptr
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -928,7 +891,6 @@ mod bspsyssimplecolormodifier_cases {
                 bspsyssimplecolormodifier::bs_psys_simple_color_modifier_save_binary(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -936,7 +898,6 @@ mod bspsyssimplecolormodifier_cases {
                 logged(e, &log, COLOR_A_SAVE_BINARY, 0);
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
             })
-            .goes_by_address(&[0x00a3_da50])
             .run()
             .assert_same();
         }
@@ -948,7 +909,6 @@ mod bspsyssimplecolormodifier_cases {
                 bspsyssimplecolormodifier::bs_psys_simple_color_modifier_is_equal(Ptr, u32) -> bool
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .control_words(super::super::ROUNDING_BY_THREAD)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
@@ -991,7 +951,6 @@ mod bspsyssimplecolormodifier_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -1020,7 +979,6 @@ mod bspsyssimplecolormodifier_cases {
                 }
                 args![this, make_viewer_strings(e, 32, 0, 4)].to_vec()
             })
-            .goes_by_address(&[0x0096_a610])
             .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1049,7 +1007,6 @@ mod bspsysstripupdatemodifier_cases {
                 bspsysstripupdatemodifier::fn_00c5ff90(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
@@ -1062,7 +1019,6 @@ mod bspsysstripupdatemodifier_cases {
         fn fn_00c5ffb0_matches() {
             Diff::new(entry!(0x00c5_ffb0,bspsysstripupdatemodifier::fn_00c5ffb0(Ptr, Ptr) -> u8))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|e, _| {
                     setup_cp9_world(e);
                     // The double sets bit 8 too: only the low byte (AL) is the result.
@@ -1080,7 +1036,6 @@ mod bspsysstripupdatemodifier_cases {
         fn fn_00c600f0_matches() {
             Diff::new(entry!(0x00c6_00f0,bspsysstripupdatemodifier::fn_00c600f0(Ptr) -> u32))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .setup(|_e, _| args![0x1000u32].to_vec())
                 .run()
                 .assert_same();
@@ -1093,7 +1048,6 @@ mod bspsysstripupdatemodifier_cases {
         fn fn_00c5fee0_matches() {
             Diff::new(entry!(0x00c5_fee0,bspsysstripupdatemodifier::fn_00c5fee0() -> Ptr))
                 .family(&PARTICLES)
-                .goes_by_address(CP9_BY_ADDRESS)
                 .inputs(&[engine_core::typed::diff::Input::Flag])
                 .setup(|e, c| {
                     setup_cp9_world(e);
@@ -1117,7 +1071,6 @@ mod bspsysstripupdatemodifier_cases {
                 ) -> Ptr
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -1149,7 +1102,6 @@ mod bspsysstripupdatemodifier_cases {
                 });
                 vec![e.mem.alloc(0x1c), 0x5555]
             })
-            .goes_by_address(&[NI_ALLOCATE, 0x00c5_fec0])
             .run()
             .assert_same();
         }
@@ -1163,7 +1115,6 @@ mod bspsysstripupdatemodifier_cases {
                 ) -> Ptr
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -1184,7 +1135,6 @@ mod bspsysstripupdatemodifier_cases {
                 bspsysstripupdatemodifier::bs_psys_strip_update_modifier_initialize(Ptr, u32, u16)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let data = crate::strip_and_mesh::make_strip_data(e, 8, 4, 8, true);
@@ -1201,7 +1151,6 @@ mod bspsysstripupdatemodifier_cases {
                 bspsysstripupdatemodifier::bs_psys_strip_update_modifier_update(Ptr, f32, u32)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -1233,7 +1182,6 @@ mod bspsysstripupdatemodifier_cases {
                 bspsysstripupdatemodifier::fn_00c5ff60(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -1241,7 +1189,6 @@ mod bspsysstripupdatemodifier_cases {
                 logged(e, &log, STREAM_SAVE_WORD, 0);
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
             })
-            .goes_by_address(&[0x00a2_6df0])
             .run()
             .assert_same();
         }
@@ -1253,7 +1200,6 @@ mod bspsysstripupdatemodifier_cases {
                 bspsysstripupdatemodifier::fn_00c5ffd0(Ptr, Ptr)
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let log = Log::default();
@@ -1263,7 +1209,6 @@ mod bspsysstripupdatemodifier_cases {
                 e.call(0x00c5_ff60, &pair);
                 pair
             })
-            .goes_by_address(&[0x00a3_da50])
             .run()
             .assert_same();
         }
@@ -1278,7 +1223,6 @@ mod bspsysstripupdatemodifier_cases {
                 ) -> bool
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .control_words(super::super::ROUNDING_BY_THREAD)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
@@ -1311,7 +1255,6 @@ mod bspsysstripupdatemodifier_cases {
                 )
             ))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .control_words(super::super::ROUNDING_BY_THREAD)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0x7f80_0001,
@@ -1333,7 +1276,6 @@ mod bspsysstripupdatemodifier_cases {
                 e.mem.set_u32(this + UPDATE_DELTA_TIME, c.word(0));
                 args![this, make_viewer_strings(e, 32, 0, 4)].to_vec()
             })
-            .goes_by_address(&[0x0096_a610])
             .run()
             .assert_same();
         }
@@ -1356,7 +1298,6 @@ mod edges {
             )
         ))
         .family(&PARTICLES)
-        .goes_by_address(CP9_BY_ADDRESS)
         .setup(|e, _| {
             setup_cp9_world(e);
             copy_fields_input(e)
@@ -1365,7 +1306,6 @@ mod edges {
         .assert_same();
         Diff::new(entry!(0x00c5_fec0, strip::fn_00c5fec0(Ptr, Ptr, u32)))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 copy_fields_input(e)
@@ -1377,7 +1317,6 @@ mod edges {
     fn strip_lifetime() {
         Diff::new(entry!(0x00c5_fd30,strip::fn_00c5fd30(Ptr)->Ptr))
             .family(&PARTICLES)
-            .goes_by_address(CP9_BY_ADDRESS)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 vec![e.mem.alloc(28)]
@@ -1389,7 +1328,6 @@ mod edges {
             strip::bs_psys_strip_update_modifier_destructor(Ptr)
         ))
         .family(&PARTICLES)
-        .goes_by_address(CP9_BY_ADDRESS)
         .setup(|e, _| {
             setup_cp9_world(e);
             vec![e.mem.alloc(28)]

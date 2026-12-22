@@ -308,7 +308,6 @@ fn init() {
         e.set(this, Particles::iParticleCount, 9);
         args![this, 7.5f32].to_vec()
     })
-    .goes_by_address(&[0x00aa_5140, 0x00aa_5230])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -777,7 +776,6 @@ fn viewer_strings() {
         e.mem.set_u16(strings + 0xe, 2);
         args![this, strings].to_vec()
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -17,10 +17,11 @@ trait SavedEffect {
 impl SavedEffect for Diff {
     fn with_save_version(self) -> Self {
         self.family_with_doubles(&magic::MAGIC)
-            .goes_by_address(&[SAVE_VERSION])
     }
 }
 
+const SAVE_VERSION: u32 = 0x008d_f040;
+const DELETE_ITEM: u32 = 0x0044_59e0;
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 fn item_setting(e: &mut Engine, item: u32, actor_value: u32) -> u32 {
@@ -130,11 +131,6 @@ fn item_cost_calls(e: &mut Engine) {
     e.register_double(ITEM_COST_CALLS[1], move |_, _| ret(setting_value));
 }
 
-const SETTING_FLAG: u32 = 0x0040_3e60;
-const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
-const CHUNK_SIZE: u32 = 0x0040_1660;
-const SAVE_VERSION: u32 = 0x008d_f040;
-const DELETE_ITEM: u32 = 0x0044_59e0;
 const ACTOR_TARGET: u32 = 0x94;
 const TARGET_IS_ACTOR: u32 = 0xc;
 

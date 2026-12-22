@@ -77,16 +77,6 @@ const INCREMENT: u32 = 0x0040_b460;
 const DECREMENT: u32 = 0x0040_19a0;
 const COMPARE_EXCHANGE: u32 = 0x0043_b460;
 
-/// The dispatch family's interlocked calls and the queue lock's entry and exit: each runs in its
-/// family's own test.
-const BY_ADDRESS: &[u32] = &[
-    INCREMENT,
-    DECREMENT,
-    COMPARE_EXCHANGE,
-    LOCK_ENTER,
-    LOCK_LEAVE,
-];
-
 fn bump(e: &mut Engine, at: u32) {
     let n = e.mem.u32(at);
     e.mem.set_u32(at, n.wrapping_add(1));
@@ -296,7 +286,6 @@ impl LoaderCase for Diff {
             .family(&LOCKFREE)
             .family(&leaf::LEAVES)
             .family(&CRT)
-            .goes_by_address(BY_ADDRESS)
     }
 
     fn on_loader(self) -> Diff {
@@ -342,7 +331,6 @@ fn drain_finished() {
         .on_loader()
         // retire writes the retired list link inline.
         .ignore_calls(&[0x006e_cd40])
-        .goes_by_address(&[0x0052_8cb0])
         .run()
         .assert_same();
 }
@@ -427,7 +415,6 @@ fn timer_reset() {
             words.truncate(2);
             words
         })
-        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
 }
@@ -448,7 +435,6 @@ fn timer_reset_rounds_by_thread() {
                 e.mem.set_u32(TIMER_SCALE, TIE_SCALE);
                 vec![this, case.words()[1]]
             })
-            .goes_by_address(&[0x00aa_4d80])
             .run()
             .assert_same();
     }
@@ -496,7 +482,6 @@ fn timer_expired() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
 }
@@ -508,7 +493,6 @@ fn texture_map_add() {
         loader_members::texture_map_add(u32, u32, u32) -> u8
     ))
     .loader_case()
-    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORDS), Input::Of(&[0, 1, 2])])
     .max_cases(SEEDS.len() * WORDS.len() * 3)
     .setup(|e, case| {
@@ -549,7 +533,6 @@ fn texture_map_find() {
         loader_members::texture_map_find(u32, u32) -> u32
     ))
     .loader_case()
-    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORDS)])
     .max_cases(SEEDS.len() * WORDS.len())
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])

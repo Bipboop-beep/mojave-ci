@@ -215,80 +215,6 @@ const FLOAT_WORDS: [u32; 6] = [
 ];
 const ANGLES: [f32; 5] = [90.0, -45.0, 30.0, 0.0, 12.5];
 
-/// The other families' typed callees, by address in these tests (stand-ins, the C runtime's
-/// `memset`, the scene's transform inverse, which runs as its translation, and the dispatch
-/// family's store a missing controller asks).
-const BY_ADDRESS: &[u32] = &[
-    0x0062_b8d0,
-    0x00c8_ec60,
-    0x0040_7840,
-    0x0046_1130,
-    0x0048_cee0,
-    0x004b_45b0,
-    0x0056_7400,
-    0x00aa_13e0,
-    0x00ec_43fb,
-    0x0040_1000,
-    0x0040_3d30,
-    0x00ec_a6d3,
-    0x0040_8d60,
-    0x0045_43c0,
-    0x0043_d410,
-    0x0040_3e20,
-    0x0041_81e0,
-    0x0041_3f40,
-    0x0042_e8c0,
-    0x0042_e8e0,
-    0x0042_f570,
-    0x0042_ff80,
-    0x0043_fcd0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0068_38b0,
-    0x0045_3470,
-    0x0047_6a80,
-    0x0062_c250,
-    0x004a_0c10,
-    0x0045_bb20,
-    0x008d_6f30,
-    0x0045_0f90,
-    0x00a5_ecb0,
-    0x008b_42e0,
-    0x00a5_9c60,
-    0x00a5_a040,
-    0x0055_85e0,
-    0x0082_5c00,
-    0x0045_bb80,
-    0x0043_9ef0,
-    0x006f_a820,
-    0x0044_0460,
-    0x0044_0490,
-    0x0044_edb0,
-    0x0067_33e0,
-    0x0050_0940,
-    0x008c_71b0,
-    0x0045_a5e0,
-    0x0049_10d0,
-    0x005e_50f0,
-    0x004a_4460,
-    0x005e_5190,
-    0x004f_b070,
-    0x004f_d400,
-    0x005d_43c0,
-    0x0064_47b0,
-    0x004a_de00,
-    0x0043_8170,
-    0x0044_1420,
-    0x004a_3a20,
-    0x004a_d240,
-    0x0043_81b0,
-    0x0043_fad0,
-    0x004a_d050,
-    0x004a_d270,
-    0x0057_3050,
-    0x005e_3fc0,
-];
-
 struct Rng(u64);
 
 impl Rng {
@@ -524,7 +450,6 @@ impl OnWorld for Diff {
         inputs.extend_from_slice(extra);
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .translation_calls_plainly(&[0x008b_42e0])
             .max_calls(20_000)
             .inputs(&inputs)
@@ -575,7 +500,6 @@ fn actor_p5_limbs_bones() {
         |case| vec![ACTOR, case.word(1), case.word(2)],
     )
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -628,7 +552,6 @@ fn actor_p5_limbs_hide_show_and_remove() {
     .on_world(&[Input::Of(&[1, 3])], true, |case| {
         vec![ACTOR, case.word(1)]
     })
-    .goes_by_address(&[0x00c6_9ee0])
     .run()
     .assert_same();
 }
@@ -641,7 +564,6 @@ fn actor_p5_limbs_velocity_and_clear() {
     ))
     .on_world(&[], false, |_| vec![ACTOR])
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(&[0x00c6_a270])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -688,11 +610,6 @@ fn actor_p5_limbs_piece() {
         },
     )
     .max_cases(24)
-    .goes_by_address(&[0x0043_fa80, 0x00c6_9ee0, 0x00c6_a200, 0x00c6_a350])
-    .goes_by_address(&[0x004a_af30])
-    .goes_by_address(&[0x00c6_bd00, 0x004b_5260])
-    .goes_by_address(&[0x00a5_9540, 0x00a5_b950, 0x00a5_d2c0])
-    .goes_by_address(&[0x004f_a6f0, 0x005f_bf20, 0x0070_c440, 0x00ca_2ad0])
     .run()
     .assert_same();
 }

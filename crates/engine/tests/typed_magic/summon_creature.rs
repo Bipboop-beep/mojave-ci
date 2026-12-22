@@ -266,9 +266,6 @@ fn constructor_and_factory() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
-    .goes_by_address(&[0x005f_5f80])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -286,7 +283,6 @@ fn constructor_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_8760, summon::summon_make(u32, u32, u32) -> u32))
         .family_with_doubles(&magic::MAGIC)
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -303,7 +299,6 @@ fn destructors_unload_when_cached() {
         Diff::new(entry!(0x0082_8560, summon::summon_deleting_destructor(Ptr, u32) -> Ptr))
             .family_with_doubles(&magic::MAGIC)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_1030, 0x0048_3710])
             .inputs(&[Input::Of(words)])
             .setup(move |e, c| {
                 world(e);
@@ -311,14 +306,12 @@ fn destructors_unload_when_cached() {
                 e.mem.set_u8(this + CACHED, u8::from(cached));
                 vec![this, c.word(0)]
             })
-            .goes_by_address(&[0x00ad_8ce0])
             .run()
             .assert_same();
     }
     Diff::new(entry!(0x0082_8590, summon::summon_destroy(Ptr)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_3710])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -326,7 +319,6 @@ fn destructors_unload_when_cached() {
             e.mem.set_u8(this + CACHED, 1);
             vec![this]
         })
-        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
 }
@@ -336,9 +328,6 @@ fn copy_and_factory() {
     Diff::new(entry!(0x0082_8610, summon::summon_copy(Ptr) -> u32))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
-        .goes_by_address(&[0x005f_5f80])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -365,14 +354,6 @@ fn start_places_the_summon_effect() {
     Diff::new(entry!(0x0082_87e0, summon::summon_start(Ptr)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_0830,
-            0x0049_0e40,
-            0x004a_3760,
-            0x0082_5c00,
-            0x008d_6f30,
-        ])
-        .goes_by_address(&[0x005b_9e80, 0x005c_53d0])
         .family_with_doubles(&engine_typed::scene::SCENE)
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
@@ -398,8 +379,6 @@ fn start_places_the_summon_effect() {
             e.register(0x0068_9920, |_, _| Ret::default());
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -412,7 +391,6 @@ fn finish_kills_or_cleans_up_the_creature() {
     Diff::new(entry!(0x0082_89e0, summon::summon_finish(Ptr)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0089_d900])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (_, target) = world(e);
@@ -443,8 +421,6 @@ fn finish_kills_or_cleans_up_the_creature() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x008f_eab0])
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -471,7 +447,6 @@ fn update_dispels_or_summons() {
             );
             vec![this, 0]
         })
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -495,9 +470,7 @@ fn spots_and_scoring() {
     // 00828f00 (accepting the spot whose index is the case word; 9 accepts none), so the loop
     // advances and the out point and the block's free are reached.
     Diff::new(entry!(0x0082_8cb0, summon::summon_find_spot(Ptr, u32, u32, u32) -> bool))
-        .goes_by_address(&[0x0040_1030, 0x00ec_6f20])
         .inputs(&[Input::Of(&[1, 9])])
-        .goes_by_address(&[0x0082_8da0, 0x0082_8f00])
         .setup(|e, c| {
             world(e);
             let accept = c.word(0);
@@ -549,18 +522,8 @@ fn score_and_comparison() {
     Diff::new(entry!(0x0082_8dc0, summon::summon_score_spot(u32, u32) -> f32))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_8820,
-            0x0043_0830,
-            0x0043_9ef0,
-            0x0045_7990,
-            0x004a_0c10,
-            0x004b_3ae0,
-            0x004b_45b0,
-        ])
         .inputs(&[Input::Of(words)])
         .setup(setup)
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
     // The comparison's answers: -1 (the first scores more), 1 (the second does), 0 (equal)
@@ -570,15 +533,6 @@ fn score_and_comparison() {
     Diff::new(entry!(0x0082_8b20, summon::summon_compare_spots(u32, u32) -> i32))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_8820,
-            0x0043_0830,
-            0x0043_9ef0,
-            0x0045_7990,
-            0x004a_0c10,
-            0x004b_3ae0,
-            0x004b_45b0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             world(e);
@@ -611,7 +565,6 @@ fn score_and_comparison() {
             }
             vec![first, second]
         })
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -622,28 +575,6 @@ fn fits_when_nothing_is_in_the_way() {
     Diff::new(entry!(0x0082_8f00, summon::summon_fits(Ptr, u32, u32) -> bool))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_9e90,
-            0x0045_8420,
-            0x004a_3e00,
-            0x004a_e750,
-            0x0050_ebf0,
-            0x0056_ea90,
-            0x0062_0ff0,
-            0x0062_11b0,
-            0x0062_1290,
-            0x0062_2290,
-            0x0067_33e0,
-            0x008c_71b0,
-            0x008d_6f30,
-            0x00aa_13e0,
-            0x00c9_eba0,
-        ])
-        .goes_by_address(&[0x0056_09f0])
-        .goes_by_address(&[0x0056_e090, 0x00c9_eec0])
-        .goes_by_address(&[0x004a_39f0, 0x00c9_f420])
-        .goes_by_address(&[0x004a_39f0, 0x00c9_f420])
-        .goes_by_address(&[0x0056_e120, 0x0056_e2d0, 0x0056_e950])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -660,10 +591,6 @@ fn fits_when_nothing_is_in_the_way() {
             e.register(0x005c_53f0, |_, _| 0x222u32.into_ret());
             vec![this, 0x7000, spot]
         })
-        .goes_by_address(&[0x004a_3f70])
-        .goes_by_address(&[0x0057_b0a0])
-        .goes_by_address(&[0x0059_bb30])
-        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
         .run()
         .assert_same();
 }
@@ -674,14 +601,6 @@ fn do_summon_places_or_reports() {
     Diff::new(entry!(0x0082_94e0, summon::summon_do_summon(Ptr, u32)))
         .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0056_4930,
-            0x0067_33e0,
-            0x007d_f1d0,
-            0x008d_6f30,
-            0x0046_98a0,
-        ])
-        .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0044_a670])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -694,9 +613,6 @@ fn do_summon_places_or_reports() {
             }
             vec![this, 0]
         })
-        .goes_by_address(&[0x0057_5d70])
-        .goes_by_address(&[0x0059_bb30])
-        .goes_by_address(&[0x0055_d520, 0x0057_5830])
         .run()
         .assert_same();
 }
@@ -719,20 +635,15 @@ fn save_size_save_load_and_init() {
     Diff::new(entry!(0x0082_97a0, summon::summon_save_game(Ptr, u32)))
         .with_save_version()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[0x0085_79b0])
         .inputs(&[])
         .setup(setup)
-        .goes_by_address(&[0x0085_7a10])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_9850, summon::summon_load_game(Ptr, u32)))
         .with_save_version()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
-        .goes_by_address(&[0x0085_7aa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_9900, summon::summon_init_load_game(Ptr, u32)))
@@ -752,8 +663,6 @@ fn limit_dispels_the_oldest_over_the_limit() {
     ))
     .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x006b_9130, 0x007d_f1d0])
-    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[])
     .setup(|e, _| {
         world(e);

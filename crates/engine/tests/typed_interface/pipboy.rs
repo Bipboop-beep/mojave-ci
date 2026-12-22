@@ -13,7 +13,6 @@ fn knob_motion_clamps_both_directions_before_updating_the_scene() {
             Input::Of(&[0, 1, 7]),
             Input::Of(&[0, 0x3f80_0000, 0x7f80_1234]),
         ])
-        .goes_by_address(&[0x0064_04b0, 0x00a5_9c60])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .setup(|e, c| {
@@ -73,7 +72,6 @@ fn move_knob_uses_low_sound_byte_and_quiets_rate() {
         sound_fixture(e);
         vec![manager, c.word(0), c.word(2), c.word(2), c.word(1)]
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -116,7 +114,6 @@ fn tab_changes_observe_signed_zero_unordered_targets_and_open_state() {
         sound_fixture(e);
         vec![manager, 2, c.word(1)]
     })
-    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -140,15 +137,6 @@ fn screen_pick_scales_uv_and_matches_released_buttons() {
         .family(&dispatch::DISPATCH)
         .family(&crt::CRT)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[
-            0x0045_c670,
-            0x0070_6e20,
-            0x00e9_8f20,
-            0x00e9_8fa0,
-            0x00a7_1080,
-            0x00e9_8e20,
-            0x0070_5fc0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Of(&[0, 1, 2, 3]),
@@ -262,7 +250,6 @@ fn light_fade_handles_missing_lights_and_clamps_elapsed_time() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0057_2750])
         .setup(|e, c| {
             for page in [0x011d_b000, 0x011d_e000, 0x0101_2000] {
                 e.map(page, 0x1000);
@@ -357,16 +344,12 @@ fn named_nodes(e: &mut engine_core::Engine, mode: u32) -> u32 {
     manager
 }
 
-const NODE_CALLS: &[u32] = &[0x0095_0bb0, 0x0043_8170, 0x0043_81b0, 0x0066_b0d0];
-
 #[test]
 fn button_meshes_and_glows_use_independent_fallbacks() {
     Diff::new(entry!(0x007f_9070, pipboy::init_buttons(Ptr)))
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::interface::INTERFACE)
-        .goes_by_address(NODE_CALLS)
-        .goes_by_address(&[0x0065_3270, 0x0045_bc00, 0x0097_4d90])
         .setup(|e, c| {
             let manager = named_nodes(e, c.word(0));
             e.register_double(0x0065_3270, |_, a| engine_core::Ret {
@@ -398,8 +381,6 @@ fn knob_setup_interpolates_tab_stops_and_bakes_parent_rotation() {
         .family(&engine_typed::pathing::PATHING)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(NODE_CALLS)
-        .goes_by_address(&[0x0043_b4a0, 0x0096_11e0, 0x0064_04b0])
         .setup(|e, c| {
             let manager = named_nodes(e, c.word(0));
             for page in [
@@ -442,19 +423,6 @@ fn knob_setup_interpolates_tab_stops_and_bakes_parent_rotation() {
         .run()
         .assert_same();
 }
-
-const LIGHT_CALLS: &[u32] = &[
-    0x0043_8170,
-    0x0043_81b0,
-    0x0045_0f90,
-    0x0045_3470,
-    0x0043_b4a0,
-    0x00a5_9d30,
-    0x0068_c9f0,
-    0x00ba_8ab0,
-    0x00a5_a040,
-    0x0057_2750,
-];
 
 fn light_fixture(e: &mut engine_core::Engine, mode: u32) -> u32 {
     use engine_core::Ret;
@@ -516,7 +484,6 @@ fn light_visibility_preserves_missing_nodes_state_bytes_and_shader_fallback() {
     Diff::new(entry!(0x007f_a310, pipboy::show_light(Ptr, u8, u8, u8)))
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(LIGHT_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
@@ -536,7 +503,6 @@ fn light_updates_stop_at_endpoint_and_hide_after_fade_out() {
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::draw_f::DRAW_F)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(LIGHT_CALLS)
         .inputs(&[
             Input::Of(&[1, 2, 3, 4]),
             Input::Flag,
@@ -576,7 +542,6 @@ fn menu_light_tries_both_names_and_applies_system_color() {
         .family(&pathing::PATHING)
         .family(&ai::AI)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[0x0071_8b60, 0x0071_9060, 0x007f_c400])
         .setup(|e, c| {
             e.map(0x011d_b000, 0x1000);
             e.mem.set_u32(0x011d_b518, c.word(2));
@@ -621,26 +586,6 @@ fn initialize_checks_availability_and_binds_both_player_screens() {
     use engine_typed::{
         ai, ai_queries, cell_refs, dispatch, extra_data, game_update, interface, magic, scene,
     };
-    const CALLEES: &[u32] = &[
-        0x0095_0bb0,
-        0x0043_8170,
-        0x0043_81b0,
-        0x0065_3270,
-        0x0070_5fc0,
-        0x0045_bc00,
-        0x0066_b0d0,
-        0x004d_c540,
-        0x007f_c2d0,
-        0x007f_9010,
-        0x007f_9070,
-        0x007f_99d0,
-        0x007f_9840,
-        0x00a5_9c60,
-        0x00a5_a040,
-        0x0071_8b60,
-        0x0071_9060,
-        0x007f_a310,
-    ];
     Diff::new(entry!(0x007f_8ba0, pipboy::initialize(Ptr)))
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
         .family(&engine_core::typed::leaf::LEAVES)
@@ -653,8 +598,6 @@ fn initialize_checks_availability_and_binds_both_player_screens() {
         .family_with_doubles(&dispatch::DISPATCH)
         .family_with_doubles(&scene::SCENE)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(CALLEES)
-        .goes_by_address(&[0x007f_c150])
         .setup(|e, c| {
             let mode = c.word(0);
             let manager = named_nodes(e, 1);

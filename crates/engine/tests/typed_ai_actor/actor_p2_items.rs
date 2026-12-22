@@ -48,28 +48,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const VATS_STATE: u32 = 0x011f_2258;
 const LOCKED: u32 = 0x10c4_ed00;
 
-/// The other families' typed callees these tests leave by address: the extra data's container
-/// changes (a stand-in) and base form, and the dropped item (a stand-in).
-const BY_ADDRESS: &[u32] = &[
-    0x0046_1130,
-    0x0049_94f0,
-    0x0041_8520,
-    0x0041_81e0,
-    0x0056_acb0,
-    0x00ad_8570,
-    0x0046_e8c0,
-    0x0047_bcf0,
-    0x004f_d3c0,
-    0x0052_5420,
-    0x005b_6f70,
-    0x005d_43c0,
-    0x0082_1660,
-    0x004f_d420,
-    0x004c_0bf0,
-    0x004c_6f60,
-    0x004c_7400,
-];
-
 fn ret(word: u32) -> Ret {
     Ret {
         eax: word,
@@ -278,7 +256,6 @@ impl Families for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&draw::DRAW)
             .family(&crt::CRT)
-            .goes_by_address(BY_ADDRESS)
     }
 }
 
@@ -330,7 +307,6 @@ fn actor_p2_items_trap_vectors_and_flags() {
         let y = vector(e, VECTORS[(i + 2) % 3]);
         vec![this, x, y]
     })
-    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_1130, actor_p2_items::set_flag_1(Ptr, u8)))
@@ -411,7 +387,6 @@ fn actor_p2_items_weapon_condition_effects() {
         }
         vec![w.actor, force]
     })
-    .goes_by_address(&[0x0047_6ec0, 0x00c4_b310, 0x00c4_b470])
     .run()
     .assert_same();
 }
@@ -428,7 +403,6 @@ fn actor_p2_items_damage_equipment() {
         0x0089_1360,
         actor_p2_items::damage_equipment(Ptr, Ptr, f32, u32) -> u8
     ))
-    .goes_by_address(&[0x004b_cdb0, 0x00c4_b310, 0x00c4_b470])
     .families()
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
@@ -510,10 +484,6 @@ fn actor_p2_items_damage_equipment() {
         set(e, PERCENT, health.to_bits());
         vec![w.actor, entry, amount.to_bits(), 0]
     })
-    .goes_by_address(&[0x0047_6ec0])
-    .goes_by_address(&[0x004b_d030])
-    .goes_by_address(&[0x00a5_9400])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -527,7 +497,6 @@ fn actor_p2_items_container_queries() {
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w = world(e);
@@ -535,14 +504,12 @@ fn actor_p2_items_container_queries() {
         set(e, QUERY, 0x0a40_0000);
         vec![w.actor, 3]
     })
-    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_1ce0, actor_p2_items::query_base(Ptr) -> u32))
         .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
         .control_words(&[OTHER_THREADS])
-        .goes_by_address(BY_ADDRESS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let w = world(e);
@@ -559,7 +526,6 @@ fn actor_p2_items_container_queries() {
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w = world(e);
@@ -567,7 +533,6 @@ fn actor_p2_items_container_queries() {
         set(e, QUERY, 0x0f00_d000);
         vec![w.actor]
     })
-    .goes_by_address(&[0x004c_afe0])
     .run()
     .assert_same();
 }
@@ -583,7 +548,6 @@ fn actor_p2_items_item_query_and_lock_equipment_seam() {
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     .control_words(&[OTHER_THREADS])
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = world(e);
@@ -619,7 +583,6 @@ fn actor_p2_items_item_weight() {
     .family(&leaf::LEAVES)
     .family(&game_update::GAME_UPDATE)
     .family(&crt::CRT)
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = world(e);
@@ -638,7 +601,6 @@ fn actor_p2_items_item_weight() {
         }
         vec![w.actor, item]
     })
-    .goes_by_address(&[0x0048_ebc0])
     .run()
     .assert_same();
 }

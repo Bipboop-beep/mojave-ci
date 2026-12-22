@@ -172,24 +172,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -329,7 +316,6 @@ fn tes_data_handler_test_get_sound_paths() {
 fn initialize_paths() {
     Diff::new(entry!(0x0083_d8b0, object_callbacks::initialize(Ptr, Ptr) -> Ptr))
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_39c0])
         .with_paths(
             &[
                 &[
@@ -1177,7 +1163,7 @@ fn bs_material_emittance_mult_controller_create_object_paths() {
 
 #[test]
 fn bs_material_emittance_mult_controller_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00bc_31f0, object_callbacks::bs_material_emittance_mult_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1f90),Sample(3)), Set16(Member(1,0xa),Bits(8)), Set16(Member(1,8),Bits(1)), Set16(Member(1,0xe),Bits(1)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1f90),Sample(3)), Set16(Member(1,0xa),Bits(8)), Set16(Member(1,8),Bits(0x4001)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
+    Diff::new(entry!(0x00bc_31f0, object_callbacks::bs_material_emittance_mult_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1f90),Sample(3)), Set16(Member(1,0xa),Bits(8)), Set16(Member(1,8),Bits(1)), Set16(Member(1,0xe),Bits(1)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1f90),Sample(3)), Set16(Member(1,0xa),Bits(8)), Set16(Member(1,8),Bits(0x4001)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).run().assert_same();
 }
 
 #[test]
@@ -1187,7 +1173,7 @@ fn bs_refraction_fire_period_controller_create_object_paths() {
 
 #[test]
 fn bs_refraction_fire_period_controller_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00bc_3450, object_callbacks::bs_refraction_fire_period_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1f9c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(1)), Set16(Member(1,0xe),Bits(0x10)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1f9c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4001)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
+    Diff::new(entry!(0x00bc_3450, object_callbacks::bs_refraction_fire_period_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1f9c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(1)), Set16(Member(1,0xe),Bits(0x10)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1f9c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4001)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).run().assert_same();
 }
 
 #[test]
@@ -1197,12 +1183,12 @@ fn bs_refraction_strength_controller_create_object_paths() {
 
 #[test]
 fn bs_refraction_strength_controller_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00bc_3700, object_callbacks::bs_refraction_strength_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1fa8),Sample(3)), Set16(Member(1,0xa),Bits(0x44)), Set16(Member(1,8),Bits(5)), Set16(Member(1,0xe),Bits(0x1000)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1fa8),Sample(3)), Set16(Member(1,0xa),Bits(0x44)), Set16(Member(1,8),Bits(0x8005)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
+    Diff::new(entry!(0x00bc_3700, object_callbacks::bs_refraction_strength_controller_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1fa8),Sample(3)), Set16(Member(1,0xa),Bits(0x44)), Set16(Member(1,8),Bits(5)), Set16(Member(1,0xe),Bits(0x1000)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1fa8),Sample(3)), Set16(Member(1,0xa),Bits(0x44)), Set16(Member(1,8),Bits(0x8005)), Answer(0x00a5_76c0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).run().assert_same();
 }
 
 #[test]
 fn volumetric_fog_shader_property_update_shader_property_viewer_strings_paths() {
-    Diff::new(entry!(0x00bc_3960, object_callbacks::volumetric_fog_shader_property_update_shader_property_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1fb0),Sample(3)), Set16(Member(1,0xa),Bits(0x1120)), Set16(Member(1,8),Bits(0x1021)), Set16(Member(1,0xe),Bits(4)), Answer(0x00ba_9890, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8), Sample(11)]), Answer(0x0096_ae90, &[Sample(9), Sample(12)]), Answer(0x00a6_9720, &[Sample(10)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1fb0),Sample(3)), Set16(Member(1,0xa),Bits(0x1120)), Set16(Member(1,8),Bits(0x9021)), Answer(0x00ba_9890, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9), Sample(12)]), Answer(0x00a6_9720, &[Sample(10)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
+    Diff::new(entry!(0x00bc_3960, object_callbacks::volumetric_fog_shader_property_update_shader_property_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_1fb0),Sample(3)), Set16(Member(1,0xa),Bits(0x1120)), Set16(Member(1,8),Bits(0x1021)), Set16(Member(1,0xe),Bits(4)), Answer(0x00ba_9890, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8), Sample(11)]), Answer(0x0096_ae90, &[Sample(9), Sample(12)]), Answer(0x00a6_9720, &[Sample(10)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_1fb0),Sample(3)), Set16(Member(1,0xa),Bits(0x1120)), Set16(Member(1,8),Bits(0x9021)), Answer(0x00ba_9890, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9), Sample(12)]), Answer(0x00a6_9720, &[Sample(10)])]], false).run().assert_same();
 }
 
 #[test]
@@ -1212,7 +1198,6 @@ fn update_effect_step_paths() {
         object_callbacks::update_effect_step(Ptr, Ptr, u32)
     ))
     .family(&DISPATCH)
-    .goes_by_address(&[0x00a9_0180])
     .with_paths(
         &[
             &[
@@ -1251,12 +1236,12 @@ fn update_effect_step_paths() {
 
 #[test]
 fn tall_grass_tri_strips_update_strips_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00c1_a5a0, object_callbacks::tall_grass_tri_strips_update_strips_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), At(1)]), Region(1,0x10), Region(0,0xc6), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Bits(0x2000)), Answer(0x00a7_1e70, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ad30, &[Sample(7), Sample(11)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])], &[Arguments(&[At(0), At(1)]), Region(1,0xc), Region(0,0xc6), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x8200)), Answer(0x00a7_1e70, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])]], false).goes_by_address(&[0x00a7_1e70, 0x00a7_d490]).run().assert_same();
+    Diff::new(entry!(0x00c1_a5a0, object_callbacks::tall_grass_tri_strips_update_strips_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), At(1)]), Region(1,0x10), Region(0,0xc6), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Bits(0x2000)), Answer(0x00a7_1e70, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ad30, &[Sample(7), Sample(11)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])], &[Arguments(&[At(0), At(1)]), Region(1,0xc), Region(0,0xc6), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x8200)), Answer(0x00a7_1e70, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])]], false).run().assert_same();
 }
 
 #[test]
 fn tall_grass_tri_shape_update_shape_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00c1_a740, object_callbacks::tall_grass_tri_shape_update_shape_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), At(1)]), Region(1,0x10), Region(0,0xc6), Set16(Member(1,0xa),Bits(4)), Set16(Member(1,8),Bits(4)), Set16(Member(1,0xe),Zero), Answer(0x00a7_4690, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ad30, &[Sample(7), Sample(11)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])], &[Arguments(&[At(0), At(1)]), Region(1,0xc), Region(0,0xc6), Set16(Member(1,0xa),Bits(4)), Set16(Member(1,8),Bits(0x8004)), Answer(0x00a7_4690, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])]], false).goes_by_address(&[0x00a7_4690, 0x00a7_d490]).run().assert_same();
+    Diff::new(entry!(0x00c1_a740, object_callbacks::tall_grass_tri_shape_update_shape_get_viewer_strings(Ptr, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), At(1)]), Region(1,0x10), Region(0,0xc6), Set16(Member(1,0xa),Bits(4)), Set16(Member(1,8),Bits(4)), Set16(Member(1,0xe),Zero), Answer(0x00a7_4690, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ad30, &[Sample(7), Sample(11)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])], &[Arguments(&[At(0), At(1)]), Region(1,0xc), Region(0,0xc6), Set16(Member(1,0xa),Bits(4)), Set16(Member(1,8),Bits(0x8004)), Answer(0x00a7_4690, &[Sample(2)]), Answer(0x00a7_fb20, &[Sample(3)]), Answer(0x0096_ae90, &[Sample(8), Sample(12)]), Answer(0x00a7_d490, &[Sample(10)])]], false).run().assert_same();
 }
 
 #[test]
@@ -4294,7 +4279,6 @@ fn update_strcpy_s_paths() {
         0x00af_4070,
         object_callbacks::update_strcpy_s(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00ec_825b])
     .with_paths(
         &[
             &[
@@ -4470,7 +4454,6 @@ fn read_packed_word_range_paths() {
 fn try_range() {
     Diff::new(entry!(0x00ec_3f12, engine_typed::dispatch::unplaced_b_g4_c::get_range_of_trys_to_check(Ptr, i32, i32, Ptr, Ptr) -> u32))
         .family(&DISPATCH)
-        .goes_by_address(&[0x00ed_1500])
         .inputs(&[
             Input::Of(&[u32::MAX, 0, 1, 2]),
             Input::Of(&[0, 1, 2, 3]),
@@ -4495,7 +4478,6 @@ fn try_range() {
 #[test]
 fn translator_guard() {
     Diff::new(entry!(0x00ec_3e73, engine_typed::dispatch::unplaced_b_g4_c::translator_guard_handler(Ptr, Ptr, Ptr, u32) -> u32))
-        .goes_by_address(&[0x00ec_408c, 0x00ec_eeb8, 0x00ec_3cdf, 0x00ec_3d9c])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 0x20, 0x40]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let record = e.mem.alloc(8);

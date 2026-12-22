@@ -8,20 +8,8 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
 use engine_core::x87;
+use engine_typed::forms::FORMS;
 use engine_typed::speedtree::{idv_random, random, spline, SPEEDTREE};
-use engine_typed::{crt::CRT, forms::FORMS};
-
-/// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
-/// differential tests are in `typed_lockfree.rs`.
-const LOCKFREE_HELPERS: &[u32] = &[
-    0x0044_ccd0,
-    0x0044_cd00,
-    0x0044_d580,
-    0x0044_d600,
-    0x0044_d670,
-    0x0044_e010,
-    0x0044_e360,
-];
 
 const STATE: u32 = 0x011f_9120;
 const TABLE: u32 = 0x011f_8f20;
@@ -59,7 +47,6 @@ impl SpeedtreeCases for Diff {
     fn speedtree(self) -> Diff {
         // `atof` and `atol` stand in (`spline_world`), so the C runtime's members go by address.
         self.family(&SPEEDTREE)
-            .goes_by_address(&(CRT.funcs)().iter().map(|f| f.0).collect::<Vec<_>>())
             .family(&FORMS)
             .family(&leaf::LEAVES)
             // The Forms natives inline these string and allocator members.
@@ -257,7 +244,6 @@ fn generator(e: &mut Engine, ready: bool, densities: [f32; 5]) -> u32 {
 #[test]
 fn raw_steps_and_wraps_the_integer_state() {
     Diff::new(entry!(0x00b4_3310, random::random_raw() -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 127_773, 2_147_483_646])])
         .setup(|e, c| {
@@ -272,9 +258,7 @@ fn raw_steps_and_wraps_the_integer_state() {
 #[test]
 fn next_replaces_the_selected_slot_or_throws_without_a_seed() {
     Diff::new(entry!(0x00b4_33a0, random::random_next(Ptr) -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 282_475_249])])
         .setup(|e, c| {
             random_world(e);
@@ -283,7 +267,6 @@ fn next_replaces_the_selected_slot_or_throws_without_a_seed() {
             args![0u32].to_vec()
         })
         .expect_stops(|c| c.word(0) == 0)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -291,9 +274,7 @@ fn next_replaces_the_selected_slot_or_throws_without_a_seed() {
 #[test]
 fn seed_fills_every_shuffle_slot_and_rejects_out_of_range_values() {
     Diff::new(entry!(0x00b4_3510, random::random_set(f64)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::F64])
         .setup(|e, c| {
             random_world(e);
@@ -301,11 +282,9 @@ fn seed_fills_every_shuffle_slot_and_rejects_out_of_range_values() {
         })
         .expect_stops(|c| c.f64(0) <= 0.0 || c.f64(0) >= 1.0)
         .max_calls(600)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_35f0, random::random_set_long(i32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 127_773, i32::MAX as u32, u32::MAX])])
         .setup(|e, c| {
@@ -323,9 +302,7 @@ fn distribution_build_walks_the_density_at_the_threads_precision() {
         0x00b4_3710,
         random::pos_gen_build(Ptr<random::PosGen>, u8)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
-    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[
         Input::Of(&[0, 49, 50, 55, 59, 60]),
         Input::Flag,
@@ -339,7 +316,6 @@ fn distribution_build_walks_the_density_at_the_threads_precision() {
     })
     .expect_stops(|c| !(50..60).contains(&c.word(0)))
     .max_cases(48)
-    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -396,7 +372,6 @@ fn positive_distribution_builds_and_rejects_at_the_threads_precision() {
         0x00b4_3910,
         random::pos_gen_next(Ptr<random::PosGen>) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(sampling_world)
@@ -410,7 +385,6 @@ fn symmetric_distribution_builds_reflects_and_rejects_at_the_threads_precision()
         0x00b4_39e0,
         random::sym_gen_next(Ptr<random::PosGen>) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(sampling_world)
@@ -424,7 +398,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3ae0,
         random::fn_00b43ae0(Ptr<random::PosGen>) -> Ptr<random::PosGen>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -447,7 +420,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_36b0,
         random::fn_00b436b0(Ptr<random::PosGen>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -457,7 +429,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3c20,
         random::normal_scalar_deleting_destructor(Ptr<random::PosGen>, u32) -> Ptr<random::PosGen>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -467,7 +438,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3c50,
         random::fn_00b43c50(Ptr<random::PosGen>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -477,7 +447,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3c70,
         random::pos_gen_scalar_deleting_destructor(Ptr<random::PosGen>, u32) -> Ptr<random::PosGen>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -487,7 +456,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3ca0,
         random::fn_00b43ca0(Ptr<random::PosGen>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -497,7 +465,6 @@ fn generator_objects_build_share_and_free_tables() {
         0x00b4_3630,
         random::fn_00b43630(Ptr<random::PosGen>) -> Ptr<random::PosGen>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| args![e.mem.alloc(20)].to_vec())
     .run()
@@ -522,7 +489,6 @@ fn idv_constructor_and_reseed_use_the_clock_or_the_integer_seed() {
         args![0u32, c.word(2)].to_vec()
     };
     Diff::new(entry!(0x00b3_f100, idv_random::cidv_random_constructor(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -533,7 +499,6 @@ fn idv_constructor_and_reseed_use_the_clock_or_the_integer_seed() {
         0x00b3_f160,
         idv_random::cidv_random_reseed(Ptr, i32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -545,7 +510,6 @@ fn idv_constructor_and_reseed_use_the_clock_or_the_integer_seed() {
 #[test]
 fn idv_uniform_rounds_each_operation_at_the_threads_precision() {
     Diff::new(entry!(0x00b3_f130, idv_random::cidv_random_get_uniform(Ptr, f32, f32) -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[
             Input::Of(&ROUNDING_BY_THREAD),
@@ -560,7 +524,6 @@ fn idv_uniform_rounds_each_operation_at_the_threads_precision() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_f280, idv_random::uniform_next(Ptr) -> f64))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(|e, _| {
             random_world(e);
@@ -589,7 +552,6 @@ fn densities_include_the_endpoints_and_follow_unordered_branches() {
         args![0u32, c.word(0)].to_vec()
     };
     Diff::new(entry!(0x00b3_f2a0, idv_random::uniform_density(Ptr, f32) -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -599,14 +561,12 @@ fn densities_include_the_endpoints_and_follow_unordered_branches() {
         0x00b4_3ce0,
         random::normal_density(Ptr<random::PosGen>, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
     .run()
     .assert_same();
     Diff::new(entry!(0x00b4_3390, random::random_density(Ptr, u32) -> f32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -618,37 +578,31 @@ fn densities_include_the_endpoints_and_follow_unordered_branches() {
 fn generators_report_their_class_names_and_moments() {
     let setup = |_: &mut Engine, _: &Case| args![0u32].to_vec();
     Diff::new(entry!(0x00b3_f270, idv_random::fn_00b3f270(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3d60, random::random_name(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3d70, random::uniform_name(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3d80, random::normal_name(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3d90, random::pos_gen_name(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3da0, random::sym_gen_name(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
@@ -662,13 +616,11 @@ fn generators_report_their_class_names_and_moments() {
         args![0u32, out].to_vec()
     };
     Diff::new(entry!(0x00b3_f210, idv_random::random_mean(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_f240, idv_random::random_variance(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(setup)
         .run()
@@ -677,7 +629,6 @@ fn generators_report_their_class_names_and_moments() {
         0x00b4_3680,
         random::pos_gen_mean(Ptr<random::PosGen>, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(setup)
     .run()
@@ -686,7 +637,6 @@ fn generators_report_their_class_names_and_moments() {
         0x00b4_3bc0,
         random::normal_mean(Ptr<random::PosGen>, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(setup)
     .run()
@@ -695,7 +645,6 @@ fn generators_report_their_class_names_and_moments() {
         0x00b4_3bf0,
         random::normal_variance(Ptr<random::PosGen>, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(setup)
     .run()
@@ -705,7 +654,6 @@ fn generators_report_their_class_names_and_moments() {
 #[test]
 fn random_destructor_load_and_empty_index_check() {
     Diff::new(entry!(0x00b3_f2e0, idv_random::random_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -715,19 +663,15 @@ fn random_destructor_load_and_empty_index_check() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3490, random::random_load(Ptr, u32, u32, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
-        .goes_by_address(&[0x00ec_78e0])
         .setup(|e, _| {
             random_world(e);
             args![0u32, 1u32, 2u32, 3u32].to_vec()
         })
         .expect_stops(|_| true)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3480, random::fn_00b43480(u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Word])
         .run()
@@ -973,7 +917,6 @@ fn add_control_points(e: &mut Engine, this: u32, count: u32) {
 #[test]
 fn spline_reads_tokens_and_parses_only_the_spline_tag_and_open_brace() {
     Diff::new(entry!(0x00b3_7f50, spline::next_token(u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -993,7 +936,6 @@ fn spline_reads_tokens_and_parses_only_the_spline_tag_and_open_brace() {
         0x00b3_7cc0,
         spline::cidv_bezier_spline_parse(Ptr<spline::CIdvBezierSpline>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1006,7 +948,6 @@ fn spline_reads_tokens_and_parses_only_the_spline_tag_and_open_brace() {
         };
         args![new_spline(e), put_string(e, text)].to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1017,7 +958,6 @@ fn spline_builds_handles_samples_and_endpoint_values() {
         0x00b3_80e0,
         spline::fn_00b380e0(Ptr<spline::CIdvBezierSpline>, Ptr, Ptr, f32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -1032,14 +972,12 @@ fn spline_builds_handles_samples_and_endpoint_values() {
         args![this, cvec(e, &[2.3, -1.7]), tangent, 0.71f32].to_vec()
     })
     .max_calls(1000)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_8430,
         spline::fn_00b38430(Ptr<spline::CIdvBezierSpline>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 4, 17]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1060,14 +998,12 @@ fn spline_builds_handles_samples_and_endpoint_values() {
     })
     .expect_stops(|c| c.word(0) == 0 || c.word(1) == 0)
     .max_calls(6000)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_8b50,
         spline::fn_00b38b50(Ptr<spline::CIdvBezierSpline>, Ptr, f32) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -1088,11 +1024,9 @@ fn spline_builds_handles_samples_and_endpoint_values() {
         args![this, e.mem.alloc(0x18), c.word(1)].to_vec()
     })
     .max_cases(28)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_8f40, spline::fn_00b38f40(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, f32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 0x3eaa_aaab, 0x3f59_999a, 0x3f80_0000])])
         .setup(|e, c| {
@@ -1147,7 +1081,6 @@ fn spline_evaluation_and_variance_round_between_samples() {
         0x00b3_7ad0,
         spline::cidv_bezier_spline_evaluate(Ptr<spline::CIdvBezierSpline>, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -1159,7 +1092,6 @@ fn spline_evaluation_and_variance_round_between_samples() {
         0x00b3_7fa0,
         spline::cidv_bezier_spline_scaled_variance(Ptr<spline::CIdvBezierSpline>, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
@@ -1185,7 +1117,6 @@ fn spline_cache_constructs_copies_and_drops_objects() {
             Ptr,
         ) -> Ptr<spline::CIdvBezierSpline>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .ignore_calls(WORD_VECTOR_CAPACITY_CHECKS)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1206,9 +1137,6 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         args![e.mem.alloc(0x84), text].to_vec()
     })
     .max_calls(20000)
-    .goes_by_address(&[0x0065_d3a0])
-    .goes_by_address(&[0x00aa_7830])
-    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1218,7 +1146,6 @@ fn spline_cache_constructs_copies_and_drops_objects() {
             Ptr<spline::CIdvBezierSpline>,
         ) -> Ptr<spline::CIdvBezierSpline>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .ignore_calls(WORD_VECTOR_CAPACITY_CHECKS)
     .setup(|e, _| {
@@ -1227,14 +1154,12 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         add_control_points(e, from, 3);
         args![e.mem.alloc(0x84), from].to_vec()
     })
-    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_7880,
         spline::cidv_bezier_spline_destructor(Ptr<spline::CIdvBezierSpline>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
@@ -1243,11 +1168,9 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         add_control_points(e, this, c.word(0));
         args![this].to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_7a00, spline::fn_00b37a00()))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1266,7 +1189,6 @@ fn spline_cache_constructs_copies_and_drops_objects() {
             }
             args![].to_vec()
         })
-        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1277,7 +1199,6 @@ fn vectors_copy_and_combine_the_executable_components() {
         0x00b3_c500,
         spline::cvec_from_two(Ptr<spline::CVec>, f32, f32) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, c| args![e.mem.alloc(0x18), c.f32(0), c.f32(1)].to_vec())
@@ -1288,7 +1209,6 @@ fn vectors_copy_and_combine_the_executable_components() {
         0x00b3_c550,
         spline::cvec_from_five(Ptr<spline::CVec>, f32, f32, f32, f32, f32) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::F32])
     .setup(|e, c| args![e.mem.alloc(0x18), 1.0f32, 2.0f32, c.f32(0), -0.0f32, 3.0f32].to_vec())
@@ -1298,7 +1218,6 @@ fn vectors_copy_and_combine_the_executable_components() {
         0x00b3_c600,
         spline::cvec_normalize(Ptr<spline::CVec>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1333,12 +1252,10 @@ fn vectors_copy_and_combine_the_executable_components() {
             Ptr<spline::CVec>,
         ) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
     .max_cases(50)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1349,19 +1266,16 @@ fn vectors_copy_and_combine_the_executable_components() {
             Ptr<spline::CVec>,
         ) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
     .max_cases(50)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_c840,
         spline::cvec_scale(Ptr<spline::CVec>, Ptr<spline::CVec>, f32) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[
         Input::Of(&[0, 2, 5]),
@@ -1372,7 +1286,6 @@ fn vectors_copy_and_combine_the_executable_components() {
         let a = cvec(e, &[0.1, 1.2, 2.3, 3.4, 4.5][..c.word(0) as usize]);
         args![a, e.mem.alloc(0x18), c.word(1)].to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1427,10 +1340,8 @@ fn cvec_add_and_subtract_match_x87_nan_payloads() {
         ),
     ] {
         Diff::new(entry)
-            .goes_by_address(LOCKFREE_HELPERS)
             .speedtree()
             .setup(|e, _| cvec_nan_operands(e).to_vec())
-            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
     }
@@ -1500,10 +1411,8 @@ fn cvec_operators_skip_writes_past_the_six_word_local() {
             args![lhs, out, operand].to_vec()
         };
         Diff::new(entry)
-            .goes_by_address(LOCKFREE_HELPERS)
             .speedtree()
             .setup(move |e, _| words(e))
-            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
         let mut e = Engine::new_untyped_for_test();
@@ -1521,9 +1430,7 @@ fn vector_insert_moves_the_tail_or_reallocates_using_the_growth_rule() {
         0x00b3_a0d0,
         spline::cvec_vector_insert_n(Ptr<spline::StdVector>, u32, u32, u32, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
-    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         spline_world(e);
@@ -1547,8 +1454,6 @@ fn vector_insert_moves_the_tail_or_reallocates_using_the_growth_rule() {
         args![vector, e.mem.u32(vector), first + at * 0x18, count, value].to_vec()
     })
     .expect_stops(|c| c.word(0) == 7)
-    .goes_by_address(&[0x00ec_7894])
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1559,7 +1464,6 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         0x00b3_9490,
         spline::cvec_vector_resize(Ptr<spline::StdVector>, u32, spline::CVecArg)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 3, 4, 8])])
     .setup(|e, c| {
@@ -1572,14 +1476,12 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         ]
         .to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_96c0,
         spline::cvec_vector_insert_one(Ptr<spline::StdVector>, Ptr, u32, u32, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1601,14 +1503,12 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         ]
         .to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_9100,
         spline::cvec_vector_push_back(Ptr<spline::StdVector>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
@@ -1617,7 +1517,6 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         let values: &[f32] = if capacity == 0 { &[] } else { &[1.0] };
         args![cvec_vector(e, values, capacity), cvec(e, &[0.3, 0.4])].to_vec()
     })
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1638,7 +1537,6 @@ fn vector_insert_checks_inconsistent_iterator_bounds() {
         0x00b3_9100,
         spline::cvec_vector_push_back(Ptr<spline::StdVector>, Ptr)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(move |e, c| {
         let args = setup(e, c);
@@ -1651,7 +1549,6 @@ fn vector_insert_checks_inconsistent_iterator_bounds() {
         0x00b3_96c0,
         spline::cvec_vector_insert_one(Ptr<spline::StdVector>, Ptr, u32, u32, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(move |e, c| {
         let args = setup(e, c);
@@ -1681,26 +1578,21 @@ fn vector_fill_copy_and_tidy_cover_empty_and_populated_buffers() {
         0x00b3_9090,
         spline::cvec_vector_destructor(Ptr<spline::StdVector>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_97f0,
         spline::cvec_vector_tidy(Ptr<spline::StdVector>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(inputs)
     .setup(setup)
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_9460, spline::fn_00b39460(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -1720,14 +1612,12 @@ fn vector_fill_copy_and_tidy_cover_empty_and_populated_buffers() {
         .to_vec()
     };
     Diff::new(entry!(0x00b3_b5a0, spline::fn_00b3b5a0(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b6f0, spline::fn_00b3b6f0(u32, u32, u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -1737,7 +1627,6 @@ fn vector_fill_copy_and_tidy_cover_empty_and_populated_buffers() {
         0x00b3_b5f0,
         spline::cvec_uninit_fill_n(u32, u32, Ptr, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .inputs(&[Input::Of(&[0, 1, 3, 4])])
     .setup(|e, c| {
@@ -1800,21 +1689,18 @@ fn map_allocation_initializes_nodes_and_proxies() {
         args![e.mem.alloc(0x20), e.mem.alloc(4), 0u32].to_vec()
     };
     Diff::new(entry!(0x00b3_b770, spline::fn_00b3b770(Ptr, Ptr, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b9f0, spline::fn_00b3b9f0(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b810, spline::fn_00b3b810(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(|e, _| {
             spline_world(e);
@@ -1823,7 +1709,6 @@ fn map_allocation_initializes_nodes_and_proxies() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b880, spline::fn_00b3b880(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1837,7 +1722,6 @@ fn map_allocation_initializes_nodes_and_proxies() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b330, spline::fn_00b3b330(Ptr, u32, u32, u32, Ptr, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -1868,21 +1752,17 @@ fn map_allocation_initializes_nodes_and_proxies() {
         }
     };
     Diff::new(entry!(0x00b3_b540, spline::fn_00b3b540(u32, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(false))
         .expect_stops(|c| c.word(0) == u32::MAX)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b9d0, spline::fn_00b3b9d0(Ptr, u32) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(true))
         .expect_stops(|c| c.word(0) == u32::MAX)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1925,7 +1805,6 @@ fn map_lookup_and_insertion_cover_duplicate_keys_and_hints() {
         }
     };
     Diff::new(entry!(0x00b3_9210, spline::fn_00b39210(Ptr, Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(0x00b3_9210))
@@ -1933,7 +1812,6 @@ fn map_lookup_and_insertion_cover_duplicate_keys_and_hints() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_afe0, spline::fn_00b3afe0(Ptr, Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(0x00b3_afe0))
@@ -1941,7 +1819,6 @@ fn map_lookup_and_insertion_cover_duplicate_keys_and_hints() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_a9b0, spline::fn_00b3a9b0(Ptr, Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(0x00b3_a9b0))
@@ -1949,7 +1826,6 @@ fn map_lookup_and_insertion_cover_duplicate_keys_and_hints() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_98c0, spline::fn_00b398c0(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup(0x00b3_98c0))
@@ -1961,9 +1837,7 @@ fn map_lookup_and_insertion_cover_duplicate_keys_and_hints() {
 #[test]
 fn map_insert_rebalances_left_right_and_double_rotations() {
     Diff::new(entry!(0x00b3_ac00, spline::fn_00b3ac00(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             spline_world(e);
@@ -1991,7 +1865,6 @@ fn map_insert_rebalances_left_right_and_double_rotations() {
             .to_vec()
         })
         .expect_stops(|c| c.word(0) == 7)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 
@@ -2008,14 +1881,12 @@ fn map_insert_rebalances_left_right_and_double_rotations() {
         args![map, find_node(e, map, pivot)].to_vec()
     };
     Diff::new(entry!(0x00b3_b1d0, spline::fn_00b3b1d0(Ptr, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b280, spline::fn_00b3b280(Ptr, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -2045,7 +1916,6 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
         args![iterator].to_vec()
     };
     Diff::new(entry!(0x00b3_b090, spline::fn_00b3b090(Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -2053,7 +1923,6 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b100, spline::fn_00b3b100(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -2061,7 +1930,6 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b440, spline::fn_00b3b440(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
@@ -2069,7 +1937,6 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b050, spline::fn_00b3b050(Ptr, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -2084,7 +1951,6 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_93b0, spline::fn_00b393b0(Ptr, Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -2103,9 +1969,7 @@ fn map_iterators_walk_children_ancestors_and_the_head() {
 #[test]
 fn map_erase_covers_sentinel_interior_leaf_and_range_paths() {
     Diff::new(entry!(0x00b3_bd80, spline::fn_00b3bd80(Ptr, Ptr, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
-        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
@@ -2143,11 +2007,9 @@ fn map_erase_covers_sentinel_interior_leaf_and_range_paths() {
         })
         .expect_stops(|c| c.word(0) == 15)
         .max_cases(192)
-        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_bb90, spline::fn_00b3bb90(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -2190,21 +2052,18 @@ fn map_erase_covers_sentinel_interior_leaf_and_range_paths() {
         args![map].to_vec()
     };
     Diff::new(entry!(0x00b3_9400, spline::fn_00b39400(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_ba90, spline::fn_00b3ba90(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(inputs)
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_a050, spline::fn_00b3a050(Ptr, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -2376,17 +2235,14 @@ fn subnormal_spline_cases_match_at_both_precisions() {
         0x00b3_c840,
         spline::cvec_scale(Ptr<spline::CVec>, Ptr<spline::CVec>, f32) -> Ptr<spline::CVec>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| scale_subnormal_world(e))
-    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00b3_c600,
         spline::cvec_normalize(Ptr<spline::CVec>)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| normalize_subnormal_world(e))
     .run()
@@ -2395,7 +2251,6 @@ fn subnormal_spline_cases_match_at_both_precisions() {
         0x00b3_7fa0,
         spline::cidv_bezier_spline_scaled_variance(Ptr<spline::CIdvBezierSpline>, f32) -> f32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| variance_subnormal_world(e))
     .run()
@@ -2506,7 +2361,6 @@ fn translation_resample_rounds_the_interpolation_product_before_the_add() {
 #[test]
 fn map_index_checks_a_missing_or_mismatched_iterator_proxy() {
     Diff::new(entry!(0x00b3_9210, spline::fn_00b39210(Ptr, Ptr) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -2537,7 +2391,6 @@ fn null_containers_reach_the_vector_and_range_iterator_checks() {
         0x00b3_96c0,
         spline::cvec_vector_insert_one(Ptr<spline::StdVector>, Ptr, u32, u32, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| {
         spline_world(e);
@@ -2560,7 +2413,6 @@ fn null_containers_reach_the_vector_and_range_iterator_checks() {
     .assert_same();
 
     Diff::new(entry!(0x00b3_bb90, spline::fn_00b3bb90(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
         .setup(|e, _| {
             spline_world(e);

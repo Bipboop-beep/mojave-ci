@@ -10,8 +10,6 @@ const RTG_RTTI: u32 = 0x0127_08ec;
 const RTG_VTABLE: u32 = 0x0110_10ec;
 const RTG_SIZE: u32 = 0x28;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 
@@ -111,7 +109,6 @@ fn render_target_group_lifecycle_and_rtti() {
         render_target_group::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -127,7 +124,6 @@ fn render_target_group_lifecycle_and_rtti() {
         render_target_group::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -136,7 +132,6 @@ fn render_target_group_lifecycle_and_rtti() {
         let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 4 }, 4);
         vec![g, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -336,7 +331,6 @@ fn render_target_group_factories() {
         render_target_group::create_with_count(u32, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[1, 3, 5]), Input::Of(&[0, 2, 4])])
     .setup(|e, c| {
@@ -360,7 +354,6 @@ fn render_target_group_factories() {
         render_target_group::create_with_buffer(Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, c| {

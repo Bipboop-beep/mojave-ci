@@ -8,8 +8,7 @@
 //! settings and the report flag, and the vtable slots the code asks (the form's
 //! text, the cell node's attach, the walk's node test). The leaf family is
 //! named, so its getters run as typed code in the typed runs; no other family
-//! is named, so each `typed_call!` outside it goes by address over the stands-in
-//! and is listed in `goes_by_address`.
+//! is named, so each `typed_call!` outside it goes by address over the stand-ins.
 //!
 //! The walk (`0068a8f0`) is tested only where it does not recurse: the original
 //! reaches itself with a plain Rust call, which is not logged, while the typed
@@ -271,15 +270,6 @@ fn debris_constructor_builds_the_matrix_and_places_the_node() {
         ) -> Ptr
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0068_27b0,
-        0x0063_3c90,
-        0x0066_b0d0,
-        0x0045_7990,
-        0x004b_5550,
-        0x00a5_9780,
-        0x0068_2d10,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -336,13 +326,6 @@ fn particle_create_allocates_initializes_and_lists() {
             u32, u32
         ) -> u32
     ))
-    .goes_by_address(&[
-        0x00aa_13e0,
-        0x0068_8fc0,
-        0x0045_6fc0,
-        0x0068_9310,
-        0x0097_3fd0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -395,14 +378,6 @@ fn play_sequence_activates_and_raises_the_lifetime() {
         target::bs_temp_effect_particle_play_sequence(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_8170,
-        0x0043_81b0,
-        0x0047_aab0,
-        0x0050_8100,
-        0x0043_b230,
-        0x0065_3270,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -420,7 +395,6 @@ fn play_sequence_activates_and_raises_the_lifetime() {
             .set_f32(this + 8, if scenario == 3 { 3.0 } else { 1.0 });
         vec![this, 0x7777]
     })
-    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -436,17 +410,6 @@ fn get_save_size_sums_the_parts_and_reports() {
         target::bs_temp_effect_particle_get_save_size(Ptr) -> u16
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0068_28e0,
-        0x0044_a670,
-        0x0055_fdb0,
-        0x0086_2110,
-        0x0040_8d60,
-        0x0043_b230,
-        0x0065_3270,
-        0x004f_d3e0,
-        0x0048_39c0,
-    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ])])
@@ -481,24 +444,6 @@ fn save_game_writes_the_block_and_the_manager_count() {
         target::bs_temp_effect_particle_save_game(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0068_2920,
-        0x0044_a670,
-        0x006a_9540,
-        0x00a6_df40,
-        0x0043_c490,
-        0x009c_dae0,
-        0x0055_fdb0,
-        0x0055_fe70,
-        0x0086_2110,
-        0x0040_8d60,
-        0x0082_5c00,
-        0x0085_79b0,
-        0x004f_d3e0,
-        0x0048_39c0,
-        0x0043_b230,
-        0x0065_3270,
-    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ])])
@@ -642,37 +587,8 @@ fn load_game_reads_the_block_and_clones_the_model() {
         target::bs_temp_effect_particle_load_game(Ptr) -> u8
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0068_2990,
-        0x0040_3d30,
-        0x004f_0180,
-        0x0044_7080,
-        0x00a5_d680,
-        0x0066_b0d0,
-        0x0063_3c90,
-        0x0044_72a0,
-        0x0044_0460,
-        0x0043_fa80,
-        0x0044_0490,
-        0x0054_97a0,
-        0x00a5_a040,
-        0x0082_5c00,
-        0x0043_d410,
-        0x00a5_9c60,
-        0x00a6_d2d0,
-        0x0040_c110,
-        0x0085_7bd0,
-        0x0086_2110,
-        0x0085_79e0,
-        0x004f_d3c0,
-        0x0048_39c0,
-        0x008d_f040,
-        0x0043_b230,
-        0x0065_3270,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .setup(|e, case| load_scenario(e, case.word(0)))
-    .goes_by_address(&[0x0055_ffa0])
     .run()
     .assert_same();
 }
@@ -688,19 +604,6 @@ fn restart_impact_sounds_plays_each_set_sound() {
         target::bs_temp_effect_particle_restart_impact_sounds(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0068_a850,
-        0x0045_3a70,
-        0x00ad_73b0,
-        0x0041_8900,
-        0x0048_3710,
-        0x0045_bb80,
-        0x0068_a7d0,
-        0x00ad_8f20,
-        0x00ad_8830,
-        0x0068_a810,
-        0x0068_a830,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         // 0: no particle object; 1: no impact data; 2: only the first sound;
@@ -853,15 +756,6 @@ fn walk_scenario(e: &mut Engine, scenario: u32) -> Vec<u32> {
 fn walk_collects_values_into_the_list() {
     Diff::new(entry!(0x0068_a8f0, target::fn_0068a8f0(Ptr, u32, u32, Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0065_3270,
-            0x004d_7d50,
-            0x004d_7d70,
-            0x0096_11e0,
-            0x0096_ae90,
-            0x0043_b480,
-            0x0043_b4a0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| walk_scenario(e, case.word(0)))
         .run()

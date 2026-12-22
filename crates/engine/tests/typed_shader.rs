@@ -1119,19 +1119,6 @@ trait Common {
     fn shader_translated(self) -> Diff;
 }
 
-/// The shader family's functions Group C's set-ups call: the world transform, the alpha function, the
-/// blend, z writes and the z test, a stage's address modes, a constant map's `SetShaderConstants`.
-const SHADER_CALLED: &[u32] = &[
-    0x00e6_fbb0,
-    0x00b9_7f20,
-    0x00b9_7ff0,
-    0x00b9_7e30,
-    0x00b9_7de0,
-    0x00e7_de90,
-    0x00e8_07d0,
-    0x00e8_26d0,
-];
-
 impl Common for Diff {
     fn common(self) -> Diff {
         shared(self.family(&shader::SHADER))
@@ -1142,69 +1129,14 @@ impl Common for Diff {
     }
 
     fn shader_translated(self) -> Diff {
-        shared(self).goes_by_address(SHADER_CALLED)
+        shared(self)
     }
 }
 
 /// What [`Common`]'s settings share: the leaves, what runs by address, the limits.
 fn shared(d: Diff) -> Diff {
-    d.family(&leaf::LEAVES)
-        // The pass map's lookup, the dispatch family's, which `AddPass` calls: the stand-in here
-        // unless a test names that family (its own tests run it).
-        .goes_by_address(&[0x0085_3130, 0x00b6_3320, 0x00b7_a870, 0x00be_0870])
-        // The plain geometry pass (pass types 0xfc, 0xfd) and the renderer's skinned test are the
-        // render family's (their own tests).
-        // The draw family's partition draw, skinned packer and strip lists, which the batch renderer's
-        // skinned draw and the render family's packing call, and its pass set-ups, land toggles and
-        // fog property, which the batch renderer and the toggles set-up call, are stood in here or
-        // run by address and run in its tests.
-        .goes_by_address(&[
-            0x00b7_dde0,
-            0x00e7_2c20,
-            0x00e6_d310,
-            0x00e6_d780,
-            0x00a7_5f10,
-            0x00b7_dd50,
-            0x00b7_deb0,
-            0x00b7_ded0,
-            0x00b7_dfe0,
-            0x00b7_e150,
-            0x00b7_ac20,
-            0x00c0_2c30,
-            0x00b5_5520,
-            // The render family's stage bind, which the pass set-ups call.
-            0x00e7_eb00,
-            // The draw family's D3DX thunks, which the set-ups call.
-            0x00ee_6dfe,
-            0x00ee_6dec,
-            0x00ee_6df2,
-            0x00ee_6df8,
-            0x00ee_6dd4,
-            0x00ee_6dda,
-            0x00ee_6de0,
-            0x00ee_6dce,
-            0x00ee_6dc8,
-        ])
-        // The draw family's list helpers (the active list clear, RemoveAll, the listed-pass test): by address, run in
-        // typed_draw.
-        .goes_by_address(DRAW_LISTS)
-        // draw_f's helpers: off until its gate, so by address, as in play; run in typed_draw.
-        .goes_by_address(DRAW_F_HELPERS)
-        // The draw family's shadow-pass test and a lighting property's fade, the dispatch family's node pool
-        // lock and the CRT's `_isnan`: by address (the stand-ins or translations here) unless a test names their
-        // family.
-        .goes_by_address(&[0x00b6_30f0, 0x00b6_6b80, 0x0040_fbf0, 0x00ec_75b1])
-        .max_calls(MAX_CALLS)
-        .max_cases(160)
+    d.family(&leaf::LEAVES).max_calls(MAX_CALLS).max_cases(160)
 }
-
-/// The draw family's list helpers: `00b64ec0` (a simple list cleared), `00b71300` (RemoveAll), `00b98970` (the
-/// listed-pass test).
-const DRAW_LISTS: &[u32] = &[0x00b6_4ec0, 0x00b7_1300, 0x00b9_8970];
-
-/// draw_f's helpers (`engine_typed::draw_f`): the float maximum and minimum, the class test, the list
-/// node pool's allocation.
-const DRAW_F_HELPERS: &[u32] = &[0x0040_4010, 0x0040_ebd0, 0x0043_b300, 0x0043_a010];
 
 const BYTES: &[u32] = &[0, 1, 0x101];
 const LOCKS: &[u32] = &[0, 1, u32::MAX];
@@ -3580,7 +3512,6 @@ fn append_virtual_registers_through_the_typed_slot() {
         set(e, process + 0xc4, w.acc);
         vec![process, w.geometry]
     })
-    .goes_by_address(&[0x00a2_9680])
     .run()
     .assert_same();
 }
@@ -3622,7 +3553,6 @@ fn register_object_typed_render_passes() {
     .family(&render::RENDER)
     .family(&pathing::PATHING)
     .family(&crt::CRT)
-    .goes_by_address(&[0x005b_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(TWO_WAYS)])
     .translation_calls_plainly(&[
         0x00b9_9840,
@@ -4549,13 +4479,6 @@ fn geometry_shape(e: &mut Engine, s: &Shape) -> Geo {
     }
 }
 
-/// The dispatch family's functions the set-ups call (the 4x4 inverse, the normalisation): by address in
-/// the set-ups' tests, to their translations on both sides. Their maths is native, rounding a sum of
-/// products once where the exe's 24-bit code rounds each step, so on the main thread's word, the only
-/// one the set-ups run on, they part from the exe in the last bits (the dispatch family's own tests
-/// compare them there, within their tolerance; the render family's tests run them direct).
-const SET_UP_DISPATCH: &[u32] = &[0x00c4_c2d0, 0x004a_0c10];
-
 /// What the translations of the dispatch and pathing callees the set-ups now reach for real call
 /// plainly (a Rust call, not logged), as typed_dispatch.rs lists them: the model matrix's (`00c4c2d0`)
 /// matrix row, columns and entry helpers (`00476930`, `00476980`, `004769c0`) and the square root
@@ -4587,40 +4510,11 @@ impl Geometry for Diff {
         self.family(&shader::SHADER)
             .family(&leaf::LEAVES)
             .family(&pathing::PATHING)
-            .goes_by_address(&[0x00ec_6054])
             // The held accumulator's getter (`00b4f5d0`) is a read of `011f95f0` (own state), done in place
             // through the packet (`packet::held_accumulator`).
             .ignore_calls(&[0x00b4_f5d0])
             .family(&render::RENDER)
-            .goes_by_address(SET_UP_DISPATCH)
-            .goes_by_address(&[0x00c0_3180])
             .translation_calls_plainly(SET_UP_PLAIN)
-            // The draw family's partition draw, skinned packer and strip lists, land toggles, fog
-            // property and D3DX thunks, as in `common`.
-            .goes_by_address(&[
-                0x00e6_d310,
-                0x00e6_d780,
-                0x00a7_5f10,
-                0x00b7_ad80,
-                0x00c0_2c30,
-                0x00b5_5520,
-                0x00ee_6dfe,
-                0x00ee_6dec,
-                0x00ee_6df2,
-                0x00ee_6df8,
-                0x00ee_6dd4,
-                0x00ee_6dda,
-                0x00ee_6de0,
-                0x00ee_6dce,
-                0x00ee_6dc8,
-            ])
-            // The first active light's getters (the draw family's, their own tests).
-            .goes_by_address(&[0x00b7_0590, 0x00b7_0600])
-            // The draw family's shadow-pass test and a lighting property's fade, the dispatch family's node pool lock and
-            // the CRT's `_isnan`, as in `shared`.
-            .goes_by_address(&[0x00b6_30f0, 0x00b6_6b80, 0x0040_fbf0, 0x00ec_75b1])
-            .goes_by_address(DRAW_LISTS)
-            .goes_by_address(DRAW_F_HELPERS)
             .max_calls(MAX_CALLS)
             .max_cases(160)
             // The set-ups run on the main thread only (the thread census; each one's only caller is
@@ -4670,7 +4564,6 @@ fn setup_geometry_constants() {
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
     .geometry(&[0x00b7_c750], |g| vec![g.shader, g.block])
-    .goes_by_address(&[0x00ec_6054])
     .max_cases(240)
     .run()
     .assert_same();
@@ -4800,7 +4693,6 @@ fn eye_pos() {
             words.extend(matrix_words(g));
             words
         })
-        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -4849,7 +4741,6 @@ fn lights() {
             words.extend([g.transform(), g.pass_type, g.skin]);
             words
         })
-        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -5083,7 +4974,6 @@ fn lights_by_count_and_mode() {
                 words
             },
         )
-        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -5098,7 +4988,6 @@ fn ambient_emittance_luminance() {
         0x00b7_ba70,
         geometry::ambient_emittance(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, u32)
     ))
-    .goes_by_address(&[0x0068_b050])
     .shaped(
         &[
             Input::Of(&[0x244, 0x24b, 0x243, 0x24c]),
@@ -5136,7 +5025,6 @@ fn ambient_emittance_luminance() {
         },
         |g, _| vec![g.shader, g.property, g.rendering, g.geometry, g.fog],
     )
-    .goes_by_address(&[0x0063_3b40, 0x00ec_6054])
     .float_sweep(2 * FLOAT_SWEEP)
     .run()
     .assert_same();
@@ -5152,7 +5040,6 @@ fn setup_geometry_constants_other_types() {
         0x00b7_dab0,
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x0068_b050])
     .shaped(
         &[
             Input::Of(&[
@@ -5215,7 +5102,6 @@ fn setup_geometry_constants_other_types() {
         |g, _| vec![g.shader, g.block],
     )
     .translation_calls_plainly(&[0x00b7_c750])
-    .goes_by_address(&[0x0063_3b40, 0x00ec_6054])
     .run()
     .assert_same();
 }
@@ -5549,7 +5435,6 @@ fn light_setup() {
                 vec![c.word(0), light, play_bits(c, 5)]
             },
         )
-        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -5581,8 +5466,6 @@ trait LightSetters {
 impl LightSetters for Diff {
     fn light_setters(self) -> Diff {
         self.set_ups()
-            // The light table's writers and the ambient (the draw family's, their own tests): by address on both sides.
-            .goes_by_address(&[0x00bb_95e0, 0x00bb_95b0, 0x00bb_b790])
             .inputs(&[
                 Input::Of(&[0, 1, 7, 0x13, 0x14]),
                 Input::Of(&[1, 0, 2]),
@@ -5653,7 +5536,6 @@ fn light_setup_luminance_zero() {
             },
             |g, c| vec![c.word(0), g.light, c.word(4)],
         )
-        .goes_by_address(&[0x00ec_6054])
         .float_sweep(0)
         .run()
         .assert_same();
@@ -5694,7 +5576,6 @@ fn render_standard_typed_setups() {
         batch::render_standard(Ptr<_>, u32, u32, u32)
     ))
     .set_ups()
-    .goes_by_address(&[0x00ec_6054])
     .inputs(&[
         Input::Of(&[0x10, 0x11, 6, 0x231, 0x1f7, 0x250]),
         Input::Of(&[0]),
@@ -5719,7 +5600,6 @@ fn render_skinned_typed_setups() {
         batch::render_skinned(Ptr<_>, u32, u32, u32)
     ))
     .set_ups()
-    .goes_by_address(&[0x00ec_6054])
     .inputs(&[
         Input::Of(&[0x10, 0x11, 6, 0x231]),
         Input::Of(&[1]),
@@ -5986,17 +5866,6 @@ impl DrawCommon for Diff {
         self.common()
             .family(&draw::DRAW)
             .translation_calls_plainly(&plain)
-            .goes_by_address(&[
-                0x00aa_13e0,
-                0x00a5_ecb0,
-                0x00a5_b950,
-                0x00a5_9c60,
-                0x00ba_37a0,
-                0x00ba_3a00,
-                0x00e7_d7f0,
-                0x00b5_8570,
-                0x0043_a010,
-            ])
             .float_sweep(0)
     }
 }
@@ -6057,8 +5926,6 @@ fn world_draw_first() {
         let camera = if c.word(1) != 0 { d.w.camera } else { 0 };
         vec![camera, d.w.acc, 1]
     })
-    .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -6077,7 +5944,6 @@ fn world_draw_second() {
         set(e, d.w.acc + 0x19c, 3);
         vec![d.w.camera, d.w.acc, 1]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -6107,8 +5973,6 @@ fn scene_draw() {
             let camera = if c.word(1) != 0 { d.w.camera } else { 0 };
             vec![camera, d.w.acc]
         })
-        .goes_by_address(&[0x0043_9f50])
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6135,7 +5999,6 @@ fn accumulator_draw() {
             set(e, d.w.acc + 8, 0);
             vec![d.w.acc]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6319,7 +6182,6 @@ fn clear_active_lists() {
             set(e, d.w.acc + 0x18c, c.word(0));
             vec![d.w.acc]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6352,7 +6214,6 @@ fn first_half() {
             set(e, 0x011a_9608, 0x77);
             vec![d.w.acc]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6379,7 +6240,6 @@ fn second_half() {
             set(e, d.w.acc + 0x18c, c.word(4));
             vec![d.w.acc]
         })
-        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -6433,7 +6293,6 @@ fn draw_alpha_group() {
             alpha_state(e, &d, c.word(0), c.word(2), c.word(3), c.word(5));
             vec![d.w.acc, c.word(0)]
         })
-        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6554,8 +6413,6 @@ fn draw_and_clear_type() {
 fn draw_holder() {
     Diff::new(entry!(0x00b9_a4d0, dalpha::draw_holder(u32, u32)))
         .draw_common_at(0x00b9_a4d0)
-        // `RenderBatches`' accumulator getter is the render family's (its own tests).
-        .goes_by_address(&[0x00b4_f5c0])
         .inputs(&[
             Input::Of(TWO_WAYS),
             Input::Of(TWO_WAYS),
@@ -6913,7 +6770,6 @@ fn store_clip_planes() {
         engine_typed::draw::lights::store_clip_planes(Ptr<_>, u32)
     ))
     .draw_common_at(0x00b7_1ad0)
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(TWO_WAYS), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let _ = draw_world(e);
@@ -7279,7 +7135,6 @@ fn hand_camera() {
             let camera = swept_camera(e, c, 1);
             vec![d.w.renderer, camera]
         })
-        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -7317,7 +7172,6 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
-        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
     Diff::new(entry!(0x004e_9c10, packet::rotation_column_1(u32, u32) -> u32))
@@ -7329,7 +7183,6 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
-        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
     Diff::new(entry!(0x004e_9c50, packet::rotation_column_2(u32, u32) -> u32))
@@ -7341,7 +7194,6 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
-        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -7377,7 +7229,6 @@ fn render_standard_typed_immediate() {
         batch::render_standard(Ptr<_>, u32, u32, u32)
     ))
     .draw_common_at(0x00b9_8e80)
-    .goes_by_address(&[0x00a8_0610, 0x00a7_1d70])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(TWO_WAYS)])
     .setup(|e, c| {
         let d = draw_world(e);
@@ -7767,7 +7618,6 @@ fn end_states() {
 fn bind_masked_stages() {
     Diff::new(entry!(0x00be_21b0, passes::bind_masked_stages()))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .inputs(&[
             Input::Of(&[0, 1, 0x0b, 0x7f, 0x80, 0xff]),
             Input::Of(TWO_WAYS),
@@ -7890,7 +7740,6 @@ fn begin_types_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn begin_types_fc() {
     Diff::new(entry!(0x00b7_dd50, setups::begin_types_fc(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .inputs(&[Input::Of(TWO_WAYS), Input::Of(TWO_WAYS)])
         .setup(begin_types_setup)
         .run()
@@ -7901,7 +7750,6 @@ fn begin_types_fc() {
 fn begin_types_ca() {
     Diff::new(entry!(0x00b7_deb0, setups::begin_types_ca(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .inputs(&[Input::Of(TWO_WAYS), Input::Of(TWO_WAYS)])
         .setup(begin_types_setup)
         .run()
@@ -8008,7 +7856,6 @@ const SHADOW_SETUPS: &[Input] = &[
 fn shadow_light_setups() {
     Diff::new(entry!(0x00b7_c3a0, setups::fog_upload(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .main_thread(0)
         .inputs(SHADOW_SETUPS)
         .setup(shadow_setups_words)
@@ -8016,21 +7863,18 @@ fn shadow_light_setups() {
         .assert_same();
     Diff::new(entry!(0x00b7_c510, setups::pixel_entries(Ptr<_>) -> u32))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .inputs(SHADOW_SETUPS)
         .setup(shadow_setups_words)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b7_c580, setups::light_ambient(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .inputs(SHADOW_SETUPS)
         .setup(shadow_setups_words)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b7_c600, setups::light_colour(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .main_thread(0)
         .inputs(SHADOW_SETUPS)
         .setup(shadow_setups_words)
@@ -8066,7 +7910,6 @@ fn tall_grass_setup_fog() {
         engine_typed::draw::tall_grass::setup_fog(Ptr<_>, u32)
     ))
     .pass_common()
-    .goes_by_address(&[0x00e7_eb00])
     .main_thread(0)
     .inputs(SHADOW_SETUPS)
     .setup(grass_fog_words)
@@ -8114,7 +7957,6 @@ const SHADOW_SETUPS_SNAN: &[Input] = &[
 fn shadow_light_set_ups_quiet_signalling_nans() {
     Diff::new(entry!(0x00b7_c580, setups::light_ambient(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .control_words(&[MAIN_THREAD])
         .inputs(SHADOW_SETUPS_SNAN)
         .setup(shadow_setups_words)
@@ -8122,7 +7964,6 @@ fn shadow_light_set_ups_quiet_signalling_nans() {
         .assert_same();
     Diff::new(entry!(0x00b7_c600, setups::light_colour(Ptr<_>)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .control_words(&[MAIN_THREAD])
         .inputs(SHADOW_SETUPS_SNAN)
         .setup(shadow_setups_words)
@@ -8130,7 +7971,6 @@ fn shadow_light_set_ups_quiet_signalling_nans() {
         .assert_same();
     Diff::new(entry!(0x00b7_ad80, setups::land_values(Ptr<_>, u32, u32)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .control_words(&[MAIN_THREAD])
         .inputs(SHADOW_SETUPS_SNAN)
         .setup(land_values_words)
@@ -8141,7 +7981,6 @@ fn shadow_light_set_ups_quiet_signalling_nans() {
         engine_typed::draw::tall_grass::setup_fog(Ptr<_>, u32)
     ))
     .pass_common()
-    .goes_by_address(&[0x00e7_eb00])
     .control_words(&[MAIN_THREAD])
     .inputs(SHADOW_SETUPS_SNAN)
     .setup(grass_fog_words)
@@ -8155,7 +7994,6 @@ fn shadow_light_set_ups_quiet_signalling_nans() {
 fn shadow_light_land_values() {
     Diff::new(entry!(0x00b7_ad80, setups::land_values(Ptr<_>, u32, u32)))
         .pass_common()
-        .goes_by_address(&[0x00e7_eb00])
         .main_thread(0)
         .inputs(SHADOW_SETUPS)
         .setup(land_values_words)
@@ -8307,7 +8145,6 @@ fn setup_type_ca() {
     Diff::new(entry!(0x00b7_ded0, setups::setup_type_ca(Ptr<_>, Ptr<_>)))
         .pass_common()
         .other_threads()
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_setup)
@@ -8316,7 +8153,6 @@ fn setup_type_ca() {
     Diff::new(entry!(0x00b7_ded0, setups::setup_type_ca(Ptr<_>, Ptr<_>)))
         .pass_common()
         .main_thread(1)
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_play)
@@ -8329,7 +8165,6 @@ fn setup_type_d1() {
     Diff::new(entry!(0x00b7_dfe0, setups::setup_type_d1(Ptr<_>, Ptr<_>)))
         .pass_common()
         .other_threads()
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_setup)
@@ -8338,7 +8173,6 @@ fn setup_type_d1() {
     Diff::new(entry!(0x00b7_dfe0, setups::setup_type_d1(Ptr<_>, Ptr<_>)))
         .pass_common()
         .main_thread(1)
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_play)
@@ -8351,7 +8185,6 @@ fn setup_type_102() {
     Diff::new(entry!(0x00b7_e150, setups::setup_type_102(Ptr<_>, Ptr<_>)))
         .pass_common()
         .other_threads()
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_setup)
@@ -8360,7 +8193,6 @@ fn setup_type_102() {
     Diff::new(entry!(0x00b7_e150, setups::setup_type_102(Ptr<_>, Ptr<_>)))
         .pass_common()
         .main_thread(1)
-        .goes_by_address(&[0x00e7_eb00, 0x00c4_c2d0])
         .inputs(SETUP_TYPE_INPUTS)
         .max_cases(160)
         .setup(setup_type_play)
@@ -8484,7 +8316,6 @@ static EVERY_PASS_TYPE: [u32; 0x2f0] = {
 fn select_pass() {
     Diff::new(entry!(0x00b7_af80, setups::select_pass(Ptr<_>, u32)))
         .pass_common()
-        .goes_by_address(&[0x00a5_f860])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE), Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(0x2f0 * 5)
         .setup(|e, c| {
@@ -8621,7 +8452,6 @@ fn set_vertex_constant() {
         dconstants::set_constant(Ptr<_>, Ptr<_>, u32, u32) -> bool
     ))
     .pass_common()
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -8653,7 +8483,6 @@ fn set_vertex_constant_array() {
         dconstants::set_constant_array(Ptr<_>, Ptr<_>, u32, u32, u32, u32) -> bool
     ))
     .pass_common()
-    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[
         Input::Of(&[0, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -8749,7 +8578,6 @@ fn typed_slot_shader(e: &mut Engine, p: &PassW) -> u32 {
 fn begin_pass_typed_slots() {
     Diff::new(entry!(0x00b9_9390, batch::begin_pass(u32, u32)))
         .pass_common()
-        .goes_by_address(&[0x00a5_f860])
         .inputs(&[
             Input::Of(&[0x10, 0xca, 0xd1, 0xfc, 0xfd, 0x102, 0x250]),
             Input::Of(&[0, 1, 2]),
@@ -8983,8 +8811,6 @@ fn render_batches() {
         dlists::render_batches(Ptr<_>, u32, u32, u32)
     ))
     .draw_common_at(0x00b9_9e20)
-    // The accumulator getter is the render family's: stood in here.
-    .goes_by_address(&[0x00b4_f5c0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         // The active list: empty, one type, three, or type 0 at the head with one after it.
@@ -9288,8 +9114,6 @@ fn tall_grass_setup_geometry() {
         ) -> u32
     ))
     .shader_translated()
-    // The unitize (the dispatch family's, its own tests): by address, its translation on both sides.
-    .goes_by_address(&[0x004a_0c10, 0x00ba_a850, 0x00b7_07d0, 0x00ba_a720])
     // The shader manager's accumulator getter is a read of `011f95ec`, done in place
     // (`packet::shader_accumulator`).
     .ignore_calls(&[0x00b4_f5c0])
@@ -9598,7 +9422,6 @@ fn tall_grass_copy_instances() {
         engine_typed::draw::tall_grass::copy_instances(Ptr<_>, u32, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x00ec_44d0])
     .main_thread(0)
     .inputs(TALL_GRASS_INSTANCES)
     .setup(tall_grass_instances_words)
@@ -9778,7 +9601,6 @@ fn tall_grass_setup_constants() {
         engine_typed::draw::tall_grass::setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00ba_ac10, 0x00ba_af40, 0x00ec_913a, 0x00ec_44d0])
     .translation_calls_plainly(&[0x00ba_af40])
     .main_thread(0)
     .inputs(TALL_GRASS_CONSTANTS)
@@ -9834,7 +9656,6 @@ fn no_lighting_select_pass() {
     ))
     .common()
     .main_thread(0)
-    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(NO_LIGHTING_PASSES), Input::Of(&[0, 1, 2])])
     .max_cases(200)
     .setup(|e, c| {
@@ -9921,7 +9742,6 @@ fn no_lighting_copy_subtextures() {
         engine_typed::draw::no_lighting::copy_subtextures(Ptr<_>, Ptr<_>, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ec_44d0])
     .main_thread(0)
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(no_lighting_subtexture_words)
@@ -10082,7 +9902,6 @@ fn no_lighting_texture_matrix() {
     ))
     .common()
     .main_thread(0)
-    .goes_by_address(&[0x00a8_8cd0])
     .inputs(NO_LIGHTING_TEXTURE_MATRIX)
     .setup(|e, c| {
         let w = world(e);
@@ -10275,13 +10094,6 @@ fn no_lighting_setup_constants() {
         engine_typed::draw::no_lighting::setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[
-        0x00bc_6fa0,
-        0x00bc_8e00,
-        0x00bc_7100,
-        0x00bc_6fe0,
-        0x00ec_44d0,
-    ])
     .translation_calls_plainly(&[0x00bc_6fa0, 0x00bc_8e00, 0x00bc_7100, 0x00bc_6fe0])
     .main_thread(0)
     .inputs(NO_LIGHTING_CONSTANTS)
@@ -10787,7 +10599,6 @@ fn leaf_setup_geometry() {
         ) -> u32
     ))
     .shader_translated()
-    .goes_by_address(&[0x00bb_1960, 0x00bb_1a90])
     .main_thread(0)
     .inputs(LEAF_GEOMETRY)
     .float_sweep(FLOAT_SWEEP)
@@ -10914,7 +10725,6 @@ fn leaf_setup_constants() {
         engine_typed::draw::speedtree::setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00bb_25d0, 0x00ec_44d0, 0x00b7_1360])
     .main_thread(0)
     .inputs(LEAF_CONSTANTS)
     .float_sweep(FLOAT_SWEEP)
@@ -11050,7 +10860,6 @@ fn branch_setup_constants() {
         engine_typed::draw::speedtree::branch_setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00b7_dab0, 0x00c1_a310, 0x00b5_5560])
     .main_thread(0)
     .inputs(BRANCH_CONSTANTS)
     .float_sweep(FLOAT_SWEEP)
@@ -12609,10 +12418,8 @@ fn lighting30_material() {
         0x00bb_e9c0,
         engine_typed::draw::lighting30::material(Ptr<_>, u32, Ptr<_>, Ptr<_>, u32)
     ))
-    .goes_by_address(&[0x0068_b050])
     .common()
     .main_thread(0)
-    .goes_by_address(&[0x0063_3b40])
     .inputs(LIGHTING30_MATERIAL)
     .max_cases(200)
     .float_sweep(FLOAT_SWEEP)
@@ -12820,7 +12627,6 @@ fn lighting30_view_matrix() {
         engine_typed::draw::lighting30::view_matrix(Ptr<_>, Ptr<_>, u32, u32, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00ec_44d0, 0x00b7_99a0])
     .main_thread(0)
     .inputs(&[
         Input::Of(&[0, u32::MAX, 0x0000_0040]),
@@ -12844,7 +12650,6 @@ fn lighting30_view_matrix_with_real_d3d_matrix() {
         engine_typed::draw::lighting30::view_matrix(Ptr<_>, Ptr<_>, u32, u32, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x00ec_44d0])
     .main_thread(0)
     .inputs(&[
         Input::Of(&[0, 0x0000_0040]),
@@ -13044,13 +12849,6 @@ fn lighting30_lights() {
         )
     ))
     .common()
-    .goes_by_address(&[
-        0x00ec_62c0,
-        0x004a_0c10,
-        0x00b7_0de0,
-        0x00b7_1130,
-        0x00b7_0790,
-    ])
     // The held accumulator's getter is a read of `011f95f0`, done in place (`packet::held_accumulator`).
     .ignore_calls(&[0x00b4_f5d0])
     .main_thread(0)
@@ -13231,9 +13029,6 @@ fn lighting30_setup_constants() {
         engine_typed::draw::lighting30::setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(LIGHTING30_HELPERS)
-    .goes_by_address(&[0x00bb_dcd0, 0x00bb_de20, 0x00bb_dda0])
-    .goes_by_address(&[0x00c4_c2d0, 0x00b7_1b40, 0x00b7_1ad0, 0x00b7_99a0])
     // The shader accumulator's getter is a read of `011f95ec`, done in place (`packet::shader_accumulator`).
     .ignore_calls(&[0x00b4_f5c0])
     .translation_calls_plainly(LIGHTING30_HELPERS)
@@ -14921,7 +14716,6 @@ fn leaf_setup_constants_with_the_leaf_class() {
         engine_typed::draw::speedtree::setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00bb_25d0, 0x00ec_44d0, 0x00b7_1360])
     // The slots' targets run by address on the translation's side only: the typed set-up reads their fields.
     .ignore_calls(&[0x00bb_3c80, 0x00bb_3c90])
     .main_thread(0)
@@ -17034,7 +16828,6 @@ fn water_pass_constants() {
 fn lighting30_select_pass() {
     Diff::new(entry!(0x00bb_e020, l30::select_pass(Ptr<_>, u32)))
         .pass_common()
-        .goes_by_address(&[0x00a5_f860])
         .inputs(&[
             Input::Of(&[
                 0, 0xa, 0xf, 0x178, 0x17f, 0x181, 0x1c8, 0x1cc, 0x1cd, 0x1ce, 0x1e0, 0x1e1, 0x1e2,
@@ -17075,7 +16868,6 @@ fn first_subclass_select_pass() {
         setups::first_subclass_select_pass(Ptr<_>, u32)
     ))
     .pass_common()
-    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(SUBCLASS_PASS_TYPES), Input::Of(&[0, 1, 2, 3, 4])])
     .max_cases(33 * 5)
     .setup(|e, c| {
@@ -17100,7 +16892,6 @@ fn second_subclass_select_pass() {
         setups::second_subclass_select_pass(Ptr<_>, u32)
     ))
     .pass_common()
-    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(SUBCLASS_PASS_TYPES), Input::Of(&[0, 1, 2, 3, 4])])
     .max_cases(33 * 5)
     .setup(|e, c| {
@@ -17249,7 +17040,6 @@ fn leaf_setup_textures() {
             let state = set_up_state(e, property, u32::MAX, u32::MAX);
             vec![p.d.w.shader, state]
         })
-        .goes_by_address(&[0x00e7_ecd0])
         .run()
         .assert_same();
 }
@@ -17391,14 +17181,6 @@ fn subclass_textures() {
     .shader_translated()
     .family(&engine_typed::havok::HAVOK)
     .float_sweep(0)
-    .goes_by_address(&[
-        0x00b7_d200,
-        0x00b7_c0a0,
-        0x00b7_c0e0,
-        0x00b7_c230,
-        0x00b7_c1f0,
-        0x00b7_c120,
-    ])
     .inputs(&[
         Input::Of(&[
             0, 0x98, 0x99, 0x9a, 0x9b, 0xd9, 0xda, 0x101, 0x103, 0x134, 0x153, 0x15c, 0x174, 0x175,
@@ -17580,7 +17362,6 @@ fn no_lighting_bone_setup() {
     ))
     .common()
     .float_sweep(0)
-    .goes_by_address(&[0x00e6_fe30])
     .inputs(PARTITION)
     .setup(|e, c| partition_words(e, c, 0x0120_1090))
     .run()
@@ -17595,7 +17376,6 @@ fn lighting30_bone_setup() {
     ))
     .common()
     .float_sweep(0)
-    .goes_by_address(&[0x00e6_fe30])
     .inputs(PARTITION)
     .setup(|e, c| partition_words(e, c, 0x0120_1090))
     .run()
@@ -17628,7 +17408,6 @@ fn pass_hand_word() {
 fn lighting30_stage_textures_slot() {
     Diff::new(entry!(0x00c0_cd80, l30::stage_textures(Ptr<_>, u32, u32)))
         .pass_common()
-        .goes_by_address(&[0x004a_2020])
         .inputs(&[
             Input::Of(&[
                 0, 0x1bc, 0x1bd, 0x1c3, 0x1c4, 0x1c7, 0x1c8, 0x1cb, 0x1cc, 0x1d3, 0x1e1, 0x1e2,
@@ -17662,7 +17441,6 @@ fn lighting30_stage_textures_slot() {
 fn lighting30_stage_constants() {
     Diff::new(entry!(0x00c0_cf10, l30::stage_constants(Ptr<_>, u32, u32)))
         .pass_common()
-        .goes_by_address(&[0x00c0_bb20])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE)])
         .max_cases(0x2f0)
         .setup(|e, c| {
@@ -17684,13 +17462,6 @@ fn lighting30_stage_constants() {
             let property = stage_property(e, true, 0, 0);
             vec![p.d.w.shader, c.word(0), property]
         })
-        .goes_by_address(&[
-            0x00b4_f5c0,
-            0x00c0_bae0,
-            0x00c0_bb50,
-            0x00c0_bba0,
-            0x00c0_bcf0,
-        ])
         .run()
         .assert_same();
 }
@@ -17779,7 +17550,6 @@ fn leaf_light_setup() {
         st::light_setup(Ptr<_>, Ptr<_>, u32, f32)
     ))
     .common()
-    .goes_by_address(&[0x00b7_0790])
     .main_thread(0)
     .inputs(LEAF_LIGHTS)
     .float_sweep(FLOAT_SWEEP)
@@ -17797,7 +17567,6 @@ fn leaf_light_setup_quiets_signalling_nans() {
         st::light_setup(Ptr<_>, Ptr<_>, u32, f32)
     ))
     .common()
-    .goes_by_address(&[0x00b7_0790])
     .control_words(&[MAIN_THREAD])
     .float_sweep(0)
     .inputs(&[
@@ -17855,7 +17624,6 @@ fn scene_light() {
     Diff::new(entry!(0x00b7_1360, st::scene_light(u32, Ptr<_>, f32)))
         .shader_translated()
         .float_sweep(0)
-        .goes_by_address(&[0x00b7_0820, 0x00b7_1130, 0x00b7_0de0])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,
@@ -18167,7 +17935,6 @@ fn constant_setters_read_the_device_through_the_packet() {
 fn lighting30_pass_for_type() {
     Diff::new(entry!(0x00c0_abd0, l30::pass_for_type(Ptr<_>, u32) -> u32))
         .pass_common()
-        .goes_by_address(&[0x00a5_f860])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE), Input::Of(&[0, 3])])
         .max_cases(0x2f0 * 2)
         .setup(|e, c| {
@@ -18276,7 +18043,6 @@ fn set_camera_data() {
         camera::set_camera_data(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .draw_common_at(0x00e6_c780)
-    .goes_by_address(&[0x00ee_6e34])
     .inputs(&[
         // The skip byte, the clip plane's flag, the eye's flag, an orthographic frustum, a flipped render state.
         Input::Of(TWO_WAYS),
@@ -18497,7 +18263,6 @@ fn set_defined_constant() {
             map, program, entry, 0, fourth, fifth, 0, properties, 0, 0, 0, 0,
         ]
     })
-    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }

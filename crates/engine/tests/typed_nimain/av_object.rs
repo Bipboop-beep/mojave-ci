@@ -27,7 +27,6 @@ const AV_OBJECT_DROP: u32 = 0x00a5_a390;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_RENDER_PURGE: u32 = 0x00ff_2308;
 const FAKE_CREATE_COLLISION: u32 = 0x00ff_2380;
@@ -73,7 +72,6 @@ fn av_object_map_purge_cloning_and_streamables() {
         av_object::purge_renderer_data(Ptr<NiAVObject>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[GET_PROPERTY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 0x5555])])
     .setup(|e, c| {
@@ -183,7 +181,6 @@ fn av_object_properties_equality_and_destructor() {
         av_object::property_state_set_property(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -212,7 +209,6 @@ fn av_object_properties_equality_and_destructor() {
         av_object::is_equal(Ptr<NiAVObject>, Ptr<NiAVObject>) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
@@ -281,7 +277,6 @@ fn av_object_properties_equality_and_destructor() {
         av_object::scalar_deleting_destructor(Ptr<NiAVObject>, u32) -> Ptr<NiAVObject>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[AV_OBJECT_DROP, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -297,7 +292,6 @@ fn av_object_properties_equality_and_destructor() {
         av_object::remove_property(Ptr<NiAVObject>, i32, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE, NI_POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -355,7 +349,6 @@ fn av_object_properties_equality_and_destructor() {
         av_object::remove_property_discard(Ptr<NiAVObject>, i32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_REMOVE, NI_POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -395,7 +388,6 @@ fn av_object_streaming_and_viewer_strings() {
     ))
     .family(&NIMAIN)
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[POINT_DIFFERS, POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -467,7 +459,6 @@ fn av_object_streaming_and_viewer_strings() {
         av_object::link_object(Ptr<NiAVObject>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_ADD_TAIL, LIST_ADD_HEAD, POINTER_ASSIGN, 0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -509,7 +500,6 @@ fn av_object_streaming_and_viewer_strings() {
     ))
     .family(&NIMAIN)
     .family(&SCENE)
-    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -537,7 +527,6 @@ fn av_object_streaming_and_viewer_strings() {
         av_object::get_viewer_strings(Ptr<NiAVObject>, Ptr<NiTArray>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -556,7 +545,6 @@ fn av_object_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

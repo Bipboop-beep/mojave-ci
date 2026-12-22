@@ -237,154 +237,6 @@ const WORLD_RENAME_MEMBER: u32 = 0x00dc_73f0;
 const WORLD_SET_CLASS_PARENT: u32 = 0x00dc_7cc0;
 const WORLD_SET_CLASS_VERSION: u32 = 0x00dc_72e0;
 const WORLD_WRAP_CLASS: u32 = 0x00dc_8270;
-const PATCH_CALLS: &[u32] = &[
-    PACKFILE_DATA_CONSTRUCT,
-    0x00a2_9680,
-    0x00c6_cd00,
-    0x00c6_cd30,
-    0x00c6_cd60,
-    0x00c8_5750,
-    0x00c9_08c0,
-    0x00c9_0940,
-    0x00cb_0c00,
-    0x00cb_0fa0,
-    0x00cb_1140,
-    0x00cb_1260,
-    0x00cb_1280,
-    0x00cb_1410,
-    0x00cb_1600,
-    0x00cb_1a90,
-    0x00cb_1e40,
-    0x00cc_00e0,
-    0x00cc_01c0,
-    0x00cc_05a0,
-    0x00cf_6da0,
-    0x00d0_4350,
-    0x00d0_4370,
-    0x00d0_43b0,
-    0x00d0_43c0,
-    0x00d0_4400,
-    0x00d0_4420,
-    0x00d0_4590,
-    0x00d0_4990,
-    0x00d0_5190,
-    0x00d0_56a0,
-    0x00d0_56d0,
-    0x00d0_57a0,
-    0x00d0_57f0,
-    0x00d0_5840,
-    0x00d0_5b50,
-    0x00d4_6d40,
-    0x00d4_6d50,
-    0x00d4_6f70,
-    0x00d4_6f80,
-    0x00d4_70d0,
-    0x00d4_7120,
-    0x00d4_7280,
-    0x00d4_77a0,
-    0x00d8_6920,
-    0x00d8_6940,
-    0x00d8_6960,
-    0x00d8_7180,
-    0x00d8_71a0,
-    0x00d8_71e0,
-    0x00d8_7200,
-    0x00d8_7210,
-    0x00d8_7370,
-    0x00d8_73d0,
-    0x00d8_7410,
-    0x00d8_7440,
-    0x00d8_74b0,
-    0x00d8_7790,
-    0x00d8_77d0,
-    0x00db_7c90,
-    0x00db_7d00,
-    0x00db_7d40,
-    0x00db_7d60,
-    0x00db_7dd0,
-    0x00db_8000,
-    0x00db_83c0,
-    0x00db_8670,
-    0x00db_94b0,
-    0x00db_95c0,
-    0x00db_a210,
-    0x00db_a230,
-    0x00db_a340,
-    0x00db_a360,
-    0x00db_a3d0,
-    0x00db_a430,
-    0x00db_a4d0,
-    0x00db_a650,
-    0x00db_a660,
-    0x00db_a670,
-    0x00db_a680,
-    0x00db_a6a0,
-    0x00db_a6c0,
-    0x00db_a730,
-    0x00db_a760,
-    0x00db_a7f0,
-    0x00db_a850,
-    0x00db_a870,
-    0x00db_a910,
-    0x00db_a980,
-    0x00db_a9d0,
-    0x00db_ab70,
-    0x00db_ab90,
-    0x00db_abb0,
-    0x00db_abe0,
-    0x00db_ac00,
-    0x00db_ac10,
-    0x00db_ac20,
-    0x00db_ac50,
-    0x00db_ac70,
-    0x00db_ac80,
-    0x00db_ac90,
-    0x00db_aca0,
-    0x00db_acd0,
-    0x00db_ad00,
-    0x00db_ad20,
-    0x00db_ad60,
-    0x00db_ada0,
-    0x00db_adc0,
-    0x00db_aea0,
-    0x00db_aed0,
-    0x00db_afb0,
-    0x00db_afe0,
-    0x00db_e710,
-    0x00dc_1bf0,
-    0x00dc_1d30,
-    0x00dc_2d60,
-    0x00dc_3600,
-    0x00dc_3710,
-    0x00dc_3a80,
-    0x00dc_3bf0,
-    0x00dc_3ce0,
-    0x00dc_3d40,
-    0x00dc_43a0,
-    0x00dc_4f20,
-    0x00dc_5440,
-    0x00dc_56f0,
-    0x00dc_72e0,
-    0x00dc_7300,
-    0x00dc_7320,
-    0x00dc_7390,
-    0x00dc_73a0,
-    0x00dc_73c0,
-    0x00dc_7cc0,
-    0x00dc_7dc0,
-    0x00dc_8030,
-    0x00dc_8080,
-    0x00dc_8e30,
-    0x00dc_9ec0,
-    0x00e0_4eb0,
-    0x00e0_4ee0,
-    0x00e0_4f10,
-    0x00e0_5100,
-    0x00e2_e2e0,
-    0x00e2_e380,
-    0x00e2_eb70,
-    0x00e4_6e80,
-];
 
 type PairLog = Rc<RefCell<Vec<(u32, u32)>>>;
 type Shared<T> = Rc<RefCell<T>>;
@@ -4844,7 +4696,6 @@ impl<'a> Rig<'a> {
 #[test]
 fn patch_append_ring() {
     Diff::new(entry!(0x00d0_57a0, object_patches::append_ring(Ptr, Ptr)))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4859,7 +4710,6 @@ fn patch_append_ring() {
 #[test]
 fn patch_prepend_ring() {
     Diff::new(entry!(0x00d0_57f0, object_patches::prepend_ring(Ptr, Ptr)))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4874,7 +4724,6 @@ fn patch_prepend_ring() {
 #[test]
 fn patch_copy_matrix() {
     Diff::new(entry!(0x00dc_3710, object_patches::copy_matrix(Ptr, Ptr)))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_a_matrix_copy_moves_64_bytes(e))
@@ -4888,7 +4737,6 @@ fn patch_hk_data_array_native_as_int64() {
         0x00db_bd70,
         object_patches::hk_data_array_native_as_int64(Ptr<HkDataArrayNative>, u32) -> u64
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_array_native_as_int64_reads_the_wide_element(e))
@@ -4899,7 +4747,6 @@ fn patch_hk_data_array_native_as_int64() {
 #[test]
 fn patch_patch_chain_head() {
     Diff::new(entry!(0x00db_a210, object_patches::patch_chain_head(Ptr, u64) -> i32))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4907,7 +4754,6 @@ fn patch_patch_chain_head() {
             1 => prepare_patch_chain_head_reads_the_chain_head(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cb_1cb0])
         .run()
         .assert_same();
 }
@@ -4918,7 +4764,6 @@ fn patch_hk_data_object_native_as_vec() {
         0x00db_bb60,
         object_patches::hk_data_object_native_as_vec(Ptr<HkDataObjectNative>, u32, u32) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_object_native_as_vec_returns_the_member_address(e))
@@ -4931,7 +4776,6 @@ fn patch_hk_version_patch_manager_get_uid() {
     Diff::new(
         entry!(0x00db_7dd0, object_patches::hk_version_patch_manager_get_uid(Ptr, u32, u32) -> u64),
     )
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4953,7 +4797,6 @@ fn patch_hk_data_object_native_access_by_name() {
             u32,
         ) -> Ptr
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_object_native_access_by_name_stores_the_object_and_the_name(e))
@@ -4967,7 +4810,6 @@ fn patch_hk_data_object_native_has_member() {
         0x00db_bae0,
         object_patches::hk_data_object_native_has_member(Ptr<HkDataObjectNative>, u32) -> bool
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4985,7 +4827,6 @@ fn patch_initialize_job_type() {
         0x00d0_44c0,
         object_patches::initialize_job_type(Ptr, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_initialize_job_type_fills_a_job_type_entry(e))
@@ -4999,7 +4840,6 @@ fn patch_collect_containers() {
         0x00e2_e380,
         object_patches::collect_containers(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5017,8 +4857,6 @@ fn patch_hk_job_queue_add_job_queue_locked() {
         0x00d0_4b00,
         object_patches::hk_job_queue_add_job_queue_locked(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d0_4890])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5040,7 +4878,6 @@ fn patch_hk_memory_resource_handle_clear_external_links() {
         0x00e2_e3f0,
         object_patches::hk_memory_resource_handle_clear_external_links(Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_clear_and_remove_external_links(e, 3))
@@ -5051,7 +4888,6 @@ fn patch_hk_memory_resource_handle_clear_external_links() {
 #[test]
 fn patch_find_patch_record() {
     Diff::new(entry!(0x00db_a230, object_patches::find_patch_record(Ptr, Ptr) -> bool))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_find_patch_record_finds_a_record_by_its_first_two_words(e))
@@ -5062,7 +4898,6 @@ fn patch_find_patch_record() {
 #[test]
 fn patch_hk_version_patch_manager_uid_from_class_version_get() {
     Diff::new(entry!(0x00db_7d60, object_patches::hk_version_patch_manager_uid_from_class_version_get(Ptr, u32, u32) -> u64))
-       .goes_by_address(PATCH_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -5081,7 +4916,6 @@ fn patch_hk_data_array_native_as_real() {
         0x00db_bca0,
         object_patches::hk_data_array_native_as_real(Ptr<HkDataArrayNative>, u32) -> f32
     ))
-    .goes_by_address(PATCH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5103,7 +4937,6 @@ fn patch_collect_resources() {
         0x00e2_e2e0,
         object_patches::collect_resources(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_collectors_walk_the_container_tree(e, 0))
@@ -5117,7 +4950,6 @@ fn patch_hk_map_base_get_with_default() {
         0x00dc_36b0,
         object_patches::hk_map_base_get_with_default(Ptr<HkMapBase>, u32, u32, u32) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5139,7 +4971,6 @@ fn patch_hk_serialize_multi_map_u64_insert() {
         0x00db_a360,
         object_patches::hk_serialize_multi_map_u64_insert(Ptr, u64, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5147,7 +4978,6 @@ fn patch_hk_serialize_multi_map_u64_insert() {
         1 => prepare_hk_serialize_multi_map_u64_insert_chains_the_entries(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
     .run()
     .assert_same();
 }
@@ -5155,9 +4985,6 @@ fn patch_hk_serialize_multi_map_u64_insert() {
 #[test]
 fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
     Diff::new(entry!(0x00db_8670, object_patches::hk_version_patch_manager_recompute_patch_dependencies(Ptr) -> u32))
-       .goes_by_address(&[0x00cb_1c60, 0x00cb_1e00, 0x00d9_ec10, 0x00d8_74d0])
-       .goes_by_address(PATCH_CALLS)
-       .goes_by_address(&[0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
@@ -5168,14 +4995,12 @@ fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
 4=>prepare_recompute_relates_a_creating_patch_to_the_patches_that_retire_its_name(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00cb_1bc0, 0x00cb_1cb0])
        .run().assert_same();
 }
 
 #[test]
 fn patch_hk_job_queue_finish_add_and_get_next_job() {
     Diff::new(entry!(0x00d0_5020, object_patches::hk_job_queue_finish_add_and_get_next_job(Ptr, u32, u32, Ptr, u32) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5189,7 +5014,6 @@ fn patch_hk_resource_container_try_to_resolve_links() {
         0x00e2_e960,
         object_patches::hk_resource_container_try_to_resolve_links(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_container_try_to_resolve_links_visits_every_resource(e))
@@ -5200,7 +5024,6 @@ fn patch_hk_resource_container_try_to_resolve_links() {
 #[test]
 fn patch_hk_job_queue_process_all_jobs() {
     Diff::new(entry!(0x00d0_51b0, object_patches::hk_job_queue_process_all_jobs(Ptr) -> u32))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5218,8 +5041,6 @@ fn patch_hk_version_patch_manager_uid_from_class_version_destructor() {
         0x00db_7f50,
         object_patches::hk_version_patch_manager_uid_from_class_version_destructor(Ptr)
     ))
-    .goes_by_address(&[0x00c8_56c0, 0x00d8_7480])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_uid_from_class_version_destructor_frees_the_interned_strings(e))
@@ -5233,7 +5054,6 @@ fn patch_hk_memory_resource_container_destroy_resource() {
         0x00e2_e670,
         object_patches::hk_memory_resource_container_destroy_resource(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5251,7 +5071,6 @@ fn patch_hk_job_queue_finish_job() {
         0x00d0_4d80,
         object_patches::hk_job_queue_finish_job(Ptr, Ptr, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5270,7 +5089,6 @@ fn patch_hk_resource_handle_try_to_resolve_links() {
         0x00e2_e4c0,
         object_patches::hk_resource_handle_try_to_resolve_links(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5288,7 +5106,6 @@ fn patch_hk_job_queue_add_job_batch() {
         0x00d0_4bd0,
         object_patches::hk_job_queue_add_job_batch(Ptr, Ptr, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5303,7 +5120,6 @@ fn patch_hk_job_queue_add_job_batch() {
 #[test]
 fn patch_get_next_job() {
     Diff::new(entry!(0x00d0_4e80, object_patches::get_next_job(Ptr, u32, Ptr, u32) -> u32))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_get_next_job_with_a_finished_job_feeds_it_and_finds_the_next(e))
@@ -5314,8 +5130,6 @@ fn patch_get_next_job() {
 #[test]
 fn patch_hk_version_patch_manager_apply_patches() {
     Diff::new(entry!(0x00db_a0d0, object_patches::hk_version_patch_manager_apply_patches(Ptr, Ptr, Ptr) -> u32))
-       .goes_by_address(PATCH_CALLS)
-       .goes_by_address(&[0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -5333,8 +5147,6 @@ fn patch_hk_data_world_native_destructor() {
         0x00db_b3f0,
         object_patches::hk_data_world_native_destructor(Ptr<HkDataWorldNative>)
     ))
-    .goes_by_address(&[0x00d8_7480])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_destructor_deletes_the_cached_classes_and_clears_the_registries(e))
@@ -5348,7 +5160,6 @@ fn patch_hk_memory_resource_container_destroy_container() {
         0x00e2_e710,
         object_patches::hk_memory_resource_container_destroy_container(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destroy_resource_and_container_remove_one_entry(e, 2))
@@ -5362,7 +5173,6 @@ fn patch_insert_patch_record() {
         0x00db_a4d0,
         object_patches::insert_patch_record(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5382,7 +5192,6 @@ fn patch_hk_memory_resource_handle_destructor() {
         0x00e2_ea40,
         object_patches::hk_memory_resource_handle_destructor(Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_handle_constructors_and_destructor(e))
@@ -5393,7 +5202,6 @@ fn patch_hk_memory_resource_handle_destructor() {
 #[test]
 fn patch_hk_memory_resource_container_create_container() {
     Diff::new(entry!(0x00e2_efe0, object_patches::hk_memory_resource_container_create_container(Ptr, u32) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -5408,7 +5216,6 @@ _=>unreachable!(),
 #[test]
 fn patch_hk_data_object_util_get_type_from_member_type() {
     Diff::new(entry!(0x00dc_1c50, object_patches::hk_data_object_util_get_type_from_member_type(u32, u32, Ptr, u32) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14])])
@@ -5430,7 +5237,6 @@ fn patch_hk_data_object_util_get_type_from_member_type() {
 14=>prepare_the_data_type_comes_from_the_member_type_and_subtype(e, 14),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00d4_6f00, 0x00d4_6f20])
        .run().assert_same();
 }
 
@@ -5440,7 +5246,6 @@ fn patch_hk_memory_resource_handle_remove_external_link() {
         0x00e2_e430,
         object_patches::hk_memory_resource_handle_remove_external_link(Ptr, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5459,7 +5264,6 @@ fn patch_insert_small_map() {
         0x00dc_3600,
         object_patches::insert_small_map(Ptr<HkMapBase>, Ptr, u32, u32, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5478,7 +5282,6 @@ fn patch_hk_memory_resource_container_destructor() {
         0x00e2_ec00,
         object_patches::hk_memory_resource_container_destructor(Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_container_constructors_and_destructor(e))
@@ -5494,7 +5297,6 @@ fn patch_hk_data_world_native_constructor() {
             Ptr<HkDataWorldNative>,
         ) -> Ptr<HkDataWorldNative>
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5512,8 +5314,6 @@ fn patch_hk_native_data_object_impl_create() {
         0x00db_b260,
         object_patches::hk_native_data_object_impl_create(Ptr<HkDataWorldNative>, u32) -> u32
     ))
-    .goes_by_address(&[0x00cc_0120])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5532,7 +5332,6 @@ fn patch_resize_small_map() {
         0x00dc_3bf0,
         object_patches::resize_small_map(Ptr<HkMapBase>, Ptr, i32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5550,7 +5349,6 @@ fn patch_resize_large_map() {
         0x00dc_39b0,
         object_patches::resize_large_map(Ptr<HkMapBase>, Ptr, i32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_large_map_resizes_by_the_requested_count(e))
@@ -5564,8 +5362,6 @@ fn patch_destroy_job_storage() {
         0x00d0_55c0,
         object_patches::destroy_job_storage(Ptr)
     ))
-    .goes_by_address(&[0x00cb_f490])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_destructor_body_frees_the_rings_semaphores_rules_and_section(e, 1))
@@ -5579,7 +5375,6 @@ fn patch_cloner_copy_object_members() {
         0x00dc_58a0,
         object_patches::cloner_copy_object_members(Ptr<Cloner>, Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_an_object_has_every_member_copied_into_a_destination_object(e, 1))
@@ -5593,7 +5388,6 @@ fn patch_wake_job_queue() {
         0x00d0_48e0,
         object_patches::wake_job_queue(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5613,7 +5407,6 @@ fn patch_collect_referenced_classes() {
         0x00db_94b0,
         object_patches::collect_referenced_classes(Ptr, u32, u32, Ptr, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5623,7 +5416,6 @@ fn patch_collect_referenced_classes() {
         3 => prepare_collecting_a_class_reaches_what_it_depends_on(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cb_1cb0])
     .run()
     .assert_same();
 }
@@ -5638,7 +5430,6 @@ fn patch_copier_get_member_class_and_check() {
             Ptr,
         ) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_attribute_names_the_class_a_data_object_stands_for(e))
@@ -5652,7 +5443,6 @@ fn patch_hk_data_world_native_find_all_classes() {
         0x00db_b840,
         object_patches::hk_data_world_native_find_all_classes(Ptr<HkDataWorldNative>, u32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5670,8 +5460,6 @@ fn patch_hk_data_world_native_set_contents() {
         0x00db_b730,
         object_patches::hk_data_world_native_set_contents(Ptr<HkDataWorldNative>, u32, u32)
     ))
-    .goes_by_address(&[0x00cc_0120])
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5680,7 +5468,6 @@ fn patch_hk_data_world_native_set_contents() {
         2 => prepare_world_set_contents_reports_an_unregistered_object(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d4_70f0])
     .run()
     .assert_same();
 }
@@ -5690,7 +5477,6 @@ fn patch_sort_patch_nodes() {
     Diff::new(
         entry!(0x00db_83c0, object_patches::sort_patch_nodes(i32, Ptr, Ptr, i32, Ptr, Ptr) -> i32),
     )
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5708,7 +5494,6 @@ fn patch_cloner_get_class_member_infos() {
         0x00dc_56f0,
         object_patches::cloner_get_class_member_infos(Ptr<Cloner>, Ptr<HkArrayBase>, Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_member_records_get_the_destination_classes_the_source_members_have(e))
@@ -5719,7 +5504,6 @@ fn patch_cloner_get_class_member_infos() {
 #[test]
 fn patch_hk_memory_resource_container_parent_to() {
     Diff::new(entry!(0x00e2_e790, object_patches::hk_memory_resource_container_parent_to(Ptr, Ptr) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -5734,7 +5518,6 @@ _=>unreachable!(),
 #[test]
 fn patch_hk_job_queue_hk_job_queue() {
     Diff::new(entry!(0x00d0_5490, object_patches::hk_job_queue_hk_job_queue(Ptr, Ptr) -> Ptr))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5752,11 +5535,9 @@ fn patch_hk_memory_resource_handle_get_external_links() {
         0x00e2_e0b0,
         object_patches::hk_memory_resource_handle_get_external_links(Ptr, Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_external_links_split_the_path_at_dots(e))
-    .goes_by_address(&[0x00d4_6fe0])
     .run()
     .assert_same();
 }
@@ -5764,7 +5545,6 @@ fn patch_hk_memory_resource_handle_get_external_links() {
 #[test]
 fn patch_hk_data_object_util_to_resource_with_registry() {
     Diff::new(entry!(0x00dc_3300, object_patches::hk_data_object_util_to_resource_with_registry(Ptr, Ptr) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -5773,14 +5553,12 @@ fn patch_hk_data_object_util_to_resource_with_registry() {
 2=>prepare_a_resource_is_not_made_of_a_null_object_or_a_failed_copy(e, 1),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00cb_1870])
        .run().assert_same();
 }
 
 #[test]
 fn patch_hk_version_patch_manager_prepare_patches() {
     Diff::new(entry!(0x00db_95c0, object_patches::hk_version_patch_manager_prepare_patches(Ptr, Ptr, Ptr, Ptr) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6])])
        .max_calls(4096)
@@ -5793,8 +5571,6 @@ fn patch_hk_version_patch_manager_prepare_patches() {
 6=>prepare_prepare_patches_undoes_the_patches_it_collected_on_the_scratch_world(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0, 0x00cb_1c60, 0x00cc_0280, 0x00dc_8870, 0x00d8_74d0, 0x00d8_7480])
-       .goes_by_address(&[0x00cb_1bc0])
        .run().assert_same();
 }
 
@@ -5803,7 +5579,6 @@ fn patch_hk_job_queue_hw_setup_operator_() {
     Diff::new(
         entry!(0x00d0_5b50, object_patches::hk_job_queue_hw_setup_operator_(Ptr, Ptr) -> Ptr),
     )
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5818,7 +5593,6 @@ fn patch_hk_job_queue_hw_setup_operator_() {
 #[test]
 fn patch_apply_patches_finally() {
     Diff::new(entry!(0x00db_8000, object_patches::apply_patches_finally(Ptr, Ptr) -> u32))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5828,7 +5602,6 @@ fn patch_apply_patches_finally() {
             3 => prepare_apply_patches_finally_stops_on_an_existing_class_and_removes_classes(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00dc_73f0, 0x00dc_7600, 0x00dc_7d20, 0x00dc_8870])
         .run()
         .assert_same();
 }
@@ -5839,7 +5612,6 @@ fn patch_cloner_find_dest_class() {
         0x00dc_5440,
         object_patches::cloner_find_dest_class(Ptr<Cloner>, u32) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5856,7 +5628,6 @@ fn patch_cloner_find_dest_class() {
 #[test]
 fn patch_hk_job_queue_find_job_internal() {
     Diff::new(entry!(0x00d0_5840, object_patches::hk_job_queue_find_job_internal(Ptr, i32, Ptr, u32, Ptr) -> u32))
-       .goes_by_address(PATCH_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
@@ -5881,7 +5652,6 @@ fn patch_copier_copy_into_native_array() {
             Ptr,
         ) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5900,7 +5670,6 @@ fn patch_copier_to_object() {
         0x00dc_4710,
         object_patches::copier_to_object(Ptr<Copier>, Ptr, Ptr) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5913,8 +5682,6 @@ fn patch_copier_to_object() {
         2 => prepare_converting_gives_up_when_the_object_cannot_be_copied(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d4_70f0])
-    .goes_by_address(&[0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -5925,7 +5692,6 @@ fn patch_cloner_copy_array() {
         0x00dc_3d40,
         object_patches::cloner_copy_array(Ptr<Cloner>, Ptr, Ptr, i32)
     ))
-    .goes_by_address(PATCH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5944,7 +5710,6 @@ fn patch_hk_job_queue_update_job_query_rules() {
         0x00d0_4590,
         object_patches::hk_job_queue_update_job_query_rules(Ptr)
     ))
-    .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5963,7 +5728,6 @@ fn patch_copier_fill_native_members() {
         0x00dc_2d60,
         object_patches::copier_fill_native_members(Ptr<Copier>, u32, Ptr) -> u32
     ))
-    .goes_by_address(PATCH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5974,7 +5738,6 @@ fn patch_copier_fill_native_members() {
         3 => prepare_filling_stops_at_a_type_it_cannot_copy_and_follows_parent_classes(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d8_6980])
     .run()
     .assert_same();
 }
@@ -6057,7 +5820,6 @@ const STRING_MAP_IS_VALID: u32 = 0x00d8_74b0;
 #[test]
 fn patch_last_index_stops_at_rename_or_terminal_version() {
     Diff::new(entry!(0x00db_7de0,object_patches::last_patch_index(Ptr,u64,u32)->i32))
-        .goes_by_address(PATCH_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mut rig = Rig::new(e);
@@ -6081,7 +5843,6 @@ fn patch_last_index_stops_at_rename_or_terminal_version() {
             };
             args![manager, uid, c.word(1)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1cb0])
         .run()
         .assert_same();
 }
@@ -6089,8 +5850,6 @@ fn patch_last_index_stops_at_rename_or_terminal_version() {
 #[test]
 fn patch_reachability_checks_branches_cycles_and_visited_nodes() {
     Diff::new(entry!(0x00db_7e70,object_patches::patch_reachable(u32,u32,Ptr,Ptr)->u32))
-        .goes_by_address(PATCH_CALLS)
-        .goes_by_address(&[0x00db_7e70])
         .inputs(&[Input::Of(&[3, 4, 9]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mut rig = Rig::new(e);
@@ -6105,7 +5864,6 @@ fn patch_reachability_checks_branches_cycles_and_visited_nodes() {
             }
             args![c.word(0), 1u32, map, seen].to_vec()
         })
-        .goes_by_address(&[0x00cb_18f0, 0x00cb_1870])
         .run()
         .assert_same();
 }

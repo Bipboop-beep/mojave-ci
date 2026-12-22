@@ -160,7 +160,7 @@ mod hkpconvexradiusbuilder_agent {
 
     #[test]
     fn get_plane_to_surface_distance() {
-        Diff::new(entry!(0x00de_3110, hkpconvexradiusbuilder_agent::get_plane_to_surface_distance(Ptr) -> f32)).goes_by_address(&[0x00d5_8d50,0x00d5_9200,0x00c8_5750]).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00de_3110, hkpconvexradiusbuilder_agent::get_plane_to_surface_distance(Ptr) -> f32)).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
 
@@ -233,7 +233,6 @@ args![shape].to_vec()
             0x00de_3200,
             hkpconvexradiusbuilder_agent::add_bounding_planes(Ptr, Ptr, f32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -301,7 +300,7 @@ args![shape].to_vec()
 
     #[test]
     fn create_convex_display_from_planes() {
-        Diff::new(entry!(0x00de_3360, hkpconvexradiusbuilder_agent::create_convex_display_from_planes(Ptr, Ptr) -> u32)).goes_by_address(&[0x00d5_a6a0,0x00c8_5750,0x00c9_08c0,0x00c7_f640,0x00d5_a5e0,0x00de_1d20]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00de_3360, hkpconvexradiusbuilder_agent::create_convex_display_from_planes(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
 
@@ -507,8 +506,7 @@ mod hkpconvexlistagent3_convex_pairs {
                 e.register_double(0x00d4_1a30, |_, _| 0u32.into_ret());
 
                 args![pair, 0u32, agent, query, context].to_vec()
-            })
-            .goes_by_address(&[0x00d3_3670,0x00c8_5750,0x00da_4aa0,0x00d3_3260,0x00d4_1a30]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -592,15 +590,6 @@ mod hkpconvexpenetrationutil_convex_pairs {
 
             args![matrix, reference, shapes, count as i32, transform, outputs].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00df_9fe0,
-            0x00df_af80,
-            0x00df_9b50,
-            0x00df_9c90,
-            0x00df_9d90,
-            0x00e2_d6c0,
-        ])
         .run()
         .assert_same();
     }
@@ -689,7 +678,6 @@ mod hkpconvexpenetrationutil_dispatch {
                 -> i32
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[RANDOM_VALUE])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -719,7 +707,6 @@ mod hkpconvexpenetrationutil_dispatch {
             scripted_step(e, vec![(1, case.word(0) as i32 + 1)]);
             args![this, 0x77u32].to_vec()
         })
-        .goes_by_address(&[0x00df_9fe0])
         .run()
         .assert_same();
     }
@@ -947,7 +934,6 @@ mod hkpconvexverticesshape_dispatch {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -980,7 +966,6 @@ mod hkpconvexverticesshape_dispatch {
                 Ptr, Ptr, u32, i32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_eaf0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1026,16 +1011,6 @@ mod hkpconvexradiusbuilder_display_shapes {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
-        .goes_by_address(&[
-            0x00c6_cd60,
-            0x00d5_71a0,
-            0x00c7_f640,
-            0x00d5_8510,
-            0x00d5_8d50,
-            0x00de_3110,
-            0x00de_3200,
-            0x00de_3360,
-        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(0x0101_1d78, 0.0f32);
@@ -1136,7 +1111,6 @@ mod hkpconvexradiusbuilder_display_shapes {
 
             args![builder, shape, transform, out].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00de_1f50])
         .run()
         .assert_same();
     }
@@ -1411,11 +1385,9 @@ mod hkpconvexradiusviewer_group {
                 Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c9_1020])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00c8_6490])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1457,19 +1429,9 @@ mod hkpconvexradiusviewer_group {
             0x00d6_8c00,
             hkpconvexradiusviewer_group::hkp_convex_radius_viewer_entity_added_callback(Ptr, Ptr)
         ))
-        .goes_by_address(&[
-            0x00de_3050,
-            0x00de_3060,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-            0x00c8_5750,
-            0x00c9_0940,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d6_8a70, 0x00de_4420])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1568,11 +1530,9 @@ mod hkpconvexlistshape_object {
             0x00d5_e480,
             hkpconvexlistshape_object::calc_content_statistics(Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c9_0360])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d0_6f80])
         .setup(|e, case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             for (address, answer) in [
@@ -1640,7 +1600,6 @@ mod hkpconvexpiecemeshshape_object {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d0_6f80, 0x00d2_13e0])
         .setup(|e, case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             for (address, answer) in [
@@ -1778,7 +1737,6 @@ mod hkpconvexlistagent3_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00da_48e0])
         .setup(|e, case| {
             let seen = Rc::new(RefCell::new(Vec::new()));
             let sink = Rc::clone(&seen);
@@ -2216,7 +2174,7 @@ mod hkpconvexverticesshape_service {
 
     #[test]
     fn hkp_convex_vertices_shape_ctor() {
-        Diff::new(entry!(0x00d5_9bd0, hkpconvexverticesshape_service::hkp_convex_vertices_shape_ctor(Ptr, Ptr, Ptr, f32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00d5_9900]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_9bd0, hkpconvexverticesshape_service::hkp_convex_vertices_shape_ctor(Ptr, Ptr, Ptr, f32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2248,7 +2206,7 @@ args![this, strided, planes, 0.5f32].to_vec()
 
     #[test]
     fn hkp_convex_vertices_shape_transform_vertices_and_plane_equations() {
-        Diff::new(entry!(0x00d5_9cc0, hkpconvexverticesshape_service::hkp_convex_vertices_shape_transform_vertices_and_plane_equations(Ptr, Ptr))).goes_by_address(&[0x00c8_5750,0x00d5_9200,0x00d5_9900,0x00c7_f700]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_9cc0, hkpconvexverticesshape_service::hkp_convex_vertices_shape_transform_vertices_and_plane_equations(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
 
@@ -2403,7 +2361,6 @@ mod hkpconvexradiusviewer_utility {
             0x00d6_8b20,
             hkpconvexradiusviewer_utility::clearing_an_entry_removes_all_its_geometries(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

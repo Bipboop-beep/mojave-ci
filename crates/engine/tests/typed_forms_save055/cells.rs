@@ -11,22 +11,6 @@ use engine_typed::forms::save_cells;
 fn restores_interior_ids_and_consumes_only_matching_exterior_records() {
     Diff::new(entry!(0x0085_9690,save_cells::restore_cell(Ptr,Ptr)->bool))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x0047_c850,
-            0x0085_8730,
-            0x0042_5fd0,
-            0x0054_ddd0,
-            0x0085_3130,
-            0x0085_98d0,
-            0x0040_5430,
-            0x0047_0470,
-            0x0047_02f0,
-            0x0054_4c30,
-            0x0054_4c60,
-            0x0090_5330,
-            0x0063_f7b0,
-            0x0040_1030,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let mode = c.word(0);

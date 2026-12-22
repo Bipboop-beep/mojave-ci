@@ -22,15 +22,6 @@ use engine_typed::multibound::{
 use engine_typed::shader::layout::ShadowSceneNode;
 use engine_typed::{culling, dispatch, draw, pathing};
 
-/// Natives of other families this file's typed code reaches with `typed_call!`; their own
-/// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0043_9920, 0x00aa_13e0];
-
-/// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
-/// address to their translations here (`typed_dispatch`'s `scene_helpers` and `scene_frame` Diffs run
-/// them).
-const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
-
 const VT_FN: u32 = 0x00ff_2000;
 const VT_SLOTS: u32 = 0x200;
 const LOG: u32 = 0x0300_0000;
@@ -405,9 +396,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&multibound::MULTIBOUND)
-            .goes_by_address(&[0x00c3_3870])
             .family(&DISTANT_TERRAIN)
-            .goes_by_address(crate::SCENE_HELPERS)
             .family(&dispatch::DISPATCH)
             .family(&draw::DRAW)
             .family(&pathing::PATHING)
@@ -479,10 +468,7 @@ fn pass_inputs() -> Vec<Input> {
 #[test]
 fn multibound_add() {
     Diff::new(entry!(0x0045_b070, pass::add(Ptr<_>, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .common()
-        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620, 0x00b5_f170])
-        .goes_by_address(&[0x0041_fd00])
         .inputs(&pass_inputs())
         .max_cases(320)
         .setup(|e, case| {
@@ -490,8 +476,6 @@ fn multibound_add() {
             let (t, c) = pass_world(e, w);
             vec![t, c]
         })
-        .goes_by_address(&[0x0043_9f50])
-        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -502,10 +486,7 @@ fn multibound_remove() {
     let mut inputs = pass_inputs();
     inputs.extend([Input::Flag, Input::Flag]);
     Diff::new(entry!(0x0045_bc80, pass::remove(Ptr<_>, u8, u8)))
-        .goes_by_address(BATCH_NATIVES)
         .common()
-        .goes_by_address(&[0x0045_c4a0, 0x0045_c4c0, 0x0045_c4e0, 0x0045_c570])
-        .goes_by_address(&[0x0051_4f30])
         .inputs(&inputs)
         .max_cases(320)
         .setup(|e, case| {
@@ -526,11 +507,9 @@ fn multibound_add_object() {
         0x00b5_bbe0,
         occlusion::add_object(Ptr<_>, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(BATCH_NATIVES)
     .common()
     // The culling family's box test, reached directly, makes its corners and plane distances in place.
     .ignore_calls(&[0x00c3_9270, 0x0049_da80])
-    .goes_by_address(&[0x0045_c620])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -577,7 +556,6 @@ fn multibound_add_object() {
 fn multibound_getters() {
     // The multibound of a node, its shape's result cleared.
     Diff::new(entry!(0x0066_29f0, getters::multibound_of(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -591,7 +569,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_8820, getters::clear_cull_result(Ptr<_>)))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -603,7 +580,6 @@ fn multibound_getters() {
         .assert_same();
     // A cell with loaded data or not; its lists 2 and 7, or another index.
     Diff::new(entry!(0x0054_5cb0, getters::cell_3d(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -613,7 +589,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_6fc0, getters::cell_child(Ptr<_>, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag, Input::Of(&[2, 7, 0, 8])])
         .setup(|e, case| {
@@ -628,7 +603,6 @@ fn multibound_getters() {
         0x004b_a490,
         getters::grid_cell(Ptr<GridCellArray>, u32, u32) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .common()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -639,7 +613,6 @@ fn multibound_getters() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0043_d4d0, getters::setting_value(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -650,7 +623,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_0b80, getters::shadow_scene_node(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -661,7 +633,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_4b30, getters::portal_graph(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -672,7 +643,6 @@ fn multibound_getters() {
         .assert_same();
     // The scene node's child: below the count, at it, past it.
     Diff::new(entry!(0x0045_bc00, getters::node_child(Ptr<_>, u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 6, 7, 8, 9])])
         .setup(|e, case| {
@@ -682,7 +652,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_d3e0, getters::world_space(Ptr<TES>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -692,7 +661,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0070_ec90, getters::word_at_64(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -702,7 +670,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005a_8080, getters::address_3c(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 0x1000])])
         .setup(|e, case| {
@@ -712,7 +679,6 @@ fn multibound_getters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0067_33e0, getters::word_at_48(Ptr<_>) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -726,7 +692,6 @@ fn multibound_getters() {
         0x007b_52d0,
         getters::next_position(Ptr<_>, Ptr<_>) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .common()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -745,7 +710,6 @@ fn multibound_getters() {
         0x0063_17a0,
         getters::item_address(Ptr<_>, Ptr<_>) -> u32
     ))
-    .goes_by_address(BATCH_NATIVES)
     .common()
     .inputs(&[Input::Of(&[0, 0x1000, 0xffff_fffc])])
     .setup(|e, case| {
@@ -759,7 +723,6 @@ fn multibound_getters() {
         0x0045_bad0,
         getters::is_exactly(u32, Ptr<_>) -> bool
     ))
-    .goes_by_address(BATCH_NATIVES)
     .common()
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -774,7 +737,6 @@ fn multibound_getters() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0045_baf0, getters::rtti_is(Ptr<_>, u32) -> bool))
-        .goes_by_address(BATCH_NATIVES)
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -802,7 +764,6 @@ fn multibound_shape() {
             e.register(0x00a5_d3a0, |_, _| Ret::default());
             vec![a_shape(e)]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // The clone slot answers this, whatever its process word.
@@ -830,7 +791,6 @@ fn multibound_shape() {
         e.register(0x00a5_d450, |_, _| Ret::default());
         vec![a_shape(e), a_shape(e), case.word(0)]
     })
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
     // The forwarding slots: each passes its stream to the callee.
@@ -844,8 +804,6 @@ fn multibound_shape() {
             }
             vec![a_shape(e), case.word(1)]
         })
-        .goes_by_address(&[0x00a8_9af0])
-        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -861,7 +819,6 @@ fn multibound_shape() {
         }
         vec![a_shape(e), case.word(1)]
     })
-    .goes_by_address(&[0x00a8_9af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -877,7 +834,6 @@ fn multibound_shape() {
         }
         vec![a_shape(e), case.word(1)]
     })
-    .goes_by_address(&[0x00a8_9af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -893,8 +849,6 @@ fn multibound_shape() {
         }
         vec![a_shape(e), case.word(1)]
     })
-    .goes_by_address(&[0x00a8_9af0])
-    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
     // RegisterStreamables normalizes the base answer's byte: false only for a zero AL.
@@ -910,7 +864,6 @@ fn multibound_shape() {
         e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
         vec![a_shape(e), 0x2000]
     })
-    .goes_by_address(&[0x00a5_d2f0])
     .run()
     .assert_same();
     // IsEqual answers the base's result byte.
@@ -923,7 +876,6 @@ fn multibound_shape() {
             e.register_double(0x00a5_d470, move |_, _| answer.into_ret());
             vec![a_shape(e), a_shape(e)]
         })
-        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
     // The deleting destructor frees the 0xc bytes only with bit 0 of the flags.
@@ -939,8 +891,6 @@ fn multibound_shape() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![a_shape(e), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460, 0x0066_b0d0, 0x00c5_faa0])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
     // GetRTTI is the class's constant RTTI address.
@@ -1031,8 +981,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.register(0x00a8_9af0, |_, _| Ret::default());
             vec![block(e, 0x1c, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a8_9af0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fc50, sphere::link_object_b(Ptr, Ptr)))
@@ -1042,8 +990,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.register(0x00a8_9af0, |_, _| Ret::default());
             vec![block(e, 0x1c, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a8_9af0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // The constructor runs the shape's and sets the sphere's vtable.
@@ -1054,8 +1000,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.register(0x00a5_d3a0, |_, _| Ret::default());
             vec![block(e, 0x1c, &[])]
         })
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // The two register-streamables slots normalize the shape's byte.
@@ -1067,8 +1011,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x1c, &[]), 0x2000]
         })
-        .goes_by_address(&[0x00a5_d2f0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fc70, sphere::register_streamables_b(Ptr, Ptr) -> bool))
@@ -1079,8 +1021,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x1c, &[]), 0x2000]
         })
-        .goes_by_address(&[0x00a5_d2f0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // CreateClone allocates, constructs, copies the members and calls the clone's slot 0xbc.
@@ -1096,9 +1036,6 @@ fn multibound_sphere_forwarders_and_members() {
             let this = sphere_at(e, [1.0, 2.0, 3.0], f32::from_bits(0x7f80_0001));
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // CopyMembers: the shape's copy, the clone's SetCenter with this centre, the radius copy.
@@ -1114,8 +1051,6 @@ fn multibound_sphere_forwarders_and_members() {
             e.mem.set_u32(this + 8, case.word(0));
             vec![this, clone, 0x4000]
         })
-        .goes_by_address(&[0x00a5_d450])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
 }
@@ -1175,8 +1110,6 @@ fn sphere_equality_factory_and_bounds() {
             }
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_d470])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // The stream creator: allocation fails or not.
@@ -1195,15 +1128,11 @@ fn sphere_equality_factory_and_bounds() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a5_d3a0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // GetViewerStrings: each string added through a local word.
     Diff::new(entry!(0x00c4_fe30, sphere::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_3000, 0x1000);
@@ -1216,8 +1145,6 @@ fn sphere_equality_factory_and_bounds() {
             vec![sphere_at(e, [0.0; 3], 2.5), 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
-        .goes_by_address(&[0x00a5_d6e0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // QType is 3.
@@ -1225,7 +1152,6 @@ fn sphere_equality_factory_and_bounds() {
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])
         .setup(|e, _| vec![block(e, 0x20, &[])])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // GetNiBound copies the centre and the radius.
@@ -1238,7 +1164,6 @@ fn sphere_equality_factory_and_bounds() {
                 block(e, 0x10, &[]),
             ]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     // MakeDebugGeom does nothing.
@@ -1249,7 +1174,6 @@ fn sphere_equality_factory_and_bounds() {
     .family(&multibound::MULTIBOUND)
     .inputs(&[Input::Flag])
     .setup(|_e, _| vec![0x1000, 0x2000, 0x3000, 1, 2, 3, 4])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1280,7 +1204,6 @@ fn multibound_sphere_bound_tests() {
         })
         .local_at(0x0043_9ef0, 1, 12)
         .local_at(0x0045_7990, 0, 12)
-        .goes_by_address(&[0x0043_9ef0, 0x0045_7990, 0x0043_9e90, 0x0043_9180])
         .run()
         .assert_same();
     // CheckBound against the other shapes: QType 1 and 2 (boxes' vertices), 3 (a sphere), and an
@@ -1335,14 +1258,6 @@ fn multibound_sphere_bound_tests() {
         })
         .local_at(0x0043_9ef0, 1, 12)
         .local_at(0x0045_7990, 0, 12)
-        .goes_by_address(&[
-            0x00c3_9270,
-            0x0043_9ef0,
-            0x0045_7990,
-            0x004a_7290,
-            0x0043_9e90,
-            0x0043_9180,
-        ])
         .run()
         .assert_same();
     // The frustum tests: the mask picks the planes, WhichSide answers per plane.
@@ -1403,7 +1318,6 @@ fn multibound_sphere_bound_tests() {
         })
         .local_at(0x0043_9ef0, 1, 12)
         .local_at(0x0045_7990, 0, 12)
-        .goes_by_address(&[0x0043_9ef0, 0x0045_7990, 0x0043_9e90, 0x0043_9180])
         .run()
         .assert_same();
 }
@@ -1448,8 +1362,6 @@ fn multibound_obb_members() {
             e.register(0x00a8_9af0, |_, _| Ret::default());
             vec![block(e, 0x48, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a8_9af0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     // The constructor runs the AABB constructor and sets the OBB vtable.
@@ -1460,8 +1372,6 @@ fn multibound_obb_members() {
             stand_ins(e);
             vec![block(e, 0x48, &[])]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // CreateClone allocates, constructs and copies.
@@ -1476,9 +1386,6 @@ fn multibound_obb_members() {
             let this = obb_at(e, [1.0; 3], [2.0; 3], IDENTITY_AXIS);
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
         .run()
         .assert_same();
     // CopyMembers moves the nine axis words after the AABB part.
@@ -1508,8 +1415,6 @@ fn multibound_obb_members() {
             let clone = obb_at(e, [9.0; 3], [9.0; 3], [0.0; 9]);
             vec![this, clone, case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d450])
         .run()
         .assert_same();
     // The streaming slots.
@@ -1528,9 +1433,6 @@ fn multibound_obb_members() {
             }
             vec![block(e, 0x48, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a5_9a30])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d610, 0x00a5_9be0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_6480, obb::save_binary(Ptr, Ptr)))
@@ -1548,9 +1450,6 @@ fn multibound_obb_members() {
             }
             vec![block(e, 0x48, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a5_9a90])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a8_9af0, 0x00a6_9780])
         .run()
         .assert_same();
     // RegisterStreamables normalizes the shape's byte.
@@ -1562,8 +1461,6 @@ fn multibound_obb_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x48, &[]), 0x2000]
         })
-        .goes_by_address(&[0x00a5_d2f0])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     // IsEqual tests the matrix only after the box.
@@ -1589,9 +1486,6 @@ fn multibound_obb_members() {
             e.register_double(0x004d_9ae0, move |_, _| u32::from(matrix_equal).into_ret());
             vec![a, b]
         })
-        .goes_by_address(&[0x004d_9ae0])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
     // The factory.
@@ -1610,15 +1504,11 @@ fn multibound_obb_members() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // GetViewerStrings adds the type and the axis strings.
     Diff::new(entry!(0x00c3_6580, obb::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_2000, 0x1000);
@@ -1635,8 +1525,6 @@ fn multibound_obb_members() {
             vec![block(e, 0x48, &[]), 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a5_d6e0, 0x00a5_9af0])
         .run()
         .assert_same();
     // QType is 2.
@@ -1644,22 +1532,9 @@ fn multibound_obb_members() {
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])
         .setup(|e, _| vec![block(e, 0x48, &[])])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
-
-/// The point and leaf helpers the OBB geometry runs, doubled: their own Diffs are elsewhere.
-const GEOMETRY_CALLEES: &[u32] = &[
-    0x00c3_9270,
-    0x004b_6190,
-    0x0049_da80,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_9180,
-    0x0045_7990,
-    0x00ec_6cde,
-];
 
 fn geometry_stand_ins(e: &mut Engine) {
     e.register(0x004b_6190, |e, a| {
@@ -1744,7 +1619,6 @@ fn multibound_obb_geometry() {
             );
             vec![this, block(e, 96, &[])]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // GetPlanes fills the normals and constants from the axis columns and the centre.
@@ -1761,7 +1635,6 @@ fn multibound_obb_geometry() {
             let this = obb_at(e, [1.0, 2.0, 3.0], [0.0; 3], IDENTITY_AXIS);
             vec![this, block(e, 48, &[])]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // GetNiBound: the centre and the half extents' length.
@@ -1773,7 +1646,6 @@ fn multibound_obb_geometry() {
             let this = obb_at(e, [1.0, 2.0, 3.0], [3.0, 4.0, 0.0], IDENTITY_AXIS);
             vec![this, block(e, 16, &[])]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // CheckBound against a bound sphere: inside, touching and apart, plus a NaN.
@@ -1794,14 +1666,12 @@ fn multibound_obb_geometry() {
             e.mem.set_f32(sphere + 0xc, r);
             vec![this, sphere]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // CheckBound against another shape: QType 1 (AABB vertices), 2 (OBB vertices), 3 (a bound) and
     // an unknown type.
     Diff::new(entry!(0x00c3_69b0, obb::check_bound_other(Ptr, Ptr) -> u32))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x00a6_9940])
         .inputs(&[Input::Of(&[1, 2, 3, 5])])
         .setup(|e, case| {
             e.map(0x011f_4000, 0x1000);
@@ -1837,7 +1707,6 @@ fn multibound_obb_geometry() {
             e.mem.set_u32(other + 0xc, shape);
             vec![this, other]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // The frustum tests: the mask picks the planes, the planes decide the sides, the third half
@@ -1860,7 +1729,6 @@ fn multibound_obb_geometry() {
             e.mem.set_f32(frustum + 0x1c, 0.0);
             vec![this, frustum]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_7050, obb::completely_within_frustum(Ptr, Ptr) -> bool))
@@ -1881,13 +1749,11 @@ fn multibound_obb_geometry() {
             e.mem.set_f32(frustum + 0x1c, 0.0);
             vec![this, frustum]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // QPointWithin uses the tolerance.
     Diff::new(entry!(0x00c3_78c0, obb::q_point_within(Ptr, Ptr) -> bool))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x00a6_9940])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x011f_4000, 0x1000);
@@ -1904,7 +1770,6 @@ fn multibound_obb_geometry() {
             e.mem.set_f32(p + 8, [0.0, 1.5, 0.0][case.word(0) as usize]);
             vec![this, p]
         })
-        .goes_by_address(GEOMETRY_CALLEES)
         .run()
         .assert_same();
     // MakeDebugGeom fills the two geometries.
@@ -1913,7 +1778,6 @@ fn multibound_obb_geometry() {
         obb::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)
     ))
     .family(&multibound::MULTIBOUND)
-    .goes_by_address(&[0x00a7_b850])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x011f_4000, 0x1000);
@@ -1948,7 +1812,6 @@ fn multibound_obb_geometry() {
         ]
     })
     .local_at(0x0043_9ef0, 1, 12)
-    .goes_by_address(GEOMETRY_CALLEES)
     .run()
     .assert_same();
 }
@@ -1992,8 +1855,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0x30, 0x55);
             vec![this, case.word(1)]
         })
-        .goes_by_address(&[0x00c5_f570, 0x00c5_f680, 0x0066_b0d0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_6a40, node::construct_with_word(Ptr, u32) -> Ptr))
@@ -2014,8 +1875,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0x30, 0x55);
             vec![this, case.word(1)]
         })
-        .goes_by_address(&[0x00c5_f570, 0x00c5_f680, 0x0066_b0d0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The destructor drops the multi-bound and runs the BSNiNode destructor.
@@ -2037,8 +1896,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xac, held);
             vec![this]
         })
-        .goes_by_address(&[0x00c5_faa0, 0x0066_b0d0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // CreateClone: allocation, construction, copy.
@@ -2059,8 +1916,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xb0, 2);
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x0066_b0d0, 0x00c5_f570, 0x00c5_fb60, 0x00aa_13e0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // CopyMembers.
@@ -2079,8 +1934,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xb0, 2);
             vec![this, clone, case.word(0)]
         })
-        .goes_by_address(&[0x0066_b0d0, 0x00c5_fb60])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The streaming slots.
@@ -2101,9 +1954,6 @@ fn multibound_node_members() {
             e.register(0x8700, |_, _| Ret::default());
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_dd40])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_6d60, node::save_binary(Ptr, Ptr)))
@@ -2123,8 +1973,6 @@ fn multibound_node_members() {
             e.register(0x8700, |_, _| Ret::default());
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_e880])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // LinkObject assigns the stream's object to the multi-bound.
@@ -2137,10 +1985,6 @@ fn multibound_node_members() {
             pointer_assign_stand_in(e);
             vec![block(e, 0xb4, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x0066_b0d0, 0x00c5_fb60])
-        .goes_by_address(&[0x00a5_e9d0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     // RegisterStreamables normalizes the base's byte and passes the multi-bound on.
@@ -2159,7 +2003,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xac, bound);
             vec![this, 0x5000]
         })
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // IsEqual replaces the base's answer by the multi-bounds' comparison.
@@ -2174,8 +2017,6 @@ fn multibound_node_members() {
             e.mem.set_u32(b + 0xac, 5);
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_e600])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The factory.
@@ -2196,14 +2037,11 @@ fn multibound_node_members() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00c5_f570, 0x0066_b0d0, 0x00aa_13e0])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // GetViewerStrings: the class name and the mode name.
     Diff::new(entry!(0x00c4_6e70, node::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0120_2000, 0x1000);
@@ -2226,8 +2064,6 @@ fn multibound_node_members() {
             vec![this, 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
-        .goes_by_address(&[0x00a5_ea70])
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The nearest multi-bound node up the parents: the found node is asked twice.
@@ -2261,7 +2097,6 @@ fn multibound_node_members() {
             }
             vec![child]
         })
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The shape checks answer the callee's word.
@@ -2287,7 +2122,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xac, bound);
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_7570, node::check_bound(Ptr, Ptr) -> u32))
@@ -2312,7 +2146,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xac, bound);
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_75c0, node::check_bound_ov2(Ptr, Ptr) -> u32))
@@ -2337,7 +2170,6 @@ fn multibound_node_members() {
             e.mem.set_u32(this + 0xac, bound);
             vec![this, case.word(0)]
         })
-        .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The deleting destructor frees 0xb4 bytes only with bit 0.
@@ -2353,8 +2185,6 @@ fn multibound_node_members() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![block(e, 0xb4, &[]), case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460, 0x0066_b0d0, 0x00c5_faa0])
-    .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
     // The occluder test: the mode words, the shape's answer and the planes.
@@ -2363,7 +2193,6 @@ fn multibound_node_members() {
         node::visible_against_active_occluders(Ptr, u32, u32, u32, Ptr, Ptr) -> bool
     ))
     .family(&multibound::MULTIBOUND)
-    .goes_by_address(&[0x0045_c620, 0x00c3_3870])
     .inputs(&[
         Input::Of(&[0, 1, 3, 4]),
         Input::Of(&[0, 1]),
@@ -2392,7 +2221,6 @@ fn multibound_node_members() {
         vec![this, 1, 2, 3, culler, occluder]
     })
     .local_at(0x0045_c620, 0, 0x6c)
-    .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2461,14 +2289,11 @@ fn multibound_room_members() {
             }
             vec![r]
         })
-        .goes_by_address(&[0x00c5_f570, 0x0066_b0d0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The destructor: every member emptied in the exe's order.
     Diff::new(entry!(0x00c3_9770, room::destruct(Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0045_c520, 0x00b7_1300])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.map(0x0109_b000, 0x1000);
@@ -2489,21 +2314,11 @@ fn multibound_room_members() {
             e.mem.set_u32(r + 0xcc, case.word(0) * 0x9000);
             vec![r]
         })
-        .goes_by_address(&[
-            0x00c3_a2e0,
-            0x00b5_af80,
-            0x0066_b0d0,
-            0x00c5_faa0,
-            0x00fd_f1c4,
-        ])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
     // OnVisible: the shape state decides whether the children are culled, in the room's mode.
     Diff::new(entry!(0x00c3_9890, room::on_visible(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x00a5_9e00])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 2, 3]),
@@ -2527,8 +2342,6 @@ fn multibound_room_members() {
             vec![r, culler]
         })
         .local_at(0x00a5_9e00, 1, 0x100)
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
-        .goes_by_address(&[0x00c4_9850])
         .run()
         .assert_same();
     // The occluder list's add and remove.
@@ -2537,9 +2350,6 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
-        .goes_by_address(&[0x00c3_a250])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
-        .goes_by_address(&[0x0055_9a70])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_9ad0, room::remove_occluder(Ptr, u32)))
@@ -2547,8 +2357,6 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
-        .goes_by_address(&[0x00c3_a250])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The small slots.
@@ -2559,7 +2367,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a090, room::slot_5c(Ptr, Ptr) -> u32))
@@ -2569,8 +2376,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a5_d470])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a100, room::slot_50(Ptr, u32)))
@@ -2580,7 +2385,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a110, room::slot_4c(Ptr, u32)))
@@ -2590,7 +2394,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a120, room::slot_58(Ptr, u32)))
@@ -2600,7 +2403,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a130, room::slot_54(Ptr, u32) -> bool))
@@ -2610,7 +2412,6 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a610, room::get_rtti(Ptr) -> u32))
@@ -2620,13 +2421,11 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // Viewer strings: the node's, then the class name through a local word.
     Diff::new(entry!(0x00c3_a0c0, room::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_2000, 0x1000);
@@ -2638,8 +2437,6 @@ fn multibound_room_members() {
             vec![block(e, 0xec, &[]), 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
-        .goes_by_address(&[0x00a5_ea70])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     // The light array's destructor and deleting destructor.
@@ -2679,8 +2476,6 @@ fn multibound_room_members() {
             e.register(0x00b5_af80, |_, _| Ret::default());
             vec![block(e, 0x10, &[])]
         })
-        .goes_by_address(&[0x00b5_af80])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2694,8 +2489,6 @@ fn multibound_room_members() {
         e.register(0x00aa_4060, |_, _| Ret::default());
         vec![block(e, 0x10, &[]), case.word(0)]
     })
-    .goes_by_address(&[0x00b5_af80])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
     // The room's deleting destructor.
@@ -2704,7 +2497,6 @@ fn multibound_room_members() {
         room::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&multibound::MULTIBOUND)
-    .goes_by_address(&[0x00b7_1300])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x0109_b000, 0x1000);
@@ -2724,16 +2516,6 @@ fn multibound_room_members() {
         }
         vec![block(e, 0xec, &[]), case.word(0)]
     })
-    .goes_by_address(&[
-        0x00c3_a2e0,
-        0x00b5_af80,
-        0x0066_b0d0,
-        0x00c5_faa0,
-        0x00fd_f1c4,
-        0x00aa_1460,
-    ])
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
-    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
     // The allocator bits scale the count by four.
@@ -2745,7 +2527,6 @@ fn multibound_room_members() {
             e.register(0x00aa_4150, |_, a| ret(a[1] + a[2]));
             vec![0, case.word(0), case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a670, room::reallocate(Ptr, u32, u32) -> u32))
@@ -2756,7 +2537,6 @@ fn multibound_room_members() {
             e.register(0x00aa_4150, |_, a| ret(a[1] + a[2]));
             vec![0, case.word(0), case.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2878,7 +2658,6 @@ fn multibound_room_bounds() {
     // the rest merged).
     Diff::new(entry!(0x00c3_9d50, room::update_world_bound(Ptr)))
         .family(&multibound::MULTIBOUND)
-        .goes_by_address(&[0x0054_67e0, 0x00a7_f3f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2000, 0x1000);
@@ -3001,12 +2780,7 @@ fn multibound_make_room() {
     ];
     let rows = |c: u32| cases[c as usize % cases.len()];
     Diff::new(entry!(0x0043_96e0, getters::make_room(u32) -> u32))
-        .goes_by_address(BATCH_NATIVES)
         .family(&multibound::MULTIBOUND)
-        // The reference's angles (`extra_data`) and the absolute value (`pathing`), stood in for.
-        .goes_by_address(&[0x0043_0830, 0x0040_8840, 0x0056_fa00])
-        .goes_by_address(&[0x0066_b0d0, 0x00c5_f570])
-        .goes_by_address(&[0x004a_ddc0])
         .max_cases(3 * cases.len())
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(move |e, c| {
@@ -3014,8 +2788,6 @@ fn multibound_make_room() {
             vec![if c.word(1) == 1 { 0 } else { reference }]
         })
         .expect_stops(|c| c.word(1) == 2)
-        .goes_by_address(&[0x0056_9880])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -3023,7 +2795,6 @@ fn multibound_make_room() {
 #[test]
 fn multibound_set_center() {
     Diff::new(entry!(0x0043_9680, getters::set_center(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .shape_setter()
         .run()
         .assert_same();
@@ -3032,7 +2803,6 @@ fn multibound_set_center() {
 #[test]
 fn multibound_set_axes() {
     Diff::new(entry!(0x0043_96b0, getters::set_axes(u32, u32)))
-        .goes_by_address(BATCH_NATIVES)
         .shape_setter()
         .run()
         .assert_same();

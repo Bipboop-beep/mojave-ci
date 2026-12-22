@@ -112,7 +112,6 @@ fn equality_needs_the_base_value_and_handle() {
         bspline_float::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[ONE, NAN, SNAN, HALF, MINUS_ZERO]),
@@ -139,7 +138,6 @@ fn equality_needs_the_base_value_and_handle() {
         e.mem.set_u32(other + 0x20, c.word(6));
         vec![this, other]
     })
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -162,8 +160,6 @@ fn deleting_destructor_deletes_only_on_bit_0() {
         e.mem.set_u32(this + 0x18, 0);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -263,7 +259,6 @@ fn update_evaluates_the_curve_and_keeps_the_time() {
             bspline_float::update(Ptr, f32, u32, Ptr) -> bool
         ))
         .family(&ANIMATION)
-        .goes_by_address(&[FTOL])
         .ignore_calls(&[0x00a6_2660])
         .allow_nan_payloads()
         .float_sweep(16)
@@ -318,7 +313,6 @@ fn clone_copies_the_value_and_handle() {
         0x00a50c20,
         bspline_float::create_clone(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_7f20, 0x00a5_7fd0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 0xffff_ffff])])
     .setup(|e, c| {
         e.map(0, 0x100);
@@ -332,7 +326,6 @@ fn clone_copies_the_value_and_handle() {
         let this = block(e, 0x24, &[0x5555_0000; 9]);
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -344,7 +337,6 @@ fn save_binary_writes_the_value_and_handle() {
     const BASE_SAVE: u32 = 0x00a5_8160;
     const WRITE: u32 = 0x0300_0200;
     Diff::new(entry!(0x00a50c70, bspline_float::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[BASE_SAVE])
         .inputs(&[
             Input::Of(&[0, 4, 0xffff_ffff]), // the writer's position and answer
             Input::Of(&[NAN, ONE]),          // the value
@@ -373,7 +365,6 @@ fn load_binary_reads_the_value_and_handle() {
     const BASE_LOAD: u32 = 0x00a5_8080;
     const READ: u32 = 0x0300_0000;
     Diff::new(entry!(0x00a50cd0, bspline_float::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[BASE_LOAD])
         .inputs(&[
             Input::Of(&[0, 4, 0xffff_ffff]),           // the reader's answer
             Input::Of(&[0, 0x3f80_0000, 0x8000_0000]), // what a read fills
@@ -410,7 +401,6 @@ fn viewer_strings_add_name_value_and_handle() {
         0x00a50d30,
         bspline_float::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[BASE])
     .inputs(&[
         Input::Of(&[4, 3, 0]),  // the array's capacity, size and growth step
         Input::Of(&[NAN, ONE]), // the value
@@ -438,8 +428,6 @@ fn viewer_strings_add_name_value_and_handle() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

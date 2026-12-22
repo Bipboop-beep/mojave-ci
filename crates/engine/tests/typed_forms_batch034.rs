@@ -32,13 +32,6 @@ fn challenge_copy_uses_adjusted_payload_and_original_component_source() {
     Diff::new(entry!(0x005f_5630, challenge::copy_challenge(Ptr, u32)))
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0040_1460,
-            0x004f_d3a0,
-            0x004f_ebb0,
-            0x0048_51b0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 0x54, 0x68, 0x74, 0x78])])
         .setup(|e, c| challenge_pair(e, c.word(0)))
         .run()
@@ -49,13 +42,6 @@ fn challenge_copy_uses_adjusted_payload_and_original_component_source() {
 fn challenge_comparison_payload_values_and_components() {
     Diff::new(entry!(0x005f_56b0,challenge::challenge_differs(Ptr,u32)->bool))
         .family(&engine_typed::magic::MAGIC)
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x005f_5760,
-            0x00ec_4835,
-            0x004f_d3a0,
-            0x0048_5270,
-        ])
         .inputs(&[Input::Of(&[
             0, 1, 2, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x68, 0x6c, 0x74, 0x78,
         ])])
@@ -67,13 +53,6 @@ fn challenge_comparison_payload_values_and_components() {
 #[test]
 fn eye_comparison_masks_the_three_flags() {
     Diff::new(entry!(0x005f_c420,shared_queries::eyes_differ(Ptr,u32)->bool))
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_5270,
-            0x005f_c4d0,
-            0x005f_c530,
-            0x005f_c590,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 4, 8, 0xff])])
         .max_cases(18)
         .setup(|e, c| {
@@ -93,7 +72,6 @@ fn eye_comparison_masks_the_three_flags() {
 fn sound_paths_read_both_lengths_and_preserve_missing_strings() {
     Diff::new(entry!(0x005f_7050, shared_queries::load_sound_paths(Ptr)))
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x0085_79e0, 0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 255]), Input::Of(&[0, 2, 255])])
         .max_cases(9)
         .setup(|e, c| {
@@ -140,15 +118,6 @@ fn sound_paths_read_both_lengths_and_preserve_missing_strings() {
 fn eyes_load_type_gate_components_and_flag_byte() {
     const TAGS: [&[u8; 4]; 6] = [b"EDID", b"OBND", b"FULL", b"ICON", b"DATA", b"XXXX"];
     Diff::new(entry!(0x005f_c220,shared_queries::load_eyes(Ptr,Ptr)->bool))
-        .goes_by_address(&[
-            0x0047_2660,
-            0x0048_5110,
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0048_7050,
-            0x0047_26f0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let eyes = e.mem.alloc(0x34);
@@ -192,7 +161,6 @@ fn eyes_load_type_gate_components_and_flag_byte() {
             });
             vec![eyes, file]
         })
-        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -203,7 +171,6 @@ fn idle_copy_remaps_links_and_visits_each_child() {
     Diff::new(entry!(0x005f_e600,idle::copy_for_reference(Ptr,u8,u32)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x0048_67a0, 0x00ec_43fb, 0x0085_3130, 0x005f_e770])
         .local_at(0x0085_3130, 2, 4)
         .local_at(0x0061_bd20, 2, 4)
         .inputs(&[
@@ -255,7 +222,6 @@ fn idle_copy_remaps_links_and_visits_each_child() {
             }
             vec![source, c.word(2), reference]
         })
-        .goes_by_address(&[0x0061_bd20, 0x0061_bdc0, 0x0086_4280])
         .run()
         .assert_same();
 }
@@ -264,23 +230,6 @@ fn idle_copy_remaps_links_and_visits_each_child() {
 fn idle_destruction_unlinks_root_or_parent_and_frees_children() {
     use engine_typed::forms::idle;
     Diff::new(entry!(0x005f_e180, idle::destroy(Ptr)))
-        .goes_by_address(&[
-            0x005f_e400,
-            0x0042_26e0,
-            0x0080_41a0,
-            0x005f_f5d0,
-            0x004d_6170,
-            0x0067_33e0,
-            0x0067_3400,
-            0x0048_6b80,
-            0x005f_f4a0,
-            0x005f_f4d0,
-            0x008d_8040,
-            0x0040_37d0,
-            0x0068_08b0,
-            0x0051_b950,
-            0x0048_3630,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2])])
         .max_cases(15)
         .setup(|e, c| {
@@ -335,40 +284,9 @@ fn idle_destruction_unlinks_root_or_parent_and_frees_children() {
             }
             vec![idle]
         })
-        .goes_by_address(&[0x004d_6100, 0x0060_05c0, 0x0060_0690, 0x0061_bdc0])
         .run()
         .assert_same();
 }
-
-const CHALLENGE_CALLS: &[u32] = &[
-    0x0070_6f30,
-    0x006a_1b60,
-    0x005f_5f60,
-    0x005a_6150,
-    0x005f_5930,
-    0x005a_60d0,
-    0x0050_0940,
-    0x005f_65d0,
-    0x005f_5fa0,
-    0x005f_5fc0,
-    0x005f_5fe0,
-    0x005e_3fa0,
-    0x0062_86d0,
-    0x005f_5f80,
-    0x0040_8da0,
-    0x0040_8d60,
-    0x0048_e730,
-    0x005f_60e0,
-    0x005a_c340,
-    0x004d_5c60,
-    0x005f_60c0,
-    0x005f_5820,
-    0x005f_6060,
-    0x005f_6000,
-    0x005f_5880,
-    0x004f_d3a0,
-    0x0040_7820,
-];
 
 fn active_challenge(e: &mut Engine, kind: u32, case: u32) -> u32 {
     e.map(0x011c_b000, 0x1000);
@@ -450,7 +368,6 @@ fn active_challenge(e: &mut Engine, kind: u32, case: u32) -> u32 {
 fn events_filter_operands_and_report_progress_or_completion() {
     Diff::new(entry!(0x005f_5950,challenge::count_event(i32,u32,u32,u32,u16,u16,u16)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(CHALLENGE_CALLS)
         .inputs(&[
             Input::Of(&[u32::MAX, 0, 1, 3, 8, 9, 10, 11, 12, 13, 14]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
@@ -480,7 +397,6 @@ fn events_filter_operands_and_report_progress_or_completion() {
 fn form_event_checks_id_before_increment() {
     Diff::new(entry!(0x005f_6110,challenge::count_form(u32,u32)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(CHALLENGE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]), Input::Flag])
         .max_cases(18)
         .setup(|e, c| {
@@ -500,25 +416,6 @@ fn faction_versions_reactions_and_rank_titles() {
         b"WMI1", b"XXXX", b"WMI1",
     ];
     Diff::new(entry!(0x005f_cb70,shared_queries::load_faction(Ptr,Ptr)->bool))
-        .goes_by_address(&[
-            0x0048_5110,
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0048_7050,
-            0x0040_1000,
-            0x0040_1680,
-            0x005a_6b10,
-            0x0090_5820,
-            0x0040_3570,
-            0x0048_61f0,
-            0x005f_cf10,
-            0x005a_8080,
-            0x0040_37f0,
-            0x0048_9100,
-            0x0047_27f0,
-            0x0047_26f0,
-        ])
         .inputs(&[Input::Of(&[8, 9]), Input::Flag, Input::Flag])
         .max_cases(8)
         .setup(|e, c| {
@@ -587,7 +484,6 @@ fn faction_versions_reactions_and_rank_titles() {
             });
             vec![form, file]
         })
-        .goes_by_address(&[0x0050_3210, 0x0071_7e50])
         .run()
         .assert_same();
 }

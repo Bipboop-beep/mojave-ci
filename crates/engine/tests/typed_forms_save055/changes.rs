@@ -14,17 +14,6 @@ fn verbose_and_compact_changes_measure_flag_specific_parts_and_process_levels() 
         save_changes::build_changes(Ptr, Ptr, Ptr, u32, u8, u8)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0085_91b0,
-        0x00ec_43fb,
-        0x0040_6d00,
-        0x0044_a670,
-        0x0040_6d50,
-        0x0059_e300,
-        0x0085_a450,
-        0x0040_1170,
-    ])
     .inputs(&[
         Input::Of(&[
             0x2a, 0x2b, 0x47, 0x46, 0x49, 0x39, 8, 0x19, 0x3a, 0x3b, 0x3c, 0x69, 0,

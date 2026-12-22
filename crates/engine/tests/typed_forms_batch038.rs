@@ -5,7 +5,6 @@ use engine_typed::forms::creature;
 
 const LEVEL: Input = Input::Of(&[0, 1, 3, 0x7fff, 0x8000, 0xffff, 0x10002]);
 const FACTOR: Input = Input::Of(&[0x3fc0_0000, 0xbfe0_0000, 0x7f80_1234, 0x7f80_0000]);
-const LEVEL_CALLS: &[u32] = &[0x0046_1560, 0x0047_ded0];
 
 fn creature_data(e: &mut Engine, level: u32, factor: u32) -> u32 {
     let base = e.mem.alloc(0x180);
@@ -23,14 +22,11 @@ fn creature_data(e: &mut Engine, level: u32, factor: u32) -> u32 {
 fn creature_health_and_fatigue_wrap_at_sixteen_bits() {
     Diff::new(entry!(0x005f_8e90,creature::health(Ptr)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(LEVEL_CALLS)
         .inputs(&[LEVEL])
         .setup(|e, c| vec![creature_data(e, c.word(0), 0) + 0xb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005f_8f10,creature::fatigue(Ptr)->u16))
-        .goes_by_address(LEVEL_CALLS)
-        .goes_by_address(&[0x004a_8ae0])
         .inputs(&[LEVEL])
         .setup(|e, c| {
             e.register_double(0x004a_8ae0, |_, _| 0x1234_abceu32.into_ret());
@@ -43,8 +39,6 @@ fn creature_health_and_fatigue_wrap_at_sixteen_bits() {
 #[test]
 fn creature_skill_chops_and_wraps_the_level_bonus() {
     Diff::new(entry!(0x005f_8f70,creature::combat_skill(Ptr)->u8))
-        .goes_by_address(LEVEL_CALLS)
-        .goes_by_address(&[0x0040_3e20])
         .inputs(&[LEVEL, FACTOR])
         .setup(|e, c| vec![creature_data(e, c.word(0), c.word(1))])
         .run()
@@ -55,14 +49,6 @@ fn creature_skill_chops_and_wraps_the_level_bonus() {
 fn creature_damage_uses_cached_hand_to_hand_state_or_queries_model() {
     Diff::new(entry!(0x005f_8d70,creature::attack_damage(Ptr)->u16))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(LEVEL_CALLS)
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0084_3150,
-            0x0045_16b0,
-            0x0047_ff30,
-            0x00ec_62c0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Of(&[0, 3, 0xffff]),
@@ -104,7 +90,6 @@ fn creature_damage_uses_cached_hand_to_hand_state_or_queries_model() {
             });
             vec![part]
         })
-        .goes_by_address(&[0x0060_0700])
         .run()
         .assert_same();
 }
@@ -114,7 +99,6 @@ fn creature_sound_can_be_local_absent_or_inherited() {
     Diff::new(entry!(0x005f_92d0,creature::pick_sound(Ptr,u32)->u32))
         .family(&engine_typed::forms::FORMS)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0047_6be0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[2, 22, u32::MAX])])
         .setup(|e, c| {
             let base = e.mem.alloc(0x160);
@@ -150,7 +134,6 @@ fn creature_sound_can_be_local_absent_or_inherited() {
 #[test]
 fn creature_humanoid_kind_uses_low_byte() {
     Diff::new(entry!(0x005f_bf20,creature::is_humanoid(Ptr)->bool))
-        .goes_by_address(&[0x0059_f3a0])
         .inputs(&[Input::Of(&[0, 2, 3, 4, 5, 6, 7, 8, 255, 0x103])])
         .setup(|e, c| {
             let kind = c.word(0);
@@ -180,10 +163,7 @@ fn creature_save_orders_references_and_quiets_only_float_fields() {
     ];
     Diff::new(entry!(0x005f_7c20, creature::save(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0040_1500, 0x0046_1580, 0x005f_9100, 0x005f_91d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
-        .goes_by_address(&[0x0048_9ba0])
         .setup(|e, c| {
             let base = e.mem.alloc(0x160);
             let table = e.mem.alloc(0x18c);
@@ -230,16 +210,6 @@ fn creature_initialization_handles_unresolved_self_and_inherited_sounds() {
     ];
     Diff::new(entry!(0x005f_9340, creature::init_item(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(COMPONENTS)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0046_1580,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0050_5000,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -300,8 +270,6 @@ fn creature_initialization_handles_unresolved_self_and_inherited_sounds() {
             e.register_double(0x0050_5000, |_, _| 0x1234u32.into_ret());
             vec![base]
         })
-        .goes_by_address(&[0x0048_d400, 0x0047_beb0])
-        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -313,17 +281,6 @@ fn creature_worn_items_reset_process_and_restore_save_state() {
         creature::init_default_worn(Ptr, u32, u32, u8, u8)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[
-        0x0046_23f0,
-        0x0057_1b50,
-        0x004b_f220,
-        0x004b_fe50,
-        0x00ec_43fb,
-        0x004c_7400,
-        0x005f_a120,
-        0x0044_59e0,
-        0x008c_26e0,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1]),
@@ -372,75 +329,12 @@ fn creature_worn_items_reset_process_and_restore_save_state() {
         }
         vec![e.mem.alloc(0x160), reference, 0x1234, c.word(1), c.word(2)]
     })
-    .goes_by_address(&[0x0057_5400])
     .run()
     .assert_same();
 }
 
 #[test]
 fn creature_template_selection_masks_and_component_groups() {
-    const CALLS: &[u32] = &[
-        0x009c_0070,
-        0x0047_cd40,
-        0x0047_dd30,
-        0x005f_91d0,
-        0x005f_9210,
-        0x005f_0640,
-        0x005f_9100,
-        0x005f_9140,
-        0x0048_9430,
-        0x0048_9db0,
-        0x0047_fb50,
-        0x0050_eaa0,
-        0x0047_86e0,
-        0x0044_1110,
-        0x0050_f9a0,
-        0x0050_f9c0,
-        0x0047_e1c0,
-        0x0059_f3a0,
-        0x005f_bdb0,
-        0x005f_9b50,
-        0x005f_8bd0,
-        0x0047_d370,
-        0x0047_dfe0,
-        0x0046_1560,
-        0x005d_1070,
-        0x0047_d390,
-        0x0047_de40,
-        0x0047_d3b0,
-        0x0047_de70,
-        0x0048_0000,
-        0x0048_7240,
-        0x0047_fe30,
-        0x008f_21d0,
-        0x0047_e270,
-        0x0047_e010,
-        0x005f_8f70,
-        0x005f_a2c0,
-        0x0082_1640,
-        0x0056_7470,
-        0x0080_3a90,
-        0x0082_1660,
-        0x0048_cce0,
-        0x0048_1c80,
-        0x0048_70f0,
-        0x0047_ca20,
-        0x0048_d630,
-        0x0047_bdd0,
-        0x0047_f1e0,
-        0x0047_f2d0,
-        0x0047_cdd0,
-        0x0040_1170,
-        0x0047_cca0,
-        0x005f_7230,
-        0x0050_5000,
-        0x0081_26e0,
-        0x0047_d1a0,
-        0x0070_37c0,
-        0x0047_cd90,
-        0x0047_ccc0,
-        0x005f_7900,
-    ];
     const COMPONENTS: &[u32] = &[
         0x005f_9210,
         0x005f_0640,
@@ -494,7 +388,6 @@ fn creature_template_selection_masks_and_component_groups() {
         0x005f_b450,
         engine_typed::forms::creature_template::apply(Ptr, u32)
     ))
-    .goes_by_address(CALLS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 0x3ff, 0x42, 0x80]),
@@ -577,57 +470,12 @@ fn creature_template_selection_masks_and_component_groups() {
         }
         vec![dst + 0x30, if matches!(mode, 2 | 3) { src } else { 0 }]
     })
-    .goes_by_address(&[
-        0x0050_7780,
-        0x0059_bb30,
-        0x005f_8bb0,
-        0x005f_9ad0,
-        0x005f_9af0,
-        0x005f_9b10,
-        0x005f_9b30,
-        0x0071_7e50,
-    ])
     .run()
     .assert_same();
 }
 
 #[test]
 fn creature_load_retries_sound_chunks_and_converts_old_records() {
-    const LOAD_CALLS: &[u32] = &[
-        0x0047_26b0,
-        0x0040_1660,
-        0x0040_3570,
-        0x0040_1680,
-        0x0047_2890,
-        0x0047_27f0,
-        0x0040_3d30,
-        0x0040_1000,
-        0x0040_e690,
-        0x0040_e780,
-        0x0046_2230,
-        0x0048_17f0,
-        0x0047_f0b0,
-        0x0047_cb90,
-        0x0047_d800,
-        0x0047_f500,
-        0x006e_cd40,
-        0x0048_cd90,
-        0x0047_81e0,
-        0x0048_7050,
-        0x0048_d290,
-        0x0047_2840,
-        0x0048_3170,
-        0x0047_faa0,
-        0x0048_61f0,
-        0x005f_8bd0,
-        0x005f_9140,
-        0x0047_2660,
-        0x0048_5110,
-        0x0048_4ab0,
-        0x005f_9210,
-        0x0047_26f0,
-        0x008f_21d0,
-    ];
     const TAGS: &[&[u8; 4]] = &[
         b"EDID", b"OBND", b"FULL", b"MODL", b"MODT", b"SCRI", b"CNTO", b"COED", b"COED", b"SPLO",
         b"EITM", b"EAMT", b"AIDT", b"PKID", b"ACBS", b"SNAM", b"INAM", b"VTCK", b"TPLT", b"DSTD",
@@ -637,12 +485,10 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
     ];
     Diff::new(entry!(0x005f_7ec0,engine_typed::forms::creature_load::load(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(LOAD_CALLS)
         .inputs(&[
             Input::Of(&[0, 3, 5, 6, 7, 8]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
-        .goes_by_address(&[0x0048_92d0, 0x0048_9ce0, 0x005f_0480])
         .setup(|e, c| {
             let version = c.word(0);
             let value = c.word(1);
@@ -748,55 +594,9 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
             e.mem.set_u32(form + 0xc, 123);
             vec![form, file]
         })
-        .goes_by_address(&[0x0050_3210, 0x0050_3240, 0x005f_8bb0])
         .run()
         .assert_same();
 }
-
-const ACTIVATION_CALLS: &[u32] = &[
-    0x00ec_43fb,
-    0x0040_3df0,
-    0x0070_9470,
-    0x005d_43c0,
-    0x0041_ca90,
-    0x0093_44a0,
-    0x0041_cb10,
-    0x0041_cb70,
-    0x0041_c930,
-    0x0067_0f90,
-    0x0086_7d60,
-    0x0056_6950,
-    0x0049_3bb0,
-    0x0087_f3d0,
-    0x0075_4d90,
-    0x0097_fa10,
-    0x0089_4d60,
-    0x008b_06d0,
-    0x0041_81e0,
-    0x0049_97b0,
-    0x008a_ce90,
-    0x0041_d8a0,
-    0x008a_8e50,
-    0x0081_5b00,
-    0x008a_7a90,
-    0x0045_3a70,
-    0x00ad_8780,
-    0x008b_3bb0,
-    0x008b_b520,
-    0x0093_36c0,
-    0x0083_c7b0,
-    0x0083_c7e0,
-    0x0057_b7c0,
-    0x0070_2640,
-    0x0061_a2d0,
-    0x0061_b320,
-    0x005c_90d0,
-    0x0043_7bd0,
-    0x004f_8960,
-    0x0059_f3a0,
-    0x008a_6650,
-    0x0089_8ff0,
-];
 
 fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
     let creature = e.mem.alloc(0x160);
@@ -952,10 +752,9 @@ fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
 fn creature_activation_dialogue_package_and_both_g54_sites() {
     Diff::new(entry!(0x005f_a330,engine_typed::forms::creature_activation::activate(Ptr,u32,u32,u32,u32,u32)->bool))
  .family(&engine_core::typed::leaf::LEAVES)
- .goes_by_address(ACTIVATION_CALLS)
  .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]),Input::Of(&[0,1,2,3])])
  .setup(|e,c|{
     let mode=c.word(0);
     activation_world(e,mode,if matches!(mode,13|14){c.word(1)}else{0})
- }).goes_by_address(&[0x0055_d520, 0x0061_9df0, 0x009c_8950]).run().assert_same();
+ }).run().assert_same();
 }

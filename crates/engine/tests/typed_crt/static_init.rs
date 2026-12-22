@@ -37,7 +37,6 @@ impl InitDiff for Diff {
         // shift left in EAX, and the initializers store AL as it is (00f966a2).
         self.common()
             .inputs(&[Input::Of(&[0xabcd_ef00, 0x1234_5601, 0xdead_be01])])
-            .goes_by_address(&[REGISTER])
             .setup(|e, c| {
                 e.map(GLOBALS, GLOBALS_SIZE);
                 e.map(RESULT, PAGE_SIZE);

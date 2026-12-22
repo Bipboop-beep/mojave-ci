@@ -23,7 +23,6 @@ const MEM_MGR_FREE: u32 = 0x00aa_4060;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RTTI: u32 = 0x00ff_3350;
 const FAKE_READ: u32 = 0x00ff_3354;
 const FAKE_WRITE: u32 = 0x00ff_3358;
@@ -42,7 +41,6 @@ fn tri_shape_data_constructors_and_accessors() {
         ) -> Ptr
     ))
     .with(shape_diff)
-    .goes_by_address(&[TRI_BASED_CONSTRUCT_DATA])
     .setup(|e, _| {
         e.register(TRI_BASED_CONSTRUCT_DATA, |e, a| {
             e.mem.set_u16(a[0] + 0x40, a[8] as u16);
@@ -59,7 +57,6 @@ fn tri_shape_data_constructors_and_accessors() {
         tri_shape_data::construct_default(Ptr) -> Ptr
     ))
     .with(shape_diff)
-    .goes_by_address(&[GEOM_DATA_CONSTRUCT])
     .setup(|e, _| {
         super::math_world::object_world(e);
         e.register(GEOM_DATA_CONSTRUCT, |_, a| a[0].into_ret());
@@ -73,7 +70,6 @@ fn tri_shape_data_constructors_and_accessors() {
         tri_shape_data::replace_triangles(Ptr, u32, u32)
     ))
     .with(shape_diff)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         e.register(NI_FREE, |_, _| Ret::default());
@@ -140,7 +136,6 @@ fn tri_shape_data_equality_blocks_and_destructors() {
         tri_shape_data::is_equal(Ptr, Ptr) -> bool
     ))
     .with(shape_diff)
-    .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         object_world(e);
@@ -194,7 +189,6 @@ fn tri_shape_data_equality_blocks_and_destructors() {
         tri_shape_data::delete_sna_memory_block(Ptr, u32) -> Ptr
     ))
     .with(shape_diff)
-    .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register(NI_FREE, |_, _| Ret::default());
@@ -213,7 +207,6 @@ fn tri_shape_data_equality_blocks_and_destructors() {
 
     Diff::new(entry!(0x00a7_b8c0, tri_shape_data::destruct(Ptr)))
         .with(shape_diff)
-        .goes_by_address(&[NI_FREE, TRI_BASED_DESTRUCT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.register(NI_FREE, |_, _| Ret::default());
@@ -240,7 +233,6 @@ fn tri_shape_data_equality_blocks_and_destructors() {
         tri_shape_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .with(shape_diff)
-    .goes_by_address(&[NI_FREE, TRI_BASED_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.register(NI_FREE, |_, _| Ret::default());
@@ -257,7 +249,6 @@ fn tri_shape_data_equality_blocks_and_destructors() {
 fn tri_shape_data_streaming_and_viewer_strings() {
     Diff::new(entry!(0x00a7_b940, tri_shape_data::load_binary(Ptr, Ptr)))
         .with(shape_diff)
-        .goes_by_address(&[GEOM_DATA_LOAD, NI_ALLOC, CONSTRUCT_ARRAY])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             object_world(e);
@@ -319,7 +310,6 @@ fn tri_shape_data_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_bbe0, tri_shape_data::save_binary(Ptr, Ptr)))
         .with(shape_diff)
-        .goes_by_address(&[GEOM_DATA_SAVE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);
@@ -351,7 +341,6 @@ fn tri_shape_data_streaming_and_viewer_strings() {
         tri_shape_data::get_viewer_strings(Ptr, Ptr)
     ))
     .with(shape_diff)
-    .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
@@ -361,7 +350,6 @@ fn tri_shape_data_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

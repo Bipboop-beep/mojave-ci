@@ -13,7 +13,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const POOL_LOCK_FN: u32 = 0x0040_fbf0;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const ALLOCATE_NODE: u32 = 0x0043_a010;
 const LIST_ADD_TAIL: u32 = 0x00b5_8570;
@@ -49,7 +48,6 @@ fn alpha_accumulator_rtti_thunks_destructor_and_clone() {
         alpha_accumulator::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LOAD_BINARY_FWD])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(LOAD_BINARY_FWD, |_, _| Ret::default());
@@ -63,7 +61,6 @@ fn alpha_accumulator_rtti_thunks_destructor_and_clone() {
         alpha_accumulator::register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[REG_STREAMABLES_FWD])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -79,7 +76,6 @@ fn alpha_accumulator_rtti_thunks_destructor_and_clone() {
         alpha_accumulator::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -95,7 +91,6 @@ fn alpha_accumulator_rtti_thunks_destructor_and_clone() {
         alpha_accumulator::scalar_deleting_destructor(Ptr, u8) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, POOL_LOCK_FN, LIST_REMOVE_ALL, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -114,7 +109,6 @@ fn alpha_accumulator_rtti_thunks_destructor_and_clone() {
         alpha_accumulator::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, COPY_MEMBERS_FWD])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .expect_stops(|c| c.word(0) == 0)
@@ -141,7 +135,6 @@ fn alpha_accumulator_registration_and_sort() {
         alpha_accumulator::register_object_array(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE_NODE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -176,7 +169,6 @@ fn alpha_accumulator_registration_and_sort() {
         alpha_accumulator::register_object(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[LIST_ADD_TAIL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -202,7 +194,6 @@ fn alpha_accumulator_registration_and_sort() {
 
     Diff::new(entry!(0x00a9_b570, alpha_accumulator::sort(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, NI_FREE])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

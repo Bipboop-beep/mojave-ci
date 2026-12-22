@@ -7,7 +7,7 @@
 //! the member name), and doubles of the base-class methods, the allocator, the stream's file
 //! functions and the viewer-string array, which the class calls by address. The clone calls the
 //! factory of its own file, which the family does not hold yet, so that call goes by address here
-//! (`goes_by_address`) and the translation's plain call is left out of the comparison
+//! and the translation's plain call is left out of the comparison
 //! (`translation_calls_plainly`).
 //!
 //! The class moves floats only through the x87 (a quieting copy of the constructor's threshold),
@@ -115,7 +115,6 @@ fn bool_blend_create_object() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -153,7 +152,6 @@ fn bool_blend_scalar_deleting_destructor() {
         let this = e.mem.alloc(0x34);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -162,7 +160,6 @@ fn bool_blend_scalar_deleting_destructor() {
 fn bool_blend_create_clone() {
     // The source's bool value byte; the cloning process.
     Diff::new(entry!(0x00a5_6650, bool_blend::create_clone(Ptr, Ptr) -> Ptr))
-        .goes_by_address(&[0x00a5_65c0])
         .translation_calls_plainly(&[0x00a5_65c0])
         .inputs(&[Input::Of(&[0, 1, 2, 0xff]), Input::Of(&[0, 0x99])])
         .setup(|e, case| {
@@ -257,8 +254,6 @@ fn bool_blend_get_viewer_strings() {
         e.mem.set_u8(this + BOOL_VALUE, case.word(0) as u8);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

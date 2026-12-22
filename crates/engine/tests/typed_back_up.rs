@@ -67,8 +67,6 @@ fn interior_point() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0043_9ef0, 0x0043_9e90, 0x0045_7990, 0x006d_7110])
-        .goes_by_address(&[0x0057_5d70])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(setup)
@@ -81,12 +79,9 @@ fn exterior_point() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0043_9ef0, 0x0043_9e90, 0x0045_7990, 0x006d_7110])
-        .goes_by_address(&[0x0057_5d70])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(setup)
-        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }
@@ -111,13 +106,9 @@ fn initialize() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0043_9ef0, 0x0043_9e90, 0x0045_7990, 0x006d_7110])
-        .goes_by_address(&[0x0057_5d70])
         .control_words(ROUNDING_BY_THREAD)
         .family(&engine_typed::ai::AI)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .goes_by_address(SETTERS)
-        .goes_by_address(&[0x0040_1000, 0x0067_f030, 0x0067_ff70])
         .inputs(&[
             Input::Of(&[0, 2]),
             Input::Flag,
@@ -153,7 +144,6 @@ fn initialize() {
             }
             vec![package, args[1], cell, args[2]]
         })
-        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }

@@ -4716,7 +4716,6 @@ fn conditions_from_00617270() {
         0x0067_b920,
         methods::tes_dialogue_package_data_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[
@@ -4808,7 +4807,6 @@ fn conditions_from_0067bfa0() {
         0x0067_bfa0,
         methods::tes_use_item_package_data_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[
@@ -4939,7 +4937,6 @@ fn conditions_from_0067bfa0() {
         0x0067_d8b0,
         methods::tes_use_weapon_package_data_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[

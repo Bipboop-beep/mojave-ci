@@ -201,10 +201,6 @@ impl Common for Diff {
             .family(&crt::CRT)
             .family(&leaf::LEAVES)
             .allow_nan_payloads()
-            // The command record lookup is the game update family's (typed_game_update.rs).
-            .goes_by_address(&[0x005b_1120])
-            // The form's byte and flag getters stand in here (typed_dispatch/form_words.rs).
-            .goes_by_address(&[0x0040_1170, 0x0040_13e0])
     }
 }
 
@@ -403,8 +399,6 @@ fn script_params_delete_locals() {
         params::delete_locals(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
-    .goes_by_address(&[0x0040_1030, 0x0047_02f0])
-    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);

@@ -63,7 +63,6 @@ fn loaded_has_flags() {
 fn form_has_flags() {
     Diff::new(entry!(0x0045_2460, cells::form_has_flags(u32, u32) -> bool))
         .pass(|d| flag_test(d, FORM_FLAGS, false))
-        .goes_by_address(&[0x0062_4700])
         .run()
         .assert_same();
 }
@@ -141,7 +140,6 @@ fn cleanup_uses_both_purge_gates() {
         cells::clean_up_unused_textures(u32, u8)
     ))
     .pass(cleanup)
-    .goes_by_address(&[0x005d_4a40])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(BYTES), Input::Flag])
     .setup(|e, case| {
         cleanup_world(e, case.word(0), case.word(1));
@@ -155,7 +153,6 @@ fn cleanup_uses_both_purge_gates() {
 fn purge_permitted() {
     Diff::new(entry!(0x0045_2540, cells::purge_permitted(u32) -> u8))
         .pass(cleanup)
-        .goes_by_address(&[0x005d_4a40])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             cleanup_world(e, case.word(0), case.word(1));
@@ -321,7 +318,6 @@ fn cancel_exterior_loads() {
     const CANCEL: u32 = 0x0052_8540;
     Diff::new(entry!(0x0045_2eb0, cells::cancel_exterior_loads(u32)))
         .pass(compare)
-        .goes_by_address(&[0x0052_8540])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.map(LOADER, WORD);
@@ -340,7 +336,6 @@ fn collision_listener() {
     const ALLOCATE: u32 = 0x00aa_3e40;
     const CONSTRUCT: u32 = 0x0062_3430;
     Diff::new(entry!(0x0045_3720, cells::collision_listener() -> u32))
-        .goes_by_address(&[CONSTRUCT])
         .pass(compare)
         .family(&crt::CRT)
         .inputs(&[Input::Flag, Input::Flag])
@@ -365,12 +360,10 @@ fn collision_listener() {
 fn location_names() {
     Diff::new(entry!(0x0045_43a0, cells::cell_location_name(u32) -> u32))
         .pass(location_names_setup)
-        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_4b50, cells::world_location_name(u32) -> u32))
         .pass(location_names_setup)
-        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
 }
@@ -402,7 +395,6 @@ fn reference_count() {
             e.register_double(COUNT, move |_, _| ret(count));
             vec![e.mem.alloc(TES_SIZE)]
         })
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -447,7 +439,6 @@ fn sky_mode() {
     const BUILT: u32 = 0xf8;
     const NO_CELL: u32 = u32::MAX;
     Diff::new(entry!(0x0045_5400, cells::set_sky_mode(u32, u32)))
-        .goes_by_address(&[SET_MODE])
         .pass(compare)
         .family(&scene::SCENE)
         .inputs(&[Input::Flag, Input::Of(&[NO_CELL, 0, 1, 0x80, 0x81])])
@@ -498,7 +489,6 @@ fn cell_water_uses_only_the_water_bit() {
             e.register(ADDRESS, |_, a| ret(a[0] + FORM_FLAGS));
             vec![object(e, FORM_FLAGS, case.word(0))]
         })
-        .goes_by_address(&[0x0062_4700])
         .run()
         .assert_same();
 }

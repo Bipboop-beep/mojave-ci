@@ -269,8 +269,6 @@ fn is_running_run_once() {
     // Inputs: the slot 0x35c `0047c850` or a stand-in; the stand-in's answer.
     Diff::new(entry!(0x0088_1570, queries::is_running_run_once(u32) -> u8))
         .family(&AI_QUERIES)
-        // `0047c850`, the false body, is the draw family's: its direct branch runs in `typed_draw`.
-        .goes_by_address(&[0x0047_c850])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x100, 0x0123_4501])])
         .setup(|e, case| {
             stand_ins(e);
@@ -341,7 +339,6 @@ fn is_fleeing() {
     Diff::new(entry!(0x008a_6650, queries::is_fleeing(u32, u8) -> bool))
         .family(&AI_QUERIES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0098_1990])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0x16, 0xa, 0x13, 0x12, 0]),
@@ -374,7 +371,6 @@ fn current_target() {
     Diff::new(entry!(0x0088_15a0, queries::current_target(u32) -> u32))
         .family(&AI_QUERIES)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_c850])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, 0x80]),

@@ -420,7 +420,6 @@ mod bhkplaneshape_group {
             e.mem.set_u8(stream + 0x1e5, flag);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_4d00])
         .run()
         .assert_same();
     }
@@ -459,7 +458,6 @@ mod bhkplaneshape_group {
             e.mem.set_u8(stream + 0x1e4, flag);
             args![this, stream].to_vec()
         })
-        .goes_by_address(&[0x00c8_4d50])
         .run()
         .assert_same();
     }
@@ -470,7 +468,6 @@ mod bhkplaneshape_group {
             0x00cc_b5d0,
             bhkplaneshape_group::bhk_plane_shape_init(Ptr<BhkPlaneShape>, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d5_5240])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -555,7 +552,6 @@ mod bhkplaneshape_group {
             0x00cc_b810,
             bhkplaneshape_group::bhk_plane_shape_get_viewer_strings(Ptr<BhkPlaneShape>, Ptr)
         ))
-        .goes_by_address(&[0x0045_8620, 0x0096_ae90, 0x00a7_d330, 0x00d5_4ed0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -639,7 +635,6 @@ mod bhkphantom_object {
             0x00c9_f480,
             bhkphantom_object::bhk_phantom_get_viewer_strings(Ptr<BhkPhantom>, u32)
         ))
-        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
         .max_calls(2000)
         .float_sweep(24)
@@ -712,7 +707,6 @@ mod bhkpointtopathconstraint_object {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_a1b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -780,7 +774,6 @@ mod bhkpositionconstraintmotor_object {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family(&HAVOK)
         .max_calls(2000)
         .float_sweep(24)
@@ -803,7 +796,6 @@ mod bhkpositionconstraintmotor_object {
             e.mem.set_u32(word, 0x42);
             args![0x5000u32, strings].to_vec()
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -946,7 +938,6 @@ mod bhkorienthingedbodyaction_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
         .max_calls(2000)
         .float_sweep(24)
@@ -1098,7 +1089,6 @@ mod bhkpcollisionobject_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c6_c430, 0x0096_ae90, 0x00a7_d330])
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -1262,9 +1252,7 @@ mod bhkpositionconstraintmotor_state {
 
     #[test]
     fn the_reader_reads_the_four_words_through_the_input_object() {
-        Diff::new(entry!(0x00cf_41c0, bhkpositionconstraintmotor_state::the_reader_reads_the_four_words_through_the_input_object(Ptr<BhkPositionConstraintMotor>, Ptr)))
-
-            .goes_by_address(&[0x00d8_6100]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_41c0, bhkpositionconstraintmotor_state::the_reader_reads_the_four_words_through_the_input_object(Ptr<BhkPositionConstraintMotor>, Ptr))).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -1290,9 +1278,7 @@ mod bhkpositionconstraintmotor_state {
 
     #[test]
     fn the_writer_writes_the_four_words_through_the_output_object() {
-        Diff::new(entry!(0x00cf_4260, bhkpositionconstraintmotor_state::the_writer_writes_the_four_words_through_the_output_object(Ptr<BhkPositionConstraintMotor>, Ptr)))
-
-            .goes_by_address(&[0x00d8_6160]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_4260, bhkpositionconstraintmotor_state::the_writer_writes_the_four_words_through_the_output_object(Ptr<BhkPositionConstraintMotor>, Ptr))).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -1432,7 +1418,6 @@ mod bhkposearray_vector {
             0x00cc_1730,
             bhkposearray_vector::bhk_pose_array_load_binary(Ptr, u32)
         ))
-        .goes_by_address(&[0x00a5_d610])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

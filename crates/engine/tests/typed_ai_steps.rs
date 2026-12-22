@@ -344,22 +344,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
-/// The other families' typed callees, by address in these tests (stand-ins, but the AI queries'
-/// current package, `009344a0`, which runs as its translation).
-const BY_ADDRESS: &[u32] = &[
-    0x0056_7400,
-    0x0041_81e0,
-    0x005f_0c40,
-    0x0067_8610,
-    0x0093_44a0,
-    0x005f_0bf0,
-    0x005f_0b50,
-    0x0041_ca90,
-    0x008d_6f30,
-    0x0067_a480,
-    0x0049_1040,
-];
-
 /// The common part of every test here, and the world every Diff runs over.
 trait Common {
     fn on_world(
@@ -386,7 +370,6 @@ impl Common for Diff {
         inputs.extend_from_slice(extra);
         self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .max_calls(4000)
             .stack_bytes(0x40)
             .inputs(&inputs)
@@ -549,7 +532,6 @@ fn steps_anim_action() {
         actor_steps::set_block(Ptr<_>, u8) -> bool
     ))
     .on_world_with_process(&[Input::Of(&BOOLS)], |w, case| vec![w.actor, case.word(1)])
-    .goes_by_address(&[0x0054_07b0])
     .run()
     .assert_same();
 }
@@ -619,7 +601,6 @@ fn steps_water() {
         vec![w.actor, case.word(1), [0, w.cell][case.word(2) as usize]]
     })
     .max_cases(960)
-    .goes_by_address(&[0x0054_71e0, 0x0057_b0a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -635,7 +616,6 @@ fn steps_water() {
         ]
     })
     .max_cases(960)
-    .goes_by_address(&[0x0054_71e0, 0x0057_b0a0])
     .run()
     .assert_same();
 }
@@ -644,7 +624,6 @@ fn steps_water() {
 fn steps_player() {
     Diff::new(entry!(0x0096_8730, actor_steps::radiation_step(Ptr<_>)))
         .on_world_with_process(&[], |w, _| vec![w.actor])
-        .goes_by_address(&[0x0077_38c0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -652,7 +631,6 @@ fn steps_player() {
         actor_steps::would_talk_to_player(Ptr<_>, Ptr<_>) -> bool
     ))
     .on_world_with_process(&[], |w, _| vec![w.player, w.actor])
-    .goes_by_address(&[0x0043_7bf0])
     .run()
     .assert_same();
     Diff::new(entry!(

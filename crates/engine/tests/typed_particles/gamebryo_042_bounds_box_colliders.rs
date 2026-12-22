@@ -459,7 +459,6 @@ fn box_emitter_all_11_functions_match_translation() {
         words(e, this + 0x58, &[f(10.0), f(20.0), f(30.0)]);
         vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -967,7 +966,6 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u32(this + 0x18, value);
         vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

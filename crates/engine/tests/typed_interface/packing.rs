@@ -45,7 +45,6 @@ fn dump_promotes_float_fields_and_observes_count_changes() {
         .family(&dispatch::DISPATCH)
         .family(&scene::SCENE)
         .family(&cell_refs::CELL_REFS)
-        .goes_by_address(&[0x0070_0300, 0x0070_3c00])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             let packer = packer_fixture(e, c.word(0) as u16);
@@ -72,13 +71,6 @@ fn hud_constructor_reloads_the_shader_after_initializing_the_map() {
     .family(&leaf::LEAVES)
     .family(&interface::INTERFACE)
     .family(&engine_typed::game_update::GAME_UPDATE)
-    .goes_by_address(&[
-        0x0063_3c90,
-        0x0040_1000,
-        0x00b8_a9e0,
-        0x00b8_ab10,
-        0x0066_b0d0,
-    ])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.map(0x011f_4000, 4096);

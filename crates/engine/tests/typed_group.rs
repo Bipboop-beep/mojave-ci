@@ -116,20 +116,6 @@ fn update() {
     Diff::new(entry!(0x0098_6150, group::update(Ptr<CombatGroup>)))
         .family(&LEAVES)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .goes_by_address(&[
-            0x0098_ce80,
-            0x008d_7f80,
-            0x0098_cf70,
-            0x0098_d030,
-            0x008d_7f40,
-            0x0098_d1a0,
-            0x0098_a580,
-            0x0098_c870,
-            0x0099_0890,
-            0x0098_d2c0,
-            0x0097_fa50,
-            0x0097_ef30,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 2]),
@@ -196,16 +182,6 @@ fn add_member() {
         .family(&LEAVES)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::scripts::SCRIPTS)
-        .goes_by_address(&[
-            0x0098_6a80,
-            0x0098_6aa0,
-            0x0098_65b0,
-            0x0098_6950,
-            0x0098_f180,
-            0x0099_2700,
-            0x004b_6360,
-            0x0097_f220,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -253,7 +229,6 @@ fn add_member() {
             });
             vec![group, if mode == 0 { 0 } else { actor }]
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -271,7 +246,6 @@ fn should_drop() {
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&engine_typed::multibound::MULTIBOUND)
     .family(&engine_typed::pathing::PATHING)
-    .goes_by_address(&[0x0098_a2e0, 0x0098_9880, 0x004a_7bd0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
         Input::Of(&[0, 1, 2, 3]),
@@ -350,21 +324,6 @@ fn merge() {
         .family(&engine_typed::extra_data::EXTRA_DATA)
         .family(&engine_typed::scripts::SCRIPTS)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[
-            0x0096_a2b0,
-            0x0098_66d0,
-            0x0098_77c0,
-            0x0098_de60,
-            0x007c_b2e0,
-            0x0098_77e0,
-            0x0098_67d0,
-            0x0098_65f0,
-            0x0098_5980,
-            0x0098_6410,
-            0x0098_65d0,
-            0x0098_5520,
-            0x0098_7800,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag, Input::Flag])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -496,7 +455,6 @@ fn avoid_route() {
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0096_8630, 0x0057_5650, 0x00aa_13e0, 0x0090_5450])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Flag,
@@ -516,13 +474,6 @@ fn avoid_nearby() {
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[
-            0x0096_8630,
-            0x0057_5650,
-            0x00aa_13e0,
-            0x0090_5450,
-            0x0052_7a40,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Flag,
@@ -545,7 +496,6 @@ fn intersect() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::animation::ANIMATION)
-        .goes_by_address(&[0x00ec_6054])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3]),
@@ -747,17 +697,6 @@ fn init_load() {
     Diff::new(entry!(0x0098_e990, group::init_load(Ptr, u32)))
         .family(&LEAVES)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[
-            0x0096_a2b0,
-            0x0098_5930,
-            0x0098_ef10,
-            0x0098_f1f0,
-            0x0099_2a50,
-            0x0097_ef30,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0098_ce80,
-        ])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             let group = e.mem.alloc(0x15c);

@@ -22,16 +22,6 @@ fn click_uses_first_hit_and_preserves_fallback_byte() {
         .family(&scripts::SCRIPTS)
         .family_with_doubles(&interface::INTERFACE)
         .family_with_doubles(&dispatch::DISPATCH)
-        .goes_by_address(&[
-            0x00e9_8f20,
-            0x00e9_8fa0,
-            0x0070_5fc0,
-            0x00a7_1080,
-            0x00e9_8e20,
-            0x007f_b790,
-            0x00a0_3c90,
-            0x007f_e910,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 0x82]),
             Input::Of(&[0, 1, 2]),
@@ -96,7 +86,6 @@ fn click_uses_first_hit_and_preserves_fallback_byte() {
             });
             vec![menu, c.word(0), 0x111, 0x222]
         })
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -132,7 +121,6 @@ fn preview_draw_passes_the_borrowed_target_to_the_menu_then_releases_it() {
     .family(&multibound::MULTIBOUND)
     .family(&game_update::GAME_UPDATE)
     .family_with_doubles(&interface::INTERFACE)
-    .goes_by_address(CALLS)
     .inputs(&[
         Input::Of(&[0, 0x7654]),
         Input::Of(&[0x3e80_0000, 0x7f80_1234]),
@@ -187,7 +175,6 @@ fn preview_draw_passes_the_borrowed_target_to_the_menu_then_releases_it() {
         }
         vec![menu, c.word(0), 0x8234, 0x4321]
     })
-    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }

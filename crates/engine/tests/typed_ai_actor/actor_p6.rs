@@ -154,87 +154,6 @@ const CALLEES: [u32; 105] = [
     0x0041_cb10,
 ];
 
-/// The typed callees by address in these tests (stand-ins): the other families' and, in the tests
-/// that leave the AI family unnamed, its own.
-const BY_ADDRESS: &[u32] = &[
-    0x0064_36c0,
-    0x0064_9530,
-    0x0064_9580,
-    0x00a4_1520,
-    0x007e_5810,
-    0x0040_6d30,
-    0x0095_0110,
-    0x0048_cee0,
-    0x0049_85b0,
-    0x0056_7400,
-    0x0040_3df0,
-    0x0042_e800,
-    0x0042_e760,
-    0x0041_81e0,
-    0x0041_3f40,
-    0x004a_e750,
-    0x0068_38b0,
-    0x0043_fcd0,
-    0x0043_b230,
-    0x0065_3270,
-    0x0048_3710,
-    0x0056_f930,
-    0x0082_5c00,
-    0x0045_0f90,
-    0x00a5_bdd0,
-    0x0045_7990,
-    0x006a_7ad0,
-    0x0040_1000,
-    0x005f_0b00,
-    0x0047_d3b0,
-    0x0067_0b90,
-    0x0067_0fc0,
-    0x0067_1d30,
-    0x0067_ff70,
-    0x0068_00b0,
-    0x0068_0140,
-    0x0067_2fc0,
-    0x0068_0110,
-    0x0067_a1b0,
-    0x0067_1e10,
-    0x0067_2d10,
-    0x0047_c860,
-    0x0040_8d60,
-    0x0095_0a60,
-    0x004a_d030,
-    0x0040_3e20,
-    0x0045_7fe0,
-    0x005f_2420,
-    0x005f_2750,
-    0x005f_2440,
-    0x0044_edb0,
-    0x0070_ec90,
-    0x0067_8610,
-    0x0041_cb10,
-    0x008b_7360,
-    0x0048_f7f0,
-    0x0049_1040,
-    0x0057_15d0,
-    0x0050_4e60,
-    0x0052_4d10,
-    0x0057_37e0,
-    0x0057_bd60,
-    0x005c_1ae0,
-    0x005d_43c0,
-    0x0067_0b30,
-    0x0040_ab30,
-    0x004c_69f0,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x0043_8170,
-    0x004b_5400,
-    0x007b_3fa0,
-    0x0043_81b0,
-    0x0082_6b40,
-    0x00c7_4820,
-    0x00c7_4870,
-];
-
 /// The AI family's members the bodies handing on to the mover, the replacement locomotion and the
 /// iron sights call: stand-ins in their Diffs, which leave the family out ([`Common::apart`]).
 const ACTOR_PARTS: [u32; 8] = [
@@ -246,24 +165,6 @@ const ACTOR_PARTS: [u32; 8] = [
     0x008b_2c10,
     0x008b_2bf0,
     0x0089_7910,
-];
-
-/// The AI family's typed callees of those bodies, by address in their Diffs.
-const AI_BY_ADDRESS: &[u32] = &[
-    0x0088_43a0,
-    0x008b_b5a0,
-    0x008b_bc10,
-    0x008b_bbf0,
-    0x008b_bbd0,
-    0x008b_70d0,
-    0x0080_41a0,
-    0x0095_0bb0,
-    0x009d_ce20,
-    0x009d_ce80,
-    0x009d_ba30,
-    0x0089_7910,
-    0x008b_2bf0,
-    0x008b_2c10,
 ];
 
 /// The slots the stand-in vtables answer.
@@ -774,7 +675,6 @@ fn over_world(
     let mut inputs = vec![Input::Of(&SEEDS)];
     inputs.extend_from_slice(extra);
     diff.family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
         .inputs(&inputs)
         .max_cases(40)
         .setup(move |e, case| {
@@ -789,7 +689,7 @@ impl Common for Diff {
     }
 
     fn apart(self, extra: &[Input], words: fn(&World, &Case) -> Vec<u32>) -> Diff {
-        over_world(self.goes_by_address(AI_BY_ADDRESS), extra, words, true)
+        over_world(self, extra, words, true)
     }
 
     fn on_world_with_process(self, extra: &[Input], words: fn(&World, &Case) -> Vec<u32>) -> Diff {
@@ -846,23 +746,10 @@ fn actor_p6_faction_and_contacts() {
     Diff::new(entry!(0x008b_8f20, actor_p6::add_faction_change(Ptr, u32)))
         .on_world(&[Input::Of(&[7, 0])], |w, case| vec![w.actor, case.word(1)])
         .moves_floats()
-        .goes_by_address(&[0x0043_6e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_8f90, actor_p6::controller_contacts(Ptr)))
         .on_actor()
-        .goes_by_address(&[0x0081_0660])
-        .goes_by_address(&[
-            0x0043_d4d0,
-            0x0047_6c00,
-            0x004b_5a20,
-            0x0087_adf0,
-            0x0087_cea0,
-            0x0093_44a0,
-            0x00ec_62c0,
-        ])
-        .goes_by_address(&[0x00aa_5230])
-        .goes_by_address(&[0x0062_be90])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr))
@@ -940,7 +827,6 @@ fn actor_p6_health_endurance_and_locomotion() {
     ))
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         let w = world(e, 3, false);
@@ -958,7 +844,6 @@ fn actor_p6_health_endurance_and_locomotion() {
         actor_p6::queue_replacement_locomotion(Ptr, f32, f32, f32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[
         Input::Of(&LOCOMOTION),
         Input::Of(&LOCOMOTION),
@@ -1205,7 +1090,6 @@ fn actor_p6_iron_sights() {
     })
     .moves_floats()
     .max_cases(96)
-    .goes_by_address(&[0x0077_1700])
     .run()
     .assert_same();
 }
@@ -1216,7 +1100,6 @@ fn actor_p6_constr_template() {
         0x008b_bc40,
         actor_p6::apply_constr_template(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x00cb_a6f0])
     .on_world(&[], |w, _| vec![w.actor, 0x0400_2000])
     .moves_floats()
     .run()
@@ -1259,7 +1142,6 @@ fn actor_p6_use_weapon_package() {
         ]
     })
     .moves_floats()
-    .goes_by_address(&[0x0067_d470])
     .run()
     .assert_same();
 }
@@ -1278,7 +1160,6 @@ fn actor_p6_karma_and_greeting() {
         .assert_same();
     Diff::new(entry!(0x008b_c300, actor_p6::register_karma_callback(Ptr)))
         .on_actor()
-        .goes_by_address(&[0x004b_05d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1288,7 +1169,6 @@ fn actor_p6_karma_and_greeting() {
     .on_world(&[Input::Of(&[1, 0])], |w, case| {
         vec![w.actor, if case.word(1) == 0 { 0 } else { w.other }]
     })
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
     Diff::new(entry!(

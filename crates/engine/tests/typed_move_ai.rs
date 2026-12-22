@@ -14,7 +14,6 @@ fn avoidance_without_threat_nodes() {
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0042_ea20])
         .inputs(&[
             Input::Of(&[u32::MAX, 0, 1, 2, 3]),
             Input::Of(&[0, 0x4050_0000, 0xc010_0000]),
@@ -61,7 +60,6 @@ fn display_movement_and_timers() {
     .family_with_doubles(&cell_refs::CELL_REFS)
     .family(&pathing::PATHING)
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0042_5fd0, 0x0041_d460])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -124,7 +122,6 @@ fn engage_target_diagnostics() {
         0x009d_5410,
         ai::engage_debug::display(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x0052_7a80])
     .family_with_doubles(&ai::AI)
     .family(&engine_core::typed::leaf::LEAVES)
     .family_with_doubles(&cell_refs::CELL_REFS)
@@ -179,7 +176,6 @@ fn engage_target_diagnostics() {
         e.mem.set_f32(p + 0x60, [5., 6., 9.][c.word(2) as usize]);
         vec![p, printer, 23, 39]
     })
-    .goes_by_address(&[0x005d_43c0, 0x0041_d460])
     .run()
     .assert_same();
 }
@@ -250,7 +246,6 @@ fn search_diagnostics() {
         e.mem.set_f32(group + 0x10c, 17.5);
         vec![p, printer, 23, 39]
     })
-    .goes_by_address(&[0x005d_43c0, 0x0041_d460])
     .run()
     .assert_same();
 }
@@ -258,7 +253,6 @@ fn search_diagnostics() {
 #[test]
 fn hiding_timeout_and_cover_changes() {
     Diff::new(entry!(0x009d_6140, ai::hiding::update(Ptr)))
-        .goes_by_address(&[0x0052_7a40])
         .family_with_doubles(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&cell_refs::CELL_REFS)
@@ -323,7 +317,6 @@ fn hiding_timeout_and_cover_changes() {
             });
             vec![p]
         })
-        .goes_by_address(&[0x005d_43c0, 0x0041_d460])
         .run()
         .assert_same();
 }
@@ -450,7 +443,6 @@ fn search_start_fade_and_look_around() {
             }
             vec![p]
         })
-        .goes_by_address(&[0x005d_43c0, 0x0041_d460])
         .run()
         .assert_same();
 }
@@ -546,17 +538,6 @@ fn ranged_update_and_g91_seam() {
         .family(&scene::SCENE)
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::sky::SKY)
-        .goes_by_address(&[
-            0x0052_5a90,
-            0x0062_e230,
-            0x0064_5c80,
-            0x0097_ee90,
-            0x0043_90c0,
-            0x0070_f490,
-            0x0051_f5f0,
-            0x0064_5c60,
-            0x00fd_f044,
-        ])
         .ignore_calls(&[0x0040_19d0, 0x00ec_6054, 0x00ed_27c5, 0x00ec_605d])
         .inputs(&[
             // jip mode: 0 = off, 1 = installed only, 2 = fixes + Some(1),
@@ -740,16 +721,6 @@ fn engage_target_update_states() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::pathing::PATHING)
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[
-            0x004d_ff00,
-            0x00aa_5140,
-            0x00aa_5230,
-            0x0099_e190,
-            0x009a_0260,
-            0x00fd_f060,
-            0x00fd_f1c0,
-            0x00fd_f1c4,
-        ])
         .ignore_calls(&[0x0055_9450])
         .inputs(&[
             // eState: 0, 1, 2, 3, 4, 5, 6, 7, 8
@@ -890,7 +861,6 @@ fn move_update_states() {
         .family(&scene::SCENE)
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::sky::SKY)
-        .goes_by_address(&[0x0042_ea20, 0x006d_d220, 0x0097_ee90, 0x00fd_f1c0])
         .ignore_calls(&[0x005a_4320, 0x0055_9450, 0x0076_b610, 0x006b_05d0])
         .inputs(&[
             // eState: 1 moving, 2 moving using cover, 3 hiding

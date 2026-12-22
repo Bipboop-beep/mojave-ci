@@ -20,23 +20,8 @@ use engine_typed::{
     multibound::MULTIBOUND, pathing::PATHING,
 };
 
-/// The extra data family's typed callees, left by address: its base form (`004181e0`) reads
-/// `007af430`'s word in place where the translation calls it, so its translations run on both
-/// sides.
-const EXTRA_DATA_BY_ADDRESS: &[u32] = &[
-    0x009a_9350,
-    0x0041_81e0,
-    0x0041_8900,
-    0x0041_a250,
-    0x0041_3f40,
-    0x0068_a810,
-    0x0068_a830,
-    0x004a_3fb0,
-    0x005c_5420,
-];
 /// The translation of the vector length calls the float root directly.
 const ROOT: u32 = 0x0040_19d0;
-const SQRT: u32 = 0x00ec_6054;
 /// The game update family reads `TESObjectCELL::spExteriorWorld` in place where its translations
 /// call `00559450`.
 const EXTERIOR_WORLD_READ: u32 = 0x0055_9450;
@@ -322,19 +307,11 @@ fn actor_p2_hit_impact_sounds_reload_replaced_target() {
         .family(&GAME_UPDATE)
         .family(&DISPATCH)
         .family(&LEAVES)
-        .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-        .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0])
         .translation_calls_plainly(&[ROOT, 0x00ed_4563])
-        .goes_by_address(&[SQRT])
-        .goes_by_address(&[0x0040_8da0, 0x0052_4c90])
         .inputs(&[Input::Of(&[5, 6])])
         .max_cases(2)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-        .goes_by_address(&[0x005f_9b30])
         .setup(impact_world)
-        .goes_by_address(&[0x004e_75d0])
-        .goes_by_address(&[0x00ad_8830])
-        .goes_by_address(&[0x005f_92d0])
         .run()
         .assert_same();
 }
@@ -348,19 +325,11 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .family(&GAME_UPDATE)
         .family(&DISPATCH)
         .family(&LEAVES)
-        .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-        .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0])
         .translation_calls_plainly(&[ROOT, 0x00ed_4563])
-        .goes_by_address(&[SQRT])
-        .goes_by_address(&[0x0040_8da0, 0x0052_4c90])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(5)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-        .goes_by_address(&[0x005f_9b30])
         .setup(impact_world)
-        .goes_by_address(&[0x004e_75d0])
-        .goes_by_address(&[0x005f_92d0])
-        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -636,68 +605,12 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .family(&MULTIBOUND)
     .family(&AI_QUERIES)
     .family(&CRT)
-    .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-    .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0, 0x0099_31c0])
     .translation_calls_plainly(&[ROOT, 0x00ed_4563])
     .ignore_calls(&[0x00ed_27c5, 0x00ec_605d, EXTERIOR_WORLD_READ])
-    .goes_by_address(&[
-        0x008b_a410,
-        0x008a_1710,
-        0x0096_11e0,
-        0x0040_4eb0,
-        0x0040_4ee0,
-        0x0056_f930,
-        0x00c7_fa90,
-        0x0087_f260,
-        0x008b_3ef0,
-        0x008b_a470,
-    ])
-    .goes_by_address(&[
-        0x0062_33c0,
-        0x0062_2a70,
-        0x0045_1010,
-        0x0062_3090,
-        0x0062_31a0,
-        0x008c_dd90,
-    ])
-    .goes_by_address(&[0x004f_d400, 0x0052_5420, 0x005c_02f0, 0x008d_8ac0])
-    .goes_by_address(&[
-        0x004a_39f0,
-        0x004a_3a20,
-        0x004a_3fe0,
-        0x004a_46b0,
-        0x0052_4c90,
-    ])
-    .goes_by_address(&[
-        0x004a_3a70,
-        0x004a_3bc0,
-        0x004a_4100,
-        0x004a_4140,
-        0x004a_4180,
-        0x004a_41e0,
-        0x004a_4220,
-        0x004b_5820,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(8)
     .stack_bytes(0x80)
     .setup(hit_world)
-    .goes_by_address(&[0x0068_90b0])
-    .goes_by_address(&[0x004a_3970, 0x004a_3f70])
-    .goes_by_address(&[0x0064_7ae0])
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x004e_0330, 0x004b_61d0])
-    .goes_by_address(&[
-        0x0045_19d0,
-        0x004a_1060,
-        0x004a_37b0,
-        0x004a_3c20,
-        0x004a_3da0,
-        0x004a_3eb0,
-        0x0062_d350,
-        0x0062_d4b0,
-        0x0062_e150,
-    ])
     .run()
     .assert_same();
 }

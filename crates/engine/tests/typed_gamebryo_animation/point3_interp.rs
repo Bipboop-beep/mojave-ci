@@ -244,7 +244,6 @@ fn point3_interp_guarantee_time_range() {
 fn point3_interp_load_binary() {
     // Old data or none; the resolved data or none.
     Diff::new(entry!(0x00a4_9530, point3_interp::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a5_9be0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -263,7 +262,6 @@ fn point3_interp_load_binary() {
             let stream = e.mem.alloc(0x10);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }
@@ -296,7 +294,6 @@ fn point3_interp_register_streamables() {
 fn point3_interp_save_binary() {
     // Data or none.
     Diff::new(entry!(0x00a4_95c0, point3_interp::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a6_9780])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -352,7 +349,6 @@ fn point3_interp_construct_with_value() {
 fn point3_interp_collapse() {
     // Data or none; the key count; the key type; the key size; a later key differs or not.
     Diff::new(entry!(0x00a4_9690, point3_interp::collapse(Ptr)))
-        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 3]),
@@ -435,7 +431,6 @@ fn point3_interp_copy_members() {
         0x00a4_99a0,
         point3_interp::copy_members(Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -474,7 +469,6 @@ fn point3_interp_create() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -484,8 +478,6 @@ fn point3_interp_is_equal() {
     // The base's answer; the points equal or not; data on this (bit 0) and the other (bit 1); the
     // data's own equality answer.
     Diff::new(entry!(0x00a4_9a80, point3_interp::is_equal(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x00c8_5800])
-        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -534,7 +526,6 @@ fn point3_interp_scalar_deleting_destructor() {
         let this = interpolator(e, if case.word(0) == 1 { data } else { 0 });
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -547,7 +538,6 @@ fn point3_interp_create_clone() {
         point3_interp::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -571,8 +561,6 @@ fn point3_interp_create_clone() {
         e.mem.set_u32(source + 0x1c, 5);
         vec![source, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -617,8 +605,6 @@ fn point3_interp_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

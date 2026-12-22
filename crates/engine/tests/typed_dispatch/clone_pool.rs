@@ -20,19 +20,6 @@ const POOL_MEMBER_CLEAR: u32 = 0x004e_e920;
 const HEAP_ALLOCATE: u32 = 0x0040_1000;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-/// The `typed_call!` addresses that go by address here: their direct branches run in other tests.
-const BY_ADDRESS: &[u32] = &[
-    0x004e_e810, // dispatch: the list node's constructor
-    0x0040_4eb0, // scene: the scope timer's enter
-    0x0040_4ee0, // scene: the scope timer's leave
-    0x004b_0c80, // scene: the pool's constructor
-    0x0063_3c90, // animation: the smart pointer's init
-    0x0045_cec0, // dispatch: the smart pointer's release
-    0x0068_15c0, // leaf
-    0x0072_6070, // leaf
-    0x0082_56d0, // leaf
-];
-
 fn world(e: &mut Engine) {
     e.map(LOG, 0x4000);
     e.register(TIMER_SCOPE_CONSTRUCT, |e, a| {
@@ -86,15 +73,12 @@ fn world(e: &mut Engine) {
 #[test]
 fn clone_pool_construct() {
     Diff::new(entry!(0x004b_0c80, clone_pool::construct(Ptr) -> Ptr))
-        .goes_by_address(BY_ADDRESS)
         .setup(|e, _| {
             world(e);
             let this = e.mem.alloc(0xc);
             e.mem.set_u32(this, 9);
             vec![this]
         })
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -104,8 +88,6 @@ fn clone_pool_make_clones() {
     Diff::new(entry!(0x004b_0910, clone_pool::make_clones(Ptr, Ptr, u32)))
         .family_with_doubles(&engine_typed::havok::HAVOK)
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x004a_d050, 0x004a_d270])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);
@@ -122,8 +104,6 @@ fn clone_pool_make_clones() {
             let object = if case.word(0) == 2 { 0 } else { 0x8000 };
             vec![this, object, case.word(1)]
         })
-        .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x00a5_d2c0])
         .run()
         .assert_same();
 }

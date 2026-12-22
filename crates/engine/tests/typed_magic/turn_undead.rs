@@ -146,9 +146,6 @@ fn constructor_and_factory() {
         turn::turn_undead_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-    .goes_by_address(&[0x0041_a250])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -164,9 +161,6 @@ fn constructor_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_b6d0, turn::turn_undead_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000, 0x0041_a250])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -181,8 +175,6 @@ fn constructor_and_factory() {
         .assert_same();
     Diff::new(entry!(0x0082_b6d0, turn::turn_undead_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -201,9 +193,6 @@ fn constructor_and_factory() {
 fn copy_carries_turned_and_fills_the_copy() {
     Diff::new(entry!(0x0082_b3b0, turn::turn_undead_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
-        .goes_by_address(&[0x0040_1000, 0x0041_a250])
-        .goes_by_address(&[0x0040_3e60])
         .inputs(&[])
         .setup(|e, _| {
             super::base_effect(e);
@@ -229,12 +218,8 @@ fn check_target_needs_a_turnable_actor() {
         0x0082_b460,
         turn::turn_undead_check_target(Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0040_3e20, 0x0043_d4d0])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_5460, 0x0087_f9f0])
-    .goes_by_address(&[0x0060_8d80])
-    .goes_by_address(&[0x0060_8d80])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19,
         0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x30, 0x31, 0x32, 0x33, 0x34,
@@ -256,7 +241,6 @@ fn start_turns_with_target_and_caster() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x008d_0600])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _, _) = world(e, c.word(0));
@@ -273,7 +257,6 @@ fn finish_releases_a_turned_target() {
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0049_3bb0])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _, _) = world(e, c.word(0));
@@ -293,21 +276,14 @@ fn save_and_load_the_turned_byte() {
     };
     Diff::new(entry!(0x0082_b750, turn::turn_undead_save_game(Ptr, u32)))
         .family(&magic::MAGIC)
-        .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79b0])
         .inputs(&[])
         .setup(setup)
-        .goes_by_address(&[0x0085_7a10])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_b780, turn::turn_undead_load_game(Ptr, u32)))
         .family(&magic::MAGIC)
-        .goes_by_address(&[super::SAVE_VERSION])
-        .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
-        .goes_by_address(&[0x0085_7aa0])
         .run()
         .assert_same();
 }

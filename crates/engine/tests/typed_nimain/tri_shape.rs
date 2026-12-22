@@ -8,16 +8,13 @@ use engine_typed::nimain::{tri_shape, NIMAIN};
 
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
-const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const TRI_BASED_DATA_CONSTRUCT: u32 = 0x00a8_a920;
 const TRI_LIST: u32 = 0x00a7_b850;
 const GEOM_RENDER_IMMEDIATE: u32 = 0x00a8_0610;
 const TRI_BASED_CONSTRUCT: u32 = 0x00a8_9740;
 const TRI_BASED_DESTRUCT: u32 = 0x00a8_9760;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RENDER_SHAPE: u32 = 0x00ff_3180;
 const FAKE_SET_MODEL: u32 = 0x00ff_3184;
 
@@ -33,12 +30,6 @@ fn tri_shape_all_functions() {
         tri_shape::construct_from_arrays(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        TRI_BASED_DATA_CONSTRUCT,
-        AV_CONSTRUCT,
-        STATE_CONSTRUCT,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -57,7 +48,6 @@ fn tri_shape_all_functions() {
 
     Diff::new(entry!(0x00a7_4480, tri_shape::construct_with_data(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_CONSTRUCT, STATE_CONSTRUCT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -81,7 +71,6 @@ fn tri_shape_all_functions() {
         tri_shape::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRI_BASED_DESTRUCT, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -97,7 +86,6 @@ fn tri_shape_all_functions() {
         tri_shape::get_model_triangle(Ptr, u32, u32, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TRI_LIST])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 2, 0x5556])])
     .setup(|e, c| {
@@ -118,7 +106,6 @@ fn tri_shape_all_functions() {
 
     Diff::new(entry!(0x00a7_45c0, tri_shape::render_immediate(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[GEOM_RENDER_IMMEDIATE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -137,7 +124,6 @@ fn tri_shape_all_functions() {
 
     Diff::new(entry!(0x00a7_4640, tri_shape::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, TRI_BASED_CONSTRUCT, CLONE_MAP_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -168,7 +154,6 @@ fn tri_shape_all_functions() {
 
     Diff::new(entry!(0x00a7_4690, tri_shape::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[1, 10])])
         .setup(|e, c| {
@@ -178,7 +163,6 @@ fn tri_shape_all_functions() {
             let strings = make_viewer_strings(e, c.word(0) as u16, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

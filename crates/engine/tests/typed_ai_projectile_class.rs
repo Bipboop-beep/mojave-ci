@@ -54,8 +54,6 @@ fn deleting_destructor() {
         stub(e, &[OPERATOR_DELETE, BASE_OBJECT, GET_NODE, HAS_FLAG]);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
-    .goes_by_address(&[0x0055_a430])
     .run()
     .assert_same();
 }
@@ -68,7 +66,6 @@ fn construct_with() {
         run_009b7a20::construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
     .with_projectile()
-    .goes_by_address(&[0x0055_a2f0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         let this = projectile_world::subclass(e);
@@ -86,7 +83,6 @@ fn construct() {
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_7a50, run_009b7a20::construct(Ptr, u8) -> Ptr))
         .with_projectile()
-        .goes_by_address(&[0x0055_a2f0])
         .inputs(&[Input::Of(&[0, 1, 0x301])])
         .setup(|e, case| {
             let this = projectile_world::subclass(e);
@@ -129,8 +125,6 @@ fn destruct() {
             e.mem.set_u32(0x011c_6278, 0x66);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
-        .goes_by_address(&[0x0055_a430])
         .run()
         .assert_same();
 }
@@ -140,7 +134,6 @@ fn flag_test() {
     const HAS_FLAG: u32 = 0x004fd420;
     Diff::new(entry!(0x009b_7c90, run_009b7a20::flag_test(Ptr) -> u32))
         .family(&AI)
-        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| ret(a[0] + a[1]));
@@ -230,22 +223,6 @@ fn set_nine_flags_diff() {
 
             vec![this]
         })
-        .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[
-            0x0040_3d30,
-            0x0044_b070,
-            0x004f_df60,
-            0x0050_9890,
-            0x0052_8cb0,
-            0x0056_8ab0,
-            0x0061_cc40,
-            0x0064_65f0,
-            0x006e_bf60,
-            0x006f_74f0,
-            0x0086_7510,
-            0x0096_a970,
-            0x00c5_4550,
-        ])
         .run()
         .assert_same();
 }
@@ -271,23 +248,6 @@ fn update_node() {
     const ELAPSED: u32 = 0x00979260;
     Diff::new(entry!(0x009b_7e40, run_009b7a20::update_node(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0041_81e0,
-            0x0043_9ef0,
-            0x0043_b300,
-            0x0043_b4a0,
-            0x0043_d410,
-            0x0045_0f90,
-            0x0045_7990,
-            0x0045_bc00,
-            0x006a_78f0,
-            0x0084_d030,
-            0x0096_69c0,
-            0x009b_f370,
-            0x009b_f470,
-        ])
-        .goes_by_address(&[0x0043_c490, 0x0050_8070, 0x0097_9260])
-        .goes_by_address(&[0x0044_4d00])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2060 & !0xfff, 0x1000);

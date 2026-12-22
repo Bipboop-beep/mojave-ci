@@ -34,7 +34,6 @@ fn rows_are_copied_and_scaled_by_the_mass_ratio() {
         let block = e.mem.alloc(0xa0);
         args![source, c.f32(0), block].to_vec()
     })
-    .goes_by_address(&[0x00cd_4c70])
     .run()
     .assert_same();
 }
@@ -56,7 +55,6 @@ fn scaling_a_record_scales_its_mass_and_rows() {
         let record = record(e, f32::from_bits(c.word(1)));
         args![record, c.f32(0)].to_vec()
     })
-    .goes_by_address(&[0x00cd_4c70])
     .run()
     .assert_same();
 }
@@ -78,7 +76,6 @@ fn a_record_is_given_a_new_mass_and_its_rows() {
         let record = record(e, f32::from_bits(c.word(1)));
         args![record, c.f32(0)].to_vec()
     })
-    .goes_by_address(&[0x00cd_4c70])
     .run()
     .assert_same();
 }

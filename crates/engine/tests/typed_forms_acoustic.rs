@@ -42,7 +42,6 @@ fn pair(e: &mut Engine, case: u32) -> Vec<u32> {
 fn acoustic_comparison_stops_at_first_difference() {
     Diff::new(entry!(0x0058_a220,acoustic::differs(Ptr,u32)->bool))
         .fields()
-        .goes_by_address(&[0x00ec_43fb, 0x0048_5270])
         .inputs(&[Input::Of(&[
             0, 1, 2, 0x30, 0x34, 0x38, 0x3c, 0x40, 0x44, 0x48, 0x4c, 0x50,
         ])])
@@ -55,7 +54,6 @@ fn acoustic_comparison_stops_at_first_difference() {
 fn acoustic_copy_preserves_raw_interior_byte() {
     Diff::new(entry!(0x0058_a120, acoustic::copy(Ptr, u32)))
         .fields()
-        .goes_by_address(&[0x00ec_43fb, 0x0058_e430, 0x0058_9f50, 0x0048_51b0])
         .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
         .setup(|e, c| {
             let objects = pair(e, c.word(0));
@@ -75,7 +73,6 @@ fn acoustic_copy_preserves_raw_interior_byte() {
 fn acoustic_save_emits_five_sounds_and_optional_region() {
     Diff::new(entry!(0x0058_9f70, acoustic::save(Ptr)))
         .fields()
-        .goes_by_address(&[0x0048_55a0, 0x0048_5910, 0x0048_5680])
         .inputs(&[Input::Of(&[0, 0x15, 0x2a, 0x3f]), Input::Of(&[0, 2])])
         .setup(|e, c| {
             let space = e.mem.alloc(0x54);
@@ -106,16 +103,6 @@ fn acoustic_load_repeated_sounds_short_reads_and_unknown_chunks() {
     ];
     Diff::new(entry!(0x0058_9d30,acoustic::load(Ptr,Ptr)->bool))
         .fields()
-        .goes_by_address(&[
-            0x0048_5110,
-            0x0048_4ab0,
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0047_27f0,
-            0x0047_26f0,
-            0x0058_9f50,
-        ])
         .inputs(&[Input::Of(&[0, 3, 8, 13]), Input::Flag])
         .setup(|e, c| {
             let space = e.mem.alloc(0x54);

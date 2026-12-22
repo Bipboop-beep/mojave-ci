@@ -159,7 +159,6 @@ fn is_equal_compares_the_counts_and_the_targets() {
         multi_target_transform::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00c2_83f0])
     .inputs(&[
         Input::Flag,              // the time-controller comparison
         Input::Of(&[0, 1, 2]),    // our count
@@ -194,7 +193,6 @@ fn is_equal_compares_the_counts_and_the_targets() {
         let other = target_controller(e, &theirs);
         vec![this, other]
     })
-    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -229,8 +227,6 @@ fn destructor_deletes_the_array_and_frees_the_table() {
             e.mem.set_u32(this + 0x38, table);
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -363,8 +359,6 @@ fn array_set_up_builds_the_interpolators_and_targets() {
         let this = e.mem.alloc(0x40);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1420])
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -375,7 +369,6 @@ fn vector_deleting_destructor_destroys_arrays_back_to_front() {
         0x00a2_ff70,
         multi_target_transform::blend_vector_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a3_7170])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let count = case.word(1);
@@ -423,7 +416,6 @@ fn create_pose_interpolator_builds_the_transform_from_the_target() {
         e.mem.set_u32(this + 0x38, table);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -435,8 +427,6 @@ fn member_copy_copies_the_base_then_each_interpolator() {
         multi_target_transform::copy_members(Ptr, Ptr, Ptr)
     ))
     .translation_calls_plainly(&[0x00a2_feb0])
-    .goes_by_address(&[0x00a2_feb0, 0x00a4_0aa0])
-    .goes_by_address(&[0x00a2_f8a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         array_doubles(e, true);
@@ -447,7 +437,6 @@ fn member_copy_copies_the_base_then_each_interpolator() {
         let destination = e.mem.alloc(0x40);
         vec![this, destination, 0x7777]
     })
-    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -485,7 +474,6 @@ fn process_clone_stores_the_clones_of_the_targets() {
         e.mem.set_u32(process, map);
         vec![this, process]
     })
-    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -511,7 +499,6 @@ fn rebuild_replaces_the_interpolators_and_clears_the_targets() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00aa_1420])
     .run()
     .assert_same();
 }
@@ -551,7 +538,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         0x00a3_0280,
         multi_target_transform::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x00a2_fb70])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00aa_10f0, |_, _| Ret::default());
@@ -560,8 +546,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         let this = e.mem.alloc(0x40);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -609,8 +593,6 @@ fn create_clone_makes_an_empty_controller_and_copies_into_it() {
         multi_target_transform::create_clone(Ptr, Ptr) -> Ptr
     ))
     .translation_calls_plainly(&[0x00a3_0070])
-    .goes_by_address(&[0x00a3_0070, 0x00a2_feb0])
-    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_doubles(e, true);
@@ -627,8 +609,6 @@ fn create_clone_makes_an_empty_controller_and_copies_into_it() {
         let (this, _) = controller(e, 2, vtable);
         vec![this, 0x7777]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -641,7 +621,6 @@ fn load_binary_reads_the_count_and_resolves_the_links() {
         multi_target_transform::load_binary(Ptr, Ptr)
     ))
     .translation_calls_plainly(&[0x00a2_feb0])
-    .goes_by_address(&[0x00a2_feb0])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         array_doubles(e, true);
@@ -666,8 +645,6 @@ fn load_binary_reads_the_count_and_resolves_the_links() {
         let this = e.mem.alloc(0x40);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d5e0])
-    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }
@@ -680,7 +657,6 @@ fn save_binary_writes_the_count_then_each_target_link() {
         multi_target_transform::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00c2_7120])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(TIME_CONTROLLER_SAVE_BINARY, |_, _| Ret::default());
@@ -702,7 +678,6 @@ fn save_binary_writes_the_count_then_each_target_link() {
         let this = target_controller(e, &targets);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -738,8 +713,6 @@ fn get_viewer_strings_appends_the_class_name_and_the_count() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d490])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

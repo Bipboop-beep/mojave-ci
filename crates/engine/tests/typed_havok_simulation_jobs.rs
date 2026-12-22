@@ -418,15 +418,6 @@ mod hkpcpubroadphasejob_broad_phase_job {
 
             args![owner, SECOND, job].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d0_c030,
-            0x00c9_11d0,
-            0x00cf_70f0,
-            0x00cf_7080,
-            0x00c9_1210,
-            0x00d0_4e80,
-        ])
         .run()
         .assert_same();
     }
@@ -658,7 +649,7 @@ mod hkpcpuworldraycastjob_geometry {
 
     #[test]
     fn hk_cpu_world_ray_cast_job() {
-        Diff::new(entry!(0x00df_8df0, hkpcpuworldraycastjob_geometry::hk_cpu_world_ray_cast_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00e2_abf0, CAST_BUNDLES_FIRST, CAST_BUNDLES_SECOND]).setup(|e,case|{
+        Diff::new(entry!(0x00df_8df0, hkpcpuworldraycastjob_geometry::hk_cpu_world_ray_cast_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let w = world_rig(e);
@@ -687,7 +678,7 @@ mod hkpcpuworldraycastjob_geometry {
             });
         }
 args![0x99u32+case.word(0), w.job].to_vec()
-}).goes_by_address(&[0x00c8_5750,0x00d0_4e80]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpcylindershape_geometry {
@@ -789,7 +780,7 @@ mod hkpcylindershape_geometry {
 
     #[test]
     fn hkp_cylinder_shape_cast_ray_impl() {
-        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).havok_float().goes_by_address(&[0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb,0x00ec_6040]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])])
+        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).havok_float().inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])])
             .setup(|e,case|{
 
 
@@ -935,7 +926,7 @@ mod hkpcpubuildjacobiansjob_group {
 
     #[test]
     fn hk_cpu_build_jacobians_job() {
-        Diff::new(entry!(0x00d9_4a80, hkpcpubuildjacobiansjob_group::hk_cpu_build_jacobians_job(Ptr, u32, Ptr) -> u32)).control_words(crate::ROUNDING_BY_THREAD).goes_by_address(&[0x00d7_2190,0x00d6_f460,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_4a80, hkpcpubuildjacobiansjob_group::hk_cpu_build_jacobians_job(Ptr, u32, Ptr) -> u32)).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1029,7 +1020,7 @@ mod hkpcpufirejacobiansetupcallbackjob_group {
 
     #[test]
     fn hk_cpu_fire_jacobian_setup_callback_job() {
-        Diff::new(entry!(0x00d9_4c40, hkpcpufirejacobiansetupcallbackjob_group::hk_cpu_fire_jacobian_setup_callback_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_4c40, hkpcpufirejacobiansetupcallbackjob_group::hk_cpu_fire_jacobian_setup_callback_job(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1102,7 +1093,7 @@ mod hkpcpuintegratemotionjob_group {
 
     #[test]
     fn hk_cpu_integrate_motion_job() {
-        Diff::new(entry!(0x00d9_43d0, hkpcpuintegratemotionjob_group::hk_cpu_integrate_motion_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d2_9bf0,0x00d1_a330,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_43d0, hkpcpuintegratemotionjob_group::hk_cpu_integrate_motion_job(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1210,7 +1201,7 @@ mod hkpcpukdtreebuildjob_group {
 
     #[test]
     fn hk_cpu_kd_tree_build_fast_distributed_job() {
-        Diff::new(entry!(0x00df_7e20, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_fast_distributed_job(u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00df_7e20, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_fast_distributed_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1246,12 +1237,12 @@ mod hkpcpukdtreebuildjob_group {
             ],
         );
 args![0x99u32, job].to_vec()
-}).goes_by_address(&[0x00d9_d880]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
     fn hk_cpu_kd_tree_build_fast_distributed_sub_job() {
-        Diff::new(entry!(0x00df_8440, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_fast_distributed_sub_job(u32, Ptr) -> u32)).goes_by_address(&[0x00df_3110,0x00d0_4e80,0x00df_3160]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00df_8440, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_fast_distributed_sub_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1304,12 +1295,12 @@ args![0x99u32, job].to_vec()
             e.mem.set_u32(job + offset, value);
         }
 args![0x99u32, job].to_vec()
-}).goes_by_address(&[0x00df_56a0]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
     fn hk_cpu_kd_tree_build_coordinator_job() {
-        Diff::new(entry!(0x00df_8570, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_coordinator_job(u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4400,0x00d0_4b00,0x00d0_4420,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00e2_aa70])
+        Diff::new(entry!(0x00df_8570, hkpcpukdtreebuildjob_group::hk_cpu_kd_tree_build_coordinator_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -1423,7 +1414,7 @@ mod hkpcpumoppaabbjob_group {
 
     #[test]
     fn hk_cpu_mopp_aabb_query_job() {
-        Diff::new(entry!(0x00df_7010, hkpcpumoppaabbjob_group::hk_cpu_mopp_aabb_query_job(u32, Ptr) -> u32)).goes_by_address(&[0x00dd_1da0,0x00c8_5750,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00df_7010, hkpcpumoppaabbjob_group::hk_cpu_mopp_aabb_query_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1520,7 +1511,7 @@ mod hkpcpushaperaycastjob_group {
 
     #[test]
     fn hk_cpu_shape_ray_cast_job() {
-        Diff::new(entry!(0x00df_94b0, hkpcpushaperaycastjob_group::hk_cpu_shape_ray_cast_job(u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00df_94b0, hkpcpushaperaycastjob_group::hk_cpu_shape_ray_cast_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1600,7 +1591,7 @@ mod hkpcpusolveconstraintsjobs_group {
 
     #[test]
     fn zeroes_the_block_only_without_a_selector() {
-        Diff::new(entry!(0x00d9_4570, hkpcpusolveconstraintsjobs_group::zeroes_the_block_only_without_a_selector(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80, 0x00d8_fb70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_4570, hkpcpusolveconstraintsjobs_group::zeroes_the_block_only_without_a_selector(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1633,7 +1624,7 @@ args![owner, 0x99u32, job].to_vec()
 
     #[test]
     fn hk_cpu_solve_constraints_job() {
-        Diff::new(entry!(0x00d9_47e0, hkpcpusolveconstraintsjobs_group::hk_cpu_solve_constraints_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d8_d030,0x00d0_4b50,0x00df_0680,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_47e0, hkpcpusolveconstraintsjobs_group::hk_cpu_solve_constraints_job(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1905,7 +1896,6 @@ mod hkpendofstepcallbackutil_group {
             0x00d9_e4a0,
             hkpendofstepcallbackutil_group::drops_the_matching_16_byte_entries(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d9_e2b0, 0x00d9_ec10])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2010,7 +2000,6 @@ mod hkpendofstepcallbackutil_group {
             0x00d9_e680,
             hkpendofstepcallbackutil_group::drops_the_matching_12_byte_entries(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d9_e2b0, 0x00d9_ec10])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2093,7 +2082,6 @@ mod hkpendofstepcallbackutil_group {
             0x00d9_e8b0,
             hkpendofstepcallbackutil_group::merges_by_key(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d9_ec10])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2201,14 +2189,6 @@ mod hkpendofstepcallbackutil_group {
                 Ptr, u32
             )
         ))
-        .goes_by_address(&[
-            0x00d9_e4a0,
-            0x00d9_e680,
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00cf_3dd0,
-            0x00d9_e2e0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2680,9 +2660,7 @@ args![this, end_a, end_b, 0.27f32 + case.word(0) as f32 * 0.37f32, 0.13f32].to_v
             hkpcylindershape_link::hkp_cylinder_shape_get_aabb_impl(Ptr, Ptr, f32, Ptr)
         ))
         .havok_float()
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -2935,7 +2913,7 @@ mod hkpcpuagentsectorjob_scene {
 
     #[test]
     fn hk_cpu_agent_sector_job() {
-        Diff::new(entry!(0x00d9_3380, hkpcpuagentsectorjob_scene::hk_cpu_agent_sector_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00cf_a7d0,0x00d9_3310,0x00cf_edd0,0x00d0_2e70,0x00d0_4e80,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_3380, hkpcpuagentsectorjob_scene::hk_cpu_agent_sector_job(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3040,7 +3018,7 @@ mod hkpcpupostcollidejob_scene {
 
     #[test]
     fn hk_cpu_post_collide_job() {
-        Diff::new(entry!(0x00d9_31a0, hkpcpupostcollidejob_scene::hk_cpu_post_collide_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00c9_11d0,0x00df_25f0,0x00d9_65b0,0x00c9_1210]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00d0_4e80])
+        Diff::new(entry!(0x00d9_31a0, hkpcpupostcollidejob_scene::hk_cpu_post_collide_job(Ptr, u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
 
@@ -3173,7 +3151,6 @@ mod hkpdefaultworldmaintenancemgr_scene {
             )
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00cc_0ed0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -3290,7 +3267,7 @@ mod hkpdefaultworldmemorywatchdog_scene {
 
     #[test]
     fn hkp_default_world_memory_watch_dog_remove_objects_from_island() {
-        Diff::new(entry!(0x00e4_8290, hkpdefaultworldmemorywatchdog_scene::hkp_default_world_memory_watch_dog_remove_objects_from_island(Ptr, i32, u32, Ptr))).goes_by_address(&[0x00c9_1620,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_8290, hkpdefaultworldmemorywatchdog_scene::hkp_default_world_memory_watch_dog_remove_objects_from_island(Ptr, i32, u32, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3304,7 +3281,7 @@ args![island, 4u32+case.word(0), 0x99u32, highest].to_vec()
 
     #[test]
     fn hkp_default_world_memory_watch_dog_free_heap_memory_till_requested_amount_is_available() {
-        Diff::new(entry!(0x00e4_8300, hkpdefaultworldmemorywatchdog_scene::hkp_default_world_memory_watch_dog_free_heap_memory_till_requested_amount_is_available(Ptr, Ptr))).goes_by_address(&[0x00e4_8290,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_8300, hkpdefaultworldmemorywatchdog_scene::hkp_default_world_memory_watch_dog_free_heap_memory_till_requested_amount_is_available(Ptr, Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3403,11 +3380,9 @@ mod hkpcylindershape_sdk {
             )
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -3546,7 +3521,7 @@ mod hkpcpuintegratejob_solver_tasks {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00a2_9680])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let stream = e.mem.alloc(32);
@@ -3599,8 +3574,7 @@ mod hkpcpuintegratejob_solver_tasks {
                     e.register_double(addr, |_, _| 0u32.into_ret());
                 }
                 args![task, case.word(0), island, chunks, groups].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00cb_1870,0x00cb_1930,0x00cb_1a90]).goes_by_address(&[0x00cb_1830]).run()
+            }).run()
             .assert_same();
     }
 
@@ -3645,8 +3619,7 @@ mod hkpcpuintegratejob_solver_tasks {
                 e.register_double(ENTITY_BATCH_RECALC_AABB, |_, _| 0u32.into_ret());
                 e.register_double(FINISH_ADD_AND_GET_NEXT_JOB, |_, _| 3u32.into_ret());
                 args![owner, 0x5000u32+case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00d2_8a30,0x00d1_a330,0x00d0_5020]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -3660,7 +3633,7 @@ mod hkpdisableentitycollisionfilterclass_utility {
 
     #[test]
     fn destructor_detaches_the_listener_and_frees_the_entity_array() {
-        Diff::new(entry!(0x00e4_6900, hkpdisableentitycollisionfilterclass_utility::destructor_detaches_the_listener_and_frees_the_entity_array(Ptr))).goes_by_address(&[0x00c8_5750,0x00c9_c670]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00e4_6900, hkpdisableentitycollisionfilterclass_utility::destructor_detaches_the_listener_and_frees_the_entity_array(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3785,7 +3758,6 @@ mod hkpdisplaybindingdataclass_utility {
                 Ptr
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -3805,7 +3777,7 @@ mod hkpdisplaybindingdataclass_utility {
 
     #[test]
     fn destructor_empties_both_arrays_and_keeps_borrowed_storage() {
-        Diff::new(entry!(0x00df_f730, hkpdisplaybindingdataclass_utility::destructor_empties_both_arrays_and_keeps_borrowed_storage(Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00df_f730, hkpdisplaybindingdataclass_utility::destructor_empties_both_arrays_and_keeps_borrowed_storage(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3912,9 +3884,7 @@ mod hkpcylindershape_vector {
             hkpcylindershape_vector::hkp_cylinder_shape_get_supporting_vertex_impl(Ptr, Ptr, Ptr)
         ))
         .havok_float()
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -4042,8 +4012,7 @@ mod hkpcpuworldgetclosestpointsjob_world_queries {
                 e.mem.set_u32(job + 0x38, 2);
 
                 args![0x99u32+case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00d1_d500,0x00d1_b9b0,0x00d0_4e80]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -4142,8 +4111,7 @@ mod hkpcpuworldlinearcastjob_world_queries {
                 e.mem.set_u32(job + 0x38, 0x3800);
 
                 args![0x99u32+case.word(0), job].to_vec()
-            })
-            .goes_by_address(&[0x00d1_cc50,0x00d1_c2b0,0x00d0_4e80]).goes_by_address(&[0x00df_2750]).run()
+            }).run()
             .assert_same();
     }
 }

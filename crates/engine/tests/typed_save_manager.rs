@@ -16,60 +16,6 @@ use engine_typed::save;
 
 const TICK_COUNT: u32 = 0x0045_7fe0;
 
-/// `typed_call!` addresses the manager functions reach: a test that runs one with its family
-/// off lists them so the direct branch is accounted for.
-const MANAGER_BY_ADDRESS: &[u32] = &[
-    LIST_SORT,
-    DIRECTORY_CONSTRUCT,
-    DIRECTORY_NEXT,
-    DIRECTORY_DESTRUCT,
-    FILE_CONSTRUCT,
-    FILE_DESTRUCT,
-    0x0085_0100,
-    0x0085_0330,
-    0x0085_0360,
-    0x0085_03b0,
-    0x0085_0760,
-    0x0085_0a40,
-    0x0085_0a90,
-    0x0085_0b40,
-    0x0085_0ba0,
-    0x0085_0bf0,
-    0x0085_0d60,
-    0x0085_0ea0,
-    0x0085_0ed0,
-    0x0085_0fe0,
-    0x0085_10e0,
-    0x0085_1230,
-    0x0085_1250,
-    0x0085_1330,
-    0x0085_1540,
-    0x0085_15f0,
-    0x0085_1620,
-    0x0085_1680,
-    0x0085_17c0,
-    0x0085_18d0,
-    0x0085_1980,
-    0x0085_1a20,
-    0x0085_1a60,
-    0x0085_1b00,
-    0x0085_1b40,
-    0x0085_1bf0,
-    0x0085_1cb0,
-    0x0085_1cd0,
-    0x0085_1d10,
-    0x0085_1ef0,
-    0x0085_1f10,
-    0x0085_1f30,
-    0x0085_1f50,
-    0x0085_1f60,
-    0x0085_1f90,
-    0x0085_1fc0,
-    0x0085_1ff0,
-    0x0085_2030,
-    0x0085_2060,
-    0x0085_3a30,
-];
 const GAME_DATA_UTILITY: u32 = 0x00af_2e50;
 const STRING_COPY: u32 = 0x0040_6d30;
 
@@ -93,7 +39,6 @@ fn world(e: &mut Engine) {
 fn save_00851cb0() {
     Diff::new(entry!(0x00851cb0, save::manager::fn_00851cb0(Ptr) -> u32))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0045_7fe0])
         .setup(|e, _| {
             world(e);
             e.register(TICK_COUNT, |_, _| ret(150));
@@ -110,7 +55,6 @@ fn save_00851cb0() {
 fn save_00851cd0() {
     Diff::new(entry!(0x00851cd0, save::manager::fn_00851cd0(Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0045_7fe0])
         .setup(|e, _| {
             world(e);
             e.register(TICK_COUNT, |_, _| ret(150));
@@ -127,7 +71,6 @@ fn save_00851cd0() {
 fn save_00851d10() {
     Diff::new(entry!(0x00851d10, save::manager::fn_00851d10(Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0045_7fe0])
         .setup(|e, _| {
             world(e);
             e.register(TICK_COUNT, |_, _| ret(150));
@@ -233,7 +176,6 @@ fn save_00851f30() {
 fn save_00851f50() {
     Diff::new(entry!(0x00851f50, save::manager::fn_00851f50(u32) -> u32))
         .family(&save::SAVE)
-        .goes_by_address(&[0x00af_2e50])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -248,7 +190,6 @@ fn save_00851f50() {
 fn save_00851f60() {
     Diff::new(entry!(0x00851f60, save::manager::fn_00851f60(Ptr, Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0040_6d30])
         .setup(|e, _| {
             world(e);
             let this = e.mem.alloc(0x1000);
@@ -264,7 +205,6 @@ fn save_00851f60() {
 fn save_00851f90() {
     Diff::new(entry!(0x00851f90, save::manager::fn_00851f90(Ptr, Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0040_6d30])
         .setup(|e, _| {
             world(e);
             let this = e.mem.alloc(0x1000);
@@ -280,7 +220,6 @@ fn save_00851f90() {
 fn save_00851fc0() {
     Diff::new(entry!(0x00851fc0, save::manager::fn_00851fc0(Ptr, Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0040_6d30])
         .setup(|e, _| {
             world(e);
             let this = e.mem.alloc(0x1000);
@@ -313,7 +252,6 @@ fn save_00851ff0() {
 fn save_00852030() {
     Diff::new(entry!(0x00852030, save::manager::fn_00852030(Ptr, Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0040_6d30])
         .setup(|e, _| {
             world(e);
             let this = e.mem.alloc(0x1000);
@@ -343,7 +281,6 @@ fn save_00852060() {
 fn save_00850bf0() {
     Diff::new(entry!(0x00850bf0, save::manager::fn_00850bf0(Ptr)))
         .family(&save::SAVE)
-        .goes_by_address(&[0x0047_d0b0, 0x006e_bcd0])
         .setup(|e, _| {
             e.map(0x0120_2d98, 4);
             e.mem.set_u32(0x0120_2d98, 0x5000);
@@ -352,7 +289,6 @@ fn save_00850bf0() {
             e.register(0x006e_bcd0, |_, _| Ret::default());
             vec![e.mem.alloc(4)]
         })
-        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -361,7 +297,6 @@ fn save_00850bf0() {
 fn save_008510e0() {
     Diff::new(entry!(0x008510e0, save::manager::fn_008510e0() -> u32))
         .family(&save::SAVE)
-        .goes_by_address(&[LIST_MENU_COUNT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x011d_a4f0, 4);
@@ -538,7 +473,6 @@ const FILE_ENTRY_TEST_A: u32 = 0x0084_6ad0;
 const FILE_ENTRY_IS_AUTOSAVE: u32 = 0x0084_6af0;
 const FILE_ENTRY_TEST_B: u32 = 0x0084_6b10;
 const FILE_ENTRY_SAVE_NUMBER: u32 = 0x007d_6950;
-const LIST_SORT: u32 = 0x0083_fd60;
 const LIST_CLEAR: u32 = 0x0047_0470;
 const LIST_DELETE: u32 = 0x0047_02f0;
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
@@ -937,12 +871,10 @@ fn ops_world(e: &mut Engine) {
 #[test]
 fn save_00847dd0() {
     Diff::new(entry!(0x00847dd0, save::manager_ops::fn_00847dd0(Ptr)))
-        .goes_by_address(&[0x0086_5c10])
         .setup(|e, _| {
             ops_world(e);
             vec![e.mem.alloc(0x10)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -950,13 +882,11 @@ fn save_00847dd0() {
 #[test]
 fn save_00850330() {
     Diff::new(entry!(0x00850330, save::manager_ops::fn_00850330(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_62c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             ops_world(e);
             vec![e.mem.alloc(0x40), c.word(0)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -967,7 +897,6 @@ fn save_00850360() {
         0x00850360,
         save::manager_ops::fn_00850360(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x0084_ff90])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         ops_world(e);
@@ -975,7 +904,6 @@ fn save_00850360() {
         let name = text(e, "save1");
         vec![this, name, c.word(0)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -983,13 +911,11 @@ fn save_00850360() {
 #[test]
 fn save_008515f0() {
     Diff::new(entry!(0x008515f0, save::manager_ops::fn_008515f0(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030, 0x0084_6690])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             ops_world(e);
             vec![e.mem.alloc(0x80), c.word(0)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -997,14 +923,12 @@ fn save_008515f0() {
 #[test]
 fn save_00850ea0() {
     Diff::new(entry!(0x00850ea0, save::manager_ops::fn_00850ea0(Ptr, Ptr)))
-        .goes_by_address(&[0x0084_7d00, 0x0084_d4b0])
         .setup(|e, _| {
             ops_world(e);
             let game = e.mem.alloc(0x40);
             e.mem.set_u32(SAVE_LOAD_GAME, game);
             vec![e.mem.alloc(4), e.mem.alloc(0x40)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1012,7 +936,6 @@ fn save_00850ea0() {
 #[test]
 fn save_00850ba0() {
     Diff::new(entry!(0x00850ba0, save::manager_ops::fn_00850ba0(Ptr)))
-        .goes_by_address(&[0x0047_d0b0, 0x006e_bc50, 0x006e_bc70, 0x006e_bc90])
         .setup(|e, _| {
             ops_world(e);
             // The path manager reports "not stopped" once, then "stopped".
@@ -1025,8 +948,6 @@ fn save_00850ba0() {
             e.mem.set_u32(IO_MANAGER, OPS + 0x80);
             vec![e.mem.alloc(4)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x00c3_e310])
         .run()
         .assert_same();
 }
@@ -1035,24 +956,6 @@ fn save_00850ba0() {
 fn save_00850c20() {
     Diff::new(entry!(0x00850c20, save::manager_ops::fn_00850c20(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[
-            0x0045_3a70,
-            0x0045_7d70,
-            0x0047_d0b0,
-            0x0052_5430,
-            0x005a_9d60,
-            0x006c_0720,
-            0x006c_3640,
-            0x006e_bcb0,
-            0x00ad_7230,
-            0x00ad_7740,
-            0x00ad_84e0,
-        ])
-        // The path manager's update and cancel, the pathing family's.
-        .goes_by_address(&[0x006e_bc50, 0x006e_bcf0])
-        .goes_by_address(&[0x005b_4940])
-        .goes_by_address(&[0x005b_b4d0])
-        .goes_by_address(&[0x0093_e770])
         .setup(|e, _| {
             ops_world(e);
             e.mem.set_u32(OPS + 4, 0);
@@ -1067,11 +970,6 @@ fn save_00850c20() {
             e.mem.set_u32(WORLD, OPS + 0xb0);
             vec![e.mem.alloc(4)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x0052_7fc0])
-        .goes_by_address(&[0x0044_8420])
-        .goes_by_address(&[0x00a7_4410])
-        .goes_by_address(&[0x00aa_4db0])
         .run()
         .assert_same();
 }
@@ -1079,32 +977,7 @@ fn save_00850c20() {
 #[test]
 fn save_00850d60() {
     Diff::new(entry!(0x00850d60, save::manager_ops::fn_00850d60(Ptr)))
-        .goes_by_address(&[0x0070_0960])
-        .goes_by_address(&[0x005f_5880])
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0044_8620])
-        .goes_by_address(&[
-            0x0040_3e20,
-            0x0045_3a70,
-            0x0045_7d70,
-            0x0045_9a00,
-            0x0047_d0b0,
-            0x0048_3710,
-            0x0058_6170,
-            0x006c_0720,
-            0x006c_39c0,
-            0x006e_bcd0,
-            0x006f_ca90,
-            0x0083_0660,
-            0x0084_cc40,
-            0x0086_f670,
-            0x0086_f6a0,
-            0x0097_7660,
-            0x00ad_8740,
-        ])
-        .goes_by_address(&[0x004b_a8d0])
-        .goes_by_address(&[0x007d_0bb0, 0x007d_0bd0])
-        .goes_by_address(&[0x0078_cfc0, 0x00a2_5920])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             ops_world(e);
@@ -1125,10 +998,6 @@ fn save_00850d60() {
             e.mem.set_u32(FADER_MANAGER, OPS + 0x400);
             vec![e.mem.alloc(4)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x0057_5d70])
-        .goes_by_address(&[0x00a7_4410])
-        .goes_by_address(&[0x009c_a410])
         .run()
         .assert_same();
 }
@@ -1139,7 +1008,6 @@ fn save_00851120() {
         0x00851120,
         save::manager_ops::bgssaveloadmanager_get_version_info(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00ec_61c0])
     .setup(|e, _| {
         ops_world(e);
         e.register(GET_USER_NAME, |e, a| {
@@ -1158,7 +1026,6 @@ fn save_00851120() {
         let buffer = e.mem.alloc(0x104);
         vec![e.mem.alloc(4), buffer, 0x104]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1169,14 +1036,12 @@ fn save_008518d0() {
         0x008518d0,
         save::manager_ops::bgssaveloadmanager_scrub_file_name(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0044_a670])
     .setup(|e, _| {
         ops_world(e);
         let name = e.mem.alloc(0x40);
         e.mem.set_cstr(name, b"a/b\\c:d*e?f\"g\x01h~i");
         vec![e.mem.alloc(4), name]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1187,13 +1052,6 @@ fn save_00851980() {
         0x00851980,
         save::manager_ops::bgssaveloadmanager_is_save_file_name_generated(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[
-        0x0040_3df0,
-        0x0040_6d30,
-        0x0040_6d50,
-        0x0044_a670,
-        0x0045_64f0,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         ops_world(e);
@@ -1206,7 +1064,6 @@ fn save_00851980() {
         };
         vec![e.mem.alloc(4), name]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1229,7 +1086,6 @@ fn save_00851aa0() {
             };
             vec![e.mem.alloc(4), name]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1241,8 +1097,6 @@ fn save_00851b40() {
         save::manager_ops::bgssaveloadmanager_get_player_location_name(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_6d30])
-    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         ops_world(e);
@@ -1259,8 +1113,6 @@ fn save_00851b40() {
         let buffer = e.mem.alloc(0x104);
         vec![e.mem.alloc(4), buffer]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
-    .goes_by_address(&[0x0057_8870])
     .run()
     .assert_same();
 }
@@ -1282,7 +1134,6 @@ fn save_00851bf0() {
         let buffer = e.mem.alloc(0x104);
         vec![e.mem.alloc(4), buffer, c.word(0)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1290,7 +1141,6 @@ fn save_00851bf0() {
 #[test]
 fn save_00850fe0() {
     Diff::new(entry!(0x00850fe0, save::manager_ops::fn_00850fe0(Ptr, bool) -> bool))
-        .goes_by_address(&[0x004f_8960, 0x0052_5430, 0x0070_2400, 0x0070_2440])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
             Input::Flag,
@@ -1332,8 +1182,6 @@ fn save_00850fe0() {
             e.register(LIST_MENU_COUNT, |e, _| ret((e.mem.u32(OPS) == 9) as u32));
             vec![e.mem.alloc(4), c.word(1)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x0093_a740])
         .run()
         .assert_same();
 }
@@ -1344,7 +1192,6 @@ fn save_00850ed0() {
         0x00850ed0,
         save::manager_ops::bgssaveloadmanager_load_game_header(Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0040_3df0, 0x0084_d8c0])
     .inputs(&[Input::Of(&[0x2f, 0x30, 0, 0x31])])
     .setup(|e, c| {
         ops_world(e);
@@ -1360,7 +1207,6 @@ fn save_00850ed0() {
         }
         vec![e.mem.alloc(4), e.mem.alloc(0x40)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1371,8 +1217,6 @@ fn save_00851250() {
         0x00851250,
         save::manager_ops::fn_00851250(Ptr, Ptr, i32)
     ))
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_6d30, 0x0044_a670])
-    .goes_by_address(&[0x0040_8b20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         ops_world(e);
@@ -1390,7 +1234,6 @@ fn save_00851250() {
         e.mem.set_u32(this + 0x14, current);
         vec![this, name.addr(), 7]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1440,18 +1283,6 @@ fn save_00850760() {
         save::manager_ops::fn_00850760(Ptr, Ptr, u32, u8, u8) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_3df0,
-        0x0040_6d30,
-        0x0040_8d60,
-        0x004b_7210,
-        0x0070_3d50,
-        0x0070_3e10,
-        0x0084_63c0,
-        0x0084_7df0,
-        0x0087_7430,
-    ])
-    .goes_by_address(&[0x0071_4d70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         let manager = load_world(e);
@@ -1476,8 +1307,6 @@ fn save_00850760() {
         };
         vec![manager, name.addr(), 0xffff_ffff, 0, 1]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
-    .goes_by_address(&[0x0085_0030])
     .run()
     .assert_same();
 }
@@ -1486,7 +1315,6 @@ fn save_00850760() {
 fn save_00850720() {
     Diff::new(entry!(0x00850720, save::manager_ops::fn_00850720()))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0070_3fa0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             load_world(e);
@@ -1497,8 +1325,6 @@ fn save_00850720() {
             e.register(MESSAGE_BOX_RESULT, |e, _| ret(e.mem.u32(OPS) & 0xff));
             vec![]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }
@@ -1511,7 +1337,6 @@ fn save_008509a0() {
             let manager = save_world(e);
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1524,7 +1349,6 @@ fn save_008509f0() {
             let manager = load_world(e);
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1533,14 +1357,12 @@ fn save_008509f0() {
 fn save_00850a40() {
     Diff::new(entry!(0x00850a40, save::manager_ops::fn_00850a40(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[SKY_UPDATE, 0x0045_3850])
         .setup(|e, _| {
             let manager = save_world(e);
             e.mem.set_u8(manager + 0x0f, 1);
             e.mem.set_u8(manager + 0x0e, 1);
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1549,8 +1371,6 @@ fn save_00850a40() {
 fn save_00850a90() {
     Diff::new(entry!(0x00850a90, save::manager_ops::fn_00850a90(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[SKY_UPDATE, 0x0045_3850, 0x0040_37f0])
-        .goes_by_address(&[0x0040_48e0])
         .setup(|e, _| {
             let manager = save_world(e);
             e.mem.set_u8(manager + 0x11, 1);
@@ -1559,7 +1379,6 @@ fn save_00850a90() {
             e.register(PLAYER_NAME, |_, _| ret(EMPTY_STRING));
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1567,7 +1386,6 @@ fn save_00850a90() {
 #[test]
 fn save_00850b40() {
     Diff::new(entry!(0x00850b40, save::manager_ops::fn_00850b40(Ptr)))
-        .goes_by_address(&[0x0044_a670])
         .setup(|e, _| {
             ops_world(e);
             e.mem.set_u32(PLAYER, OPS + 0x180);
@@ -1576,8 +1394,6 @@ fn save_00850b40() {
             let buffer = e.mem.alloc(0x104);
             vec![buffer]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1597,7 +1413,6 @@ fn save_008512f0() {
         e.mem.set_u32(manager + 0x18, 0xffff_ffff);
         vec![manager]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1609,15 +1424,6 @@ fn save_00850100() {
         save::manager_ops::bgssaveloadmanager_close_save_file(Ptr, Ptr, bool)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0040_6d50,
-        0x0043_d4d0,
-        0x0044_a670,
-        0x0084_ff90,
-        0x00ec_862c,
-        0x00ec_bf05,
-    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {
         ops_world(e);
@@ -1632,7 +1438,6 @@ fn save_00850100() {
         e.mem.set_u32(file, path);
         vec![e.mem.alloc(0x40), file, c.word(0)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1661,7 +1466,6 @@ fn save_008467e0() {
         e.register(LIST_COUNT, |_, _| ret(3));
         vec![entry]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1673,18 +1477,6 @@ fn save_008503b0() {
         save::manager_ops::bgssaveloadmanager_save_game(Ptr, Ptr, u32, bool) -> bool
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(pending::CELL_QUERIES)
-    .goes_by_address(&[
-        0x0040_6d30,
-        0x0044_1110,
-        0x0062_0b80,
-        0x0084_7850,
-        0x0084_7d00,
-        0x0084_ab20,
-        0x0084_e250,
-    ])
-    .goes_by_address(&[0x0056_21d0])
-    .goes_by_address(&[0x0045_1010])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);
@@ -1707,8 +1499,6 @@ fn save_008503b0() {
         };
         vec![manager, name.addr(), 0xffff_ffff, 0]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
-    .goes_by_address(&[0x0085_0030])
     .run()
     .assert_same();
 }
@@ -1717,15 +1507,6 @@ fn save_008503b0() {
 fn save_00851330() {
     Diff::new(entry!(0x00851330, save::manager_ops::fn_00851330(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1000,
-            0x0040_6d50,
-            0x0084_6ad0,
-            0x0084_6af0,
-            0x0084_6b10,
-            0x0096_a2d0,
-        ])
-        .goes_by_address(&[0x007d_6950, 0x0084_ff30])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             ops_world(e);
@@ -1801,7 +1582,6 @@ fn save_00851330() {
             });
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1810,7 +1590,6 @@ fn save_00851330() {
 fn save_00851540() {
     Diff::new(entry!(0x00851540, save::manager_ops::fn_00851540(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_02f0, 0x0047_0470])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             ops_world(e);
@@ -1831,7 +1610,6 @@ fn save_00851540() {
             }
             vec![manager]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
         .run()
         .assert_same();
 }
@@ -1855,9 +1633,6 @@ fn save_00851620() {
             e.register(LIST_COUNT, |_, _| ret(2));
             vec![manager, e.mem.alloc(0x7c)]
         })
-        .goes_by_address(MANAGER_BY_ADDRESS)
-        .goes_by_address(&[0x0090_5330])
-        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -1869,13 +1644,6 @@ fn save_00851680() {
         save::manager_ops::fn_00851680(Ptr, Ptr, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_6d30,
-        0x0044_a670,
-        0x0084_65b0,
-        0x0084_6a20,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         ops_world(e);
@@ -1890,7 +1658,6 @@ fn save_00851680() {
         };
         vec![manager, name, 0xffff_ffff, 0]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1902,7 +1669,6 @@ fn save_008517c0() {
         save::manager_ops::bgssaveloadmanager_generate_save_file_name(Ptr, Ptr, bool, bool)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3df0, 0x0044_a670])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         ops_world(e);
@@ -1917,8 +1683,6 @@ fn save_008517c0() {
         let buffer = e.mem.alloc(0x104);
         vec![manager, buffer, c.word(0), c.word(1)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1930,7 +1694,6 @@ fn save_00851d90() {
         save::manager_ops::bgssaveloadmanager_update_queued_saves(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0070_1450, 0x0070_5ea0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);
@@ -1948,7 +1711,6 @@ fn save_00851d90() {
         e.register(PLAYER_NAME, |_, _| ret(EMPTY_STRING));
         vec![manager]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }
@@ -1960,37 +1722,6 @@ fn save_00852080() {
         save::manager_ops::bgssaveloadmanager_copy_save_games(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0040_1000,
-        0x0040_3df0,
-        0x0040_6d50,
-        0x0040_8d60,
-        0x0043_6aa0,
-        0x0044_a670,
-        0x0045_64f0,
-        0x004f_1540,
-        0x0050_f9c0,
-        0x0065_c290,
-        0x0068_efb0,
-        0x006e_a330,
-        0x0084_61e0,
-        0x0084_65b0,
-        0x0084_dab0,
-        0x0085_26c0,
-        0x0085_26d0,
-        0x008d_85e0,
-        0x00af_2640,
-    ])
-    .goes_by_address(&[0x0040_fca0])
-    .goes_by_address(&[
-        0x0075_f8c0,
-        0x007d_5140,
-        0x007d_5160,
-        0x007d_5180,
-        0x007d_6970,
-        0x0085_2700,
-    ])
-    .goes_by_address(&[0x004d_e2d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         ops_world(e);
@@ -2066,7 +1797,6 @@ fn save_00852080() {
         e.register(GAME_DATA_UTILITY, |e, _| ret(e.mem.u32(OPS + 0x804)));
         vec![manager, c.word(0)]
     })
-    .goes_by_address(MANAGER_BY_ADDRESS)
     .run()
     .assert_same();
 }

@@ -575,7 +575,6 @@ trait Updates {
 impl Updates for Diff {
     fn updates(self) -> Diff {
         self.nodes()
-            .goes_by_address(&[0x005d_bf20, 0x00ec_7750])
             .ignore_calls(IN_PLACE)
             .ignore_calls(UPDATE_IN_PLACE)
             .translation_calls_plainly(UPDATE_PLAIN)
@@ -592,16 +591,6 @@ fn contacts_update() {
         .inputs(UPDATE)
         .float_sweep(FLOAT_SWEEP)
         .expect_stops(update_stops)
-        .goes_by_address(&[0x00aa_5230])
-        .goes_by_address(&[
-            0x0062_b0a0,
-            0x0062_d350,
-            0x0062_d4b0,
-            0x0062_e150,
-            0x0063_0100,
-            0x0063_0b40,
-            0x0083_7550,
-        ])
         .run()
         .assert_same();
 }
@@ -690,16 +679,6 @@ fn contacts_update_slow_body() {
             Input::F32Swept(0x428c_0000),
         ])
         .max_cases(64)
-        .goes_by_address(&[0x00aa_5230])
-        .goes_by_address(&[
-            0x0062_b0a0,
-            0x0062_d350,
-            0x0062_d4b0,
-            0x0062_e150,
-            0x0063_0100,
-            0x0063_0b40,
-            0x0083_7550,
-        ])
         .run()
         .assert_same();
 }
@@ -736,16 +715,6 @@ fn contacts_update_rounding() {
         .inputs(ROUNDING)
         .max_cases(128)
         .float_sweep(FLOAT_SWEEP)
-        .goes_by_address(&[0x00aa_5230])
-        .goes_by_address(&[
-            0x0062_b0a0,
-            0x0062_d350,
-            0x0062_d4b0,
-            0x0062_e150,
-            0x0063_0100,
-            0x0063_0b40,
-            0x0083_7550,
-        ])
         .run()
         .assert_same();
 }

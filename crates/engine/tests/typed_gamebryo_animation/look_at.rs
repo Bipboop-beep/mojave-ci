@@ -269,7 +269,6 @@ fn look_at_process_clone() {
             e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
-        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }
@@ -312,7 +311,6 @@ fn look_at_is_equal() {
     // answers, both flags words, whether either look-at object is there, and whether the
     // interpolators are.
     Diff::new(entry!(0x00a4_bc40, look_at::is_equal(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x00ba_87d0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -625,7 +623,6 @@ fn look_at_update() {
         let (this, target, out) = update_world(e, case);
         vec![this, case.f32(7).to_bits(), target, out]
     })
-    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -668,7 +665,6 @@ fn look_at_copy_members() {
             }
             vec![this, copy, 0x9000]
         })
-        .goes_by_address(&[0x00a5_d680])
         .run()
         .assert_same();
 }
@@ -693,7 +689,6 @@ fn look_at_create_object() {
             vec![]
         })
         .translation_calls_plainly(&[0x00a4_bcf0])
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -711,7 +706,6 @@ fn look_at_scalar_deleting_destructor() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![0x5000, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -756,7 +750,6 @@ fn look_at_create_clone() {
         vec![this, 0x9000]
     })
     .translation_calls_plainly(&[0x00a4_bcf0, 0x00a4_c4b0])
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -801,7 +794,6 @@ fn look_at_load_binary() {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
         .run()
         .assert_same();
 }
@@ -810,7 +802,6 @@ fn look_at_load_binary() {
 fn look_at_save_binary() {
     // The look-at object and which interpolators are there.
     Diff::new(entry!(0x00a4_c700, look_at::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a7_24d0])
         .inputs(&[
             Input::Of(&[0, 0x5000]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -834,7 +825,6 @@ fn look_at_save_binary() {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }
@@ -877,8 +867,6 @@ fn look_at_get_viewer_strings() {
                 .set_u16(strings + 0xe, u16::try_from(case.word(2)).unwrap());
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

@@ -846,7 +846,6 @@ fn anim_note_at_and_play_notes() {
             if variant == 22 { 0 } else { sequence },
         ]
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

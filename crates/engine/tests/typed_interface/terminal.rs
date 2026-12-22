@@ -66,9 +66,6 @@ fn initialize_loads_or_reuses_models_and_honors_set_terminal_model() {
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
         .family(&sky::SKY)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0070_7b50])
-        .goes_by_address(&[0x0045_c670])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Flag,

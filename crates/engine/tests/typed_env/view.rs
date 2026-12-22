@@ -49,7 +49,6 @@ fn set_group() {
     Diff::new(entry!(0x0063_1c50, view::set_group(Ptr, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::scripts::SCRIPTS)
-        .goes_by_address(&[0x0043_b4f0, 0x0062_6cb0])
         .inputs(&[Input::Of(&[0, 0x1234, 0xdead_beef])])
         .setup(|e, c| {
             let caster = e.mem.alloc(12);
@@ -77,7 +76,6 @@ fn set_world() {
     Diff::new(entry!(0x0063_1ca0, view::set_world(Ptr, Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x00ca_bb00, 0x00c6_8e30])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let caster = e.mem.alloc(12);
@@ -110,15 +108,6 @@ fn initialize() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::scripts::SCRIPTS)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x0056_e950,
-            0x0056_e090,
-            0x004a_39f0,
-            0x0056_e120,
-            0x0056_e2d0,
-            0x0056_ea90,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0x3f80_0000, 0x8000_0000, 0x7f80_0123]),
@@ -222,7 +211,6 @@ fn copy_transform() {
             });
             vec![dest, source]
         })
-        .goes_by_address(&[0x0062_1990])
         .run()
         .assert_same();
 }

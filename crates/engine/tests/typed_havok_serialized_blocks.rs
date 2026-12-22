@@ -133,7 +133,6 @@ fn collect_first_table() {
         let mode = c.word(0);
         table(e, 0x24, mode)
     })
-    .goes_by_address(&[0x00e0_30c0, 0x00e0_2f30, 0x00c8_5750, 0x00c9_0940])
     .run()
     .assert_same();
 }
@@ -149,7 +148,6 @@ fn collect_second_table() {
         let mode = c.word(0);
         table(e, 0x28, mode)
     })
-    .goes_by_address(&[0x00e0_30c0, 0x00e0_2f30, 0x00c8_5750, 0x00c9_0940])
     .run()
     .assert_same();
 }
@@ -191,8 +189,6 @@ fn update_class_list() {
         }
         vec![list, 17]
     })
-    .goes_by_address(&[0x00c8_5750, 0x00e0_4d30, 0x00cb_1a90, 0x00a2_9680])
-    .goes_by_address(&[0x00cb_1fe0])
     .run()
     .assert_same();
 }
@@ -205,7 +201,6 @@ fn release_tree() {
             let mode = c.word(0);
             tree(e, false, mode)
         })
-        .goes_by_address(&[0x00c8_5750, 0x00e0_5c20])
         .run()
         .assert_same();
 }

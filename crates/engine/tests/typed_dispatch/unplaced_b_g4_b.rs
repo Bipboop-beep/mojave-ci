@@ -11,35 +11,6 @@ use std::rc::Rc;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const SENTINEL: u32 = 0x6b6b_6b6b;
 
-const EXTERNAL_DOUBLES: &[u32] = &[
-    0x004b_4ab0,
-    0x00a2_6df0,
-    0x00a6_3520,
-    0x00a6_41f0,
-    0x00a6_4900,
-    0x00a6_4df0,
-    0x00a7_1d30,
-    0x00a7_45c0,
-    0x00a7_4600,
-    0x00a7_b300,
-    0x00a7_b4a0,
-    0x00a8_9af0,
-    0x00c2_5ac0,
-    0x00c4_c8d0,
-    0x00c4_c920,
-    0x00c7_5c00,
-    0x00c7_d3b0,
-    0x00c7_e9a0,
-    0x00c8_5750,
-    0x00c9_c1d0,
-    0x00cb_c510,
-    0x00cf_09a0,
-    0x00d0_8260,
-    0x00d2_1ce0,
-    0x00ec_6130,
-    0x00ec_7230,
-];
-
 trait G4BDiff {
     fn g4b(self) -> Diff;
     fn g4b_float(self) -> Diff;
@@ -47,9 +18,7 @@ trait G4BDiff {
 
 impl G4BDiff for Diff {
     fn g4b(self) -> Diff {
-        self.family_with_doubles(&DISPATCH)
-            .goes_by_address(EXTERNAL_DOUBLES)
-            .max_calls(4000)
+        self.family_with_doubles(&DISPATCH).max_calls(4000)
     }
 
     fn g4b_float(self) -> Diff {

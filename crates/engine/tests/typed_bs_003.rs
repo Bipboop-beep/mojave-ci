@@ -580,8 +580,6 @@ mod bsaudiomanager_cases {
                 });
                 args![task, sound].to_vec()
             })
-            .goes_by_address(&[0x00af_4310])
-            .goes_by_address(&[0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
             .run()
             .assert_same();
         }
@@ -604,7 +602,6 @@ mod bsaudiomanager_cases {
                 });
                 args![task].to_vec()
             })
-            .goes_by_address(&[0x00c3_cea0])
             .run()
             .assert_same();
         }
@@ -636,7 +633,6 @@ mod bsaudiomanager_cases {
                 let block = e.mem.alloc(0x38);
                 args![block, 1].to_vec()
             })
-            .goes_by_address(&[0x00c3_cea0])
             .run()
             .assert_same();
         }
@@ -761,7 +757,6 @@ mod bsaudiomanager_cases {
                 e.register(THREAD_BASE_CONSTRUCTOR, |_, a| ret(a[0]));
                 args![thread].to_vec()
             })
-            .goes_by_address(&[0x00aa_6360])
             .run()
             .assert_same();
         }
@@ -792,7 +787,6 @@ mod bsaudiomanager_cases {
                 });
                 args![thread].to_vec()
             })
-            .goes_by_address(&[0x00aa_63c0])
             .run()
             .assert_same();
         }
@@ -832,7 +826,6 @@ mod bsaudiomanager_cases {
                 let block = e.mem.alloc(0x4c);
                 args![block, 1].to_vec()
             })
-            .goes_by_address(&[0x00aa_63c0])
             .run()
             .assert_same();
         }
@@ -895,7 +888,6 @@ mod bsaudiomanager_cases {
                 });
                 args![thread].to_vec()
             })
-            .goes_by_address(&[0x00aa_6590])
             .run()
             .assert_same();
         }
@@ -939,7 +931,6 @@ mod bsaudiomanager_cases {
                 let _second = e.mem.alloc(0x20);
                 args![stack, first].to_vec()
             })
-            .goes_by_address(&[0x00ae_86d0])
             .run()
             .assert_same();
         }
@@ -996,7 +987,6 @@ mod bsaudiomanager_cases {
                 e.call(0x00ae75f0, &args![stack, second]);
                 args![stack].to_vec()
             })
-            .goes_by_address(&[0x00ae_86d0])
             .run()
             .assert_same();
         }
@@ -1022,7 +1012,6 @@ mod bsaudiomanager_cases {
 
                 args![block, 1].to_vec()
             })
-            .goes_by_address(&[0x00ad_93f0])
             .run()
             .assert_same();
         }
@@ -1054,7 +1043,6 @@ mod bsaudiomanager_cases {
                 e.set(source, BSSoundInfo::bIsPlaying, 1);
                 args![target, source].to_vec()
             })
-            .goes_by_address(&[0x00ae_88c0])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1096,7 +1084,6 @@ mod bsaudiomanager_cases {
                 let to = fake_message(e, [0, 0, 0, 0], [0.0; 3]);
                 args![to, from].to_vec()
             })
-            .goes_by_address(&[0x006e_5cc0])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1117,7 +1104,6 @@ mod bsaudiomanager_cases {
                     e.mem.set_u32(wanted, 20);
                     args![list, wanted].to_vec()
                 })
-                .goes_by_address(&[0x00ae_8090])
                 .run()
                 .assert_same();
         }
@@ -1146,7 +1132,6 @@ mod bsaudiomanager_cases {
                 };
                 args![list].to_vec()
             })
-            .goes_by_address(&[0x0045_cee0])
             .run()
             .assert_same();
         }
@@ -1268,7 +1253,6 @@ mod bsaudiomanager_cases {
             ))
             .family(&BS_AUDIO)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
-            .goes_by_address(&[0x00c4_5830])
             .setup(|e, c| {
                 engine(e);
                 let vtable = fake_vtable(e, 0x7200_0000);
@@ -1374,7 +1358,6 @@ mod bsaudiomanager_cases {
                 e.mem.set_u32(from.addr() + 0x22c, 0x7fc0_0123);
                 args![to, from].to_vec()
             })
-            .goes_by_address(&[0x00ec_6370])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1401,7 +1384,6 @@ mod bsaudiomanager_cases {
                 }
                 args![info].to_vec()
             })
-            .goes_by_address(&[0x00ae_8770])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1435,7 +1417,6 @@ mod bsaudiomanager_cases {
                 e.set(from, BSSoundInfo::bIsPlaying, 1);
                 args![to, from].to_vec()
             })
-            .goes_by_address(&[0x00ae_8770, 0x00ae_88c0])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1458,7 +1439,6 @@ mod bsaudiomanager_cases {
 
                 args![info].to_vec()
             })
-            .goes_by_address(&[0x00ae_8830])
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
@@ -1537,7 +1517,6 @@ mod bsaudiomanager_cases {
                     e.mem.set_u32(slot, 0xabcd);
                     args![list, slot].to_vec()
                 })
-                .goes_by_address(&[0x0043_a010, 0x00a1_1db0])
                 .run()
                 .assert_same();
         }
@@ -1565,7 +1544,6 @@ mod bsaudiomanager_cases {
                 let object = counted_object(e, &vtable, 2);
                 args![0, node, 77, object].to_vec()
             })
-            .goes_by_address(&[0x006e_5cc0])
             .run()
             .assert_same();
         }
@@ -1592,7 +1570,6 @@ mod bsaudiomanager_cases {
                 });
                 args![0x1000, 0x2000].to_vec()
             })
-            .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
             .run()
             .assert_same();
         }
@@ -1666,7 +1643,6 @@ mod lifecycle {
             });
             vec![map, 3]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1688,7 +1664,6 @@ mod lifecycle {
             });
             vec![map, 3]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1710,7 +1685,6 @@ mod lifecycle {
             });
             vec![map, 3]
         })
-        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
         .run()
         .assert_same();
     }
@@ -1719,37 +1693,31 @@ mod lifecycle {
         Diff::new(entry!(0x00ae_8c30, bsaudiomanager::fn_00ae8c30(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8c60, bsaudiomanager::fn_00ae8c60(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8ce0, bsaudiomanager::fn_00ae8ce0(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8d10, bsaudiomanager::fn_00ae8d10(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8d90, bsaudiomanager::fn_00ae8d90(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8e70, bsaudiomanager::fn_00ae8e70(u32)))
             .family(&BS_AUDIO)
             .setup(|e, _| vec![empty_map(e)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -1759,33 +1727,29 @@ mod lifecycle {
             .family(&BS_AUDIO)
             .inputs(&[Input::Flag])
             .setup(|e, c| vec![empty_map(e), c.word(0)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_8f70,bsaudiomanager::fn_00ae8f70(u32, u32)-> u32))
             .family(&BS_AUDIO)
             .inputs(&[Input::Flag])
             .setup(|e, c| vec![empty_map(e), c.word(0)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_9010,bsaudiomanager::fn_00ae9010(u32, u32)-> u32))
             .family(&BS_AUDIO)
             .inputs(&[Input::Flag])
             .setup(|e, c| vec![empty_map(e), c.word(0)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_9060,bsaudiomanager::fn_00ae9060(u32, u32)-> u32))
             .family(&BS_AUDIO)
             .inputs(&[Input::Flag])
             .setup(|e, c| vec![empty_map(e), c.word(0)])
-            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
-        Diff::new(entry!(0x00ae_9100,bsaudiomanager::ni_t_map_base_reference_scalar_deleting_destructor(u32, u32)-> u32)).family(&BS_AUDIO).inputs(&[Input::Flag]).setup(|e,c|vec![empty_map(e),c.word(0)]).goes_by_address(&[0x00aa_10f0])
+        Diff::new(entry!(0x00ae_9100,bsaudiomanager::ni_t_map_base_reference_scalar_deleting_destructor(u32, u32)-> u32)).family(&BS_AUDIO).inputs(&[Input::Flag]).setup(|e,c|vec![empty_map(e),c.word(0)])
         .run().assert_same();
-        Diff::new(entry!(0x00ae_9150,bsaudiomanager::ni_t_pointer_map_reference_scalar_deleting_destructor(u32, u32)-> u32)).family(&BS_AUDIO).inputs(&[Input::Flag]).setup(|e,c|vec![empty_map(e),c.word(0)]).goes_by_address(&[0x00aa_10f0])
+        Diff::new(entry!(0x00ae_9150,bsaudiomanager::ni_t_pointer_map_reference_scalar_deleting_destructor(u32, u32)-> u32)).family(&BS_AUDIO).inputs(&[Input::Flag]).setup(|e,c|vec![empty_map(e),c.word(0)])
         .run().assert_same();
     }
     #[test]
@@ -1810,7 +1774,6 @@ mod lifecycle {
             });
             vec![map, 42, 0]
         })
-        .goes_by_address(&[0x006e_5cc0])
         .run()
         .assert_same();
     }
@@ -1823,7 +1786,6 @@ mod lifecycle {
         .family(&BS_AUDIO)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![map_with_node(e).0, 42 + c.word(0), e.mem.alloc(4)])
-        .goes_by_address(&[0x006e_5cc0])
         .run()
         .assert_same();
     }
@@ -1848,7 +1810,6 @@ mod lifecycle {
             e.mem.set_u32(out, node);
             vec![map, out, out + 4, out + 8]
         })
-        .goes_by_address(&[0x006e_5cc0])
         .run()
         .assert_same();
     }
@@ -1939,7 +1900,6 @@ mod lifecycle {
         ))
         .family(&BS_AUDIO)
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00aa_3e40, 0x00a0_c6c0, 0x00ad_b1a0])
         .inputs(&[Input::Of(&[0x4086_6666, 0x3a83_126f, 0, 0x3fa0_0000])])
         .setup(|e, c| {
             let m = manager(e);
@@ -2042,7 +2002,6 @@ mod lifecycle {
             manager(e);
             vec![e.new_object::<AudioLoadTask>().addr()]
         })
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
     }
@@ -2057,7 +2016,6 @@ mod lifecycle {
             manager(e);
             vec![e.new_object::<AudioLoadTask>().addr(), 0, 0]
         })
-        .goes_by_address(&[0x00ad_9060])
         .run()
         .assert_same();
     }
@@ -2089,15 +2047,6 @@ mod lifecycle {
         .family(&BS_AUDIO)
         .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99, 100])])
-        .goes_by_address(&[
-            0x00ad_a330,
-            0x00af_25b0,
-            0x00ec_7750,
-            0x00a0_c850,
-            0x00ec_6370,
-            0x00ec_6380,
-            0x00ec_65a6,
-        ])
         .setup(|e, c| {
             let m = manager(e);
             let page = c.word(0);
@@ -2198,7 +2147,6 @@ mod lifecycle {
             e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
             vec![m, 99]
         })
-        .goes_by_address(&[0x00ad_a330])
         .run()
         .assert_same();
     }
@@ -2210,7 +2158,6 @@ mod lifecycle {
         ))
         .family(&BS_AUDIO)
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ad_b1a0, 0x00ad_a5d0, 0x00a1_e380])
         .inputs(&[
             Input::Of(&[1, 2, 7, 10, 71, 99]),
             Input::Of(&[100, 101, 300]),
@@ -2394,16 +2341,6 @@ mod lifecycle {
             ]),
             Input::Of(&[0, 1, 2, 3]),
         ])
-        .goes_by_address(&[
-            0x00aa_5230,
-            0x00ad_a5d0,
-            0x00ad_b1a0,
-            0x00ad_af80,
-            0x00ad_bb30,
-            0x0043_a010,
-            0x00a1_1db0,
-            0x006e_5cc0,
-        ])
         .setup(process_case)
         .run()
         .assert_same();
@@ -2421,7 +2358,6 @@ mod lifecycle {
             Input::Of(&[13, 14, 24, 25, 26, 27, 28, 29, 42, 55, 56]),
             Input::Of(&[0, 1, 2, 3]),
         ])
-        .goes_by_address(&[0x00a0_c850, 0x00ad_b1a0])
         .setup(|e, c| {
             let args = process_case(e, c);
             let m = args[0];
@@ -2519,20 +2455,6 @@ mod lifecycle {
         .inputs(&[
             Input::Of(&[37, 39, 40, 41, 51, 52, 53]),
             Input::Of(&[0, 1, 2, 3]),
-        ])
-        .goes_by_address(&[
-            0x00ad_b1a0,
-            0x00ad_a5d0,
-            0x006e_5cc0,
-            0x0045_cec0,
-            0x00ad_cd80,
-            0x00aa_6590,
-            0x00a1_e240,
-            0x0066_b0d0,
-            0x00c4_5830,
-            0x00ec_6130,
-            0x00ad_d1e0,
-            0x00a0_c6c0,
         ])
         .setup(|e, c| {
             let args = process_case(e, c);
@@ -2645,7 +2567,6 @@ mod lifecycle {
             bsaudiomanager::audio_load_task_run(Ptr<AudioLoadTask>)
         ))
         .family(&BS_AUDIO)
-        .goes_by_address(&[0x00ad_9060, 0x00ad_b1a0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let m = manager(e);

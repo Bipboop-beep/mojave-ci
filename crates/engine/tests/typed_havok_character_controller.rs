@@ -49,7 +49,6 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family_with_doubles(&engine_typed::havok::HAVOK)
-            .goes_by_address(&[0x00ca_c900, 0x00ca_9600, 0x00ca_95e0, 0x00b4_df30])
             .max_calls(MAX_CALLS)
     }
 }
@@ -262,7 +261,6 @@ mod controller_area {
             cc::bhk_shape_collection_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             const COLLECTION: u32 = 0x010c_44e4;
@@ -273,7 +271,6 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -374,7 +371,6 @@ mod controller_area {
                 e.mem.set_u32(this + 0xc, 0xffff_ffff);
                 vec![this]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -458,7 +454,6 @@ mod controller_area {
             e.register_double(WORLD_GET, move |_, _| answer(world));
             vec![this, step]
         })
-        .goes_by_address(&[0x0048_3710, 0x004a_4840])
         .run()
         .assert_same();
     }
@@ -470,14 +465,12 @@ mod controller_area {
             cc::bhk_character_proxy_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(CHARACTER_PROXY_DESTRUCT, nothing);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x3e0), c.word(1)]
         })
-        .goes_by_address(&[0x00ca_bf50])
         .run()
         .assert_same();
     }
@@ -524,7 +517,6 @@ mod controller_area {
             let _ = c;
             vec![this, cinfo]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -555,7 +547,6 @@ mod controller_area {
             cc::bhk_caching_shape_phantom_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             const CACHING_PHANTOM: u32 = 0x010c_4694;
@@ -570,7 +561,6 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -639,7 +629,6 @@ mod controller_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![e.mem.alloc(0x18)]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -674,7 +663,6 @@ mod controller_area {
             box_world::body(e, bx, 0);
             vec![bx, e.mem.alloc(INFO_SIZE), ctrl]
         })
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -723,7 +711,6 @@ mod controller_area {
             e.mem.set_u8(this - 1, 8);
             vec![this, c.word(1)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -808,7 +795,6 @@ mod controller_area {
                 }
                 vec![e.mem.alloc(0x14), info]
             })
-            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -830,7 +816,6 @@ mod controller_area {
             cc::bhk_list_shape_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
-        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             const LIST_SHAPE: u32 = 0x010c_485c;
@@ -841,7 +826,6 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -943,24 +927,9 @@ mod controller_area {
         const SET_BOX_POSITION: u32 = 0x0062_30f0;
         Diff::new(entry!(0x00c6_d4a0, cc::fn_00c6d4a0(Ctl)))
             .hk()
-            .goes_by_address(&[
-                0x0044_ddc0,
-                0x0045_8b20,
-                0x004a_3e00,
-                0x0062_0b80,
-                0x0068_15c0,
-            ])
-            .goes_by_address(&[
-                0x0044_ddc0,
-                0x0045_8b20,
-                0x004a_3e00,
-                0x0062_0b80,
-                0x0068_15c0,
-            ])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .control_words(&ROUNDING_BY_THREAD)
             .local_at(SET_BOX_POSITION, 1, 16)
-            .goes_by_address(&[EMPTY_LOCK])
             .setup(|e, c| {
                 let this = controller(e);
                 if c.word(0) != 0 {
@@ -1179,7 +1148,6 @@ mod controller_area {
         // 0: no Havok object; 1: the property is there; 2: it is not.
         Diff::new(entry!(0x00c6_d8a0, cc::fn_00c6d8a0(Ptr, u32) -> bool))
             .hk()
-            .goes_by_address(&[0x00a2_9680])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
             .setup(|e, c| {
                 e.register(EMPTY_LOCK, nothing);
@@ -1381,7 +1349,6 @@ mod controller_area {
         // property is there already; 3: the phantom has no Havok object.
         Diff::new(entry!(0x00c6_e050, cc::fn_00c6e050(Ctl, u32, i32)))
             .hk()
-            .goes_by_address(&[0x00a2_9680])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -1513,7 +1480,6 @@ mod controller_area {
             cc::bhk_character_controller_find_display_geometry(Ctl) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -1570,7 +1536,6 @@ mod controller_area {
             cc::bhk_character_controller_set_radius(Ctl, f32)
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, c| {
             e.map(DEFAULT_RADIUS, 4);
@@ -1698,7 +1663,6 @@ mod controller_area {
             cc::bhk_character_controller_get_fall_distance(Ctl) -> f32
         ))
         .hk()
-        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let this = controller(e);
@@ -1838,7 +1802,6 @@ mod controller_area {
             cc::bhk_character_controller_apply_pitch_and_roll(Ctl, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x00a2_9680, 0x00ec_9f70, 0x00ec_a0a0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .ignore_calls(&[0x0056_11e0, 0x0056_1440, 0x0068_15c0, 0x004a_3c90])
         .setup(|e, c| {
@@ -1960,7 +1923,6 @@ mod controller_area {
             cc::bhk_character_controller_build_display_geometry(Ctl, u32)
         ))
         .hk()
-        .goes_by_address(&[0x0045_8620, 0x0065_3290, 0x00a5_ecb0, 0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2040,7 +2002,6 @@ mod controller_area {
             e.mem.set_u32(shape, shape_table);
             vec![this, node]
         })
-        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
     }
@@ -2053,7 +2014,6 @@ mod controller_area {
             cc::bhk_character_controller_kill_display_geometry(Ctl)
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2183,7 +2143,6 @@ mod controller_area {
             cc::bhk_character_controller_move_as_projectile(Ctl, f32)
         ))
         .hk()
-        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32])
         .setup(|e, c| {
             let router = e.mem.alloc(0x20);
@@ -2244,7 +2203,6 @@ mod controller_area {
             e.register(SORT_HIT_RANGE, nothing);
             vec![this, c.f32(1).to_bits()]
         })
-        .goes_by_address(&[0x0048_3710, 0x004a_4840, 0x009b_2ed0])
         .run()
         .assert_same();
     }
@@ -2379,7 +2337,6 @@ mod controller_area {
                 let out = e.mem.alloc(0x10);
                 vec![this, c.word(1), out]
             })
-            .goes_by_address(&[0x0070_c440])
             .run()
             .assert_same();
     }
@@ -2396,7 +2353,6 @@ mod controller_area {
         // 0: without the states; 1: with them (the manager is made); 2: the manager exists.
         Diff::new(entry!(0x00c6_da50, cc::fn_00c6da50(Ptr, u8) -> Ptr))
             .hk()
-            .goes_by_address(&[0x00cb_c4e0])
             .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let case = c.word(1);
@@ -2440,7 +2396,6 @@ mod controller_area {
                 e.mem.set_u32(info + 0xa4, 0x7200);
                 vec![info, u32::from(case != 0)]
             })
-            .goes_by_address(&[0x00cb_c460])
             .run()
             .assert_same();
     }
@@ -2453,8 +2408,6 @@ mod controller_area {
         // 3: the allocation fails.
         Diff::new(entry!(0x00c6_df60, cc::fn_00c6df60(Ptr, Ptr) -> u32))
             .hk()
-            .goes_by_address(&[0x00ca_bfd0])
-            .goes_by_address(&[0x00cb_c4e0])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2510,7 +2463,6 @@ mod controller_area {
                 let created = e.mem.alloc(4);
                 vec![this, created]
             })
-            .goes_by_address(&[0x00cb_c460])
             .run()
             .assert_same();
     }
@@ -2525,7 +2477,6 @@ mod controller_area {
             cc::bhk_character_controller_set_shape_type(Ctl, i32)
         ))
         .hk()
-        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Word])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2560,7 +2511,6 @@ mod controller_area {
             cc::bhk_character_controller_set_size(Ctl, f32)
         ))
         .hk()
-        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2671,7 +2621,6 @@ mod controller_area {
             cc::bhk_character_controller_change_size(Ctl, f32)
         ))
         .hk()
-        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2765,7 +2714,6 @@ mod controller_area {
         // 0: not in a world; 1: in one (the listener is removed).
         Diff::new(entry!(0x00c7_05c0, cc::fn_00c705c0(Ctl)))
             .hk()
-            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2813,7 +2761,6 @@ mod controller_area {
                 e.register(REMOVE_REFERENCE, nothing);
                 vec![this]
             })
-            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2849,13 +2796,11 @@ mod controller_area {
     fn controller_deleting_destructor() {
         Diff::new(entry!(0x00c7_0c60, cc::fn_00c70c60(Ctl, u8) -> Ctl))
             .hk()
-            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
                 vec![this, c.word(1)]
             })
-            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2864,13 +2809,11 @@ mod controller_area {
     fn listener_thunk_deletes_through_the_destructor() {
         Diff::new(entry!(0x00c7_0810, cc::fn_00c70810(Ptr, u8) -> Ptr))
             .hk()
-            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
                 vec![this + 0x410, c.word(1)]
             })
-            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2879,13 +2822,11 @@ mod controller_area {
     fn context_thunk_deletes_through_the_destructor() {
         Diff::new(entry!(0x00c7_0820, cc::fn_00c70820(Ptr, u8) -> Ptr))
             .hk()
-            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
                 vec![this + 0x3e0, c.word(1)]
             })
-            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2945,7 +2886,6 @@ mod controller_area {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             vec![upper, lower, c.f32(2).to_bits(), c.f32(3).to_bits()]
         })
-        .goes_by_address(&[0x00cd_7f50])
         .run()
         .assert_same();
     }
@@ -3207,8 +3147,6 @@ mod controller_area {
             cc::bhk_character_controller_character_interaction_callback(Ptr, u32, Ptr, Ptr)
         ))
         .hk()
-        .goes_by_address(&[0x0045_8620, 0x0080_7080, 0x00ec_6040])
-        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Word,
@@ -3434,7 +3372,6 @@ mod controller_area {
             Diff::new(entry!(0x00c7_0060, cc::fn_00c70060(Ctl)))
                 .hk()
                 .ignore_calls(&[0x004b_4ad0])
-                .goes_by_address(&[0x00ec_9050])
                 .setup(move |e, _| {
                     for (address, value) in [
                         (FLOAT_ZERO, 0u32),
@@ -3535,7 +3472,6 @@ mod controller_area {
                     }
                     vec![this]
                 })
-                .goes_by_address(&[0x0070_c440])
                 .run()
                 .assert_same();
         }

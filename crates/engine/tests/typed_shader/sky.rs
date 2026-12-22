@@ -46,7 +46,6 @@ fn sky_hdr_update_params() {
             shader::sky::hdr_update_params(Ptr<_>, u32) -> bool
         ))
         .with_shader_doubles()
-        .goes_by_address(&[0x00ba_39a0])
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)
@@ -121,7 +120,6 @@ fn sky_property_slots() {
         }
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00a5_c6a0])
     .run()
     .assert_same();
     // The renderer setting; the geometry word.
@@ -130,7 +128,6 @@ fn sky_property_slots() {
         shader::sky::setup_geometry(Ptr<_>, u32) -> bool
     ))
     .with_shader_doubles()
-    .goes_by_address(&[0x00a5_a040])
     .inputs(&[Input::Flag, Input::Of(&[0xffff_ff64, 0x0e00_0000])])
     .setup(|e, case| {
         pages(e);

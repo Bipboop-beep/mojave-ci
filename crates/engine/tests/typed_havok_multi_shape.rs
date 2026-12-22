@@ -124,7 +124,6 @@ mod hkpmultithreadedsimulation_dispatch {
             0x00d0_2c80,
             hkpmultithreadedsimulation_dispatch::hkp_multi_threaded_simulation_construct(Ptr, u32) -> Ptr
         ))
-            .goes_by_address(&[0x00d0_d020, 0x00cf_6da0, 0x00c9_0f30, 0x00d9_7070])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -310,7 +309,6 @@ mod hkpmultirayconvexagent_geometry {
                 let this = e.mem.alloc(0x40);
                 args![this, body, 1u32, 2u32, 0x1234u32 + case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .run()
             .assert_same();
     }
@@ -397,7 +395,6 @@ mod hkpmultisphereagent_geometry {
                 let me = e.mem.alloc(0x40);
                 args![me, body_a, body_b, input, mgr].to_vec()
             })
-            .goes_by_address(&[0x00cd_8160, 0x00c8_5750, 0x00d4_31b0])
             .run()
             .assert_same();
     }
@@ -474,7 +471,6 @@ mod hkpmultisphereshape_geometry {
             hkpmultisphereshape_geometry::internal_records_the_hit_spheres_with_their_fractions(Ptr, Ptr, Ptr, i32, Ptr) -> i32
         ))
             .family(&HAVOK)
-            .goes_by_address(&[0x00ec_6040, 0x00ed_2808, 0x00ed_2795])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -835,16 +831,6 @@ mod hkpmultithreadedsimulation_geometry {
             ]
             .to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00d9_6530,
-            0x00d0_4b90,
-            0x00d0_51b0,
-            0x00cf_a7d0,
-            0x00cf_a6e0,
-            0x00d9_31a0,
-            0x00d0_c9c0,
-        ])
         .run()
         .assert_same();
     }
@@ -874,15 +860,6 @@ mod hkpmultithreadedsimulation_geometry {
             ]
             .to_vec()
         })
-        .goes_by_address(&[
-            0x00d9_6530,
-            0x00d0_4b90,
-            0x00d0_51b0,
-            0x00cf_a7d0,
-            0x00cf_a6e0,
-            0x00d9_31a0,
-            0x00c8_5750,
-        ])
         .run()
         .assert_same();
     }
@@ -909,20 +886,6 @@ mod hkpmultithreadedsimulation_geometry {
                 p.r.e.mem.set_u32(world + 0x90, case.word(0));
                 args![sim, 0u32, p.entities].to_vec()
             })
-            .goes_by_address(&[
-                0x00a2_9680,
-                0x00c8_5750,
-                0x00cb_1fe0,
-                0x00d0_8260,
-                0x00cb_1930,
-                0x00c9_0940,
-                0x00cb_1a60,
-                0x00d0_2930,
-                0x00c9_1120,
-                0x00c9_1140,
-                0x00cb_1a90,
-            ])
-            .goes_by_address(&[0x00cb_1870])
             .run()
             .assert_same();
     }
@@ -1081,7 +1044,6 @@ mod hkppaircollisionfilter_query {
 
                 args![filter, out, a, b].to_vec()
             })
-            .goes_by_address(&[0x00cb_1c60])
             .run()
             .assert_same();
     }
@@ -1256,7 +1218,6 @@ mod hkpmultirayshape_ray_contacts {
             });
             args![shape, rays, 1i32, 0.5f32 + case.word(0) as f32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .run()
         .assert_same();
     }
@@ -1307,7 +1268,6 @@ mod hkpmultispheretriangleagent_ray_contacts {
             0x00d3_8b00,
             hkpmultispheretriangleagent_ray_contacts::hkp_multi_sphere_triangle_agent_process_collision(Ptr, u32, u32, u32, u32)
         ))
-            .goes_by_address(&[0x00cd_7850])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -1618,7 +1578,6 @@ mod hkpmultirayconvexagent_request {
             words.extend(args![ray_body, target_body, 0u32, collector]);
             words
         })
-        .goes_by_address(&[0x00cb_22f0])
         .run()
         .assert_same();
     }
@@ -1759,7 +1718,6 @@ mod hkpmultirayconvexagent_scene {
             )
         ))
         .control_words(super::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -1841,7 +1799,6 @@ mod hkpmultirayconvexagent_scene {
                 Ptr, Ptr, u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1994,7 +1951,6 @@ mod hkpmultirayconvexagent_scene {
             let dispatcher = e.mem.alloc(0x20) + 0x10 * case.word(0);
             args![dispatcher].to_vec()
         })
-        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -2079,7 +2035,6 @@ mod hkpmultirayshape_scene {
             0x00e3_c800,
             hkpmultirayshape_scene::hkp_multi_ray_shape_get_aabb_impl(Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2408,7 +2363,6 @@ mod hkpmultispheretriangleagent_scene {
             let _hits = collector_log(&mut w, FAKE_COLLECT);
             args![w.agent, w.body_a, w.body_b, w.input, COLLECTOR].to_vec()
         })
-        .goes_by_address(&[0x00cd_7850])
         .run()
         .assert_same();
     }
@@ -2507,7 +2461,6 @@ mod hkpmultispheretriangleagent_scene {
             let _hits = collector_log(&mut w, FAKE_COLLECT);
             args![w.body_a, w.body_b, w.input, COLLECTOR].to_vec()
         })
-        .goes_by_address(&[0x00cd_7850, 0x00cd_7160])
         .run()
         .assert_same();
     }
@@ -2621,7 +2574,6 @@ mod hkpmultithreadedsimulation_scene {
             0x00d0_26e0,
             hkpmultithreadedsimulation_scene::mt_entity_entity_broad_phase_listener_add_collision_pair(Ptr, u32)
         ))
-            .goes_by_address(&[0x00cc_0f40, 0x00c8_5750, 0x00c9_0940])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -2673,7 +2625,6 @@ mod hkpmultithreadedsimulation_scene {
             0x00d0_27c0,
             hkpmultithreadedsimulation_scene::mt_entity_entity_broad_phase_listener_remove_collision_pair(Ptr, u32)
         ))
-            .goes_by_address(&[0x00cc_10b0, 0x00c8_5750, 0x00c9_0940])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -2716,7 +2667,6 @@ mod hkpmultithreadedsimulation_scene {
                 w.e.register(REMOVE_AGENT, |_, _| Ret::default());
                 args![w.listener, w.pair].to_vec()
             })
-            .goes_by_address(&[0x00cf_dd70])
             .run()
             .assert_same();
     }
@@ -2831,7 +2781,6 @@ mod hkpmultithreadedsimulation_scene {
 
                 args![sim, 0x1111u32, 3u32 - case.word(0), 0x2222u32, 0x3333u32].to_vec()
             })
-            .goes_by_address(&[0x00d0_db40])
             .run()
             .assert_same();
     }
@@ -2907,7 +2856,6 @@ mod hkpmultispheretriangleagent_sdk {
             });
             args![0x5555u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -2967,7 +2915,6 @@ mod hkppaircollisionfilter_sdk {
             0x00de_f1e0,
             hkppaircollisionfilter_sdk::counters_keep_their_high_half(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_2000])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -2998,7 +2945,6 @@ mod hkppaircollisionfilter_sdk {
             }
             args![filter, 4u32, 5u32].to_vec()
         })
-        .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
         .run()
         .assert_same();
     }
@@ -3009,7 +2955,6 @@ mod hkppaircollisionfilter_sdk {
             0x00de_f2b0,
             hkppaircollisionfilter_sdk::counting_a_pair_up_and_down_uses_the_symmetric_key(Ptr, u32, u32) -> u32
         ))
-            .goes_by_address(&[0x00c8_5750])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -3024,7 +2969,6 @@ mod hkppaircollisionfilter_sdk {
                 let filter = e.mem.alloc(0x60);
                 args![filter, 7u32, 3u32 + case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
             .run()
             .assert_same();
     }
@@ -3087,7 +3031,6 @@ mod hkpmultithreadedsimulation_threaded_steps {
 
             args![sim, 0u32, (0.5 + case.word(0) as f32).to_bits()].to_vec()
         })
-        .goes_by_address(&[0x00cb_55d0, 0x00c9_2b50, 0x00c8_5750, 0x00c9_3570])
         .run()
         .assert_same();
     }
@@ -3184,16 +3127,6 @@ mod hkpmultithreadedsimulation_threaded_steps {
             });
             args![sim, queue, pool].to_vec()
         })
-        .goes_by_address(&[
-            0x00c9_1180,
-            0x00c9_10b0,
-            0x00c9_1190,
-            0x00c9_3570,
-            0x00dd_7d00,
-            0x00d0_4440,
-            0x00d0_49d0,
-            0x00d0_4450,
-        ])
         .run()
         .assert_same();
     }
@@ -3392,7 +3325,6 @@ mod hkpmultispheretriangleagent_traversal {
                 let _records = collector_log(e, FAKE_COLLECT);
                 args![w.agent, w.body_a, w.body_b, w.input, COLLECTOR].to_vec()
             })
-            .goes_by_address(&[0x00cd_7850])
             .run()
             .assert_same();
     }
@@ -3487,7 +3419,6 @@ mod hkpmultispheretriangleagent_traversal {
                 let _records = collector_log(e, FAKE_COLLECT);
                 args![w.body_a, w.body_b, w.input, COLLECTOR].to_vec()
             })
-            .goes_by_address(&[0x00cd_7850, 0x00cd_7160])
             .run()
             .assert_same();
     }
@@ -3595,7 +3526,6 @@ mod hkpmultispheretriangleagent_traversal {
                 let (first, second) = (w.body_b, w.body_a);
                 args![w.agent, first, second, w.input, w.output].to_vec()
             })
-            .goes_by_address(&[0x00d3_8b00])
             .run()
             .assert_same();
     }

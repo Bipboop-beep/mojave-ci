@@ -10,7 +10,6 @@ fn reset_layer() {
             e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
             vec![e.mem.alloc(4)]
         })
-        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }
@@ -18,7 +17,6 @@ fn reset_layer() {
 fn lookup() {
     Diff::new(entry!(0x0062_6dd0,melee_casters::lookup(u32,u8)->u32))
         .family(&HAVOK)
-        .goes_by_address(&[0x0055_3300, 0x005d_be10, 0x0040_3e20])
         .phantom_calls()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -54,7 +52,6 @@ fn release_setup(e: &mut Engine) {
 fn clear() {
     Diff::new(entry!(0x0062_6f10, melee_casters::clear()))
         .family(&HAVOK)
-        .goes_by_address(RELEASE)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             release_setup(e);
@@ -72,7 +69,6 @@ fn clear() {
 fn delete() {
     Diff::new(entry!(0x0062_6fa0,melee_casters::delete(Ptr,u32)->Ptr))
         .family(&HAVOK)
-        .goes_by_address(RELEASE)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             release_setup(e);
@@ -82,13 +78,6 @@ fn delete() {
         .assert_same();
 }
 
-const RELEASE: &[u32] = &[
-    0x0087_e9b0,
-    0x0066_b0d0,
-    0x0045_cec0,
-    0x0048_3710,
-    0x004a_4840,
-];
 trait PhantomCalls {
     fn phantom_calls(self) -> Self;
 }
@@ -96,22 +85,6 @@ impl PhantomCalls for Diff {
     fn phantom_calls(self) -> Self {
         self.family(&engine_core::typed::leaf::LEAVES)
             .family(&engine_typed::env::ENV)
-            .goes_by_address(&[0x004a_4960])
-            .goes_by_address(&[
-                0x0040_1050,
-                0x0063_3c90,
-                0x00aa_13e0,
-                0x0056_e950,
-                0x0056_e090,
-                0x008c_71b0,
-                0x004a_39f0,
-                0x0059_ce80,
-                0x004a_e750,
-                0x0056_e120,
-                0x0056_e2d0,
-                0x0066_b0d0,
-                0x0056_ea90,
-            ])
     }
 }
 fn phantom_setup(e: &mut Engine, fail_size: u32) {
@@ -181,7 +154,6 @@ fn create_phantom() {
 fn destroy() {
     Diff::new(entry!(0x0062_6930, melee_casters::destroy(Ptr)))
         .family(&HAVOK)
-        .goes_by_address(RELEASE)
         .setup(|e, _| {
             release_setup(e);
             vec![e.mem.alloc(0x3b0)]
@@ -195,7 +167,6 @@ fn cast() {
     Diff::new(entry!(0x0062_6b30,melee_casters::cast(Ptr,u32,u32,f32)->bool))
         .family(&HAVOK)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0045_bb20, 0x0043_9e90, 0x004a_3e00, 0x0056_09f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0x3f80_0000, 0x7f80_0001]),
@@ -222,7 +193,6 @@ fn cast() {
             e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
             vec![caster, e.mem.alloc(12), e.mem.alloc(12), c.word(1)]
         })
-        .goes_by_address(&[0x009b_2ed0, 0x00ec_7810])
         .run()
         .assert_same();
 }
@@ -246,7 +216,6 @@ fn update_filter() {
     Diff::new(entry!(0x0062_6c50, melee_casters::update_filter(Ptr, u32)))
         .family(&HAVOK)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0043_b4f0, 0x0059_ce80, 0x004a_e700, 0x0040_3550])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let caster = e.mem.alloc(0x3b0);
@@ -270,7 +239,6 @@ fn apply_filter() {
     Diff::new(entry!(0x0062_6cb0, melee_casters::apply_filter(Ptr, u32)))
         .family(&HAVOK)
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x004a_e700, 0x0040_3550])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![filter_object(e, c.word(0) != 0), 0x8000_0042])
         .run()
@@ -283,7 +251,6 @@ fn write_proxy_filter() {
         melee_casters::write_proxy_filter(Ptr, u32)
     ))
     .family(&HAVOK)
-    .goes_by_address(&[0x0040_3550])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         filter_object(e, true);

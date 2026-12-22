@@ -39,7 +39,6 @@ fn release_hit_array() {
 fn destroy_hit_array() {
     Diff::new(entry!(0x0062_1c60, caster::destroy_hit_array(Ptr)))
         .family(&HAVOK)
-        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| vec![hits(e, c.word(0)).0])
         .run()
@@ -64,7 +63,6 @@ pub(super) fn allocator_fixture(e: &mut Engine) -> u32 {
 fn destroy_hit_container() {
     Diff::new(entry!(0x0062_1b60, caster::destroy_hit_container(Ptr)))
         .family(&HAVOK)
-        .goes_by_address(&[0x004a_4840, 0x0048_3710])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| vec![hits(e, c.word(0)).0])
         .run()

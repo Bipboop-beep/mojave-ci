@@ -233,7 +233,6 @@ fn load_from_buffer_of_an_empty_animation() {
         actor_for(e, animation);
         vec![animation, empty_animation(e)]
     })
-    .goes_by_address(&[0x00c8_02d0, 0x00a6_e870, 0x00a6_e8e0])
     .run()
     .assert_same();
 }

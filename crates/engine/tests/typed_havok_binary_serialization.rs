@@ -619,19 +619,6 @@ mod hkbinarytagfilewriter_agent {
             0x00db_f1a0,
             hkbinarytagfilewriter_agent::writer_write_class(Ptr<TagfileWriter>, Ptr) -> i32
         ))
-        .goes_by_address(&[
-            0x00db_a680,
-            0x00d8_7800,
-            0x00db_a6a0,
-            0x00db_a660,
-            0x00db_a6f0,
-            0x00c8_5750,
-            0x00db_af10,
-            0x00db_e790,
-            0x00db_ed30,
-            0x00db_a690,
-            0x00db_a650,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -686,7 +673,6 @@ mod hkbinarytagfilewriter_agent {
             let handle = f.handle(child);
             args![f.writer, handle].to_vec()
         })
-        .goes_by_address(&[0x00db_f1a0, 0x00d8_74d0])
         .run()
         .assert_same();
     }
@@ -701,30 +687,6 @@ mod hkbinarytagfilewriter_agent {
                 u32,
             )
         ))
-        .goes_by_address(&[
-            0x00db_edd0,
-            0x00db_a980,
-            0x00db_a810,
-            0x00db_e8c0,
-            0x00c8_5750,
-            0x00db_e810,
-            0x00c9_0940,
-            0x00db_a850,
-            0x00db_f1a0,
-            0x00db_a730,
-            0x00db_a8b0,
-            0x00db_a8c0,
-            0x00db_a8f0,
-            0x00db_a8e0,
-            0x00db_a740,
-            0x00db_a920,
-            0x00db_a9d0,
-            0x00db_a8d0,
-            0x00c9_08c0,
-            0x00db_f0d0,
-            0x00db_a660,
-            0x00db_a7f0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -783,7 +745,6 @@ mod hkbinarytagfilewriter_agent {
 
             args![writer, handle, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00db_ef20, 0x00db_e980, 0x00db_f450])
         .run()
         .assert_same();
     }
@@ -794,23 +755,6 @@ mod hkbinarytagfilewriter_agent {
             0x00dc_00b0,
             hkbinarytagfilewriter_agent::writer_write_object(Ptr<TagfileWriter>, Ptr)
         ))
-        .goes_by_address(&[
-            0x00db_ebe0,
-            0x00db_a980,
-            0x00db_a810,
-            0x00db_e8c0,
-            0x00db_a850,
-            0x00db_f1a0,
-            0x00db_e790,
-            0x00db_a730,
-            0x00d6_07b0,
-            0x00db_efc0,
-            0x00c8_5750,
-            0x00db_aed0,
-            0x00db_a890,
-            0x00db_a660,
-            0x00db_a7f0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -881,7 +825,6 @@ mod hkbinarytagfilewriter_agent {
 
             args![writer, handle].to_vec()
         })
-        .goes_by_address(&[0x00db_ef20, 0x00db_fef0])
         .run()
         .assert_same();
     }
@@ -900,7 +843,6 @@ mod hkbinarytagfilewriter_callback {
             0x00db_e790,
             hkbinarytagfilewriter_callback::varint_bytes(Ptr, u32, i32)
         ))
-        .goes_by_address(&[0x00d6_05d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -976,7 +918,6 @@ mod hkbinarypackfilewriter_dispatch {
             0x00db_d910,
             hkbinarypackfilewriter_dispatch::save_context_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00d8_77d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1002,7 +943,6 @@ mod hkbinarypackfilewriter_dispatch {
             set_array(e, this + 4, sections, 2 - case.word(0), 2);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00e0_28e0, 0x00e0_2c70])
         .run()
         .assert_same();
     }
@@ -1178,7 +1118,6 @@ mod hkbinarytagfilewriter_dispatch {
                 HkArrayBase,
             >
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1191,7 +1130,6 @@ mod hkbinarytagfilewriter_dispatch {
             let flags = e.mem.alloc(12);
             args![flags, 10i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00ec_61c0])
         .run()
         .assert_same();
     }
@@ -1206,7 +1144,6 @@ mod hkbinarytagfilewriter_dispatch {
                 i32,
             )
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1221,7 +1158,6 @@ mod hkbinarytagfilewriter_dispatch {
             e.mem.write(source, &[0xa5, 0xff]);
             args![array, source, 2i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00ec_61c0])
         .run()
         .assert_same();
     }
@@ -1356,7 +1292,6 @@ mod hkbinarytagfilereader_geometry {
                 let _input = feed(e, Stream::default().int(value));
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00dd_8fe0])
             .run()
             .assert_same();
     }
@@ -1404,7 +1339,6 @@ mod hkbinarytagfilewriter_geometry {
             e.mem.set_u32(member + 0xc, member_class);
             args![writer, value, member].to_vec()
         })
-        .goes_by_address(&[0x00db_a920, 0x00db_a990, 0x00d6_05d0])
         .run()
         .assert_same();
     }
@@ -1567,7 +1501,7 @@ mod hkbasesystem_group {
 
     #[test]
     fn creating_the_singletons_retries_the_failed_ones_and_relinks_them_at_the_end() {
-        Diff::new(entry!(0x00cb_b9f0, hkbasesystem_group::creating_the_singletons_retries_the_failed_ones_and_relinks_them_at_the_end())).goes_by_address(&[0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_b9f0, hkbasesystem_group::creating_the_singletons_retries_the_failed_ones_and_relinks_them_at_the_end())).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1600,7 +1534,7 @@ args![].to_vec()
 
     #[test]
     fn releasing_the_singletons_walks_the_nodes_from_the_last_and_clears_the_slots() {
-        Diff::new(entry!(0x00cb_bbd0, hkbasesystem_group::releasing_the_singletons_walks_the_nodes_from_the_last_and_clears_the_slots())).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_bbd0, hkbasesystem_group::releasing_the_singletons_walks_the_nodes_from_the_last_and_clears_the_slots())).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1655,7 +1589,7 @@ args![VCALL_THIS, 0x10u32, 0x20u32+case.word(0)].to_vec()
 
     #[test]
     fn string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte() {
-        Diff::new(entry!(0x00cb_bd80, hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(u32) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_bd80, hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1669,7 +1603,7 @@ args![buffer].to_vec()
 
     #[test]
     fn hk_native_file_system_open_reader() {
-        Diff::new(entry!(0x00cb_bde0, hkbasesystem_group::hk_native_file_system_open_reader(u32, u32) -> u32)).goes_by_address(&[0x00cb_bd80,0x00c8_5750,0x00d2_bd60,0x00d2_bc30]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_bde0, hkbasesystem_group::hk_native_file_system_open_reader(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1688,7 +1622,7 @@ args![VCALL_THIS, 0xabcdu32+case.word(0)].to_vec()
 
     #[test]
     fn hk_native_file_system_open_writer() {
-        Diff::new(entry!(0x00cb_bee0, hkbasesystem_group::hk_native_file_system_open_writer(u32, u32) -> u32)).goes_by_address(&[0x00cb_bd80,0x00c8_5750,0x00d2_bf70,0x00d2_7460]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_bee0, hkbasesystem_group::hk_native_file_system_open_writer(u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1783,7 +1717,6 @@ mod hkbinarypackfilewriter_group {
             0x00db_c860,
             hkbinarypackfilewriter_group::save_file_header(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_1280, 0x00cb_1260, 0x00db_da20, 0x00e0_28e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2191,7 +2124,6 @@ mod hkbinarypackfilewriter_link {
             0x00db_c7a0,
             hkbinarypackfilewriter_link::fill_section_tags(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00db_d720])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2221,7 +2153,6 @@ mod hkbinarypackfilewriter_link {
             set_array(e, context + 4, 0, 0, NOT_OWNED);
             args![this, context].to_vec()
         })
-        .goes_by_address(&[0x00cb_1280, 0x00cb_10b0])
         .run()
         .assert_same();
     }
@@ -2232,16 +2163,6 @@ mod hkbinarypackfilewriter_link {
             0x00db_c960,
             hkbinarypackfilewriter_link::do_deferred_writes(Ptr, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00d6_0830,
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00d8_7800,
-            0x00e0_28e0,
-            0x00d4_6d40,
-            0x00d6_0590,
-        ])
-        .goes_by_address(&[0x00cb_1930])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2326,7 +2247,6 @@ mod hkbinarypackfilewriter_link {
             e.mem.set_u32(context + 0x20, writer_vtable);
             args![this, context, 0x77u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00d6_0aa0, 0x00e0_2a70, 0x00d6_0940])
         .run()
         .assert_same();
     }
@@ -2337,7 +2257,6 @@ mod hkbinarypackfilewriter_link {
             0x00db_cdd0,
             hkbinarypackfilewriter_link::pad_up(u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2353,7 +2272,6 @@ mod hkbinarypackfilewriter_link {
 
             args![16u32 + case.word(0), stream].to_vec()
         })
-        .goes_by_address(&[0x00ec_61c0])
         .run()
         .assert_same();
     }
@@ -2364,23 +2282,6 @@ mod hkbinarypackfilewriter_link {
             0x00db_cea0,
             hkbinarypackfilewriter_link::write_all_objects(Ptr, u32)
         ))
-        .goes_by_address(&[
-            0x00d4_6d40,
-            0x00d8_74b0,
-            0x00db_cdd0,
-            0x00d8_77d0,
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00c9_0940,
-            0x00d6_0830,
-            0x00d6_0600,
-            0x00d9_ec10,
-            0x00cb_10d0,
-            0x00d6_07b0,
-            0x00d6_0590,
-            0x00e0_28e0,
-        ])
-        .goes_by_address(&[0x00cb_1930])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2399,14 +2300,6 @@ mod hkbinarypackfilewriter_link {
             });
             args![this, context].to_vec()
         })
-        .goes_by_address(&[
-            0x00d8_7790,
-            0x00d8_74d0,
-            0x00db_c6f0,
-            0x00d8_7580,
-            0x00db_dd40,
-            0x00d6_0940,
-        ])
         .run()
         .assert_same();
     }
@@ -2414,14 +2307,6 @@ mod hkbinarypackfilewriter_link {
     #[test]
     fn save() {
         Diff::new(entry!(0x00db_d620, hkbinarypackfilewriter_link::save(Ptr, u32, u32) -> u32))
-            .goes_by_address(&[
-                0x00db_d8a0,
-                0x00db_c7a0,
-                0x00db_d720,
-                0x00db_cea0,
-                0x00db_c960,
-                0x00db_d910,
-            ])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2476,7 +2361,6 @@ mod hkbinarypackfilewriter_link {
                 let options = e.mem.alloc(0x20);
                 args![this, inner, options].to_vec()
             })
-            .goes_by_address(&[0x00db_c860])
             .run()
             .assert_same();
     }
@@ -2487,7 +2371,6 @@ mod hkbinarypackfilewriter_link {
             0x00db_d820,
             hkbinarypackfilewriter_link::add_local(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2851,7 +2734,6 @@ mod hkbinarytagfilereader_link {
             0x00dc_5e10,
             hkbinarytagfilereader_link::read_bitfield(u32, i32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00dd_8fe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2875,7 +2757,6 @@ mod hkbinarytagfilereader_link {
         Diff::new(
             entry!(0x00dc_5f30, hkbinarytagfilereader_link::reader_construct(u32, u32, u32) -> u32),
         )
-        .goes_by_address(&[0x00dd_9130, 0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2897,7 +2778,6 @@ mod hkbinarytagfilereader_link {
             0x00dc_6020,
             hkbinarytagfilereader_link::reader_destruct(u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c8_56c0, 0x00dd_91f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2928,7 +2808,6 @@ mod hkbinarytagfilereader_link {
             0x00dc_6100,
             hkbinarytagfilereader_link::read_array_items(u32, u32, i32)
         ))
-        .goes_by_address(&[0x00db_ac10, 0x00c8_5750, 0x00dd_8fe0, 0x00db_ae10])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2959,13 +2838,6 @@ mod hkbinarytagfilereader_link {
             0x00dc_6720,
             hkbinarytagfilereader_link::read_binary_value(u32, u32, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00db_a760,
-            0x00db_ab50,
-            0x00dc_6100,
-            0x00db_ab70,
-            0x00db_a7f0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2990,7 +2862,6 @@ mod hkbinarytagfilereader_link {
         Diff::new(
             entry!(0x00dc_6970, hkbinarytagfilereader_link::read_object(u32, u32, i32) -> u32),
         )
-        .goes_by_address(&[0x00db_a760])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3009,20 +2880,6 @@ mod hkbinarytagfilereader_link {
             let out = e.mem.alloc(8);
             args![this, out, -1i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[
-            0x00dc_5bd0,
-            0x00db_a650,
-            0x00db_a730,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-            0x00c8_5750,
-            0x00dc_5e10,
-            0x00db_aed0,
-            0x00db_a780,
-            0x00db_a7f0,
-            0x00db_a660,
-        ])
         .run()
         .assert_same();
     }
@@ -3030,7 +2887,6 @@ mod hkbinarytagfilereader_link {
     #[test]
     fn read_class() {
         Diff::new(entry!(0x00dc_6c90, hkbinarytagfilereader_link::read_class(u32) -> u32))
-            .goes_by_address(&[0x00dc_5d90, 0x00c8_5750])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3050,7 +2906,6 @@ mod hkbinarytagfilereader_link {
                 let _input = feed(e, Stream::default().int(1).text("A").int(2));
                 args![this].to_vec()
             })
-            .goes_by_address(&[0x00dc_5bd0])
             .run()
             .assert_same();
     }
@@ -3122,7 +2977,6 @@ mod hkbinarytagfilewriter_link {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00db_ec60])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3148,7 +3002,6 @@ mod hkbinarytagfilewriter_link {
                 i32,
             )
         ))
-        .goes_by_address(&[0x00db_e810])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3351,13 +3204,6 @@ mod hkbsdsocket_link {
             e.mem.set_cstr(host, b"10.0.0.1");
             args![socket, host, 0x1234_0050u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[
-            0x00cb_1280,
-            0x00ee_6d74,
-            0x00da_2eb0,
-            0x00ee_6d6e,
-            0x00ee_6d62,
-        ])
         .run()
         .assert_same();
     }
@@ -3367,13 +3213,6 @@ mod hkbsdsocket_link {
         Diff::new(
             entry!(0x00da_3230, hkbsdsocket_link::hk_bsd_socket_poll_for_new_client(Ptr) -> Ptr),
         )
-        .goes_by_address(&[
-            0x00cb_1600,
-            0x00cc_05f0,
-            0x00cc_00e0,
-            0x00c8_5750,
-            0x00da_30a0,
-        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3385,17 +3224,6 @@ mod hkbsdsocket_link {
             let socket = socket_object(e, 5 + case.word(0));
             args![socket].to_vec()
         })
-        .goes_by_address(&[
-            0x00ee_6dbc,
-            0x00ee_6db6,
-            0x00ee_6db0,
-            0x00cb_bd80,
-            0x00ee_6daa,
-            0x00ee_6da4,
-            0x00d6_1d00,
-            0x00ee_6d9e,
-            0x00cb_bd40,
-        ])
         .run()
         .assert_same();
     }
@@ -3444,7 +3272,6 @@ mod hkbinarytagfilewriter_monitoring {
             });
             args![writer, array, 3i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00db_ac10, 0x00db_abb0, 0x00db_ac90, 0x00d6_05d0])
         .run()
         .assert_same();
     }
@@ -3748,13 +3575,6 @@ mod hkbinarytagfilereader_numeric {
             let out = e.mem.alloc(8);
             args![this, out].to_vec()
         })
-        .goes_by_address(&[
-            0x00dd_8fe0,
-            0x00cb_1600,
-            0x00cc_01c0,
-            0x00cc_00e0,
-            0x00db_a760,
-        ])
         .run()
         .assert_same();
     }
@@ -3805,7 +3625,6 @@ mod hkbinarytagfilereader_query {
     #[test]
     fn read_int_32() {
         Diff::new(entry!(0x00dc_5bd0, hkbinarytagfilereader_query::read_int_32(u32) -> u32))
-            .goes_by_address(&[0x00dd_8fe0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3923,7 +3742,6 @@ mod hkbsdsocket_sdk {
                 answer(e, NETWORK_STARTUP, case.word(0));
                 args![].to_vec()
             })
-            .goes_by_address(&[0x00ee_6d86])
             .family_with_doubles(&engine_typed::havok::HAVOK)
             .run()
             .assert_same();
@@ -4166,7 +3984,6 @@ mod hkbinarytagfilewriter_traversal {
             let _destructs = calls(e, DATA_OBJECT_DESTRUCT).len();
             args![cache].to_vec()
         })
-        .goes_by_address(&[0x00db_a7f0, 0x00c8_5750, 0x00db_e950])
         .run()
         .assert_same();
     }

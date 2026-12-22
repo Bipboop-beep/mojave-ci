@@ -36,9 +36,7 @@ mod constraint_chain {
     const CONSTRAINT_REGISTER_STREAMABLES: u32 = 0x00c8_98e0;
     const CONSTRAINT_IS_EQUAL: u32 = 0x00c8_96c0;
     const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
-    const CONSTRAINT_COPY_CINFO: u32 = 0x00c8_9c80;
     const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-    const CONSTRAINT_LINK_OBJECT: u32 = 0x00c8_9860;
     const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const INSTANCE_CONSTRUCT: u32 = 0x00dd_0530;
     const INSTANCE_ADD_ENTITY: u32 = 0x00dd_04d0;
@@ -120,7 +118,6 @@ mod constraint_chain {
             0x00d5_3200,
             cc::hk_constraint_chain_cinfo_load_binary(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[CINFO_LOAD_BINARY])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(READ_MULTIPLE_LINK_IDS, nothing);
@@ -134,7 +131,6 @@ mod constraint_chain {
             e.register(READER, |_, a| a[2].into_ret());
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -145,8 +141,6 @@ mod constraint_chain {
             0x00d5_3220,
             cc::bhk_constraint_chain_destructor(Ptr)
         ))
-        .goes_by_address(&[CONSTRAINT_DESTRUCT])
-        .goes_by_address(&[0x00c8_76a0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(SERIALIZABLE_KILL, nothing);
@@ -167,7 +161,6 @@ mod constraint_chain {
             0x00d5_3290,
             cc::bhk_constraint_chain_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[CONSTRAINT_SAVE_BINARY])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(CONSTRAINT_SAVE_BINARY, nothing);
@@ -183,7 +176,6 @@ mod constraint_chain {
             0x00d5_32a0,
             cc::bhk_constraint_chain_register_streamables(Ptr, Ptr) -> u8
         ))
-        .goes_by_address(&[CONSTRAINT_REGISTER_STREAMABLES])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(CONSTRAINT_REGISTER_STREAMABLES, |_, _| answer(1));
@@ -198,7 +190,6 @@ mod constraint_chain {
             let (this, _) = chain_with_entities(e, &entities);
             vec![this, 0x9000]
         })
-        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }
@@ -209,7 +200,6 @@ mod constraint_chain {
             0x00d5_32f0,
             cc::bhk_constraint_chain_is_equal(Ptr, Ptr) -> bool
         ))
-        .goes_by_address(&[CONSTRAINT_IS_EQUAL])
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             e.register(CONSTRAINT_IS_EQUAL, |_, _| answer(1));
@@ -231,7 +221,6 @@ mod constraint_chain {
             0x00d5_3360,
             cc::hk_constraint_chain_cinfo_save_binary(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[CINFO_SAVE_BINARY])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(CINFO_SAVE_BINARY, nothing);
@@ -264,8 +253,6 @@ mod constraint_chain {
     #[test]
     fn init_creates_the_instance_from_the_cinfo() {
         Diff::new(entry!(0x00d5_33e0, cc::bhk_constraint_chain_init(Ptr, Ptr)))
-            .goes_by_address(&[MEMORY_ROUTER])
-            .goes_by_address(&[0x00dd_0530])
             .inputs(&[Input::Word, Input::Of(&[1u32])])
             .setup(|e, c| {
                 install_router(e);
@@ -291,7 +278,6 @@ mod constraint_chain {
                 let base = if c.word(1) == 0 { 0 } else { cinfo + 4 };
                 vec![this, base]
             })
-            .goes_by_address(&[INSTANCE_ADD_ENTITY])
             .run()
             .assert_same();
     }
@@ -323,7 +309,6 @@ mod constraint_chain {
                     vec![this, world]
                 }
             })
-            .goes_by_address(&[0x00c6_b320])
             .run()
             .assert_same();
     }
@@ -349,7 +334,6 @@ mod constraint_chain {
                 e.register(WORLD_REMOVE, |_, _| answer(1));
                 vec![this]
             })
-            .goes_by_address(&[0x00c6_8d50])
             .run()
             .assert_same();
     }
@@ -360,7 +344,6 @@ mod constraint_chain {
             0x00d5_36a0,
             cc::bhk_constraint_chain_process_entities(Ptr, Ptr, bool) -> bool
         ))
-        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, world) = {
@@ -429,7 +412,6 @@ mod constraint_chain {
             0x00d5_3900,
             cc::bhk_constraint_chain_copy_cinfo(Ptr, Ptr)
         ))
-        .goes_by_address(&[CONSTRAINT_COPY_CINFO, MEMORY_ROUTER, ARRAY_RESERVE])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
         .setup(|e, c| {
             install_router(e);
@@ -448,7 +430,6 @@ mod constraint_chain {
             0x00d5_3970,
             cc::bhk_constraint_chain_link_object(Ptr, Ptr)
         ))
-        .goes_by_address(&[MEMORY_ROUTER, ARRAY_RESERVE, CONSTRAINT_LINK_OBJECT])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             install_router(e);
@@ -464,7 +445,6 @@ mod constraint_chain {
             let stream = e.mem.alloc(0x300);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
         .run()
         .assert_same();
     }
@@ -475,7 +455,6 @@ mod constraint_chain {
             0x00d5_3a80,
             cc::bhk_constraint_chain_copy_members(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[MEMORY_ROUTER, ARRAY_RESERVE, CONSTRAINT_COPY_MEMBERS])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
         .setup(|e, c| {
             install_router(e);

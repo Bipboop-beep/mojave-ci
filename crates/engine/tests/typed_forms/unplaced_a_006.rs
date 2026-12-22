@@ -251,7 +251,6 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
             e.register(PLUS_FOUR, |_, a| a[0].wrapping_add(4).into_ret());
             vec![this, src]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -692,7 +691,6 @@ fn topic_reset_quest_infos_clears_matching_entries_only() {
         build_list_nodes(e, topic + 0x30, &[entry]);
         vec![topic, quest]
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -757,7 +755,6 @@ fn reset_all_topics_for_quest_walks_data_handler_list() {
         }
         vec![quest]
     })
-    .goes_by_address(&[0x0046_12e0, 0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -795,7 +792,6 @@ fn topic_has_quest_entry_handles_empty_flag_and_match() {
         }
         vec![topic, quest, case.word(1)]
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -832,7 +828,6 @@ fn topic_find_entry_for_info_scans_entries_and_arrays() {
         }
         vec![topic, target]
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -879,7 +874,6 @@ fn topic_find_quest_for_info_handles_null_redirect_and_scan() {
         };
         vec![topic, info]
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -942,7 +936,6 @@ fn topic_quest_infos_matches_quest_and_null_guard() {
             }
         }
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1226,7 +1219,6 @@ fn sort_topics_for_quest_filters_and_sorts_list() {
             }
         }
     })
-    .goes_by_address(&[0x0046_12e0, 0x005a_e380, 0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1272,7 +1264,6 @@ fn topic_sort_quest_entries_sorts_descending_with_null_quest() {
         }
         vec![topic]
     })
-    .goes_by_address(&[0x005a_e380, 0x005d_8a70])
     .run()
     .assert_same();
 }

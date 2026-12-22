@@ -31,14 +31,12 @@ fn visibility(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn visible_lock() {
     Diff::new(entry!(0x00a1_1820, debug_text::lock_text()))
         .family(&DISPATCH)
-        .goes_by_address(&[0x0070_2fc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(visibility)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1840, debug_text::unlock_text()))
         .family(&DISPATCH)
-        .goes_by_address(&[0x0070_2fc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(visibility)
         .run()
@@ -90,7 +88,6 @@ fn column_positions() {
         entry!(0x00a0_e4f0, debug_text::va_print_x(Ptr, i32, i32, i32, u32, u32, u32) -> u32),
     )
     .family_with_doubles(&DISPATCH)
-    .goes_by_address(&[0x00ec_ddf1])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -102,7 +99,6 @@ fn column_positions() {
     .assert_same();
     Diff::new(entry!(0x00a0_e5c0, debug_text::va_print_line(Ptr, i32, i32, u32, u32, u32) -> u32))
         .family_with_doubles(&DISPATCH)
-        .goes_by_address(&[0x00ec_ddf1])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(columns)
@@ -233,7 +229,6 @@ fn billboard(e: &mut Engine, mode: u32) -> u32 {
 fn floating_text() {
     let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
     Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
-        .goes_by_address(&[0x00b5_7e30])
         .with(super::debug_queue::check)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -265,21 +260,18 @@ fn floating_text() {
         .assert_same();
 
     Diff::new(entry!(0x00a1_1560, debug_text::detach_text(Ptr, i32)))
-        .goes_by_address(&[0x00b5_7e30])
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), heights])
         .setup(|e, c| vec![billboard(e, c.word(0)), c.word(1)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1640, debug_text::remove_billboards(Ptr, i32)))
-        .goes_by_address(&[0x00b5_7e30])
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[1, 2]), heights])
         .setup(|e, c| vec![billboard(e, c.word(0)), c.word(1)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1740, debug_text::text_at_height(Ptr, u32, i32, Ptr) -> Ptr))
-        .goes_by_address(&[0x00b5_7e30])
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2]), heights])
         .setup(|e, c| {
@@ -485,7 +477,6 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let base = live_text(e, c);
@@ -500,7 +491,6 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![live_text(e, c)])
         .run()
@@ -511,7 +501,6 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![live_text(e, c)])
         .run()

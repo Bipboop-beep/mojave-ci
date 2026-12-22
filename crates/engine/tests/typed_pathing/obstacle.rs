@@ -184,9 +184,7 @@ fn obt_add_operation() {
         0x006c_7a30,
         obstacle::add_operation(Ptr, u32, u32) -> bool
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(obstacle_families)
-    .goes_by_address(&[0x00ec_7230, 0x0046_4ff0])
     .plain(0x006c_7a30)
     .by(loc_mesh_branch)
     .inputs(&[
@@ -231,7 +229,6 @@ fn obt_operation_new() {
         0x006c_7d70,
         obstacle::operation_new(Ptr, u32, u32, u32) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(obstacle_families)
     .plain(0x006c_7d70)
     .by(loc_mesh_branch)
@@ -253,7 +250,6 @@ fn obt_operation_new() {
 #[test]
 fn obt_operation_dtor() {
     Diff::new(entry!(0x006c_7e00, obstacle::operation_dtor(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .plain(0x006c_7e00)
         .by(loc_mesh_branch)
@@ -276,7 +272,6 @@ fn obt_compare_operations() {
         0x006c_7e60,
         obstacle::compare_operations(u32, u32) -> i32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(obstacle_families)
     .plain(0x006c_7e60)
     .by(loc_mesh_branch)
@@ -310,7 +305,6 @@ fn obt_compare_operations() {
 #[test]
 fn obt_sort_operations() {
     Diff::new(entry!(0x006c_8150, obstacle::sort_operations(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .plain(0x006c_8150)
         .inputs(&[Input::Flag])
@@ -338,7 +332,6 @@ fn obt_sort_operations() {
 #[test]
 fn obt_process() {
     Diff::new(entry!(0x006c_8170, obstacle::process(Ptr)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .local_at(0x0040_4eb0, 0, 4)
@@ -461,9 +454,7 @@ fn obt_process() {
 #[test]
 fn obt_finish() {
     Diff::new(entry!(0x006c_85e0, obstacle::finish(Ptr) -> bool))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
-        .goes_by_address(&[0x0048_5c10])
         .plain(0x006c_85e0)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
@@ -517,7 +508,6 @@ fn obt_array_push_operation() {
         0x006c_8810,
         obstacle::array_push_operation(Ptr, Ptr) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(obstacle_families)
     .plain(0x006c_8810)
     .by(loc_mesh_branch)
@@ -544,9 +534,7 @@ fn obt_array_push_operation() {
 #[test]
 fn obt_array_remove() {
     Diff::new(entry!(0x006c_8860, obstacle::array_remove(Ptr, u32, bool)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
-        .goes_by_address(&[0x00ec_7230])
         .plain(0x006c_8860)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, case| {
@@ -576,7 +564,6 @@ fn obt_array_remove() {
 #[test]
 fn obt_array_sort() {
     Diff::new(entry!(0x006c_8980, obstacle::array_sort(Ptr, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .plain(0x006c_8980)
         .inputs(&[Input::Of(&[0, 1, 4])])
@@ -606,7 +593,6 @@ fn obt_operation_assign() {
         0x006c_89e0,
         obstacle::operation_assign(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(obstacle_families)
     .plain(0x006c_89e0)
     .by(loc_mesh_branch)
@@ -626,7 +612,6 @@ fn obt_operation_assign() {
 #[test]
 fn obt_array_clear() {
     Diff::new(entry!(0x006c_8a30, obstacle::array_clear(Ptr, bool)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .plain(0x006c_8a30)
         .inputs(&[Input::Flag, Input::Flag])
@@ -650,7 +635,6 @@ fn obt_array_clear() {
 #[test]
 fn obt_array_init() {
     Diff::new(entry!(0x006c_8c70, obstacle::array_init(Ptr, u32, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(obstacle_families)
         .plain(0x006c_8c70)
         .by(loc_mesh_branch)

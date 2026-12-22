@@ -69,7 +69,6 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1d80, deleting::delete_print_data_array(Ptr, u32) -> Ptr))
@@ -98,7 +97,6 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ec40, deleting::delete_build_map(Ptr, u32) -> Ptr))
@@ -106,7 +104,6 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
-        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_19e0, deleting::delete_radial_tile(Ptr, u32) -> Ptr))
@@ -185,7 +182,6 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_b520)))
-        .goes_by_address(&[0x00af_b520])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_c6f0, deleting::delete_compressed_file(Ptr, u32) -> Ptr))
@@ -193,7 +189,6 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_bfe0)))
-        .goes_by_address(&[0x00af_bfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_cd90, deleting::delete_hash_array(Ptr, u32) -> Ptr))
@@ -201,7 +196,6 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_cdc0)))
-        .goes_by_address(&[0x00af_cdc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b0_1d20, deleting::delete_file_cache(Ptr, u32) -> Ptr))
@@ -209,14 +203,12 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00b0_1c20)))
-        .goes_by_address(&[0x00b0_1c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b0_2640, deleting::delete_tasklet_manager(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00b0_1f00])
         .setup(object(Some(0x00b0_1f00)))
         .run()
         .assert_same();
@@ -224,7 +216,6 @@ fn files() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00b0_2860])
         .setup(object(Some(0x00b0_2860)))
         .run()
         .assert_same();
@@ -233,7 +224,6 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00b4_e1e0)))
-        .goes_by_address(&[0x00b4_e1e0])
         .run()
         .assert_same();
 }
@@ -580,7 +570,6 @@ fn shaders() {
 #[test]
 fn scene_and_tasks() {
     Diff::new(entry!(0x00c3_ba80, deleting::delete_node_references(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x00c3_bab0])
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
@@ -591,7 +580,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_bda0])
         .setup(object(Some(0x00c3_bda0)))
         .run()
         .assert_same();
@@ -599,7 +587,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_c520])
         .setup(object(Some(0x00c3_c520)))
         .run()
         .assert_same();
@@ -607,7 +594,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_c570])
         .setup(object(Some(0x00c3_c570)))
         .run()
         .assert_same();
@@ -615,7 +601,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_c620])
         .setup(object(Some(0x00c3_c620)))
         .run()
         .assert_same();
@@ -623,7 +608,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_cea0])
         .setup(object(Some(0x00c3_cea0)))
         .run()
         .assert_same();
@@ -631,7 +615,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c3_d930])
         .setup(object(Some(0x00c3_d930)))
         .run()
         .assert_same();
@@ -639,7 +622,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c4_2f00])
         .setup(object(Some(0x00c4_2f00)))
         .run()
         .assert_same();
@@ -655,7 +637,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c4_f550])
         .setup(object(Some(0x00c4_f550)))
         .run()
         .assert_same();
@@ -663,7 +644,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c5_04e0])
         .setup(object(Some(0x00c5_04e0)))
         .run()
         .assert_same();
@@ -671,7 +651,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c5_3e40])
         .setup(object(Some(0x00c5_3e40)))
         .run()
         .assert_same();
@@ -679,7 +658,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00c5_ac00])
         .setup(object(Some(0x00c5_ac00)))
         .run()
         .assert_same();
@@ -688,7 +666,6 @@ fn scene_and_tasks() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00c5_ed60)))
-        .goes_by_address(&[0x00c5_ed60])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_17e0, deleting::delete_word_array(Ptr, u32) -> Ptr))
@@ -718,7 +695,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00ec_15e0])
         .setup(object(Some(0x00ec_15e0)))
         .run()
         .assert_same();
@@ -726,7 +702,6 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .goes_by_address(&[0x00ec_1a90])
         .setup(object(Some(0x00ec_1a90)))
         .run()
         .assert_same();

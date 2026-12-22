@@ -71,30 +71,7 @@ trait MediaWorld {
 
 impl MediaWorld for Diff {
     fn media_world(self) -> Self {
-        self.family(&audio::AUDIO).goes_by_address(&[
-            0x0063_d040,
-            0x0040_1000,
-            0x0040_1030,
-            0x0040_3e20,
-            0x0040_6d30,
-            0x0043_d4d0,
-            0x0045_38a0,
-            0x0045_38c0,
-            0x0045_3a70,
-            0x0048_12f0,
-            0x004f_35b0,
-            0x0059_1a40,
-            0x0067_33e0,
-            0x0070_27b0,
-            0x0089_05f0,
-            0x0096_11e0,
-            0x0096_98a0,
-            0x00af_f240,
-            0x00af_fc60,
-            0x00b0_0260,
-            0x00ec_5fce,
-            0x00ec_bc80,
-        ])
+        self.family(&audio::AUDIO)
     }
 }
 
@@ -435,7 +412,6 @@ fn thread_world(e: &mut Engine) {
 fn audio_0082f6c0() {
     Diff::new(entry!(0x0082f6c0, audio::media::fn_0082f6c0(Ptr)))
         .media_world()
-        .goes_by_address(&[0x0082_f760])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);
@@ -445,7 +421,6 @@ fn audio_0082f6c0() {
             e.mem.set_u32(thread + 0x3c, c.word(0));
             vec![thread]
         })
-        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
 }
@@ -457,7 +432,6 @@ fn audio_0082f950() {
         audio::media::fam_thread_vector_deleting_destructor(Ptr, u32) -> u32
     ))
     .media_world()
-    .goes_by_address(&[0x0082_f760])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -469,7 +443,6 @@ fn audio_0082f950() {
         e.mem.set_u32(thread + 0x3c, 0);
         vec![thread, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_63c0])
     .run()
     .assert_same();
 }
@@ -565,7 +538,6 @@ fn audio_0082f830() {
         }
         vec![]
     })
-    .goes_by_address(&[0x00aa_6430, 0x00aa_6560, 0x00aa_6550])
     .run()
     .assert_same();
 }
@@ -600,7 +572,6 @@ fn audio_0082f7b0() {
         audio::media::fam_thread_thread_proc(Ptr) -> u32
     ))
     .media_world()
-    .goes_by_address(&[0x00c8_0240])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
         world(e);
@@ -651,8 +622,6 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 fn audio_0082f010() {
     Diff::new(entry!(0x0082f010, audio::media::fn_0082f010(Ptr, Ptr) -> Ptr))
         .media_world()
-        .goes_by_address(&[0x0082_f240])
-        .goes_by_address(&[0x0044_fae0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -736,7 +705,6 @@ fn volume_world(e: &mut Engine, base: f64, master: f64) {
 fn audio_0082fec0() {
     Diff::new(entry!(0x0082fec0, audio::media::fn_0082fec0(i32, f32) -> f32))
         .media_world()
-        .goes_by_address(&[0x004d_d130])
         .inputs(&[Input::Of(&[0, 7, 8]), Input::F32])
         .setup(|e, c| {
             world(e);
@@ -751,7 +719,6 @@ fn audio_0082fec0() {
 fn audio_008304f0() {
     Diff::new(entry!(0x008304f0, audio::media::fn_008304f0()))
         .media_world()
-        .goes_by_address(&[0x004d_d130])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -772,7 +739,6 @@ fn audio_008304f0() {
 fn audio_00831de0() {
     Diff::new(entry!(0x00831de0, audio::media::fn_00831de0(Ptr) -> bool))
         .media_world()
-        .goes_by_address(&[0x0083_1e00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -794,7 +760,6 @@ fn audio_00831e20() {
         audio::media::fn_00831e20(Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .media_world()
-    .goes_by_address(&[0x009f_9d30, 0x009f_ddf0])
     .setup(|e, _| {
         world(e);
         for address in [0x009f_ddf0u32, 0x009f_9d30] {
@@ -819,7 +784,6 @@ fn audio_00831e20() {
 fn audio_0082fb70() {
     Diff::new(entry!(0x0082fb70, audio::media::fn_0082fb70()))
         .media_world()
-        .goes_by_address(&[0x0059_5cb0, 0x0059_7990, 0x0099_2d90])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
             24, 25, 26, 27, 28, 29, 30, 31,
@@ -947,10 +911,6 @@ fn audio_00830b30() {
         audio::media::fallout_audio_media_thread_proc(Ptr) -> u32
     ))
     .media_world()
-    .goes_by_address(&[0x0082_f240])
-    .goes_by_address(&[0x0040_4d30, 0x004d_d130])
-    .goes_by_address(&[0x0044_fae0, 0x0083_1e00])
-    .goes_by_address(&[0x009f_9c60, 0x009f_9c70, 0x009f_9d30, 0x009f_ddf0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

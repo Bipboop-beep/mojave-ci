@@ -58,8 +58,6 @@ fn opening_preview_preserves_pose_and_builds_a_private_scene_only_when_shown() {
         .family(&extra_data::EXTRA_DATA)
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0045_c670])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -164,7 +162,6 @@ fn opening_preview_preserves_pose_and_builds_a_private_scene_only_when_shown() {
             }
             vec![menu]
         })
-        .goes_by_address(&[0x00a2_53d0])
         .run()
         .assert_same();
 }
@@ -235,8 +232,6 @@ fn initialize_finds_buttons_and_creates_only_missing_lights_with_jip_size() {
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
         .family(&magic::MAGIC)
-        .goes_by_address(CALLS)
-        .goes_by_address(&[0x0045_c670])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Flag,

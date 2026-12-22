@@ -191,7 +191,6 @@ mod hkptransformagent_agent {
             0x00d4_2b50,
             hkptransformagent_agent::hkp_transform_agent_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2240, 0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -249,7 +248,6 @@ mod hkptransformagent_agent {
                 Ptr, Ptr, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2240])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -298,7 +296,6 @@ mod hkptransformagent_agent {
                 Ptr, Ptr, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00cb_2240])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -511,7 +508,6 @@ mod hkptransformcollapseutil_agent {
             0x00d7_37d0,
             hkptransformcollapseutil_agent::collect_child_shapes(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -571,7 +567,7 @@ mod hkptransformcollapseutil_agent {
 
     #[test]
     fn shared_shapes_add_shape() {
-        Diff::new(entry!(0x00d7_38f0, hkptransformcollapseutil_agent::shared_shapes_add_shape(Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_0940,0x00d7_37d0,0x00d7_38f0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_38f0, hkptransformcollapseutil_agent::shared_shapes_add_shape(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -744,7 +740,7 @@ args![shape, policy, shared, counters].to_vec()
 
     #[test]
     fn collapse_holders() {
-        Diff::new(entry!(0x00d7_4850, hkptransformcollapseutil_agent::collapse_holders(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00d7_3400,0x00d7_4b20,0x00d7_4480,0x00d7_4aa0]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_4850, hkptransformcollapseutil_agent::collapse_holders(Ptr, Ptr, Ptr) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -922,7 +918,6 @@ args![shared,0x100u32,0x777u32+case.word(0)].to_vec()
             0x00d7_4aa0,
             hkptransformcollapseutil_agent::shared_shapes_clear(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -982,7 +977,7 @@ args![shared,0x100u32,0x777u32+case.word(0)].to_vec()
 
     #[test]
     fn shared_shapes_build() {
-        Diff::new(entry!(0x00d7_4b20, hkptransformcollapseutil_agent::shared_shapes_build(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d7_38f0,0x00d7_4a20]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_4b20, hkptransformcollapseutil_agent::shared_shapes_build(Ptr, Ptr) -> Ptr)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1081,7 +1076,6 @@ mod hkptyremarksinfo_agent {
             0x00e3_9fd0,
             hkptyremarksinfo_agent::update_tyremarks_info(Ptr<HkpTyremarksInfo>, f32, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f700, 0x00e3_9e50, 0x00e3_9f50])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1392,7 +1386,6 @@ mod hkptransformshape_dispatch {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cb_26e0])
         .setup(|e, case| {
             e.map(0x0126_8000, 0x1000);
             let stream = e.mem.alloc(0x100);
@@ -1489,9 +1482,7 @@ mod hkptypedbroadphasedispatcher_dispatch {
 
     #[test]
     fn hkp_typed_broad_phase_dispatcher_remove_duplicates() {
-        Diff::new(entry!(0x00cf_7130, hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(Ptr, Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00cf_7130, hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(Ptr, Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1714,7 +1705,7 @@ let swapped = false;
                 (r.body_a, r.body_b)
             };
 args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00c8_5750,0x00d4_31b0,0x00cb_2240]).run().assert_same();
+}).run().assert_same();
     }
 
     #[test]
@@ -1766,7 +1757,6 @@ args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00cb_2240])
         .run()
         .assert_same();
     }
@@ -1814,7 +1804,6 @@ args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
             let _seen = capture(e, &r.log, STATIC_FUNCTION + slot, 0, 4, 0);
             args![r.body_a, r.body_b, r.input, 0x5151u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_2240])
         .run()
         .assert_same();
     }
@@ -1868,7 +1857,6 @@ args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00cb_2240])
         .run()
         .assert_same();
     }
@@ -1916,7 +1904,6 @@ args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
             let _seen = capture(e, &r.log, STATIC_FUNCTION + slot, 0, 4, 0);
             args![r.body_a, r.body_b, r.input, 0x5151u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_2240])
         .run()
         .assert_same();
     }
@@ -1970,7 +1957,7 @@ let swapped = true;
                 (r.body_a, r.body_b)
             };
 args![first, second, r.input, 0x77u32+case.word(0)].to_vec()
-}).goes_by_address(&[0x00c8_5750,0x00d4_31b0,0x00cb_2240]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkptriangleshape_geometry {
@@ -2526,7 +2513,6 @@ mod hkptrisampledheightfieldbvtreeshape_numeric {
             let aabb = e.mem.alloc(0x20);
             args![rig.shape, aabb, rig.array].to_vec()
         })
-        .goes_by_address(&[0x00d2_6940, 0x00d2_6450, 0x00c8_5750, 0x00c9_0940])
         .run()
         .assert_same();
     }
@@ -2620,7 +2606,6 @@ mod hkptransformshape_record {
             0x00cf_5b20,
             hkptransformshape_record::cast_ray_impl(Ptr<HkpTransformShape>, Ptr, Ptr, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2683,7 +2668,6 @@ mod hkptransformshape_record {
                 u32,
             )
         ))
-        .goes_by_address(&[0x00cb_2240])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2809,7 +2793,6 @@ mod hkptriangleshape_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2875,7 +2858,6 @@ mod hkptransformagent_scene {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cf_bbe0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -3028,7 +3010,7 @@ mod hkptransformcollapseutil_scene {
 
     #[test]
     fn transform_transform_shape() {
-        Diff::new(entry!(0x00d7_3590, hkptransformcollapseutil_scene::transform_transform_shape(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cb_2240]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_3590, hkptransformcollapseutil_scene::transform_transform_shape(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3093,7 +3075,7 @@ let child=object(e,5);
 
     #[test]
     fn collapse_holder() {
-        Diff::new(entry!(0x00d7_48d0, hkptransformcollapseutil_scene::collapse_holder(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_0940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00d7_4850])
+        Diff::new(entry!(0x00d7_48d0, hkptransformcollapseutil_scene::collapse_holder(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag])
 .setup(|e,case|{
 
 
@@ -3302,7 +3284,6 @@ mod hkptyremarksinfo_scene {
             0x00e3_9ee0,
             hkptyremarksinfo_scene::calc_content_statistics(Ptr<HkpTyremarksInfo>, Ptr, u32)
         ))
-        .goes_by_address(&[0x00d0_6f80])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3389,7 +3370,6 @@ mod hkpvehiclecastbatchingmanager_scene {
                 Ptr<HkpVehicleCastBatchingManager>,
             )
         ))
-        .goes_by_address(&[0x00e3_7940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3505,7 +3485,6 @@ mod hkpvehicledefaultaerodynamics_scene {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c8_6430])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3646,7 +3625,6 @@ mod hkpvehicledata_vehicle_motion {
 
             args![this, transforms, chassis].to_vec()
         })
-        .goes_by_address(&[0x00c8_6430, 0x00cd_5610, 0x00e5_93f0])
         .run()
         .assert_same();
     }

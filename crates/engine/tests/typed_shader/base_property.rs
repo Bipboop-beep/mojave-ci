@@ -6,16 +6,6 @@ use engine_core::{
 };
 use engine_typed::shader::base_property as base;
 
-const BASE: &[u32] = &[
-    0x00a5_c200,
-    0x00a5_c240,
-    0x00a5_c6a0,
-    0x00a5_d7a0,
-    0x00aa_13e0,
-    0x00aa_1460,
-    0x00a9_5190,
-    0x00a8_15c0,
-];
 fn property(e: &mut Engine) -> u32 {
     let p = e.mem.alloc(0x60);
     e.mem.write(p, &[0x6b; 0x60]);
@@ -70,9 +60,7 @@ trait PropertyCase {
 }
 impl PropertyCase for Diff {
     fn shader_base(self) -> Self {
-        self.common()
-            .control_words(ROUNDING_BY_THREAD)
-            .goes_by_address(BASE)
+        self.common().control_words(ROUNDING_BY_THREAD)
     }
     fn copying(self) -> Self {
         self.shader_base().inputs(&[Input::Flag]).setup(|e, c| {
@@ -395,7 +383,6 @@ fn viewer_strings() {
     Diff::new(entry!(0x00ba_9890, base::viewer_strings(Ptr, u32)))
         .with_shader_doubles()
         .family(&engine_typed::process::PROCESS)
-        .goes_by_address(VIEWER)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -433,7 +420,6 @@ fn viewer_strings() {
             }
             vec![p, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

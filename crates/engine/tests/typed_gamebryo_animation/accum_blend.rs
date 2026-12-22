@@ -136,7 +136,6 @@ fn accum_blend_default_constructor() {
         0x00a3_9230,
         accum_blend::default_constructor(Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -180,7 +179,6 @@ fn accum_blend_add_interp_info() {
     ))
     .family(&anim_keys::ANIM_KEYS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_4500, 0x00ec_6040])
     .allow_nan_payloads()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -190,7 +188,6 @@ fn accum_blend_add_interp_info() {
         Input::F32,
         Input::F32,
     ])
-    .goes_by_address(&[0x00a3_8830])
     .setup(|e, case| {
         world(e);
         let this = accum(e, 3, &[0x100, 0x200, 0x300]);
@@ -222,7 +219,6 @@ fn accum_blend_remove_interp_info() {
     ))
     .family(&anim_keys::ANIM_KEYS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_4500, 0x00ec_6040])
     .allow_nan_payloads()
     .inputs(&[
         Input::Of(&[0, 1, 2, 0x1234_5600]),
@@ -231,7 +227,6 @@ fn accum_blend_remove_interp_info() {
         Input::Flag,
         Input::Of(&[0, 1]),
     ])
-    .goes_by_address(&[0x00a3_8830])
     .setup(|e, case| {
         world(e);
         let this = accum(e, 3, &[0x100, 0, 0x300]);
@@ -264,7 +259,6 @@ fn accum_blend_get_value() {
     .family(&ANIMATION)
     .family(&anim_keys::ANIM_KEYS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_4500, 0x00ec_6040])
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
@@ -303,7 +297,6 @@ fn accum_blend_create() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -325,7 +318,6 @@ fn accum_blend_save_binary() {
         words(e, this + ACCUMULATED, &SET);
         vec![this, 0x4000]
     })
-    .goes_by_address(&[0x00a5_9a90])
     .run()
     .assert_same();
 }
@@ -443,7 +435,6 @@ fn accum_blend_load_binary() {
         let this = accum(e, 1, &[0x100]);
         vec![this, 0x4000]
     })
-    .goes_by_address(&[0x00a5_9a30])
     .run()
     .assert_same();
 }
@@ -472,7 +463,6 @@ fn accum_blend_create_clone() {
         words(e, this + ACCUMULATED, &SET);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }
@@ -512,8 +502,6 @@ fn accum_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -352,7 +352,6 @@ mod hkpheightfieldagent_agent {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00cb_22f0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -582,7 +581,6 @@ mod hkpgsk_callback {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x009c_1aa0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -757,7 +755,6 @@ mod hkpgskagentutil_contact_queries {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00da_bca0, 0x00da_d640, 0x00da_d4d0, 0x00da_e3a0])
         .run()
         .assert_same();
     }
@@ -828,7 +825,6 @@ mod hkpgskbaseagent_contact_queries {
 
             args![agent, found, a, b, input, out].to_vec()
         })
-        .goes_by_address(&[0x00cb_22f0, 0x00da_ad40, 0x00da_9880])
         .run()
         .assert_same();
     }
@@ -1046,7 +1042,6 @@ mod hkpheightfieldagent_conversion {
             };
             args![s.body_a, s.body_b, s.input, s.collector].to_vec()
         })
-        .goes_by_address(&[0x00cb_22f0, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1142,7 +1137,6 @@ mod hkpheightfieldagent_conversion {
             let _contacts = capture(e, COLLECTOR + 4, 0, &[(1, 0x28)]);
             args![s.body_a, s.body_b, s.input, s.collector].to_vec()
         })
-        .goes_by_address(&[0x00cb_22f0, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1230,7 +1224,6 @@ mod hkpheightfieldagent_conversion {
             let _casts = capture(e, SHAPE_B + 0x30, 0, &[(1, 0x38), (3, 0x48)]);
             args![s.body_a, s.body_b, s.input, 0x7777u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00cb_22f0, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1328,8 +1321,7 @@ mod hkpheightfieldagent_conversion {
                 }
                 let _allocator = e.mem.u32(s.router + 0x10);
                 args![this, s.body_a, 0x1111u32+case.word(0), 0x2222u32, MANAGER].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -1795,7 +1787,7 @@ mod hkphavoksnapshot_geometry {
             e.mem.set_u32(this + 0xc, size);
             e.mem.set_u32(this + 0x10, capacity);
 args![this].to_vec()
-}).goes_by_address(&[0x00c8_5750]).run().assert_same();
+}).run().assert_same();
     }
 }
 mod hkpiterativelinearcastagent_linear_queries {
@@ -2153,7 +2145,6 @@ args![triangle, normal, up, distance, point].to_vec()
             )
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00d2_2e40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -2244,11 +2235,9 @@ args![s, count, 1u32, out, point].to_vec()
             0x00da_98f0,
             hkpgsk_link::hkp_gsk_reduce_dimension_extended(Ptr)
         ))
-        .goes_by_address(&[0x00da_8500])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d2_2e40])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -2272,7 +2261,6 @@ args![s, count, 1u32, out, point].to_vec()
             0x00da_a7e0,
             hkpgsk_link::hkp_gsk_handle_penetration(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00df_aac0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2381,11 +2369,9 @@ mod hkpgskbaseagent_link {
                 Ptr, Ptr, u32, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
             let solver_ret: u32 = 5;
             let distance: f32 = 0.5;
@@ -2587,12 +2573,10 @@ mod hkpgskbaseagent_link {
             0x00da_c0b0,
             hkpgskbaseagent_link::hkp_gsk_base_agent_get_penetrations(Ptr, Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0, 0x00da_9790])
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
-        .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
             let (_, this, a, b, collector) = penetration_case(e, case.word(0));
             args![this, a, b, 0u32, collector].to_vec()
@@ -2639,11 +2623,9 @@ mod hkpgskbaseagent_link {
             hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_penetrations(Ptr, Ptr, u32, Ptr)
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
             let (solver_ret, distance, radius_a, radius_b) = match case.word(0) {
                 2 => (0u32, 1.0f32, 0.2f32, 0.8f32),
@@ -2748,11 +2730,9 @@ mod hkpgskbaseagent_link {
             hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_closest_points(Ptr, Ptr, Ptr, Ptr)
         ))
         .control_words(crate::ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00cb_22f0, 0x00da_9880, 0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
-        .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
             let touching = case.word(0) == 2;
             let solver_result: u32 = if touching { 0 } else { case.word(0) };
@@ -3460,7 +3440,6 @@ mod hkpgskfagent_scene {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00da_e220])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -3837,7 +3816,7 @@ mod hkpgskbaseagent_sdk {
 
     #[test]
     fn hkp_gsk_base_agent_hkp_gsk_base_agent() {
-        Diff::new(entry!(0x00da_bf10, hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(Ptr, Ptr, Ptr, u32) -> Ptr)).goes_by_address(&[0x00cb_22f0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00da_bf10, hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(Ptr, Ptr, Ptr, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -4013,7 +3992,7 @@ mod hkphavoksnapshot_snapshot_encoding {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00cb_0a60, 0x00cb_0c10])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case| {
                 let router = e.mem.alloc(32);
                 let data = e.mem.alloc(12);
@@ -4054,8 +4033,7 @@ mod hkphavoksnapshot_snapshot_encoding {
                 });
 
                 args![out, 0x1111u32+case.word(0), 0x2222u32, 3u32, 1u32, 0u32].to_vec()
-            })
-            .goes_by_address(&[0x00c8_5750,0x00c9_0940,0x00d4_6d40,0x00d4_7770,0x00d4_77a0,0x00cc_0b50,0x00cb_0c00]).run()
+            }).run()
             .assert_same();
     }
 }
@@ -4182,7 +4160,7 @@ mod hkpheightfieldagent_utility {
 
     #[test]
     fn registration_builds_the_agent_entries_for_the_height_field_pair() {
-        Diff::new(entry!(0x00d3_21e0, hkpheightfieldagent_utility::registration_builds_the_agent_entries_for_the_height_field_pair(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00cf_bbe0])
+        Diff::new(entry!(0x00d3_21e0, hkpheightfieldagent_utility::registration_builds_the_agent_entries_for_the_height_field_pair(Ptr))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])])
             .setup(|e,case|{
 
         let distances: &[f32] = &[];
@@ -4309,7 +4287,6 @@ mod hkphingeconstraintdata_utility {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x004b_4ab0, 0x00c7_f690])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

@@ -191,9 +191,7 @@ trait Qb {
 
 impl Qb for Diff {
     fn qb(self) -> Diff {
-        self.goes_by_address(&[0x00a3_8560, 0x00a5_55c0, 0x00a5_56b0])
-            .max_calls(MAX_CALLS)
-            .float_sweep(FLOAT_SWEEP)
+        self.max_calls(MAX_CALLS).float_sweep(FLOAT_SWEEP)
     }
 }
 
@@ -233,7 +231,6 @@ fn quat_blend_create() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -242,7 +239,6 @@ fn quat_blend_create() {
 fn quat_blend_load_binary() {
     // The quaternion's four floats (the stream's words).
     Diff::new(entry!(0x00a554c0, quat_blend::load_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a6_9800])
         .qb()
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
@@ -281,7 +277,6 @@ fn quat_blend_save_binary() {
     // The quaternion's four floats.
     Diff::new(entry!(0x00a554e0, quat_blend::save_binary(Ptr, Ptr)))
         .qb()
-        .goes_by_address(&[0x00a6_e4a0])
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
             stand_ins(e);
@@ -356,7 +351,6 @@ fn quat_blend_create_clone() {
         );
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }
@@ -449,9 +443,6 @@ fn quat_blend_blend_values() {
         quat_blend::blend_values(Ptr, f32, u32, Ptr) -> bool
     ))
     .qb()
-    // The normalisation's square root, in the direct run, is the C runtime family's, not named
-    // here: it goes by address to the stand-in in both runs.
-    .goes_by_address(&[SQRT])
     .inputs(&inputs(&[
         &[
             Input::Of(KINDS),
@@ -490,9 +481,6 @@ fn quat_blend_update() {
     ))
     .qb()
     .translation_calls_plainly(&[0x00a5_55c0, 0x00a5_56b0])
-    // Until quat_blend's entries are registered in animation/mod.rs, these typed calls have no
-    // family member to run directly in the direct run.
-    .goes_by_address(&[0x00a5_55c0, 0x00a5_56b0, SQRT])
     .inputs(&inputs(&[
         &[
             Input::Of(&[0, 1, 2]),
@@ -563,8 +551,6 @@ fn quat_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

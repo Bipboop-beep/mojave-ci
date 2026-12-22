@@ -187,83 +187,6 @@ const WARNING_FILE: u32 = 0x010c_784c;
 const WARNING_MIDDLE: u32 = 0x010c_7854;
 const WRAPPER_RELEASE_DELETE: u32 = 0x0900_0204;
 const X87_EXP: u32 = 0x00ec_ae6c;
-const SHAPE_CALLS: &[u32] = &[
-    0x0040_6d00,
-    0x0043_8170,
-    0x0043_9410,
-    0x0045_7910,
-    0x0045_8620,
-    0x0045_cec0,
-    0x004a_3970,
-    0x0056_16d0,
-    0x0065_3290,
-    0x0096_ae90,
-    0x00a2_9680,
-    0x00a5_3c30,
-    0x00a5_9c60,
-    0x00a5_9e20,
-    0x00a5_a040,
-    0x00a5_b790,
-    0x00a5_ecb0,
-    0x00a5_f860,
-    0x00a6_6b30,
-    0x00a6_8bf0,
-    0x00aa_0ad0,
-    0x00aa_1000,
-    0x00aa_1070,
-    0x00aa_13e0,
-    0x00c6_b980,
-    0x00c6_bd00,
-    0x00c6_c110,
-    0x00c6_c210,
-    0x00c8_49b0,
-    0x00c8_4cc0,
-    0x00c8_4dc0,
-    0x00c8_4df0,
-    0x00c8_4e20,
-    0x00c8_5750,
-    0x00c8_5ef0,
-    0x00c8_6720,
-    0x00c8_6790,
-    0x00c8_67d0,
-    0x00c8_68b0,
-    0x00c8_6b80,
-    0x00c8_76a0,
-    0x00c9_08c0,
-    0x00c9_0940,
-    0x00c9_c1d0,
-    0x00c9_c380,
-    0x00c9_c390,
-    0x00ca_49a0,
-    0x00ca_4d20,
-    0x00ca_5310,
-    0x00ca_5360,
-    0x00ca_5580,
-    0x00ca_5620,
-    0x00ca_6620,
-    0x00ca_7310,
-    0x00ca_73c0,
-    0x00cb_0c10,
-    0x00cb_c7b0,
-    0x00cb_c8f0,
-    0x00cb_cbd0,
-    0x00cc_00e0,
-    0x00cc_01c0,
-    0x00cc_0500,
-    0x00cc_a4e0,
-    0x00cc_baa0,
-    0x00cc_bce0,
-    0x00cc_c440,
-    0x00cd_2a50,
-    0x00cd_2be0,
-    0x00cd_2de0,
-    0x00cf_0930,
-    0x00ec_44d0,
-    0x00ec_6040,
-    0x00ec_ae6c,
-    0x00ed_2795,
-    0x00ed_2808,
-];
 
 type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 type Chunks = Rc<RefCell<Vec<Vec<u8>>>>;
@@ -3923,7 +3846,6 @@ fn shape_destroy_mesh_block() {
         0x00ca_73c0,
         shape_resources::destroy_mesh_block(Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_block_destructor_frees_owned_arrays_last_first(e))
@@ -3936,7 +3858,6 @@ fn shape_bhk_ni_collision_object_get_face_up() {
     Diff::new(
         entry!(0x00c6_b7b0, shape_resources::bhk_ni_collision_object_get_face_up(Ptr, u32) -> bool),
     )
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -3957,7 +3878,6 @@ fn shape_bhk_ni_collision_object_get_face_up() {
 #[test]
 fn shape_named_object_scale_positive() {
     Diff::new(entry!(0x00c6_b860, shape_resources::named_object_scale_positive(Ptr, u32) -> bool))
-        .goes_by_address(SHAPE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -3977,7 +3897,6 @@ fn shape_bhk_list_shape_save_binary() {
         0x00c8_baa0,
         shape_resources::bhk_list_shape_save_binary(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3986,7 +3905,6 @@ fn shape_bhk_list_shape_save_binary() {
         2 => prepare_save_binary_keeps_its_locals_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c8_4d50, 0x00cf_0e90])
     .run()
     .assert_same();
 }
@@ -4000,7 +3918,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_register_streamables() {
             Ptr,
         ) -> u8
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4018,12 +3935,9 @@ fn shape_bhk_ni_collision_object_load_binary() {
         0x00c6_c330,
         shape_resources::bhk_ni_collision_object_load_binary(Ptr<BhkNiCollisionObject>, Ptr)
     ))
-    .goes_by_address(&[0x00a8_0fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_load_binary_reads_the_flags_through_the_stream_function(e))
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -4031,7 +3945,6 @@ fn shape_bhk_ni_collision_object_load_binary() {
 #[test]
 fn shape_destroy_mesh_info() {
     Diff::new(entry!(0x00ca_5620, shape_resources::destroy_mesh_info(Ptr)))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4053,7 +3966,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_is_equal() {
             Ptr<BhkPackedNiTriStripsShape>,
         ) -> bool
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4072,7 +3984,6 @@ fn shape_bhk_liquid_action_load_binary() {
         0x00cb_c650,
         shape_resources::bhk_liquid_action_load_binary(Ptr<BhkLiquidAction>, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4087,7 +3998,6 @@ fn shape_bhk_liquid_action_load_binary() {
 #[test]
 fn shape_retain_wrappers() {
     Diff::new(entry!(0x00c8_b2b0, shape_resources::retain_wrappers(Ptr)))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4105,7 +4015,6 @@ fn shape_bhk_list_shape_build_display_geometry() {
         0x00c8_b4d0,
         shape_resources::bhk_list_shape_build_display_geometry(Ptr, u32, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4126,7 +4035,6 @@ fn shape_bhk_ni_tri_strips_shape_is_equal() {
             Ptr<BhkNiTriStripsShape>,
         ) -> bool
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4149,7 +4057,6 @@ fn shape_bhk_ni_collision_object_set_debug_display() {
         0x00c6_bd60,
         shape_resources::bhk_ni_collision_object_set_debug_display(Ptr<BhkNiCollisionObject>, bool)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -4163,7 +4070,6 @@ fn shape_bhk_ni_collision_object_set_debug_display() {
         6 => prepare_set_debug_display_shows_a_scaled_node_with_the_display_geometry_variant_1(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -4174,8 +4080,6 @@ fn shape_bhk_ni_collision_object_save_binary() {
         0x00c6_c380,
         shape_resources::bhk_ni_collision_object_save_binary(Ptr<BhkNiCollisionObject>, Ptr)
     ))
-    .goes_by_address(&[0x00a8_1040])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_flags_and_the_world_object_link(e))
@@ -4188,7 +4092,6 @@ fn shape_bhk_list_shape_register_streamables() {
     Diff::new(
         entry!(0x00c8_b240, shape_resources::bhk_list_shape_register_streamables(Ptr, u32) -> u8),
     )
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4208,7 +4111,6 @@ fn shape_bhk_liquid_action_save_binary() {
         0x00cb_c6a0,
         shape_resources::bhk_liquid_action_save_binary(Ptr<BhkLiquidAction>, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4226,12 +4128,9 @@ fn shape_bhk_extended_mesh_shape_get_viewer_strings() {
         0x00cc_cfd0,
         shape_resources::bhk_extended_mesh_shape_get_viewer_strings(Ptr, u32)
     ))
-    .goes_by_address(&[0x00cd_2fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_appends_the_class_name(e))
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -4242,11 +4141,9 @@ fn shape_bhk_liquid_action_get_viewer_strings() {
         0x00cb_d650,
         shape_resources::bhk_liquid_action_get_viewer_strings(Ptr<BhkLiquidAction>, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_appends_the_class_string(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -4260,7 +4157,6 @@ fn shape_bhk_ni_tri_strips_shape_register_streamables() {
             Ptr,
         ) -> bool
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4275,7 +4171,6 @@ fn shape_bhk_ni_tri_strips_shape_register_streamables() {
 #[test]
 fn shape_initialize_mesh_info() {
     Diff::new(entry!(0x00ca_5580, shape_resources::initialize_mesh_info(Ptr) -> Ptr))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_cinfo_initialiser_clears_the_words_and_sets_the_scale_vector(e))
@@ -4286,7 +4181,6 @@ fn shape_initialize_mesh_info() {
 #[test]
 fn shape_last_byte_index() {
     Diff::new(entry!(0x00cb_c8f0, shape_resources::last_byte_index(Ptr, u32) -> i32))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4307,11 +4201,9 @@ fn shape_bhk_ni_tri_strips_shape_init() {
         0x00ca_6a80,
         shape_resources::bhk_ni_tri_strips_shape_init(Ptr<BhkNiTriStripsShape>, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_builds_the_havok_shape_in_an_aligned_block(e))
-    .goes_by_address(&[0x00ca_4bc0])
     .run()
     .assert_same();
 }
@@ -4319,7 +4211,6 @@ fn shape_bhk_ni_tri_strips_shape_init() {
 #[test]
 fn shape_retain_wrapped_object() {
     Diff::new(entry!(0x00cc_baa0, shape_resources::retain_wrapped_object(Ptr, u32) -> Ptr))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4340,7 +4231,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_q_sub_material() {
             u32,
         ) -> u32
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4357,7 +4247,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_q_sub_material() {
 #[test]
 fn shape_release_wrappers() {
     Diff::new(entry!(0x00c8_b310, shape_resources::release_wrappers(Ptr)))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4379,7 +4268,6 @@ fn shape_bhk_ni_tri_strips_shape_get_sub_material_var_type() {
             u32,
         ) -> bool
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4397,7 +4285,6 @@ fn shape_bhk_liquid_action_update() {
         0x00cb_ccb0,
         shape_resources::bhk_liquid_action_update(Ptr<BhkLiquidAction>, f32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -4412,7 +4299,6 @@ fn shape_bhk_liquid_action_update() {
         7 => prepare_update_keeps_the_property_holder_in_the_aligned_exe_frame(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -4426,7 +4312,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_cinfo() {
             Ptr,
         )
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4435,7 +4320,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_cinfo() {
         2 => prepare_copy_cinfo_asks_the_havok_object_or_sets_the_default_scale(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ca_3b20])
     .run()
     .assert_same();
 }
@@ -4446,7 +4330,6 @@ fn shape_bhk_extended_mesh_shape_copy_cinfo() {
         0x00cc_bce0,
         shape_resources::bhk_extended_mesh_shape_copy_cinfo(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4462,8 +4345,6 @@ fn shape_bhk_extended_mesh_shape_copy_cinfo() {
 #[test]
 fn shape_bhk_list_shape_can_share() {
     Diff::new(entry!(0x00c8_b440, shape_resources::bhk_list_shape_can_share(Ptr, u32) -> u8))
-        .goes_by_address(&[0x00c8_4ec0])
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4486,7 +4367,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_members() {
             Ptr,
         )
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4498,7 +4378,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_members() {
 #[test]
 fn shape_bhk_list_shape_q_sub_material() {
     Diff::new(entry!(0x00c8_b540, shape_resources::bhk_list_shape_q_sub_material(Ptr, u32) -> u32))
-        .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4522,8 +4401,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_build_display_geometry() {
             Ptr,
         )
     ))
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4533,8 +4410,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_build_display_geometry() {
         2 => prepare_display_geometry_starts_a_new_run_when_a_triangle_does_not_continue(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_b950, 0x00a7_5650])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b690, 0x00a7_b700])
     .run()
     .assert_same();
 }
@@ -4545,7 +4420,6 @@ fn shape_bhk_ni_collision_object_q_keyframe() {
         0x00c6_c1d0,
         shape_resources::bhk_ni_collision_object_q_keyframe(Ptr<BhkNiCollisionObject>) -> bool
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4569,7 +4443,6 @@ fn shape_bhk_extended_mesh_shape_copy_members() {
         0x00cc_bf00,
         shape_resources::bhk_extended_mesh_shape_copy_members(Ptr, u32, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4591,7 +4464,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_create_cinfo() {
             Ptr,
         ) -> Ptr
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4610,12 +4482,9 @@ fn shape_bhk_list_shape_get_viewer_strings() {
         0x00c8_bcd0,
         shape_resources::bhk_list_shape_get_viewer_strings(Ptr, u32)
     ))
-    .goes_by_address(&[0x00cd_2fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_adds_both_names_and_formats_each_child(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0])
     .run()
     .assert_same();
 }
@@ -4626,7 +4495,6 @@ fn shape_bhk_ni_collision_object_reset_sim() {
         0x00c6_bd00,
         shape_resources::bhk_ni_collision_object_reset_sim(Ptr, u8)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4644,7 +4512,6 @@ fn shape_bhk_extended_mesh_shape_create_cinfo() {
     Diff::new(
         entry!(0x00cc_bfa0, shape_resources::bhk_extended_mesh_shape_create_cinfo(Ptr, u32) -> u32),
     )
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4666,12 +4533,10 @@ fn shape_bhk_packed_ni_tri_strips_shape_save_binary() {
             Ptr,
         )
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_and_the_vector_then_links_the_shape_data(e))
-    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -4682,8 +4547,6 @@ fn shape_bhk_liquid_action_set_target_object() {
         0x00cb_cbd0,
         shape_resources::bhk_liquid_action_set_target_object(Ptr<BhkLiquidAction>, u32)
     ))
-    .goes_by_address(&[0x00b5_7ea0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4703,12 +4566,10 @@ fn shape_bhk_extended_mesh_shape_save_binary() {
         0x00cc_cf00,
         shape_resources::bhk_extended_mesh_shape_save_binary(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_the_vector_and_the_data(e))
-    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -4719,7 +4580,6 @@ fn shape_copy_non_null_word() {
         0x00cb_c7b0,
         shape_resources::copy_non_null_word(Ptr, Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4738,7 +4598,6 @@ fn shape_bhk_list_shape_copy_members() {
         0x00c8_b000,
         shape_resources::bhk_list_shape_copy_members(Ptr, u32, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4756,8 +4615,6 @@ fn shape_bhk_ni_tri_strips_shape_get_viewer_strings() {
         0x00ca_6f10,
         shape_resources::bhk_ni_tri_strips_shape_get_viewer_strings(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
-    .goes_by_address(&[0x00cd_2fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4765,8 +4622,6 @@ fn shape_bhk_ni_tri_strips_shape_get_viewer_strings() {
         1 => prepare_viewer_strings_for_a_small_shape_list_every_part(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -4777,7 +4632,6 @@ fn shape_bhk_extended_mesh_shape_destruct() {
         0x00cc_bc00,
         shape_resources::bhk_extended_mesh_shape_destruct(Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4795,7 +4649,6 @@ fn shape_bhk_ni_collision_object_synchronize_rec() {
         0x00c6_c110,
         shape_resources::bhk_ni_collision_object_synchronize_rec(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4815,7 +4668,6 @@ fn shape_bhk_ni_collision_object_set_rigid_body_name() {
         0x00c6_c210,
         shape_resources::bhk_ni_collision_object_set_rigid_body_name(Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4834,8 +4686,6 @@ fn shape_bhk_liquid_action_destruct() {
         0x00cb_c920,
         shape_resources::bhk_liquid_action_destruct(Ptr<BhkLiquidAction>)
     ))
-    .goes_by_address(&[0x00e9_1fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4850,7 +4700,6 @@ fn shape_bhk_liquid_action_destruct() {
         ),
         _ => unreachable!(),
     })
-    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }
@@ -4861,7 +4710,6 @@ fn shape_save_mesh_part() {
         0x00cc_c620,
         shape_resources::save_mesh_part(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_sub_part_save_writes_what_load_reads(e))
@@ -4879,7 +4727,6 @@ fn shape_copy_collision_members() {
             Ptr,
         )
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4898,7 +4745,6 @@ fn shape_bhk_extended_mesh_shape_data_load_binary() {
         0x00cc_c7e0,
         shape_resources::bhk_extended_mesh_shape_data_load_binary(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4917,7 +4763,6 @@ fn shape_bhk_list_shape_copy_cinfo() {
         0x00c8_b8a0,
         shape_resources::bhk_list_shape_copy_cinfo(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4935,7 +4780,6 @@ fn shape_bhk_ni_collision_object_set_world_object() {
         0x00c6_b980,
         shape_resources::bhk_ni_collision_object_set_world_object(Ptr<BhkNiCollisionObject>, Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4954,7 +4798,6 @@ fn shape_bhk_liquid_action_create_cinfo() {
         0x00cb_cad0,
         shape_resources::bhk_liquid_action_create_cinfo(Ptr<BhkLiquidAction>, Ptr) -> u32
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4974,7 +4817,6 @@ fn shape_bhk_ni_tri_strips_shape_create_cinfo() {
         0x00ca_6d40,
         shape_resources::bhk_ni_tri_strips_shape_create_cinfo(Ptr<BhkNiTriStripsShape>, Ptr) -> Ptr
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4998,7 +4840,6 @@ fn shape_bhk_ni_tri_strips_shape_build_display_geometry() {
             u32,
         )
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5007,9 +4848,6 @@ fn shape_bhk_ni_tri_strips_shape_build_display_geometry() {
         1 => prepare_build_display_geometry_does_nothing_without_parts(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c8_11f0])
-    .goes_by_address(&[0x00a5_b950])
-    .goes_by_address(&[0x00a7_1cc0])
     .run()
     .assert_same();
 }
@@ -5020,8 +4858,6 @@ fn shape_resize_pointer_array() {
         0x00a5_b790,
         shape_resources::resize_pointer_array(Ptr, u32)
     ))
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5044,8 +4880,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_get_viewer_strings() {
             Ptr,
         )
     ))
-    .goes_by_address(&[0x00cd_2fd0])
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5053,7 +4887,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_get_viewer_strings() {
         1 => prepare_viewer_strings_of_a_shape_without_parts_stop_after_the_count(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
     .run()
     .assert_same();
 }
@@ -5064,12 +4897,10 @@ fn shape_bhk_ni_collision_object_add_viewer_strings() {
         0x00c6_c430,
         shape_resources::bhk_ni_collision_object_add_viewer_strings(Ptr<BhkNiCollisionObject>, Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_add_viewer_strings_lists_the_flags_and_the_world_object(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1160])
     .run()
     .assert_same();
 }
@@ -5080,7 +4911,6 @@ fn shape_load_mesh_part() {
         0x00cc_c440,
         shape_resources::load_mesh_part(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_sub_part_load_reads_the_arrays_and_the_block(e))
@@ -5094,7 +4924,6 @@ fn shape_bhk_list_shape_link_object() {
         0x00c8_b5e0,
         shape_resources::bhk_list_shape_link_object(Ptr, u32)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5105,7 +4934,6 @@ fn shape_bhk_list_shape_link_object() {
         4 => prepare_link_object_warns_about_old_streams_with_only_convex_lists(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -5116,8 +4944,6 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         0x00ca_77f0,
         shape_resources::bhk_ni_tri_strips_shape_save_binary(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5127,8 +4953,6 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         2 => prepare_save_binary_writes_the_links_then_the_words_and_clears_the_info_variant_1(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c8_4d50])
-    .goes_by_address(&[0x00ca_4b20, 0x00ca_47f0])
     .run()
     .assert_same();
 }
@@ -5139,8 +4963,6 @@ fn shape_bhk_extended_mesh_shape_init() {
         0x00cc_c080,
         shape_resources::bhk_extended_mesh_shape_init(Ptr, u32)
     ))
-    .goes_by_address(&[0x00d5_54c0])
-    .goes_by_address(SHAPE_CALLS)
     .local_at(SLOT_C, 1, MESH_PART_RECORD_SIZE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5150,7 +4972,6 @@ fn shape_bhk_extended_mesh_shape_init() {
         1 => prepare_init_without_sub_parts_makes_no_records(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d5_69c0])
     .run()
     .assert_same();
 }
@@ -5161,7 +4982,6 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         0x00ca_7a70,
         shape_resources::bhk_ni_tri_strips_shape_load_binary(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5174,10 +4994,6 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         5 => prepare_load_binary_of_a_new_stream_appends_the_entries_variant_1(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d610])
-    .goes_by_address(&[0x00c8_4d00])
-    .goes_by_address(&[0x00ca_47f0])
-    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -5188,8 +5004,6 @@ fn shape_split_mesh_parts() {
         0x00cc_c980,
         shape_resources::split_mesh_parts(Ptr, u32)
     ))
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

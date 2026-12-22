@@ -118,7 +118,6 @@ mod hkpmidphaseviewer_agent {
             0x00d6_a2f0,
             hkpmidphaseviewer_agent::hkp_midphase_viewer_post_simulation_callback(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00de_1210, 0x00de_1170, 0x00c9_08c0])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -729,7 +728,6 @@ mod hkpmeshweldingutility_convex_pairs {
             0x00dd_dcd0,
             hkpmeshweldingutility_convex_pairs::hkp_mesh_welding_utility_compute_welding_info_multi_shape(Ptr, Ptr, u32, Ptr, u32)
         ))
-            .goes_by_address(&[0x00dd_d620, 0x00cb_22f0, 0x00dd_ced0, 0x00dd_cf60, 0x00dd_d040, 0x00dd_d5a0, 0x00dd_d940, 0x00dd_d0b0, 0x00dd_ecf0, 0x00c8_5750, 0x00dd_ed60, 0x00dd_ce10])
 .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
@@ -756,7 +754,6 @@ mod hkpmeshweldingutility_convex_pairs {
 
                 args![0u32, collection, case.word(0), 0u32, 0u32].to_vec()
             })
-            .goes_by_address(&[0x00dd_cdd0])
             .run()
             .assert_same();
     }
@@ -767,7 +764,6 @@ mod hkpmeshweldingutility_convex_pairs {
             0x00dd_ed60,
             hkpmeshweldingutility_convex_pairs::default_welding_angle(Ptr) -> f32
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -789,7 +785,6 @@ mod hkpmeshweldingutility_convex_pairs {
             e.mem.set_f32(records, 2.5);
             args![records].to_vec()
         })
-        .goes_by_address(&[0x00dd_ce80, 0x00dd_eb70])
         .run()
         .assert_same();
     }
@@ -952,19 +947,16 @@ mod hkpmeshweldingutility_dispatch {
                 store(e, z, [1.0+case.word(0) as f32, 1.0, 0.0, 5.0]);
                 args![x, y, z].to_vec()
             })
-            .goes_by_address(&[0x00cb_ff80])
             .run()
             .assert_same();
     }
 
     #[test]
     fn insertion_index_is_one_past_the_first_smaller_first_float() {
-        Diff::new(entry!(0x00dd_ecf0, hkpmeshweldingutility_dispatch::insertion_index_is_one_past_the_first_smaller_first_float(Ptr, f32, f32, f32)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
+        Diff::new(entry!(0x00dd_ecf0, hkpmeshweldingutility_dispatch::insertion_index_is_one_past_the_first_smaller_first_float(Ptr, f32, f32, f32))).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0x40000000,0x41100000,0x3f000000,0x40400000])]).goes_by_address(&[0x00dd_ecd0])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0x40000000,0x41100000,0x3f000000,0x40400000])])
             .setup(|e, c| {
                 let inserts: Log = Rc::default();
                 let sink = Rc::clone(&inserts);
@@ -1055,9 +1047,7 @@ mod hkpmidphaseviewer_dispatch {
 
     #[test]
     fn the_destructor_drops_the_listener_and_the_displays_and_resets_the_list() {
-        Diff::new(entry!(0x00d6_a750, hkpmidphaseviewer_dispatch::the_destructor_drops_the_listener_and_the_displays_and_resets_the_list(Ptr)))
-
-            .goes_by_address(&[0x00c9_18e0,0x00c8_5750,0x00dd_cc60]).allow_nan_payloads()
+        Diff::new(entry!(0x00d6_a750, hkpmidphaseviewer_dispatch::the_destructor_drops_the_listener_and_the_displays_and_resets_the_list(Ptr))).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
@@ -1195,7 +1185,6 @@ mod hkplistagent_link {
                 Ptr, u32, u32, Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d3_6960])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1285,11 +1274,9 @@ mod hkplistshape_link {
             0x00cf_54d0,
             hkplistshape_link::hkp_list_shape_set_shapes(Ptr<HkpListShape>, Ptr, i32, Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00cf_5420])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::default();
@@ -1334,11 +1321,9 @@ mod hkplistshape_link {
                 u32,
             ) -> Ptr<HkpListShape>
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cf_54d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d2_1410])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::default();
@@ -1431,7 +1416,6 @@ args![result, p, q, t].to_vec()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00dd_d620])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1633,7 +1617,6 @@ mod hkpmoppbvtreeshape_object {
             0x00d5_4380,
             hkpmoppbvtreeshape_object::query_aabb(Ptr<HkpMoppBvTreeShape>, Ptr, u32)
         ))
-        .goes_by_address(&[0x00dd_1da0])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -1671,7 +1654,6 @@ mod hkpmoppbvtreeshape_object {
             0x00d5_4520,
             hkpmoppbvtreeshape_object::cast_ray_impl(Ptr<HkpMoppBvTreeShape>, Ptr, u32, Ptr) -> Ptr
         ))
-        .goes_by_address(&[0x00dd_2df0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1763,7 +1745,6 @@ mod hkpmoppbvtreeshape_object {
             });
             args![shape, result, 0x77u32, output, 0x88u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00dd_4870])
         .run()
         .assert_same();
     }
@@ -1811,7 +1792,6 @@ mod hkplistshape_record {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d0_6f80, 0x00d2_13e0])
         .setup(|e, case| {
             let log: Log = Rc::default();
             log_calls(e, BLOCK_QUERY, &log, 1, 0xabc);
@@ -1916,12 +1896,10 @@ mod hkplistagent_scene {
             0x00d3_69a0,
             hkplistagent_scene::hkp_list_agent_process_collision(Ptr, u32, Ptr, Ptr, u32)
         ))
-        .goes_by_address(&[0x00cb_22f0, 0x00c8_5750])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00da_4aa0])
         .setup(|e, case| {
             let count: u32 = 3;
 
@@ -1976,7 +1954,6 @@ mod hkplistagent_scene {
                 Ptr, u32, u32, u32, Ptr
             )
         ))
-        .goes_by_address(&[0x00d3_69a0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -2115,7 +2092,6 @@ mod hkpmoppcachedshapemediator_scene {
                 Ptr, Ptr, u32, Ptr, i32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .allow_nan_payloads()
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
@@ -2212,7 +2188,6 @@ mod hkpmalleableconstraintdata_sdk {
         .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00d7_2190, 0x00d6_f460])
         .setup(|e, case| {
             let log: Log = Rc::default();
             for (addr, tag) in [(BUILD_JACOBIAN_ATOM_0X16, 1u32), (BUILD_JACOBIAN_ATOMS, 2)] {
@@ -2267,7 +2242,6 @@ mod hkpmoppagent_sdk {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00cf_bbe0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2440,11 +2414,9 @@ mod hkpmoppagent_vector {
             0x00d2_f0d0,
             hkpmoppagent_vector::hkp_mopp_agent_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00cb_22f0, 0x004b_4ab0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00da_8180])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 

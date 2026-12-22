@@ -2,33 +2,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::interface::menu_lists;
 
-const METHODS: &[u32] = &[
-    0x0072_9a70,
-    0x0072_9d80,
-    0x0072_a890,
-    0x0072_aba0,
-    0x0072_b2e0,
-    0x0072_b350,
-    0x0072_bab0,
-    0x0072_bb60,
-    0x0072_bc30,
-    0x0072_bce0,
-    0x0072_c000,
-    0x0072_c130,
-    0x0072_c200,
-    0x0072_c2b0,
-    0x0072_c5d0,
-    0x0072_c700,
-    0x0072_c7d0,
-    0x0072_c880,
-    0x0072_cba0,
-    0x0072_ccd0,
-    0x0072_cd80,
-    0x007d_7580,
-    0x007d_88a0,
-    0x007d_9140,
-    0x007d_97a0,
-];
 const DEPENDENCIES: &[u32] = &[
     0x0040_1030,
     0x0044_59e0,
@@ -132,8 +105,6 @@ impl ListSettings for Diff {
     /// The leaf getters on; every other callee, the list methods included, by address.
     fn list_settings(self) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(DEPENDENCIES)
-            .goes_by_address(METHODS)
     }
 }
 
@@ -1099,7 +1070,6 @@ fn file_visible_rows() {
 fn option_synchronize() {
     Diff::new(entry!(0x007d_8f10, menu_lists::option_synchronize(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_9460, 0x007d_9ee0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1116,7 +1086,6 @@ fn option_synchronize() {
 fn option_height() {
     Diff::new(entry!(0x007d_9460, menu_lists::option_height(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_9ee0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1132,7 +1101,6 @@ fn option_height() {
 fn file_entry_synchronize() {
     Diff::new(entry!(0x007d_9590, menu_lists::file_entry_synchronize(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_9d50, 0x007d_8700])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1149,7 +1117,6 @@ fn file_entry_synchronize() {
 fn file_entry_height() {
     Diff::new(entry!(0x007d_9d50, menu_lists::file_entry_height(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_8700])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1165,7 +1132,6 @@ fn file_entry_height() {
 fn option_remove_all() {
     Diff::new(entry!(0x007d_7290, menu_lists::option_remove_all(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_9460])
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1180,7 +1146,6 @@ fn option_remove_all() {
 fn file_entry_remove_all() {
     Diff::new(entry!(0x007d_81f0, menu_lists::file_entry_remove_all(Ptr)))
         .list_settings()
-        .goes_by_address(&[0x007d_9d50])
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1195,7 +1160,6 @@ fn file_entry_remove_all() {
 fn remove_file_at() {
     Diff::new(entry!(0x007d_80f0,menu_lists::remove_file_at(Ptr,u32,u8)->bool))
         .list_settings()
-        .goes_by_address(&[0x007d_9ac0])
         .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 9]), Input::Flag])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1209,7 +1173,6 @@ fn remove_file_at() {
 fn remove_file_tile() {
     Diff::new(entry!(0x007d_8040,menu_lists::remove_file_tile(Ptr,u32)->bool))
         .list_settings()
-        .goes_by_address(&[0x007d_9ac0])
         .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let (list, tile) = list_input(e, c);
@@ -1231,7 +1194,6 @@ fn remove_file_tile() {
 fn remove_file_node() {
     Diff::new(entry!(0x007d_9ac0,menu_lists::remove_file_node(Ptr,u32,u32)->bool))
         .list_settings()
-        .goes_by_address(&[0x004b_7210, 0x007d_9590])
         .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1268,7 +1230,6 @@ fn remove_file_node() {
 fn filter_files() {
     Diff::new(entry!(0x007d_8450, menu_lists::filter_files(Ptr, u32)))
         .list_settings()
-        .goes_by_address(&[0x007d_9d50, 0x007d_8ee0])
         .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3, 7])])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1328,17 +1289,6 @@ fn start_row(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn option_add_item() {
     Diff::new(entry!(0x007d_6ff0,menu_lists::option_add_item(Ptr,u32,u32,u32,u32)->Ptr))
         .list_settings()
-        .goes_by_address(&[
-            0x0040_1000,
-            0x007a_62e0,
-            0x007a_7eb0,
-            0x0090_5820,
-            0x00a0_1350,
-            0x00a0_0e90,
-            0x00a0_9200,
-            0x007d_9460,
-            0x007d_8f10,
-        ])
         .inputs(&[
             Input::Of(VARIANTS),
             Input::Of(&[0, 1, 2, 3]),
@@ -1353,17 +1303,6 @@ fn option_add_item() {
 fn file_entry_add_item() {
     Diff::new(entry!(0x007d_7da0,menu_lists::file_entry_add_item(Ptr,u32,u32,u32,u32)->Ptr))
         .list_settings()
-        .goes_by_address(&[
-            0x0040_1000,
-            0x007a_62e0,
-            0x007a_7eb0,
-            0x0090_5820,
-            0x00a0_1350,
-            0x00a0_0e90,
-            0x00a0_9200,
-            0x007d_9d50,
-            0x007d_9590,
-        ])
         .inputs(&[
             Input::Of(VARIANTS),
             Input::Of(&[0, 1, 2, 3]),

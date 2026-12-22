@@ -1,19 +1,5 @@
 use engine_core::prelude::*;
 
-pub(super) const CALLEES: &[u32] = &[
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_b4d0,
-    0x0043_b4f0,
-    0x0043_b610,
-    0x004a_3e00,
-    0x004a_e6a0,
-    0x004a_e750,
-    0x0062_40b0,
-    0x006f_a820,
-];
-
 /// An object of `size` whose vtable (0x100 bytes) has `base + slot` in every slot.
 pub(super) fn node_object(e: &mut Engine, size: u32, base: u32) -> u32 {
     let this = e.mem.alloc(size);

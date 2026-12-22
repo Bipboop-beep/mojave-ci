@@ -30,7 +30,6 @@ const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
 const ADDON_SCALE: u32 = 0x0101_3ea4;
 const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const ADD_WEIGHTED_RESULT: u32 = 0x009b_7990;
-const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const ALPHA_LIMIT: u32 = 0x0106_d508;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
@@ -520,285 +519,6 @@ const WORLD_BOUND: u32 = 0x0043_d450;
 const WORLD_POINT_CONSTRUCT: u32 = 0x0043_d410;
 const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
-const EFFECTS_CALLS: &[u32] = &[
-    ALCHEMY_HAS_FLAG,
-    CRT_STRRCHR,
-    PROCESS_SELECTIVE_UPDATE,
-    ROTATION_Z_TO_VECTOR,
-    ROTATION_Z_TO_VECTOR_TRANSPOSE,
-    NO_LIGHTING_PROPERTY_CONSTRUCT,
-    ATTACH_PROPERTY,
-    BASE_UPDATE,
-    CLONE_3D,
-    EFFECT_ITEM_GET_COST,
-    MOD_STAT,
-    SET_ROTATE,
-    0x0040_1000,
-    0x0040_1020,
-    0x0040_1030,
-    0x0040_1050,
-    0x0040_1460,
-    0x0040_3db0,
-    0x0040_3e20,
-    0x0040_3e60,
-    0x0040_4010,
-    0x0040_44d0,
-    0x0040_4710,
-    0x0040_5e40,
-    0x0040_64b0,
-    0x0040_6d00,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0040_7820,
-    0x0040_86e0,
-    0x0040_8730,
-    0x0040_87e0,
-    0x0040_8880,
-    0x0040_88a0,
-    0x0040_88c0,
-    0x0040_8910,
-    0x0040_89c0,
-    0x0040_8a00,
-    0x0040_8a20,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_9140,
-    0x0040_a300,
-    0x0040_a420,
-    0x0040_ab30,
-    0x0040_ab50,
-    0x0040_b470,
-    0x0040_b580,
-    0x0040_b6b0,
-    0x0040_b800,
-    0x0040_bed0,
-    0x0040_c110,
-    0x0040_ebd0,
-    0x0041_3f40,
-    0x0041_4430,
-    0x0041_6870,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_8230,
-    0x0043_93c0,
-    0x0043_93e0,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_b1b0,
-    0x0043_b1e0,
-    0x0043_b200,
-    0x0043_b230,
-    0x0043_b300,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_c490,
-    0x0043_cfd0,
-    0x0043_d090,
-    0x0043_d410,
-    0x0043_d450,
-    0x0043_d4d0,
-    0x0043_f8d0,
-    0x0044_0460,
-    0x0044_0490,
-    0x0044_ddc0,
-    0x0045_0b80,
-    0x0045_2dc0,
-    0x0045_3470,
-    0x0045_37b0,
-    0x0045_3a70,
-    0x0045_6610,
-    0x0045_6650,
-    0x0045_6800,
-    0x0045_68c0,
-    0x0045_6fc0,
-    0x0045_7990,
-    0x0045_8b50,
-    0x0045_8e20,
-    0x0045_a5e0,
-    0x0045_aba0,
-    0x0045_bad0,
-    0x0045_bb20,
-    0x0045_bb80,
-    0x0045_cd60,
-    0x0045_cec0,
-    0x0046_1130,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_6930,
-    0x0047_6a80,
-    0x0047_aa40,
-    0x0047_aab0,
-    0x0047_c860,
-    0x0047_f060,
-    0x0047_fd90,
-    0x0048_3710,
-    0x0048_8d50,
-    0x0048_cee0,
-    0x0048_fef0,
-    0x0049_0f80,
-    0x0049_5460,
-    0x0049_da80,
-    0x0049_ec60,
-    0x0049_ed90,
-    0x0049_ee30,
-    0x004a_1ff0,
-    0x004a_4240,
-    0x004a_4410,
-    0x004a_7bd0,
-    0x004a_8030,
-    0x004a_8050,
-    0x004a_8a90,
-    0x004a_d050,
-    0x004a_d270,
-    0x004a_f350,
-    0x004b_4500,
-    0x004b_45b0,
-    0x004b_4880,
-    0x004b_6190,
-    0x004e_4470,
-    0x004e_af60,
-    0x004e_e560,
-    0x004e_e8a0,
-    0x0050_6370,
-    0x0050_6390,
-    0x0050_63b0,
-    0x0050_7040,
-    0x0050_77c0,
-    0x0050_7810,
-    0x0050_d100,
-    0x0052_a9b0,
-    0x0052_aa80,
-    0x0054_95f0,
-    0x0054_97a0,
-    0x0055_9450,
-    0x0055_b980,
-    0x0056_7470,
-    0x0059_2cf0,
-    0x0059_8040,
-    0x005a_29b0,
-    0x005a_8060,
-    0x005b_5e40,
-    0x005f_5f80,
-    0x0062_c250,
-    0x0063_17a0,
-    0x0063_3c90,
-    0x0064_4930,
-    0x0065_3270,
-    0x0065_8930,
-    0x0066_b0d0,
-    0x0066_fd90,
-    0x0067_33e0,
-    0x0068_15c0,
-    0x0068_27b0,
-    0x0068_2810,
-    0x0068_2860,
-    0x0068_2d10,
-    0x0068_3520,
-    0x0068_3550,
-    0x0068_8460,
-    0x0068_8fc0,
-    0x0068_9310,
-    0x0068_9840,
-    0x0068_aa50,
-    0x0068_ab60,
-    0x0068_abb0,
-    0x0068_b050,
-    0x0068_b220,
-    0x0068_b4c0,
-    0x0068_c870,
-    0x0068_c8b0,
-    0x0068_c8d0,
-    0x0068_c9f0,
-    0x0068_ca10,
-    0x0068_ca90,
-    0x0068_d230,
-    0x0068_d660,
-    0x0068_d820,
-    0x0068_e740,
-    0x0068_e760,
-    0x0068_eb00,
-    0x0068_eb30,
-    0x0069_b080,
-    0x006a_7ad0,
-    0x006a_9540,
-    0x006b_3eb0,
-    0x006b_9130,
-    0x006c_61b0,
-    0x006c_6200,
-    0x006e_5cc0,
-    0x0072_6070,
-    0x0078_69e0,
-    0x007a_f430,
-    0x007b_3fa0,
-    0x007d_f1d0,
-    0x007d_f210,
-    0x007e_6580,
-    0x0080_4160,
-    0x0080_4b60,
-    0x0080_4b80,
-    0x0080_5760,
-    0x0081_5410,
-    0x0081_b700,
-    0x0081_b7b0,
-    0x0082_0b50,
-    0x0082_0b70,
-    0x0082_0b90,
-    0x0082_0bb0,
-    0x0082_0bd0,
-    0x0082_0bf0,
-    0x0082_0c10,
-    0x0082_2440,
-    0x0082_24b0,
-    0x0082_2510,
-    0x0082_2530,
-    0x0082_2560,
-    0x0082_2580,
-    0x0082_25b0,
-    0x0082_2b40,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0082_ce70,
-    0x0084_54f0,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0087_7a30,
-    0x0087_ac00,
-    0x0087_f3d0,
-    0x0088_08a0,
-    0x0089_d900,
-    0x008c_4640,
-    0x008c_4850,
-    0x008c_4890,
-    0x008c_7aa0,
-    0x008d_01e0,
-    0x008d_8520,
-    0x008d_f040,
-    0x0092_c870,
-    0x0094_db80,
-    0x0095_0b00,
-    0x0095_0bb0,
-    0x0096_11e0,
-    0x0096_8730,
-    0x0097_3fd0,
-    0x009b_d580,
-    0x009c_dae0,
-    0x00a3_28b0,
-    0x00a5_9c60,
-    0x00a5_9d00,
-    0x00a5_9d30,
-    0x00a5_a040,
-    0x00a5_ecb0,
-    0x00a6_9970,
-    0x00a7_5f10,
-    0x00aa_13e0,
-    0x00ad_7550,
-    0x00ad_8570,
-    0x00b5_b0e0,
-    0x00b5_d9f0,
-    0x00ec_43fb,
-    0x00ec_62c0,
-    0x00ec_7ec0,
-];
 
 type Log = Rc<RefCell<Vec<String>>>;
 struct Finalizing {
@@ -4500,7 +4220,6 @@ fn prepare_init_restarts_the_players_particles_and_attaches_add_ons(
 #[test]
 fn effects_larger_value() {
     Diff::new(entry!(0x0068_b050, effect_updates::larger_value(f64, f32) -> f64))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4521,7 +4240,6 @@ fn effects_bstempeffectsimpledecal_get_3d() {
         0x0068_acc0,
         effect_updates::bstempeffectsimpledecal_get_3d(Ptr<Decal>) -> Ptr
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_3d_returns_the_pointer_in_sp3d(e))
@@ -4534,7 +4252,6 @@ fn effects_bstempeffectsimpledecal_create_tri_shape() {
     Diff::new(
         entry!(0x0068_ca10, effect_updates::bstempeffectsimpledecal_create_tri_shape(Ptr) -> Ptr),
     )
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4542,7 +4259,6 @@ fn effects_bstempeffectsimpledecal_create_tri_shape() {
         1 => prepare_create_tri_shape_constructs_from_the_data(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -4550,7 +4266,6 @@ fn effects_bstempeffectsimpledecal_create_tri_shape() {
 #[test]
 fn effects_construct_shader_array() {
     Diff::new(entry!(0x0082_2600, effect_updates::construct_shader_array(Ptr) -> Ptr))
-        .goes_by_address(EFFECTS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_stores_the_vtable_then_builds_an_empty_array(e))
@@ -4564,7 +4279,6 @@ fn effects_bstempeffectsimpledecal_initialize() {
         0x0068_b1e0,
         effect_updates::bstempeffectsimpledecal_initialize(Ptr<Decal>)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4573,7 +4287,6 @@ fn effects_bstempeffectsimpledecal_initialize() {
         1 => prepare_initialize_runs_the_base_initialize_after_processing(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -4581,7 +4294,6 @@ fn effects_bstempeffectsimpledecal_initialize() {
 #[test]
 fn effects_magic_formulas_check_target_level_magnitude() {
     Diff::new(entry!(0x0064_94d0, effect_updates::magic_formulas_check_target_level_magnitude(i32, f32) -> bool))
-       .goes_by_address(EFFECTS_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
@@ -4596,8 +4308,6 @@ fn effects_poll_occlusion_query() {
         0x0068_de30,
         effect_updates::poll_occlusion_query(Ptr<Decal>) -> bool
     ))
-    .goes_by_address(EFFECTS_CALLS)
-    .goes_by_address(&[OCCLUSION_QUERY_RESULT])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4612,7 +4322,6 @@ fn effects_poll_occlusion_query() {
 #[test]
 fn effects_magic_item_is_loaded() {
     Diff::new(entry!(0x0040_b470, effect_updates::magic_item_is_loaded(Ptr) -> bool))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4624,7 +4333,6 @@ fn effects_magic_item_is_loaded() {
 #[test]
 fn effects_effect_category() {
     Diff::new(entry!(0x0064_91d0, effect_updates::effect_category(f32) -> u32))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -4651,7 +4359,6 @@ fn effects_magic_item_magic_item_init_item() {
         0x0040_c030,
         effect_updates::magic_item_magic_item_init_item(Ptr, u32)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_magic_item_init_item_counts_hostile_effects(e))
@@ -4662,7 +4369,6 @@ fn effects_magic_item_magic_item_init_item() {
 #[test]
 fn effects_construct_debris() {
     Diff::new(entry!(0x0068_2c40, effect_updates::construct_debris(Ptr, u32, f32, u32, u32, u32, u32, u32, u32, f32, u32, u32) -> Ptr))
-       .goes_by_address(EFFECTS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -4673,7 +4379,6 @@ fn effects_construct_debris() {
 #[test]
 fn effects_magic_item_is_loading_or_loaded() {
     Diff::new(entry!(0x0040_b580, effect_updates::magic_item_is_loading_or_loaded(Ptr) -> bool))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4689,9 +4394,7 @@ fn effects_value_modifier_effect_continue() {
         effect_updates::value_modifier_effect_continue(Ptr<ActiveEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0040_29d0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_continue_keeps_the_alchemy_stats_for_the_player(e))
@@ -4702,7 +4405,6 @@ fn effects_value_modifier_effect_continue() {
 #[test]
 fn effects_magic_item_is_loading() {
     Diff::new(entry!(0x0040_b6b0, effect_updates::magic_item_is_loading(Ptr) -> bool))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4717,7 +4419,6 @@ fn effects_bstempeffectsimpledecal_create_tri_data() {
         0x0068_ca90,
         effect_updates::bstempeffectsimpledecal_create_tri_data(Ptr<Decal>) -> Ptr
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4725,7 +4426,6 @@ fn effects_bstempeffectsimpledecal_create_tri_data() {
         1 => prepare_create_tri_data_passes_the_final_arrays(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -4733,7 +4433,6 @@ fn effects_bstempeffectsimpledecal_create_tri_data() {
 #[test]
 fn effects_remove_debris() {
     Diff::new(entry!(0x0068_3330, effect_updates::remove_debris(u32)))
-        .goes_by_address(EFFECTS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4753,7 +4452,6 @@ fn effects_value_modifier_effect_finalize() {
         effect_updates::value_modifier_effect_finalize(Ptr<ActiveEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4772,12 +4470,10 @@ fn effects_value_modifier_effect_check_adjust_no_negative_magnitude() {
         ) -> f64
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c| prepare_check_adjust_keeps_the_value_from_going_negative(e, c.word(0)))
-    .goes_by_address(&[0x005d_1260])
     .run()
     .assert_same();
 }
@@ -4785,7 +4481,6 @@ fn effects_value_modifier_effect_check_adjust_no_negative_magnitude() {
 #[test]
 fn effects_magic_item_get_av_effect() {
     Diff::new(entry!(0x0040_a300, effect_updates::magic_item_get_av_effect(Ptr, i32) -> u32))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4807,7 +4502,6 @@ fn effects_value_modifier_effect_update() {
         effect_updates::value_modifier_effect_update(Ptr<ActiveEffect>, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4819,8 +4513,6 @@ fn effects_value_modifier_effect_update() {
 #[test]
 fn effects_bs_temp_effect_debris_update() {
     Diff::new(entry!(0x0068_30a0, effect_updates::bs_temp_effect_debris_update(Ptr, f32) -> u8))
-        .goes_by_address(&[0x0062_1b00, 0x00b6_bb30])
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4841,7 +4533,6 @@ fn effects_value_modifier_effect_finish_init_load_game() {
         effect_updates::value_modifier_effect_finish_init_load_game(Ptr<ActiveEffect>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4853,7 +4544,6 @@ fn effects_value_modifier_effect_finish_init_load_game() {
 #[test]
 fn effects_longest_animation() {
     Diff::new(entry!(0x0068_9840, effect_updates::longest_animation(Ptr, u32) -> f32))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4869,13 +4559,10 @@ fn effects_longest_animation() {
 #[test]
 fn effects_turn_emitters() {
     Diff::new(entry!(0x0068_aa50, effect_updates::turn_emitters(Ptr, u32)))
-        .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_emitters_are_turned_half_about_y(e))
-        .goes_by_address(&[0x0043_f850])
-        .goes_by_address(&[0x0068_a8f0])
         .run()
         .assert_same();
 }
@@ -4886,8 +4573,6 @@ fn effects_bstempeffectsimpledecal_update() {
         0x0068_c8e0,
         effect_updates::bstempeffectsimpledecal_update(Ptr<Decal>, f32) -> bool
     ))
-    .goes_by_address(&[0x0062_1b00])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -4908,15 +4593,13 @@ fn effects_bstempeffectsimpledecal_update() {
 #[test]
 fn effects_create_particle() {
     Diff::new(entry!(0x0068_90b0, effect_updates::create_particle(u32, f32, u32, u32, u32, u32, u32, u32, u32, f32, u32, u32) -> u32))
-       .goes_by_address(EFFECTS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
        .setup(|e,c:&Case|match c.word(0){0=>prepare_make_needs_a_cell_and_adds_the_effect(e, 0),
 1=>prepare_make_needs_a_cell_and_adds_the_effect(e, 1),
 _=>unreachable!(),
-})
-       .goes_by_address(&[0x00a6_d2d0]).goes_by_address(&[0x004a_0c90]).run().assert_same();
+}).run().assert_same();
 }
 
 #[test]
@@ -4925,7 +4608,6 @@ fn effects_bstempeffectsimpledecal_destructor() {
         0x0068_b080,
         effect_updates::bstempeffectsimpledecal_destructor(Ptr<Decal>)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4940,7 +4622,6 @@ fn effects_bstempeffectsimpledecal_destructor() {
 #[test]
 fn effects_bstempeffectsimpledecal_clip_polygon_against_plane() {
     Diff::new(entry!(0x0068_d820, effect_updates::bstempeffectsimpledecal_clip_polygon_against_plane(Ptr, i32, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> i32))
-       .goes_by_address(EFFECTS_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
@@ -4959,8 +4640,6 @@ fn effects_bstempeffectsimpledecal_clean_up_memory() {
         0x0068_b220,
         effect_updates::bstempeffectsimpledecal_clean_up_memory(Ptr<Decal>)
     ))
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4978,8 +4657,6 @@ fn effects_magic_item_unload() {
         0x0040_b800,
         effect_updates::magic_item_unload(Ptr, u8)
     ))
-    .goes_by_address(&[0x0060_af90, 0x0044_5300, 0x0048_11e0])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5001,7 +4678,6 @@ fn effects_value_modifier_effect_finish() {
         effect_updates::value_modifier_effect_finish(Ptr<ActiveEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5025,7 +4701,6 @@ fn effects_bstempeffectsimpledecal_clip_polygon() {
             Ptr,
         ) -> i32
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5045,7 +4720,6 @@ fn effects_magic_item_finished_loading() {
         0x0040_ab70,
         effect_updates::magic_item_finished_loading(Ptr)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5054,8 +4728,6 @@ fn effects_magic_item_finished_loading() {
         1 => prepare_default_models_and_animations(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_71c0, 0x0044_72a0, 0x0044_7330, 0x0043_b410])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5066,7 +4738,6 @@ fn effects_bstempeffectsimpledecal_resize_data_arrays() {
         0x0068_e760,
         effect_updates::bstempeffectsimpledecal_resize_data_arrays(Ptr<Decal>)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_resize_moves_the_arrays_to_exact_blocks(e))
@@ -5080,7 +4751,6 @@ fn effects_magic_item_preload() {
         0x0040_a420,
         effect_updates::magic_item_preload(Ptr, u8)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5100,15 +4770,6 @@ fn effects_magic_item_preload() {
         13 => prepare_preload_the_last_arm_skips_what_does_not_apply(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x0044_4f10,
-        0x0044_7080,
-        0x0044_71c0,
-        0x0044_7330,
-        0x0060_af90,
-        0x0048_11e0,
-    ])
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5120,7 +4781,6 @@ fn effects_value_modifier_effect_start() {
         effect_updates::value_modifier_effect_start(Ptr<ActiveEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5132,7 +4792,6 @@ fn effects_value_modifier_effect_start() {
 #[test]
 fn effects_falloff_between_limits() {
     Diff::new(entry!(0x0064_9390, effect_updates::falloff_between_limits(f32, f32, f32, f32, u8, f32, u8) -> f64))
-       .goes_by_address(EFFECTS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5146,7 +4805,6 @@ fn effects_value_modifier_effect_modify_actor_value() {
         0x0082_ca50,
         effect_updates::value_modifier_effect_modify_actor_value(Ptr<ActiveEffect>, u32, f32, i32)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5167,11 +4825,9 @@ fn effects_magic_shader_hit_effect_magic_shader_hit_effect() {
             MagicShaderHitEffect,
         >
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_constructor_builds_the_members_and_loads_the_add_ons(e))
-    .goes_by_address(&[0x0044_7080])
     .run()
     .assert_same();
 }
@@ -5182,8 +4838,6 @@ fn effects_place_debris_node() {
         0x0068_2d10,
         effect_updates::place_debris_node(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x0044_7080, 0x00b5_5360])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5192,8 +4846,6 @@ fn effects_place_debris_node() {
         1 => prepare_debris_clones_or_caches_then_places_the_node(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d2c0])
-    .goes_by_address(&[0x0062_b8d0, 0x0062_ba80])
     .run()
     .assert_same();
 }
@@ -5204,7 +4856,6 @@ fn effects_bstempeffectsimpledecal_clip_mesh() {
         0x0068_d230,
         effect_updates::bstempeffectsimpledecal_clip_mesh(Ptr<Decal>, Ptr)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5219,7 +4870,6 @@ fn effects_bstempeffectsimpledecal_clip_mesh() {
         7 => prepare_clip_mesh_stops_when_the_decal_is_full(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -5230,8 +4880,6 @@ fn effects_magic_model_hit_effect_init() {
         0x0081_c950,
         effect_updates::magic_model_hit_effect_init(Ptr<MagicModelHitEffect>) -> bool
     ))
-    .goes_by_address(&[0x0044_7080, 0x0044_5300])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5245,7 +4893,6 @@ fn effects_magic_model_hit_effect_init() {
         6 => prepare_init_records_third_person_for_the_player(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -5256,7 +4903,6 @@ fn effects_set_player_attachment() {
         0x0082_0c10,
         effect_updates::set_player_attachment(Ptr<MagicShaderHitEffect>, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5277,7 +4923,6 @@ fn effects_copy_decal_parameters() {
         0x0068_ad20,
         effect_updates::copy_decal_parameters(Ptr<Decal>, Ptr, f32, Ptr) -> Ptr<Decal>
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5296,11 +4941,9 @@ fn effects_magic_shader_hit_effect_destructor() {
         0x0081_f770,
         effect_updates::magic_shader_hit_effect_destructor(Ptr<MagicShaderHitEffect>)
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destructor_stops_the_shaders_and_releases_the_members(e))
-    .goes_by_address(&[0x0050_7c90])
     .run()
     .assert_same();
 }
@@ -5313,8 +4956,6 @@ fn effects_bs_temp_effect_particle_init() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, f32, u32
         )
     ))
-    .goes_by_address(&[0x0044_7080])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5328,8 +4969,6 @@ fn effects_bs_temp_effect_particle_init() {
         6 => prepare_init_queues_the_attach_when_asked(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d2c0])
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5340,9 +4979,6 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         0x0068_dea0,
         effect_updates::bstempeffectsimpledecal_create_debug_box(Ptr<Decal>, Ptr, bool)
     ))
-    .goes_by_address(&[0x0062_bc10])
-    .goes_by_address(&[0x00c3_a8a0, 0x00b5_7e30])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5356,9 +4992,6 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         6 => prepare_debug_box_in_model_space_hangs_under_the_target(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130])
-    .goes_by_address(&[0x00a5_b950, 0x00a5_d510])
-    .goes_by_address(&[0x0040_eb10, 0x0043_90c0, 0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -5369,7 +5002,6 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         0x0068_b4c0,
         effect_updates::bstempeffectsimpledecal_process_geometry(Ptr<Decal>, Ptr) -> bool
     ))
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5383,9 +5015,6 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         6 => prepare_process_geometry_divides_the_size_by_the_world_scale(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_82f0])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
-    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -5396,9 +5025,6 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         0x0068_be90,
         effect_updates::bstempeffectsimpledecal_finalize_geometry(Ptr<Decal>) -> bool
     ))
-    .goes_by_address(&[0x0062_bc10])
-    .goes_by_address(EFFECTS_CALLS)
-    .goes_by_address(&[MATERIAL_SET_SPECULAR])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
@@ -5427,9 +5053,6 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         }
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130, 0x00b5_5360, 0x00b5_7e30, 0x00b6_6ad0])
-    .goes_by_address(&[0x00a5_b950])
-    .goes_by_address(&[0x0063_1540])
     .run()
     .assert_same();
 }
@@ -5441,8 +5064,6 @@ fn effects_magic_shader_hit_effect_init() {
         effect_updates::magic_shader_hit_effect_init(Ptr<MagicShaderHitEffect>) -> bool
     ))
     .family(&engine_typed::shader::SHADER)
-    .goes_by_address(&[0x004d_ffa0, 0x00a5_eb20, 0x00aa_5230])
-    .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5454,10 +5075,6 @@ fn effects_magic_shader_hit_effect_init() {
         4 => prepare_init_restarts_the_players_particles_and_attaches_add_ons(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_7080, 0x0044_72a0, 0x009b_7990])
-    .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
-    .goes_by_address(&[0x00a6_d2d0])
-    .goes_by_address(&[0x004a_fc80, 0x0050_7b40])
     .run()
     .assert_same();
 }

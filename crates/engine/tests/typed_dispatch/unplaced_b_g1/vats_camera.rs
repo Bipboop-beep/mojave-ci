@@ -944,8 +944,6 @@ fn beam_projectile_finish_load_game_diff() {
     ))
     .beam_projectile()
     .setup(setup)
-    .goes_by_address(&[0x00ec_6054, 0x004b_5550, 0x004b_5570])
-    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
     // Native sqrt inlines its loader and body on finite positive arguments.
@@ -958,7 +956,6 @@ fn beam_projectile_finish_load_game_diff() {
     .family(&engine_typed::scene::SCENE)
     .family(&engine_typed::crt::CRT)
     .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
-    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }
@@ -1169,7 +1166,6 @@ fn menu_topic_construct_destruct_responses_diff() {
             c.word(1),
         ]
     })
-    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 
@@ -1292,7 +1288,6 @@ fn bs_simple_list_sort_and_save_helpers_diff() {
         e.register_double(VT_FN, |_, a| (a[1] as i32 - a[0] as i32).into_ret());
         vec![head, VT_FN]
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 

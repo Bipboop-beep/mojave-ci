@@ -43,7 +43,6 @@ const INDICES: Input = Input::Of(&[0, 1, 2, 3, u32::MAX]);
 #[test]
 fn form_parameters_preserve_flag_bytes_and_special_opcode_dispatch() {
     Diff::new(entry!(0x0068_22a0,parameters::form_parameter(Ptr,u32)->u8))
-        .goes_by_address(&[0x0068_2270, 0x0059_4d60])
         .inputs(&[CASES, INDICES])
         .setup(|e, c| {
             let data = command(e, c.word(0));
@@ -56,7 +55,6 @@ fn form_parameters_preserve_flag_bytes_and_special_opcode_dispatch() {
 #[test]
 fn variable_parameters_match_type_22_only_in_range() {
     Diff::new(entry!(0x0068_2380,parameters::variable_parameter(Ptr,u32)->u8))
-        .goes_by_address(&[0x0068_2270])
         .inputs(&[CASES, INDICES])
         .setup(|e, c| vec![command(e, c.word(0)), c.word(1)])
         .run()
@@ -64,22 +62,8 @@ fn variable_parameters_match_type_22_only_in_range() {
 }
 #[test]
 fn resolve_forms_and_check_the_previous_scripts_variable() {
-    const HELPERS: &[u32] = &[
-        0x0068_2270,
-        0x0068_22a0,
-        0x0068_2380,
-        0x0048_4e60,
-        0x0048_5d50,
-        0x0048_39c0,
-        0x00ec_43fb,
-        0x0068_23d0,
-        0x005a_bed0,
-        0x0040_37b0,
-        0x0040_37d0,
-    ];
     Diff::new(entry!(0x0068_1fb0, parameters::init_parameters(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(HELPERS)
         .inputs(&[CASES])
         .setup(|e, c| {
             let mode = c.word(0);

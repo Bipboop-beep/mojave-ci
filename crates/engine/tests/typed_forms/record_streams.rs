@@ -149,24 +149,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -177,8 +164,7 @@ fn tes_data_handler_new_cell_paths() {
     Diff::new(
         entry!(0x0046_1330, record_streams::tes_data_handler_new_cell(Ptr, u32, i32, i32, Ptr) -> Ptr),
     )
-    .family(&LEAVES)
-    .goes_by_address(&[0x0086_1640]).with_paths(
+    .family(&LEAVES).with_paths(
         &[
             &[Arguments(&[Sample(0), Bits(1), Sample(2), Sample(3), Zero])],
             &[
@@ -2003,7 +1989,6 @@ fn tes_dialogue_package_data_copy_paths() {
         0x0067_b310,
         record_streams::tes_dialogue_package_data_copy(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2066,7 +2051,6 @@ fn tes_follow_package_data_copy_paths() {
         0x0067_c110,
         record_streams::tes_follow_package_data_copy(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2124,7 +2108,6 @@ fn tes_use_item_package_data_copy_paths() {
         0x0067_c860,
         record_streams::tes_use_item_package_data_copy(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2307,7 +2290,6 @@ fn tessaveloadgame_invoke_map_get_at_paths() {
         record_streams::tessaveloadgame_invoke_map_get_at(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
-    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[
             &[

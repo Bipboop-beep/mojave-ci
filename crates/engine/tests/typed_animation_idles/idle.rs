@@ -30,7 +30,6 @@ fn constructor_without_a_model() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0044_5200, 0x00a6_e870])
     .runtime()
     .inputs(&[Input::Of(&[0, 7]), Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
@@ -50,7 +49,6 @@ fn constructor_without_a_model() {
             animation,
         ]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -63,7 +61,6 @@ fn constructor_with_a_model() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0044_5200, 0x00a6_e870])
     .runtime()
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 7])])
     .setup(|e, case| {
@@ -85,7 +82,6 @@ fn constructor_with_a_model() {
             animation,
         ]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -97,7 +93,6 @@ fn constructor_without_an_actor() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0044_5200, 0x00a6_e870])
     .runtime()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -109,7 +104,6 @@ fn constructor_without_an_actor() {
         let idle = dirty(e, 0x38);
         vec![idle, form, 4, 1, 0, case.word(0) as u8 as u32, animation]
     })
-    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -122,7 +116,6 @@ fn constructor_without_an_actor() {
 #[test]
 fn destructor_of_an_idle_with_nil_members() {
     Diff::new(entry!(0x0049_69b0, idle::anim_idle_destruct(Ptr<_>)))
-        .goes_by_address(&[0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -142,7 +135,6 @@ fn scalar_deleting_destructor_without_the_delete() {
         0x0049_6980,
         idle::anim_idle_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(&[0x00a6_e8e0])
     .runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -162,7 +154,6 @@ fn scalar_deleting_destructor_frees_the_object() {
         0x0049_6980,
         idle::anim_idle_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(&[0x00a6_e8e0])
     .runtime()
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _case| {
@@ -219,7 +210,6 @@ fn idle_begin_moves_a_loaded_idle_to_playing() {
 #[test]
 fn idle_done_moves_a_playing_idle_to_done() {
     Diff::new(entry!(0x0049_7040, idle::idle_done(Ptr<_>, Ptr<_>)))
-        .goes_by_address(&[0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[2, 0]), Input::Of(&[1, 3])])
         .setup(|e, case| {
@@ -298,7 +288,6 @@ fn detach_world(e: &mut Engine, special: bool) -> (u32, u32, u32, u32, u32, u32,
 #[test]
 fn detach_of_an_idle_without_add_ons() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
-        .goes_by_address(&[0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -316,7 +305,6 @@ fn detach_of_an_idle_without_add_ons() {
 #[test]
 fn detach_hands_the_add_ons_to_the_task_queue() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
-        .goes_by_address(&[0x0044_54d0, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -341,7 +329,6 @@ fn detach_hands_the_add_ons_to_the_task_queue() {
 #[test]
 fn detach_sends_the_add_ons_through_the_shadow_scene() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
-        .goes_by_address(&[0x0044_54d0, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -366,7 +353,6 @@ fn detach_sends_the_add_ons_through_the_shadow_scene() {
 #[test]
 fn detach_clears_the_anim_action_holding_the_sequence() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
-        .goes_by_address(&[0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -395,7 +381,6 @@ use super::kf_model_at;
 #[test]
 fn loaded_without_a_model_resets_the_state() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, _case| {
@@ -412,7 +397,6 @@ fn loaded_without_a_model_resets_the_state() {
 #[test]
 fn loaded_with_a_model_and_no_actor_loads_it() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, _case| {
@@ -431,7 +415,6 @@ fn loaded_with_a_model_and_no_actor_loads_it() {
 #[test]
 fn loaded_without_an_animation_deletes_itself() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, _case| {
@@ -454,7 +437,6 @@ fn loaded_without_an_animation_deletes_itself() {
 #[test]
 fn loaded_type_3_starts_the_current_idle() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, _case| {
@@ -484,7 +466,6 @@ fn loaded_type_3_starts_the_current_idle() {
 #[test]
 fn loaded_frees_the_special_idle_when_the_model_cannot_be_added() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, _case| {
@@ -512,7 +493,6 @@ fn loaded_frees_the_special_idle_when_the_model_cannot_be_added() {
 #[test]
 fn loaded_type_0_replaces_the_queued_idle() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
-        .goes_by_address(&[0x00a6_e870, 0x00a6_e8e0])
         .runtime()
         .inputs(&[Input::Flag])
         .setup(|e, case| {

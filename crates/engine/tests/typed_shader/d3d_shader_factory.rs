@@ -25,7 +25,6 @@ fn setup_factory_world(e: &mut Engine) {
 fn sprintf_versions_and_program_directories() {
     Diff::new((0x00a3_05b0, d3d_shader_factory::ni_sprintf_entry as AbiFn))
         .family(&SHADER)
-        .goes_by_address(&[0x00ec_6bb5])
         .inputs(&[Input::Of(&[0, 8])])
         .setup(|e, c| {
             setup_factory_world(e);
@@ -173,7 +172,6 @@ fn directory_factory(e: &mut Engine, mode: u32) -> u32 {
 fn factory_lifecycle_maps_and_destructors() {
     Diff::new(entry!(0x00e9_2cf0, d3d_shader_factory::construct(Ptr) -> Ptr))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_0390, 0x00aa_1070, 0x00ec_61c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_factory_world(e);
@@ -196,13 +194,6 @@ fn factory_lifecycle_maps_and_destructors() {
 
     Diff::new(entry!(0x00e9_2e60, d3d_shader_factory::sdm_init()))
         .family(&SHADER)
-        .goes_by_address(&[
-            0x00aa_13e0,
-            0x00aa_0390,
-            0x00aa_1070,
-            0x00ec_61c0,
-            0x00a2_9680,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_factory_world(e);
@@ -245,7 +236,6 @@ fn factory_lifecycle_maps_and_destructors() {
 
     Diff::new(entry!(0x00e9_2dc0, d3d_shader_factory::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00b6_01a0, 0x00aa_05a0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_factory_world(e);
@@ -270,7 +260,6 @@ fn factory_lifecycle_maps_and_destructors() {
         d3d_shader_factory::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00b6_01a0, 0x00aa_05a0, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -294,23 +283,20 @@ fn factory_lifecycle_maps_and_destructors() {
     .assert_same();
 
     let configure = |diff: Diff| {
-        diff.family(&SHADER)
-            .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_factory_world(e);
-                e.register(0x00aa_10f0, |_, _| Ret::default());
-                e.register(0x00b6_01a0, |_, _| Ret::default());
-                let item = e.mem.alloc(0xc);
-                e.mem.set_u32(item + 4, 0x7777);
-                let buckets = e.mem.alloc(8);
-                e.mem.set_u32(buckets, item);
-                let map = e.mem.alloc(0x14);
-                e.mem.set_u32(map + 4, 2);
-                e.mem.set_u32(map + 8, buckets);
-                e.mem.set_u8(map + 0x10, c.word(0).to_le_bytes()[0]);
-                vec![map]
-            })
+        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_factory_world(e);
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            e.register(0x00b6_01a0, |_, _| Ret::default());
+            let item = e.mem.alloc(0xc);
+            e.mem.set_u32(item + 4, 0x7777);
+            let buckets = e.mem.alloc(8);
+            e.mem.set_u32(buckets, item);
+            let map = e.mem.alloc(0x14);
+            e.mem.set_u32(map + 4, 2);
+            e.mem.set_u32(map + 8, buckets);
+            e.mem.set_u8(map + 0x10, c.word(0).to_le_bytes()[0]);
+            vec![map]
+        })
     };
     Diff::new(entry!(
         0x00e9_2520,
@@ -329,7 +315,6 @@ fn factory_lifecycle_maps_and_destructors() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_factory_world(e);
@@ -444,7 +429,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::pointer_map_set_at_ref(Ptr, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_a010])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -473,7 +457,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::string_map_set_value_ref(Ptr, u32, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1070, 0x00ec_65a6])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -540,7 +523,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::is_default_implementation(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00b4_f580])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -561,7 +543,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::find_shader(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ec_6bb5])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -582,7 +563,6 @@ fn pointer_map_ops_and_shader_queries() {
         }
         vec![this, 0x4000, 1]
     })
-    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -591,7 +571,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::insert_shader(Ptr, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a6_2660, 0x00ec_6bb5, 0x00a6_42a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -617,7 +596,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::remove_shader(Ptr, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00ec_6bb5, 0x00e9_1fd0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -640,7 +618,6 @@ fn pointer_map_ops_and_shader_queries() {
         d3d_shader_factory::remove_all_shaders(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00b6_01a0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -660,7 +637,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::retrieve_shader(Ptr, u32, u32, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020, 0x0043_a010, 0x0040_fbe0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -737,7 +713,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::release_shader_from_library_by_shader(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00a6_2660])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -775,7 +750,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::restore_all_shader_renderer_data(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x0043_a010, 0x0040_fbe0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -805,7 +779,6 @@ fn retrieve_release_restore_and_library_ops() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 
@@ -814,7 +787,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::insert_library(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00d4_7a30, 0x0043_a010])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -868,7 +840,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::remove_library(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e9_1fd0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -955,7 +926,6 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::remove_all_libraries(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00d4_7a30, 0x00e9_1fd0, 0x00b6_01a0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);

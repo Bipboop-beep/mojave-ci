@@ -13,10 +13,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::process::{self, after_draw};
 use engine_typed::{animation, collision, dispatch, scene};
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
-/// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0047_0470];
-
 const LOG: u32 = 0x0300_0000;
 /// Where the stand-in slot functions live, one per slot.
 const SLOT_FN: u32 = 0x00ff_4000;
@@ -209,21 +205,6 @@ fn level0(e: &mut Engine, kind: u32) -> u32 {
     o
 }
 
-/// The AI family's functions the ragdoll step calls as typed calls (the pending actions, the
-/// expired detection event, the ragdoll controller's flag, the light value, the weapon's reparent,
-/// the muzzle flashes and the explosion's step): by address here, to their stand-ins or their
-/// translations (`typed_ai_step.rs` runs them).
-const AI_BY_ADDRESS: &[u32] = &[
-    0x008b_a600,
-    0x0088_7b90,
-    0x0090_3f90,
-    0x0097_8400,
-    0x0092_2b80,
-    0x0092_3020,
-    0x0097_8890,
-    0x009b_17a0,
-];
-
 /// The families every test of this file runs with (a method, so that each test is one chain from
 /// `Diff::new` to `.assert_same()`).
 trait Common {
@@ -237,7 +218,6 @@ impl Common for Diff {
         self.family(&process::PROCESS)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
-            .goes_by_address(AI_BY_ADDRESS)
             .max_calls(50_000)
     }
 
@@ -246,9 +226,6 @@ impl Common for Diff {
             .family(&animation::ANIMATION)
             .family(&scene::SCENE)
             .family(&engine_typed::multibound::MULTIBOUND)
-            // The flag object's test (the extra data family's, a stand-in here) and the update data's
-            // constructor (the game update family's), which the queued update calls directly.
-            .goes_by_address(&[0x0042_ce10, 0x0043_d410])
     }
 
     /// `ConsolidateSimIslands` (`0062c430`, the collision family's): typed (its gathering and the
@@ -257,7 +234,7 @@ impl Common for Diff {
         if typed {
             self.family(&collision::COLLISION)
         } else {
-            self.goes_by_address(&[0x0062_c430])
+            self
         }
     }
 }
@@ -277,7 +254,6 @@ fn after_draw_projectiles_step() {
             .collect();
         vec![lists(e, &objects), 0x55]
     })
-    .goes_by_address(&[0x009a_e6e0])
     .run()
     .assert_same();
 }
@@ -349,8 +325,6 @@ fn after_draw_merge_detection_lists() {
     ))
     .family(&engine_typed::forms::FORMS)
     .common()
-    .goes_by_address(&[0x0066_e590])
-    .goes_by_address(&[0x008f_6630])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case: &Case| {
         stand_ins(e);
@@ -358,9 +332,6 @@ fn after_draw_merge_detection_lists() {
         let actor = character(e, case.word(0), &others);
         vec![e.mem.u32(actor + 0x68), actor]
     })
-    .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x008d_6fc0])
-    .goes_by_address(&[0x0043_5de0, 0x0040_1000, 0x0047_0440])
     .run()
     .assert_same();
 }
@@ -369,8 +340,6 @@ fn after_draw_merge_detection_lists() {
 fn after_draw_merge_detection() {
     Diff::new(entry!(0x0096_c710, after_draw::merge_detection(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0066_e590])
-        .goes_by_address(&[0x008f_6630])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case: &Case| {
             stand_ins(e);
@@ -396,9 +365,6 @@ fn after_draw_merge_detection() {
             e.mem.set_u32(PLAYER, player);
             vec![lists(e, &objects)]
         })
-        .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x008d_6fc0])
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -468,13 +434,6 @@ fn after_draw_ragdoll_step() {
             .islands(typed_islands)
             // The stubs the typed step leaves out (`00483710`, `004534f0`).
             .ignore_calls(&[0x0048_3710, 0x0045_34f0])
-            .goes_by_address(&[
-                0x004a_3a20,
-                0x0062_99a0,
-                0x0062_9b40,
-                0x00ca_1410,
-                0x00ca_2ad0,
-            ])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3]),
                 Input::Flag,
@@ -494,7 +453,6 @@ fn after_draw_ragdoll_step() {
                 let lists = ragdoll_world(e, case.word(0), case.word(1) == 1, case.word(2));
                 vec![lists, case.word(3)]
             })
-            .goes_by_address(&[0x00c8_0930])
             .run()
             .assert_same();
     }

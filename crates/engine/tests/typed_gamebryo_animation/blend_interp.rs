@@ -219,7 +219,6 @@ fn constructor_sets_the_defaults_and_makes_the_array() {
         let this = e.mem.alloc(0x30);
         vec![this, case.word(0), case.f32(1).to_bits(), case.word(2)]
     })
-    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -251,7 +250,6 @@ fn destructor_releases_the_items_and_frees_the_array() {
             }
             vec![this]
         })
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -455,7 +453,6 @@ fn process_clone_maps_the_single_interpolator() {
             e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
-        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }
@@ -534,7 +531,6 @@ fn register_streamables_visits_the_items_unless_manager_controlled() {
             .set_u8(this + 0xc, if case.word(1) != 0 { 1 } else { 0 });
         vec![this, 0x1234]
     })
-    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }
@@ -546,7 +542,6 @@ fn is_equal_compares_every_member() {
         blend_interp::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -660,7 +655,6 @@ fn copy_members_clones_the_items_unless_manager_controlled() {
         let destination = e.mem.alloc(0x30);
         vec![this, destination, 0x5000]
     })
-    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -687,8 +681,6 @@ fn deleting_destructor_deletes_on_bit_0() {
         put_item(e, this, 1, second, 1.0, 0, 1.0);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -765,7 +757,6 @@ fn item_load_binary_reads_the_link_and_fields() {
     })
     .local_at(STREAM_READ, 1, 4)
     .local_at(STREAM_READ, 3, 4)
-    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }
@@ -871,8 +862,6 @@ fn load_binary_reads_every_format() {
         })
         .local_at(STREAM_READ, 1, 4)
         .local_at(STREAM_READ, 3, 4)
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }
@@ -881,7 +870,6 @@ fn load_binary_reads_every_format() {
 fn save_binary_writes_everything_unless_manager_controlled() {
     Diff::new(entry!(0x00a37ec0, blend_interp::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a7_24d0])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .translation_calls_plainly(&[0x00a378d0])
         .setup(|e, case| {
@@ -993,14 +981,6 @@ fn get_viewer_strings_lists_the_members_and_the_sequenced_items() {
         vec![this, strings]
     })
     .local_at(0x0096_ae90, 2, 4)
-    .goes_by_address(&[
-        0x00a7_d330,
-        0x00a7_d370,
-        0x00a7_d4d0,
-        0x00a7_d550,
-        0x00a7_d5e0,
-    ])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

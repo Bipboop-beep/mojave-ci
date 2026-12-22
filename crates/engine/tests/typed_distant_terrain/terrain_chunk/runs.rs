@@ -61,7 +61,6 @@ fn removes_only_the_requested_chunk_from_the_loaded_list() {
         }
         vec![w.chunks.get(index).map_or(0x4130, |chunk| chunk.addr())]
     })
-    .goes_by_address(&[0x0082_56d0])
     .run()
     .assert_same();
 }
@@ -469,9 +468,6 @@ fn visits_the_payloads_of_the_managers_root() {
         0x006f_d060,
         runs::visit_root_payloads(Ptr<BGSTerrainManager>)
     ))
-    // The wrapper forwards even a null root. Observe the argument without
-    // dereferencing it, then exercise the actual visitor below on valid roots.
-    .goes_by_address(&[ATTACH_OBJECTS_AT_BLOCK_LEVEL])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let w = World::new(e);

@@ -23,7 +23,6 @@ fn ok(_: &mut Engine, _: &[u32]) -> Ret {
 #[test]
 fn fn_0080cd90_stores_the_vtable_then_forwards_this() {
     Diff::new(entry!(0x0080_cd90, effect::fn_0080cd90(Ptr)))
-        .goes_by_address(&[0x0080_d930])
         .setup(|e, _| {
             let this = e.mem.alloc(8);
             e.mem.write(this, &[0xcd; 8]);
@@ -42,8 +41,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         effect::detect_life_effect_scalar_deleting_destructor(Ptr, u32) -> u32
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1030])
-    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -51,7 +48,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -59,8 +55,6 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
 #[test]
 fn copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_cdb0, effect::detect_life_effect_copy(Ptr) -> u32))
-        .goes_by_address(&[0x0040_1000])
-        .goes_by_address(&[0x0080_cd30])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let vtable = e.mem.alloc(0x60);
@@ -114,8 +108,6 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 fn start_clears_for_the_player_only() {
     Diff::new(entry!(0x0080_ce60, effect::detect_life_effect_start(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0082_c000])
-        .goes_by_address(&[0x0080_cec0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let reference = if case.word(0) != 0 {
@@ -133,8 +125,6 @@ fn start_clears_for_the_player_only() {
 fn finish_clears_for_the_player_only() {
     Diff::new(entry!(0x0080_d0e0, effect::detect_life_effect_finish(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0082_c810])
-        .goes_by_address(&[0x0080_cec0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let reference = if case.word(0) != 0 {

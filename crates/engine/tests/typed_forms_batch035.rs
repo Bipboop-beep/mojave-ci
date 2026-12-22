@@ -21,7 +21,6 @@ fn idle_tree(e: &mut Engine, case: u32) -> (u32, u32) {
 fn parent_check_depends_on_flag_and_local_result() {
     Diff::new(entry!(0x005f_f430,idle::conditions_pass(Ptr,u32,u32,u8)->bool))
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0043_6aa0, 0x0068_0c30, 0x0080_41a0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 0x80])])
         .setup(|e, c| {
             let (root, _) = idle_tree(e, c.word(0));
@@ -35,15 +34,6 @@ fn parent_check_depends_on_flag_and_local_result() {
 fn select_checks_exclusions_and_prefers_the_first_playable_child() {
     Diff::new(entry!(0x005f_f2e0,idle::select(Ptr,u32,u32,u32)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0043_6aa0,
-            0x0068_0c30,
-            0x005f_f280,
-            0x005f_f1d0,
-            0x005f_f4a0,
-            0x005f_f4d0,
-            0x005f_f2e0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -106,25 +96,21 @@ fn text_setter_compares_the_stack_copy_before_writing() {
         }
     };
     Diff::new(entry!(0x0060_dab0,quest_log::set_quest_editor_id(Ptr,Ptr)->bool))
-        .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
         .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
         .setup(setup(0x64))
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_84f0,skill_topic::set_editor_id(Ptr,Ptr)->bool))
-        .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
         .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
         .setup(setup(0x40))
         .run()
         .assert_same();
     Diff::new(entry!(0x005f_f7f0,idle::set_idle_text(Ptr,u32)->bool))
-        .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
         .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
         .setup(setup(0x4c))
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_5330,shared_queries::set_race_text(Ptr,u32)->bool))
-        .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
         .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
         .setup(setup(0x50c))
         .run()
@@ -135,7 +121,6 @@ fn text_setter_compares_the_stack_copy_before_writing() {
 fn race_texture_checks_bounds_and_falls_back_across_sexes() {
     Diff::new(entry!(0x0061_51f0,shared_queries::race_body_texture(Ptr,i32,i32)->u32))
         .family(&engine_typed::forms::FORMS)
-        .goes_by_address(&[0x0040_48e0])
         .inputs(&[
             Input::Of(&[u32::MAX, 0, 1, 2]),
             Input::Of(&[1, 2, 3, 4, 5, 0x80000000]),
@@ -224,15 +209,6 @@ fn reputation_limits_notices_and_icon_sites() {
         }
     };
     Diff::new(entry!(0x0061_5730, reputation::raise_points(Ptr, i32, f32)))
-        .goes_by_address(&[
-            0x0061_6950,
-            0x0040_3e20,
-            0x0040_3df0,
-            0x0040_8da0,
-            0x0095_3c50,
-            0x0070_50d0,
-            0x0061_59e0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, u32::MAX]),
             Input::Of(POINTS),
@@ -242,15 +218,6 @@ fn reputation_limits_notices_and_icon_sites() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_5a00, reputation::lower_points(Ptr, i32, f32)))
-        .goes_by_address(&[
-            0x0061_6950,
-            0x0040_3e20,
-            0x0040_3df0,
-            0x0040_8da0,
-            0x0095_3c50,
-            0x0070_50d0,
-            0x0061_59e0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, u32::MAX]),
             Input::Of(POINTS),
@@ -263,15 +230,6 @@ fn reputation_limits_notices_and_icon_sites() {
         0x0061_5c90,
         reputation::raise_by_level(Ptr, i32, i32)
     ))
-    .goes_by_address(&[
-        0x0061_6950,
-        0x0040_3e20,
-        0x0040_3df0,
-        0x0040_8da0,
-        0x0095_3c50,
-        0x0070_50d0,
-        0x0061_59e0,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, u32::MAX]),
         Input::Of(LEVELS),
@@ -284,15 +242,6 @@ fn reputation_limits_notices_and_icon_sites() {
         0x0061_5fa0,
         reputation::lower_by_level(Ptr, i32, i32)
     ))
-    .goes_by_address(&[
-        0x0061_6950,
-        0x0040_3e20,
-        0x0040_3df0,
-        0x0040_8da0,
-        0x0095_3c50,
-        0x0070_50d0,
-        0x0061_59e0,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, u32::MAX]),
         Input::Of(LEVELS),
@@ -318,19 +267,16 @@ fn reputation_text_and_title_tables() {
     use engine_typed::forms::reputation;
     const RANK: Input = Input::Of(&[0, 1, 2, 3]);
     Diff::new(entry!(0x0061_67d0,reputation::picture(Ptr)->u32))
-        .goes_by_address(&[0x0061_6950, 0x0040_3df0])
         .inputs(&[RANK, RANK])
         .setup(|e, c| vec![ranks(e, c.word(0), c.word(1))])
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_6890,reputation::title(Ptr)->u32))
-        .goes_by_address(&[0x0061_6950, 0x0040_3df0])
         .inputs(&[RANK, RANK])
         .setup(|e, c| vec![ranks(e, c.word(0), c.word(1))])
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_6a90,reputation::title_index(Ptr,i8)->u8))
-        .goes_by_address(&[0x0061_6950])
         .inputs(&[RANK, RANK, Input::Of(&[0, 1, 2, 3, 255])])
         .setup(|e, c| vec![ranks(e, c.word(0), c.word(1)), c.word(2)])
         .run()
@@ -389,28 +335,13 @@ fn skill_pair(e: &mut Engine, case: u32) -> Vec<u32> {
 #[test]
 fn skill_copy_and_comparison_use_adjusted_components() {
     Diff::new(entry!(0x0061_8390, skill_topic::copy_skill(Ptr, Ptr)))
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_51b0,
-            0x0048_5270,
-            0x0040_1460,
-            0x00ec_4835,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x40, 0x48, 0x50, 0x58])])
         .setup(|e, c| skill_pair(e, c.word(0)))
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_8430,skill_topic::skills_differ(Ptr,Ptr)->bool))
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_51b0,
-            0x0048_5270,
-            0x0040_1460,
-            0x00ec_4835,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x40, 0x48, 0x50, 0x58])])
         .setup(|e, c| skill_pair(e, c.word(0)))
-        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -419,15 +350,6 @@ fn skill_copy_and_comparison_use_adjusted_components() {
 fn topic_cleanup_drains_entries_and_skips_empty_info_slots() {
     Diff::new(entry!(0x0061_86d0, skill_topic::destroy_topic(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0061_8890,
-            0x0063_f7b0,
-            0x0048_3710,
-            0x0040_37d0,
-            0x0046_ffb0,
-            0x0059_1300,
-            0x0048_3630,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let topic = e.mem.alloc(0x60);
@@ -478,7 +400,6 @@ fn topic_cleanup_drains_entries_and_skips_empty_info_slots() {
             }
             vec![topic]
         })
-        .goes_by_address(&[0x005d_8a70, 0x0061_bd20, 0x0061_f340, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -487,25 +408,6 @@ fn topic_cleanup_drains_entries_and_skips_empty_info_slots() {
 fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
     Diff::new(entry!(0x0061_8aa0,skill_topic::load_topic(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0061_95d0,
-            0x0047_2660,
-            0x0048_5110,
-            0x0084_54f0,
-            0x0047_26b0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0048_7050,
-            0x0047_27f0,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x006c_f4c0,
-            0x006a_7af0,
-            0x0061_bf70,
-            0x0061_9010,
-            0x0047_26f0,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -613,7 +515,6 @@ fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
             }
             vec![topic, file]
         })
-        .goes_by_address(&[0x005d_8a70, 0x0060_0ab0, 0x0071_7e50, 0x0086_4280])
         .run()
         .assert_same();
 }
@@ -621,20 +522,6 @@ fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
 fn reset_quest_clears_stages_targets_and_existing_locals() {
     Diff::new(entry!(0x0060_d720, quest_log::reset_quest(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x005d_43c0,
-            0x0067_fdb0,
-            0x0040_7800,
-            0x007b_3fa0,
-            0x005d_43e0,
-            0x005e_c5d0,
-            0x005a_bf60,
-            0x0060_d8d0,
-            0x0060_c9c0,
-            0x0060_ca30,
-            0x0060_caf0,
-            0x005e_c700,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let quest = e.mem.alloc(0x70);
@@ -681,7 +568,6 @@ fn reset_quest_clears_stages_targets_and_existing_locals() {
             }
             vec![quest]
         })
-        .goes_by_address(&[0x0061_9b60, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -730,16 +616,8 @@ fn target_list(e: &mut Engine, mode: u32) -> Vec<u32> {
 fn targets_match_checks_missing_extra_and_filtered_entries() {
     Diff::new(entry!(0x0060_efd0,quest_log::targets_match(Ptr,u32,u32)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x005d_43e0,
-            0x005f_65d0,
-            0x007d_6bb0,
-            0x0061_01b0,
-            0x0068_0c30,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| target_list(e, c.word(0)))
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -751,13 +629,6 @@ fn set_targets_checks_jip_minimap_after_early_exits() {
         quest_log::set_quest_targets(Ptr, u32, u32)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_0470,
-        0x0059_e400,
-        0x005d_43e0,
-        0x005f_65d0,
-        0x005e_c500,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 5, 7]),
         Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
@@ -783,17 +654,6 @@ fn quest_log_filters_seen_quests_and_inserts_at_either_end() {
         quest_log::fill_quest_log(Ptr, u32, u8, u8, u8)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[
-        0x0047_0470,
-        0x0096_a2d0,
-        0x0060_da90,
-        0x005e_3fa0,
-        0x0059_e400,
-        0x005f_65d0,
-        0x0060_fdb0,
-        0x0090_5820,
-        0x0046_ffb0,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1]),
@@ -850,7 +710,6 @@ fn quest_log_filters_seen_quests_and_inserts_at_either_end() {
             u32::from(mode == 4),
         ]
     })
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -859,15 +718,6 @@ fn quest_log_filters_seen_quests_and_inserts_at_either_end() {
 fn quest_save_size_wraps_and_reports_with_or_without_a_record() {
     Diff::new(entry!(0x0060_dba0,quest_log::quest_save_size(Ptr,u32)->u16))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0048_4bf0,
-            0x0086_2110,
-            0x005d_43c0,
-            0x005a_94f0,
-            0x0040_8d60,
-            0x004f_d3e0,
-            0x0048_39c0,
-        ])
         .inputs(&[
             Input::Of(&[0, 2, 0x8000_0000, 0x4000_0000, 0xc000_0002]),
             Input::Of(&[0, 1, 2, 3]),
@@ -908,7 +758,6 @@ fn quest_save_size_wraps_and_reports_with_or_without_a_record() {
             e.register_double(0x0048_39c0, move |_, _| form.into_ret());
             vec![quest, c.word(0)]
         })
-        .goes_by_address(&[0x005a_e380, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -917,16 +766,6 @@ fn quest_save_size_wraps_and_reports_with_or_without_a_record() {
 fn revert_quest_deletes_before_unlinking_and_tests_each_flag() {
     Diff::new(entry!(0x0060_ee40, quest_log::revert_quest(Ptr, Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0045_34f0,
-            0x0042_ce30,
-            0x0042_80f0,
-            0x0067_fdb0,
-            0x007b_3fa0,
-            0x0040_7800,
-            0x005a_a090,
-            0x0050_f9c0,
-        ])
         .inputs(&[
             Input::Of(&[0, 0x8000_0000, 0x4000_0000, 0x2000_0000, 0xe000_0000]),
             Input::Of(&[0, 1]),
@@ -965,7 +804,6 @@ fn revert_quest_deletes_before_unlinking_and_tests_each_flag() {
             }
             vec![quest, buffer]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -974,18 +812,6 @@ fn revert_quest_deletes_before_unlinking_and_tests_each_flag() {
 fn save_quest_writes_nested_counts_optional_objects_and_active_objectives() {
     Diff::new(entry!(0x0060_e810, quest_log::save_quest(Ptr, Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0048_4d60,
-            0x0042_8110,
-            0x0042_80f0,
-            0x0086_5e50,
-            0x0086_5f20,
-            0x0086_5ff0,
-            0x0093_73f0,
-            0x005d_c960,
-            0x005d_c980,
-            0x005a_9db0,
-        ])
         .inputs(&[
             Input::Of(&[0, 6, 0x8000_0000, 0x4000_0000, 0x2000_0000, 0xe000_0006]),
             Input::Of(&[0, 1, 2]),
@@ -1047,7 +873,6 @@ fn save_quest_writes_nested_counts_optional_objects_and_active_objectives() {
             }
             vec![quest, buffer]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1174,52 +999,10 @@ fn quest_stream(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
     (quest, stream, data)
 }
 
-const QUEST_IO: &[u32] = &[
-    0x0048_4c20,
-    0x0048_4c50,
-    0x0048_4da0,
-    0x0048_3710,
-    0x005a_9670,
-    0x005a_9950,
-    0x005a_9f20,
-    0x005a_8bc0,
-    0x0060_e680,
-    0x0060_d670,
-    0x007b_3fa0,
-    0x0048_4ce0,
-    0x0085_79b0,
-    0x0048_4d00,
-    0x0085_79e0,
-    0x0086_4980,
-    0x0086_2110,
-    0x0082_5c00,
-    0x0040_8d60,
-    0x004f_d3e0,
-    0x004f_d3c0,
-    0x0048_39c0,
-    0x008d_f040,
-    0x005a_8080,
-    0x005d_43c0,
-    0x0060_db40,
-    0x0060_f2c0,
-    0x0060_c8e0,
-    0x0040_1000,
-    0x004b_0fa0,
-    0x004b_1000,
-    0x004b_1030,
-    0x004b_1050,
-    0x0040_7800,
-    0x005a_8b80,
-    0x0067_fdb0,
-    0x0050_f9c0,
-];
-
 #[test]
 fn legacy_quest_save_patches_sizes_counts_and_missing_values() {
     Diff::new(entry!(0x0060_dd50, quest_log::save_legacy_quest(Ptr, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(QUEST_IO)
-        .goes_by_address(&[0x0093_73f0, 0x005d_c960, 0x005d_c980])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 0xc000_0002])])
         .setup(|e, c| {
             let (quest, _, _) = quest_stream(e, c.word(0));
@@ -1228,7 +1011,6 @@ fn legacy_quest_save_patches_sizes_counts_and_missing_values() {
             }
             vec![quest, c.word(1)]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1240,7 +1022,6 @@ fn legacy_quest_load_handles_block_mismatches_and_item_replacement() {
         quest_log::load_legacy_quest(Ptr, u32, u32)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(QUEST_IO)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -1264,8 +1045,6 @@ fn legacy_quest_load_handles_block_mismatches_and_item_replacement() {
 #[test]
 fn quest_buffer_load_consumes_missing_stages_and_temporary_locals() {
     Diff::new(entry!(0x0060_eaf0, quest_log::load_quest(Ptr, Ptr)))
-        .goes_by_address(QUEST_IO)
-        .goes_by_address(&[0x0042_8110, 0x0042_80f0, 0x0086_4a60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (quest, buffer, data) = quest_stream(e, c.word(0));
@@ -1300,19 +1079,6 @@ fn quest_buffer_load_consumes_missing_stages_and_temporary_locals() {
 fn topic_initialization_resolves_links_quests_and_live_infos_once() {
     Diff::new(entry!(0x0061_9030, skill_topic::initialize_topic(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x006a_7af0,
-            0x0048_39c0,
-            0x00ec_43fb,
-            0x0061_bf70,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0067_3400,
-            0x0061_9410,
-            0x0095_2830,
-            0x0048_4ab0,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -1395,13 +1161,6 @@ fn topic_initialization_resolves_links_quests_and_live_infos_once() {
             });
             vec![topic]
         })
-        .goes_by_address(&[
-            0x005d_8a70,
-            0x0061_bdc0,
-            0x0061_f340,
-            0x0071_7e50,
-            0x0086_4280,
-        ])
         .run()
         .assert_same();
 }
@@ -1410,7 +1169,6 @@ fn topic_initialization_resolves_links_quests_and_live_infos_once() {
 fn topic_entry_searches_raw_and_resolved_quest_ids_before_allocating() {
     Diff::new(entry!(0x0061_95d0, skill_topic::quest_entry(Ptr, u32, u32) -> u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0061_9740, 0x0090_5820])
         .inputs(&[Input::Of(&[0, 11, 12, 21, 22, 33]), Input::Flag])
         .setup(|e, c| {
             let topic = e.mem.alloc(0x40);
@@ -1452,7 +1210,6 @@ fn topic_entry_searches_raw_and_resolved_quest_ids_before_allocating() {
             });
             vec![topic, c.word(0), c.word(1)]
         })
-        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }

@@ -11,7 +11,6 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{bsp_node, NIMAIN};
 use engine_typed::scene::SCENE;
 
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 const PLANE_LOAD: u32 = 0x00a6_9ac0;
 const PLANE_SAVE: u32 = 0x00eb_5410;
@@ -19,17 +18,12 @@ const PLANE_COMPARE: u32 = 0x00a9_26b0;
 const PLANE_SIDE: u32 = 0x0049_da80;
 const AV_UPDATE_WORLD: u32 = 0x00a6_8c60;
 const AV_CULL: u32 = 0x00a5_9e00;
-const MATRIX_TIMES: u32 = 0x0043_f8d0;
-const MATRIX_INVERSE: u32 = 0x004b_46a0;
 const ARRAY_SIZE_TO: u32 = 0x0060_bef0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const NI_ALLOC: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_READ: u32 = 0x00ff_6560;
 const FAKE_WRITE: u32 = 0x00ff_6564;
@@ -105,7 +99,6 @@ fn bsp_node_world_plane_and_apply_transform() {
 
     Diff::new(entry!(0x00a9_a840, bsp_node::update_world_data(Ptr, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[AV_UPDATE_WORLD])
         .setup(|e, _| {
             setup_world(e);
             let this = e.mem.alloc(0xcc);
@@ -124,7 +117,6 @@ fn bsp_node_world_plane_and_apply_transform() {
         bsp_node::apply_transform(Ptr, Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_INVERSE, MATRIX_TIMES, 0x0068_15c0, 0x00ed_5abb])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -181,19 +173,16 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
         bsp_node::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
         vec![e.mem.alloc(0xcc), c.word(0)]
     })
-    .goes_by_address(&[0x00a5_e930, 0x00aa_10f0])
     .run()
     .assert_same();
 
     Diff::new(entry!(0x00a9_ac10, bsp_node::on_visible(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[PLANE_SIDE, AV_CULL])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_world(e);
@@ -230,13 +219,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
 
     Diff::new(entry!(0x00a9_acb0, bsp_node::is_equal(Ptr, Ptr) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            NI_FREE,
-            MATRIX_EQ,
-            POINT_DIFFERS,
-            PLANE_COMPARE,
-            0x00a5_b790,
-        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_world(e);
@@ -260,7 +242,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
     Diff::new(entry!(0x00a9_a710, bsp_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[ARRAY_SIZE_TO, POINT_DIFFERS, PLANE_LOAD])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_READ, |_, a| a[2].into_ret());
@@ -273,7 +254,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
     Diff::new(entry!(0x00a9_a740, bsp_node::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[NI_ALLOC, NI_FREE, PLANE_SAVE])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -286,7 +266,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
 
     Diff::new(entry!(0x00a9_acf0, bsp_node::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
         .setup(|e, _| {
             object_world(e);
             all_viewer_doubles(e);
@@ -297,7 +276,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
             let strings = make_viewer_strings(e, 2, 4);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 
@@ -306,22 +284,6 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
         bsp_node::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_ALLOC,
-        NI_FREE,
-        NODE_CONSTRUCT,
-        PLANE_CONSTRUCT,
-        ARRAY_SIZE_TO,
-        INT_MAP_SET_AT,
-        0x0040_fbf0,
-        0x0043_8170,
-        0x0043_9fd0,
-        0x00a6_2660,
-        0x00ec_44d0,
-        0x00ec_65a6,
-        0x00ec_6bd2,
-    ])
     .setup(|e, _| {
         setup_world(e);
         let this = e.mem.alloc(0xcc);

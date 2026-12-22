@@ -119,7 +119,6 @@ fn update_block() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, c| block_world(e, c.word(0), c.word(1) != 0))
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -137,7 +136,6 @@ fn reconsider_block() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, c| block_world(e, c.word(0), c.word(1) != 0))
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -223,7 +221,6 @@ fn display_melee_state() {
         });
         vec![p, text, 5, 6]
     })
-    .goes_by_address(&[0x00ec_61c0, 0x0040_6d30])
     .run()
     .assert_same();
 }
@@ -316,19 +313,6 @@ fn path_to_melee_point() {
             });
             vec![p, point]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x008b_e1b0,
-            0x0097_f2f0,
-            0x009c_e560,
-            0x009a_6830,
-            0x008b_3880,
-            0x008b_3630,
-            0x009a_7940,
-            0x00aa_13e0,
-            0x0090_5450,
-        ])
         .run()
         .assert_same();
 }
@@ -399,7 +383,6 @@ fn update_dodge() {
             }
             vec![p]
         })
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -496,34 +479,6 @@ fn choose_maneuver() {
             e.register_double(0x0089_7b50, |_, _| 1.5f32.into_ret());
             vec![p]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x008a_7570,
-            0x009a_96c0,
-            0x0089_3530,
-            0x0088_4dc0,
-            0x0098_0070,
-            0x0064_4990,
-            0x0048_7f50,
-            0x009c_fd20,
-            0x009c_e560,
-            0x004a_8ae0,
-            0x009c_dae0,
-            0x0064_65f0,
-            0x0089_7910,
-            0x0089_7b50,
-            0x008b_3a20,
-            0x008d_7f40,
-            0x009c_f660,
-            0x0051_b860,
-            0x009a_7c40,
-            0x009c_fbd0,
-            0x009c_dac0,
-            0x009b_0bd0,
-            0x009c_fc60,
-        ])
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -563,22 +518,6 @@ fn choose_spacing() {
             }
             vec![p]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x009c_fd20,
-            0x009c_e560,
-            0x009c_efd0,
-            0x0097_f2d0,
-            0x009a_6ae0,
-            0x009c_e190,
-            0x0098_1900,
-            0x009c_f030,
-            0x009c_d5e0,
-            0x009c_d150,
-            0x009c_fd70,
-            0x009c_df00,
-        ])
         .run()
         .assert_same();
 }
@@ -660,30 +599,6 @@ fn update_advance() {
             }
             vec![p]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x009c_fd20,
-            0x009c_e560,
-            0x009c_fd70,
-            0x009c_f030,
-            0x0097_f2d0,
-            0x009a_68b0,
-            0x008b_3bf0,
-            0x008b_3bb0,
-            0x009c_d410,
-            0x008b_3c70,
-            0x009c_e5b0,
-            0x0089_4d60,
-            0x0089_4cc0,
-            0x009c_efd0,
-            0x009c_df00,
-            0x009a_6ae0,
-            0x0049_5f50,
-            0x009c_ce70,
-        ])
-        .goes_by_address(&[0x009c_f090])
-        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -774,25 +689,6 @@ fn select_power_attack() {
             let facing = if case == 8 { 3.0f32 } else { 1.0 };
             vec![p, facing.to_bits(), 2.0f32.to_bits(), 0, 1, 0]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0098_0070,
-            0x0098_1970,
-            0x009c_efb0,
-            0x0097_ff60,
-            0x008d_8220,
-            0x009c_fe90,
-            0x009c_ef70,
-            0x009c_ef90,
-            0x0099_28c0,
-            0x0098_00e0,
-            0x0073_cb80,
-            0x009e_8670,
-            0x0094_4460,
-            0x009c_efd0,
-            0x0088_46e0,
-        ])
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -872,29 +768,6 @@ fn attempt_power_attack() {
         });
         vec![p, 1f32.to_bits(), 2f32.to_bits()]
     })
-    .goes_by_address(&[
-        0x0099_6de0,
-        0x0099_6e00,
-        0x008d_8220,
-        0x0097_f2d0,
-        0x009a_6ae0,
-        0x008a_7570,
-        0x0089_4900,
-        0x0089_4d60,
-        0x009c_e870,
-        0x009c_f420,
-        0x0048_7f50,
-        0x0098_0070,
-        0x009c_f400,
-        0x0066_ef20,
-        0x0097_fc70,
-        0x0064_4680,
-        0x0064_4580,
-        0x009a_7940,
-        0x009c_ce70,
-        0x009c_f660,
-    ])
-    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -965,19 +838,6 @@ fn pick_attack() {
                 flags + 4,
             ]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x009c_efd0,
-            0x0049_5e40,
-            0x0049_5f50,
-            0x0089_3530,
-            0x0098_0070,
-            0x009c_e870,
-            0x0048_7f50,
-        ])
-        .goes_by_address(&[0x00aa_5230])
-        .goes_by_address(&[0x0051_f5f0, 0x0064_4810])
         .run()
         .assert_same();
 }
@@ -1067,40 +927,6 @@ fn decide_combat() {
             e.register_double(0x0064_65f0, |_, _| 2.25f32.into_ret());
             vec![p]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x0098_1970,
-            0x009c_fd20,
-            0x009c_e560,
-            0x008a_7570,
-            0x0043_01b0,
-            0x005f_2540,
-            0x0089_4900,
-            0x0089_4d60,
-            0x009c_efd0,
-            0x0066_ef20,
-            0x0097_fc70,
-            0x0098_0070,
-            0x0064_4680,
-            0x0097_fb40,
-            0x0064_4580,
-            0x008a_1710,
-            0x008a_16d0,
-            0x0097_f2d0,
-            0x0049_4710,
-            0x0048_7f50,
-            0x009c_f6d0,
-            0x0081_2870,
-            0x0045_65f0,
-            0x0064_65f0,
-            0x008d_7f40,
-            0x0089_4cc0,
-            0x0098_1900,
-            0x009c_cb20,
-            0x0098_3970,
-            0x009c_ce70,
-        ])
         .run()
         .assert_same();
 }
@@ -1184,33 +1010,6 @@ fn update_melee() {
             });
             vec![p]
         })
-        .goes_by_address(&[
-            0x0099_6de0,
-            0x0099_6e00,
-            0x009d_0610,
-            0x009c_f570,
-            0x009c_d430,
-            0x009a_8600,
-            0x0099_6e60,
-            0x009c_fd20,
-            0x009c_e560,
-            0x0056_7400,
-            0x0099_6ea0,
-            0x009c_de10,
-            0x009c_db00,
-            0x008b_3b90,
-            0x008b_3960,
-            0x009c_df80,
-            0x0097_fa50,
-            0x008d_7f40,
-            0x008d_7f80,
-            0x0058_6150,
-            0x009c_c490,
-            0x0057_5650,
-            0x009a_0ec0,
-            0x009c_aac0,
-            0x009c_e1d0,
-        ])
         .run()
         .assert_same();
 }
@@ -1224,7 +1023,6 @@ fn probe_movement() {
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x00ec_6054])
         .translation_calls_plainly(&[0x0040_19d0])
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[
@@ -1296,7 +1094,6 @@ fn probe_movement() {
             e.register_double(0x006d_d6f0, |_, _| false.into_ret());
             vec![limits, actor, direction]
         })
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }

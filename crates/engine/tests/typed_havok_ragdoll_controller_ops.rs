@@ -124,7 +124,6 @@ mod bhkragdollcontroller_ragdoll_pose {
 
                 args![base, record, setup].to_vec()
             })
-            .goes_by_address(&[0x00c4_b470])
             .run()
             .assert_same();
     }
@@ -162,7 +161,7 @@ mod bhkragdollcontroller_sdk {
 
     #[test]
     fn bhk_ragdoll_controller_get_eye_offset() {
-        Diff::new(entry!(0x00c7_57b0, bhkragdollcontroller_sdk::bhk_ragdoll_controller_get_eye_offset(Ptr, Ptr) -> bool)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).goes_by_address(&[0x00cd_a8e0,0x00c7_f7a0,0x0045_8620]).setup(|e, case|{
+        Diff::new(entry!(0x00c7_57b0, bhkragdollcontroller_sdk::bhk_ragdoll_controller_get_eye_offset(Ptr, Ptr) -> bool)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e, case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);

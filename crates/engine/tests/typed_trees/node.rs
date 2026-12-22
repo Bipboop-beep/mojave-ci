@@ -61,11 +61,11 @@ impl Nodes for Diff {
     }
 
     fn constructs_node(self) -> Diff {
-        self.nodes().goes_by_address(&[EXTRA_DATA_FLOATS])
+        self.nodes()
     }
 
     fn constructs_node_over_create_tree(self) -> Diff {
-        node_families(self.trees_over_create_tree()).goes_by_address(&[EXTRA_DATA_FLOATS])
+        node_families(self.trees_over_create_tree())
     }
 
     fn locals(self, words: &[(u32, usize, u32)]) -> Diff {
@@ -77,7 +77,7 @@ impl Nodes for Diff {
 
 /// The families of [`Nodes::nodes`] past the trees' own.
 fn node_families(d: Diff) -> Diff {
-    d.goes_by_address(&[0x00b4_dec0, 0x00b4_e150, 0x00b4_e1e0])
+    d
         // The CRT computes nonnegative square roots inline in the quaternion conversion.
         .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
         .family(&pathing::PATHING)
@@ -388,12 +388,10 @@ fn node_construct() {
         tree_node::construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
     .constructs_node()
-    .goes_by_address(&[0x00a8_0fa0])
     .inputs(CONSTRUCT)
     .setup(construct_setup)
     .expect_stops(construct_stops)
     .local_at(0x004b_0310, 2, 4)
-    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -764,7 +762,6 @@ fn node_set_billboard_property() {
         });
         vec![node, property]
     })
-    .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();
 }
@@ -828,9 +825,6 @@ fn node_viewer_strings() {
         .local_at(0x0096_a610, 1, 4)
         .local_at(0x0047_0000, 2, 4)
         .local_at(SET_STRING, 2, 4)
-        .goes_by_address(&[SET_STRING])
-        .goes_by_address(&[0x00a5_ea70])
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }

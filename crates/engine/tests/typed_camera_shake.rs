@@ -11,13 +11,9 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 fn shake() {
     Diff::new(entry!(0x008d_1960, camera_shake::shake(f32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_c670, 0x0055_8310, 0x0040_3e20, 0x0087_7720])
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::multibound::MULTIBOUND)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0043_9ef0, 0x0045_7990])
-        .goes_by_address(&[0x00ec_62c0])
-        .goes_by_address(&[0x0070_2360])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[
@@ -72,7 +68,6 @@ fn shake() {
             e.register(0x00a2_55b0, |_, _| Ret::default());
             vec![c.word(0), source]
         })
-        .goes_by_address(&[0x00a2_55b0])
         .run()
         .assert_same();
 }

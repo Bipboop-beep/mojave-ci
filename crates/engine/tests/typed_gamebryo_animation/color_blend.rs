@@ -175,9 +175,7 @@ trait Cb {
 
 impl Cb for Diff {
     fn cb(self) -> Diff {
-        self.goes_by_address(&[0x00a5_5ff0, 0x00a5_6110, 0x00a5_61c0])
-            .max_calls(MAX_CALLS)
-            .float_sweep(FLOAT_SWEEP)
+        self.max_calls(MAX_CALLS).float_sweep(FLOAT_SWEEP)
     }
 }
 
@@ -240,7 +238,6 @@ fn color_blend_create() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -249,7 +246,6 @@ fn color_blend_create() {
 fn color_blend_save_binary() {
     // The color's four words.
     Diff::new(entry!(0x00a5_6040, color_blend::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a6_98a0])
         .cb()
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
@@ -290,7 +286,6 @@ fn color_blend_scalar_deleting_destructor() {
         let this = block(e, 0x44, &[0x5555_5555; 17]);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
     .run()
     .assert_same();
 }
@@ -312,9 +307,6 @@ fn color_blend_create_clone() {
         Input::Of(&[0, 1]),
     ])
     .translation_calls_plainly(&[0x00a5_5ff0])
-    // Until color_blend's entries are registered in animation/mod.rs, this typed call has no
-    // family member to run directly in the direct run.
-    .goes_by_address(&[0x00a5_5ff0])
     .setup(|e, c| {
         stand_ins(e);
         // The clone's writes when the allocation fails reach the null page, as in the exe; map it.
@@ -436,9 +428,6 @@ fn color_blend_update() {
     ))
     .cb()
     .translation_calls_plainly(&[0x00a5_6110, 0x00a5_61c0])
-    // Until color_blend's entries are registered in animation/mod.rs, these typed calls have no
-    // family member to run directly in the direct run.
-    .goes_by_address(&[0x00a5_6110, 0x00a5_61c0])
     .inputs(&inputs(&[
         &[
             Input::Of(&[0, 1, 2]),
@@ -471,7 +460,6 @@ fn color_blend_load_binary() {
     // The stream's words (the "no color" value or the case's floats); the valid byte.
     Diff::new(entry!(0x00a5_6460, color_blend::load_binary(Ptr, Ptr)))
         .cb()
-        .goes_by_address(&[0x004a_4c90, 0x00a6_9800])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -533,7 +521,6 @@ fn color_blend_is_equal() {
     // The base class's answer; whether the colors match; two floats.
     Diff::new(entry!(0x00a5_64a0, color_blend::is_equal(Ptr, Ptr) -> bool))
         .cb()
-        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -607,8 +594,6 @@ fn color_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

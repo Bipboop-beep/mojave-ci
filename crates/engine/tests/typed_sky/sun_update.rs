@@ -6,52 +6,6 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::sky::{sun_update, SKY};
 
-const CALLEES: &[u32] = &[
-    0x0040_3e20,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_8860,
-    0x0041_4430,
-    0x0043_b5d0,
-    0x0043_c490,
-    0x0043_f850,
-    0x0043_f8d0,
-    0x0043_fa80,
-    0x0044_0460,
-    0x0044_0490,
-    0x0044_1110,
-    0x0044_edb0,
-    0x0045_0410,
-    0x0045_0f90,
-    0x0045_c670,
-    0x0046_1110,
-    0x0047_69c0,
-    0x0047_6c90,
-    0x004a_0c10,
-    0x004b_c280,
-    0x004b_c2e0,
-    0x004d_d130,
-    0x004e_2180,
-    0x004e_a950,
-    0x004e_d230,
-    0x0050_dd50,
-    0x0051_4f30,
-    0x0055_8310,
-    0x0055_85e0,
-    0x0059_5ea0,
-    0x0059_5f50,
-    0x0059_5fc0,
-    0x0059_6030,
-    0x005f_36f0,
-    0x0064_2660,
-    0x0064_47d0,
-    0x0070_ec90,
-    0x0082_5c00,
-    0x008d_0600,
-    0x0096_6a20,
-    0x00a5_9d30,
-];
-
 /// The sun's family and callees, under every rounding.
 trait SunDiff {
     fn sun(self) -> Diff;
@@ -61,7 +15,6 @@ impl SunDiff for Diff {
     fn sun(self) -> Diff {
         self.family_with_doubles(&SKY)
             .family(&leaf::LEAVES)
-            .goes_by_address(CALLEES)
             .control_words(ROUNDING_BY_THREAD)
     }
 }

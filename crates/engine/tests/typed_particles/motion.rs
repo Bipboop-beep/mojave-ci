@@ -204,7 +204,6 @@ fn modifier_lifecycle() {
 fn damping_string() {
     Diff::new(entry!(0x00c6_3a00, motion::parent_viewer(Ptr, Ptr)))
         .by(cp9_float_diff)
-        .goes_by_address(&[0x0096_a610])
         .inputs(&[VALUES])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -255,7 +254,6 @@ fn wind() {
     Diff::new(entry!(0x00c4_68c0, motion::set_wind(f32, f32)))
         .family(&particles::PARTICLES)
         .family(&SCENE)
-        .goes_by_address(&[0x0041_6870])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {
@@ -268,7 +266,6 @@ fn wind() {
             });
             vec![c.word(0), c.word(1)]
         })
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_65e0, motion::wind_update(Ptr, f32, Ptr<_>)))

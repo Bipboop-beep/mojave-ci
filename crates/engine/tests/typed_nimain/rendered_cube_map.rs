@@ -73,7 +73,6 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
 
     Diff::new(entry!(0x00ee_8240, rendered_cube_map::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[TEXTURE_CONSTRUCT_STEP])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_cube_world(e, 1);
@@ -86,10 +85,8 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
 
     Diff::new(entry!(0x00ee_82b0, rendered_cube_map::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[TEXTURE_DESTRUCTOR])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag, Input::Flag])
-        .goes_by_address(&[0x00aa_10f0])
         .setup(|e, c| {
             setup_cube_world(e, 1);
             let this = e.mem.alloc(CUBE_SIZE);
@@ -123,7 +120,6 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
         rendered_cube_map::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_DESTRUCTOR, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -131,7 +127,6 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
         let this = e.mem.alloc(CUBE_SIZE);
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -143,7 +138,6 @@ fn rendered_cube_map_create() {
         rendered_cube_map::create(u32, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_CONSTRUCT_STEP, CREATE_2D_BUFFER, NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 0x100])])
     .setup(|e, c| {

@@ -18,11 +18,6 @@ use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
 use engine_typed::culling::{self, bound, compound, particles, planes, process, update, visible};
 use engine_typed::dispatch;
 
-/// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
-/// address to their translations here (`typed_dispatch`'s `scene_helpers` and `scene_frame` Diffs run
-/// them).
-const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
-
 /// Where the test's virtual functions are registered: past `.text`, one per vtable slot.
 const VT_FN: u32 = 0x00ff_2000;
 /// The log the stand-ins write (a count, then `(tag, word)` pairs), at a fixed guest address.
@@ -453,20 +448,6 @@ impl Native for Diff {
     }
 }
 
-/// The pathing family's functions the dispatch family calls: the point helpers, the absolute value,
-/// and the word maps' key test and hash.
-const PATHING_CALLED: &[u32] = &[
-    0x0040_8840,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0045_7990,
-    0x004a_0bd0,
-    0x004a_3760,
-    0x004a_7290,
-    0x006b_81d0,
-    0x006c_6a60,
-];
-
 /// What every test adds to its comparison: the families and the call budget.
 trait Common {
     fn common(self) -> Diff;
@@ -481,21 +462,15 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&culling::CULLING)
-            .goes_by_address(crate::SCENE_HELPERS)
             .family(&leaf::LEAVES)
-            // The transform product and the box's corners are the dispatch family's, the skinned
-            // bound the scene family's (their own tests).
-            .goes_by_address(&[0x0062_c250, 0x00c3_9270, 0x00a8_6530])
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
     }
 
     fn with_dispatch(self) -> Diff {
         self.family(&culling::CULLING)
-            .goes_by_address(crate::SCENE_HELPERS)
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
-            .goes_by_address(PATHING_CALLED)
             .translation_calls_plainly(&[0x0040_19d0])
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
@@ -788,7 +763,6 @@ fn append_virtual() {
             e.mem.set_u32(s.geometry + 8, name);
             vec![s.process, s.geometry]
         })
-        .goes_by_address(&[0x00a2_9680])
         .run()
         .assert_same();
 }
@@ -880,7 +854,6 @@ fn bs_process_scene() {
             if case.word(2) != 0 { visible_set } else { 0 },
         ]
     })
-    .goes_by_address(&[0x00a2_9680])
     .run()
     .assert_same();
 }
@@ -1493,7 +1466,6 @@ fn geometry_on_visible() {
         };
         vec![s.geometry, process]
     })
-    .goes_by_address(&[0x00a2_9680])
     .run()
     .assert_same();
 }
@@ -1724,7 +1696,6 @@ fn set_center_and_radius() {
 fn ensure_world_bound() {
     Diff::new(entry!(0x0054_67e0, update::ensure_world_bound(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0054_6890])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let s = scene(e);
@@ -1744,7 +1715,6 @@ fn node_update_world_bound() {
     Diff::new(entry!(0x00a5_e2d0, update::node_update_world_bound(Ptr<_>)))
         .common()
         .other_threads()
-        .goes_by_address(&[0x0054_6890])
         .inputs(&[
             Input::Of(&[0x0008_0000, 0, 0x0008_2000]),
             Input::F32,
@@ -1774,7 +1744,6 @@ fn node_update_world_bound() {
         .common()
         .main_thread(4)
         .float_abs(2f32.powi(-14))
-        .goes_by_address(&[0x0054_6890])
         .inputs(&[
             Input::Of(&[0x0008_0000, 0, 0x0008_2000]),
             Input::F32,
@@ -2865,20 +2834,6 @@ fn bound_equal() {
 // call go by address to their translations on both sides ([`BILLBOARD_CALLED`]): their own tests
 // compare them.
 
-/// The dispatch family's transform, matrix and point helpers, the CRT's square root and the
-/// extra-data family's rotation the billboard calls.
-const BILLBOARD_CALLED: &[u32] = &[
-    0x0062_c250,
-    0x0043_f8d0,
-    0x004a_0c10,
-    0x004b_4500,
-    0x0053_d280,
-    0x00a5_8510,
-    0x00a8_6bf0,
-    0x00ec_6040,
-    0x0041_68a0,
-];
-
 trait Billboard {
     /// [`Common::common`] with [`BILLBOARD_CALLED`] by address and NaN payloads aside.
     fn billboard(self) -> Diff;
@@ -2886,9 +2841,7 @@ trait Billboard {
 
 impl Billboard for Diff {
     fn billboard(self) -> Diff {
-        self.common()
-            .goes_by_address(BILLBOARD_CALLED)
-            .allow_nan_payloads()
+        self.common().allow_nan_payloads()
     }
 }
 
@@ -3038,7 +2991,6 @@ fn billboard_rotate_to_camera() {
         let (n, camera) = rotate_world(e, case);
         vec![n, camera]
     })
-    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -3100,7 +3052,6 @@ fn billboard_camera_frame() {
         let out = e.mem.alloc(0x24);
         vec![camera, at, out, out + 0xc, out + 0x18]
     })
-    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -3503,7 +3454,6 @@ fn plane_through_points() {
         let p2 = if case.word(9) != 0 { p1 } else { point(e, 6) };
         vec![e.mem.alloc(0x10), p0, p1, p2]
     })
-    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -3739,7 +3689,7 @@ trait SceneGraph {
 
 impl SceneGraph for Diff {
     fn scene_graph(self) -> Diff {
-        self.common().goes_by_address(&[0x00a5_9c60])
+        self.common()
     }
 }
 
@@ -3916,7 +3866,6 @@ fn scene_graph_game_far_distance() {
         culling::scene_graph::game_far_distance(Ptr<_>) -> f32
     ))
     .scene_graph()
-    .goes_by_address(&[0x0054_4bd0])
     .ignore_calls(&[
         0x004f_d3e0,
         0x0045_4b70,

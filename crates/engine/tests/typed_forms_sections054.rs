@@ -43,7 +43,6 @@ fn world(e: &mut Engine, stats: bool) -> (u32, u32) {
 fn current_buffer_tracks_allocations_and_failures() {
     Diff::new(entry!(0x0085_8600,sections::create_buffer(Ptr,u32)->Ptr))
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0040_1000])
         .inputs(&[Input::Of(&[0, 16, u32::MAX])])
         .setup(|e, c| {
             let game = e.mem.alloc(0x18);
@@ -67,8 +66,6 @@ fn current_buffer_tracks_allocations_and_failures() {
 #[test]
 fn effects_keep_the_full_size_and_skip_empty_payloads() {
     Diff::new(entry!(0x0085_8570, sections::save_effects(Ptr, Ptr)))
-        .goes_by_address(BUFFER)
-        .goes_by_address(&[0x0097_55b0, 0x0097_56c0])
         .inputs(&[Input::Of(&[0, 1, 0x1_0001]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (game, file) = world(e, c.word(1) != 0);
@@ -84,14 +81,6 @@ fn effects_keep_the_full_size_and_skip_empty_payloads() {
 fn globals_skip_empty_nodes_and_truncate_the_block_length() {
     Diff::new(entry!(0x0085_8480, sections::save_variables(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(BUFFER)
-        .goes_by_address(&[
-            0x0046_1190,
-            0x005a_e380,
-            0x0052_6ac0,
-            0x0085_79b0,
-            0x0085_7a10,
-        ])
         .inputs(&[
             Input::Of(&[0, 2, 0xffff]),
             Input::Of(&[0x8000_0000, 0x7fc0_4321, 0x3f80_0000]),
@@ -152,8 +141,6 @@ fn global_sections_preserve_location_fallbacks_and_block_order() {
     ];
     Diff::new(entry!(0x0085_8030, sections::save_global_data(Ptr, Ptr)))
         .family(&LEAVES)
-        .goes_by_address(BUFFER)
-        .goes_by_address(CALLS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (game, file) = world(e, c.word(0) == 2);

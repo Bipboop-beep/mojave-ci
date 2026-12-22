@@ -41,7 +41,6 @@ fn set_target_forgets_the_map_for_a_new_target() {
         e.register(0x00a6_d450, |_, a| ret(a[1]));
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -54,9 +53,6 @@ fn is_equal_compares_the_map_settings() {
         0x00a4_61e0,
         texture_transform::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    // The base `IsEqual` is a family member now: without the family its typed call goes by
-    // address, to the translation the double below stands beside.
-    .goes_by_address(&[0x00a5_7c10])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -79,7 +75,6 @@ fn is_equal_compares_the_map_settings() {
         e.mem.set_u32(other + 0x48, case.word(4));
         vec![this, other]
     })
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -177,8 +172,6 @@ fn get_ctlr_id_formats_once_by_member() {
         });
         vec![this]
     })
-    .goes_by_address(&[0x00aa_1070])
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -295,9 +288,7 @@ fn update_writes_the_value_into_the_member() {
     // interpolator's answers (its update succeeds, its slot +0xD4) and whether the target exists.
     Diff::new(entry!(0x00a4_6490, texture_transform::update(Ptr<_>, u32)))
         .family(&ANIMATION)
-        .goes_by_address(SETTERS_AND_MAP)
         .translation_calls_plainly(SETTERS_AND_MAP)
-        .goes_by_address(&[0x00a8_8eb0])
         .inputs(&[
             Input::F32,
             Input::F32,
@@ -395,7 +386,6 @@ fn update_writes_the_value_into_the_member() {
             e.mem.set_u32(data, case.f32(0).to_bits());
             vec![this, data]
         })
-        .goes_by_address(&[0x00a6_d450])
         .run()
         .assert_same();
 }
@@ -409,7 +399,6 @@ fn get_target_float_value_reads_the_member_of_the_transform() {
         texture_transform::get_target_float_value(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
-    .goes_by_address(INTERNAL_MAP)
     .translation_calls_plainly(INTERNAL_MAP)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -456,9 +445,7 @@ fn construct_finds_the_map_in_the_target() {
         texture_transform::construct(Ptr<_>, u32, u32, u32) -> Ptr<_>
     ))
     .family(&ANIMATION)
-    .goes_by_address(INTERNAL_MAP)
     .translation_calls_plainly(INTERNAL_MAP)
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -498,8 +485,6 @@ fn construct_finds_the_map_in_the_target() {
         e.mem.set_u32(this + 0x4c, 0x4242);
         vec![this, target, case.word(2), case.word(3)]
     })
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -540,9 +525,6 @@ fn scalar_deleting_destructor_releases_and_frees_on_flag() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d290, 0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -555,10 +537,7 @@ fn create_clone_copies_the_members() {
         texture_transform::create_clone(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&ANIMATION)
-    .goes_by_address(CONSTRUCT)
     .translation_calls_plainly(CONSTRUCT)
-    .goes_by_address(&[0x00a5_7620])
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55, 0xffff_ffff])])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -590,9 +569,6 @@ fn create_clone_copies_the_members() {
         e.mem.set_u32(this + 0x4c, 0x9999);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -605,9 +581,7 @@ fn create_object_builds_the_controller() {
         texture_transform::create_object() -> Ptr<_>
     ))
     .family(&ANIMATION)
-    .goes_by_address(CONSTRUCT)
     .translation_calls_plainly(CONSTRUCT)
-    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let allocated = case.word(0) != 0;
@@ -626,9 +600,6 @@ fn create_object_builds_the_controller() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00aa_10f0])
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -640,9 +611,6 @@ fn load_binary_reads_flag_index_and_member() {
         0x00a4_6970,
         texture_transform::load_binary(Ptr<_>, u32)
     ))
-    // The base `LoadBinary` is a family member now: without the family its typed call goes by
-    // address, to the translation the double below stands beside.
-    .goes_by_address(&[0x00a5_7c70])
     .inputs(&[
         Input::Of(&[0x0a01_0067, 0x0a01_0068]),
         Input::Flag,
@@ -674,8 +642,6 @@ fn load_binary_reads_flag_index_and_member() {
         e.mem.set_u32(input + 8, 0x0300_0000);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d450])
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -687,9 +653,6 @@ fn save_binary_writes_the_map_settings() {
         0x00a4_6a30,
         texture_transform::save_binary(Ptr<_>, u32)
     ))
-    // The base `SaveBinary` is a family member now: without the family its typed call goes by
-    // address, to the translation the double below stands beside.
-    .goes_by_address(&[0x00a5_7c00])
     .inputs(&[Input::Flag, Input::Of(&[0, 5]), Input::Of(&[0, 4])])
     .setup(|e, case| {
         e.register(0x00a3_9010, |e, a| {
@@ -707,7 +670,6 @@ fn save_binary_writes_the_map_settings() {
         e.mem.set_u32(output + 0xc, 0x0300_0000);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -756,8 +718,6 @@ fn get_viewer_strings_appends_the_class_name_growing_a_full_array() {
         e.mem.set_u32(0x011f_3f20, 0x5151_0001);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a6_d450, 0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -156,24 +156,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -419,7 +406,6 @@ fn setting_collection_map_add_paths() {
         0x0040_4de0,
         effect_processing::setting_collection_map_add(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00c3_35a0])
     .family(&MAGIC)
     .family(&LEAVES)
     .with_paths(
@@ -1953,7 +1939,6 @@ fn bstempeffectgeometrydecal_update_color_component_paths() {
 #[test]
 fn bs_string_set_paths() {
     Diff::new(entry!(0x0040_37f0, effect_processing::bs_string_set(Ptr, Ptr, u32) -> bool))
-        .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
         .with_paths(
             &[
                 &[
@@ -3277,7 +3262,6 @@ fn effect_item_get_raw_cost_paths() {
 #[test]
 fn effect_item_get_cost_paths() {
     Diff::new(entry!(0x0040_3f80, effect_processing::effect_item_get_cost(Ptr, Ptr) -> f32))
-        .goes_by_address(&[0x0040_4090, 0x0040_4040, 0x0040_4010])
         .with_paths(
             &[
                 &[

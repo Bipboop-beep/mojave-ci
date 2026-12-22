@@ -116,7 +116,6 @@ fn persistent_allocate_data() {
         let this = e.mem.alloc(0x94);
         vec![this, c.word(0), c.word(1), c.word(2)]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -139,7 +138,6 @@ fn persistent_free_data() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -151,7 +149,6 @@ fn persistent_link_object() {
         persistent::link_object(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -223,7 +220,6 @@ fn persistent_is_equal() {
         persistent::is_equal(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -290,7 +286,6 @@ fn persistent_is_equal() {
 #[test]
 fn persistent_register_loader() {
     Diff::new(entry!(0x00a9_8460, persistent::register_loader()))
-        .goes_by_address(&[LOADER_MAP_SET_AT, LOADER_MAP_REMOVE_AT])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
@@ -325,9 +320,7 @@ fn persistent_scalar_deleting_destructor() {
             persistent::NiPersistentSrcTextureRendererData,
         >
     ))
-    .goes_by_address(&[0x00a9_8240])
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -378,7 +371,6 @@ fn persistent_save_binary() {
         persistent::save_binary(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a7_d1a0, 0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -407,7 +399,6 @@ fn persistent_load_binary() {
         persistent::load_binary(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00a7_ced0, 0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -455,7 +446,6 @@ fn persistent_load_binary() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -467,7 +457,6 @@ fn persistent_get_viewer_strings() {
         persistent::get_viewer_strings(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 9])])
     .setup(|e, c| {

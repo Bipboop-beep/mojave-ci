@@ -1,6 +1,6 @@
 use super::query_support::{
     alloc_floats, map_collision_globals, register_alloc_stubs, register_unitize_stubs,
-    ROUNDING_BY_THREAD, UNITIZE,
+    ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -129,7 +129,6 @@ fn obb_box_transform_normal_and_ray() {
 
     Diff::new(entry!(0x00eb_f4a0, obb_box::normal_at(Ptr, Ptr, Ptr)))
         .family(&COLLISION)
-        .goes_by_address(&[UNITIZE])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

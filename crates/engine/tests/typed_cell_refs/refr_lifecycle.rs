@@ -75,38 +75,6 @@ const STEP_DIVISOR: u32 = 0x0102_fc70;
 const MIN_STEP_DOUBLE: u32 = 0x0102_fc68;
 const MIN_STEP_FLOAT: u32 = 0x0102_fc64;
 
-/// The `typed_call!`s into families these Diffs do not name; each has its own test, here they go to
-/// their stand-ins or translations.
-const BY_ADDRESS: &[u32] = &[
-    0x00c6_bd00,
-    0x0048_4530,
-    0x0043_fcd0,
-    0x0049_5d00,
-    0x0049_5d20,
-    0x0041_3f40,
-    0x0047_aa40,
-    0x0080_41a0,
-    0x004f_05a0,
-    0x0043_d410,
-    0x00a5_9c60,
-    // The animation family's BSAnimGroupSequence constructor (`typed_animation_idles` runs it).
-    0x0049_baa0,
-    0x0056_72c0,
-    0x0047_b220,
-    0x00ec_6da0,
-    0x0056_f930,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_1000,
-    0x0042_26e0,
-    0x0046_9860,
-    0x0040_77c0,
-    0x0042_ce10,
-    0x0057_25f0,
-    0x0045_0b80,
-    0x00b5_c450,
-];
-
 /// Read in place: a form's type.
 const IN_PLACE: &[u32] = &[0x0040_1170];
 
@@ -515,7 +483,6 @@ impl LifecycleCase for Diff {
     fn lifecycle_case(self) -> Diff {
         self.family(&CELL_REFS)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
     }
 
@@ -559,10 +526,6 @@ fn restart_sequence() {
         refr_lifecycle::restart_sequence(u32, u32, u32, f32) -> bool
     ))
     .lifecycle_case()
-    .goes_by_address(&[0x0048_fef0])
-    .goes_by_address(&[0x0050_8100, 0x0075_9450, 0x0098_adb0])
-    .goes_by_address(&[0x0043_b1b0])
-    .goes_by_address(&[0x0047_aab0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(MANAGERS),
@@ -590,9 +553,6 @@ fn save_controller_manager() {
         refr_lifecycle::save_controller_manager(u32, u32, f32)
     ))
     .save_load()
-    .goes_by_address(&[0x0086_5e70, 0x0086_5f20, 0x0086_5ff0])
-    .goes_by_address(&[0x004e_fc90])
-    .goes_by_address(&[0x0043_b1b0])
     .run()
     .assert_same();
 }
@@ -604,12 +564,6 @@ fn load_controller_manager() {
         refr_lifecycle::load_controller_manager(u32, u32, f32)
     ))
     .save_load()
-    .goes_by_address(&[0x0048_fef0, 0x0086_49a0, 0x0086_4a60])
-    .goes_by_address(&[0x004e_eb00, 0x004e_fd10, 0x0063_9aa0])
-    .goes_by_address(&[0x0040_8b20, 0x0043_b1b0])
-    .goes_by_address(&[0x0047_aab0])
-    .goes_by_address(&[0x004b_5c80])
-    .goes_by_address(&[0x00a5_9c90])
     .run()
     .assert_same();
 }
@@ -692,7 +646,6 @@ fn create_reference() {
         refr_lifecycle::create_reference(u8, u8) -> u32
     ))
     .lifecycle_case()
-    .goes_by_address(&[0x0040_3d30, 0x0041_21b0, 0x0048_3370])
     .inputs(&[Input::Of(SEEDS), Input::Of(KINDS), Input::Of(BYTES)])
     .max_cases(SEEDS.len() * KINDS.len())
     .setup(|e, c| {
@@ -710,7 +663,6 @@ fn reference_kind() {
         refr_lifecycle::reference_kind(u32) -> u32
     ))
     .on_reference()
-    .goes_by_address(&[0x004f_d4f0])
     .run()
     .assert_same();
 }
@@ -741,7 +693,6 @@ fn is_reference_kind() {
 fn set_delete() {
     Diff::new(entry!(0x0056_4930, refr_lifecycle::set_delete(u32, u8)))
         .with_byte()
-        .goes_by_address(&[0x0084_a7c0])
         .run()
         .assert_same();
 }
@@ -760,7 +711,6 @@ fn set_persistent_1e() {
         0x0056_4a00,
         refr_lifecycle::set_persistent_1e(u32, u8)
     ))
-    .goes_by_address(&[0x00b4_f9a0])
     .with_byte()
     .run()
     .assert_same();
@@ -859,7 +809,6 @@ fn set_targeted() {
 fn extra_92_flag_4() {
     Diff::new(entry!(0x0056_5050, refr_lifecycle::extra_92_flag_4(u32) -> bool))
         .on_reference()
-        .goes_by_address(&[0x0052_7080])
         .run()
         .assert_same();
 }

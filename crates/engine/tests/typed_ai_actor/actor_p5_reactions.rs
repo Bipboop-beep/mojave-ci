@@ -195,54 +195,6 @@ fn stand_in(e: &mut Engine, a: &[u32], tag: u32, kind: Kind) -> Ret {
     ret(answer_of(e, tag))
 }
 
-/// The typed callees by address in these tests (their translations, or the stand-ins above): the
-/// other families' and, in the death test, which leaves the AI family unnamed, its own.
-const BY_ADDRESS: &[u32] = &[
-    AMMO_REGEN_RATE,
-    0x0040_1170,
-    0x0047_ead0,
-    0x0049_9240,
-    0x0056_73e0,
-    0x0056_7790,
-    0x0087_f3d0,
-    0x008a_1800,
-    0x0041_cf00,
-    0x0048_26d0,
-    0x005a_9140,
-    0x0071_9b20,
-    0x0062_1270,
-    0x0049_3bb0,
-    0x0041_ca90,
-    0x0093_44a0,
-    0x0040_8d60,
-    0x0040_3e20,
-    0x0049_97b0,
-    0x0095_0a60,
-    0x0041_81e0,
-    0x0041_3f40,
-    0x0042_e130,
-    0x00ec_7ec0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0047_c850,
-    0x0040_36b0,
-    0x0067_27b0,
-    0x0042_e800,
-    0x0048_c1b0,
-    0x0088_1680,
-    0x008c_0460,
-    0x008c_09e0,
-    0x0049_1040,
-    0x005a_2270,
-    0x0062_9670,
-    0x0096_aaf0,
-    0x005a_c6a0,
-    0x005e_3fa0,
-    0x005d_43c0,
-    0x0043_b1b0,
-    0x004a_ae30,
-];
-
 struct Rng(u64);
 
 impl Rng {
@@ -609,7 +561,6 @@ impl OnWorld for Diff {
         inputs.extend_from_slice(extra);
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .control_words(&[OTHER_THREADS])
             .max_calls(4000)
             .inputs(&inputs)
@@ -713,7 +664,6 @@ fn actor_p5_reactions_death() {
     // stand-ins.
     Diff::new(entry!(0x008b_01c0, actor_reactions::do_death_stuff(Ptr<_>)))
         .family(&leaf::LEAVES)
-        .goes_by_address(BY_ADDRESS)
         .control_words(&[OTHER_THREADS])
         .max_calls(4000)
         .inputs(&[Input::Of(&SEEDS)])
@@ -740,7 +690,6 @@ fn actor_p5_reactions_attack_and_help() {
     })
     .ignore_calls(FIGHT_REACTION_IN_PLACE)
     .max_cases(48)
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -767,7 +716,6 @@ fn actor_p5_reactions_attack_and_help() {
     )
     .ignore_calls(FIGHT_REACTION_IN_PLACE)
     .max_cases(64)
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -787,7 +735,6 @@ fn actor_p5_reactions_attack_and_help() {
     )
     .ignore_calls(FIGHT_REACTION_IN_PLACE)
     .max_cases(64)
-    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }
@@ -801,8 +748,6 @@ fn actor_p5_reactions_lighting_property() {
     .on_world(&SEEDS, &[Input::Of(&[1, 0])], |w, case| {
         vec![w.actor, [0, w.node][case.word(1) as usize]]
     })
-    .goes_by_address(&[0x004b_2960])
-    .goes_by_address(&[0x004b_5710])
     .run()
     .assert_same();
 }
@@ -831,7 +776,6 @@ fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
     .max_calls(4000)
     .inputs(&[
         Input::Of(&SEEDS),
@@ -847,7 +791,6 @@ fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
         e.mem.set_u32(SEAM_ANSWER, case.word(3));
         vec![w.actor, case.word(1)]
     })
-    .goes_by_address(&[0x0064_6910])
     .run()
     .assert_same();
 }
@@ -865,7 +808,6 @@ fn dialogue_uses_the_process_installed_by_each_callback() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(FEW)])
     .setup(|e, case| {
         let actor = world(e, case.word(0)).actor;
@@ -891,8 +833,6 @@ fn actor_p5_reactions_dialogue_package() {
         actor_reactions::reapply_dialogue_package(Ptr<_>)
     ))
     .on_world(&SEEDS, &[], |w, _| vec![w.actor])
-    .goes_by_address(&[0x005f_65d0])
-    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

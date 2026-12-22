@@ -23,7 +23,6 @@ fn reset_world(e: &mut Engine) -> Vec<u32> {
 #[test]
 fn modifier_clear_pairs_colors_and_sounds() {
     Diff::new(entry!(0x0052_d260, modifier::clear_keys(Ptr)))
-        .goes_by_address(CLEAR)
         .setup(|e, _| reset_world(e))
         .run()
         .assert_same();
@@ -32,9 +31,6 @@ fn modifier_clear_pairs_colors_and_sounds() {
 fn modifier_reverse_member_teardown() {
     const DTORS: &[u32] = &[0x0052_bb10, 0x0052_bb70, 0x00ec_5fce, 0x0048_3630];
     Diff::new(entry!(0x0052_bbd0, modifier::destroy_modifier(Ptr)))
-        .goes_by_address(&[0x0052_d260])
-        .goes_by_address(CLEAR)
-        .goes_by_address(DTORS)
         .setup(|e, _| {
             for &at in DTORS {
                 e.register_double(at, |e, a| {
@@ -57,7 +53,6 @@ fn swap_words(e: &mut Engine) {
 #[test]
 fn modifier_endian_keeps_byte_fields() {
     Diff::new(entry!(0x0053_1490, modifier::endian(Ptr)))
-        .goes_by_address(&[0x0040_1080])
         .setup(|e, _| {
             let at = e.mem.alloc(0xf4);
             for i in 0..0xf4 {
@@ -146,18 +141,6 @@ fn modifier_save_swaps_copies_and_optional_sounds() {
         .inputs(&[MODES])
         .max_calls(2048)
         .family(&LEAVES)
-        .goes_by_address(&[0x0052_ed90, 0x0053_1490])
-        .goes_by_address(&[
-            0x0048_55a0,
-            0x0040_1500,
-            0x0040_1080,
-            0x0048_5990,
-            0x0040_1000,
-            0x0040_1460,
-            0x0040_1030,
-            0x0048_5910,
-            0x0048_5680,
-        ])
         .setup(|e, c| {
             track_slots(e);
             allocators(e);
@@ -190,8 +173,6 @@ fn modifier_compare_cast_sounds_components_data_and_keys() {
     Diff::new(entry!(0x0053_10b0,modifier::differs(Ptr,Ptr)->bool))
         .inputs(&[MODES])
         .max_calls(512)
-        .goes_by_address(&[0x0052_ed90])
-        .goes_by_address(&[0x00ec_43fb, 0x0048_5270, 0x00ec_4835])
         .setup(|e, c| {
             let mode = c.word(0);
             let args = two_modifiers(e, mode);
@@ -211,15 +192,6 @@ fn modifier_copy_allocates_independent_tracks() {
     Diff::new(entry!(0x0053_0160, modifier::copy_modifier(Ptr, Ptr)))
         .inputs(&[MODES])
         .max_calls(1024)
-        .goes_by_address(&[0x0052_ed90])
-        .goes_by_address(&[
-            0x00ec_43fb,
-            0x0048_51b0,
-            0x0040_1460,
-            0x0040_1000,
-            0x0052_ce40,
-            0x0052_cff0,
-        ])
         .setup(|e, c| {
             allocators(e);
             e.register_double(0x0048_51b0, |_, _| Ret::default());
@@ -240,7 +212,6 @@ fn modifier_construct_members_and_temporary_singleton() {
     ];
     Diff::new(entry!(0x0052_b8f0,modifier::construct(Ptr)->Ptr))
         .inputs(&[Input::Of(&[0, 1])])
-        .goes_by_address(CALLS)
         .setup(|e, c| {
             for &at in CALLS {
                 e.register_double(at, |_, a| a[0].into_ret());
@@ -268,17 +239,6 @@ fn modifier_initial_keys_keep_point_alive_and_quiet_nan() {
     Diff::new(entry!(0x0052_bd40, modifier::initialize(Ptr)))
         .inputs(&[Input::Of(&[0x3f00_0000, 0x7f80_1234, 0x8000_0000])])
         .max_calls(2048)
-        .goes_by_address(&[
-            0x0040_3d30,
-            0x0045_2dc0,
-            0x0040_1000,
-            0x0052_ce20,
-            0x004f_5d90,
-            0x0052_ce40,
-            0x0041_4430,
-            0x0052_cfc0,
-            0x0052_cff0,
-        ])
         .setup(|e, c| {
             allocators(e);
             e.map(0x0101_6248, 4);
@@ -339,22 +299,6 @@ fn modifier_load_named_and_encoded_tracks_in_both_byte_orders() {
     Diff::new(entry!(0x0052_d510,modifier::load_modifier(Ptr,Ptr)->bool))
         .inputs(&[MODES])
         .max_calls(2048)
-        .goes_by_address(&[
-            0x0047_2660,
-            0x0048_5110,
-            0x0048_4ab0,
-            0x0047_26b0,
-            0x0047_26f0,
-            0x0040_1660,
-            0x0047_2890,
-            0x0040_1680,
-            0x0053_1490,
-            0x0047_27f0,
-            0x0040_1000,
-            0x0040_1080,
-            0x0052_ce40,
-            0x0052_cff0,
-        ])
         .setup(|e, c| {
             allocators(e);
             swap_words(e);

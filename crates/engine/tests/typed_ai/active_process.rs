@@ -725,662 +725,6 @@ const WORD_AT_8: u32 = 0x0044_ddc0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_DOUBLE_VALUE: u32 = 0x0101_2060;
 const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
-const ACTOR_CALLS: &[u32] = &[
-    ACTOR_COVER_FLAG,
-    0x00c4_f7b0,
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_1170,
-    0x0040_19d0,
-    0x0040_30b0,
-    0x0040_30d0,
-    0x0040_3550,
-    0x0040_36b0,
-    0x0040_3e20,
-    0x0040_4010,
-    0x0040_6d00,
-    0x0040_8820,
-    0x0040_8840,
-    0x0040_8860,
-    0x0040_8d60,
-    0x0040_ebd0,
-    0x0040_fbe0,
-    0x0041_3f40,
-    0x0041_6870,
-    0x0041_81e0,
-    0x0041_8520,
-    0x0041_9700,
-    0x0041_c8d0,
-    0x0041_ca90,
-    0x0041_cb10,
-    0x0041_cbd0,
-    0x0041_cc90,
-    0x0041_cd70,
-    0x0041_cda0,
-    0x0041_cf00,
-    0x0041_d8a0,
-    0x0042_1310,
-    0x0042_1400,
-    0x0042_16f0,
-    0x0042_2690,
-    0x0042_26e0,
-    0x0042_2700,
-    0x0042_2720,
-    0x0042_5fd0,
-    0x0042_f420,
-    0x0042_fa40,
-    0x0042_fb00,
-    0x0043_01b0,
-    0x0043_0830,
-    0x0043_5dd0,
-    0x0043_5de0,
-    0x0043_6aa0,
-    0x0043_7b90,
-    0x0043_7bd0,
-    0x0043_7dd0,
-    0x0043_9180,
-    0x0043_9e90,
-    0x0043_9ef0,
-    0x0043_b230,
-    0x0043_c490,
-    0x0043_d4d0,
-    0x0044_0d80,
-    0x0044_0da0,
-    0x0044_1110,
-    0x0044_1b00,
-    0x0044_59e0,
-    0x0044_6390,
-    0x0044_b070,
-    0x0044_b130,
-    0x0044_ddc0,
-    0x0045_0ff0,
-    0x0045_34f0,
-    0x0045_3a70,
-    0x0045_43c0,
-    0x0045_78c0,
-    0x0045_7910,
-    0x0045_7990,
-    0x0045_8b50,
-    0x0045_af00,
-    0x0045_bad0,
-    0x0045_bb20,
-    0x0045_c670,
-    0x0045_cd60,
-    0x0045_cec0,
-    0x0046_1130,
-    0x0046_1bc0,
-    0x0046_f070,
-    0x0046_f280,
-    0x0046_ffb0,
-    0x0047_02f0,
-    0x0047_0470,
-    0x0047_6a80,
-    0x0047_6b70,
-    0x0047_6c00,
-    0x0047_7ba0,
-    0x0047_9e80,
-    0x0047_a030,
-    0x0047_c850,
-    0x0047_d0b0,
-    0x0047_d680,
-    0x0047_d740,
-    0x0047_d7c0,
-    0x0047_eeb0,
-    0x0047_f600,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_7f50,
-    0x0048_f7f0,
-    0x0049_02f0,
-    0x0049_1040,
-    0x0049_3830,
-    0x0049_38e0,
-    0x0049_3bb0,
-    0x0049_5460,
-    0x0049_5e40,
-    0x0049_85b0,
-    0x0049_85f0,
-    0x0049_8910,
-    0x0049_8f80,
-    0x0049_94f0,
-    0x0049_97b0,
-    0x004a_0c10,
-    0x004a_39f0,
-    0x004a_3a20,
-    0x004a_7290,
-    0x004a_7bd0,
-    0x004a_e6a0,
-    0x004a_e750,
-    0x004b_13c0,
-    0x004c_0bf0,
-    0x004d_5850,
-    0x004f_0140,
-    0x004f_1540,
-    0x004f_b070,
-    0x004f_d3c0,
-    0x004f_d3e0,
-    0x004f_d400,
-    0x004f_f7e0,
-    0x0050_0940,
-    0x0050_0a20,
-    0x0050_7e10,
-    0x0050_8070,
-    0x0050_93f0,
-    0x0051_6bf0,
-    0x0051_9b00,
-    0x0051_b840,
-    0x0052_4b40,
-    0x0052_4b60,
-    0x0052_5430,
-    0x0053_d280,
-    0x0054_4490,
-    0x0054_6a40,
-    0x0054_6ca0,
-    0x0054_d4b0,
-    0x0055_8310,
-    0x0055_9450,
-    0x0055_9a40,
-    0x0055_b980,
-    0x0055_d310,
-    0x0056_4db0,
-    0x0056_53d0,
-    0x0056_6950,
-    0x0056_7400,
-    0x0056_7790,
-    0x0056_8680,
-    0x0056_8fa0,
-    0x0056_9160,
-    0x0056_e090,
-    0x0056_e2d0,
-    0x0056_ea90,
-    0x0056_f930,
-    0x0057_2380,
-    0x0057_23b0,
-    0x0057_2500,
-    0x0057_6260,
-    0x0057_9670,
-    0x0057_bd60,
-    0x0058_db10,
-    0x0059_5c80,
-    0x0059_ce80,
-    0x0059_f610,
-    0x005a_03f0,
-    0x005a_2030,
-    0x005a_3740,
-    0x005a_4320,
-    0x005a_c750,
-    0x005b_5e40,
-    0x005b_e5c0,
-    0x005c_0880,
-    0x005c_1a00,
-    0x005c_5420,
-    0x005c_90d0,
-    0x005c_c7a0,
-    0x005c_e8f0,
-    0x005c_e9d0,
-    0x005d_43c0,
-    0x005e_3fa0,
-    0x005e_3fc0,
-    0x005f_23c0,
-    0x005f_2420,
-    0x005f_2440,
-    0x005f_2540,
-    0x005f_25d0,
-    0x005f_65d0,
-    0x005f_6e60,
-    0x005f_f260,
-    0x0060_0900,
-    0x0060_8d80,
-    0x0061_30e0,
-    0x0061_a2d0,
-    0x0062_3150,
-    0x0062_c250,
-    0x0063_c8a0,
-    0x0063_f7b0,
-    0x0064_3f20,
-    0x0064_3f90,
-    0x0064_3fa0,
-    0x0064_3ff0,
-    0x0064_4790,
-    0x0064_50c0,
-    0x0064_7b70,
-    0x0066_29f0,
-    0x0066_b0d0,
-    0x0066_e590,
-    0x0066_ef20,
-    0x0067_0b90,
-    0x0067_0f40,
-    0x0067_0f60,
-    0x0067_0f90,
-    0x0067_0fc0,
-    0x0067_1a20,
-    0x0067_1d10,
-    0x0067_2710,
-    0x0067_2760,
-    0x0067_27b0,
-    0x0067_2800,
-    0x0067_28a0,
-    0x0067_2930,
-    0x0067_2dd0,
-    0x0067_2f20,
-    0x0067_2fc0,
-    0x0067_33e0,
-    0x0067_3400,
-    0x0067_4d20,
-    0x0067_4d40,
-    0x0067_4e40,
-    0x0067_4e70,
-    0x0067_4f30,
-    0x0067_4fd0,
-    0x0067_51a0,
-    0x0067_5360,
-    0x0067_57e0,
-    0x0067_5830,
-    0x0067_58a0,
-    0x0067_58f0,
-    0x0067_5920,
-    0x0067_5950,
-    0x0067_5980,
-    0x0067_59e0,
-    0x0067_5a50,
-    0x0067_5c20,
-    0x0067_5de0,
-    0x0067_6140,
-    0x0067_6280,
-    0x0067_7570,
-    0x0067_80e0,
-    0x0067_84c0,
-    0x0067_8610,
-    0x0067_8670,
-    0x0067_87e0,
-    0x0067_8ca0,
-    0x0067_9ba0,
-    0x0067_9e00,
-    0x0067_a460,
-    0x0067_a480,
-    0x0067_a4f0,
-    0x0067_a690,
-    0x0067_a770,
-    0x0067_a7e0,
-    0x0067_abd0,
-    0x0067_efd0,
-    0x0067_f390,
-    0x0067_f3e0,
-    0x0067_f970,
-    0x0067_ff70,
-    0x0068_0020,
-    0x0068_0050,
-    0x0068_0080,
-    0x0068_00b0,
-    0x0068_0110,
-    0x0068_15c0,
-    0x0068_ef70,
-    0x0069_3d50,
-    0x0069_3d70,
-    0x0069_ad00,
-    0x0069_ef80,
-    0x006a_7ad0,
-    0x006c_a4e0,
-    0x006d_1bc0,
-    0x006d_33c0,
-    0x006d_3ac0,
-    0x006d_3b00,
-    0x006d_61e0,
-    0x006d_62e0,
-    0x006d_ad70,
-    0x006d_ae60,
-    0x006d_ae90,
-    0x006d_cee0,
-    0x006d_d4f0,
-    0x006e_2420,
-    0x006e_2620,
-    0x006e_2960,
-    0x006e_29f0,
-    0x006e_2b50,
-    0x006e_2bb0,
-    0x006e_3850,
-    0x006e_3f30,
-    0x006e_4080,
-    0x006e_4320,
-    0x006e_4340,
-    0x006e_5390,
-    0x006e_5510,
-    0x006e_55e0,
-    0x006e_5ee0,
-    0x006e_7800,
-    0x006e_bf30,
-    0x006e_bf90,
-    0x006e_cd40,
-    0x0070_2680,
-    0x0070_3180,
-    0x0070_3c00,
-    0x0070_5cf0,
-    0x0072_6070,
-    0x0072_6c60,
-    0x007a_f430,
-    0x007b_3fa0,
-    0x0080_41a0,
-    0x0080_ced0,
-    0x0081_0530,
-    0x0082_4060,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0082_6b40,
-    0x0082_6b90,
-    0x0082_f1f0,
-    0x0083_3c20,
-    0x0083_b850,
-    0x0083_c4d0,
-    0x0083_ce40,
-    0x0083_cf40,
-    0x0083_d0d0,
-    0x0084_a810,
-    0x0084_d030,
-    0x0084_e3a0,
-    0x0085_79b0,
-    0x0085_79e0,
-    0x0085_7a10,
-    0x0085_7bd0,
-    0x0085_f420,
-    0x0086_2110,
-    0x0086_48a0,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0086_4a60,
-    0x0086_5df0,
-    0x0086_5e50,
-    0x0086_5f20,
-    0x0086_5ff0,
-    0x0086_7d60,
-    0x0086_7da0,
-    0x0087_7a30,
-    0x0087_eed0,
-    0x0087_f350,
-    0x0087_f390,
-    0x0087_f570,
-    0x0087_f990,
-    0x0087_faa0,
-    0x0088_1510,
-    0x0088_1570,
-    0x0088_1650,
-    0x0088_1680,
-    0x0088_1860,
-    0x0088_40d0,
-    0x0088_40f0,
-    0x0088_4350,
-    0x0088_43a0,
-    0x0088_4480,
-    0x0088_46c0,
-    0x0088_46e0,
-    0x0088_4b50,
-    0x0088_4f80,
-    0x0088_4fc0,
-    0x0088_4ff0,
-    0x0088_53a0,
-    0x0088_54d0,
-    0x0088_5520,
-    0x0088_5560,
-    0x0088_55f0,
-    0x0088_58c0,
-    0x0088_b880,
-    0x0088_c240,
-    0x0088_c570,
-    0x0088_c600,
-    0x0088_c650,
-    0x0088_c790,
-    0x0088_c830,
-    0x0088_d640,
-    0x0089_05f0,
-    0x0089_1d30,
-    0x0089_1d70,
-    0x0089_1db0,
-    0x0089_24e0,
-    0x0089_2e90,
-    0x0089_3190,
-    0x0089_3530,
-    0x0089_35f0,
-    0x0089_4cc0,
-    0x0089_4d60,
-    0x0089_5110,
-    0x0089_7910,
-    0x0089_7bd0,
-    0x0089_8250,
-    0x0089_d900,
-    0x008a_08e0,
-    0x008a_0d10,
-    0x008a_16d0,
-    0x008a_1710,
-    0x008a_2d40,
-    0x008a_3b30,
-    0x008a_5e40,
-    0x008a_5e80,
-    0x008a_61b0,
-    0x008a_6290,
-    0x008a_6650,
-    0x008a_6840,
-    0x008a_69d0,
-    0x008a_6ce0,
-    0x008a_7570,
-    0x008a_78f0,
-    0x008a_8840,
-    0x008a_8870,
-    0x008a_8f60,
-    0x008a_c6f0,
-    0x008a_c890,
-    0x008a_cbe0,
-    0x008a_ce90,
-    0x008a_d1c0,
-    0x008a_dcb0,
-    0x008b_0190,
-    0x008b_01c0,
-    0x008b_0670,
-    0x008b_06d0,
-    0x008b_0970,
-    0x008b_1ff0,
-    0x008b_3630,
-    0x008b_3690,
-    0x008b_36f0,
-    0x008b_3750,
-    0x008b_37c0,
-    0x008b_3840,
-    0x008b_3880,
-    0x008b_38d0,
-    0x008b_3960,
-    0x008b_39f0,
-    0x008b_3a20,
-    0x008b_3a80,
-    0x008b_3ab0,
-    0x008b_3ad0,
-    0x008b_3b90,
-    0x008b_3bb0,
-    0x008b_3bd0,
-    0x008b_3bf0,
-    0x008b_3c30,
-    0x008b_3cb0,
-    0x008b_3cd0,
-    0x008b_3d30,
-    0x008b_6240,
-    0x008b_87a0,
-    0x008b_8e90,
-    0x008b_a530,
-    0x008b_b520,
-    0x008b_b5c0,
-    0x008b_b630,
-    0x008b_b650,
-    0x008b_c3d0,
-    0x008b_c700,
-    0x008b_c790,
-    0x008b_c860,
-    0x008b_cc80,
-    0x008b_ff30,
-    0x008b_ffc0,
-    0x008c_0050,
-    0x008c_0460,
-    0x008c_13d0,
-    0x008c_1c00,
-    0x008c_1cb0,
-    0x008c_1de0,
-    0x008c_6eb0,
-    0x008c_8bb0,
-    0x008c_8fd0,
-    0x008c_e390,
-    0x008d_0300,
-    0x008d_0430,
-    0x008d_6f10,
-    0x008d_6f30,
-    0x008d_7220,
-    0x008d_7270,
-    0x008d_72e0,
-    0x008d_7340,
-    0x008d_7420,
-    0x008d_74a0,
-    0x008d_80e0,
-    0x008d_8220,
-    0x008d_8520,
-    0x008d_9f70,
-    0x008d_a3d0,
-    0x008d_b240,
-    0x008d_b4f0,
-    0x008d_bd80,
-    0x008d_bda0,
-    0x008d_d8e0,
-    0x008d_efe0,
-    0x008d_f000,
-    0x008d_f020,
-    0x008d_f040,
-    0x008d_f1c0,
-    0x008d_f1e0,
-    0x008d_f900,
-    0x008e_0ab0,
-    0x008e_0ad0,
-    0x008e_2680,
-    0x008e_30e0,
-    0x008e_3100,
-    0x008e_3120,
-    0x008e_3e90,
-    0x008e_5730,
-    0x008e_7c00,
-    0x008e_7c20,
-    0x008e_7c50,
-    0x008e_7c70,
-    0x008e_95a0,
-    0x008e_95c0,
-    0x008e_95e0,
-    0x008e_9600,
-    0x008e_9620,
-    0x008e_bbe0,
-    0x008e_ea80,
-    0x008e_eaa0,
-    0x008e_eac0,
-    0x008f_21a0,
-    0x008f_21c0,
-    0x008f_21d0,
-    0x008f_21f0,
-    0x008f_25e0,
-    0x008f_2610,
-    0x008f_31d0,
-    0x008f_3550,
-    0x008f_3600,
-    0x008f_36c0,
-    0x008f_3fe0,
-    0x008f_4000,
-    0x008f_74c0,
-    0x008f_7710,
-    0x008f_9100,
-    0x008f_9120,
-    0x008f_9140,
-    0x008f_9160,
-    0x008f_9180,
-    0x008f_db10,
-    0x008f_db90,
-    0x008f_f1b0,
-    0x008f_f350,
-    0x008f_fe50,
-    0x0090_1740,
-    0x0090_1c50,
-    0x0090_2640,
-    0x0090_2680,
-    0x0090_26a0,
-    0x0090_26c0,
-    0x0090_2bd0,
-    0x0090_2c80,
-    0x0090_3600,
-    0x0090_37e0,
-    0x0090_4160,
-    0x0090_5230,
-    0x0090_52c0,
-    0x0090_57d0,
-    0x0090_58e0,
-    0x0090_5910,
-    0x0090_5aa0,
-    0x0090_8f40,
-    0x0090_dc60,
-    0x0091_5ef0,
-    0x0092_bf20,
-    0x0093_06d0,
-    0x0093_1850,
-    0x0093_36c0,
-    0x0093_44a0,
-    0x0093_5ae0,
-    0x0093_dd20,
-    0x0094_4460,
-    0x0094_4480,
-    0x0094_df60,
-    0x0095_3c20,
-    0x0095_3c50,
-    0x0095_3ce0,
-    0x0095_49a0,
-    0x0096_11e0,
-    0x0096_7ae0,
-    0x0096_8670,
-    0x0096_8730,
-    0x0096_9860,
-    0x0096_a2d0,
-    0x0097_0a20,
-    0x0097_11e0,
-    0x0097_2570,
-    0x0097_26e0,
-    0x0098_4f60,
-    0x0098_65b0,
-    0x0099_2480,
-    0x0099_4ef0,
-    0x009a_6ae0,
-    0x009a_6d70,
-    0x009a_8050,
-    0x009a_8600,
-    0x009a_8bf0,
-    0x009d_cbf0,
-    0x009d_cc20,
-    0x009d_cc50,
-    0x009d_cd40,
-    0x009d_cdb0,
-    0x009d_e0a0,
-    0x009d_e2b0,
-    0x009d_f010,
-    0x009e_32d0,
-    0x009e_e040,
-    0x009f_1140,
-    0x009f_2970,
-    0x009f_41c0,
-    0x009f_7fe0,
-    0x009f_9250,
-    0x009f_94d0,
-    0x00aa_13e0,
-    0x00ad_8780,
-    0x00c7_fa90,
-    0x00ec_43fb,
-    0x00ec_5fce,
-    0x00ec_623a,
-    0x00ec_62c0,
-    0x00ec_7595,
-    0x00ec_adb8,
-    0x00ed_2795,
-    LOD_TABLE_ENTRY,
-    0x008e_5100,
-    0x008e_5620,
-    0x008f_6120,
-    0x0090_5450,
-];
 
 struct Talk {
     s: Scene,
@@ -11747,8 +11091,6 @@ fn actor_clear_combat_head_track_target() {
         0x0090_1200,
         active_process::clear_combat_head_track_target(Ptr)
     ))
-    .goes_by_address(&[0x0090_14d0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -11763,8 +11105,6 @@ fn actor_set_head_track_target() {
         0x0090_0ff0,
         active_process::set_head_track_target(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0090_14d0])
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -11783,8 +11123,6 @@ fn actor_process_escort() {
         active_process::process_escort(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x008f_f0b0, 0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -11850,7 +11188,6 @@ fn actor_process_escort() {
         35 => prepare_test_high_process_process_escort_waits_for_the_special_idle_to_finish(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
@@ -11858,7 +11195,6 @@ fn actor_process_escort() {
 #[test]
 fn actor_can_set_action_head_track_target() {
     Diff::new(entry!(0x0090_1460, active_process::can_set_action_head_track_target(Ptr) -> bool))
-        .goes_by_address(ACTOR_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -11877,7 +11213,6 @@ fn actor_process_follow() {
         active_process::process_follow(Ptr<HighProcess>, Ptr, u8, i32, u8)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -11898,7 +11233,6 @@ fn actor_process_follow() {
 #[test]
 fn actor_aim_at_target() {
     Diff::new(entry!(0x008f_74c0, active_process::aim_at_target(Ptr, Ptr, Ptr, u8) -> bool))
-        .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -11909,7 +11243,6 @@ fn actor_aim_at_target() {
             3 => prepare_aiming_keeps_its_points_at_the_exe_frame_offsets(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0052_57a0])
         .run()
         .assert_same();
 }
@@ -11919,7 +11252,6 @@ fn actor_get_last_position_detected() {
     Diff::new(
         entry!(0x008f_6820, active_process::get_last_position_detected(Ptr, Ptr, u32, u32) -> Ptr),
     )
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -11937,8 +11269,6 @@ fn actor_clear_acquire_list() {
         0x008d_a600,
         active_process::clear_acquire_list(Ptr<HighProcess>)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -11954,7 +11284,6 @@ fn actor_clear_acquire_list() {
 fn actor_get_who_detects_me() {
     Diff::new(entry!(0x008f_6180, active_process::get_who_detects_me(Ptr, u32) -> u32))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(ACTOR_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_test_high_process_get_who_detects_me(e))
@@ -11968,7 +11297,6 @@ fn actor_clear_avoid_areas() {
         0x0090_4160,
         active_process::clear_avoid_areas(Ptr<HighProcess>)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -11986,7 +11314,6 @@ fn actor_create_avoid_array() {
         0x0090_4450,
         active_process::create_avoid_array(Ptr<HighProcess>, Ptr) -> Ptr
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12003,7 +11330,6 @@ fn actor_create_avoid_array() {
 #[test]
 fn actor_try_push_path_message() {
     Diff::new(entry!(0x0090_56f0, active_process::try_push_path_message(Ptr, Ptr) -> bool))
-        .goes_by_address(ACTOR_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -12023,7 +11349,6 @@ fn actor_notify_guard_about_activation() {
         0x0090_4000,
         active_process::notify_guard_about_activation(Ptr<HighProcess>, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12046,7 +11371,6 @@ fn actor_process_eat() {
         0x008e_3140,
         active_process::process_eat(Ptr<HighProcess>, Ptr, u32)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12066,7 +11390,6 @@ fn actor_process_back_up() {
         0x008e_7c70,
         active_process::process_back_up(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -12079,7 +11402,6 @@ fn actor_process_back_up() {
         5 => prepare_test_process_back_up_sets_the_movement_animation_for_other_actors(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009e_d350])
     .run()
     .assert_same();
 }
@@ -12099,7 +11421,6 @@ fn actor_set_actors_detection_event() {
             Ptr,
         )
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12116,7 +11437,6 @@ fn actor_set_actors_detection_event() {
 fn actor_insert_into_detection_list() {
     Diff::new(entry!(0x008f_62b0, active_process::insert_into_detection_list(Ptr, Ptr, u32, u8, i32, i32, u8, u8) -> Ptr<DetectionState>))
         .family_with_doubles(&engine_typed::forms::FORMS)
-       .goes_by_address(ACTOR_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -12134,7 +11454,6 @@ fn actor_compute_allow_sandbox_conversation() {
         0x0090_4c80,
         active_process::compute_allow_sandbox_conversation(Ptr<HighProcess>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -12161,8 +11480,6 @@ fn actor_process_surface_one_hour() {
         0x008e_eac0,
         active_process::process_surface_one_hour(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0057_5d70, 0x0057_b0a0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12178,7 +11495,6 @@ fn actor_process_surface_one_hour() {
 #[test]
 fn actor_offset_point_randomly() {
     Diff::new(entry!(0x008e_3dc0, active_process::offset_point_randomly(Ptr, u32, u32, u32, f32, f32, u8) -> Ptr))
-       .goes_by_address(ACTOR_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -12196,7 +11512,6 @@ fn actor_can_attack() {
         0x008d_a2a0,
         active_process::can_attack(Ptr<HighProcess>) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12232,7 +11547,6 @@ fn actor_can_force_greet() {
         0x008d_a420,
         active_process::can_force_greet(Ptr<HighProcess>, Ptr) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -12258,7 +11572,6 @@ fn actor_react_to_combat_situation() {
         entry!(0x008f_fe50, active_process::react_to_combat_situation(Ptr, u32, u32) -> bool),
     )
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -12279,8 +11592,6 @@ fn actor_react_to_combat_situation() {
 #[test]
 fn actor_compute_can_initiate_dialogue_with_npc() {
     Diff::new(entry!(0x0090_1800, active_process::compute_can_initiate_dialogue_with_npc(Ptr, u32, u32) -> bool))
-       .goes_by_address(&[0x0043_5e00])
-       .goes_by_address(ACTOR_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8])])
@@ -12305,8 +11616,6 @@ fn actor_check_for_closed_door() {
         0x008e_51b0,
         active_process::check_for_closed_door(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0056_df20])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -12317,7 +11626,6 @@ fn actor_check_for_closed_door() {
         3 => prepare_test_fn_008e51b0_door_search_keeps_its_locals_in_the_frame(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0062_d350, 0x0062_d310, 0x0062_d4b0])
     .run()
     .assert_same();
 }
@@ -12328,11 +11636,9 @@ fn actor_init_load_game() {
         0x008f_bfd0,
         active_process::init_load_game(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_init_load_game(e))
-    .goes_by_address(&[0x0092_5490])
     .run()
     .assert_same();
 }
@@ -12344,7 +11650,6 @@ fn actor_fire_at_object() {
         active_process::fire_at_object(Ptr<HighProcess>, Ptr, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_fire_at_object_cannot_attack(e))
@@ -12358,7 +11663,6 @@ fn actor_update_radiation() {
         0x0090_3620,
         active_process::update_radiation(Ptr<HighProcess>, Ptr, f32)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12375,7 +11679,6 @@ fn actor_update_radiation() {
 #[test]
 fn actor_evaluate_order_acquire_list() {
     Diff::new(entry!(0x008e_2b00, active_process::evaluate_order_acquire_list(Ptr<HighProcess>, Ptr)))
-       .goes_by_address(ACTOR_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9])])
@@ -12392,8 +11695,6 @@ fn actor_evaluate_order_acquire_list() {
 9=>prepare_test_high_process_evaluate_order_acquire_list_forced_and_creature_actors(e, 2),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0057_85e0, 0x0048_e8a0, 0x0090_5820])
-       .goes_by_address(&[0x0091_b580, 0x0091_b640])
        .run().assert_same();
 }
 
@@ -12403,7 +11704,6 @@ fn actor_process_avoid_area() {
         0x0090_4540,
         active_process::process_avoid_area(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -12417,7 +11717,6 @@ fn actor_process_avoid_area() {
         6 => prepare_test_high_process_process_avoid_area_request(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0050_7610])
     .run()
     .assert_same();
 }
@@ -12428,11 +11727,9 @@ fn actor_save_process_game() {
         0x008f_c4f0,
         active_process::save_process_game(Ptr, u32)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_save_game_ov2_and_load_game_ov2_round_trip(e, 0))
-    .goes_by_address(&[0x0092_6a20, 0x0092_8880])
     .run()
     .assert_same();
 }
@@ -12443,8 +11740,6 @@ fn actor_initialize_loaded_process() {
         0x008f_dbd0,
         active_process::initialize_loaded_process(Ptr, u32)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12452,7 +11747,6 @@ fn actor_initialize_loaded_process() {
         1 => prepare_test_high_process_init_load_game_ov2_old_save_and_player_actor(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0092_78d0])
     .run()
     .assert_same();
 }
@@ -12460,8 +11754,6 @@ fn actor_initialize_loaded_process() {
 #[test]
 fn actor_get_save_size() {
     Diff::new(entry!(0x008f_a630, active_process::get_save_size(Ptr, u32, u32) -> u16))
-        .goes_by_address(&[0x0092_6350])
-        .goes_by_address(ACTOR_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -12470,7 +11762,6 @@ fn actor_get_save_size() {
             2 => prepare_test_high_process_get_save_size(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005a_e380, 0x0092_4220])
         .run()
         .assert_same();
 }
@@ -12482,8 +11773,6 @@ fn actor_create_weapon_acquire_list() {
         active_process::create_weapon_acquire_list(Ptr<HighProcess>, Ptr, u32) -> Ptr
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_c550])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12502,8 +11791,6 @@ fn actor_wander_one_hour() {
         0x008f_36c0,
         active_process::wander_one_hour(Ptr<HighProcess>, Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0057_5d70])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12513,8 +11800,6 @@ fn actor_wander_one_hour() {
         2 => prepare_test_fn_008f36c0_sets_a_wander_goal(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0050_7610])
-    .goes_by_address(&[0x0055_d520, 0x006d_ce60])
     .run()
     .assert_same();
 }
@@ -12526,7 +11811,6 @@ fn actor_process_flee() {
         active_process::process_flee(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -12539,13 +11823,6 @@ fn actor_process_flee() {
         5 => prepare_test_high_process_process_flee_arrival_goes_to_the_actor(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x009f_1440,
-        0x009f_1830,
-        0x009f_1210,
-        0x0057_5d70,
-        0x009f_1990,
-    ])
     .run()
     .assert_same();
 }
@@ -12556,7 +11833,6 @@ fn actor_check_if_there_someone_talk_with() {
         0x0090_4800,
         active_process::check_if_there_someone_talk_with(Ptr<HighProcess>, Ptr) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -12571,7 +11847,6 @@ fn actor_check_if_there_someone_talk_with() {
         7 => prepare_test_high_process_check_if_there_someone_talk_with_timers(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0064_65f0])
     .run()
     .assert_same();
 }
@@ -12582,8 +11857,6 @@ fn actor_process_sleep() {
         0x008e_26e0,
         active_process::process_sleep(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -12603,7 +11876,6 @@ fn actor_process_sleep() {
         12 => prepare_test_high_process_process_sleep_searches_for_beds_by_the_time_global(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0056_8260, 0x005a_e380, 0x0092_2670, 0x0092_c680])
     .run()
     .assert_same();
 }
@@ -12614,8 +11886,6 @@ fn actor_process_acquire() {
         0x008e_bc60,
         active_process::process_acquire(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
@@ -12649,7 +11919,6 @@ fn actor_process_acquire() {
         }
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
@@ -12660,8 +11929,6 @@ fn actor_process_sandman() {
         0x0090_4f50,
         active_process::process_sandman(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0056_8650])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -12684,7 +11951,6 @@ fn actor_process_attack_target() {
         0x008d_b240,
         active_process::process_attack_target(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -12711,7 +11977,6 @@ fn actor_create_followno_escort() {
         0x008f_7070,
         active_process::create_followno_escort(Ptr, Ptr, u8)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12730,8 +11995,6 @@ fn actor_process_flee_non_combat() {
         0x008d_dac0,
         active_process::process_flee_non_combat(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x009f_1310])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
@@ -12757,7 +12020,6 @@ fn actor_process_flee_non_combat() {
 #[test]
 fn actor_process_guard() {
     Diff::new(entry!(0x0090_2290, active_process::process_guard(Ptr, u32)))
-        .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -12784,9 +12046,6 @@ fn actor_process_create_follow() {
         0x008d_b4f0,
         active_process::process_create_follow(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0062_1b00])
-    .goes_by_address(&[0x009f_0a20])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -12811,7 +12070,6 @@ fn actor_attach_shape_phantom() {
         0x008e_4e50,
         active_process::attach_shape_phantom(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12821,7 +12079,6 @@ fn actor_attach_shape_phantom() {
         2 => prepare_test_fn_008e4e50_makes_the_phantom(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_4e50])
     .run()
     .assert_same();
 }
@@ -12832,8 +12089,6 @@ fn actor_call_for_help() {
         0x008e_cbb0,
         active_process::call_for_help(Ptr<HighProcess>, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0057_5d10])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12852,8 +12107,6 @@ fn actor_should_wait_for_escort_target() {
         0x008d_f1e0,
         active_process::should_wait_for_escort_target(Ptr<HighProcess>, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x006e_9bd0, 0x0080_0190])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -12870,8 +12123,6 @@ fn actor_should_wait_for_escort_target() {
         9 => prepare_test_high_process_should_wait_for_escort_target_queue_answers(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x006d_cd70])
-    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
 }
@@ -12882,8 +12133,6 @@ fn actor_run_detection() {
         0x008e_40d0,
         active_process::run_detection(Ptr<HighProcess>, Ptr, f32)
     ))
-    .goes_by_address(&[0x0064_2bc0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -12898,7 +12147,6 @@ fn actor_run_detection() {
         7..=10 => prepare_detection_actor_list(e, c.word(0) - 7),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0070_14e0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -12910,8 +12158,6 @@ fn actor_update_followers() {
         active_process::update_followers(Ptr, u32, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0090_5820])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -12922,7 +12168,6 @@ fn actor_update_followers() {
         3 => prepare_test_high_process_update_followers_empty_list_and_missing_data(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -12933,7 +12178,6 @@ fn actor_destructor() {
         0x008d_98e0,
         active_process::destructor(Ptr<HighProcess>)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12943,7 +12187,6 @@ fn actor_destructor() {
         3 => prepare_test_high_process_destructor_releases_the_ni_pointer_through_its_object(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0091_4610])
     .run()
     .assert_same();
 }
@@ -12954,8 +12197,6 @@ fn actor_update_bone_detail() {
         0x008e_5730,
         active_process::update_bone_detail(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
-    .goes_by_address(&[0x00c5_2960])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12975,7 +12216,6 @@ fn actor_process_dialogue_activate() {
         0x008e_8600,
         active_process::process_dialogue_activate(Ptr<HighProcess>, Ptr) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
@@ -13010,7 +12250,6 @@ fn actor_follow_one_hour() {
         0x008f_31d0,
         active_process::follow_one_hour(Ptr<HighProcess>, Ptr, u32, u8) -> bool
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13027,7 +12266,6 @@ fn actor_follow_one_hour() {
         9 => prepare_test_process_follow_one_hour_sets_the_goal_from_a_live_point(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0096_2620, 0x0096_2720])
     .run()
     .assert_same();
 }
@@ -13038,12 +12276,10 @@ fn actor_revert_process() {
         0x008f_e420,
         active_process::revert_process(Ptr, u32)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_revert_ov2(e))
-    .goes_by_address(&[0x0092_80f0])
     .run()
     .assert_same();
 }
@@ -13055,7 +12291,6 @@ fn actor_load_process_game() {
         active_process::load_process_game(Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -13063,7 +12298,6 @@ fn actor_load_process_game() {
         1 => prepare_test_high_process_load_game_ov2_old_version_discards_a_field(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0092_7000])
     .run()
     .assert_same();
 }
@@ -13074,8 +12308,6 @@ fn actor_evaluate_combat_detection_lists() {
         0x0090_31b0,
         active_process::evaluate_combat_detection_lists(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x009f_1310])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13102,9 +12334,6 @@ fn actor_process_guard_wait_to_attack() {
         0x0090_2c80,
         active_process::process_guard_wait_to_attack(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0062_1b00])
-    .goes_by_address(&[0x0090_3160])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13131,8 +12360,6 @@ fn actor_process_use_idle_marker() {
         0x0090_1c70,
         active_process::process_use_idle_marker(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x004b_15e0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -13163,8 +12390,6 @@ fn actor_recover_stolen_items() {
         active_process::recover_stolen_items(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004c_b5f0, 0x008f_f0b0, 0x0090_5330])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -13189,7 +12414,6 @@ fn actor_process_observe_combat() {
         0x008d_b810,
         active_process::process_observe_combat(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
@@ -13217,16 +12441,6 @@ fn actor_process_observe_combat() {
         14 => prepare_test_high_process_process_observe_combat_hide_variants(e, 5),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x009f_7d70,
-        0x009f_8020,
-        0x009f_1310,
-        0x009f_7f20,
-        0x009f_8300,
-        0x009f_8570,
-        0x009f_8660,
-    ])
-    .goes_by_address(&[0x006d_ce10])
     .run()
     .assert_same();
 }
@@ -13238,7 +12452,6 @@ fn actor_process_accompany() {
         active_process::process_accompany(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
@@ -13273,8 +12486,6 @@ fn actor_load_game() {
         active_process::load_game(Ptr, u32, u32, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0085_7aa0])
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -13282,7 +12493,6 @@ fn actor_load_game() {
         1 => prepare_test_high_process_load_game_reports_a_missing_block_tag(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0092_4b90])
     .run()
     .assert_same();
 }
@@ -13293,7 +12503,6 @@ fn actor_guard_find_intruder() {
         0x0090_26c0,
         active_process::guard_find_intruder(Ptr, u32, u32, u8)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -13323,12 +12532,9 @@ fn actor_save_game() {
         0x008f_aa50,
         active_process::save_game(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0092_6350])
-    .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_save_game_and_load_game_round_trip(e, 0))
-    .goes_by_address(&[0x0092_4560])
     .run()
     .assert_same();
 }
@@ -13340,8 +12546,6 @@ fn actor_process_alarm() {
         active_process::process_alarm(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x008d_b4c0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -13366,8 +12570,6 @@ fn actor_process_dialogue() {
         active_process::process_dialogue(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x004b_15e0])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13384,8 +12586,6 @@ fn actor_process_dialogue() {
         9 => prepare_test_process_dialogue_turns_the_actors_toward_each_other(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8ce0])
-    .goes_by_address(&[0x009e_e0a0])
     .run()
     .assert_same();
 }
@@ -13396,8 +12596,6 @@ fn actor_process_buy_object() {
         0x008e_59c0,
         active_process::process_buy_object(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x0048_e8a0, 0x0056_8e50])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -13417,8 +12615,6 @@ fn actor_process_ambush_wait() {
         0x008e_e3e0,
         active_process::process_ambush_wait(Ptr<HighProcess>, Ptr)
     ))
-    .goes_by_address(&[0x005c_3420])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -13434,8 +12630,6 @@ fn actor_process_ambush_wait() {
         8 => prepare_test_process_ambush_wait_leaves_when_far_and_hides_when_near(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0050_76c0])
-    .goes_by_address(&[0x006d_cea0])
     .run()
     .assert_same();
 }
@@ -13446,8 +12640,6 @@ fn actor_process_activate_one_hour() {
         0x008f_3940,
         active_process::process_activate_one_hour(Ptr<HighProcess>, Ptr, u32) -> bool
     ))
-    .goes_by_address(&[0x0056_8e50, 0x0057_5d70])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -13460,7 +12652,6 @@ fn actor_process_activate_one_hour() {
         5 => prepare_test_process_activate_one_hour_early_exits_and_walking(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0057_3170])
     .run()
     .assert_same();
 }
@@ -13472,8 +12663,6 @@ fn actor_evaluate_detection_pair() {
         active_process::evaluate_detection_pair(Ptr, u32, u32, u32, u32, u32, f32, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0099_2530])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
@@ -13491,8 +12680,6 @@ fn actor_evaluate_detection_pair() {
 #[test]
 fn actor_process_use_item_at() {
     Diff::new(entry!(0x008f_9320, active_process::process_use_item_at(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x004b_f220])
-        .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -13511,7 +12698,6 @@ fn actor_process_use_item_at() {
 fn actor_evaluate_detection() {
     Diff::new(entry!(0x008f_5480, active_process::evaluate_detection(Ptr, Ptr) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -13520,7 +12706,6 @@ fn actor_evaluate_detection() {
             1 => prepare_test_high_process_evaluate_detection(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -13531,9 +12716,6 @@ fn actor_update_process() {
         0x008f_4020,
         active_process::update_process(Ptr, Ptr, f32)
     ))
-    .goes_by_address(&[0x0062_1b00])
-    .goes_by_address(&[0x0090_1550])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -13556,8 +12738,6 @@ fn actor_process_activate() {
         0x008e_9640,
         active_process::process_activate(Ptr<HighProcess>, Ptr, u8) -> bool
     ))
-    .goes_by_address(&[0x0056_8e50, 0x0057_5d70])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -13586,7 +12766,6 @@ fn actor_process_activate() {
         19 => prepare_test_process_activate_movement_done_with_a_path_package(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0057_3170, 0x0070_14e0])
     .run()
     .assert_same();
 }
@@ -13597,8 +12776,6 @@ fn actor_process_wander() {
         0x008e_d420,
         active_process::process_wander(Ptr<HighProcess>, Ptr, Ptr, f32)
     ))
-    .goes_by_address(&[0x0057_5d70, DELAY_FROM_FATIGUE])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
@@ -13624,8 +12801,6 @@ fn actor_process_wander() {
 #[test]
 fn actor_process_use_weapon() {
     Diff::new(entry!(0x008f_7730, active_process::process_use_weapon(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0097_fd80, 0x004b_f220])
-        .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
@@ -13650,7 +12825,6 @@ fn actor_escort_one_hour() {
         active_process::escort_one_hour(Ptr<HighProcess>, Ptr, u32) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -13671,8 +12845,6 @@ fn actor_update() {
         active_process::update(Ptr<HighProcess>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0090_1550])
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -13712,8 +12884,6 @@ fn actor_update() {
         29 => prepare_test_update_greets_the_player_who_is_detected_close_by(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ad_8ce0])
-    .goes_by_address(&[0x0062_1b00, 0x0092_9960, 0x0096_2620])
     .run()
     .assert_same();
 }
@@ -13724,7 +12894,6 @@ fn actor_process_travel() {
         0x008e_5e90,
         active_process::process_travel(Ptr<HighProcess>, Ptr, u8, u8, i32, u8)
     ))
-    .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)

@@ -199,135 +199,6 @@ const WORLD_STEP_DELTA_TIME: u32 = 0x00c9_1b10;
 const WORLD_STEP_DONE: u32 = 0x00c9_1060;
 const WORLD_STEP_MULTITHREADED: u32 = 0x00c9_3ae0;
 const WRAPPED_CONSTRAINT_DATA: u32 = 0x00cd_f6c0;
-const WORLD_CALLS: &[u32] = &[
-    COPY_ELEMENTS,
-    0x0040_3e20,
-    0x0040_ebd0,
-    0x0043_9410,
-    0x0043_b300,
-    0x0043_b4f0,
-    0x0045_8840,
-    0x0045_cec0,
-    0x004a_e6a0,
-    0x004e_e840,
-    0x0056_0d80,
-    0x0056_0e10,
-    0x0056_16d0,
-    0x0056_1800,
-    0x0056_d380,
-    0x0065_3270,
-    0x0065_3290,
-    0x0066_d6a0,
-    0x006e_5cc0,
-    0x008c_ffa0,
-    0x0096_ae90,
-    0x009c_1a70,
-    0x009c_1aa0,
-    0x00a2_9680,
-    0x00aa_13e0,
-    0x00c6_63d0,
-    0x00c6_6a00,
-    0x00c6_6e20,
-    0x00c6_6f10,
-    0x00c6_74d0,
-    0x00c6_76e0,
-    0x00c6_7850,
-    0x00c6_7aa0,
-    0x00c6_7f20,
-    0x00c6_8a00,
-    0x00c6_8ae0,
-    0x00c6_8b50,
-    0x00c6_8de0,
-    0x00c6_8f50,
-    0x00c6_a640,
-    0x00c6_aac0,
-    0x00c7_f640,
-    0x00c7_f750,
-    0x00c7_f9e0,
-    0x00c7_fcc0,
-    0x00c7_ff40,
-    0x00c8_02d0,
-    0x00c8_0330,
-    0x00c8_03a0,
-    0x00c8_04d0,
-    0x00c8_0570,
-    0x00c8_0700,
-    0x00c8_0930,
-    0x00c8_0a30,
-    0x00c8_0aa0,
-    0x00c8_0c00,
-    0x00c8_0ce0,
-    0x00c8_28f0,
-    0x00c8_55f0,
-    0x00c8_5750,
-    0x00c8_5770,
-    0x00c8_5ce0,
-    0x00c8_5ef0,
-    0x00c8_76a0,
-    0x00c8_7c30,
-    0x00c8_9ac0,
-    0x00c8_f510,
-    0x00c9_08c0,
-    0x00c9_0940,
-    0x00c9_0b80,
-    0x00c9_1020,
-    0x00c9_1030,
-    0x00c9_1040,
-    0x00c9_1060,
-    0x00c9_1120,
-    0x00c9_1140,
-    0x00c9_14d0,
-    0x00c9_1620,
-    0x00c9_1b10,
-    0x00c9_1bd0,
-    0x00c9_1f70,
-    0x00c9_2040,
-    0x00c9_2430,
-    0x00c9_2a80,
-    0x00c9_2c70,
-    0x00c9_36a0,
-    0x00c9_3ae0,
-    0x00c9_51b0,
-    0x00c9_54e0,
-    0x00c9_7370,
-    0x00c9_7d30,
-    0x00c9_7e80,
-    0x00c9_7f50,
-    0x00c9_c1d0,
-    0x00ca_b3c0,
-    0x00ca_c910,
-    0x00ca_dca0,
-    0x00ca_e7f0,
-    0x00ca_e900,
-    0x00ca_fd90,
-    0x00cb_2240,
-    0x00cb_2d90,
-    0x00cb_b930,
-    0x00cb_bfa0,
-    0x00cb_bfb0,
-    0x00cb_bfc0,
-    0x00cb_f400,
-    0x00cb_f6b0,
-    0x00cb_f860,
-    0x00cb_fba0,
-    0x00cc_00e0,
-    0x00cc_04d0,
-    0x00cc_0d60,
-    0x00cd_06c0,
-    0x00cd_25d0,
-    0x00cd_2a50,
-    0x00cd_2be0,
-    0x00cd_f6c0,
-    0x00cd_ff60,
-    0x00ce_0020,
-    0x00d0_6f80,
-    0x00ec_61c0,
-    0x00ec_62c0,
-    0x00ec_658f,
-    0x00ec_9e10,
-    0x00ec_9f70,
-    0x00ec_a1d0,
-];
 
 fn copy_bytes(e: &mut Engine, dst: u32, src: u32, n: u32) {
     let bytes = e.mem.bytes(src, n);
@@ -5107,7 +4978,6 @@ fn prepare_step_accumulator_handles_negative_and_manual_modes(
 #[test]
 fn world_free_array() {
     Diff::new(entry!(0x00c8_0630, world_queries::free_array(Ptr)))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5122,7 +4992,6 @@ fn world_free_array() {
 #[test]
 fn world_bs_simple_array_av_level_scalar_deleting_destructor() {
     Diff::new(entry!(0x00c8_0660, world_queries::bs_simple_array_av_level_scalar_deleting_destructor(Ptr, u32) -> u32))
-       .goes_by_address(WORLD_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1])])
@@ -5140,13 +5009,10 @@ fn world_check_proxy_support() {
         0x00ca_efd0,
         world_queries::check_proxy_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
-    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_proxy_checks_the_support_without_the_collector(e))
-    .goes_by_address(&[0x00d2_4360])
     .run()
     .assert_same();
 }
@@ -5157,7 +5023,6 @@ fn world_remove_proxy_listener() {
         0x00ca_d6f0,
         world_queries::remove_proxy_listener(Ptr<HkpCharacterProxy>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_proxy_removes_a_listener_by_moving_the_last_one_in(e))
@@ -5176,8 +5041,6 @@ fn world_hkp_character_proxy_check_support_with_collector() {
             Ptr,
         )
     ))
-    .goes_by_address(WORLD_CALLS)
-    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5186,7 +5049,6 @@ fn world_hkp_character_proxy_check_support_with_collector() {
         1 => prepare_proxy_checks_the_support_with_a_collector(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d2_4360])
     .run()
     .assert_same();
 }
@@ -5197,10 +5059,8 @@ fn world_hkp_character_proxy_entity_removed_callback() {
         0x00ca_d740,
         world_queries::hkp_character_proxy_entity_removed_callback(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_entity_removed_forgets_the_entity(e))
     .run()
     .assert_same();
@@ -5212,11 +5072,9 @@ fn world_hkp_character_proxy_phantom_removed_callback() {
         0x00ca_d820,
         world_queries::hkp_character_proxy_phantom_removed_callback(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_proxy_phantom_removed_forgets_the_phantom(e))
-    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -5227,8 +5085,6 @@ fn world_hkp_character_proxy_check_support() {
         0x00ca_fd00,
         world_queries::hkp_character_proxy_check_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
-    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5242,7 +5098,6 @@ fn world_bhk_memory_allocator_block_alloc() {
     Diff::new(
         entry!(0x00c6_6170, world_queries::bhk_memory_allocator_block_alloc(Ptr, u32) -> Ptr),
     )
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_block_alloc_adds_slack_and_stores_the_alignment_distance(e))
@@ -5256,7 +5111,6 @@ fn world_bhk_pick_data_get_hk_rigid_body() {
         0x00c6_6fd0,
         world_queries::bhk_pick_data_get_hk_rigid_body(Ptr<BhkPickData>) -> Ptr
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5274,7 +5128,6 @@ fn world_bhk_world_set_solver_value() {
         0x00c6_6e20,
         world_queries::bhk_world_set_solver_value(Ptr<BhkWorld>, f32)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5293,8 +5146,6 @@ fn world_integrate_and_move_proxy() {
         0x00ca_fbf0,
         world_queries::integrate_and_move_proxy(Ptr<HkpCharacterProxy>, Ptr, Ptr, Ptr, i32)
     ))
-    .goes_by_address(WORLD_CALLS)
-    .goes_by_address(&[0x00ca_de20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5309,8 +5160,6 @@ fn world_integrate_proxy() {
         0x00ca_fad0,
         world_queries::integrate_proxy(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
-    .goes_by_address(&[0x00ca_de20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5322,7 +5171,6 @@ fn world_integrate_proxy() {
 #[test]
 fn world_save_snapshot() {
     Diff::new(entry!(0x00c6_7430, world_queries::save_snapshot(Ptr, u32) -> bool))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5338,7 +5186,6 @@ fn world_save_snapshot() {
 #[test]
 fn world_bhk_util_functions_find_next_collision_object() {
     Diff::new(entry!(0x00c8_02d0, world_queries::bhk_util_functions_find_next_collision_object(Ptr) -> u32))
-       .goes_by_address(WORLD_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2])])
@@ -5354,7 +5201,6 @@ _=>unreachable!(),
 #[test]
 fn world_kind_payload() {
     Diff::new(entry!(0x00c7_ffd0, world_queries::kind_payload(Ptr) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5375,7 +5221,6 @@ fn world_bhk_util_functions_gather_rigid_bodies() {
         0x00c8_0930,
         world_queries::bhk_util_functions_gather_rigid_bodies(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5390,7 +5235,6 @@ fn world_bhk_util_functions_gather_rigid_bodies() {
 #[test]
 fn world_find_holder_with_scratch() {
     Diff::new(entry!(0x00c8_12d0, world_queries::find_holder_with_scratch(Ptr, u32) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5408,7 +5252,6 @@ fn world_reweight_hits() {
         0x00ca_c890,
         world_queries::reweight_hits(Ptr<HkpCharacterProxy>, Ptr, i32, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5423,7 +5266,6 @@ fn world_nearest_manifold_point() {
         0x00ca_cf10,
         world_queries::nearest_manifold_point(Ptr<HkpCharacterProxy>, Ptr) -> i32
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5442,7 +5284,6 @@ fn world_bhk_util_functions_set_c_o_use_vel() {
         0x00c8_0330,
         world_queries::bhk_util_functions_set_c_o_use_vel(u32, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5460,8 +5301,6 @@ fn world_bhk_world_update_debug_color() {
         0x00c6_88b0,
         world_queries::bhk_world_update_debug_color(Ptr<BhkWorld>)
     ))
-    .goes_by_address(&[0x00c9_84a0])
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5477,7 +5316,6 @@ fn world_bhk_world_update_debug_color() {
 fn world_enable_constraint() {
     Diff::new(entry!(0x00c8_0700, world_queries::enable_constraint(Ptr)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-       .goes_by_address(WORLD_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
@@ -5501,7 +5339,6 @@ fn world_release_held_object() {
         0x00c6_71f0,
         world_queries::release_held_object(Ptr<BhkNiCollisionObject>, u32)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5529,7 +5366,6 @@ fn world_push_world_list() {
         0x00c6_8b50,
         world_queries::push_world_list(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5548,7 +5384,6 @@ fn world_bs_simple_list_ni_pointer_bhk_serializable_add_head() {
         0x00c8_0a30,
         world_queries::bs_simple_list_ni_pointer_bhk_serializable_add_head(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5567,7 +5402,6 @@ fn world_bs_simple_list_ni_pointer_bhk_serializable_add_tail() {
         0x00c8_0aa0,
         world_queries::bs_simple_list_ni_pointer_bhk_serializable_add_tail(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5584,7 +5418,6 @@ fn world_bs_simple_list_ni_pointer_bhk_serializable_add_tail() {
 #[test]
 fn world_clear_world_list() {
     Diff::new(entry!(0x00c6_7f20, world_queries::clear_world_list(Ptr)))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5599,7 +5432,6 @@ fn world_clear_world_list() {
 #[test]
 fn world_nearest_ray_hit() {
     Diff::new(entry!(0x00c7_fcc0, world_queries::nearest_ray_hit(Ptr, u32, Ptr, u32) -> bool))
-        .goes_by_address(WORLD_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
@@ -5626,7 +5458,6 @@ fn world_nearest_ray_hit() {
             17 => prepare_ray_test_visits_the_children(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0056_df80])
         .run()
         .assert_same();
 }
@@ -5637,8 +5468,6 @@ fn world_bhk_util_functions_replace_constraints() {
         0x00c8_0ce0,
         world_queries::bhk_util_functions_replace_constraints(Ptr, u32)
     ))
-    .goes_by_address(&[0x00cc_5ae0])
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -5675,7 +5504,6 @@ fn world_hkp_character_proxy_apply_surface_interactions() {
             i32,
         )
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5691,7 +5519,6 @@ fn world_hkp_character_proxy_apply_surface_interactions() {
 #[test]
 fn world_initialize_world_info() {
     Diff::new(entry!(0x00c6_81c0, world_queries::initialize_world_info(Ptr) -> Ptr))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| {
@@ -5711,7 +5538,6 @@ fn world_hkp_character_proxy_calc_content_statistics() {
             u32,
         )
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5729,7 +5555,6 @@ fn world_bhk_world_remove_ov3() {
         0x00c6_8d50,
         world_queries::bhk_world_remove_ov3(Ptr<BhkWorld>, Ptr) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5746,7 +5571,6 @@ fn world_bhk_world_remove_ov3() {
 #[test]
 fn world_find_layer() {
     Diff::new(entry!(0x00c7_ff40, world_queries::find_layer(Ptr, u32) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5767,7 +5591,6 @@ fn world_set_filter_layer() {
         0x00c8_04d0,
         world_queries::set_filter_layer(Ptr, u32)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5775,7 +5598,6 @@ fn world_set_filter_layer() {
         1 => prepare_filter_word_low_bits_are_replaced(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0062_6cb0])
     .run()
     .assert_same();
 }
@@ -5785,7 +5607,6 @@ fn world_bhk_world_assign_collision_group() {
     Diff::new(
         entry!(0x00c6_6f10, world_queries::bhk_world_assign_collision_group(Ptr, Ptr) -> bool),
     )
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5803,7 +5624,6 @@ fn world_bhk_world_remove_ov2() {
         0x00c6_8cb0,
         world_queries::bhk_world_remove_ov2(Ptr<BhkWorld>, Ptr) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5825,8 +5645,6 @@ fn world_bhk_util_functions_prepare_debug_geom() {
         0x00c8_11f0,
         world_queries::bhk_util_functions_prepare_debug_geom(u32, u32, u32, Ptr)
     ))
-    .goes_by_address(&[0x00c8_4cd0])
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5834,7 +5652,6 @@ fn world_bhk_util_functions_prepare_debug_geom() {
         1 => prepare_debug_geometry_colour_goes_through_the_hook_and_the_callback(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_5650])
     .run()
     .assert_same();
 }
@@ -5845,7 +5662,6 @@ fn world_refresh_manifold() {
         0x00ca_e7f0,
         world_queries::refresh_manifold(Ptr<HkpCharacterProxy>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5860,7 +5676,6 @@ fn world_bhk_world_add_ov2() {
         0x00c6_b320,
         world_queries::bhk_world_add_ov2(Ptr<BhkWorld>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5874,7 +5689,6 @@ fn world_bhk_world_add_ov2() {
         7 => prepare_add_ov2_queues_constraints_when_batching(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_8a40])
     .run()
     .assert_same();
 }
@@ -5885,7 +5699,6 @@ fn world_flush_action_removals() {
         0x00c6_7cd0,
         world_queries::flush_action_removals(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5900,10 +5713,8 @@ fn world_flush_action_removals() {
 #[test]
 fn world_object_is_active() {
     Diff::new(entry!(0x00c8_0090, world_queries::object_is_active(Ptr) -> bool))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
-        .goes_by_address(&[0x00c9_bff0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_activity_follows_the_tracker_or_the_first_child(e, 0),
             1 => prepare_activity_follows_the_tracker_or_the_first_child(e, 1),
@@ -5913,7 +5724,6 @@ fn world_object_is_active() {
             5 => prepare_activity_follows_the_tracker_or_the_first_child(e, 5),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00c4_3490])
         .run()
         .assert_same();
 }
@@ -5921,7 +5731,6 @@ fn world_object_is_active() {
 #[test]
 fn world_find_holder() {
     Diff::new(entry!(0x00c8_0c00, world_queries::find_holder(Ptr, Ptr, u32, u32) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5944,7 +5753,6 @@ fn world_remove_list_entry() {
         0x00c8_0570,
         world_queries::remove_list_entry(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5967,7 +5775,6 @@ fn world_bhk_world_remove() {
         0x00c6_8bf0,
         world_queries::bhk_world_remove(Ptr<BhkWorld>, Ptr) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5988,7 +5795,6 @@ fn world_bhk_world_remove() {
 #[test]
 fn world_copy_contact_plane() {
     Diff::new(entry!(0x00ca_dca0, world_queries::copy_contact_plane(Ptr, u32, f32, Ptr) -> bool))
-        .goes_by_address(WORLD_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6007,7 +5813,6 @@ fn world_blend_proxy_result() {
         0x00ca_cc50,
         world_queries::blend_proxy_result(Ptr<HkpCharacterProxy>, Ptr, Ptr, Ptr, Ptr) -> f32
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6019,7 +5824,6 @@ fn world_blend_proxy_result() {
 #[test]
 fn world_do_thread_setup() {
     Diff::new(entry!(0x00c8_0130, world_queries::do_thread_setup(Ptr)))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6037,7 +5841,6 @@ fn world_flush_entity_removals() {
         0x00c6_79a0,
         world_queries::flush_entity_removals(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6055,7 +5858,6 @@ fn world_remove_action() {
         0x00c6_9580,
         world_queries::remove_action(Ptr<BhkWorld>, Ptr) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6075,7 +5877,6 @@ fn world_flush_constraint_removals() {
         0x00c6_7df0,
         world_queries::flush_constraint_removals(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_constraint_removal_flush_removes_only_constraints_with_a_world(e))
@@ -6089,7 +5890,6 @@ fn world_bs_simple_list_ni_pointer_bhk_action_remove() {
         0x00c6_8f50,
         world_queries::bs_simple_list_ni_pointer_bhk_action_remove(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6111,10 +5911,8 @@ fn world_flush_phantom_removals() {
         0x00c6_7bc0,
         world_queries::flush_phantom_removals(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_5800])
     .setup(|e, _| prepare_phantom_removal_flush_clears_flag_five(e))
     .run()
     .assert_same();
@@ -6126,7 +5924,6 @@ fn world_bhk_world_remove_batched_entities_partial() {
         0x00c6_7aa0,
         world_queries::bhk_world_remove_batched_entities_partial(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6144,7 +5941,6 @@ fn world_bhk_world_add_ov3() {
         0x00c6_b3c0,
         world_queries::bhk_world_add_ov3(Ptr<BhkWorld>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6166,11 +5962,9 @@ fn world_bhk_world_shift_broad_phase() {
         0x00c6_6c00,
         world_queries::bhk_world_shift_broad_phase(Ptr<BhkWorld>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_6a20])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 0),
         1 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 1),
@@ -6186,12 +5980,9 @@ fn world_destroy_proxy() {
         0x00ca_db00,
         world_queries::destroy_proxy(Ptr<HkpCharacterProxy>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_destroys_the_proxy(e))
-    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6202,7 +5993,6 @@ fn world_flush_constraint_additions() {
         0x00c6_7850,
         world_queries::flush_constraint_additions(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6220,7 +6010,6 @@ fn world_bhk_util_functions_damp_bodies_velocity() {
         0x00c8_03a0,
         world_queries::bhk_util_functions_damp_bodies_velocity(Ptr, f32)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6242,7 +6031,6 @@ fn world_copy_proxy_info() {
         0x00ca_c9a0,
         world_queries::copy_proxy_info(Ptr<HkpCharacterProxy>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6262,7 +6050,6 @@ fn world_bhk_collision_agent_update_shape_transform() {
         0x00c6_7320,
         world_queries::bhk_collision_agent_update_shape_transform(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6281,13 +6068,9 @@ fn world_bhk_world_get_viewer_strings() {
         0x00c6_9240,
         world_queries::bhk_world_get_viewer_strings(Ptr<BhkWorld>, Ptr)
     ))
-    .goes_by_address(&[0x00c8_78c0])
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_viewer_strings_append_the_flags_and_counters_in_order(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -6298,7 +6081,6 @@ fn world_measure_contact_separation() {
         0x00ca_fd90,
         world_queries::measure_contact_separation(Ptr<HkpCharacterProxy>, Ptr, Ptr) -> f32
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6307,7 +6089,6 @@ fn world_measure_contact_separation() {
         1 => prepare_proxy_measures_how_far_apart_two_contacts_are(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }
@@ -6315,7 +6096,6 @@ fn world_measure_contact_separation() {
 #[test]
 fn world_visit_filter_chain() {
     Diff::new(entry!(0x00c7_fb50, world_queries::visit_filter_chain(Ptr) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6339,7 +6119,6 @@ fn world_flush_phantom_additions() {
         0x00c6_76e0,
         world_queries::flush_phantom_additions(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6357,7 +6136,6 @@ fn world_bhk_collision_agent_update() {
         0x00c6_6ff0,
         world_queries::bhk_collision_agent_update(Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6375,7 +6153,6 @@ fn world_bhk_world_add() {
         0x00c6_b0a0,
         world_queries::bhk_world_add(Ptr<BhkWorld>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
@@ -6406,7 +6183,6 @@ fn world_bhk_world_deactivate_all_islands() {
         0x00c6_a870,
         world_queries::bhk_world_deactivate_all_islands(Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6416,7 +6192,6 @@ fn world_bhk_world_deactivate_all_islands() {
         2 => prepare_deactivate_all_islands_with_no_islands_allocates_nothing(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cb_5420, 0x00cb_55d0])
     .run()
     .assert_same();
 }
@@ -6427,7 +6202,6 @@ fn world_create_world() {
         0x00c6_9010,
         world_queries::create_world(Ptr<BhkWorld>, Ptr) -> Ptr<BhkWorld>
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6446,7 +6220,6 @@ fn world_flush_action_additions() {
         0x00c6_aac0,
         world_queries::flush_action_additions(Ptr<BhkWorld>)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6470,7 +6243,6 @@ fn world_hkp_character_proxy_extract_surface_constraint_info() {
             f32,
         )
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6479,7 +6251,6 @@ fn world_hkp_character_proxy_extract_surface_constraint_info() {
         1 => prepare_proxy_extracts_the_surface_constraint_info(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }
@@ -6490,7 +6261,6 @@ fn world_hkp_character_proxy_linear_cast() {
         0x00ca_caa0,
         world_queries::hkp_character_proxy_linear_cast(Ptr<HkpCharacterProxy>, bool, Ptr, Ptr, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6510,7 +6280,6 @@ fn world_bhk_world_set_visual_debugger() {
         0x00c6_a640,
         world_queries::bhk_world_set_visual_debugger(Ptr<BhkWorld>, u8)
     ))
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6520,12 +6289,6 @@ fn world_bhk_world_set_visual_debugger() {
         3 => prepare_set_visual_debugger_creates_and_releases_the_debugger(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        PHYSICS_REGISTER_PROCESSES,
-        PHYSICS_CONTEXT_ADD_WORLD,
-        VISUAL_DEBUGGER_CREATE,
-        VISUAL_DEBUGGER_SERVE,
-    ])
     .run()
     .assert_same();
 }
@@ -6536,8 +6299,6 @@ fn world_destroy_world() {
         0x00c6_aca0,
         world_queries::destroy_world(Ptr<BhkWorld>)
     ))
-    .goes_by_address(&[0x00c8_77b0])
-    .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6555,11 +6316,9 @@ fn world_flush_entity_additions() {
         0x00c6_74d0,
         world_queries::flush_entity_additions(Ptr, Ptr, u32)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_4bd0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_add_entity_batch_updates_owners_removes_ownerless_and_splits_once(e),
         1 => prepare_add_entity_batch_leaves_quiet_owners_asleep_and_needs_a_world(e, 0),
@@ -6567,7 +6326,6 @@ fn world_flush_entity_additions() {
         3 => prepare_add_entity_batch_leaves_quiet_owners_asleep_and_needs_a_world(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cb_6e70])
     .run()
     .assert_same();
 }
@@ -6578,7 +6336,6 @@ fn world_bhk_world_pick_object() {
         0x00c6_96d0,
         world_queries::bhk_world_pick_object(Ptr<BhkWorld>, Ptr) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -6603,8 +6360,6 @@ fn world_bhk_world_pick_object() {
 #[test]
 fn world_bhk_world_init_system() {
     Diff::new(entry!(0x00c6_8230, world_queries::bhk_world_init_system()))
-        .goes_by_address(&[0x00cb_bb10])
-        .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6612,7 +6367,6 @@ fn world_bhk_world_init_system() {
             1 => prepare_init_system_builds_the_havok_system_once(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cd_0a60, 0x00a6_4900])
         .run()
         .assert_same();
 }
@@ -6620,7 +6374,6 @@ fn world_bhk_world_init_system() {
 #[test]
 fn world_bhk_util_functions_create_tree() {
     Diff::new(entry!(0x00c8_1380, world_queries::bhk_util_functions_create_tree(f32, f32) -> u32))
-        .goes_by_address(WORLD_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -6642,13 +6395,10 @@ fn world_initialize_proxy() {
         0x00ca_d500,
         world_queries::initialize_proxy(Ptr<HkpCharacterProxy>, Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_sets_the_proxy_up_from_the_cinfo(e))
-    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6659,7 +6409,6 @@ fn world_bhk_world_update() {
         0x00c6_ae70,
         world_queries::bhk_world_update(Ptr<BhkWorld>) -> bool
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6674,7 +6423,6 @@ fn world_bhk_world_update() {
         7 => prepare_update_flushes_an_entity_tail_once_and_runs_a_scheduled_debugger(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_a540])
     .run()
     .assert_same();
 }
@@ -6685,7 +6433,6 @@ fn world_bhk_world_scale_solver_info() {
         0x00c6_6a00,
         world_queries::bhk_world_scale_solver_info(Ptr)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6697,7 +6444,6 @@ fn world_bhk_world_scale_solver_info() {
 _=>unreachable!(),
 }
     })
-    .goes_by_address(&[0x00cb_fef0])
     .run()
     .assert_same();
 }
@@ -6708,7 +6454,6 @@ fn world_bhk_world_accumulate_step() {
         0x00c6_6760,
         world_queries::bhk_world_accumulate_step(u32, u8, u8)
     ))
-    .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

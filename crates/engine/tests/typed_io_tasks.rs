@@ -173,7 +173,6 @@ fn lower_priority_range_is_empty() {
 #[test]
 fn priority_runner_reloads_task_pointer_after_virtual_call() {
     Diff::new(entry!(0x00c3_e1b0, io_tasks::fn_00c3e1b0(Ptr, i32, i32)))
-        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .setup(|e, _| {
             use std::cell::Cell;
             use std::rc::Rc;
@@ -205,7 +204,6 @@ fn priority_runner_reloads_task_pointer_after_virtual_call() {
             e.call_log = Some(vec![]);
             args![manager, 1, 0].to_vec()
         })
-        .goes_by_address(&[0x00c4_2060, 0x00c4_0e70, 0x0044_dd60])
         .run()
         .assert_same();
 }
@@ -242,7 +240,6 @@ fn nested_resume_skips_callback() {
 #[test]
 fn clear_manager_resets_empty_queue_count() {
     Diff::new(entry!(0x00c3_e380, io_tasks::fn_00c3e380(Ptr)))
-        .goes_by_address(&[0x00c3_fce0, 0x00c3_ea10])
         .setup(|e, _| {
             e.register(0x00c4_0e70, |e, a| {
                 e.mem.set_u8(a[1] + 0x18, 2);
@@ -321,7 +318,6 @@ fn queue_scan_rechecks_count_after_pop_callback() {
             });
             args![outer, output].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0, 0x0044_9f80])
         .run()
         .assert_same();
 }
@@ -346,7 +342,6 @@ fn queue_pop_miss_releases_activity() {
             set_word(e, queue, 0x24, 1);
             args![queue, item].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0, 0x0044_9f80])
         .run()
         .assert_same();
 }
@@ -363,9 +358,6 @@ fn task_manager_constructor_sets_thread_count() {
             let manager = block(e, 0x5c);
             args![manager, 1, 1, 1].to_vec()
         })
-        .goes_by_address(&[0x00ec_61c0])
-        .goes_by_address(&[0x00c4_2f50])
-        .goes_by_address(&[0x00c4_2180, 0x00c4_2dd0])
         .run()
         .assert_same();
 }
@@ -374,7 +366,6 @@ fn task_manager_constructor_sets_thread_count() {
 fn task_manager_reloads_worker_count_and_slots_during_construction() {
     Diff::new(entry!(0x00c3_e4f0, io_tasks::fn_00c3e4f0(Ptr, u32, u32, u32) -> Ptr))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x00ec_61c0, 0x00c4_2f50, 0x00c4_2180, 0x00c4_2dd0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_allocator(e);
@@ -431,7 +422,6 @@ fn requeue_idle_task_writes_both_key_words() {
 fn requeue_claims_an_active_task_before_changing_its_key() {
     Diff::new(entry!(0x00c3_e690, io_tasks::fn_00c3e690(Ptr, Ptr, u32, u32) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x0044_e050])
         .inputs(&[Input::Of(&[1, 2, 3, u32::MAX]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let manager = block(e, 0x5c);
@@ -508,7 +498,6 @@ fn pause_and_resume_wait_for_workers_and_invoke_completion_callbacks() {
         let observed = notified.clone();
         Diff::new(entry)
             .family(&io_tasks::IO_TASKS)
-            .goes_by_address(&[0x0044_6f70, 0x0044_6ff0])
             .setup(move |e, _| {
                 setup_atomics(e);
                 e.map(0x0120_2df0, 1);
@@ -580,7 +569,6 @@ fn priority_queue_constructor_allocates_one_interface() {
             let queue = block(e, 0x10);
             args![queue, 1, 1, Ptr::<()>::new(0)].to_vec()
         })
-        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -598,7 +586,6 @@ fn reset_queue_signals_each_entry() {
             e.call_log = Some(vec![]);
             args![queue].to_vec()
         })
-        .goes_by_address(&[0x00c4_1330])
         .run()
         .assert_same();
 }
@@ -634,7 +621,6 @@ fn map_constructor_sets_capacity_and_arrays() {
             let map = block(e, 0x28);
             args![map, 2, 1, 4].to_vec()
         })
-        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -649,7 +635,6 @@ fn thread_constructor_sets_manager() {
             let manager = block(e, 4);
             args![thread, manager, 7].to_vec()
         })
-        .goes_by_address(&[0x00c4_2dd0])
         .run()
         .assert_same();
 }
@@ -664,7 +649,6 @@ fn queue_interface_constructor_sets_sentinel() {
             let interface = block(e, 0x40);
             args![interface, 2, Ptr::<()>::new(0x1234)].to_vec()
         })
-        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -674,7 +658,6 @@ fn retired_node_is_linked_and_counted() {
     Diff::new(entry!(0x00c3_f090, io_tasks::fn_00c3f090(Ptr, Ptr)))
         .family(&io_tasks::IO_TASKS)
         .inputs(&[Input::Of(&[1, 2])])
-        .goes_by_address(&[0x00c4_2b80])
         .setup(|e, c| {
             let interface = block(e, 0x20);
             e.register_double(0x00c4_2b80, move |e, a| {
@@ -773,7 +756,6 @@ fn allocate_interface_passes_adjacent_hazards() {
             e.call_log = Some(vec![]);
             args![queue, 1].to_vec()
         })
-        .goes_by_address(&[0x0044_cd00])
         .run()
         .assert_same();
 }
@@ -818,7 +800,6 @@ fn empty_priority_scan_releases_activity() {
             set_word(e, queue, 0x24, 1);
             args![queue, Ptr::<()>::new(0)].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
         .run()
         .assert_same();
 }
@@ -862,7 +843,6 @@ fn run_task_updates_bucket_and_thread_counts() {
             e.register(0x7000_0058, no_op);
             args![manager, task].to_vec()
         })
-        .goes_by_address(&[0x0044_dd60, 0x0044_2600])
         .run()
         .assert_same();
 }
@@ -896,7 +876,6 @@ fn task_finishes_in_state_five() {
             e.register(0x0044_e050, no_op);
             args![manager, task].to_vec()
         })
-        .goes_by_address(&[0x0044_e050])
         .run()
         .assert_same();
 }
@@ -912,7 +891,6 @@ fn cancel_empty_queue_stops_after_one_pass() {
             let manager = block(e, 0x5c);
             args![manager].to_vec()
         })
-        .goes_by_address(&[0x00c4_0e70])
         .run()
         .assert_same();
 }
@@ -923,7 +901,6 @@ fn cancel_releases_the_task_left_by_the_callback_and_scans_again() {
     let observed = rescanned.clone();
     Diff::new(entry!(0x00c3_fce0, io_tasks::fn_00c3fce0(Ptr)))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x0040_fbf0, 0x00c4_16a0, 0x0044_dd60])
         .setup(move |e, _| {
             setup_atomics(e);
             let manager = block(e, 0x5c);
@@ -981,7 +958,6 @@ fn cancel_releases_the_task_left_by_the_callback_and_scans_again() {
             });
             args![manager].to_vec()
         })
-        .goes_by_address(&[0x0044_ac40])
         .run()
         .assert_same();
     assert!(rescanned.get());
@@ -1015,7 +991,6 @@ fn failed_map_lookup_clears_three_hazards() {
             let output = block(e, 4);
             args![interface, 1, 2, 3, output].to_vec()
         })
-        .goes_by_address(&[0x00c4_16a0])
         .run()
         .assert_same();
 }
@@ -1124,7 +1099,6 @@ fn map_constructor_signed_decrement_skips_high_bit_capacity() {
             let map = block(e, 0x28);
             args![map, 1, 0x8000_0001u32, 1].to_vec()
         })
-        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -1196,7 +1170,6 @@ fn queue_pop_rereads_item_after_release_callback() {
             });
             args![interface, output].to_vec()
         })
-        .goes_by_address(&[0x0044_dd60])
         .run()
         .assert_same();
 }
@@ -1236,7 +1209,6 @@ fn run_task_rereads_key_after_virtual_callbacks() {
             });
             args![manager, task].to_vec()
         })
-        .goes_by_address(&[0x0044_dd60, 0x0044_2600])
         .run()
         .assert_same();
 }
@@ -1255,7 +1227,6 @@ fn queue_constructor_rechecks_count_after_nested_constructor() {
             });
             args![queue, 2, 1, Ptr::<()>::new(0)].to_vec()
         })
-        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -1311,7 +1282,6 @@ fn map_insert_existing_task_assigns_and_clears_hazards() {
             e.mem.set_u32(tls, 11);
             args![interface, 0, 0, 0, task, true].to_vec()
         })
-        .goes_by_address(&[0x00c4_16a0])
         .run()
         .assert_same();
 }
@@ -1354,7 +1324,6 @@ fn map_insert_uses_normalized_head_for_link_and_cas() {
             });
             args![interface, 0, 0, 0, task, false].to_vec()
         })
-        .goes_by_address(&[0x00c4_16a0, 0x0044_e010])
         .run()
         .assert_same();
 }
@@ -1373,7 +1342,6 @@ fn map_remove_missing_key_clears_hazards() {
             }
             args![interface, 1, 2, 3].to_vec()
         })
-        .goes_by_address(&[0x00c4_16a0])
         .run()
         .assert_same();
 }
@@ -1451,8 +1419,6 @@ fn map_remove_reuses_saved_normalized_successor_after_cas() {
             });
             args![interface, 1, 2, 3].to_vec()
         })
-        .goes_by_address(&[0x00c4_16a0, 0x0044_e010])
-        .goes_by_address(&[0x00c4_1f40])
         .run()
         .assert_same();
 }
@@ -1475,7 +1441,6 @@ fn map_remove_by_task_stops_at_empty_bucket() {
             }
             args![interface, 0, task.addr()].to_vec()
         })
-        .goes_by_address(&[0x0044_e010])
         .run()
         .assert_same();
 }
@@ -1533,8 +1498,6 @@ fn map_remove_by_task_keeps_successor_after_first_cas_callback() {
             });
             args![interface, 0, task.addr()].to_vec()
         })
-        .goes_by_address(&[0x0044_e010, 0x0044_dd60])
-        .goes_by_address(&[0x00c4_1f40])
         .run()
         .assert_same();
 }
@@ -1550,7 +1513,6 @@ fn task_pointer_cleanup_releases_non_null_pointer() {
             e.call_log = Some(vec![]);
             args![slot].to_vec()
         })
-        .goes_by_address(&[0x0044_dd60])
         .run()
         .assert_same();
 }
@@ -1639,8 +1601,6 @@ fn queue_delete_frees_when_flag_set() {
             e.call_log = Some(vec![]);
             args![queue, 1].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
-        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1654,8 +1614,6 @@ fn queue_destructor_clears_manager_and_vtable() {
             setup_empty_queue_cleanup(e, queue);
             args![queue].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
-        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1700,7 +1658,6 @@ fn iterator_delete_frees_when_flag_set() {
 fn map_clear_drops_manager_and_zeroes_activity() {
     Diff::new(entry!(0x00c4_0b70, io_tasks::fn_00c40b70(Ptr, bool)))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x0044_dd60, 0x00c4_1fe0, 0x00c4_2180])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             setup_allocator(e);
@@ -1732,7 +1689,6 @@ fn map_clear_drops_manager_and_zeroes_activity() {
             }
             args![map, c.word(1)].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
         .run()
         .assert_same();
 }
@@ -1751,7 +1707,6 @@ fn exhausted_iterator_stays_exhausted_and_releases_activity() {
             set_word(e, map, 0x24, 1);
             args![map, iterator, key, task, true].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
         .run()
         .assert_same();
 }
@@ -1790,7 +1745,6 @@ fn iterator_selects_first_bucket_path_before_tls_callback() {
             });
             args![map, iterator, key, task, true].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
         .run()
         .assert_same();
 }
@@ -1815,7 +1769,6 @@ fn pointer_assignment_reloads_source_after_release() {
             });
             args![holder, source].to_vec()
         })
-        .goes_by_address(&[0x0044_dd60])
         .run()
         .assert_same();
 }
@@ -1918,7 +1871,6 @@ fn task_thread_reloads_task_between_virtual_callbacks() {
         });
         args![thread].to_vec()
     })
-    .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
     .run()
     .assert_same();
     assert!(final_release.get());
@@ -1929,7 +1881,6 @@ fn queue_clear_drops_empty_manager_and_restores_tls() {
     Diff::new(entry!(0x00c4_1330, io_tasks::fn_00c41330(Ptr, bool)))
         .family(&io_tasks::IO_TASKS)
         .inputs(&[Input::Flag])
-        .goes_by_address(&[0x00c4_2180])
         .setup(|e, c| {
             setup_allocator(e);
             let queue = block(e, 0x28);
@@ -1938,8 +1889,6 @@ fn queue_clear_drops_empty_manager_and_restores_tls() {
             e.mem.set_u32(tls, 19);
             args![queue, c.word(0)].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0])
-        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1970,8 +1919,6 @@ fn queue_clear_keeps_captured_successor_but_reloads_head_for_delete() {
             e.call_log = Some(vec![]);
             args![queue, true].to_vec()
         })
-        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
-        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -2025,7 +1972,6 @@ fn map_search_stops_at_empty_bucket() {
             }
             args![interface, 0, task].to_vec()
         })
-        .goes_by_address(&[0x0044_e010])
         .run()
         .assert_same();
 }
@@ -2057,7 +2003,6 @@ fn map_search_keeps_its_bucket_slot_when_it_restarts() {
             });
             args![interface, 0, task].to_vec()
         })
-        .goes_by_address(&[0x0044_e010])
         .run()
         .assert_same();
 }
@@ -2093,7 +2038,6 @@ fn map_search_reloads_successor_after_release_callback() {
             });
             args![interface, 0, target].to_vec()
         })
-        .goes_by_address(&[0x0044_e010, 0x0044_dd60])
         .run()
         .assert_same();
 }
@@ -2104,7 +2048,6 @@ fn map_search_reloads_the_tag_then_retires_the_node_visible_after_unlink() {
     let observed = retired.clone();
     Diff::new(entry!(0x00c4_1ac0, io_tasks::fn_00c41ac0(Ptr, u32, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x0044_e010, 0x00c4_1f40, 0x0044_dd60])
         .setup(move |e, _| {
             setup_atomics(e);
             let interface = block(e, 0x1c);
@@ -2172,7 +2115,6 @@ fn iterator_reset_clears_both_flags() {
 fn tls_manager_destroys_slots_and_frees_index() {
     Diff::new(entry!(0x00c4_20d0, io_tasks::fn_00c420d0(Ptr)))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x00c4_2b40])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             e.register(DEALLOCATE, no_op);
@@ -2229,7 +2171,6 @@ fn first_bucket_node_empty_clears_hazards() {
 fn next_bucket_node_missing_clears_hazards() {
     Diff::new(entry!(0x00c4_2560,io_tasks::fn_00c42560(Ptr, u32, Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x00c4_16a0])
         .setup(|e, _| {
             e.register(0x00c4_16a0, no_op);
             let interface = block(e, 0x1c);
@@ -2250,7 +2191,6 @@ fn next_bucket_node_missing_clears_hazards() {
 fn next_bucket_node_assigns_unmarked_successor() {
     Diff::new(entry!(0x00c4_2560,io_tasks::fn_00c42560(Ptr, u32, Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x00c4_16a0])
         .setup(|e, _| {
             setup_atomics(e);
             e.register(0x00c4_16a0, one);
@@ -2290,7 +2230,6 @@ fn setup_empty_queue_cleanup(e: &mut Engine, queue: Ptr) {
 fn priority_scan_reloads_worker_count_after_callback() {
     Diff::new(entry!(0x00c3_f960, io_tasks::fn_00c3f960(Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x0040_fbf0])
         .inputs(&[
             Input::Of(&[1, 3]),
             Input::Of(&[0, 2, 4]),
@@ -2321,7 +2260,6 @@ fn priority_scan_reloads_worker_count_after_callback() {
 fn map_lookup_rereads_tagged_node_after_release() {
     Diff::new(entry!(0x00c3_fe80, io_tasks::fn_00c3fe80(Ptr,u32,u32,u32,Ptr)->bool))
         .family(&io_tasks::IO_TASKS)
-        .goes_by_address(&[0x00c4_16a0, 0x0044_dd60])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let interface = block(e, 0x18);

@@ -9,13 +9,7 @@ use engine_typed::garbage::{deferred, GARBAGE};
 const ARRAY: u32 = 0x0120_2e20;
 const BUDGET: u32 = 0x011a_f758;
 fn collection(diff: Diff) -> Diff {
-    diff.family(&GARBAGE).goes_by_address(&[
-        0x0040_fbf0,
-        0x0078_d200,
-        0x00c4_6270,
-        0x00ec_658f,
-        0x00ec_5fce,
-    ])
+    diff.family(&GARBAGE)
 }
 fn object(e: &mut Engine) -> u32 {
     let table = block(e, 8, &[0, 0x0312_1230]);
@@ -318,7 +312,6 @@ fn array_slots() {
 
     Diff::new(entry!(0x00c4_57e0, deferred::delete_node(Ptr, u32) -> Ptr))
         .with(collection)
-        .goes_by_address(&[0x00c5_faa0, 0x00aa_1460])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.register(0x00c5_faa0, |e, a| {
@@ -339,7 +332,6 @@ fn array_slots() {
 fn temp_node_manager() {
     Diff::new(entry!(0x00c4_4e20, deferred::destroy_temp_nodes(Ptr)))
         .with(collection)
-        .goes_by_address(&[0x00a5_e930])
         .setup(|e, _| {
             e.register(0x00a5_e930, |e, a| {
                 assert_eq!(e.mem.u32(a[0]), 0x0101_78bc);

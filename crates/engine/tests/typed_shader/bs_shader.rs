@@ -95,7 +95,6 @@ fn bs_shader_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_0660, shader::bs_shader::make_shader_1e() -> Ptr<_>))
         .with_shader_doubles()
-        .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             pages(e);
@@ -180,8 +179,6 @@ fn bs_shader_destroy_and_release() {
         shader::bs_shader::shader_delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .with_shader_doubles()
-    // The translation calls the destructor as a plain Rust function.
-    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
         pages(e);
@@ -277,7 +274,6 @@ fn bs_shader_precipitation_pass() {
         set(e, 0x0120_05c8, pixel);
         vec![0x1000]
     })
-    .goes_by_address(&[0x00e7_ecd0])
     .run()
     .assert_same();
 }

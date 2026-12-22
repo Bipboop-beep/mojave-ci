@@ -68,7 +68,6 @@ fn skin_data_rtti_factory_link_destructor_and_realloc() {
 
     Diff::new(entry!(0x00a8_4d30, skin_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_skin_data_world(e);
@@ -82,7 +81,6 @@ fn skin_data_rtti_factory_link_destructor_and_realloc() {
 
     Diff::new(entry!(0x00a8_4ce0, skin_data::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, POINTER_ASSIGN])
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0000, 0x0a01_0065])])
         .setup(|e, c| {
             setup_skin_data_world(e);
@@ -97,7 +95,6 @@ fn skin_data_rtti_factory_link_destructor_and_realloc() {
         skin_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FREE_BONE_VERTICES, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_skin_data_world(e);
@@ -139,7 +136,6 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
         skin_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS, BOUND_DIFFERS])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_skin_data_world(e);
@@ -185,7 +181,6 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
 
     Diff::new(entry!(0x00a8_4f50, skin_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[CONSTRUCT_ARRAY, NI_STRICMP, SPHERE_LOAD_BINARY])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_skin_data_world(e);
@@ -232,7 +227,6 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
 
     Diff::new(entry!(0x00a8_5250, skin_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, TRANSFORM_SAVE, SPHERE_SAVE_BINARY])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_skin_data_world(e);
@@ -259,7 +253,6 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
         skin_data::compute_bone_bounds(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_COMPUTE, BOUND_UPDATE])
     .setup(|e, _| {
         setup_skin_data_world(e);
         e.register(BOUND_COMPUTE, |_, _| Ret::default());

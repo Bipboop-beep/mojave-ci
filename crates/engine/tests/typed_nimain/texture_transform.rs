@@ -11,7 +11,6 @@ const REBUILD_MATRIX: u32 = 0x00a8_8cd0;
 fn texture_transform_update_matrix_rebuilds_only_when_dirty() {
     Diff::new(entry!(0x00bc_5c20, texture_transform::update_matrix(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[REBUILD_MATRIX])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 7])])
         .setup(|e, c| {

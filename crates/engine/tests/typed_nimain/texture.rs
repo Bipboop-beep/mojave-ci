@@ -10,7 +10,6 @@ const BUILDER_POINTER: u32 = 0x011a_9600;
 const COLOR_CACHE: u32 = 0x011f_4514;
 const BUILD_COLOR_TEXTURE: u32 = 0x00a6_2330;
 const SLOT_ASSIGN: u32 = 0x00a5_f860;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const CUSTOM_BUILDER: u32 = 0x00ff_3120;
 
 #[test]
@@ -37,7 +36,6 @@ fn texture_memory_size_fallback_cache_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_2690, texture::cached_color_texture(u32, u32) -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[SLOT_ASSIGN])
         .control_words(&[MAIN_THREAD])
         .inputs(&[
             Input::Of(&[
@@ -74,7 +72,6 @@ fn texture_memory_size_fallback_cache_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_2a10, texture::request_color_texture(u32, u32) -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[SLOT_ASSIGN])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 5, 0x8000_0001, 0x8000_000b]), Input::Flag])
         .setup(|e, c| {
@@ -97,7 +94,6 @@ fn texture_memory_size_fallback_cache_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_2a40, texture::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[ARRAY_SET_AT, 0x00aa_1070])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -112,7 +108,6 @@ fn texture_memory_size_fallback_cache_and_viewer_strings() {
             let strings = make_viewer_strings(e, 1, 3);
             vec![this, strings]
         })
-        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

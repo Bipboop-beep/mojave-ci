@@ -15,7 +15,6 @@ const NORMAL_DEFAULT: u32 = 0x011a_9484;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 
 const CONSTRUCT_ARRAY: u32 = 0x0040_1050;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const GEOM_DATA_CONSTRUCT: u32 = 0x00a6_68f0;
 const TEXTURE_SET: u32 = 0x00a6_6960;
 const MARK_AS_CHANGED: u32 = 0x00a6_7090;
@@ -163,7 +162,6 @@ fn screen_elements_data_lifecycle_and_io() {
 
     Diff::new(entry!(0x00a8_7900, screen_elements_data::update_bound(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[COMPUTE_BOUND])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, c| {
@@ -182,7 +180,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::create_object() -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, GEOM_DATA_CONSTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -197,7 +194,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE, TRI_BASED_DESTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -213,7 +209,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::construct(Ptr, u8, u8, u16, i32, i32, i32, i32, i32, i32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, MEMSET, GEOM_DATA_CONSTRUCT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -233,7 +228,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BOUND_UNEQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .family(&engine_typed::cell_refs::CELL_REFS)
@@ -269,7 +263,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, GEOM_DATA_LOAD, CONSTRUCT_ARRAY])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_sed_world(e, true);
@@ -288,7 +281,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[GEOM_DATA_SAVE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_sed_world(e, true);
@@ -304,7 +296,6 @@ fn screen_elements_data_lifecycle_and_io() {
         screen_elements_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -313,7 +304,6 @@ fn screen_elements_data_lifecycle_and_io() {
         let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 20 }, 20);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -325,7 +315,6 @@ fn screen_elements_data_insert_rectangle_and_textures() {
         screen_elements_data::insert(Ptr, u32, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_FREE, MEMCPY, MEMSET, MARK_AS_CHANGED])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, c| {
@@ -356,7 +345,6 @@ fn screen_elements_data_insert_rectangle_and_textures() {
         screen_elements_data::set_rectangle(Ptr, i32, f32, f32, f32, f32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MARK_AS_CHANGED])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0xffff_ffff, 0, 1, 5]), Input::Flag])
     .setup(|e, c| {
@@ -384,7 +372,6 @@ fn screen_elements_data_insert_rectangle_and_textures() {
         screen_elements_data::set_textures(Ptr, i32, u32, f32, f32, f32, f32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[TEXTURE_SET, MARK_AS_CHANGED])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {

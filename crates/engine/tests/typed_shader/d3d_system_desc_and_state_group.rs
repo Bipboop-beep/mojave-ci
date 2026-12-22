@@ -151,7 +151,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_a860, sys::packer_table_init() -> bool))
         .family(&SHADER)
-        .goes_by_address(&[NI_NEW, ARRAY_SET_SIZE, ARRAY_SET_AT])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -169,7 +168,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_a760, sys::packer_table_populate() -> bool))
         .family(&SHADER)
-        .goes_by_address(&[NI_NEW, ARRAY_SET_SIZE, ARRAY_SET_AT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -186,7 +184,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_a6a0, sys::packer_table_shutdown()))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_DELETE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -313,7 +310,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_sys(e);
@@ -344,7 +340,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_b040, sys::display_format_info_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -396,7 +391,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::display_format_info_construct(Ptr, u32, u32, u32, u32, u8, u8) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, MEMSET, MAP_SET_AT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -417,13 +411,11 @@ fn system_desc_packers_formats_and_rt_helpers() {
         });
         vec![e.mem.alloc(0x18), d3d, 0, 1, 0x16, 1, 1]
     })
-    .goes_by_address(&[0x004d_cbe0])
     .run()
     .assert_same();
 
     Diff::new(entry!(0x00e7_b550, sys::device_desc_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL, CELL_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -436,7 +428,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
             }
             vec![dev]
         })
-        .goes_by_address(&[0x00b7_1300])
         .run()
         .assert_same();
 
@@ -445,15 +436,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::device_desc_construct(Ptr, u32, u32, u32, u32, Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        NI_ALLOC,
-        NI_NEW,
-        MEMSET,
-        MAP_SET_AT,
-        LOCK_ACQUIRE,
-        POOL_REFILL,
-        CELL_FREE,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -483,16 +465,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::adapter_desc_construct(Ptr, u32, u32, Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        NI_ALLOC,
-        NI_NEW,
-        MEMSET,
-        MAP_SET_AT,
-        LOCK_ACQUIRE,
-        POOL_REFILL,
-        ARRAY_SET_SIZE,
-        CELL_FREE,
-    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -524,13 +496,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_bb50, sys::adapter_desc_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[
-            NI_FREE,
-            NI_DELETE,
-            MAP_REMOVE_ALL,
-            CELL_FREE,
-            DRAW_LIST_REMOVE,
-        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -548,7 +513,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
             }
             vec![adapter]
         })
-        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 
@@ -557,15 +521,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::system_desc_enumerate_adapters(Ptr, u32, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        NI_ALLOC,
-        NI_NEW,
-        MEMSET,
-        MAP_SET_AT,
-        LOCK_ACQUIRE,
-        POOL_REFILL,
-        ARRAY_SET_SIZE,
-    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_sys(e);
@@ -588,13 +543,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_bcd0, sys::system_desc_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[
-            NI_FREE,
-            NI_DELETE,
-            MAP_REMOVE_ALL,
-            CELL_FREE,
-            DRAW_LIST_REMOVE,
-        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -616,7 +564,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::d3d_format_from_pixel_format(Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[FORMAT_GET_BITS, CHANNEL_MASK])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
         Input::Of(&[8, 16, 24, 32, 64, 128]),
@@ -656,7 +603,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::init_pixel_format_from_d3d(u32, Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[PIXEL_FORMAT_INIT])
     .inputs(&[Input::Of(&[
         0x14,
         0x15,
@@ -714,7 +660,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::create_pixel_format_from_d3d(u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[PIXEL_FORMAT_INIT])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
@@ -730,7 +675,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
 
     Diff::new(entry!(0x00e7_c540, sys::default_shader_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_SHADER_DESTRUCT])
         .setup(|e, _| {
             let empty = setup_sys(e);
             let this = e.mem.alloc(0x60);
@@ -747,7 +691,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
     ))
     .family(&SHADER)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[STAGE_RELEASE_DEL])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -786,7 +729,6 @@ fn system_desc_packers_formats_and_rt_helpers() {
     ))
     .family(&SHADER)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[STAGE_RELEASE_DEL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1054,7 +996,6 @@ fn render_state_group_and_pools() {
         rsg::entry_pool_block_delete(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1070,7 +1011,6 @@ fn render_state_group_and_pools() {
 
     Diff::new(entry!(0x00e7_f070, rsg::entry_pool_block_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_ARRAY_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -1091,7 +1031,6 @@ fn render_state_group_and_pools() {
         rsg::alloc_state_block_array(u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1108,7 +1047,6 @@ fn render_state_group_and_pools() {
         rsg::entry_pool_block_construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1122,7 +1060,6 @@ fn render_state_group_and_pools() {
 
     Diff::new(entry!(0x00e7_f160, rsg::block_pool_grow(Ptr, u32)))
         .family(&SHADER)
-        .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY, POOL_ADD_UNIQUE])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -1133,13 +1070,11 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00e7_f210, rsg::entry_pool_grow(Ptr, u32)))
         .family(&SHADER)
-        .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY, POOL_ADD_UNIQUE])
         .inputs(&[Input::Flag])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -1150,7 +1085,6 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1164,7 +1098,6 @@ fn render_state_group_and_pools() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1186,7 +1119,6 @@ fn render_state_group_and_pools() {
             }
             vec![grp]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1225,7 +1157,6 @@ fn render_state_group_and_pools() {
         rsg::render_state_group_remove_state(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[POOL_ADD_UNIQUE])
     .inputs(&[Input::Of(&[7, 9, 99])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1249,7 +1180,6 @@ fn render_state_group_and_pools() {
         rsg::render_state_group_get_free() -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY, POOL_ADD_UNIQUE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -1270,13 +1200,11 @@ fn render_state_group_and_pools() {
         }
         vec![]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
     Diff::new(entry!(0x00e7_f610, rsg::render_state_pools_shutdown()))
         .family(&SHADER)
-        .goes_by_address(&[NI_FREE, NI_ARRAY_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -1301,7 +1229,6 @@ fn render_state_group_and_pools() {
 
     Diff::new(entry!(0x00e7_f6b0, rsg::render_state_group_release(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_DELETE, POOL_ADD_UNIQUE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_sys(e);
@@ -1315,13 +1242,11 @@ fn render_state_group_and_pools() {
             e.mem.set_u32(grp + 8, ent);
             vec![grp]
         })
-        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00e7_f750, rsg::delete_state_block_array(u32)))
         .family(&SHADER)
-        .goes_by_address(&[NI_ARRAY_FREE])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             setup_sys(e);
@@ -1338,7 +1263,6 @@ fn render_state_group_and_pools() {
 
     Diff::new(entry!(0x00e7_f790, rsg::block_pool_block_destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[NI_ARRAY_FREE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_sys(e);
@@ -1411,7 +1335,6 @@ fn d3d_shader_pipeline_and_extra_data() {
         rsg::d3d_shader_setup_programs(Ptr, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[GET_EXTRA_DATA])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -1553,13 +1476,6 @@ fn d3d_shader_pipeline_and_extra_data() {
         rsg::d3d_shader_rebuild_constant_extra_data(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        REMOVE_EXTRA_DATA,
-        NI_NEW,
-        SCM_EXTRA_CONSTRUCT,
-        GET_EXTRA_DATA,
-        ADD_EXTRA_UNNAMED,
-    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_sys(e);
@@ -1603,7 +1519,6 @@ fn d3d_shader_pipeline_and_extra_data() {
         rsg::d3d_shader_setup_geometry(Ptr, u32) -> bool
     ))
     .family(&SHADER)
-    .goes_by_address(&[REMOVE_EXTRA_DATA])
     .setup(|e, _| {
         setup_sys(e);
         let this = e.mem.alloc(0x40);
@@ -1617,7 +1532,6 @@ fn d3d_shader_pipeline_and_extra_data() {
         rsg::shader_interface_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_SHADER_CONSTRUCT])
     .setup(|e, _| {
         setup_sys(e);
         let this = e.mem.alloc(0x24);

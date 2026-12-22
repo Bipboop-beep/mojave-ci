@@ -149,24 +149,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -790,7 +777,6 @@ fn bhk_rigid_body_create_display_geometry_paths() {
             ],
             true,
         )
-        .goes_by_address(&[0x00c5_9200])
 .run()
         .assert_same();
 }
@@ -3835,7 +3821,6 @@ fn hkpsimulationisland_update_memory_router_paths() {
         entry!(0x00d0_77d0, entity_simulation::hkpsimulationisland_update_memory_router(Ptr) -> u8),
     )
     .inputs(&[Input::Of(SEEDS)])
-    .goes_by_address(&[0x00c8_5750, 0x00d0_74c0])
     .setup(|e, c| {
         let island = e.mem.alloc(0x50);
         let router = e.mem.alloc(4);
@@ -3854,7 +3839,6 @@ fn hkpsimulationisland_update_memory_router_paths() {
         });
         vec![island]
     })
-    .goes_by_address(&[0x00d2_7f70])
     .run()
     .assert_same();
 }

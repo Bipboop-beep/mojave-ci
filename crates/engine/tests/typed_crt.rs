@@ -546,15 +546,12 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&crt::CRT)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x00ee_8210])
             .max_calls(MAX_CALLS)
             .max_cases(160)
     }
 
     fn by_address(self) -> Diff {
-        let members: Vec<u32> = (crt::CRT.funcs)().iter().map(|f| f.0).collect();
         self.family(&leaf::LEAVES)
-            .goes_by_address(&members)
             .max_calls(MAX_CALLS)
             .max_cases(160)
     }
@@ -4941,7 +4938,6 @@ fn lc_handle_func() {
 fn setlocale() {
     Diff::new(entry!(0x00ed_036e, glue::setlocale(u32, u32) -> u32))
         .by_address()
-        .goes_by_address(&[0x00ec_bf20])
         .max_cases(512)
         .inputs(&[
             Input::Of(&[0, 2, 5, 6, 0xffff_ffff]),

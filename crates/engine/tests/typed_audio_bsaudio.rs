@@ -76,19 +76,6 @@ fn ret(eax: u32) -> Ret {
     }
 }
 
-/// The manager calls are scripted here. Their own Diffs run in the manager suite.
-const BY_ADDRESS: &[u32] = &[0x00ad_8540, 0x00ad_87d0, MANAGER_INSTANCE];
-
-trait Doubled {
-    fn doubled(self) -> Diff;
-}
-
-impl Doubled for Diff {
-    fn doubled(self) -> Diff {
-        self.goes_by_address(BY_ADDRESS).goes_by_address(PLAIN)
-    }
-}
-
 /// The manager page and the statics' pages, and the external callees as no-ops; the singleton
 /// getter answers [`MANAGER`].
 fn world(e: &mut Engine) {
@@ -119,7 +106,6 @@ fn bsaudio_0070bbc0() {
         0x0070bbc0,
         audio::bsaudio::bs_audio_un_pause_all_of_type(Ptr<BSAudio>)
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -135,7 +121,6 @@ fn bsaudio_00ad7020() {
         0x00ad7020,
         audio::bsaudio::bs_audio_init(Ptr<BSAudio>, u32)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -164,7 +149,6 @@ fn bsaudio_00ad7150() {
         0x00ad7150,
         audio::bsaudio::bs_audio_shutdown(Ptr<BSAudio>)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -192,7 +176,6 @@ fn bsaudio_00ad7230() {
         0x00ad7230,
         audio::bsaudio::bs_audio_set_multi_threaded(Ptr<BSAudio>, u8)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ])])
@@ -224,7 +207,6 @@ fn bsaudio_00ad73b0() {
         0x00ad73b0,
         audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(Ptr<BSAudio>, Ptr, u32, u32) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -255,7 +237,6 @@ fn bsaudio_00ad7480() {
             u32,
         ) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -279,7 +260,6 @@ fn bsaudio_00ad7550() {
         0x00ad7550,
         audio::bsaudio::bs_audio_get_sound_handle_by_name(Ptr<BSAudio>, Ptr, Ptr, u32) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -312,7 +292,6 @@ fn bsaudio_00ad7620() {
             u32,
         ) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .local_at(0x00ae_5870, 1, 12)
     .local_at(0x00ad_8b60, 0, 12)
@@ -361,7 +340,6 @@ fn bsaudio_00ad7740() {
         0x00ad7740,
         audio::bsaudio::fn_00ad7740(Ptr<BSAudio>, u8)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[0, 0x92, 0xff])])
     .setup(|e, c| {
         world(e);
@@ -379,7 +357,6 @@ fn bsaudio_00ad77f0() {
         0x00ad77f0,
         audio::bsaudio::fn_00ad77f0(Ptr<BSAudio>, f32, u32)
     ))
-    .doubled()
     .inputs(&[Input::F32, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -397,7 +374,6 @@ fn bsaudio_00ad78b0() {
         0x00ad78b0,
         audio::bsaudio::bs_audio_position_listener(Ptr<BSAudio>, f32, f32, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .setup(|e, c| {
         world(e);
@@ -419,7 +395,6 @@ fn bsaudio_00ad78e0() {
         0x00ad78e0,
         audio::bsaudio::fn_00ad78e0(Ptr<BSAudio>, Ptr) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -453,7 +428,6 @@ fn bsaudio_00ad7940() {
         0x00ad7940,
         audio::bsaudio::bs_audio_orient_listener(Ptr<BSAudio>, f32, f32, f32, f32, f32, f32)
     ))
-    .doubled()
     .inputs(&[
         Input::Flag,
         Input::F32,
@@ -496,7 +470,6 @@ fn bsaudio_00ad7990() {
         0x00ad7990,
         audio::bsaudio::bs_audio_set_listener_underwater(Ptr<BSAudio>, u8)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[0, 0x80, 0xff])])
     .setup(|e, c| {
         world(e);
@@ -513,7 +486,6 @@ fn bsaudio_00ad79b0() {
         0x00ad79b0,
         audio::bsaudio::bs_audio_set_environment(Ptr<BSAudio>, u32)
     ))
-    .doubled()
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -538,7 +510,6 @@ fn bsaudio_00ad79f0() {
         0x00ad79f0,
         audio::bsaudio::fn_00ad79f0(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -555,7 +526,6 @@ fn bsaudio_00ad7a20() {
         0x00ad7a20,
         audio::bsaudio::fn_00ad7a20(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -572,7 +542,6 @@ fn bsaudio_00ad7a50() {
         0x00ad7a50,
         audio::bsaudio::fn_00ad7a50(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -589,7 +558,6 @@ fn bsaudio_00ad7a80() {
         0x00ad7a80,
         audio::bsaudio::fn_00ad7a80(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -606,7 +574,6 @@ fn bsaudio_00ad7ab0() {
         0x00ad7ab0,
         audio::bsaudio::fn_00ad7ab0(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -623,7 +590,6 @@ fn bsaudio_00ad7ae0() {
         0x00ad7ae0,
         audio::bsaudio::bs_audio_get_radio_volume(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -640,7 +606,6 @@ fn bsaudio_00ad7b10() {
         0x00ad7b10,
         audio::bsaudio::fn_00ad7b10(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -658,7 +623,6 @@ fn bsaudio_00ad7b40() {
         0x00ad7b40,
         audio::bsaudio::fn_00ad7b40(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -676,7 +640,6 @@ fn bsaudio_00ad7b70() {
         0x00ad7b70,
         audio::bsaudio::fn_00ad7b70(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -694,7 +657,6 @@ fn bsaudio_00ad7ba0() {
         0x00ad7ba0,
         audio::bsaudio::fn_00ad7ba0(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -712,7 +674,6 @@ fn bsaudio_00ad7bd0() {
         0x00ad7bd0,
         audio::bsaudio::fn_00ad7bd0(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -730,7 +691,6 @@ fn bsaudio_00ad7c00() {
         0x00ad7c00,
         audio::bsaudio::bs_audio_set_radio_volume(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -748,7 +708,6 @@ fn bsaudio_00ad7c50() {
         0x00ad7c50,
         audio::bsaudio::fn_00ad7c50(Ptr<BSAudio>) -> u8
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -765,7 +724,6 @@ fn bsaudio_00ad7c80() {
         0x00ad7c80,
         audio::bsaudio::fn_00ad7c80(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -782,7 +740,6 @@ fn bsaudio_00ad7cb0() {
         0x00ad7cb0,
         audio::bsaudio::fn_00ad7cb0(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -799,7 +756,6 @@ fn bsaudio_00ad7ce0() {
         0x00ad7ce0,
         audio::bsaudio::fn_00ad7ce0(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -816,7 +772,6 @@ fn bsaudio_00ad7d10() {
         0x00ad7d10,
         audio::bsaudio::fn_00ad7d10(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -833,7 +788,6 @@ fn bsaudio_00ad7d40() {
         0x00ad7d40,
         audio::bsaudio::fn_00ad7d40(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -850,7 +804,6 @@ fn bsaudio_00ad7d70() {
         0x00ad7d70,
         audio::bsaudio::fn_00ad7d70(Ptr<BSAudio>) -> f32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -867,7 +820,6 @@ fn bsaudio_00ad7da0() {
         0x00ad7da0,
         audio::bsaudio::bs_audio_set_master_secondary_volume(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -885,7 +837,6 @@ fn bsaudio_00ad7dd0() {
         0x00ad7dd0,
         audio::bsaudio::fn_00ad7dd0(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -903,7 +854,6 @@ fn bsaudio_00ad7e00() {
         0x00ad7e00,
         audio::bsaudio::fn_00ad7e00(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -921,7 +871,6 @@ fn bsaudio_00ad7e30() {
         0x00ad7e30,
         audio::bsaudio::fn_00ad7e30(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -939,7 +888,6 @@ fn bsaudio_00ad7e60() {
         0x00ad7e60,
         audio::bsaudio::fn_00ad7e60(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -957,7 +905,6 @@ fn bsaudio_00ad7e90() {
         0x00ad7e90,
         audio::bsaudio::fn_00ad7e90(Ptr<BSAudio>, f32)
     ))
-    .doubled()
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
@@ -975,7 +922,6 @@ fn bsaudio_00ad7ec0() {
         0x00ad7ec0,
         audio::bsaudio::fn_00ad7ec0(Ptr<BSAudio>)
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -994,7 +940,6 @@ fn bsaudio_00ad7ee0() {
         0x00ad7ee0,
         audio::bsaudio::bs_audio_get_debug_string(Ptr<BSAudio>, u32) -> Ptr
     ))
-    .doubled()
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1013,7 +958,6 @@ fn bsaudio_00ad7fa0() {
         0x00ad7fa0,
         audio::bsaudio::bs_audio_precache(Ptr<BSAudio>, Ptr, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1032,7 +976,6 @@ fn bsaudio_00ad8050() {
         0x00ad8050,
         audio::bsaudio::bs_audio_precache_ov2(Ptr<BSAudio>, u32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1050,7 +993,6 @@ fn bsaudio_00ad8100() {
         0x00ad8100,
         audio::bsaudio::bs_audio_precache_ov3(Ptr<BSAudio>, Ptr, u32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1069,7 +1011,6 @@ fn bsaudio_00ad81c0() {
         0x00ad81c0,
         audio::bsaudio::bs_audio_set_audio_cache_size_in_k(Ptr<BSAudio>, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1087,7 +1028,6 @@ fn bsaudio_00ad8270() {
         0x00ad8270,
         audio::bsaudio::fn_00ad8270(Ptr<BSAudio>) -> u32
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -1105,7 +1045,6 @@ fn bsaudio_00ad8320() {
         0x00ad8320,
         audio::bsaudio::fn_00ad8320(Ptr<BSAudio>, u8)
     ))
-    .doubled()
     .inputs(&[Input::Of(&[0, 0x80, 0xff])])
     .setup(|e, c| {
         world(e);
@@ -1123,7 +1062,6 @@ fn bsaudio_00ad83d0() {
         0x00ad83d0,
         audio::bsaudio::fn_00ad83d0(Ptr<BSAudio>) -> u8
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -1141,7 +1079,6 @@ fn bsaudio_00ad8480() {
         0x00ad8480,
         audio::bsaudio::bs_audio_mute_type(Ptr<BSAudio>, u32, u32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1158,7 +1095,6 @@ fn bsaudio_00ad84b0() {
         0x00ad84b0,
         audio::bsaudio::fn_00ad84b0(Ptr<BSAudio>, u32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1175,7 +1111,6 @@ fn bsaudio_00ad84e0() {
         0x00ad84e0,
         audio::bsaudio::bs_audio_kill_all_of_type(Ptr<BSAudio>, u32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1192,7 +1127,6 @@ fn bsaudio_00ad8510() {
         0x00ad8510,
         audio::bsaudio::fn_00ad8510(Ptr<BSAudio>, u32, u8)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Of(&[0, 0x80, 0xff])])
     .setup(|e, c| {
         world(e);
@@ -1209,7 +1143,6 @@ fn bsaudio_00ad8540() {
         0x00ad8540,
         audio::bsaudio::fn_00ad8540(Ptr<BSAudio>, u32, u8)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::Of(&[0, 0x80, 0xff])])
     .setup(|e, c| {
         world(e);
@@ -1226,7 +1159,6 @@ fn bsaudio_00ad8570() {
         0x00ad8570,
         audio::bsaudio::bs_audio_stop_moving_sounds(Ptr<BSAudio>, u32, f32, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word, Input::F32, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1243,7 +1175,6 @@ fn bsaudio_00ad85a0() {
         0x00ad85a0,
         audio::bsaudio::bs_audio_enter_dialogue(Ptr<BSAudio>)
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -1270,7 +1201,6 @@ fn bsaudio_00ad8650() {
         0x00ad8650,
         audio::bsaudio::bs_audio_exit_dialogue(Ptr<BSAudio>)
     ))
-    .doubled()
     .setup(|e, _| {
         world(e);
         let audio = e.new_object::<BSAudio>();
@@ -1296,7 +1226,6 @@ fn bsaudio_00ad8700() {
         0x00ad8700,
         audio::bsaudio::fn_00ad8700(Ptr<BSAudio>)
     ))
-    .doubled()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -1322,7 +1251,6 @@ fn bsaudio_00ad8740() {
         0x00ad8740,
         audio::bsaudio::fn_00ad8740(Ptr<BSAudio>)
     ))
-    .doubled()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -1348,7 +1276,6 @@ fn bsaudio_00ad8780() {
         0x00ad8780,
         audio::bsaudio::bs_audio_end_all_sounds_of_type(Ptr<BSAudio>, u32)
     ))
-    .doubled()
     .inputs(&[Input::Word])
     .setup(|e, c| {
         let audio = e.new_object::<BSAudio>();
@@ -1361,7 +1288,6 @@ fn bsaudio_00ad8780() {
 #[test]
 fn bsaudio_00ad87d0() {
     Diff::new(entry!(0x00ad87d0, audio::bsaudio::fn_00ad87d0(Ptr)))
-        .doubled()
         .setup(|e, _| {
             world(e);
             e.register_double(MANAGER_VOLUME_CHANGED, |_, a| {

@@ -201,7 +201,6 @@ mod hkpgravitygun_agent {
     #[test]
     fn pick_body() {
         Diff::new(entry!(0x00e4_5a60, hkpgravitygun_agent::pick_body(Ptr, Ptr, u32, Ptr) -> u32))
-            .goes_by_address(&[0x00c7_f690, 0x00c8_6430, 0x00c9_1f70])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -537,7 +536,6 @@ mod hkpgravitygun_agent {
             let bits = 0.5f32.to_bits();
             args![g, bits, w, player, t, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00e4_5c90])
         .run()
         .assert_same();
     }
@@ -622,7 +620,6 @@ mod hkpextendedmeshshape_dispatch {
                 let this = e.mem.alloc(0x100);
                 args![this, f32::from_bits(0x7f80_0001), 12u32].to_vec()
             })
-            .goes_by_address(&[0x00d2_1410])
             .run()
             .assert_same();
     }
@@ -717,7 +714,6 @@ mod hkpgenericconstraintdata_dispatch {
                 put_floats(e, base + 0x90, &[2.0, 3.0, 4.0, 5.0 + case.word(0) as f32 * 0.25]);
                 args![base, 1u32].to_vec()
             })
-            .goes_by_address(&[0x00cb_ff80])
             .run()
             .assert_same();
     }
@@ -908,7 +904,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00dc_f100])
         .run()
         .assert_same();
     }
@@ -952,7 +947,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00dc_f280])
         .run()
         .assert_same();
     }
@@ -1003,7 +997,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00dc_ee80])
         .run()
         .assert_same();
     }
@@ -1056,7 +1049,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00d6_cb30])
         .run()
         .assert_same();
     }
@@ -1098,7 +1090,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00dc_fa30])
         .run()
         .assert_same();
     }
@@ -1163,8 +1154,6 @@ mod hkpgenericconstraintdata_forward {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00dd_0260, 0x00dc_fff0, 0x00dd_03c0])
-        .goes_by_address(&[0x00ec_62c0])
         .run()
         .assert_same();
     }
@@ -1374,32 +1363,6 @@ mod hkpgenericconstraintdata_generic_constraints {
 
             args![0x5000u32, s.schema, s.info, 0u32].to_vec()
         })
-        .goes_by_address(&[
-            0x00c7_f640,
-            0x00dc_f280,
-            0x00dc_ee80,
-            0x00cb_ff80,
-            0x00dc_fa30,
-            0x00d5_0450,
-            0x00d6_cb30,
-            0x00dc_fec0,
-            0x00dc_efb0,
-            0x00dc_f100,
-        ])
-        .goes_by_address(&[
-            0x00d5_0d00,
-            0x00d5_03c0,
-            0x00d5_0d60,
-            0x00d5_0e10,
-            0x00d5_1410,
-            0x00d5_1270,
-            0x00d5_1100,
-            0x00d5_1170,
-            0x00d5_0ec0,
-            0x00d5_1060,
-            0x00d5_1390,
-            0x00d5_05c0,
-        ])
         .run()
         .assert_same();
     }
@@ -1443,7 +1406,6 @@ mod hkpgenericconstraintdata_generic_constraints {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00d5_0450, 0x00d6_cb30])
         .run()
         .assert_same();
     }
@@ -1493,8 +1455,6 @@ mod hkpgenericconstraintdata_generic_constraints {
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })
-        .goes_by_address(&[0x00cb_ff80, 0x00d6_cd70, 0x00dc_fff0, 0x00d6_ce70])
-        .goes_by_address(&[0x00ec_62c0])
         .run()
         .assert_same();
     }
@@ -1666,7 +1626,7 @@ mod hkpfirstpersongun_geometry {
         let to = e.mem.alloc(0x10);
         store_vec(e, to, [4.0, 5.0, 6.0, 1.0]);
 args![0x5000u32, from, 0.25f32 + case.word(0) as f32 * 0.25, to, out].to_vec()
-}).goes_by_address(&[0x00c8_5750,0x00cd_2d80,0x00c9_2430]).goes_by_address(&[0x00cd_8160])
+})
 .run().assert_same();
     }
 }
@@ -1856,7 +1816,6 @@ mod hkpgravitygun_movement {
                 Ptr, f32, Ptr, Ptr
             )
         ))
-        .goes_by_address(&[0x00c7_f640, 0x00c9_c1d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2190,7 +2149,7 @@ mod hkpgravitygun_movement {
         r.e.mem.set_f32(b + 0x1ac, 3.0 + case.word(0) as f32 * 0.25);
         let g = gun(&mut r, &[a, b, c]);
 args![Ptr::<()>::new(g), 1].to_vec()
-}).goes_by_address(&[0x00ca_88e0])
+})
 .run().assert_same();
     }
 
@@ -2200,7 +2159,6 @@ args![Ptr::<()>::new(g), 1].to_vec()
             0x00e4_5ee0,
             hkpgravitygun_movement::gravity_gun_push(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00e4_5e60, 0x0056_16d0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2542,7 +2500,6 @@ args![Ptr::<()>::new(g), 1].to_vec()
             0x00e4_6080,
             hkpgravitygun_movement::gravity_gun_pull(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00e4_5a60, 0x00e4_6000])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2713,7 +2670,6 @@ args![Ptr::<()>::new(g), 1].to_vec()
     #[test]
     fn hkp_gravity_gun() {
         Diff::new(entry!(0x00e4_6260, hkpgravitygun_movement::hkp_gravity_gun(Ptr) -> Ptr))
-            .goes_by_address(&[0x00e4_6660])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2872,7 +2828,6 @@ args![Ptr::<()>::new(g), 1].to_vec()
                 r.e.mem.set_u32(0x0102_226c, 0x7f80_0001);
                 args![Ptr::<()>::new(t)].to_vec()
             })
-            .goes_by_address(&[0x00cb_0c10])
             .run()
             .assert_same();
     }
@@ -2994,7 +2949,7 @@ mod hkpextendedmeshshape_query {
 
     #[test]
     fn shapes_subpart_construct() {
-        Diff::new(entry!(0x00d5_6660, hkpextendedmeshshape_query::shapes_subpart_construct(Ptr, u32, i32, u32) -> Ptr)).goes_by_address(&[0x00cb_26e0,0x00c8_5750,0x00c9_08c0,0x00cd_4e00]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_6660, hkpextendedmeshshape_query::shapes_subpart_construct(Ptr, u32, i32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3078,7 +3033,6 @@ mod hkpfirstpersongun_scene {
             0x00e4_66e0,
             hkpfirstpersongun_scene::hkp_first_person_gun_destructor(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -3185,7 +3139,6 @@ mod hkpgenericconstraintdata_service {
             0x00d5_0c50,
             hkpgenericconstraintdata_service::releases_the_objects_and_empties_the_member(Ptr)
         ))
-        .goes_by_address(&[0x00d5_1620])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

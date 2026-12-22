@@ -12,25 +12,6 @@ use engine_typed::forms::topic_conversation;
 fn conversation_clears_old_items_runs_results_and_follows_unused_topics() {
     Diff::new(entry!(0x0061_b440,topic_conversation::create_conversation(u32,u32,u32,u32)->u32))
         .family(&LEAVES)
-        .goes_by_address(&[
-            0x005c_90d0,
-            0x0063_f7b0,
-            0x0040_1170,
-            0x0046_1690,
-            0x00ec_ada6,
-            0x0061_b320,
-            0x0061_b9f0,
-            0x0057_9200,
-            0x0061_f150,
-            0x0090_5820,
-            0x0040_3d30,
-            0x009e_32d0,
-            0x0041_3f40,
-            0x00ec_adb8,
-            0x0083_c7b0,
-            0x0096_11e0,
-            0x0083_c820,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
             Input::Flag,
@@ -151,7 +132,6 @@ fn conversation_clears_old_items_runs_results_and_follows_unused_topics() {
                 if mode == 4 { 0 } else { topic },
             ]
         })
-        .goes_by_address(&[0x005a_e380, 0x0061_b9d0, 0x0061_f170])
         .run()
         .assert_same();
 }

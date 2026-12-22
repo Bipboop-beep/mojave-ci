@@ -69,7 +69,6 @@ fn create_pose_interpolator_builds_one_at_the_target_point() {
         0x00a5_7c20,
         point3_interp_controller::create_pose_interpolator(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[POINT3_CONSTRUCT])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2]),
@@ -92,7 +91,6 @@ fn create_pose_interpolator_builds_one_at_the_target_point() {
         e.register(POINT3_CONSTRUCT, |_, a| a[0].into_ret());
         vec![this, 0]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -104,7 +102,6 @@ fn synchronize_pose_interpolator_sets_the_cast_interpolator_pose() {
         0x00a5_7cb0,
         point3_interp_controller::synchronize_pose_interpolator(Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[POINT3_SET_POSE_VALUE])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2]),
@@ -139,7 +136,6 @@ fn viewer_strings_add_the_class_name() {
         0x00a5_7d10,
         point3_interp_controller::get_viewer_strings(Ptr, Ptr)
     ))
-    .goes_by_address(&[PARENT_GET_VIEWER_STRINGS])
     .inputs(&[
         Input::Of(&[4, 3, 0]),
         Input::Of(&[2, 3, 5]),
@@ -172,8 +168,6 @@ fn viewer_strings_add_the_class_name() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

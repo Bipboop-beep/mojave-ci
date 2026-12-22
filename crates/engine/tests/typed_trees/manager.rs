@@ -94,8 +94,6 @@ impl Managers for Diff {
 
 fn manager_families(d: Diff) -> Diff {
     d.family(&pathing::PATHING)
-        .goes_by_address(&[0x00c4_5830])
-        .goes_by_address(&[0x0045_1520])
         .family(&ai::AI)
         .family(&ai_queries::AI_QUERIES)
         .family(&save::SAVE)
@@ -315,8 +313,6 @@ fn manager_construct() {
         construct_world(e, case.word(0), case.word(1), case.word(2));
         vec![dirty(e, 0x20)]
     })
-    .goes_by_address(&[0x00a7_5650])
-    .goes_by_address(&[0x00c4_2ff0])
     .run()
     .assert_same();
 }
@@ -380,7 +376,6 @@ fn full_manager(e: &mut Engine, map: bool, models: bool) -> u32 {
 fn manager_destruct() {
     Diff::new(entry!(0x0066_4740, tree_manager::destruct(Ptr<_>)))
         .manager()
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| vec![full_manager(e, case.word(0) != 0, case.word(1) != 0)])
         .run()
@@ -394,7 +389,6 @@ fn manager_delete() {
         tree_manager::delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .manager()
-    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x100])])
     .setup(|e, case| vec![full_manager(e, true, true), case.word(0)])
     .run()
@@ -405,7 +399,6 @@ fn manager_delete() {
 fn manager_destroy() {
     Diff::new(entry!(0x0066_4940, tree_manager::destroy()))
         .manager()
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             full_manager(e, true, true);
@@ -433,7 +426,6 @@ fn manager_create() {
     Diff::new(entry!(0x0066_4870, tree_manager::create(u8)))
         .manager()
         .ignore_calls(LOCK_FREE_IN_PLACE)
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),
             Input::Flag,
@@ -443,8 +435,6 @@ fn manager_create() {
             create_world(e, case.word(1) != 0, case.word(2));
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00a7_5650])
-        .goes_by_address(&[0x00c4_2ff0])
         .run()
         .assert_same();
 }
@@ -481,8 +471,6 @@ fn manager_singleton() {
             create_world(e, case.word(1) != 0, case.word(2));
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x00a7_5650])
-        .goes_by_address(&[0x00c4_2ff0])
         .run()
         .assert_same();
 }
@@ -506,8 +494,6 @@ fn manager_switches_of_a_new_manager() {
                 e.mem.set_u8(TREES + 4, case.word(0) as u8);
                 vec![]
             })
-            .goes_by_address(&[0x00a7_5650])
-            .goes_by_address(&[0x00c4_2ff0])
             .run()
             .assert_same();
     }
@@ -641,7 +627,6 @@ fn manager_model() {
         tree_manager::model(Ptr<_>, u32, u32, u32)
     ))
     .manager()
-    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5]),
         Input::Of(&[0x7ff, 0x7fe, 0]),
@@ -718,7 +703,6 @@ fn clear_world(e: &mut Engine, references: Option<&[u32]>) -> u32 {
 fn manager_clear_models() {
     Diff::new(entry!(0x0066_4cd0, tree_manager::clear_models(u8)))
         .manager()
-        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -893,9 +877,6 @@ fn canopy_world(e: &mut Engine, shadow: u32, refused: u32) {
 fn manager_canopy_shadow() {
     Diff::new(entry!(0x0066_5610, tree_manager::canopy_shadow() -> u32))
         .manager()
-        .goes_by_address(&[0x00a7_c190, 0x00a5_ff10])
-        .goes_by_address(&[0x0043_8170])
-        .goes_by_address(&[0x0043_81b0])
         .inputs(&[Input::Of(SHADOWS), Input::Of(&[0, 0x74])])
         .setup(|e, case| {
             canopy_world(e, case.word(0), case.word(1));
@@ -925,7 +906,6 @@ fn manager_canopy_shadow_reaches() {
 fn manager_clear_canopy_shadow() {
     Diff::new(entry!(0x0066_5860, tree_manager::clear_canopy_shadow()))
         .manager()
-        .goes_by_address(&[0x0045_6800])
         .inputs(&[Input::Of(SHADOWS)])
         .setup(|e, case| {
             canopy_world(e, case.word(0), 0);

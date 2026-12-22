@@ -167,12 +167,10 @@ fn scripts_quest_thunks() {
             e.register(0x0060_1370, |_, a| ret(a[0].wrapping_add(a[1])));
             vec![case.word(0), case.word(1)]
         })
-        .goes_by_address(&[0x0060_1370])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c450, quest::fn_0060c450(Ptr<_>, u32) -> u16))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8da0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8da0, |_, a| ret(a[0] ^ a[1]));
@@ -182,7 +180,6 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c460, quest::fn_0060c460(Ptr<_>, u32, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8e80])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e80, |_, _| ret(0));
@@ -192,7 +189,6 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c470, quest::fn_0060c470(Ptr<_>, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e00, |_, _| ret(0));
@@ -202,7 +198,6 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c480, quest::fn_0060c480(Ptr<_>, u32, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8e80])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e80, |_, _| ret(0));
@@ -212,7 +207,6 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c490, quest::fn_0060c490(Ptr<_>, u32) -> u16))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8da0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8da0, |_, a| ret(a[0] ^ a[1]));
@@ -222,7 +216,6 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c4a0, quest::fn_0060c4a0(Ptr<_>, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0060_8e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e00, |_, _| ret(0));
@@ -237,7 +230,6 @@ fn scripts_quest_thunks() {
 fn scripts_quest_copy_templates() {
     Diff::new(entry!(0x0060_c3c0, quest::fn_0060c3c0(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x0, 0x104, 0x200]),
             Input::Of(&[0x100, 0x0, 0x10c, 0x104, 0x200]),
@@ -261,7 +253,6 @@ fn scripts_quest_copy_templates() {
         .assert_same();
     Diff::new(entry!(0x0060_c290, quest::fn_0060c290(u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x1000, 0x1008, 0x1004, 0x0]),
             Input::Of(&[0x100c, 0x1000, 0x0]),
@@ -297,7 +288,6 @@ fn scripts_quest_fill_templates() {
         quest::fn_0060c380(u32, u32, u32, u32, u32)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0065_fe40])
     .inputs(&[
         Input::Of(&[0, 1, 3]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0xff80_0001]),
@@ -313,7 +303,6 @@ fn scripts_quest_fill_templates() {
     .assert_same();
     Diff::new(entry!(0x0060_c2e0, quest::fn_0060c2e0(u32, u32, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_fd70, 0x0065_fe40])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0x3f80_0000, 0x7f80_0001, 0xff80_0001]),
@@ -335,7 +324,6 @@ fn scripts_quest_fill_templates() {
 fn scripts_quest_copy_entries() {
     Diff::new(entry!(0x0060_c320, quest::fn_0060c320(u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_e750, 0x0065_fe40, 0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -351,7 +339,6 @@ fn scripts_quest_copy_entries() {
         .assert_same();
     Diff::new(entry!(0x0060_c270, quest::fn_0060c270(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_e750, 0x0065_fe40, 0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -456,8 +443,6 @@ fn scripts_quest_construct() {
         quest::fn_0060c4b0(Ptr<quest::TESQuest>) -> Ptr<quest::TESQuest>
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0048_3370, 0x0048_cc50, 0x0068_0890, 0x0096_a2d0])
-    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let quest = quest_world(e);
@@ -474,9 +459,6 @@ fn scripts_quest_clear() {
     Diff::new(entry!(0x0060_c760, quest::fn_0060c760(Ptr)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030, 0x0068_0fe0])
-        .goes_by_address(&[0x0046_ffb0, 0x0063_f7b0])
-        .goes_by_address(&[0x005f_5760])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -492,7 +474,6 @@ fn scripts_quest_clear() {
             }
             vec![quest]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -502,18 +483,6 @@ fn scripts_quest_destructor() {
     Diff::new(entry!(0x0060_c660, quest::fn_0060c660(Ptr)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0046_ffb0,
-            0x0048_3630,
-            0x0059_1300,
-            0x0068_08b0,
-            0x0068_0fe0,
-        ])
-        .goes_by_address(&[0x0063_f7b0])
-        .goes_by_address(&[0x005f_5760])
-        .goes_by_address(&[0x0040_2c40])
-        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -526,13 +495,10 @@ fn scripts_quest_destructor() {
             }
             vec![quest]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c840, quest::fn_0060c840(Ptr, u32) -> Ptr))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x0046_ffb0, 0x0082_56d0])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(0x0040_1030, |_, _| ret(0));
@@ -540,24 +506,11 @@ fn scripts_quest_destructor() {
             e.mem.set_u8(stage, case.word(0) as u8);
             vec![stage, case.word(1)]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c630, quest::fn_0060c630(Ptr, u32) -> Ptr))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_1030,
-            0x0046_ffb0,
-            0x0048_3630,
-            0x0059_1300,
-            0x0068_08b0,
-            0x0068_0fe0,
-        ])
-        .goes_by_address(&[0x0063_f7b0])
-        .goes_by_address(&[0x005f_5760])
-        .goes_by_address(&[0x0040_2c40])
-        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -580,8 +533,6 @@ fn scripts_quest_lists() {
     Diff::new(entry!(0x0060_c7d0, quest::fn_0060c7d0(Ptr)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x0046_ffb0, 0x0063_f7b0])
         .inputs(&[Input::Flag, Input::Of(&[1, 2])])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -590,13 +541,11 @@ fn scripts_quest_lists() {
             }
             vec![quest]
         })
-        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c870, quest::fn_0060c870(Ptr)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -630,7 +579,6 @@ fn scripts_quest_lists() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x005e_c5d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let quest = quest_world(e);
@@ -651,7 +599,6 @@ fn scripts_quest_lists() {
 fn scripts_quest_change_flag() {
     Diff::new(entry!(0x0060_ca30, quest::fn_0060ca30(Ptr, u8)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004d_5c60])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 0xfd, 0xff])])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -659,7 +606,6 @@ fn scripts_quest_change_flag() {
                 .set_u8(quest + DATA, u8::try_from(case.word(1)).unwrap());
             vec![quest, case.word(0)]
         })
-        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_cad0, quest::fn_0060cad0(u32)))
@@ -669,7 +615,6 @@ fn scripts_quest_change_flag() {
             e.register(0x004d_5e10, |_, _| ret(0));
             vec![case.word(0)]
         })
-        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
 }
@@ -680,13 +625,6 @@ fn scripts_quest_change_flag() {
 fn scripts_quest_ni_pointer_store() {
     Diff::new(entry!(0x0060_c120, quest::fn_0060c120(Ptr, u32, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[
-            0x004b_0460,
-            0x0063_1820,
-            0x0063_3c90,
-            0x006e_5cc0,
-            0x00ec_658f,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]), // index
             Input::Flag,           // the pointer to store: null or not
@@ -722,13 +660,6 @@ fn scripts_quest_ni_pointer_store() {
 fn scripts_quest_ni_array_resize() {
     Diff::new(entry!(0x0060_bef0, quest::fn_0060bef0(Ptr<NiTArray>, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[
-            0x0045_cec0,
-            0x004b_0220,
-            0x0063_1820,
-            0x0063_3c90,
-            0x006e_5cc0,
-        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 6]), // the new capacity
             Input::Of(&[0, 1, 2, 4]),    // m_usSize
@@ -753,7 +684,6 @@ fn scripts_quest_ni_array_resize() {
                 .set_u16(array + 0xc, u16::try_from(case.word(2)).unwrap());
             vec![array, case.word(0)]
         })
-        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }

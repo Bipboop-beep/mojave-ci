@@ -7,7 +7,7 @@
 //! with their colors; streams with their binary input streams; interpolators, viewer-string arrays
 //! and the exe's constants.
 //!
-//! A `typed_call!` into the animation family goes by address here (`goes_by_address`): the callee
+//! A `typed_call!` into the animation family goes by address here: the callee
 //! itself is doubled, so the test compares this function's own work, and the callee's direct
 //! branch runs in its own test.
 
@@ -72,7 +72,6 @@ fn interlocked(e: &mut Engine) {
 fn create_builds_the_controller() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00a4_b790, material_color_controller::create() -> Ptr))
-        .goes_by_address(&[0x00a5_7c80])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let success = case.word(0) != 0;
@@ -92,7 +91,6 @@ fn create_builds_the_controller() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
         .run()
         .assert_same();
 }
@@ -143,8 +141,6 @@ fn get_viewer_strings_appends_the_class_name() {
         });
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -202,7 +198,6 @@ fn is_equal_compares_selector_bits() {
         0x00a4_b540,
         material_color_controller::is_equal(Ptr, Ptr) -> u8
     ))
-    .goes_by_address(&[0x00a5_7c10])
     .inputs(&[
         Input::Of(&[0, 1, 2, 0x100]),
         Input::Of(&[0, 1, 2, 7, 8, 0x0b, 0xff, 0xffff]),
@@ -228,7 +223,6 @@ fn load_binary_takes_old_flags_or_reads_them() {
         0x00a4_b7c0,
         material_color_controller::load_binary(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a5_7c70])
     .inputs(&[
         Input::Of(&[0, 0x0a00_0101, 0x0a00_0102, 0x0a01_0067, 0x0a01_0068]),
         Input::Word,
@@ -253,7 +247,6 @@ fn load_binary_takes_old_flags_or_reads_them() {
         vec![this, stream]
     })
     .local_at(0x00ee_4000, 3, 4)
-    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -266,7 +259,6 @@ fn link_object_makes_the_interpolator_of_old_files() {
         0x00a4_b4b0,
         material_color_controller::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a4_95f0, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -329,8 +321,6 @@ fn link_object_makes_the_interpolator_of_old_files() {
         );
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -358,8 +348,6 @@ fn create_clone_copies_the_selector() {
         0x00a4_b740,
         material_color_controller::create_clone(Ptr, Ptr) -> u32
     ))
-    .goes_by_address(&[0x00a5_7c80])
-    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 0xffff]), Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the selector is written through.
@@ -384,7 +372,6 @@ fn create_clone_copies_the_selector() {
         e.mem.set_u16(this + 0x38, case.word(1) as u16);
         vec![this, case.word(2)]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -415,8 +402,6 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         }
         vec![this, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

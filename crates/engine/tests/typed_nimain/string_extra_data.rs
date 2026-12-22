@@ -15,10 +15,8 @@ const FIELD_STRING: u32 = 0x0c;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const EMPTY_HANDLE: u32 = 0x5151_0100;
 
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 const CLONE_MAP_SET: u32 = 0x00b5_7ea0;
 const STREAM_SAVE_STUB: u32 = 0x00a8_9af0;
 const EXTRA_LOAD_HELPER_A: u32 = 0x0053_9f50;
@@ -99,7 +97,6 @@ fn string_extra_data_rtti_and_is_equal() {
 fn string_extra_data_create_object_destructor_and_clone() {
     Diff::new(entry!(0x00a7_4230, string_extra_data::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -117,7 +114,6 @@ fn string_extra_data_create_object_destructor_and_clone() {
         string_extra_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -138,7 +134,6 @@ fn string_extra_data_create_object_destructor_and_clone() {
         string_extra_data::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, CLONE_MAP_SET])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -163,7 +158,6 @@ fn string_extra_data_stream_io_and_viewer_strings() {
         string_extra_data::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[EXTRA_LOAD_HELPER_A, EXTRA_LOAD_HELPER_B, NI_ALLOC, NI_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -185,7 +179,6 @@ fn string_extra_data_stream_io_and_viewer_strings() {
         string_extra_data::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STREAM_SAVE_STUB])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -219,7 +212,6 @@ fn string_extra_data_stream_io_and_viewer_strings() {
         string_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRING_ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -229,7 +221,6 @@ fn string_extra_data_stream_io_and_viewer_strings() {
         let strings = make_viewer_strings(e, if c.word(0) == 1 { 1 } else { 8 }, 2);
         vec![obj, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

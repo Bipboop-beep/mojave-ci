@@ -171,24 +171,11 @@ impl BranchDiff for Diff {
         } else {
             self
         };
-        let targets: Vec<u32> = paths
-            .iter()
-            .flat_map(|steps| {
-                steps.iter().filter_map(|s| {
-                    if let Answer(target, _) = s {
-                        Some(*target)
-                    } else {
-                        None
-                    }
-                })
-            })
-            .collect();
-        d.goes_by_address(&targets)
-            .inputs(&[
-                Input::Of(&PATHS[..paths.len()]),
-                Input::Of(if float { FLOAT_BITS } else { SEEDS }),
-            ])
-            .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
+        d.inputs(&[
+            Input::Of(&PATHS[..paths.len()]),
+            Input::Of(if float { FLOAT_BITS } else { SEEDS }),
+        ])
+        .setup(move |e, c| world(e, paths[c.word(0) as usize], c.word(1)))
     }
 }
 
@@ -495,7 +482,6 @@ fn bhk_serializable_get_viewer_strings_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -1521,7 +1507,6 @@ fn bhk_sp_collision_object_add_viewer_strings_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -1600,7 +1585,7 @@ fn bhk_multi_sphere_shape_create_cinfo_paths() {
 
 #[test]
 fn bhk_force_controller_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x00cb_9260, world_shapes::bhk_force_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&HAVOK).with_paths(&[&[Arguments(&[Zero, Bits(1)]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[Zero, Zero]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[At(0), Bits(1)]), Region(0,4), Prefix(0,1), Answer(0x00a6_d290, &[Sample(2)]), Answer(0x00aa_4060, &[Sample(4)])]], false).goes_by_address(&[0x00a6_d290]).run().assert_same();
+    Diff::new(entry!(0x00cb_9260, world_shapes::bhk_force_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&HAVOK).with_paths(&[&[Arguments(&[Zero, Bits(1)]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[Zero, Zero]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[At(0), Bits(1)]), Region(0,4), Prefix(0,1), Answer(0x00a6_d290, &[Sample(2)]), Answer(0x00aa_4060, &[Sample(4)])]], false).run().assert_same();
 }
 
 #[test]
@@ -1684,7 +1669,6 @@ fn bhk_force_controller_apply_force_paths() {
         ],
         true,
     )
-    .goes_by_address(&[0x0063_1100])
     .run()
     .assert_same();
 }
@@ -3249,7 +3233,6 @@ fn bhklimitedhingeconstraint_create_data_paths() {
 #[test]
 fn bhk_rigid_body_t_create_clone_paths() {
     Diff::new(entry!(0x00cb_3a40, world_shapes::bhk_rigid_body_t_create_clone(Ptr, u32) -> Ptr))
-        .goes_by_address(&[0x00c8_76f0, 0x00cb_39d0, 0x00cb_30d0, 0x00c8_7700])
         .with_paths(
             &[&[
                 Arguments(&[At(0), At(2)]),
@@ -3273,7 +3256,6 @@ fn bhk_rigid_body_t_create_clone_paths() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -3663,7 +3645,6 @@ fn bhkextradata_update_interlocked_increment_paths() {
         0x00cc_2080,
         world_shapes::bhkextradata_update_interlocked_increment(Ptr, u32)
     ))
-    .goes_by_address(&[0x00cc_1a10])
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],

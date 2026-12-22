@@ -40,9 +40,6 @@ fn copy_constructs_and_copies_through_active_effect() {
         effect::disintegrate_weapon_effect_copy(Ptr) -> u32
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0040_1000])
-    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
-    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -68,9 +65,6 @@ fn start_damages_the_held_weapon_and_reports_it() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .family(&engine_typed::animation::ANIMATION)
-    .goes_by_address(&[0x0082_2b40])
-    .goes_by_address(&[0x005b_6f70])
-    .goes_by_address(&[0x004b_e2d0])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
@@ -92,7 +86,6 @@ fn start_damages_the_held_weapon_and_reports_it() {
         e.register(0x0070_3c00, ok);
         vec![super::effect_with_magnitude(e, 0x48, magnitude)]
     })
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

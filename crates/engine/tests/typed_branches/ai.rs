@@ -644,7 +644,6 @@ fn queries_from_009931a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009a_fc70, methods::explosion_query_offset(Ptr, u32) -> u32))
-        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .with_paths(
             &[&[
@@ -662,7 +661,6 @@ fn queries_from_009931a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009b_2dd0, methods::explosion_query_offset_2(Ptr, Ptr) -> Ptr))
-        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .with_paths(
             &[&[
@@ -2218,7 +2216,6 @@ fn slots_from_0097f930() {
         ],
         false,
     )
-    .goes_by_address(&[0x0099_a840])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2666,7 +2663,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2689,7 +2685,6 @@ fn conditions_from_008e5670() {
         ],
         true,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2712,7 +2707,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2731,7 +2725,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2754,7 +2747,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2784,7 +2776,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2807,7 +2798,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_52e0, methods::highprocess_initialize(Ptr, Ptr) -> Ptr))
@@ -2840,10 +2830,9 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0090_56c0, methods::bst_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0090_5670, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0090_5670, &[Sample(2)])]], false).goes_by_address(&[0x00a6_d2d0]).run().assert_same();
+    Diff::new(entry!(0x0090_56c0, methods::bst_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0090_5670, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0090_5670, &[Sample(2)])]], false).run().assert_same();
     Diff::new(entry!(0x0090_57d0, methods::highprocess_initialize_2(Ptr, u32) -> Ptr))
         .family(&AI)
         .with_paths(
@@ -2868,7 +2857,6 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_5aa0, methods::highprocess_test_free_list_take(Ptr, Ptr, Ptr) -> bool))
@@ -2887,7 +2875,6 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_5b00, methods::construct_2(Ptr, u32)))
@@ -2908,10 +2895,9 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0090_6130, methods::lip_task_map_iterator_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0090_6110, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0090_6110, &[Sample(2)])]], false).goes_by_address(&[0x00a6_d2d0]).run().assert_same();
+    Diff::new(entry!(0x0090_6130, methods::lip_task_map_iterator_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0090_6110, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0090_6110, &[Sample(2)])]], false).run().assert_same();
     Diff::new(entry!(0x0090_67f0, methods::lock_free_map_destruct(Ptr, u32) -> Ptr))
         .family(&AI)
         .with_paths(
@@ -2928,7 +2914,6 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2945,7 +2930,6 @@ fn conditions_from_008e5670() {
         ],
         false,
     )
-    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_1e30, methods::middlehighprocess_query_animation_call(u32) -> u32))
@@ -2967,7 +2951,6 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -3508,7 +3491,6 @@ fn conditions_from_009526f0() {
         methods::player_character_setup_3rd_person_camera_caster(Ptr)
     ))
     .family(&AI)
-    .goes_by_address(&[0x0062_1370, 0x0062_1440])
     .with_paths(
         &[
             &[

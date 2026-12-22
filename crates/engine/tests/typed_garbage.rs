@@ -159,7 +159,6 @@ fn garbage_simple_helpers() {
     Diff::new(entry!(0x00867f50, garbage::collector::fn_00867f50(u32)))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_fbf0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -171,7 +170,6 @@ fn garbage_simple_helpers() {
     Diff::new(entry!(0x00867f70, garbage::collector::fn_00867f70() -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0078_d200])
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -217,7 +215,6 @@ fn guard_remembers_an_active_kind() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_fbf0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -236,7 +233,6 @@ fn guard_removes_only_the_kind_it_set() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_fba0])
     .inputs(&[Input::Word, Input::Flag, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -253,7 +249,6 @@ fn checks_the_inner_objects_destruction_flag() {
     Diff::new(entry!(0x0086_8250, garbage::collector::fn_00868250(Ptr) -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0078_d200])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -282,7 +277,6 @@ fn garbage_array_helpers() {
     Diff::new(entry!(0x008691b0, garbage::collector::fn_008691b0(Ptr) -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0078_d200])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);
@@ -297,7 +291,6 @@ fn garbage_array_helpers() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_cec0, 0x0055_9a40, 0x0065_8930])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, _c| {
         world(e);
@@ -311,7 +304,6 @@ fn garbage_array_helpers() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, _c| {
         world(e);
@@ -327,8 +319,6 @@ fn garbage_array_classes() {
     Diff::new(entry!(0x00418e00, garbage::collector::fn_00418e00(Ptr, u32) -> Ptr))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1030])
-        .goes_by_address(&[0x004a_ae50])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -340,7 +330,6 @@ fn garbage_array_classes() {
     Diff::new(entry!(0x004b0220, garbage::collector::fn_004b0220(Ptr) -> u32))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0066_7120])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, &[0x11])]
@@ -354,7 +343,6 @@ fn garbage_array_classes() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_cec0, 0x0063_3c90, 0x006e_5cc0])
     .setup(|e, _| {
         world(e);
         vec![array(e, 2, 1, &[0x11])]
@@ -368,7 +356,6 @@ fn garbage_array_classes() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0045_cec0, 0x0055_9a40, 0x0063_3c90, 0x006e_5cc0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -385,7 +372,6 @@ fn garbage_collector_core() {
     Diff::new(entry!(0x00867f80, garbage::collector::fn_00867f80()))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_fba0])
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -399,7 +385,6 @@ fn garbage_collector_core() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_fba0, 0x0040_fbf0, 0x0065_8930])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);

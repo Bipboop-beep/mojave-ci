@@ -24,7 +24,6 @@ fn register_streamables_answers_the_base_registration() {
         });
         vec![note, stream]
     })
-    .goes_by_address(&[0x00a5_d2f0])
     .run()
     .assert_same();
 }
@@ -54,7 +53,6 @@ fn is_equal_compares_arm_gain_and_state() {
             e.register(0x00a5_d470, |e, a| e.mem.u32(a[0] + 4).into_ret());
             vec![a, b]
         })
-        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
 }
@@ -73,8 +71,6 @@ fn deleting_destructor_deletes_on_bit_0() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![note, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
-    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -99,8 +95,6 @@ fn factory_builds_the_note() {
             });
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -127,8 +121,6 @@ fn clone_copies_the_note_members() {
             e.mem.set_u32(original + 0x18, case.word(2));
             vec![original, 0x200]
         })
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
         .run()
         .assert_same();
 }
@@ -141,7 +133,6 @@ fn parse_text_key_reads_arm_gain_and_state() {
         grab_ik_note::parse_text_key(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a8_8b80, 0x00a8_8bc0, 0x00a8_8c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let texts = [
@@ -283,7 +274,6 @@ fn load_binary_reads_the_three_fields() {
             let this = e.mem.alloc(0x1c);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -293,7 +283,6 @@ fn save_binary_writes_the_three_fields() {
     Diff::new(entry!(0x00a4_45c0, grab_ik_note::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
         .stack_bytes(0)
-        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let (stream, _, _) = note_stream(e, &[]);
@@ -338,9 +327,6 @@ fn get_viewer_strings_falls_through_the_switches() {
         e.mem.set_u32(this + 0x18, case.word(1));
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a5_d6e0])
-    .goes_by_address(&[0x00a7_d550, 0x00a7_d5e0])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

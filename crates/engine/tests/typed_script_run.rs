@@ -180,8 +180,6 @@ impl Common for Diff {
         self.family(&scripts::SCRIPTS)
             .family(&leaf::LEAVES)
             .allow_nan_payloads()
-            // The command record lookup is the game update family's (typed_game_update.rs).
-            .goes_by_address(&[0x005b_1120, 0x0096_a2d0])
     }
 }
 
@@ -194,7 +192,6 @@ fn scripts_run() {
         run::script_run(Ptr<_>, u32, u32, u32, u8) -> bool
     ))
     .common()
-    .goes_by_address(&[QUEST_DELAY])
     .inputs(&[
         Input::Of(&[2, 4, 5, 0x40]),
         Input::Flag,
@@ -515,8 +512,6 @@ fn locals(e: &mut Engine, master: bool) -> u32 {
 fn scripts_set_variable_and_action_flags() {
     Diff::new(entry!(0x005a_9290, run::set_variable(Ptr<_>, u32, f64)))
         .common()
-        .goes_by_address(&[0x004f_d3c0])
-        .goes_by_address(&[0x0048_2720])
         .inputs(&[
             Input::Of(&[1, 2, 9, 5]),
             // The double's high word (its low word is 1): 1.5, a tiny number, a signalling NaN with
@@ -555,7 +550,6 @@ fn scripts_set_variable_and_action_flags() {
             // The double: high word from the input, low word a pattern (a signalling NaN's payload).
             vec![l, case.word(0), 0x0000_0001, case.word(1)]
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     // The empty-list exits: a variable list whose first node has no item (the list of a script
@@ -563,9 +557,6 @@ fn scripts_set_variable_and_action_flags() {
     // not.
     Diff::new(entry!(0x005a_9290, run::set_variable(Ptr<_>, u32, f64)))
         .common()
-        .goes_by_address(&[0x004f_d3c0])
-        .goes_by_address(&[0x004f_d3c0])
-        .goes_by_address(&[0x0048_2720])
         .inputs(&[
             Input::Of(&[1, 2]),
             Input::Flag,
@@ -600,7 +591,6 @@ fn scripts_set_variable_and_action_flags() {
             e.mem.set_u32(ANSWER_NAME, 0x0050_2000);
             vec![l, 1, 0, 0x3ff8_0000]
         })
-        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     // The action list: whole, none, a first node with no item (an empty list), an item-0 node in

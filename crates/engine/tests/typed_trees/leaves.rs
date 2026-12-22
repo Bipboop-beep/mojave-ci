@@ -158,17 +158,14 @@ fn leaves_collision_objects() {
     const DESTRUCT: &[(u32, usize)] = &[];
     Diff::new(entry!(0x0066_b640, tree_collision::construct_collision_object(Ptr) -> Ptr))
         .of_a_wrapper(&[])
-        .goes_by_address(&[0x00a8_0fa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d3a0, tree_collision::construct_sp_collision_object(Ptr, u32) -> Ptr))
         .of_a_wrapper(CONSTRUCT_FOR)
-        .goes_by_address(&[0x00a8_10d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d3d0, tree_collision::construct_p_collision_object(Ptr, u32) -> Ptr))
         .of_a_wrapper(CONSTRUCT_FOR)
-        .goes_by_address(&[0x00a8_10d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -176,12 +173,10 @@ fn leaves_collision_objects() {
         tree_collision::destruct_p_collision_object(Ptr)
     ))
     .of_a_wrapper(DESTRUCT)
-    .goes_by_address(&[0x00a8_0fc0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0066_d440, tree_collision::delete_sp_collision_object(Ptr, u32) -> Ptr))
         .of_a_wrapper(DESTRUCT)
-        .goes_by_address(&[0x00a8_0fc0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -189,7 +184,6 @@ fn leaves_collision_objects() {
         tree_collision::destruct_sp_collision_object(Ptr)
     ))
     .of_a_wrapper(DESTRUCT)
-    .goes_by_address(&[0x00a8_0fc0])
     .run()
     .assert_same();
 }
@@ -198,17 +192,14 @@ fn leaves_collision_objects() {
 fn leaves_delete_shapes() {
     Diff::new(entry!(0x0066_d520, tree_collision::delete_multi_sphere(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d620, tree_collision::delete_transform_shape(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d740, tree_collision::delete_capsule(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
-        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -221,7 +212,6 @@ fn leaves_construct_shapes() {
         .assert_same();
     Diff::new(entry!(0x0066_d590, tree_collision::construct_transform_shape(Ptr, u32) -> Ptr))
         .constructs_a_shape([0x00a5_d3a0, TRANSFORM_INIT, 0x0126_81b0])
-        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d6a0, tree_collision::construct_capsule(Ptr, u32) -> Ptr))
@@ -242,7 +232,6 @@ fn leaves_construct_infos() {
         .assert_same();
     Diff::new(entry!(0x0066_d770, tree_collision::construct_spheres_info(Ptr) -> Ptr))
         .constructs_an_info()
-        .goes_by_address(&[0x0062_99a0])
         .run()
         .assert_same();
 }
@@ -619,14 +608,10 @@ fn leaves_make_havok_leaves() {
     ))
     .nodes()
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[0x0062_99a0])
     .inputs(LEAVES)
     .expect_stops(missing_child)
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
-    .goes_by_address(&[0x0056_ea40])
-    .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x00a8_10d0])
     .run()
     .assert_same();
 }
@@ -697,13 +682,10 @@ fn leaves_make_havok_leaves_rounding() {
     ))
     .nodes()
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[0x0062_99a0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
-    .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x00a8_10d0])
     .run()
     .assert_same();
 }

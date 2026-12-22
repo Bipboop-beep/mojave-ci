@@ -136,7 +136,6 @@ mod character_proxy {
             ) -> Ptr<cp::AhkpCharacterProxy>
         ))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x00ed_2808, 0x00ec_9f70])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             crate::trig_fixture::install_trig(e);
@@ -194,9 +193,6 @@ mod character_proxy {
             e.register_double(0x0900_0001, move |_, _| answer(info));
             vec![proxy, 0x5000]
         })
-        .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -208,7 +204,6 @@ mod character_proxy {
             cp::bhk_character_proxy_link_object(Ptr<cp::BhkCharacterProxy>, u32)
         ))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let info = e.mem.alloc(0x80);
@@ -222,7 +217,6 @@ mod character_proxy {
             });
             vec![proxy, 0x5000]
         })
-        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -247,8 +241,6 @@ mod character_proxy {
             e.register(NI_OBJECT_REGISTER_STREAMABLES, |_, _| answer(7));
             vec![this, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }
@@ -271,7 +263,6 @@ mod character_proxy {
             e.register(SERIALIZABLE_SAVE_BINARY, nothing);
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -298,7 +289,6 @@ mod character_proxy {
             e.register(0x00cd_2a50, nothing);
             vec![this, c.word(0)]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -339,7 +329,6 @@ mod character_proxy {
             e.mem.set_u32(word, 0x55);
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -350,10 +339,7 @@ mod character_proxy {
             0x00ca_c250,
             cp::bhk_character_proxy_create_clone(Ptr<cp::BhkCharacterProxy>, u32) -> u32
         ))
-        .goes_by_address(&[0x00aa_13e0])
-        .goes_by_address(&[0x00c8_76f0, 0x00c8_7700])
         .inputs(&[Input::Of(&[0u32, 1])])
-        .goes_by_address(&[0x00c6_ce80])
         .setup(|e, c| {
             e.register(SERIALIZABLE_CLONE_LOCK, nothing);
             e.register(SERIALIZABLE_CLONE_UNLOCK, nothing);
@@ -368,8 +354,6 @@ mod character_proxy {
             e.register(SERIALIZABLE_COPY_MEMBERS, nothing);
             vec![e.mem.alloc(0x3e0), 0x2222]
         })
-        .goes_by_address(&[0x00a7_d330])
-        .goes_by_address(&[0x00c8_7600])
         .run()
         .assert_same();
     }
@@ -381,7 +365,6 @@ mod character_proxy {
             cp::bhk_character_proxy_init(Ptr<cp::BhkCharacterProxy>, Ptr)
         ))
         .inputs(&[Input::Word, Input::Word])
-        .goes_by_address(&[0x00ca_bec0, 0x00c8_5750])
         .setup(|e, _| {
             let allocator = object_with_slots(e, 0x0200_1000, 0x20, &[(4, 0x0900_0010)]);
             let router = e.mem.alloc(0x20);
@@ -406,7 +389,6 @@ mod character_proxy {
             e.mem.set_u32(word, 0x66);
             vec![proxy, 0x9000]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -429,7 +411,6 @@ mod character_proxy {
             e.register_double(INTERLOCKED_DECREMENT, move |_, _| answer(remaining));
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -451,7 +432,6 @@ mod character_proxy {
             e.mem.set_u32(hk + 0xc0, 0xdead);
             vec![this, 1]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -536,7 +516,6 @@ mod character_proxy {
             e.register_double(0x0900_0061, |_, a| answer(a[0] + 2));
             vec![this]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -548,7 +527,6 @@ mod character_proxy {
             cp::bhk_character_proxy_get_viewer_strings(Ptr<cp::BhkCharacterProxy>, u32)
         ))
         .family_with_doubles(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let thread = e.tls();
@@ -581,7 +559,6 @@ mod character_proxy {
             e.register(STRINGS_GROW, nothing);
             vec![proxy, strings]
         })
-        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }

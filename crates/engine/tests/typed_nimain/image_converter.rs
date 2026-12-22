@@ -1,6 +1,6 @@
 //! Differential tests for `NiImageConverter` (`00a76640`..`00a76c10`).
 
-use super::math_world::{object_world, stream_lifecycle_doubles, STREAM_LIFECYCLE};
+use super::math_world::{object_world, stream_lifecycle_doubles};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -78,7 +78,6 @@ fn image_converter_lifecycle_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6650, image_converter::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -117,7 +116,6 @@ fn setup_destruct(
 fn image_converter_destruction_singleton_and_palette() {
     Diff::new(entry!(0x00a7_6680, image_converter::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| setup_destruct(e, c, false))
@@ -129,8 +127,6 @@ fn image_converter_destruction_singleton_and_palette() {
         image_converter::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(STREAM_LIFECYCLE)
-    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| setup_destruct(e, c, true))
@@ -139,8 +135,6 @@ fn image_converter_destruction_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6ab0, image_converter::init_default()))
         .family(&NIMAIN)
-        .goes_by_address(STREAM_LIFECYCLE)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -160,7 +154,6 @@ fn image_converter_destruction_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6b30, image_converter::shutdown_default()))
         .family(&NIMAIN)
-        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -233,7 +226,6 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::read_image_file_info(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -268,7 +260,6 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::read_image_file(Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -301,9 +292,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         0x00a7_6890,
         image_converter::can_convert_pixel_data(Ptr, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x00a7_65c0])
     .family(&NIMAIN)
-    .goes_by_address(&[FORMAT_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -319,14 +308,6 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_filename_to_platform_specific(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_ALLOC,
-        FILENAME_CONSTRUCT,
-        STRCPY_S,
-        FILENAME_JOIN,
-        STRNCPY_S,
-        0x00a7_65c0,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -355,7 +336,6 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_filename_to_platform_specific_fixed(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, STRCPY_S, FILENAME_JOIN, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -392,7 +372,6 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_pixel_data(Ptr, Ptr, Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY, 0x00a7_65c0, FORMAT_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {

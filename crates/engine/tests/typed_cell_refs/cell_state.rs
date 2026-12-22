@@ -554,366 +554,6 @@ const WORLD_SPACE_CELL_REFERENCES: u32 = 0x0058_7870;
 const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const WORLD_SPACE_RELEASE_CELL: u32 = 0x0058_7760;
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x0045_36e0;
-const STATE_CALLS: &[u32] = &[
-    WATER_LISTENER_GET,
-    WATER_CONSTRUCT,
-    BROAD_PHASE_CONSTRUCT,
-    COLLISION_WORLD_CONSTRUCT,
-    LISTENER_OBJECT_CONSTRUCT,
-    LISTENER_CONSTRUCT,
-    PORTAL_GRAPH_CONSTRUCT,
-    PORTAL_ALWAYS_RENDER_ADD,
-    PORTAL_ALWAYS_RENDER_REMOVE,
-    PORTAL_ALWAYS_RENDER_SET,
-    CREATE_DIRECTORY,
-    0x0040_1000,
-    0x0040_1020,
-    0x0040_1030,
-    0x0040_1170,
-    0x0040_1280,
-    0x0040_13e0,
-    0x0040_1500,
-    0x0040_1660,
-    0x0040_1680,
-    0x0040_2d00,
-    0x0040_3d30,
-    0x0040_3e20,
-    0x0040_4eb0,
-    0x0040_4ee0,
-    0x0040_5430,
-    0x0040_6d00,
-    0x0040_6d90,
-    0x0040_77c0,
-    0x0040_8d60,
-    0x0040_8da0,
-    0x0040_fbe0,
-    0x0041_0360,
-    0x0041_03b0,
-    0x0041_27e0,
-    0x0041_2970,
-    0x0041_44a0,
-    0x0041_6be0,
-    0x0041_b8d0,
-    0x0041_ba60,
-    0x0041_bce0,
-    0x0041_c390,
-    0x0041_c460,
-    0x0041_fbe0,
-    0x0042_0ed0,
-    0x0042_1850,
-    0x0042_1940,
-    0x0042_1a70,
-    0x0042_26e0,
-    0x0042_5fd0,
-    0x0042_80f0,
-    0x0042_ce10,
-    0x0042_f4c0,
-    0x0042_fa20,
-    0x0042_fa40,
-    0x0042_fb00,
-    0x0043_0830,
-    0x0043_8170,
-    0x0043_81b0,
-    0x0043_96b0,
-    0x0043_9920,
-    0x0043_9f90,
-    0x0043_b230,
-    0x0043_b2b0,
-    0x0043_b480,
-    0x0043_b4a0,
-    0x0043_c490,
-    0x0043_c4b0,
-    0x0043_d410,
-    0x0043_d450,
-    0x0043_f8d0,
-    0x0043_fa80,
-    0x0043_fcd0,
-    0x0044_0460,
-    0x0044_0d80,
-    0x0044_0da0,
-    0x0044_4850,
-    0x0044_a670,
-    0x0044_ddc0,
-    0x0045_0b80,
-    0x0045_0f90,
-    0x0045_0fd0,
-    0x0045_12a0,
-    0x0045_18e0,
-    0x0045_23e0,
-    0x0045_2e50,
-    0x0045_34f0,
-    0x0045_3720,
-    0x0045_4380,
-    0x0045_43c0,
-    0x0045_4ae0,
-    0x0045_4c20,
-    0x0045_5130,
-    0x0045_6630,
-    0x0045_6c70,
-    0x0045_6fc0,
-    0x0045_7fe0,
-    0x0045_8b50,
-    0x0045_8be0,
-    0x0045_bb80,
-    0x0045_bc00,
-    0x0045_c670,
-    0x0045_cec0,
-    0x0046_0340,
-    0x0046_10d0,
-    0x0046_2230,
-    0x0046_4f60,
-    0x0046_4fc0,
-    0x0046_7bb0,
-    0x0046_94e0,
-    0x0046_9500,
-    0x0046_9860,
-    0x0046_ffb0,
-    0x0047_0470,
-    0x0047_1c20,
-    0x0047_2660,
-    0x0047_26b0,
-    0x0047_26f0,
-    0x0047_27f0,
-    0x0047_2fe0,
-    0x0047_3310,
-    0x0047_6ab0,
-    0x0047_b250,
-    0x0047_c850,
-    0x0048_3370,
-    0x0048_3630,
-    0x0048_3710,
-    0x0048_39c0,
-    0x0048_3d20,
-    0x0048_4020,
-    0x0048_4150,
-    0x0048_4ab0,
-    0x0048_4bf0,
-    0x0048_4c20,
-    0x0048_4c50,
-    0x0048_4ce0,
-    0x0048_4d00,
-    0x0048_4d20,
-    0x0048_4d40,
-    0x0048_4d60,
-    0x0048_4da0,
-    0x0048_4e60,
-    0x0048_5110,
-    0x0048_5270,
-    0x0048_55a0,
-    0x0048_5680,
-    0x0048_56f0,
-    0x0048_58f0,
-    0x0048_5910,
-    0x0048_5990,
-    0x0048_5d50,
-    0x0048_67a0,
-    0x0048_7010,
-    0x0048_7050,
-    0x0048_9100,
-    0x0048_cee0,
-    0x0048_d150,
-    0x0048_e270,
-    0x0048_e2e0,
-    0x0049_7280,
-    0x004a_3e90,
-    0x004a_ddc0,
-    0x004b_9ba0,
-    0x004e_d780,
-    0x004f_6640,
-    0x004f_d3c0,
-    0x004f_d3e0,
-    0x0050_ebf0,
-    0x0051_8080,
-    0x0052_4cf0,
-    0x0052_6f20,
-    0x0052_70b0,
-    0x0053_40e0,
-    0x0053_7b30,
-    0x0054_1a30,
-    0x0054_1ac0,
-    0x0054_1ae0,
-    0x0054_1b00,
-    0x0054_1c80,
-    0x0054_1cd0,
-    0x0054_2040,
-    0x0054_2d20,
-    0x0054_3c30,
-    0x0054_41b0,
-    0x0054_4210,
-    0x0054_4280,
-    0x0054_42c0,
-    0x0054_45d0,
-    0x0054_4600,
-    0x0054_4630,
-    0x0054_4c30,
-    0x0054_4c60,
-    0x0054_4ce0,
-    0x0054_4f60,
-    0x0054_5030,
-    0x0054_51d0,
-    0x0054_5740,
-    0x0054_5960,
-    0x0054_5a30,
-    0x0054_5b30,
-    0x0054_5c10,
-    0x0054_5cb0,
-    0x0054_5cf0,
-    0x0054_67c0,
-    0x0054_68b0,
-    0x0054_68d0,
-    0x0054_68f0,
-    0x0054_6910,
-    0x0054_6930,
-    0x0054_6950,
-    0x0054_6a40,
-    0x0054_6af0,
-    0x0054_6bf0,
-    0x0054_6c70,
-    0x0054_70a0,
-    0x0054_7440,
-    0x0054_9580,
-    0x0054_97a0,
-    0x0054_a050,
-    0x0054_aa60,
-    0x0054_af40,
-    0x0054_b800,
-    0x0054_ddd0,
-    0x0054_def0,
-    0x0055_10b0,
-    0x0055_16c0,
-    0x0055_2790,
-    0x0055_2ba0,
-    0x0055_2bb0,
-    0x0055_2da0,
-    0x0055_2dc0,
-    0x0055_32a0,
-    0x0055_3300,
-    0x0055_33c0,
-    0x0055_33f0,
-    0x0055_3440,
-    0x0055_3480,
-    0x0055_34f0,
-    0x0055_3520,
-    0x0055_4010,
-    0x0055_4590,
-    0x0055_5bc0,
-    0x0055_5be0,
-    0x0055_6850,
-    0x0055_7470,
-    0x0055_74d0,
-    0x0055_75d0,
-    0x0055_76c0,
-    0x0055_7760,
-    0x0055_77b0,
-    0x0055_7c40,
-    0x0055_7da0,
-    0x0055_8200,
-    0x0055_8220,
-    0x0055_8310,
-    0x0055_8330,
-    0x0055_8430,
-    0x0055_85e0,
-    0x0055_8600,
-    0x0055_8690,
-    0x0055_8b40,
-    0x0055_8b60,
-    0x0055_8d40,
-    0x0055_8d70,
-    0x0055_8da0,
-    0x0055_8f20,
-    0x0055_9020,
-    0x0055_9120,
-    0x0055_91d0,
-    0x0055_9450,
-    0x0055_9460,
-    0x0055_94b0,
-    0x0056_0d30,
-    0x0056_51e0,
-    0x0056_53d0,
-    0x0056_5480,
-    0x0056_56d0,
-    0x0056_b250,
-    0x0056_fa00,
-    0x0058_6170,
-    0x0058_7410,
-    0x0058_efd0,
-    0x0059_1300,
-    0x005b_5e40,
-    0x005d_43c0,
-    0x005f_36f0,
-    0x0062_0b80,
-    0x0063_3c90,
-    0x0063_f7b0,
-    0x0066_29f0,
-    0x0066_b0d0,
-    0x0068_15c0,
-    0x006a_37a0,
-    0x006a_5bb0,
-    0x006a_9540,
-    0x006c_0720,
-    0x006c_0c30,
-    0x006c_0c80,
-    0x006c_0f10,
-    0x006c_1060,
-    0x006c_1170,
-    0x006c_62d0,
-    0x006c_6920,
-    0x006f_cfa0,
-    0x006f_d010,
-    0x0070_58c0,
-    0x0070_ec90,
-    0x0072_6070,
-    0x007a_f430,
-    0x0082_56d0,
-    0x0082_5c00,
-    0x0084_4700,
-    0x0084_95d0,
-    0x0084_9b10,
-    0x0084_a7c0,
-    0x0084_e3a0,
-    0x0085_79b0,
-    0x0085_79e0,
-    0x0085_f850,
-    0x0086_2110,
-    0x0086_48e0,
-    0x0086_4980,
-    0x0086_49a0,
-    0x0086_5df0,
-    0x0086_5e50,
-    0x0086_5e70,
-    0x0086_ff70,
-    0x0087_27b0,
-    0x0087_7a30,
-    0x0087_9940,
-    0x0087_99c0,
-    0x0087_9da0,
-    0x0087_a100,
-    0x008d_6f30,
-    0x008d_f040,
-    0x0092_9260,
-    0x0096_04f0,
-    0x0096_11e0,
-    0x0096_a2d0,
-    0x0096_ae90,
-    0x0099_38b0,
-    0x0099_e040,
-    0x009d_9f20,
-    0x00a5_9c60,
-    0x00a5_c570,
-    0x00a5_ecb0,
-    0x00aa_13e0,
-    0x00af_f0b0,
-    0x00b0_0260,
-    0x00b5_ac60,
-    0x00b5_ddf0,
-    0x00c4_6970,
-    0x00c5_b5d0,
-    0x00c6_a620,
-    0x00c9_9ff0,
-    0x00ec_43fb,
-    0x00ec_4835,
-    0x00ec_6130,
-];
 
 struct Script {
     queue: VecDeque<(u32, Vec<u8>)>,
@@ -6496,7 +6136,6 @@ fn prepare_the_test_cell_is_rendered_from_the_reference_positions(e: &mut Engine
 #[test]
 fn state_cell_static_flag() {
     Diff::new(entry!(0x0054_68f0, cell_state::cell_static_flag(u8) -> bool))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6514,7 +6153,6 @@ fn state_cell_static_flag() {
 #[test]
 fn state_has_cell_world_flag() {
     Diff::new(entry!(0x0055_2470, cell_state::has_cell_world_flag(Ptr) -> bool))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_flag_100000_is_tested_through_the_flag_word_helper(e))
@@ -6525,7 +6163,6 @@ fn state_has_cell_world_flag() {
 #[test]
 fn state_initialize_render_limits() {
     Diff::new(entry!(0x0055_7d50, cell_state::initialize_render_limits(Ptr) -> Ptr))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_render_limits_default_to_the_game_values(e))
@@ -6536,7 +6173,6 @@ fn state_initialize_render_limits() {
 #[test]
 fn state_create_vector() {
     Diff::new(entry!(0x0055_32a0, cell_state::create_vector(Ptr, f32, f32, f32, f32) -> Ptr))
-        .goes_by_address(STATE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6551,7 +6187,6 @@ fn state_store_render_statistics() {
         0x0055_8600,
         cell_state::store_render_statistics(Ptr, cell_state::StatisticOutputs)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_statistics_words_are_stored_through_the_pointers_in_order(e))
@@ -6564,7 +6199,6 @@ fn state_tes_object_cell_calc_ext_group_block_key() {
     Diff::new(
         entry!(0x0054_4280, cell_state::tes_object_cell_calc_ext_group_block_key(i32, i32) -> u32),
     )
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6579,7 +6213,6 @@ fn state_tes_object_cell_calc_ext_group_block_key() {
 #[test]
 fn state_tes_object_cell_calc_ext_group_sub_block_key() {
     Diff::new(entry!(0x0054_42c0, cell_state::tes_object_cell_calc_ext_group_sub_block_key(i32, i32) -> u32))
-       .goes_by_address(STATE_CALLS)
 
 
        .inputs(&[Input::Of(&[0])])
@@ -6594,7 +6227,6 @@ fn state_submit_reference_models() {
         0x0055_7470,
         cell_state::submit_reference_models(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_references_of_the_cell_are_handed_to_the_loaded_collection(e))
@@ -6608,7 +6240,6 @@ fn state_remove_activating_reference() {
         0x0054_5670,
         cell_state::remove_activating_reference(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6626,7 +6257,6 @@ fn state_cell_block_key() {
         0x0054_41b0,
         cell_state::cell_block_key(Ptr<TESObjectCELL>) -> u32
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6644,7 +6274,6 @@ fn state_resolve_buffer_owner() {
         0x0055_59d0,
         cell_state::resolve_buffer_owner(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6663,7 +6292,6 @@ fn state_cell_sub_block_key() {
         0x0054_4210,
         cell_state::cell_sub_block_key(Ptr<TESObjectCELL>) -> u32
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6678,7 +6306,6 @@ fn state_cell_sub_block_key() {
 #[test]
 fn state_add_vectors() {
     Diff::new(entry!(0x0055_3f70, cell_state::add_vectors(Ptr, Ptr)))
-        .goes_by_address(STATE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6693,7 +6320,6 @@ fn state_tes_object_cell_remove_emittance_ref() {
         0x0054_5360,
         cell_state::tes_object_cell_remove_emittance_ref(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6711,8 +6337,6 @@ fn state_prepare_reference_models() {
         0x0055_73e0,
         cell_state::prepare_reference_models(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x00b6_bb30])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_models_of_the_references_are_prepared_and_made_opaque(e))
@@ -6726,8 +6350,6 @@ fn state_restore_cell_flags() {
         0x0055_5a50,
         cell_state::restore_cell_flags(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(&[0x0054_6b10])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6742,7 +6364,6 @@ fn state_restore_cell_flags() {
 #[test]
 fn state_allocate_aligned() {
     Diff::new(entry!(0x0055_3320, cell_state::allocate_aligned(u8, u32) -> u32))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6758,7 +6379,6 @@ fn state_allocate_aligned() {
 #[test]
 fn state_tes_object_cell_get_seen_value() {
     Diff::new(entry!(0x0055_6870, cell_state::tes_object_cell_get_seen_value(Ptr) -> i32))
-        .goes_by_address(STATE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
@@ -6778,7 +6398,6 @@ fn state_tes_object_cell_get_seen_value() {
             12 => prepare_exterior_seen_value_at_one_edge_asks_the_neighbour_cell(e, 2),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0058_75a0])
         .run()
         .assert_same();
 }
@@ -6789,8 +6408,6 @@ fn state_ray_test_children() {
         0x0055_3d00,
         cell_state::ray_test_children(Ptr<TESObjectCELL>, Ptr, u32, u32, f32, i8) -> bool
     ))
-    .goes_by_address(&[0x004b_2780])
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6811,7 +6428,6 @@ fn state_ray_test_children() {
 #[test]
 fn state_release_cell_statics() {
     Diff::new(entry!(0x0054_1c00, cell_state::release_cell_statics()))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6819,7 +6435,6 @@ fn state_release_cell_statics() {
             1 => prepare_releasing_the_statics(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0062_42f0])
         .run()
         .assert_same();
 }
@@ -6831,7 +6446,6 @@ fn state_tes_object_cell_create_cell_data() {
         cell_state::tes_object_cell_create_cell_data(Ptr<TESObjectCELL>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6851,7 +6465,6 @@ fn state_tes_object_cell_add_activating_ref() {
         cell_state::tes_object_cell_add_activating_ref(Ptr<TESObjectCELL>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6872,7 +6485,6 @@ fn state_remove_reference_obstacles() {
         0x0055_76c0,
         cell_state::remove_reference_obstacles(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_obstacles_are_removed_for_flagged_references_and_doors(e))
@@ -6886,7 +6498,6 @@ fn state_visit_reference_owners() {
         0x0055_70d0,
         cell_state::visit_reference_owners(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| {
@@ -6902,7 +6513,6 @@ fn state_register_loaded_marker() {
         0x0054_5960,
         cell_state::register_loaded_marker(Ptr<TESObjectCELL>, Ptr) -> Ptr
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6924,7 +6534,6 @@ fn state_tes_object_cell_update_morph_controllers_only() {
         0x0055_2790,
         cell_state::tes_object_cell_update_morph_controllers_only(Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6943,7 +6552,6 @@ fn state_tes_object_cell_process_addon_nodes_for_refs() {
         0x0055_77b0,
         cell_state::tes_object_cell_process_addon_nodes_for_refs(Ptr<TESObjectCELL>, u8)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6961,7 +6569,6 @@ fn state_destroy_loaded_members() {
         0x0054_5200,
         cell_state::destroy_loaded_members(Ptr<LoadedCellData>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_loaded_data_members_are_destroyed_in_reverse_order(e))
@@ -6975,7 +6582,6 @@ fn state_construct_loaded_data() {
         0x0054_4f60,
         cell_state::construct_loaded_data(Ptr<LoadedCellData>) -> Ptr<LoadedCellData>
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_building_the_loaded_data_constructs_every_member(e))
@@ -6989,7 +6595,6 @@ fn state_prepare_cell_detach() {
         0x0055_7c40,
         cell_state::prepare_cell_detach(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7009,7 +6614,6 @@ fn state_map_emittance_references() {
         cell_state::map_emittance_references(Ptr<TESObjectCELL>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -7032,7 +6636,6 @@ fn state_tes_object_cell_init_statics() {
         0x0054_1b80,
         cell_state::tes_object_cell_init_statics()
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7053,7 +6656,6 @@ fn state_write_cell_buffer() {
         0x0055_5630,
         cell_state::write_cell_buffer(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7071,7 +6673,6 @@ fn state_add_reference_obstacles() {
         0x0055_75d0,
         cell_state::add_reference_obstacles(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_obstacles_are_added_for_flagged_references_and_open_doors(e))
@@ -7082,7 +6683,6 @@ fn state_add_reference_obstacles() {
 #[test]
 fn state_render_test_views() {
     Diff::new(entry!(0x0055_8330, cell_state::render_test_views(Ptr, Ptr, Ptr) -> bool))
-        .goes_by_address(STATE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7091,8 +6691,6 @@ fn state_render_test_views() {
             1 => prepare_every_orientation_is_tried_even_after_a_failure(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0052_4ac0])
-        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7103,7 +6701,6 @@ fn state_read_cell_buffer() {
         0x0055_5740,
         cell_state::read_cell_buffer(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7121,8 +6718,6 @@ fn state_finish_detail_fade() {
         0x0055_7ae0,
         cell_state::finish_detail_fade(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x00b6_bb30])
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7137,7 +6732,6 @@ fn state_tes_object_cell_save() {
         0x0054_1e80,
         cell_state::tes_object_cell_save(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7160,7 +6754,6 @@ fn state_tes_object_cell_attach_multi_bound_nodes() {
         0x0054_5a30,
         cell_state::tes_object_cell_attach_multi_bound_nodes(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7179,7 +6772,6 @@ fn state_cell_save_size() {
         0x0055_4b90,
         cell_state::cell_save_size(Ptr<TESObjectCELL>, u32) -> u16
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7200,7 +6792,6 @@ fn state_compare_group_order() {
         0x0054_34d0,
         cell_state::compare_group_order(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7215,8 +6806,6 @@ fn state_compare_group_order() {
 #[test]
 fn state_update_terrain_references() {
     Diff::new(entry!(0x0055_74d0, cell_state::update_terrain_references(Ptr<TESObjectCELL>)))
-       .goes_by_address(&[0x0057_5d70])
-       .goes_by_address(STATE_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -7237,14 +6826,6 @@ fn state_tes_object_cell_init_item() {
         0x0054_2d40,
         cell_state::tes_object_cell_init_item(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[
-        0x0046_23f0,
-        0x0046_e8a0,
-        0x0085_8730,
-        GAME_FINISH_A,
-        GAME_FINISH_B,
-    ])
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -7262,7 +6843,6 @@ fn state_tes_object_cell_init_item() {
         10 => prepare_init_item_finishes_a_pending_save_game_load(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004f_ffe0])
     .run()
     .assert_same();
 }
@@ -7273,7 +6853,6 @@ fn state_build_group_header() {
         0x0054_3f50,
         cell_state::build_group_header(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     ])])
@@ -7308,8 +6887,6 @@ fn state_clear_loaded_data() {
         0x0054_5030,
         cell_state::clear_loaded_data(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x0056_9990])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7328,7 +6905,6 @@ fn state_tes_object_cell_queue_references() {
         0x0055_71a0,
         cell_state::tes_object_cell_queue_references(Ptr<TESObjectCELL>, u8)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7346,7 +6922,6 @@ fn state_compare_cell_order() {
         0x0054_3230,
         cell_state::compare_cell_order(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
         25, 26, 27, 28,
@@ -7394,7 +6969,6 @@ fn state_cell_differs() {
         0x0054_3c50,
         cell_state::cell_differs(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -7440,7 +7014,6 @@ fn state_destroy_exterior_cell() {
         0x0054_1810,
         cell_state::destroy_exterior_cell(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7449,7 +7022,6 @@ fn state_destroy_exterior_cell() {
         2 => prepare_destructor_without_a_world_space_does_not_release_the_cell(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_7760, 0x0054_cd20])
     .run()
     .assert_same();
 }
@@ -7461,8 +7033,6 @@ fn state_tes_object_cell_save_references() {
         cell_state::tes_object_cell_save_references(Ptr<TESObjectCELL>, Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0099_38d0])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7470,7 +7040,6 @@ fn state_tes_object_cell_save_references() {
         1 => prepare_saving_references_filters_sorts_and_saves(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -7486,7 +7055,6 @@ fn state_tes_object_cell_create_duplicate_form() {
         ) -> Ptr<TESObjectCELL>
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7495,7 +7063,6 @@ fn state_tes_object_cell_create_duplicate_form() {
         2 => prepare_duplicating_a_persistent_exterior_cell_keeps_persistent_references(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }
@@ -7507,7 +7074,6 @@ fn state_save_cell_record() {
         cell_state::save_cell_record(Ptr<TESObjectCELL>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7516,7 +7082,6 @@ fn state_save_cell_record() {
         2 => prepare_saving_the_exterior_record(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_f080])
     .run()
     .assert_same();
 }
@@ -7527,7 +7092,6 @@ fn state_water_height_at_position() {
         0x0054_7250,
         cell_state::water_height_at_position(Ptr<TESObjectCELL>, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7545,7 +7109,6 @@ fn state_water_height_at_position() {
 #[test]
 fn state_check_test_frame() {
     Diff::new(entry!(0x0055_8430, cell_state::check_test_frame(Ptr, Ptr, Ptr, Ptr) -> bool))
-        .goes_by_address(STATE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7569,7 +7132,6 @@ fn state_tes_object_cell_tes_object_cell() {
         0x0054_15b0,
         cell_state::tes_object_cell_tes_object_cell(Ptr<TESObjectCELL>) -> Ptr<TESObjectCELL>
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7585,8 +7147,6 @@ fn state_sort_loaded_references() {
         cell_state::sort_loaded_references(Ptr<TESObjectCELL>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(&[0x0058_7870, 0x0056_9ac0, 0x0056_a250])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7604,8 +7164,6 @@ fn state_register_marker_room() {
         0x0054_5740,
         cell_state::register_marker_room(Ptr<TESObjectCELL>, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0056_9920])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7631,7 +7189,6 @@ fn state_tes_object_cell_attach_to_world() {
         0x0055_2970,
         cell_state::tes_object_cell_attach_to_world(Ptr<TESObjectCELL>, Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7641,7 +7198,6 @@ fn state_tes_object_cell_attach_to_world() {
         2 => prepare_attach_to_world_builds_the_terrain_of_an_exterior_cell_with_a_world(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_a640, 0x0054_b950, 0x0054_ba80])
     .run()
     .assert_same();
 }
@@ -7653,7 +7209,6 @@ fn state_load_cell_record() {
         cell_state::load_cell_record(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -7671,7 +7226,6 @@ fn state_load_cell_record() {
         10 => prepare_load_creates_the_impact_swap_data_once_and_forwards_extra_data(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_2890, 0x0058_f180])
     .run()
     .assert_same();
 }
@@ -7682,8 +7236,6 @@ fn state_tes_object_cell_detach() {
         0x0055_2bd0,
         cell_state::tes_object_cell_detach(Ptr<TESObjectCELL>, bool)
     ))
-    .goes_by_address(&[0x0044_5670, 0x0054_b950, 0x0054_ba80])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7705,7 +7257,6 @@ fn state_write_saved_cell() {
         0x0055_4d30,
         cell_state::write_saved_cell(Ptr<TESObjectCELL>, u32)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7727,7 +7278,6 @@ fn state_read_saved_cell() {
         0x0055_4fd0,
         cell_state::read_saved_cell(Ptr<TESObjectCELL>, u32, u32)
     ))
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7756,7 +7306,6 @@ fn state_tes_object_cell_save_render_failure_data() {
         0x0055_86e0,
         cell_state::tes_object_cell_save_render_failure_data(Ptr)
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -7774,7 +7323,6 @@ fn state_tes_object_cell_save_render_failure_data() {
         6 => prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_1(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_92c0])
     .run()
     .assert_same();
 }
@@ -7785,7 +7333,6 @@ fn state_build_interior_world() {
         0x0055_2dc0,
         cell_state::build_interior_world(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7796,16 +7343,6 @@ fn state_build_interior_world() {
         3 => prepare_world_creation_is_skipped_for_exterior_cells_and_cells_with_a_world(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[
-        0x00c6_81c0,
-        0x00c6_9010,
-        0x00c6_a640,
-        0x0054_71e0,
-        0x00c6_8750,
-        0x00c9_0db0,
-    ])
-    .goes_by_address(&[0x0061_f460, 0x0062_42a0])
-    .goes_by_address(&[0x004a_3f10, 0x0054_c030])
     .run()
     .assert_same();
 }
@@ -7813,7 +7350,6 @@ fn state_build_interior_world() {
 #[test]
 fn state_build_exterior_world() {
     Diff::new(entry!(0x0055_4010, cell_state::build_exterior_world(Ptr) -> Ptr))
-        .goes_by_address(STATE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7823,9 +7359,6 @@ fn state_build_exterior_world() {
             2 => prepare_exterior_world_keeps_an_existing_listener_singleton(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00c6_81c0, 0x00c6_a640, 0x00c6_8750, 0x00c9_0db0])
-        .goes_by_address(&[0x0061_f460, 0x0062_42a0])
-        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -7836,8 +7369,6 @@ fn state_tes_object_cell_load_3d() {
         0x0054_5cf0,
         cell_state::tes_object_cell_load_3d(Ptr<TESObjectCELL>) -> Ptr
     ))
-    .goes_by_address(&[0x0046_23f0])
-    .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7847,8 +7378,6 @@ fn state_tes_object_cell_load_3d() {
         3 => prepare_load_3d_leaves_the_loader_alone_when_it_says_so(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_b950])
-    .goes_by_address(&[0x00c3_5e00, 0x00c3_7ec0])
     .run()
     .assert_same();
 }
@@ -7859,7 +7388,6 @@ fn state_tes_object_cell_render_test_cell() {
         0x0055_7dd0,
         cell_state::tes_object_cell_render_test_cell(Ptr, Ptr, u8)
     ))
-    .goes_by_address(STATE_CALLS)
     .translation_calls_plainly(&[0x0055_8200, 0x0055_8220])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -7873,7 +7401,6 @@ fn state_tes_object_cell_render_test_cell() {
         5 => prepare_the_test_cell_is_rendered_from_the_reference_positions(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }

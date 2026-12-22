@@ -1,6 +1,6 @@
 use super::query_support::{
     alloc_floats, map_collision_globals, register_alloc_stubs, register_unitize_stubs,
-    ROUNDING_BY_THREAD, UNITIZE,
+    ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -107,7 +107,6 @@ fn obb_node_covariance_fit_and_report() {
     ))
     .family(&COLLISION)
     .family(&DISPATCH)
-    .goes_by_address(&[MATRIX_EIGEN])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         map_collision_globals(e);
@@ -285,7 +284,6 @@ fn obb_node_tree_queries_and_box_box() {
     .family(&COLLISION)
     .family(&PATHING)
     .family(&LEAVES)
-    .goes_by_address(&[UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -312,7 +310,6 @@ fn obb_node_tree_queries_and_box_box() {
     .family(&FORMS)
     .family(&PATHING)
     .family(&LEAVES)
-    .goes_by_address(&[UNITIZE])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         map_collision_globals(e);
@@ -418,7 +415,6 @@ fn obb_leaf_lifecycle_and_triangle_math() {
     .family(&COLLISION)
     .family(&DISPATCH)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0045_7990, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
     .setup(|e, _| {
         map_collision_globals(e);
         let leaf = e.mem.alloc(0x98);
@@ -601,7 +597,6 @@ fn obb_leaf_triangle_contacts_and_queries() {
         obb_leaf::triangle_collision(Ptr, Ptr, u32, u32, u32, u32, Ptr) -> u32
     ))
     .family(&COLLISION)
-    .goes_by_address(&[UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -667,7 +662,6 @@ fn obb_leaf_triangle_contacts_and_queries() {
     .family(&FORMS)
     .family(&PATHING)
     .family(&LEAVES)
-    .goes_by_address(&[UNITIZE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         map_collision_globals(e);
@@ -712,7 +706,6 @@ fn obb_leaf_triangle_contacts_and_queries() {
         obb_leaf::find_intersections(Ptr, Ptr, Ptr, Ptr, Ptr, u32, u32) -> u32
     ))
     .family(&COLLISION)
-    .goes_by_address(&[RAY_HITS_TRIANGLE, UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

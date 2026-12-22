@@ -65,7 +65,6 @@ fn bool_interp_controller_construct() {
         0x00a3_8e00,
         bool_interp_controller::fn_00a38e00(Ptr<_>) -> u32
     ))
-    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(INTERP_CONTROLLER_CONSTRUCT, |_, _| Ret::default());
@@ -74,7 +73,6 @@ fn bool_interp_controller_construct() {
         e.mem.set_u32(this + INTERPOLATOR, case.word(0) * 0x2222);
         vec![this]
     })
-    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -102,7 +100,6 @@ fn bool_interp_controller_create_pose_interpolator() {
         let this = controller(e, VALUE_SLOT);
         vec![this, 0]
     })
-    .goes_by_address(&[0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -143,7 +140,6 @@ fn bool_interp_controller_get_viewer_strings() {
         bool_interp_controller::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
     .inputs(&[Input::Of(&[0, 1])])
-    .goes_by_address(&[0x00a3_90a0])
     .setup(|e, case| {
         constants(e);
         e.register(INTERP_CONTROLLER_GET_VIEWER_STRINGS, |_, _| Ret::default());
@@ -159,8 +155,6 @@ fn bool_interp_controller_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 3);
         vec![this, strings]
     })
-    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

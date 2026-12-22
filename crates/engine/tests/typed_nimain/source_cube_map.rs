@@ -21,7 +21,6 @@ const LOAD_AT_ONCE: u32 = 0x011a_9594;
 const IMAGE_CONVERTER_SLOT: u32 = 0x011f_4a7c;
 const PLATFORM_DIRECTORY: u32 = 0x011f_4a78;
 
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FIXED_STRING_ASSIGN: u32 = 0x00a2_e750;
 const BASE_LOAD_BINARY: u32 = 0x00a4_7350;
 const BASE_LINK_OBJECT: u32 = 0x00a4_7360;
@@ -32,7 +31,6 @@ const POINTER_ASSIGN: u32 = 0x00a5_f860;
 const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_2130;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -250,7 +248,6 @@ fn source_cube_map_rtti_renderer_streamables_save_equal_destroy() {
         source_cube_map::register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_REGISTER_STREAMABLES])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -266,7 +263,6 @@ fn source_cube_map_rtti_renderer_streamables_save_equal_destroy() {
 
     Diff::new(entry!(0x00a6_0870, source_cube_map::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_SAVE_BINARY])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             setup_world(e);
@@ -282,7 +278,6 @@ fn source_cube_map_rtti_renderer_streamables_save_equal_destroy() {
         source_cube_map::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -306,7 +301,6 @@ fn source_cube_map_rtti_renderer_streamables_save_equal_destroy() {
         source_cube_map::load_pixel_data_from_file(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -364,7 +358,6 @@ fn source_cube_map_load_faces_and_link_object() {
         )
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -384,7 +377,6 @@ fn source_cube_map_load_faces_and_link_object() {
 
     Diff::new(entry!(0x00a6_0ba0, source_cube_map::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_LINK_OBJECT, POINTER_ASSIGN, NI_NEW, NI_ALLOC, MEMCPY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -413,19 +405,6 @@ fn source_cube_map_load_faces_and_link_object() {
         source_cube_map::load_from_files(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_ALLOC,
-        NI_FREE,
-        NI_NEW,
-        FILE_ACCESS,
-        SEARCH_PATH_SET_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        PATH_STANDARDIZE,
-        MEMCPY,
-        STRCPY_S,
-        STRNCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -468,7 +447,6 @@ fn source_cube_map_load_faces_and_link_object() {
 fn source_cube_map_factories_destructor_load_and_viewer() {
     Diff::new(entry!(0x00a6_0f30, source_cube_map::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, TEXTURE_LIST_ADD])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -486,14 +464,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::create_from_file(Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        TEXTURE_LIST_ADD,
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -520,14 +490,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::create_from_file_extra(Ptr, u32, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        TEXTURE_LIST_ADD,
-        STANDARDIZE_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        STRCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -550,22 +512,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::create_from_files(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[
-        NI_NEW,
-        NI_ALLOC,
-        NI_FREE,
-        TEXTURE_LIST_ADD,
-        FILE_ACCESS,
-        SEARCH_PATH_CONSTRUCT,
-        SEARCH_PATH_DESTRUCT,
-        SEARCH_PATH_SET_FILE_PATH,
-        FILENAME_CONSTRUCT,
-        FILENAME_JOIN,
-        PATH_STANDARDIZE,
-        MEMCPY,
-        STRCPY_S,
-        STRNCPY_S,
-    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -613,7 +559,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -631,23 +576,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
 
     Diff::new(entry!(0x00a6_12a0, source_cube_map::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[
-            BASE_LOAD_BINARY,
-            0x00a6_1b90,
-            0x00a6_1c50,
-            NI_ALLOC,
-            NI_FREE,
-            NI_NEW,
-            FILE_ACCESS,
-            FIXED_STRING_ASSIGN,
-            SEARCH_PATH_SET_FILE_PATH,
-            FILENAME_CONSTRUCT,
-            FILENAME_JOIN,
-            PATH_STANDARDIZE,
-            MEMCPY,
-            STRCPY_S,
-            STRNCPY_S,
-        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -693,7 +621,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, ARRAY_SET_AT])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_world(e);
@@ -702,7 +629,6 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![map, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

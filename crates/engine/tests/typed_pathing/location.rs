@@ -9,8 +9,6 @@ fn location_families(d: Diff) -> Diff {
 fn beyond_common(d: Diff) -> Diff {
     d.family_with_doubles(&CELL_REFS)
         .family_with_doubles(&engine_typed::game_update::GAME_UPDATE)
-        // The array construction and destruction, which the C runtime tests run.
-        .goes_by_address(&[0x0040_6d90, 0x00ec_7595, 0x00ec_75b1])
 }
 
 #[test]
@@ -19,14 +17,12 @@ fn loc_new_from_reference() {
         0x006d_cd70,
         location::new_from_reference(Ptr<_>, Ptr) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_cd70)
     .family_with_doubles(&engine_typed::ai_queries::AI_QUERIES)
     .family_with_doubles(&engine_typed::ai::AI)
     .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Of(&[0, 1, 3, 4])])
     .setup(|e, case| {
         stand_ins(e);
@@ -66,7 +62,6 @@ fn loc_new_from_reference_cell() {
         0x006d_cd70,
         location::new_from_reference(Ptr<_>, Ptr) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_cd70)
     .family_with_doubles(&engine_typed::ai_queries::AI_QUERIES)
@@ -101,11 +96,9 @@ fn loc_new_at_reference() {
         location::new_at_reference(Ptr<_>, u32, Ptr) -> Ptr<_>
     ))
     .family_with_doubles(&engine_typed::ai_queries::AI_QUERIES)
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_ce10)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -132,7 +125,6 @@ fn loc_new_at_cell() {
         0x006d_ce60,
         location::new_at_cell(Ptr<_>, u32, u32) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_ce60)
     .translation_calls_plainly(&[0x006b_7850, 0x006b_78b0])
@@ -159,11 +151,9 @@ fn loc_new_at_world_space() {
         0x006d_cea0,
         location::new_at_world_space(Ptr<_>, u32, u32) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_cea0)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -189,7 +179,6 @@ fn loc_set_chosen_by_position() {
         0x006d_cfe0,
         location::set_chosen_by_position(Ptr<_>, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_cfe0)
     .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
@@ -208,7 +197,6 @@ fn loc_new_in_triangle() {
         0x006d_d010,
         location::new_in_triangle(Ptr<_>, u32, u32, u16) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d010)
     .family(&EXTRA_DATA)
@@ -233,7 +221,6 @@ fn loc_new_from_location() {
         0x006d_d0d0,
         location::new_from_location(Ptr<_>, u32, Ptr<_>) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .translation_calls_plainly(&[0x006d_d610, 0x006d_d4f0])
     .plain(0x006d_d0d0)
@@ -242,7 +229,6 @@ fn loc_new_from_location() {
     .local_at(0x0085_3130, 2, 4)
     .by(loc_mesh_branch)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0046_4ff0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -273,7 +259,6 @@ fn loc_new_from_location() {
         );
         vec![raw_location(e), p, other]
     })
-    .goes_by_address(&[0x005e_eda0])
     .run()
     .assert_same();
 }
@@ -284,11 +269,9 @@ fn loc_new_from_world_location() {
         0x006d_d220,
         location::new_from_world_location(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d220)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Of(&[1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -318,7 +301,6 @@ fn loc_new_from_world_location_cell() {
         0x006d_d220,
         location::new_from_world_location(Ptr<_>, u32) -> Ptr<_>
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d220)
     .translation_calls_plainly(&[0x006b_7850, 0x006b_78b0])
@@ -351,11 +333,9 @@ fn loc_setup_data() {
         0x006d_d280,
         location::setup_data(Ptr<_>, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d280)
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -391,7 +371,6 @@ fn loc_setup_data_cell() {
         0x006d_d280,
         location::setup_data(Ptr<_>, u32, u32, u32)
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d280)
     .translation_calls_plainly(&[0x006b_7850, 0x006b_78b0])
@@ -419,7 +398,6 @@ fn loc_setup_data_cell() {
 #[test]
 fn loc_set_info() {
     Diff::new(entry!(0x006d_d3e0, location::set_info(Ptr<_>, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_d3e0)
         .family(&EXTRA_DATA)
@@ -440,11 +418,9 @@ fn loc_set_info() {
 #[test]
 fn loc_set_location() {
     Diff::new(entry!(0x006d_d460, location::set_location(Ptr<_>, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_d460)
         .family(&EXTRA_DATA)
-        .goes_by_address(&[0x0045_af00])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             stand_ins(e);
@@ -477,7 +453,6 @@ fn loc_set_location() {
 #[test]
 fn loc_set_triangle() {
     Diff::new(entry!(0x006d_d4d0, location::set_triangle(Ptr<_>, u16)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_d4d0)
         .inputs(&[Input::Of(&[0, 1, 0xffff])])
@@ -495,7 +470,6 @@ fn loc_set_triangle() {
 #[test]
 fn loc_best_info() {
     Diff::new(entry!(0x006d_d540, location::best_info(Ptr<_>) -> u32))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_d540)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -531,7 +505,6 @@ fn loc_chosen_by_position() {
         0x006d_d5a0,
         location::chosen_by_position(Ptr<_>) -> u32
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d5a0)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xff])])
@@ -559,7 +532,6 @@ fn loc_nav_mesh_infos() {
         0x006d_d5c0,
         location::nav_mesh_infos(Ptr<_>, u32) -> bool
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .plain(0x006d_d5c0)
     .family_with_doubles(&engine_typed::ai::AI)
@@ -580,7 +552,6 @@ fn loc_nav_mesh_infos() {
             out,
         ]
     })
-    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -588,7 +559,6 @@ fn loc_nav_mesh_infos() {
 #[test]
 fn loc_clear_triangle() {
     Diff::new(entry!(0x006d_dbe0, location::clear_triangle(Ptr<_>)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_dbe0)
         .inputs(&[Input::Flag])
@@ -713,7 +683,6 @@ fn loc_within() {
 #[test]
 fn loc_save_game() {
     Diff::new(entry!(0x006d_ef40, location::save_game(Ptr<_>, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_ef40)
         .family_with_doubles(&engine_typed::save::SAVE)
@@ -742,7 +711,6 @@ fn loc_save_game() {
 #[test]
 fn loc_load_game() {
     Diff::new(entry!(0x006d_f010, location::load_game(Ptr<_>, u32)))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_f010)
         .family(&EXTRA_DATA)
@@ -802,7 +770,6 @@ fn loc_load_game() {
 #[test]
 fn loc_scrap_array_new() {
     Diff::new(entry!(0x006d_f180, location::scrap_array_new(Ptr) -> Ptr))
-        .goes_by_address(LOCKFREE_HELPERS)
         .by(location_families)
         .plain(0x006d_f180)
         .family_with_doubles(&engine_typed::scripts::SCRIPTS)
@@ -824,7 +791,6 @@ fn resolution_families(d: Diff) -> Diff {
         .family_with_doubles(&engine_typed::scripts::SCRIPTS)
         .family_with_doubles(&engine_typed::draw_f::DRAW_F)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[0x0046_4ff0, 0x006f_2290])
 }
 
 #[test]
@@ -833,7 +799,6 @@ fn loc_resolve_by_position() {
         0x006d_e250,
         location::resolve_by_position(Ptr<_>) -> bool
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(resolution_families)
     .by(loc_mesh_branch)
     .plain(0x006d_e250)
@@ -889,7 +854,6 @@ fn loc_neighbours_reach_all() {
         0x006d_e490,
         location::neighbours_reach_all(Ptr<_>) -> bool
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(resolution_families)
     .plain(0x006d_e490)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -936,7 +900,6 @@ fn loc_resolve_closest() {
         0x006d_dc00,
         location::resolve_closest(Ptr<_>) -> bool
     ))
-    .goes_by_address(LOCKFREE_HELPERS)
     .by(location_families)
     .by(loc_mesh_branch)
     .family(&EXTRA_DATA)

@@ -16,7 +16,6 @@ const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
 const PROPERTY_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
 const COLORS_DIFFER: u32 = 0x0043_9090;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FOG_DEFAULT_SLOT: u32 = 0x011f_5f3c;
 const FOG_DEFAULT_COLOR: u32 = 0x011f_4998;
 const TEXT_FUNCTION: u32 = 0x010a_0ea8;
@@ -39,7 +38,6 @@ fn fog_property_construct_factory_default_and_clone() {
         fog_property::get_viewer_string(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -64,7 +62,6 @@ fn fog_property_construct_factory_default_and_clone() {
 
     Diff::new(entry!(0x00a9_9fd0, fog_property::create_object() -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -80,7 +77,6 @@ fn fog_property_construct_factory_default_and_clone() {
 
     Diff::new(entry!(0x00a9_a090, fog_property::init_default()))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -128,7 +124,6 @@ fn fog_property_construct_factory_default_and_clone() {
         fog_property::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, PROPERTY_COPY_MEMBERS, 0x00b5_7ea0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -166,7 +161,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
         fog_property::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_IS_EQUAL, COLORS_DIFFER])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
@@ -228,7 +222,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_a230, fog_property::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[PROPERTY_SAVE_BINARY])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -250,7 +243,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
         fog_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, STRINGS_SET_AT])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, c| {
@@ -266,7 +258,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 8, 4);
         vec![this, strings]
     })
-    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

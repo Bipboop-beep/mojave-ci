@@ -245,128 +245,6 @@ const SLOTS: &[u32] = &[
     0x424, 0x428, 0x448, 0x4a4, 0x4d4, 0x504, 0x508, 0x5c0, 0x5c4, 0x644, 0x710,
 ];
 
-/// The typed callees outside the leaves: by address in these tests, each running as its
-/// stand-in or, for this part's own functions and `008bffa0`, as its translation.
-const BY_ADDRESS: &[u32] = &[
-    0x009e_c670,
-    0x009e_c810,
-    0x009e_c830,
-    0x009e_b500,
-    0x0040_1170,
-    0x0041_ce50,
-    0x0047_02f0,
-    0x0047_0470,
-    0x004a_e6a0,
-    0x0056_53d0,
-    0x0056_73e0,
-    0x0056_7790,
-    0x008a_0d10,
-    0x008b_06d0,
-    0x008b_0970,
-    0x008b_ecf0,
-    0x008b_f4e0,
-    0x008b_f500,
-    0x008b_f7b0,
-    0x008b_ff30,
-    0x008b_ff50,
-    0x008b_ff70,
-    0x008c_09b0,
-    0x008c_1010,
-    0x008c_1210,
-    0x008c_1920,
-    0x008c_1aa0,
-    0x008c_1c00,
-    0x0088_4920,
-    0x0088_4e90,
-    0x0056_6950,
-    0x0086_7d60,
-    0x008b_8e90,
-    0x0093_1850,
-    0x0098_6760,
-    0x0098_6b00,
-    0x008b_ffa0,
-    0x0040_1000,
-    0x0040_1030,
-    0x00ec_43fb,
-    0x00ec_62c0,
-    0x0040_30b0,
-    0x0040_3550,
-    0x0048_26d0,
-    0x0040_3e20,
-    0x0049_97b0,
-    0x004d_1360,
-    0x0095_0a60,
-    0x0040_fbf0,
-    0x0040_fba0,
-    0x0071_9b20,
-    0x0041_81e0,
-    0x0041_cb10,
-    0x0041_cf00,
-    0x0042_e800,
-    0x0043_d4d0,
-    0x0041_ca90,
-    0x0049_3bb0,
-    0x0088_1570,
-    0x008a_6650,
-    0x0093_44a0,
-    0x0047_d7c0,
-    0x0047_e040,
-    0x0067_0b90,
-    0x0067_0fc0,
-    0x0067_1a20,
-    0x0067_1d30,
-    0x0067_2fc0,
-    0x0067_8610,
-    0x0067_a3f0,
-    0x0067_a460,
-    0x0067_a640,
-    0x0067_ff70,
-    0x0068_00b0,
-    0x0068_0110,
-    0x005a_9140,
-    0x005a_9290,
-    0x006b_3eb0,
-    0x006f_a820,
-    0x0087_fd20,
-    0x0088_1510,
-    0x0088_1680,
-    0x0088_4350,
-    0x008a_08c0,
-    0x008a_c6f0,
-    0x008b_7c00,
-    0x008b_7d20,
-    0x008b_8360,
-    0x008b_8ca0,
-    0x005a_4c00,
-    0x005a_c6a0,
-    0x0083_3c20,
-    0x0086_76d0,
-    0x0086_7c60,
-    0x0086_7d20,
-    0x0086_7da0,
-    0x0087_adf0,
-    0x0096_4100,
-    0x0097_0a20,
-    0x0097_0b30,
-    0x0097_21f0,
-    0x0087_cea0,
-    0x004f_b070,
-    0x0057_bd60,
-    0x005d_43c0,
-    0x0067_0b30,
-    0x0098_4f60,
-    0x005f_6e60,
-    0x0067_f030,
-    0x0067_f3c0,
-    0x008c_1cb0,
-    0x007b_3fa0,
-    0x009e_bab0,
-    0x0082_6b40,
-    0x0082_6b90,
-    0x009e_b9c0,
-    0x009f_1310,
-];
-
 fn word_ret(word: u32) -> Ret {
     Ret {
         eax: word,
@@ -613,7 +491,6 @@ trait OnWorld {
 impl OnWorld for Diff {
     fn on_world(self, cases: &'static [u32], words: Words) -> Diff {
         self.family(&leaf::LEAVES)
-            .goes_by_address(BY_ADDRESS)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(cases)])
             .setup(move |e, case| {
@@ -892,7 +769,6 @@ fn actor_p7_alarm_package_paths() {
         }
         words
     })
-    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -996,9 +872,6 @@ fn actor_p7_steal_alarm_paths() {
         words
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
-    .goes_by_address(&[0x0061_a2d0])
-    .goes_by_address(&[0x0048_ebc0])
-    .goes_by_address(&[0x0094_fd30])
     .run()
     .assert_same();
 }
@@ -1037,7 +910,6 @@ fn actor_p7_crime_against_a_victim_and_its_tests() {
         }
         vec![w.actor, w.other, 0x11, 0x22]
     })
-    .goes_by_address(&[0x0057_85e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1112,8 +984,6 @@ fn actor_p7_crimes_seen_by_witnesses() {
         }
         words
     })
-    .goes_by_address(&[0x0061_a2d0])
-    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_09e0, actor_p7::alarm_crime_4(Ptr<_>, Ptr<_>)))
@@ -1143,7 +1013,6 @@ fn actor_p7_crimes_seen_by_witnesses() {
             }
             words
         })
-        .goes_by_address(&[0x0061_a2d0])
         .run()
         .assert_same();
 }
@@ -1174,7 +1043,6 @@ fn actor_p7_factions_and_the_attack_on_the_player() {
         let form = if case == 1 { 0 } else { w.faction };
         vec![0, 0, form, 0]
     })
-    .goes_by_address(&[0x008a_8230])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1424,8 +1292,6 @@ fn actor_p7_fake_weapon_hit_sound() {
         0x008c_fad0,
         actor_p7::fake_weapon_hit_sound(Ptr<_>, f32, u32, u32, u32, u32, u8)
     ))
-    .goes_by_address(&[0x0062_40d0])
-    .goes_by_address(&[0x0062_05a0])
     .on_world(SIX, |e, w, case| {
         if case >= 1 {
             answer(e, w.actor, 0x1d0, w.package);
@@ -1444,8 +1310,6 @@ fn actor_p7_fake_weapon_hit_sound() {
         }
         vec![w.actor, 0x7f80_0001, 0x4120_0000, 2, 3, 0x10, 1]
     })
-    .goes_by_address(&[0x004b_5260])
-    .goes_by_address(&[0x0083_7550])
     .run()
     .assert_same();
 }

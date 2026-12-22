@@ -22,11 +22,6 @@ use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
 use engine_typed::particles::{self, modifiers, system};
 use engine_typed::{culling, dispatch, pathing};
 
-/// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
-/// address to their translations here (`typed_dispatch`'s `scene_helpers` and `scene_frame` Diffs run
-/// them).
-const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
-
 #[path = "typed_lifecycle/allocator.rs"]
 mod allocator;
 #[path = "typed_particles/bs_013.rs"]
@@ -429,23 +424,6 @@ fn inputs(parts: &[&[Input]]) -> Vec<Input> {
     parts.iter().flat_map(|p| p.iter().copied()).collect()
 }
 
-/// The dispatch family's functions this family's code calls: the bomb modifier's and the emitters'
-/// `invert_non_uniform`, `compose`, `rotate` and `normalize`, the volume emitter's `make_identity`, and
-/// the controller walk's `first_controller`, `next_controller` and `has_property_controllers`.
-const DISPATCH_CALLED: &[u32] = &[
-    0x004b_4880,
-    0x0062_c250,
-    0x004b_4500,
-    0x004a_0c10,
-    0x00a8_6bf0,
-    0x0043_b230,
-    0x004a_8a90,
-    0x004f_0000,
-];
-
-/// The culling family's functions this family's code calls: the bound update's merge of bounds.
-const CULLING_CALLED: &[u32] = &[0x00a7_f3f0];
-
 /// What every test adds to its comparison: the families, the call budget and the float sweep. The
 /// square root's callers reach its stand-in by address (the crt family has its own test).
 trait Common {
@@ -470,10 +448,7 @@ impl Common for Diff {
     }
 
     fn callees_translated(self) -> Diff {
-        families(
-            self.goes_by_address(DISPATCH_CALLED)
-                .goes_by_address(CULLING_CALLED),
-        )
+        families(self)
     }
 
     fn by(self, run: fn(Diff) -> Diff) -> Diff {
@@ -484,15 +459,11 @@ impl Common for Diff {
 /// [`Common`]'s families but dispatch and culling, and the rest it adds.
 fn families(d: Diff) -> Diff {
     d.family(&particles::PARTICLES)
-        .goes_by_address(crate::SCENE_HELPERS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
-        // The square root, and `DontDoUpdate` (the animation family's, which these tests leave out).
-        .goes_by_address(&[0x00ec_6040, 0x00a3_6250])
         // What the translations of the dispatch family's matrix functions
         // call plainly (its PLAIN list).
         .translation_calls_plainly(&[0x0040_19d0, 0x0047_6930, 0x0047_6980, 0x0047_69c0])
-        .goes_by_address(&[0x00ec_6054])
         // The modifiers inline FSQRT at the _CIsqrt call sites.
         .ignore_calls(&[0x00ec_6040])
         .max_calls(MAX_CALLS)

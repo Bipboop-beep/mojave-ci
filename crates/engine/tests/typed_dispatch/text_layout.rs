@@ -1350,7 +1350,6 @@ fn manager_prep_hypertext() {
         };
         args![m, text, info].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1368,7 +1367,6 @@ fn manager_prep_hypertext() {
         let text = bs_string(e, b"<FONT COLOR=\"FF0080\">a</FONT><IMG SRC=x WIDTH=7>b");
         args![m, text, info].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }
@@ -1385,7 +1383,6 @@ fn manager_prep_text() {
         let text = bs_string(e, b"a\nb");
         args![m, text, info.addr()].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1399,7 +1396,6 @@ fn manager_prep_text() {
         let text = bs_string(e, b"ab");
         args![m, text, info.addr()].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }
@@ -1417,7 +1413,6 @@ fn manager_create_text() {
         let source = cstr(e, b"a");
         args![m, source, 1 | 1 << 16, info.addr(), out].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0, 0x00ae_8370])
     .run()
     .assert_same();
 }
@@ -1465,7 +1460,6 @@ fn manager_text_doc_add_char() {
         let a = char_data(e, 0, b'a');
         args![doc, a, 0u32, 0u8].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }
@@ -1511,7 +1505,6 @@ fn page_add_char() {
         let b = char_data(e, 0, b'b');
         args![page, b, 0u32].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }
@@ -1537,7 +1530,6 @@ fn line_add_char() {
         }
         vec![line.addr(), char_data(e, 0, c.word(1).to_le_bytes()[0]), 0]
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }
@@ -1745,7 +1737,6 @@ fn split_page() {
         e.set(line, TextLine::iDrop, 4);
         args![page, doc, line, 50i32, 60i32].to_vec()
     })
-    .goes_by_address(&[0x00ae_8bf0])
     .run()
     .assert_same();
 }

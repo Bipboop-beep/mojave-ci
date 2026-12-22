@@ -163,7 +163,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         }
         vec![]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -172,7 +171,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_alloc_items(u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[1, 3, 0x0200_0000])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -186,7 +184,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_pool_grow(Ptr, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 2, 3])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -194,7 +191,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         e.mem.set_u32(pool + 0x10, 2);
         vec![pool, c.word(0)]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -203,7 +199,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_pool_acquire() -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -221,7 +216,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         e.mem.set_u32(0x0126_f9a0, pool);
         vec![]
     })
-    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -230,7 +224,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_pool_release(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[ADD_UNIQUE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -249,7 +242,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_block_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_FREE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -272,7 +264,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_block_delete(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -290,7 +281,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_pool_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_FREE, NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -317,7 +307,6 @@ fn stage_state_group_and_pool_all_thirteen() {
         d3d_stage_state_pool::stage_state_pool_shutdown()
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ARRAY_FREE, NI_FREE])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -389,7 +378,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[REMAKE_CHIP, LOCK_VERTICES, MEMCPY])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32, Input::F32])
     .float_sweep(8)
@@ -464,13 +452,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         ) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[
-        REMAKE_CHIP,
-        LOCK_VERTICES,
-        GET_TEXTURE_SET,
-        MEMCPY,
-        VSNPRINTF,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32])
     .float_sweep(6)
@@ -552,7 +533,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         d3d_stage_state_pool::vb_manager_clear_primary_map(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE, MAP_REMOVE_ALL])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -577,13 +557,11 @@ fn vb_manager_layout_packers_and_lifecycle() {
         }
         vec![this]
     })
-    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_stage_world(e);
@@ -612,7 +590,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         d3d_stage_state_pool::vb_manager_construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, MEMSET, MAP_REMOVE_ALL])
     .setup(|e, _| {
         setup_stage_world(e);
         let dev = e.mem.alloc(8);
@@ -658,7 +635,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         d3d_stage_state_pool::vb_manager_destruct(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE, MAP_REMOVE_ALL, NI_FREE])
     .setup(move |e, _| vec![setup_vb_mgr(e)])
     .run()
     .assert_same();
@@ -668,7 +644,6 @@ fn vb_manager_layout_packers_and_lifecycle() {
         d3d_stage_state_pool::vb_manager_delete(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_DELETE, MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| vec![setup_vb_mgr(e), c.word(0)])
     .run()
@@ -682,7 +657,6 @@ fn fragment_shader_stage_setup_and_construct() {
         d3d_stage_state_pool::fragment_shader_setup_texture_stage(Ptr, u32, u32, u32)
     ))
     .family(&SHADER)
-    .goes_by_address(&[SHADER_MAP_AT, STAGE_COORD_INDEX])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
     .setup(|e, c| {
         setup_stage_world(e);
@@ -744,7 +718,6 @@ fn fragment_shader_stage_setup_and_construct() {
         d3d_stage_state_pool::fragment_shader_construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[ENTRY_CONSTRUCT, ENTRY_ASSIGN, NI_SHADER_CONSTRUCT])
     .setup(|e, _| {
         setup_stage_world(e);
         let this = e.mem.alloc(0x60);
