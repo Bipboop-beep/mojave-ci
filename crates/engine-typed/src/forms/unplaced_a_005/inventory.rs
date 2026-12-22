@@ -743,7 +743,7 @@ pub fn ref_remove_item(
                     ) && typed_call!(
                         ai::FAMILY,
                         0x0056_6950,
-                        ai::movement::force_next_update(e, Ptr::new(actor))
+                        ai::movement::is_player_teammate(e, Ptr::new(actor))
                     ) != 0;
                     let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
                     if immediate {

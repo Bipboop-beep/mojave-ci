@@ -1527,7 +1527,7 @@ fn draw_reel_scene(e: &mut Engine) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let target = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1622,7 +1622,7 @@ fn draw_book_scene(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let object = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1710,7 +1710,7 @@ fn draw_surgery_scene(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let texture = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2542,7 +2542,7 @@ fn pick_button(e: &mut Engine, this: Ptr) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let value = engine_core::typed_call!(crate::ai::FAMILY, 0x009a_9350, crate::ai::combat_utilities::sectors::float_at_38(e, crate::word_as(manager)); registers manager).f64();
     let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -2607,7 +2607,7 @@ fn pick_button(e: &mut Engine, this: Ptr) {
             let button = array_item(e, buttons, index);
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, button + 8));
             engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5fc0, crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(pick), crate::word_as(node)));
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(pick), 0u32));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(pick), 0u32));
             engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2780, crate::interface::fields::lovetestermenu_write_u8_at_30(e, crate::word_as(pick), 1u8); words pick, 1u32);
             let camera = typed_call!(
                 leaf::FAMILY,
@@ -2956,7 +2956,7 @@ fn set_cursor_fade(e: &mut Engine, value: u32) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let cursor = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, interface));
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(cursor), crate::word_as(0xfa9u32), crate::word_as(value), 1u8); words cursor, 0xfa9u32, value, 1u32);
@@ -3447,7 +3447,7 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let reader = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -3612,7 +3612,7 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3658,7 +3658,7 @@ pub fn race_sex_menu_close(e: &mut Engine) {
                 let tile = e.mem.u32(me + 0x8c);
                 if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_40a0, crate::dispatch::tile_graph::is_visible(e, crate::word_as(tile)); registers tile).u8() != 0 {
                     let tile = e.mem.u32(e.global::<u32>(RACE_SEX_MENU_ME) + 0x8c);
-                    let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+                    let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5860, crate::interface::interface_manager::interface_manager_set_current_focus_target(e, crate::word_as(interface), crate::word_as(tile), crate::word_as(0xfc3u32), crate::word_as(1u32)));
                 } else {
                     let me: u32 = e.global(RACE_SEX_MENU_ME);
@@ -3740,7 +3740,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -3852,7 +3852,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3990,23 +3990,23 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         }
     } else {
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, false); words this, 6u32, false);
-        let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+        let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
         let wheel = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_ec70,
             super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
         );
         if wheel != 0 {
-            let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+            let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
             if e.mem.u32(interface + 0xcc) != 0 {
-                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
                 let wheel = engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0070_ec70,
                     super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
                 );
                 let forward = wheel as f64 > zero;
-                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
                 if e.mem.u32(interface + 0xcc) == e.mem.u32(base + 0x7c) {
                     let step = if forward {
                         x87_copy_f32(e, WHEEL_ZOOM_STEP)
@@ -4127,7 +4127,7 @@ pub fn race_sex_menu_do_gamepad(
             let interface = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let focus = engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -4140,7 +4140,7 @@ pub fn race_sex_menu_do_gamepad(
             let interface = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let focus = engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -4182,7 +4182,7 @@ pub fn race_sex_menu_do_gamepad(
             let interface = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let mut focus = engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -4190,7 +4190,7 @@ pub fn race_sex_menu_do_gamepad(
                 crate::ai::fields::combatactions_read_u32_at_bc(e, crate::word_as(interface))
             );
             if focus == 0 && engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e); registers ).u8() == 0 {
-                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+                let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
                 focus = e.mem.u32(interface + 0xcc);
                 while focus != 0 {
                     if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, focus))
@@ -4356,7 +4356,7 @@ pub fn race_sex_menu_set_active_list(e: &mut Engine, this: Ptr<RaceSexMenu>, lis
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -4368,7 +4368,7 @@ pub fn race_sex_menu_set_active_list(e: &mut Engine, this: Ptr<RaceSexMenu>, lis
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let rendered = engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -5433,7 +5433,7 @@ pub fn slot_machine_menu_create(
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     e.set_global(MAX_BET, maximum);
     e.set_global(MIN_BET, minimum);
@@ -7664,7 +7664,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -7726,7 +7726,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             let manager = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let x = engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -7742,7 +7742,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let menu_tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
         engine_core::typed_call!(
@@ -8186,7 +8186,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     for (i, &(name, holder)) in TOOL_TRAITS.iter().enumerate() {
         lazy_trait(e, TOOL_TRAIT_GUARD, 1 << i, name, holder);
@@ -8254,7 +8254,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             let holder = e.global::<u32>(INPUT_HOLDER);
             let device = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(holder)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-            engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+            engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
             if engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e)) {
                 let x = engine_core::typed_call!(crate::game_update::FAMILY, 0x00a2_3390, crate::game_update::controls::axis_value(e, crate::word_as(device), crate::word_as(0u32), 7u32));
                 let y = engine_core::typed_call!(crate::game_update::FAMILY, 0x00a2_3390, crate::game_update::controls::axis_value(e, crate::word_as(device), crate::word_as(0u32), 8u32));
@@ -8322,7 +8322,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             e.mem.set_u32(base + 0x84, x87_store32(0.0));
             let tile = e.mem.u32(base + 0x5c);
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(tile), crate::word_as(0xfa3u32), crate::word_as(0u32)));
-            engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+            engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
             if engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e)) {
                 let holder = e.global::<u32>(INPUT_HOLDER);
                 let device = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(holder)));
@@ -8411,7 +8411,7 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -8457,7 +8457,7 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
         } else {
             (0x320, 0x1db, 0x145)
         };
-        let manager = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
+        let manager = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::interface_manager_singleton(e));
         let cursor = local(0x1c);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
         let x = engine_core::typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(manager)))

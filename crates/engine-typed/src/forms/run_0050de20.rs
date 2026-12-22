@@ -172,10 +172,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_44b0,
-                    crate::cell_refs::operations::teswater_query_3(
-                        e,
-                        crate::word_as(copied(input))
-                    )
+                    crate::cell_refs::operations::sin_f32(e, crate::word_as(copied(input)))
                 )
                 .into_ret()
                 .f64(),
@@ -188,10 +185,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_44b0,
-                    crate::cell_refs::operations::teswater_query_3(
-                        e,
-                        crate::word_as(copied(input))
-                    )
+                    crate::cell_refs::operations::sin_f32(e, crate::word_as(copied(input)))
                 )
                 .into_ret()
                 .f64(),
@@ -204,10 +198,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_44b0,
-                    crate::cell_refs::operations::teswater_query_3(
-                        e,
-                        crate::word_as(copied(input))
-                    )
+                    crate::cell_refs::operations::sin_f32(e, crate::word_as(copied(input)))
                 )
                 .into_ret()
                 .f64(),
@@ -314,10 +305,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_44b0,
-                    crate::cell_refs::operations::teswater_query_3(
-                        e,
-                        crate::word_as(copied(input))
-                    )
+                    crate::cell_refs::operations::sin_f32(e, crate::word_as(copied(input)))
                 )
                 .into_ret()
                 .f64(),
@@ -332,10 +320,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x004e_44b0,
-                        crate::cell_refs::operations::teswater_query_3(
-                            e,
-                            crate::word_as(copied(input))
-                        )
+                        crate::cell_refs::operations::sin_f32(e, crate::word_as(copied(input)))
                     )
                     .into_ret()
                     .f64(),
@@ -355,7 +340,7 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                                 typed_call!(
                                     crate::cell_refs::FAMILY,
                                     0x004e_44b0,
-                                    crate::cell_refs::operations::teswater_query_3(
+                                    crate::cell_refs::operations::sin_f32(
                                         e,
                                         crate::word_as(copied(input))
                                     )

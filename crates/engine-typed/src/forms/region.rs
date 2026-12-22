@@ -553,7 +553,7 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(lists),
                         crate::word_as(current)
@@ -863,7 +863,7 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(this.byte_add(SOUND_INCIDENTALS)),
                             crate::word_as(id)
@@ -960,7 +960,7 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(this.byte_add(SOUND_MEMBERS + SOUND_LIST)),
                                 crate::word_as(slot)
@@ -2226,7 +2226,11 @@ pub fn add_imposter(e: &mut Engine, this: Ptr, reference: u32) -> bool {
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
         ))
         .u8()
             != 0
@@ -2236,7 +2240,7 @@ pub fn add_imposter(e: &mut Engine, this: Ptr, reference: u32) -> bool {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(this.byte_add(DATA_LIST)),
                 crate::word_as(slot)
@@ -2605,7 +2609,7 @@ pub fn contains_form(e: &mut Engine, this: Ptr, form: u32, all: u8, typed: u8) -
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(this.byte_add(LIST_HEAD)),
                 crate::word_as(slot)
@@ -2981,7 +2985,11 @@ pub fn add_region(e: &mut Engine, this: Ptr, region: u32) -> bool {
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
         ))
         .bool()
         {
@@ -3557,7 +3565,7 @@ pub fn copy_construct_imposter_data(e: &mut Engine, this: Ptr, source: Ptr) -> P
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr().wrapping_add(DATA_LIST)),
                     crate::word_as(item)
@@ -3725,7 +3733,7 @@ pub fn add_grass(e: &mut Engine, this: Ptr, item: u32) -> bool {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(this.addr().wrapping_add(LIST_HEAD)),
                 crate::word_as(slot)
@@ -3747,7 +3755,7 @@ pub fn append_grass(e: &mut Engine, this: Ptr, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(this.addr().wrapping_add(LIST_HEAD)),
                 crate::word_as(slot)

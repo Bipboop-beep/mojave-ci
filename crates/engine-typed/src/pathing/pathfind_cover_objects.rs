@@ -143,7 +143,7 @@ pub fn cover_location_new_at(
 // Typed from 006d8910
 /// How many of the three edges of triangle `triangle` of a navmesh have a neighbouring triangle
 /// (`u16` neighbour other than `0xffff`).
-pub fn open_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
+pub fn linked_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
     let mut count = 0u8;
     for edge in 0..3u32 {
         let record = e

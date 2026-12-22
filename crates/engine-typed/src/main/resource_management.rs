@@ -311,7 +311,7 @@ fn drain_region_sound_map(e: &mut Engine) {
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(
+                    crate::interface::methods::trivial_deleting_destructor(
                         e,
                         crate::word_as(sound_handle),
                         1u32
@@ -852,7 +852,7 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                     engine_core::typed_call!(
                         crate::interface::FAMILY,
                         0x007b_3fa0,
-                        crate::interface::methods::racesexmenu_destruct_2(
+                        crate::interface::methods::trivial_deleting_destructor(
                             e,
                             crate::word_as(tracked_handle),
                             1u32
@@ -1021,7 +1021,7 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                     engine_core::typed_call!(
                         crate::interface::FAMILY,
                         0x007b_3fa0,
-                        crate::interface::methods::racesexmenu_destruct_2(
+                        crate::interface::methods::trivial_deleting_destructor(
                             e,
                             crate::word_as(sound_handle),
                             1u32

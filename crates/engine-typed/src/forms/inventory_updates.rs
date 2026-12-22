@@ -841,7 +841,11 @@ pub fn tes_spell_list_add_spell_ov2(e: &mut Engine, this: Ptr, spell: u32) -> bo
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
         ) {
             return false;
         }
@@ -1592,7 +1596,7 @@ pub fn invoke_handle_object(e: &mut Engine, this: Ptr, other: Ptr) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_fbf0,
-            crate::forms::object::register_form_model(
+            crate::forms::object::release_form_model(
                 e,
                 crate::word_as(this),
                 crate::word_as(other)

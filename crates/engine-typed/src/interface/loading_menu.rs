@@ -939,7 +939,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
     let player = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -955,7 +955,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
         let player = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -3480,7 +3480,7 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
     let player = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();

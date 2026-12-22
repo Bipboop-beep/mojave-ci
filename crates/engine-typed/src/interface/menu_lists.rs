@@ -408,11 +408,7 @@ fn clear_list_items(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(second),
-                0u32
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(second), 0u32)
         );
         let second = e.mem.u32(base.wrapping_add(SECOND));
         if second != 0 {
@@ -1881,7 +1877,7 @@ fn set_next(e: &mut Engine, node: u32, next: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(node), next)
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(node), next)
     );
 }
 
@@ -1907,7 +1903,7 @@ pub fn remove_file_node(e: &mut Engine, list: Ptr, node: u32, previous: u32) -> 
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -2148,7 +2144,7 @@ fn add_start_row(
             typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(e, head, slot)
+                crate::ai::actor_state::list_append(e, head, slot)
             );
         });
     } else {

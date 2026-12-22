@@ -1895,7 +1895,7 @@ pub fn tes_save_load_game_add_form_to_deferred_deletions_list(
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_65d0,
-        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        crate::forms::record_values::list_contains(e, crate::word_as(list), crate::word_as(slot))
     ) {
         crate::forms::unplaced_a_005::prepend(e, list, slot);
     }
@@ -1912,7 +1912,7 @@ pub fn tessaveloadgame_update_list_contains(e: &mut Engine, this: Ptr, form: Ptr
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_65d0,
-        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        crate::forms::record_values::list_contains(e, crate::word_as(list), crate::word_as(slot))
     ) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -2154,7 +2154,7 @@ pub fn tessaveloadgame_update_list_contains_2(e: &mut Engine, this: Ptr, form: P
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_65d0,
-        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        crate::forms::record_values::list_contains(e, crate::word_as(list), crate::word_as(slot))
     ) {
         crate::forms::unplaced_a_005::prepend(e, list, slot);
     }
@@ -2321,7 +2321,7 @@ pub fn tes_save_load_game_add_created_base_object(e: &mut Engine, this: Ptr, for
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_65d0,
-        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+        crate::forms::record_values::list_contains(e, crate::word_as(list), crate::word_as(cell))
     ) {
         let form_id = component_form_key(e, form);
         e.mem.set_u32(cell, form_id);

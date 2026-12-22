@@ -767,7 +767,7 @@ fn collect_available_perks(e: &mut Engine) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(me + AVAILABLE_PERKS),
                         crate::word_as(local)
@@ -1208,7 +1208,7 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(crate::interface::FAMILY, 0x00718630, crate::interface::menu_navigation::tutorial_manager_show_message(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(0x10u32), crate::word_as(class), crate::word_as(0x200u32)); registers interface.wrapping_add(0x4d4), 0x10u32, class, 0x200u32);
     e.with_stack(0x40, |e, buffer| {
@@ -1935,11 +1935,7 @@ fn place_words(e: &mut Engine, this: Ptr<HackingMenu>, buffer: u32, garbage_coun
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                        e,
-                        crate::word_as(other),
-                        0u32
-                    )
+                    crate::ai::fields::write_u32_at_4(e, crate::word_as(other), 0u32)
                 );
             }
             other = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, other));
@@ -2701,7 +2697,7 @@ fn start_menu_create_inner_body(
             let manager = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let entry = engine_core::typed_call!(crate::interface::FAMILY, 0x00714f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(manager), crate::word_as(depth)); registers manager, depth).u32();
             if engine_core::typed_call!(
@@ -3119,7 +3115,7 @@ fn write_file_lines(
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         if selection_follows_the_gamepad(e) && column == 0 && row == 0 {
             let tile = e.mem.u32(e.mem.u32(slot).wrapping_add(0x2c));
@@ -3398,7 +3394,7 @@ pub fn terminal_create(e: &mut Engine, reference: u32) -> u32 {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     e.set_global(INTERFACE_MANAGER, manager);
     let depth = f64::from(engine_core::typed_call!(
@@ -3536,7 +3532,7 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -3925,7 +3921,7 @@ pub fn terminal_do_gamepad(
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if !engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -4123,7 +4119,7 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let showing = e
             .call(
@@ -4138,7 +4134,7 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -4521,7 +4517,7 @@ pub fn terminal_get_char_hit(e: &mut Engine, this: Ptr<HackingMenu>) -> i32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let cursor = if engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -5647,7 +5643,7 @@ pub fn advancement_create(e: &mut Engine) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -6414,7 +6410,7 @@ pub fn restore_skill_focus(e: &mut Engine, this: Ptr<ListBox>, focus: u8) {
     let owner = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -6572,7 +6568,7 @@ pub fn list_box_bgs_perk_add_item(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr() + 4),
                     crate::word_as(item_slot)
@@ -6705,11 +6701,7 @@ pub fn list_box_bgs_perk_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(second),
-                0u32
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(second), 0u32)
         );
         let second = e.mem.u32(base + 8);
         if second != 0 {
@@ -6822,7 +6814,7 @@ pub fn list_box_bgs_perk_restore_list_state(e: &mut Engine, this: Ptr<ListBox>, 
     let owner = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -8841,7 +8833,7 @@ pub fn start_choose_help(e: &mut Engine) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let entry = engine_core::typed_call!(crate::interface::FAMILY, 0x00714f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(manager), crate::word_as(depth)); registers manager, depth).u32();
         if entry
@@ -8869,7 +8861,7 @@ pub fn start_choose_help(e: &mut Engine) {
                     let manager = engine_core::typed_call!(
                         crate::game_update::FAMILY,
                         0x004b_7210,
-                        crate::game_update::readers::platform_swap_word(e)
+                        crate::game_update::readers::interface_manager_singleton(e)
                     );
                     index = typed_call!(crate::interface::FAMILY, 0x007d_09c0, crate::interface::menu_selection::find_help_page(e, Ptr::new(manager + HELP_TABLE_OFFSET), class); inline);
                     break;
@@ -8879,7 +8871,7 @@ pub fn start_choose_help(e: &mut Engine) {
             let manager = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             index = typed_call!(crate::interface::FAMILY, 0x007d_09c0, crate::interface::menu_selection::find_help_page(e, Ptr::new(manager + HELP_TABLE_OFFSET), entry); inline);
         }
@@ -9073,7 +9065,7 @@ pub fn hide_menu_models(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let root = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -9530,13 +9522,13 @@ pub fn start_confirm_new_game(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(crate::interface::FAMILY, 0x00718630, crate::interface::menu_navigation::tutorial_manager_show_message(e, crate::word_as(manager.wrapping_add(HELP_TABLE_OFFSET)), crate::word_as(0x19u32), crate::word_as(0x3ebu32), crate::word_as(0x200u32)); registers manager.wrapping_add(HELP_TABLE_OFFSET), 0x19u32, 0x3ebu32, 0x200u32);
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(crate::interface::FAMILY, 0x00718630, crate::interface::menu_navigation::tutorial_manager_show_message(e, crate::word_as(manager.wrapping_add(HELP_TABLE_OFFSET)), crate::word_as(0x1au32), crate::word_as(0x3ffu32), crate::word_as(0x200u32)); registers manager.wrapping_add(HELP_TABLE_OFFSET), 0x1au32, 0x3ffu32, 0x200u32);
 }

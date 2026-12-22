@@ -1268,11 +1268,7 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                        e,
-                        Ptr::new(script),
-                        word
-                    )
+                    crate::ai::fields::write_u32_at_4(e, Ptr::new(script), word)
                 );
                 typed_call!(
                     FAMILY,
@@ -1296,11 +1292,7 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
-                            e,
-                            Ptr::new(sub),
-                            copy
-                        )
+                        crate::ai::actor_state::list_append(e, Ptr::new(sub), copy)
                     );
                 });
             }
@@ -1366,11 +1358,7 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                        e,
-                        Ptr::new(object.wrapping_add(0x90)),
-                        word
-                    )
+                    crate::ai::fields::write_u32_at_4(e, Ptr::new(object.wrapping_add(0x90)), word)
                 );
             }
             CHUNK_ZNAM => {

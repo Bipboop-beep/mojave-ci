@@ -1247,7 +1247,8 @@ pub fn drop_ini_setting_51(e: &mut Engine) {
 }
 
 // Typed from 00fdd640
-pub fn destroy_three(e: &mut Engine) {
+/// Destroys the global object at `01202e20`: its vtable, then the array of slots it holds.
+pub fn destroy_slot_array(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c5c;
 
@@ -1738,7 +1739,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00fd_d4c0, drop_ini_setting_49()),
         entry!(0x00fd_d540, drop_ini_setting_50()),
         entry!(0x00fd_d5c0, drop_ini_setting_51()),
-        entry!(0x00fd_d640, destroy_three()),
+        entry!(0x00fd_d640, destroy_slot_array()),
         entry!(0x00fd_d690, release_reference_63()),
         entry!(0x00fd_d6d0, drop_ini_setting_52()),
         entry!(0x00fd_d750, drop_ini_setting_53()),

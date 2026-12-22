@@ -218,11 +218,7 @@ fn add_unless_listed(e: &mut Engine, this: Ptr<MenuTopicManager>, slot: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(shown),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(shown), crate::word_as(slot))
         );
     }
 }
@@ -676,7 +672,7 @@ pub fn menu_topic_manager_initialize(
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(shown),
                         crate::word_as(greeting_slot)
@@ -1017,7 +1013,7 @@ pub fn menu_topic_manager_fill_topic_list(
             };
             if added {
                 let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-                engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(shown), crate::word_as(made_slot)));
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(shown), crate::word_as(made_slot)));
             } else if e.mem.u32(made_slot) != 0 {
                 let made = e.mem.u32(made_slot);
                 typed_call!(
@@ -1314,8 +1310,8 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             menu_topic_manager_get_greeting(e, this)
         );
         e.mem.set_u32(greeting_at, greeting);
-        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_at)));
-        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_at)));
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(greeting_at)));
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(topic_at)));
         typed_call!(super::FAMILY, 0x0083_f1a0, fn_0083f1a0(e, this, list));
         typed_call!(
             super::FAMILY,

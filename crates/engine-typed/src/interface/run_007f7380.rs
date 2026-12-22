@@ -33,7 +33,7 @@ pub fn fn_007f7380(e: &mut Engine, this: Ptr, node: u32, previous: u32) -> bool 
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -139,11 +139,7 @@ pub fn fn_007f7380(e: &mut Engine, this: Ptr, node: u32, previous: u32) -> bool 
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(second),
-                    crate::word_as(0u32)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(second), crate::word_as(0u32))
             );
             if second != 0 {
                 typed_call!(
@@ -164,20 +160,12 @@ pub fn fn_007f7380(e: &mut Engine, this: Ptr, node: u32, previous: u32) -> bool 
         typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(previous),
-                crate::word_as(after)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(previous), crate::word_as(after))
         );
         typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(node),
-                crate::word_as(0u32)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(node), crate::word_as(0u32))
         );
         // Always true here (a null node returned early); the code tests it again.
         if node != 0 {

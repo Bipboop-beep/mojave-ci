@@ -187,7 +187,7 @@ pub fn tes_object_refr_get_target_type(e: &mut Engine, this: Ptr) -> u32 {
                 && (!typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(actor))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
                 )
                 .into_ret()
                 .bool()

@@ -367,11 +367,7 @@ fn level_0_followers(e: &mut Engine, actor: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(copy),
-                crate::word_as(node)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(copy), crate::word_as(node))
         );
         node = e.mem.u32(node.wrapping_add(4));
     }
@@ -649,11 +645,7 @@ pub fn check_player_followers(e: &mut Engine) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(all),
-                crate::word_as(node)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(all), crate::word_as(node))
         );
         node = e.mem.u32(node.wrapping_add(4));
     }
@@ -1038,7 +1030,11 @@ pub fn add_to_temp_change_list(e: &mut Engine, this: Ptr, actor: u32) {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(local))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(local)
+            )
         ))
         .bool()
     });
@@ -1271,7 +1267,7 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(list),
                                 crate::word_as(local)
@@ -1866,7 +1862,7 @@ fn list_contains_value(e: &mut Engine, list: u32, value: u32) -> bool {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(list),
                 crate::word_as(slot.addr())
@@ -3004,7 +3000,7 @@ pub fn another_known_crime(e: &mut Engine, this: Ptr, actor: u32, crime: u32) ->
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(known),
                     crate::word_as(slot.addr())
@@ -4233,7 +4229,7 @@ pub fn end_interrupt_far_actors(e: &mut Engine, this: Ptr) {
             ends = (typed_call!(
                 FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(actor))
+                super::movement::is_player_teammate(e, crate::word_as(actor))
             ) != 0);
         }
         if ends {
@@ -4295,7 +4291,7 @@ pub fn end_interrupt_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
             || (typed_call!(
                 FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(actor))
+                super::movement::is_player_teammate(e, crate::word_as(actor))
             ) != 0)
         {
             typed_call!(
@@ -5023,7 +5019,7 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
                         && (typed_call!(
                             FAMILY,
                             0x0056_6950,
-                            super::movement::force_next_update(e, crate::word_as(actor))
+                            super::movement::is_player_teammate(e, crate::word_as(actor))
                         ) != 0))
                 {
                     skip = true;
@@ -7743,7 +7739,7 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                     ) && !(typed_call!(
                         FAMILY,
                         0x0056_6950,
-                        super::movement::force_next_update(e, crate::word_as(speaker))
+                        super::movement::is_player_teammate(e, crate::word_as(speaker))
                     ) != 0))
                     || f64::from(maximum)
                         < f64::from(typed_call!(
@@ -7801,7 +7797,7 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                     && (typed_call!(
                         FAMILY,
                         0x0056_6950,
-                        super::movement::force_next_update(e, crate::word_as(candidate))
+                        super::movement::is_player_teammate(e, crate::word_as(candidate))
                     ) != 0);
                 if candidate != 0
                     && process_of(e, candidate) != 0
@@ -7928,7 +7924,7 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                     && (typed_call!(
                         FAMILY,
                         0x0056_6950,
-                        super::movement::force_next_update(e, crate::word_as(speaker))
+                        super::movement::is_player_teammate(e, crate::word_as(speaker))
                     ) != 0))
             {
                 speaker = 0;

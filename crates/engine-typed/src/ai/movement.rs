@@ -6,7 +6,7 @@
 //! `NiPointer`'s assignment; the one-load getters of the processes and the actors; the processes'
 //! running procedure index and sit/sleep state with their known slot bodies answered in place; the
 //! mover's pathing tests; `Actor::GetHeading`; a creature's actor values; the modifier list's
-//! lookup and value; `PlayerCharacter::IsSleepingorResting`, `MiddleHighProcess::GetForceNextUpdate`
+//! lookup and value; `PlayerCharacter::IsSleepingorResting`, an actor's teammate byte
 //! and `Actor::IsInFaction`.
 //!
 //! Their callees that other families type are made as typed calls (the forms family's points
@@ -423,7 +423,7 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
     }
     if hurt
         && (e.vcall(actor, 0x360, &[]).bool()
-            || typed_call!(FAMILY, 0x0056_6950, force_next_update(e, this)) == 0)
+            || typed_call!(FAMILY, 0x0056_6950, is_player_teammate(e, this)) == 0)
     {
         e.vcall(actor, 0x338, &args![damage, 0.0f32, 0u32]);
     }
@@ -944,7 +944,7 @@ pub fn is_sleeping_or_resting(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00566950
 /// The byte at +0x18d (`AL`): `bPlayerTeammate` of an actor, which the callers pass. The exe folds
 /// `MiddleHighProcess::GetForceNextUpdate` (Xbox PDB) into the same body.
-pub fn force_next_update(e: &mut Engine, this: Ptr) -> u8 {
+pub fn is_player_teammate(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0x18d))
 }
 

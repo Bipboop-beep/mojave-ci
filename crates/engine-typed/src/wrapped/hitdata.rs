@@ -122,7 +122,7 @@ pub fn hit_data_reduce_damage(e: &mut Engine, this: Ptr<HitData>, ignore_block: 
     if typed_call!(
         crate::ai::FAMILY,
         0x0056_6950,
-        crate::ai::movement::force_next_update(e, crate::word_as(target))
+        crate::ai::movement::is_player_teammate(e, crate::word_as(target))
     )
     .into_ret()
     .bool()
@@ -175,7 +175,7 @@ pub fn hit_data_reduce_damage(e: &mut Engine, this: Ptr<HitData>, ignore_block: 
     if typed_call!(
         crate::ai::FAMILY,
         0x0056_6950,
-        crate::ai::movement::force_next_update(e, crate::word_as(target))
+        crate::ai::movement::is_player_teammate(e, crate::word_as(target))
     )
     .into_ret()
     .bool()
@@ -585,7 +585,7 @@ fn reduce_damage_finish(
             && typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(aggressor))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(aggressor))
             )
             .into_ret()
             .bool()

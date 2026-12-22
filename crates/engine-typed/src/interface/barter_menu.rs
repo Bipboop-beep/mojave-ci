@@ -3315,7 +3315,7 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(list),
                 crate::word_as(entry_local)

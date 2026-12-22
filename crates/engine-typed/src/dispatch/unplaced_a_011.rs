@@ -187,7 +187,7 @@ pub fn hud_list_insert_and_sort(e: &mut Engine, element: u32) {
         typed_call!(
             ai::FAMILY,
             0x0090_5820,
-            ai::actor_state::highprocess_update_operator_new(e, Ptr::new(HUD_SORTED_LIST), slot)
+            ai::actor_state::list_append(e, Ptr::new(HUD_SORTED_LIST), slot)
         );
     });
     typed_call!(

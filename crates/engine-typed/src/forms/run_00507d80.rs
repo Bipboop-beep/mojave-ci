@@ -272,7 +272,7 @@ fn scaled_factor(e: &mut Engine, this: Ptr, span: f32, gate_fn: u32, rate_fn: u3
     let result = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_44b0,
-        crate::cell_refs::operations::teswater_query_3(e, crate::word_as(argument.to_bits()))
+        crate::cell_refs::operations::sin_f32(e, crate::word_as(argument.to_bits()))
     )
     .into_ret()
     .f64();

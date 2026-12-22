@@ -479,7 +479,7 @@ fn target_package(e: &mut Engine, package: u32) {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
 }
@@ -1017,7 +1017,7 @@ pub fn steal_alarm(
     let weight_mode = typed_call!(
         game_update::FAMILY,
         0x004d_1360,
-        game_update::readers::weight_mode_one(e, player)
+        game_update::readers::is_hardcore(e, player)
     );
     let weight = engine_core::typed_call!(
         crate::forms::FAMILY, 0x0048_ebc0,
@@ -1371,7 +1371,7 @@ fn crime_attacker(e: &mut Engine, victim: u32, attacker: u32, forced_counts: boo
             && typed_call!(
                 FAMILY,
                 0x0056_6950,
-                movement::force_next_update(e, Ptr::new(attacker_actor))
+                movement::is_player_teammate(e, Ptr::new(attacker_actor))
             ) != 0;
         if attacker != player && !forced {
             return None;

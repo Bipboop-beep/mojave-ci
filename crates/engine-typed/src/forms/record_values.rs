@@ -1351,7 +1351,7 @@ pub fn tes_reaction_form_copy_component(e: &mut Engine, this: Ptr, other: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(target),
                     crate::word_as(copy_at)
@@ -2325,11 +2325,7 @@ pub fn tes_ammo_copy_from_form(e: &mut Engine, this: Ptr, other: Ptr) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(list),
-                    crate::word_as(item)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(item))
             );
         });
         node = engine_core::typed_call!(
@@ -2741,7 +2737,7 @@ pub fn teslandtexture_update_grass_list(e: &mut Engine, this: Ptr, other: Ptr) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(at + FIELD_20),
                     crate::word_as(slot)
@@ -2957,7 +2953,7 @@ pub fn bgslistform_update_list_add_tail(e: &mut Engine, this: Ptr, source: Ptr) 
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(list),
                     crate::word_as(item_at)
@@ -3416,11 +3412,7 @@ pub fn tesloadscreen_invoke_list_append(e: &mut Engine, this: Ptr, other: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(target),
-                crate::word_as(item)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(target), crate::word_as(item))
         );
         if (engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -3995,7 +3987,7 @@ pub fn bgsperk_clear(e: &mut Engine, this: Ptr, other: Ptr) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(base.wrapping_add(FIELD_48)),
                         crate::word_as(copy_at)
@@ -4275,14 +4267,14 @@ pub fn tes_condition_update_frame_bytes(e: &mut Engine, this: Ptr, targets: u32)
             let reference = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_01b0, crate::scripts::quest_records::quest_target_get_reference(e, crate::word_as(target), 1u8); words target, 1u32).addr();
             let player = e.mem.u32(PLAYER);
             engine_core::typed_call!(crate::ai::FAMILY, 0x0095_2d60, crate::ai::process_tasks::player_character_build_path_to_target(e, crate::word_as(player), crate::word_as(reference), crate::word_as(second), crate::word_as(u32::from(flag))));
-            engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(targets), crate::word_as(target_slot)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(targets), crate::word_as(target_slot)));
         }
     });
 }
 
 // Typed from 005f65d0
 /// Whether the list `this` holds the word at `wanted`.
-pub fn get_offset(e: &mut Engine, this: Ptr, wanted: Ptr) -> bool {
+pub fn list_contains(e: &mut Engine, this: Ptr, wanted: Ptr) -> bool {
     const FIELD_4: u32 = 4;
     let mut node = this.addr();
     while (node != 0) && e.mem.u32(node) != e.mem.u32(wanted.addr()) {
@@ -4387,7 +4379,7 @@ pub fn tesfaction_update_rank_list(e: &mut Engine, this: Ptr) -> u32 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(last),
                     crate::word_as(rank_at)
@@ -4800,11 +4792,7 @@ pub fn tesnpc_update_npc_get_head_parts(e: &mut Engine, this: Ptr, source: Ptr) 
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(own_parts),
-                crate::word_as(item)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(own_parts), crate::word_as(item))
         );
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -5222,7 +5210,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005e_c210, bgsquestobjective_update_target_list(Ptr, u32)),
         entry!(0x005e_c280, bgs_quest_objective_save(Ptr)),
         entry!(0x005e_c500, tes_condition_update_frame_bytes(Ptr, u32)),
-        entry!(0x005f_65d0, get_offset(Ptr, Ptr) -> bool),
+        entry!(0x005f_65d0, list_contains(Ptr, Ptr) -> bool),
         entry!(0x005f_bdd0, tescreature_update_offset(Ptr, u32)),
         entry!(0x005f_d460, tesfaction_update_rank_list(Ptr) -> u32),
         entry!(0x005f_ea50, anam_update_save_form_start(Ptr)),

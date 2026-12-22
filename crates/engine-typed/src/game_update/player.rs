@@ -934,13 +934,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         if typed_call!(
             FAMILY,
             0x0096_7950,
-            player_steps::standing_reference(e, this)
+            player_steps::bumped_body_reference(e, this)
         ) != 0
         {
             let item = typed_call!(
                 FAMILY,
                 0x0096_7950,
-                player_steps::standing_reference(e, this)
+                player_steps::bumped_body_reference(e, this)
             );
             let duration: f32 = e.mem.f32(TWO_FLOAT);
             typed_call!(
@@ -4422,7 +4422,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 );
                 let angle = f32::from_bits(x87_store32(x87_add(step, x87_m32(angle))));
                 e.mem.set_f32(ORBIT_ANGLE, angle);
-                let wave = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
+                let wave = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(angle)); registers angle).f64();
                 let amplitude = setting(e, ORBIT_AMPLITUDE);
                 let heading = x87_mul(x87_mul(x87_load32(amplitude.to_bits()), wave), orbit_scale);
                 e.mem.set_u32(ORBIT_HEADING, x87_store32(heading));
@@ -4860,7 +4860,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(list),
                                     crate::word_as(next)

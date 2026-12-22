@@ -477,7 +477,11 @@ pub fn take_local_map_picture(e: &mut Engine, this: u32, camera: u32, out: u32) 
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0eb0,
-            crate::cell_refs::lifecycle::ni_pointer_construct(e, crate::word_as(culling), 0u32)
+            crate::cell_refs::lifecycle::culling_process_construct(
+                e,
+                crate::word_as(culling),
+                0u32
+            )
         );
         pointer_init(e, unused, 0);
         pointer_init(e, second, 0);

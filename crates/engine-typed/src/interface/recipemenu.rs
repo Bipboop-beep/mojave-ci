@@ -303,7 +303,7 @@ fn list_box_add_item(
             typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr() + 4),
                     crate::word_as(item_slot)
@@ -638,7 +638,7 @@ pub fn list_box_tes_recipe_restore_list_state(e: &mut Engine, this: Ptr<ListBox>
     let owner = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -879,7 +879,7 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -1100,7 +1100,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32()
@@ -1138,7 +1138,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32()
@@ -1765,7 +1765,7 @@ pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             if typed_call!(
                 crate::game_update::FAMILY,
@@ -2491,11 +2491,7 @@ fn clear_crafter_ammo_count(e: &mut Engine, crafter: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(target),
-            crate::word_as(0u32)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(target), crate::word_as(0u32))
     );
 }
 
@@ -3221,7 +3217,7 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     let flag = typed_call!(
         crate::game_update::FAMILY,
         0x004d_1360,
-        crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+        crate::game_update::readers::is_hardcore(e, crate::word_as(player))
     )
     .into_ret()
     .u8();

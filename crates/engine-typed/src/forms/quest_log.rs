@@ -35,7 +35,7 @@ fn contains_slot(e: &mut Engine, list: Ptr, slot: Ptr) -> bool {
     typed_call!(
         FAMILY,
         0x005f_65d0,
-        record_values::get_offset(e, list, slot)
+        record_values::list_contains(e, list, slot)
     )
 }
 
@@ -230,7 +230,7 @@ pub fn fill_quest_log(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front:
                 typed_call!(
                     ai::FAMILY,
                     0x0090_5820,
-                    ai::actor_state::highprocess_update_operator_new(e, list, objective_slot)
+                    ai::actor_state::list_append(e, list, objective_slot)
                 );
             } else {
                 engine_core::typed_call!(
@@ -492,7 +492,7 @@ fn delete_stage_object(e: &mut Engine, object: u32) {
     typed_call!(
         interface::FAMILY,
         0x007b_3fa0,
-        interface::methods::racesexmenu_destruct_2(e, object, 1u32)
+        interface::methods::trivial_deleting_destructor(e, object, 1u32)
     );
 }
 

@@ -281,7 +281,7 @@ pub fn copy_leveled_list(e: &mut Engine, this: u32, source: u32) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(to),
                         crate::word_as(copy_slot)

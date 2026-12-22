@@ -182,13 +182,13 @@ fn copy_recipe_list(e: &mut Engine, this: Ptr, source: u32, list_of: fn(&mut Eng
             typed_call!(
                 ai::FAMILY,
                 0x006e_cd40,
-                ai::fields::combatprocedureattackmelee_write_u32_at_4(e, Ptr::new(copy), second)
+                ai::fields::write_u32_at_4(e, Ptr::new(copy), second)
             );
             let list = list_of(e, this);
             typed_call!(
                 ai::FAMILY,
                 0x0090_5820,
-                ai::actor_state::highprocess_update_operator_new(e, Ptr::new(list), slot)
+                ai::actor_state::list_append(e, Ptr::new(list), slot)
             );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -412,7 +412,7 @@ pub fn recipe_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     ai::FAMILY,
                     0x006e_cd40,
-                    ai::fields::combatprocedureattackmelee_write_u32_at_4(e, Ptr::new(current), form_id)
+                    ai::fields::write_u32_at_4(e, Ptr::new(current), form_id)
                 );
                 let list = if is_rcod {
                     recipe_outputs_list(e, this)
@@ -422,7 +422,7 @@ pub fn recipe_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     ai::FAMILY,
                     0x0090_5820,
-                    ai::actor_state::highprocess_update_operator_new(e, Ptr::new(list), entry_slot)
+                    ai::actor_state::list_append(e, Ptr::new(list), entry_slot)
                 );
             }
             if !typed_call!(FAMILY, 0x0047_26f0, components::tes_file_next_chunk(e, file)) {

@@ -1514,7 +1514,7 @@ pub fn low_process_check_for_new_package(
                     typed_call!(
                         crate::interface::FAMILY,
                         0x007b_3fa0,
-                        crate::interface::methods::racesexmenu_destruct_2(
+                        crate::interface::methods::trivial_deleting_destructor(
                             e,
                             crate::word_as(item),
                             crate::word_as(1u32)
@@ -2389,7 +2389,7 @@ pub fn low_process_update(e: &mut Engine, this: Ptr<LowProcess>, mobile: Ptr) {
                 typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(
+                    crate::interface::methods::trivial_deleting_destructor(
                         e,
                         crate::word_as(object),
                         crate::word_as(1u32)
@@ -2407,7 +2407,7 @@ pub fn low_process_update(e: &mut Engine, this: Ptr<LowProcess>, mobile: Ptr) {
                         typed_call!(
                             crate::interface::FAMILY,
                             0x007b_3fa0,
-                            crate::interface::methods::racesexmenu_destruct_2(
+                            crate::interface::methods::trivial_deleting_destructor(
                                 e,
                                 crate::word_as(item),
                                 crate::word_as(1u32)

@@ -391,11 +391,7 @@ fn piece_in_frame(
             if typed_call!(
                 FAMILY,
                 0x009a_3830,
-                super::methods::combatstate_get_2(
-                    e,
-                    crate::word_as(node_name),
-                    crate::word_as(name)
-                )
+                super::methods::words_equal(e, crate::word_as(node_name), crate::word_as(name))
             ) {
                 typed_call!(
                     FAMILY,
@@ -643,7 +639,7 @@ fn piece_in_frame(
             crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(handle))
         );
         let actor_root = e.vcall(this, 0x1d0, &args![]).u32();
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(sibling),crate::word_as(actor_root),crate::word_as(value)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e,crate::word_as(sibling),crate::word_as(actor_root),crate::word_as(value)));
     }
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -836,7 +832,11 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
         0x0040_7840,
         crate::magic::effect_setting::enchant_effect(e, crate::word_as(part_data))
     ) != 0
-        && typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data))) > 0
+        && typed_call!(
+            FAMILY,
+            0x008b_6220,
+            part_sever_debris_count(e, Ptr::new(part_data))
+        ) > 0
     {
         let actor_scale = f64::from(typed_call!(
             crate::cell_refs::FAMILY,
@@ -849,7 +849,11 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
             crate::forms::fields::combatformulas_read_f32_at_84(e, crate::word_as(part_data))
         ));
         let scale = x87_quiet_bits(x87_store32(x87_mul(part_scale, actor_scale)));
-        let count = typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data)));
+        let count = typed_call!(
+            FAMILY,
+            0x008b_6220,
+            part_sever_debris_count(e, Ptr::new(part_data))
+        );
         let place = parent_cell(e, this);
         let object = typed_call!(
             crate::magic::FAMILY,
@@ -996,7 +1000,11 @@ fn impact_effects(
             let block =
                 typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x10)).addr();
             let object = if block != 0 {
-                let extra = typed_call!(FAMILY, 0x008b_6240, part_byte_a8(e, Ptr::new(part_data)));
+                let extra = typed_call!(
+                    FAMILY,
+                    0x008b_6240,
+                    part_sever_decal_count(e, Ptr::new(part_data))
+                );
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004a_2c70,
@@ -1085,13 +1093,13 @@ pub fn part_path(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 008b6220
 /// Body part data entry: its byte +0x78 (the debris count of a severed limb).
-pub fn part_byte_78(e: &mut Engine, this: Ptr) -> u8 {
+pub fn part_sever_debris_count(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0x78))
 }
 
 // Typed from 008b6240
 /// Body part data entry: its byte +0xa8 (the decal count of a severed limb).
-pub fn part_byte_a8(e: &mut Engine, this: Ptr) -> u8 {
+pub fn part_sever_decal_count(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0xa8))
 }
 
@@ -1366,7 +1374,7 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
                     if typed_call!(
                         FAMILY,
                         0x009a_3830,
-                        super::methods::combatstate_get_2(
+                        super::methods::words_equal(
                             e,
                             crate::word_as(node_name),
                             crate::word_as(name)
@@ -1608,7 +1616,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                     let present = typed_call!(
                         FAMILY,
                         0x009a_3830,
-                        super::methods::combatstate_get_2(
+                        super::methods::words_equal(
                             e,
                             crate::word_as(node_name),
                             crate::word_as(name)

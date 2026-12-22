@@ -1950,7 +1950,7 @@ pub fn middle_high_process_add_queued_item(
             typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(list),
                     crate::word_as(local_item)
@@ -2344,7 +2344,7 @@ pub fn middle_high_process_process_activate(
         && typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -2489,7 +2489,7 @@ pub fn middle_high_process_process_activate(
         && typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -2524,7 +2524,7 @@ pub fn middle_high_process_process_activate(
         && typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -2542,7 +2542,7 @@ pub fn middle_high_process_process_activate(
         if typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -2564,7 +2564,7 @@ pub fn middle_high_process_process_activate(
         if typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -2635,7 +2635,7 @@ pub fn middle_high_process_process_activate(
     } else if typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -2690,7 +2690,7 @@ pub fn middle_high_process_process_activate(
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(acquire),
                 crate::word_as(1u32)
@@ -2702,7 +2702,7 @@ pub fn middle_high_process_process_activate(
     typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -3819,7 +3819,7 @@ pub fn middle_high_process_process_sleep(e: &mut Engine, this: Ptr<MiddleHighPro
         if typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -4026,7 +4026,7 @@ pub fn middle_high_process_process_eat(
         if typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -4312,7 +4312,7 @@ pub fn middle_high_process_checkfor_new_package(
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(item),
                     crate::word_as(1u32)
@@ -6045,7 +6045,7 @@ pub fn middle_high_process_process_travel(
             && typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -6209,7 +6209,7 @@ pub fn middle_high_process_process_travel(
         || typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -6343,7 +6343,7 @@ pub fn middle_high_process_process_travel(
             && typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -6376,7 +6376,7 @@ pub fn middle_high_process_process_travel(
             && (typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -6984,7 +6984,7 @@ fn update_procedure_done(e: &mut Engine, p: u32, actor: u32, running: u32) -> bo
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(acquire),
                 crate::word_as(1u32)
@@ -7002,7 +7002,7 @@ fn update_procedure_done(e: &mut Engine, p: u32, actor: u32, running: u32) -> bo
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(item),
                     crate::word_as(1u32)
@@ -8038,7 +8038,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
             && typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(as_actor))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(as_actor))
             )
             .into_ret()
             .bool()
@@ -8050,7 +8050,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
                 && typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(as_actor))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(as_actor))
                 )
                 .into_ret()
                 .bool()
@@ -8293,7 +8293,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
                             && !typed_call!(
                                 crate::ai::FAMILY,
                                 0x0056_6950,
-                                crate::ai::movement::force_next_update(e, crate::word_as(actor))
+                                crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
                             )
                             .into_ret()
                             .bool()
@@ -8322,7 +8322,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
                     && !typed_call!(
                         crate::ai::FAMILY,
                         0x0056_6950,
-                        crate::ai::movement::force_next_update(e, crate::word_as(actor))
+                        crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
                     )
                     .into_ret()
                     .bool()
@@ -8352,7 +8352,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(p + 0x5c),
                         crate::word_as(local)
@@ -8363,7 +8363,7 @@ pub fn middle_high_process_evaluate_order_acquire_list(
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(object),
                     crate::word_as(1u32)
@@ -8543,7 +8543,7 @@ fn update_ov2_procedure_done(e: &mut Engine, p: u32, actor: u32) -> bool {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(acquire),
                 crate::word_as(1u32)
@@ -8562,7 +8562,7 @@ fn update_ov2_procedure_done(e: &mut Engine, p: u32, actor: u32) -> bool {
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(item),
                     crate::word_as(1u32)
@@ -9329,7 +9329,7 @@ pub fn fn_0091c810(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32) -> 
                         let next = typed_call!(crate::cell_refs::FAMILY, 0x0057_6260, crate::cell_refs::components::tes_object_refr_get_inventory_item(e, crate::word_as(actor), crate::word_as(object), crate::word_as(0u32))).into_ret().u32();
                         let acquire = word(e, p, 0x64);
                         if acquire != 0 {
-                            typed_call!(crate::interface::FAMILY, 0x007b_3fa0, crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(acquire), crate::word_as(1u32)));
+                            typed_call!(crate::interface::FAMILY, 0x007b_3fa0, crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(acquire), crate::word_as(1u32)));
                         }
                         e.mem.set_u32(p + 0x64, 0);
                         hand_over_item(
@@ -11055,7 +11055,7 @@ pub fn middle_high_process_process_buy_object(
         || typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -11078,7 +11078,7 @@ pub fn middle_high_process_process_buy_object(
         if typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -11095,7 +11095,7 @@ pub fn middle_high_process_process_buy_object(
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(entry),
                     crate::word_as(1u32)
@@ -11370,7 +11370,7 @@ pub fn middle_high_process_knock_explosion(
         let owner = typed_call!(crate::ai::FAMILY, 0x0093_1ed0, crate::ai::movement::controller_word(e, crate::word_as(actor), crate::word_as(out.addr()))).into_ret().u32();
         let converted = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(owner))).into_ret().u32();
         let controller = word(e, actor, 0xb0);
-        typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e, crate::word_as(controller), crate::word_as(holder), crate::word_as(converted)));
+        typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e, crate::word_as(controller), crate::word_as(holder), crate::word_as(converted)));
     });
     typed_call!(
         crate::ai::FAMILY,
@@ -11731,7 +11731,7 @@ fn start_knock(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x0056_6950,
-        crate::ai::movement::force_next_update(e, crate::word_as(actor))
+        crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
     )
     .into_ret()
     .bool()
@@ -15097,7 +15097,7 @@ pub fn middle_high_process_clear_current_data_for_process(
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(acquire),
                 crate::word_as(1u32)
@@ -15132,7 +15132,7 @@ pub fn middle_high_process_clear_current_data_for_process(
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(item),
                     crate::word_as(1u32)

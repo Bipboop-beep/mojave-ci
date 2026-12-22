@@ -687,7 +687,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -712,7 +712,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -748,7 +748,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -785,7 +785,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -966,11 +966,7 @@ fn click_use(e: &mut Engine, this: Ptr<InventoryMenu>) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(link),
-            crate::word_as(0u32)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(link), crate::word_as(0u32))
     );
     let object = typed_call!(
         leaf::FAMILY,

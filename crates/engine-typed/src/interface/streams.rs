@@ -523,7 +523,7 @@ pub fn start_menu_do_still_down(e: &mut Engine, this: Ptr, code: i32, tile: Ptr)
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let width = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -957,7 +957,7 @@ pub fn forenderedterminal_test_interface_manager(
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let has_button = (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -1001,7 +1001,7 @@ pub fn forenderedterminal_test_interface_manager(
                 engine_core::typed::leaf::word_at_0(e, base + FIELD_E4)
             );
             engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5fc0, crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(pick), crate::word_as(button)));
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(pick), 1u32));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(pick), 1u32));
             let x = engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2760, crate::interface::control::lovetestermenu_run(e, crate::word_as(interface)));
             let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x))).u32();
             let y = engine_core::typed_call!(crate::ai::FAMILY, 0x009a_9350, crate::ai::combat_utilities::sectors::float_at_38(e, crate::word_as(interface)); registers interface).f64();

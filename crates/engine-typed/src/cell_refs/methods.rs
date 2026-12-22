@@ -2050,7 +2050,7 @@ pub fn bipedanim_initialize(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_fb20,
-            crate::cell_refs::lifecycle::bipedanim_destruct(
+            crate::cell_refs::lifecycle::clone_map_construct(
                 e,
                 crate::word_as(block),
                 crate::word_as(hash_size)

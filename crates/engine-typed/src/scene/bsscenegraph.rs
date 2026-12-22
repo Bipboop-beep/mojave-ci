@@ -136,7 +136,7 @@ pub fn bs_scene_graph_bs_scene_graph(
     let culler = if block == 0 {
         0
     } else {
-        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::ni_pointer_construct(e,crate::word_as(block),crate::word_as(0u32)); registers block, 0u32).u32()
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::culling_process_construct(e,crate::word_as(block),crate::word_as(0u32)); registers block, 0u32).u32()
     };
     e.set(this, BSSceneGraph::pCuller, Ptr::new(culler));
     e.set(this, BSSceneGraph::pVisArray, Ptr::NULL);

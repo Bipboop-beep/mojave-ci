@@ -3604,8 +3604,8 @@ mod weather_fields {
         }
     }
     #[test]
-    fn water_flag() {
-        Diff::new(entry!(0x0063_c460, fields::water_flag() -> u8))
+    fn fog_distance_step_skipped() {
+        Diff::new(entry!(0x0063_c460, fields::fog_distance_step_skipped() -> u8))
             .global(0x0119_f188, &[])
             .run()
             .assert_same()

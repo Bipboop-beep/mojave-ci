@@ -4479,7 +4479,7 @@ pub fn sine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
-        let result = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(radians)); registers radians).f64();
+        let result = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(radians)); registers radians).f64();
         e.mem.set_f64(a.result.addr(), result);
     }
     true
@@ -4502,7 +4502,7 @@ pub fn cosine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
-        let result = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(radians)); registers radians).f64();
+        let result = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(radians)); registers radians).f64();
         e.mem.set_f64(a.result.addr(), result);
     }
     true

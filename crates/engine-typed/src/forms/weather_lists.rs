@@ -16,7 +16,7 @@ fn append_entry(e: &mut Engine, list: Ptr, entry: u32) {
         typed_call!(
             ai::FAMILY,
             0x0090_5820,
-            ai::actor_state::highprocess_update_operator_new(e, list, slot)
+            ai::actor_state::list_append(e, list, slot)
         );
     });
 }

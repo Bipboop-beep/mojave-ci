@@ -14,7 +14,7 @@
 //! typed calls too: the process lists' clock, the save family's form id save, the dispatch
 //! family's state word, 3D and empty bodies, the forms family's lookup, health, interrupt package
 //! and faction flag, the AI queries' package type, the frame's update data, the scene walk's update
-//! and the leaves; the AI family's own (the controller word, the force-next-update byte, the
+//! and the leaves; the AI family's own (the controller word, the teammate byte, the
 //! animation, the four floats' reset and `008abfa0`) are typed calls of this family.
 //! `__RTDynamicCast` stays a call by address, as in the family's other modules. Every slot is called
 //! through the slot, and every other callee by address, as the exe calls it. JIP LN NVSE's seam at
@@ -605,7 +605,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
         }
     } else if changes != 0
         && e.vcall(this.addr(), 0x21c, &args![]).bool()
-        && typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0
+        && typed_call!(FAMILY, 0x0056_6950, movement::is_player_teammate(e, this)) != 0
     {
         let name = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -824,7 +824,7 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                             crate::word_as(result)
                         )
                     );
-                    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(controller),crate::word_as(node),crate::word_as(value)));
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e,crate::word_as(controller),crate::word_as(node),crate::word_as(value)));
                 });
             }
             let list = typed_call!(

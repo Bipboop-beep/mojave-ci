@@ -895,7 +895,7 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, source: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, entry, head)
+        crate::ai::fields::write_u32_at_4(e, entry, head)
     );
     e.mem.set_u32(slot, entry.addr());
 }

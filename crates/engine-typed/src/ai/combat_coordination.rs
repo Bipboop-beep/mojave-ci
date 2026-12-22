@@ -2642,7 +2642,7 @@ fn reconcile_followers(e: &mut Engine, mob: Ptr, actor: Ptr, player: Ptr) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(second_list),
                 crate::word_as(item_slot)
@@ -5656,10 +5656,10 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             let state = e.mem.u32(n.wrapping_add(8));
                             value = engine_core::typed_call!(super::FAMILY,0x0098_4470,super::factories::indexed_state(e,Ptr::new(state),value));
                         }
-                        engine_core::typed_call!(super::FAMILY, 0x0099_5760, super::fields::combatplanner_install_vtable(e, crate::word_as(Ptr::<()>::new(f))));
+                        engine_core::typed_call!(super::FAMILY, 0x0099_5760, super::fields::combatplanner_set_minus_one(e, crate::word_as(Ptr::<()>::new(f))));
                         let holder = e.mem.u32(me.wrapping_add(0x2058));
                         let object = engine_core::typed_call!(crate::forms::FAMILY, 0x005e_3fc0, crate::forms::run_005e::impact_set_id(e, crate::word_as(holder)));
-                        engine_core::typed_call!(super::FAMILY, 0x006e_cd40, super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(object), crate::word_as(f)));
+                        engine_core::typed_call!(super::FAMILY, 0x006e_cd40, super::fields::write_u32_at_4(e, crate::word_as(object), crate::word_as(f)));
                         if !applies {
                             break 'step;
                         }
@@ -7832,7 +7832,11 @@ pub fn flee_package_flee_package(
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(target),
+                    1u32
+                )
             );
         }
         engine_core::typed_call!(
@@ -9310,7 +9314,7 @@ pub fn scan_activity_reference(e: &mut Engine, reference: Ptr, functor: Ptr) -> 
             if engine_core::typed_call!(
                 super::FAMILY,
                 0x0090_1c50,
-                super::fields::highprocess_test_bit_2_at_24(e, crate::word_as(package))
+                super::fields::package_bit_2_at_24_clear(e, crate::word_as(package))
             ) && e.vcall(reference, 0x100, &args![]).bool()
                 && reference != e.global::<u32>(SANDBOX_PLAYER)
                 && reference != actor

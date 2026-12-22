@@ -971,14 +971,14 @@ fn queries_from_004aae50() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x004e_4470, operations::teswater_query_2(f32) -> f32))
+    Diff::new(entry!(0x004e_4470, operations::cos_f32(f32) -> f32))
         .with_paths(
             &[&[Arguments(&[Sample(0)]), Answer(0x004e_4490, &[Sample(1)])]],
             true,
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x004e_44b0, operations::teswater_query_3(f32) -> f32))
+    Diff::new(entry!(0x004e_44b0, operations::sin_f32(f32) -> f32))
         .with_paths(
             &[&[Arguments(&[Sample(0)]), Answer(0x004e_44d0, &[Sample(1)])]],
             true,

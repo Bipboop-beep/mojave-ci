@@ -659,7 +659,7 @@ fn actor_core_accessors_3d_load_and_item_count() {
         .integer_only()
         .run()
         .assert_same();
-    Diff::new(entry!(0x0087_eed0, actor_core::package_byte_be(Ptr) -> u8))
+    Diff::new(entry!(0x0087_eed0, actor_core::continue_moving(Ptr) -> u8))
         .on_few(&[], |_, w, _| vec![w.package])
         .max_cases(6)
         .integer_only()

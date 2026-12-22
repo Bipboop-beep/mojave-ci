@@ -181,11 +181,7 @@ fn load_items(
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(this),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(this), crate::word_as(slot))
         );
     }
 }

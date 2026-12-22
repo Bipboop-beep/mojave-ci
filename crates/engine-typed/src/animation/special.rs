@@ -522,7 +522,7 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(a + Animation::replayDelayList.off),
                         crate::word_as(cell)

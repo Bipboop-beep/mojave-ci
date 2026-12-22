@@ -2186,7 +2186,7 @@ pub fn middle_high_process_load_game_ov2(
                             typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(held),
                                     crate::word_as(wanted)
@@ -2197,7 +2197,7 @@ pub fn middle_high_process_load_game_ov2(
                             typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(held),
                                     crate::word_as(remembered)
@@ -3749,7 +3749,7 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
         typed_call!(
             crate::ai::FAMILY,
             0x0090_58e0,
-            crate::ai::lifecycle::highprocess_destruct_2(
+            crate::ai::lifecycle::idle_form_array_construct(
                 e,
                 crate::word_as(array),
                 crate::word_as(0xau32)
@@ -4736,7 +4736,7 @@ pub fn middle_high_process_process_use_furniture(
     if typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(p),
             crate::word_as(actor)

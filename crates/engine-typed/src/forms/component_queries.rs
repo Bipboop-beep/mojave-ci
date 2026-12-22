@@ -904,7 +904,7 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
                     engine_core::typed_call!(
                         crate::interface::FAMILY,
                         0x007b_3fa0,
-                        crate::interface::methods::racesexmenu_destruct_2(
+                        crate::interface::methods::trivial_deleting_destructor(
                             e,
                             crate::word_as(object),
                             1u32
@@ -989,11 +989,7 @@ fn component_add_form(e: &mut Engine, list: u32, form: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     });
 }
@@ -7539,11 +7535,7 @@ pub fn tessaveloadgame_test_section_enter(e: &mut Engine, this: Ptr, form: Ptr) 
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(change_data),
-            0u32
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(change_data), 0u32)
     );
     let queued = e.mem.u32(this.byte_add(M_I_QUEUED_REMOVE_CHANGES).addr());
     if queued != 0 {

@@ -738,7 +738,8 @@ pub fn bgsautowater_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 004a0eb0
-pub fn ni_pointer_construct(e: &mut Engine, this: Ptr, base_argument: u32) -> Ptr {
+/// Constructs a culling process: the base, its vtable, then its own fields cleared.
+pub fn culling_process_construct(e: &mut Engine, this: Ptr, base_argument: u32) -> Ptr {
     const CULLING_PROCESS_VTABLE: u32 = 0x0101_e2ec;
     const OFFSET_90: u32 = 0x90;
     const FIELD_BC: u32 = 0xbc;
@@ -896,7 +897,8 @@ pub fn bipedanim_set_field_43(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 004afb20
-pub fn bipedanim_destruct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
+/// Constructs a clone map with `hash_size` buckets: the base, then its vtable.
+pub fn clone_map_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const CLONE_MAP_VTABLE: u32 = 0x0101_fb8c;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -2158,7 +2160,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0049_ed70, ni_stencil_property_destroy(Ptr)),
         entry!(0x0049_f560, bgsautowater_invoke_field_4(Ptr, u32)),
         entry!(0x0049_f670, bgsautowater_destruct(Ptr)),
-        entry!(0x004a_0eb0, ni_pointer_construct(Ptr, u32) -> Ptr),
+        entry!(0x004a_0eb0, culling_process_construct(Ptr, u32) -> Ptr),
         entry!(0x004a_2cf0, bgsdecalmanager_destruct(Ptr)),
         entry!(0x004a_3b50, bgsdecalmanager_set_field_4(Ptr)),
         entry!(0x004a_3fb0, clear_p_all_collector(Ptr, Ptr)),
@@ -2168,7 +2170,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004a_af10, model_loader_invoke_2(Ptr)),
         entry!(0x004a_dd70, bipedanim_call_member_field_9c(Ptr)),
         entry!(0x004a_f880, bipedanim_set_field_43(Ptr)),
-        entry!(0x004a_fb20, bipedanim_destruct(Ptr, u32) -> Ptr),
+        entry!(0x004a_fb20, clone_map_construct(Ptr, u32) -> Ptr),
         entry!(0x004a_fb50, bipedanim_construct(Ptr, u32) -> Ptr),
         entry!(0x004a_fb80, bipedanim_call_member_recursive_lock_enter(Ptr)),
         entry!(0x004a_fba0, bipedanim_release(Ptr)),

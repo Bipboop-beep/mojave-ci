@@ -37,7 +37,7 @@ fn contains(e: &mut Engine, head: u32, slot: Ptr) -> bool {
     typed_call!(
         FAMILY,
         0x005f_65d0,
-        super::record_values::get_offset(e, Ptr::new(head), slot)
+        super::record_values::list_contains(e, Ptr::new(head), slot)
     )
 }
 fn player_base(e: &mut Engine) -> u32 {

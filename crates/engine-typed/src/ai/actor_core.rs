@@ -1454,7 +1454,7 @@ pub fn put_on_package(e: &mut Engine, this: Ptr, package: u32, leaving: u8, crea
         let process = process_of(e, actor);
         e.vcall(process, 0x284, &args![0u32]);
         let notify = !(package_type(e, package) == 0x1c
-            && typed_call!(FAMILY, 0x0087_eed0, package_byte_be(e, Ptr::new(package))) != 0);
+            && typed_call!(FAMILY, 0x0087_eed0, continue_moving(e, Ptr::new(package))) != 0);
         if notify {
             let process = process_of(e, actor);
             e.vcall(process, 0x294, &args![actor]);
@@ -1540,7 +1540,7 @@ fn start_package(e: &mut Engine, this: Ptr, package: u32) {
 
 // Typed from 0087eed0
 /// The dialogue package's byte +0xbe (`AL`): the actor keeps moving.
-pub fn package_byte_be(e: &mut Engine, this: Ptr) -> u8 {
+pub fn continue_moving(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0xbe))
 }
 

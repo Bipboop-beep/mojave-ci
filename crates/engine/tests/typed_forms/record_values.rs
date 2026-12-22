@@ -5463,7 +5463,7 @@ fn tes_condition_update_frame_bytes_paths() {
 
 #[test]
 fn get_offset_paths() {
-    Diff::new(entry!(0x005f_65d0, record_values::get_offset(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x005f_65d0, record_values::list_contains(Ptr, Ptr) -> bool))
         .family_with_doubles(&FORMS)
         .with_paths(
             &[

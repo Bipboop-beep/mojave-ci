@@ -228,7 +228,7 @@ pub fn tes_use_weapon_package_data_copy(
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(target),
                 crate::word_as(1u32)
@@ -402,7 +402,7 @@ pub fn tes_use_weapon_package_data_set_attack_target(
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(mine),
                     crate::word_as(1u32)

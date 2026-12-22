@@ -2853,7 +2853,7 @@ pub fn combat_action_attack_hand_to_hand_get_cost(
         if (engine_core::typed_call!(
             super::FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, crate::word_as(object))
+            super::movement::is_player_teammate(e, crate::word_as(object))
         ) != 0)
         {
             let object = engine_core::typed_call!(

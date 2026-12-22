@@ -179,7 +179,7 @@ pub(super) fn set_id(e: &mut Engine, field: Ptr, id: u32) {
     typed_call!(
         ai::FAMILY,
         0x006e_cd40,
-        ai::fields::combatprocedureattackmelee_write_u32_at_4(e, field, id)
+        ai::fields::write_u32_at_4(e, field, id)
     );
 }
 

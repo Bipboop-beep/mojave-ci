@@ -1058,7 +1058,11 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
         ))
         .bool()
         {
@@ -1560,7 +1564,7 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
             if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(list),
                     crate::word_as(cell)
@@ -1651,7 +1655,11 @@ pub fn fn_00966c10(e: &mut Engine, this: Ptr<PlayerCharacter>, note: u32) -> boo
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
         ))
         .bool()
     })
@@ -1999,7 +2007,7 @@ pub fn player_character_is_player_detected_by_non_teammates(
             && !(typed_call!(
                 super::FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(actor))
+                super::movement::is_player_teammate(e, crate::word_as(actor))
             ) != 0)
             && actor != excluded
         {
@@ -3199,10 +3207,10 @@ fn aim_offsets_in_frame(
                 0x0047_6b70,
                 crate::forms::operations::random_float(e, 0.0f32, crate::word_as(tau))
             );
-            let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64();
+            let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(angle)); registers angle).f64();
             jitter_heading =
                 (x87_step(cosine) * (x87_step(f64::from(radius)) / f64::from(hypotenuse))).single();
-            let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
+            let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(angle)); registers angle).f64();
             jitter_pitch =
                 (x87_step(sine) * (x87_step(f64::from(radius)) / f64::from(hypotenuse))).single();
         }

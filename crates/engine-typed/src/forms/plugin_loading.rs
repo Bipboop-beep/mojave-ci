@@ -1522,7 +1522,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(previous),
                     crate::word_as(file_slot)
@@ -1541,7 +1541,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(files),
                     crate::word_as(file_slot)
@@ -2320,11 +2320,7 @@ fn list_add_item(e: &mut Engine, list: u32, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     });
 }
@@ -5344,7 +5340,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
                     && typed_call!(
                         crate::forms::FAMILY,
                         0x005f_65d0,
-                        crate::forms::record_values::get_offset(
+                        crate::forms::record_values::list_contains(
                             e,
                             crate::word_as(node),
                             crate::word_as(other_slot)
@@ -5860,7 +5856,7 @@ fn take_equipped_weapon_from_barter(e: &mut Engine, barter: u32, reference: u32,
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+        crate::ai::fields::write_u32_at_4(
             e,
             crate::word_as(item),
             crate::word_as(entry_count.wrapping_sub(count))
@@ -9481,7 +9477,7 @@ fn read_master(e: &mut Engine, file: Ptr<TESFile>, data: bool) {
         typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(e, list, slot)
+            crate::ai::actor_state::list_append(e, list, slot)
         );
     });
     if !data {

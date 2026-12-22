@@ -349,7 +349,7 @@ pub fn spawn_part_model(
         return 0;
     }
     let part = body_part(e, body_parts, part_index);
-    if part == 0 || !typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part))) {
+    if part == 0 || !typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part))) {
         return 0;
     }
     if spawn_effects {
@@ -402,7 +402,13 @@ pub fn spawn_part_model(
             );
         }
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));
-        if object != 0 && typed_call!(FAMILY, 0x008b_4380, part_byte_66(e, Ptr::new(part))) != 0 {
+        if object != 0
+            && typed_call!(
+                FAMILY,
+                0x008b_4380,
+                part_explosion_debris_count(e, Ptr::new(part))
+            ) != 0
+        {
             let scale = f64::from(typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_7400,
@@ -417,7 +423,7 @@ pub fn spawn_part_model(
             let count = u32::from(typed_call!(
                 FAMILY,
                 0x008b_4380,
-                part_byte_66(e, Ptr::new(part))
+                part_explosion_debris_count(e, Ptr::new(part))
             ));
             let place = parent_cell(e, actor);
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));
@@ -586,13 +592,13 @@ pub fn spawn_part_model(
 
 // Typed from 008b4360
 /// The body part's flag 0x08 of its byte +0x60 (`thiscall(part)`, `AL`): the part can explode.
-pub fn part_flag_08(e: &mut Engine, this: Ptr) -> bool {
+pub fn part_explodable(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr() + 0x60) & 0x08 != 0
 }
 
 // Typed from 008b4380
 /// The body part's byte +0x66 (`thiscall(part)`, `AL`): its explosion's debris count.
-pub fn part_byte_66(e: &mut Engine, this: Ptr) -> u8 {
+pub fn part_explosion_debris_count(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr() + 0x66)
 }
 
@@ -604,13 +610,13 @@ pub fn part_flag_40(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 008b4cf0
 /// The body part's byte +0x65 (`thiscall(part)`, `AL`): its explosion chance, compared with 100.
-pub fn part_byte_65(e: &mut Engine, this: Ptr) -> u8 {
+pub fn part_explosion_chance(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr() + 0x65)
 }
 
 // Typed from 008b5190
 /// The body part's flag 0x01 of its byte +0x60 (`thiscall(part)`, `AL`): the part can be severed.
-pub fn part_flag_01(e: &mut Engine, this: Ptr) -> bool {
+pub fn part_severable(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr() + 0x60) & 0x01 != 0
 }
 
@@ -638,9 +644,13 @@ fn pick_push(frame: &mut [u32; 0x37], count: u32, entry: [u32; 4]) {
 /// Whether a hit on the body part always explodes it: flags 0x08 and 0x40 and an explosion chance
 /// of at least 100.
 fn always_explodes(e: &mut Engine, part: u32) -> bool {
-    typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
+    typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part)))
         && typed_call!(FAMILY, 0x008b_4cd0, part_flag_40(e, Ptr::new(part)))
-        && typed_call!(FAMILY, 0x008b_4cf0, part_byte_65(e, Ptr::new(part))) >= 100
+        && typed_call!(
+            FAMILY,
+            0x008b_4cf0,
+            part_explosion_chance(e, Ptr::new(part))
+        ) >= 100
 }
 
 /// A random draw (`00487f50`) modulo 100.
@@ -709,11 +719,11 @@ pub fn dismember_for_hit(
         if part != 0 {
             let flag_set = hit_flag(e, hit, 0x40);
             let part_always_explodes = (flag_set
-                && typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part))))
+                && typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part))))
                 || always_explodes(e, part);
             if part_value(e, part) == HEAD_VALUE {
                 let take = part_always_explodes
-                    || (typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
+                    || (typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part)))
                         && roll(e) < setting_value(e, LIMB_CHANCE_SETTING));
                 if take {
                     forced_part = typed_call!(
@@ -972,11 +982,11 @@ pub fn dismember(
         let part = body_part(e, body_parts, part_index);
         if part != 0 {
             part_flag = typed_call!(FAMILY, 0x008b_4cd0, part_flag_40(e, Ptr::new(part)));
-            if typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part))) {
+            if typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part))) {
                 part_chance = u32::from(typed_call!(
                     FAMILY,
                     0x008b_4cf0,
-                    part_byte_65(e, Ptr::new(part))
+                    part_explosion_chance(e, Ptr::new(part))
                 ));
             }
             part_always_explodes = part_flag && part_chance as i32 >= 100;
@@ -1058,12 +1068,12 @@ pub fn dismember(
                 )
             {
                 if explode != 0
-                    && !typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
+                    && !typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part)))
                 {
                     explode = 0;
                 }
-                if typed_call!(FAMILY, 0x008b_5190, part_flag_01(e, Ptr::new(part)))
-                    || typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
+                if typed_call!(FAMILY, 0x008b_5190, part_severable(e, Ptr::new(part)))
+                    || typed_call!(FAMILY, 0x008b_4360, part_explodable(e, Ptr::new(part)))
                 {
                     typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(index as u32), crate::word_as(source_base), crate::word_as(source_category), index as u32, crate::word_as(u32::from(explode))); words actor, index as u32, source_base, source_category, index as u32, u32::from(explode));
                     if !typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {

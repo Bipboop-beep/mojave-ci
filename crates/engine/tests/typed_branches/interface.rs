@@ -1119,7 +1119,7 @@ fn conditions_from_007ab640() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x007b_3fa0, methods::racesexmenu_destruct_2(u32, u32) -> u32))
+    Diff::new(entry!(0x007b_3fa0, methods::trivial_deleting_destructor(u32, u32) -> u32))
         .family(&INTERFACE)
         .with_paths(
             &[

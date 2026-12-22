@@ -468,16 +468,22 @@ fn actor_p5_limbs_part_data() {
         .control_words(&[OTHER_THREADS])
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_6220, actor_limbs::part_byte_78(Ptr<_>) -> u8))
-        .on_world(&[], false, |_| vec![PART])
-        .control_words(&[OTHER_THREADS])
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x008b_6240, actor_limbs::part_byte_a8(Ptr<_>) -> u8))
-        .on_world(&[], false, |_| vec![PART])
-        .control_words(&[OTHER_THREADS])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x008b_6220,
+        actor_limbs::part_sever_debris_count(Ptr<_>) -> u8
+    ))
+    .on_world(&[], false, |_| vec![PART])
+    .control_words(&[OTHER_THREADS])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x008b_6240,
+        actor_limbs::part_sever_decal_count(Ptr<_>) -> u8
+    ))
+    .on_world(&[], false, |_| vec![PART])
+    .control_words(&[OTHER_THREADS])
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x008b_6260,
         actor_limbs::part_offset(Ptr<_>, Ptr<_>) -> Ptr

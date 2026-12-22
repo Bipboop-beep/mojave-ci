@@ -1466,7 +1466,7 @@ fn delete_object(e: &mut Engine, object: u32) {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(object), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(object), 1u32)
         );
     }
 }
@@ -2894,7 +2894,7 @@ pub fn load_package_from_extra_data(e: &mut Engine, this: Ptr, actor: Ptr) {
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
+            super::fields::write_u32_at_4(
                 e,
                 crate::word_as(process.wrapping_add(4)),
                 crate::word_as(data)
@@ -4170,11 +4170,7 @@ fn list_add(e: &mut Engine, list: u32, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(local)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(local))
         );
     });
 }
@@ -5074,7 +5070,7 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: Ptr) {
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(data), 0u32)
+            super::fields::write_u32_at_4(e, crate::word_as(data), 0u32)
         );
         e.vcall(actor, 0x418, &[]);
         return;
@@ -5393,7 +5389,11 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr, actor: u32) {
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(entry), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(entry),
+                    1u32
+                )
             );
         }
         node = e.mem.u32(node.wrapping_add(4));
@@ -5565,11 +5565,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, time: f32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(copy),
-                crate::word_as(node)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(copy), crate::word_as(node))
         );
         node = e.mem.u32(node.wrapping_add(4));
     }
@@ -6005,7 +6001,7 @@ fn start_guard_travel(
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(data), 1u32)
+            super::fields::write_u32_at_4(e, crate::word_as(data), 1u32)
         );
         e.call(PATHING_REQUEST_DESTRUCT, &args![request]);
     });
@@ -6477,7 +6473,7 @@ fn drop_acquire_object(e: &mut Engine, process: u32) {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(object), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(object), 1u32)
         );
     }
     e.mem.set_u32(process.wrapping_add(ACQUIRE_OBJECT), 0);

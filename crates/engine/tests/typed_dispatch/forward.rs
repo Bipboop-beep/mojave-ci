@@ -2175,12 +2175,10 @@ fn forward_from_00905ae0() {
     .with_forward(1, 0x0044_cbf0, false)
     .run()
     .assert_same();
-    Diff::new(
-        entry!(0x0091_5ef0, forward::middlehighprocess_forward_actor_byte_70(Ptr, u32) -> u8),
-    )
-    .with_forward(2, 0x008b_3b90, false)
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0091_5ef0, forward::middlehighprocess_is_pathing_failed(Ptr, u32) -> u8))
+        .with_forward(2, 0x008b_3b90, false)
+        .run()
+        .assert_same();
     Diff::new(entry!(
         0x0091_c7c0,
         forward::middle_high_process_cast_ability(Ptr, u32, u32, u8)

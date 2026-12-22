@@ -391,7 +391,7 @@ pub fn clear_data_clear(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(decal), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(decal), 1u32)
         );
     }
     e.mem.set_u16(base + FIELD_84, 0);
@@ -421,7 +421,11 @@ pub fn bgstextureset_update_delete(e: &mut Engine, this: Ptr, other: Ptr) {
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(decal), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(decal),
+                    1u32
+                )
             );
             e.mem.set_u32(base + DECAL, 0);
         }
@@ -1788,7 +1792,7 @@ pub fn tes_actor_base_test_frame_bytes(e: &mut Engine, this: Ptr, npc: Ptr) -> b
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(race),
                 crate::word_as(eyes_at)
@@ -1846,7 +1850,7 @@ pub fn tes_actor_base_test_actor(e: &mut Engine, this: Ptr, actor: Ptr) -> bool 
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(second),
                 crate::word_as(slot)
@@ -2406,7 +2410,7 @@ pub fn tes_race_form_update_set_word_at_4(e: &mut Engine, this: Ptr, race: Ptr, 
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(base + COMPONENT_RACE),
                 crate::word_as(race)
@@ -2421,7 +2425,7 @@ pub fn tes_race_form_update_set_word_at_4(e: &mut Engine, this: Ptr, race: Ptr, 
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(base + COMPONENT_RACE),
                 crate::word_as(race)

@@ -319,7 +319,7 @@ pub fn age_actions(e: &mut Engine, this: u32) {
 // Typed from 00967950
 /// The reference of the body the player's character controller bumped (`00c6fd40`), when it
 /// is not the support body (`00c6fd20`) and its owner has a reference word; else 0.
-pub fn standing_reference(e: &mut Engine, this: u32) -> u32 {
+pub fn bumped_body_reference(e: &mut Engine, this: u32) -> u32 {
     let controller = char_controller(e, this);
     if controller == 0 {
         return 0;

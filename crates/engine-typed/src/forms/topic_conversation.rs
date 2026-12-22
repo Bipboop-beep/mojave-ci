@@ -275,7 +275,7 @@ impl Conversation {
             typed_call!(
                 ai::FAMILY,
                 0x0090_5820,
-                ai::actor_state::highprocess_update_operator_new(e, list, Ptr::new(self.0 + ITEM))
+                ai::actor_state::list_append(e, list, Ptr::new(self.0 + ITEM))
             );
             self.write(e, PREVIOUS, self.read(e, TOPIC));
             self.write(e, TOPIC, 0);

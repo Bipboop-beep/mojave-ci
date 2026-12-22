@@ -508,7 +508,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
             )
         });
         let penetration = e.mem.u32(actor.wrapping_add(PENETRATION));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(shape)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(shape)));
     }
     typed_call!(
         FAMILY,

@@ -329,7 +329,7 @@ pub fn race_sex_menu_create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mod
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();

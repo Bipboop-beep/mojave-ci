@@ -108,7 +108,7 @@ pub fn fn_0058fd40(e: &mut Engine, this: Ptr<BGSListForm>, file: Ptr) -> bool {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(copy_at)

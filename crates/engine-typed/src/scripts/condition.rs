@@ -488,11 +488,7 @@ pub fn condition_list_copy(e: &mut Engine, this: Ptr, other: u32, second: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(mine),
-                    crate::word_as(slot)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(mine), crate::word_as(slot))
             );
         });
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine)) != 0 {

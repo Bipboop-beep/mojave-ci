@@ -101,11 +101,7 @@ fn read_referenced_object(e: &mut Engine, this: Ptr<PackageEventAction>, file: P
         typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slots)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slots))
         );
     });
 }
@@ -332,7 +328,7 @@ pub fn package_event_action_load(e: &mut Engine, this: Ptr<PackageEventAction>, 
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(CURRENT_VARIABLE)

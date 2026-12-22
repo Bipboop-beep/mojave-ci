@@ -1054,9 +1054,9 @@ pub fn move_group(
         let leader_word = base.wrapping_add(0x30);
         let reference_word = base.wrapping_add(0x34);
         copy_point(e, position.addr(), pos);
-        let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
+        let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
         let back_y = x87_store32(-cosine);
-        let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
+        let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
         let back_x = x87_store32(-sine);
         typed_call!(
             leaf::FAMILY,
@@ -1095,9 +1095,9 @@ pub fn move_group(
                     e.mem.set_u32(reference_word, follower);
                     if follower != 0
                         && process(e, follower) != 0
-                        && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(reference_word)))).bool()
+                        && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(list), crate::word_as(reference_word)))).bool()
                     {
-                        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(node), crate::word_as(reference_word)));
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(node), crate::word_as(reference_word)));
                     }
                     inner = list_next(e, inner);
                 }
@@ -1166,7 +1166,7 @@ pub fn move_group(
                     typed_call!(
                         FAMILY,
                         0x0056_6950,
-                        movement::force_next_update(e, Ptr::new(actor))
+                        movement::is_player_teammate(e, Ptr::new(actor))
                     ) != 0
                         && typed_call!(
                             FAMILY,

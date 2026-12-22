@@ -790,7 +790,7 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         && e.site(0x0075_bf18, &[]).is_some())
         && {
             let player = player_actor(e);
-            let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::weight_mode_one(e, crate::word_as(player)); registers player).u8();
+            let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::is_hardcore(e, crate::word_as(player)); registers player).u8();
             let object = typed_call!(
                 leaf::FAMILY,
                 0x0044_ddc0,
@@ -998,7 +998,7 @@ fn companion_is_full(e: &mut Engine, actor: u32, count: i32) -> bool {
     ; words actor, 0u32))
     .f64();
     let player = player_actor(e);
-    let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::weight_mode_one(e, crate::word_as(player)); registers player).u8();
+    let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::is_hardcore(e, crate::word_as(player)); registers player).u8();
     let object = typed_call!(
         leaf::FAMILY,
         0x0044_ddc0,
@@ -1172,7 +1172,7 @@ fn enter_item(e: &mut Engine, this: Ptr<InventoryMenu>) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let pipboy = engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -1894,7 +1894,7 @@ fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(crate::interface::FAMILY, 0x0071_8630, crate::interface::menu_navigation::tutorial_manager_show_message(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(0x22u32), crate::word_as(class), crate::word_as(0x200u32)); registers interface.wrapping_add(0x4d4), 0x22u32, class, 0x200u32);
     let container = inventory_tile_at(e, inventory_me(e), 0x38);
@@ -2638,7 +2638,7 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3093,7 +3093,7 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let reader = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -3173,7 +3173,7 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let shown = e
             .call(
@@ -4273,11 +4273,7 @@ pub fn list_box_terminal_menu_item_remove_all(e: &mut Engine, this: Ptr<ListBox>
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(node),
-                0u32
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(node), 0u32)
         );
         let node = word(e, base, 8);
         if node != 0 {
@@ -4495,7 +4491,7 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b6e0, crate::interface::methods::containermenu_set_flag_holder(e, crate::word_as(0u8)); words 0u8);
     if reference == 0 && mode != 4 {
@@ -6114,7 +6110,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let existing = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -6509,7 +6505,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         if !e
             .call(TUTORIAL, &args![interface.wrapping_add(0x4d4), 0x11u32])
@@ -6977,7 +6973,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                 let interface = engine_core::typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 );
                 let shown = e
                     .call(
@@ -7022,7 +7018,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                     let interface = engine_core::typed_call!(
                         crate::game_update::FAMILY,
                         0x004b_7210,
-                        crate::game_update::readers::platform_swap_word(e)
+                        crate::game_update::readers::interface_manager_singleton(e)
                     );
                     if engine_core::typed_call!(crate::interface::FAMILY, 0x0071_8840, crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(0x11u32)); registers interface.wrapping_add(0x4d4), 0x11u32)
                         .bool()
@@ -7379,8 +7375,8 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, Ptr::new(new_topic)));
                     let greeting = engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e4f0, crate::interface::menutopic::menu_topic_manager_get_greeting(e, crate::word_as(topics_of(e))));
                     e.mem.set_u32(greeting_slot, greeting);
-                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_slot)));
-                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_slot)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(greeting_slot)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(topic_slot)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_f1a0, crate::interface::menutopic::fn_0083f1a0(e, crate::word_as(topics_of(e)), crate::word_as(list)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e370, crate::interface::menutopic::menu_topic_manager_first_topic(e, crate::word_as(topics_of(e)), 1u8); words topics_of(e), 1u32);
                     let current = e.mem.u32(topic_slot);
@@ -7793,7 +7789,7 @@ pub fn list_box_int_add_item(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr() + 4),
                     crate::word_as(item_slot)
@@ -7922,11 +7918,7 @@ pub fn list_box_int_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(second),
-                0u32
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(second), 0u32)
         );
         let second = e.mem.u32(base + 8);
         if second != 0 {
@@ -8274,7 +8266,7 @@ pub fn inventory_menu_create(e: &mut Engine) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

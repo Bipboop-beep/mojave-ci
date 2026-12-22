@@ -864,7 +864,7 @@ pub fn clear_all_obstacles(e: &mut Engine, this: Ptr) {
                 if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(queued_to_remove),
                         crate::word_as(key)

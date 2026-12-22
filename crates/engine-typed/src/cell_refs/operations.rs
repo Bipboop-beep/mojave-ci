@@ -3918,7 +3918,7 @@ pub fn teswater_query(e: &mut Engine, value: f32) -> f32 {
 
 // Typed from 004e4470
 /// The cosine of `value`.
-pub fn teswater_query_2(e: &mut Engine, value: f32) -> f32 {
+pub fn cos_f32(e: &mut Engine, value: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4490,
@@ -3928,7 +3928,7 @@ pub fn teswater_query_2(e: &mut Engine, value: f32) -> f32 {
 
 // Typed from 004e44b0
 /// The sine of `value`.
-pub fn teswater_query_3(e: &mut Engine, value: f32) -> f32 {
+pub fn sin_f32(e: &mut Engine, value: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_44d0,
@@ -6280,8 +6280,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004d_cdb0, renderer_query_adapter_list_pointer(u32) -> u32),
         entry!(0x004d_e2d0, renderer_query(Ptr, u8) -> Ptr),
         entry!(0x004e_4430, teswater_query(f32) -> f32),
-        entry!(0x004e_4470, teswater_query_2(f32) -> f32),
-        entry!(0x004e_44b0, teswater_query_3(f32) -> f32),
+        entry!(0x004e_4470, cos_f32(f32) -> f32),
+        entry!(0x004e_44b0, sin_f32(f32) -> f32),
         entry!(
             0x004e_5df0,
             tes_water_system_remove_tes_object_from_water_group(Ptr, u32, u32, f32)

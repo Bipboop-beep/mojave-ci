@@ -83,7 +83,7 @@ pub fn handle_entry_point(e: &mut Engine, entry_point: u32, actor: Ptr, extra: &
         && (typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(owner))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(owner))
         ) != 0)
     {
         forced = true;

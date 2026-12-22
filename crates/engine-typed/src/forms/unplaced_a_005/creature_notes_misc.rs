@@ -53,7 +53,7 @@ fn apply_six_setters(e: &mut Engine, object: Ptr, vals: [u32; 6]) {
     typed_call!(
         ai::FAMILY,
         0x006e_cd40,
-        ai::fields::combatprocedureattackmelee_write_u32_at_4(e, object, vals[1])
+        ai::fields::write_u32_at_4(e, object, vals[1])
     );
     typed_call!(
         cell_refs::FAMILY,
@@ -1245,7 +1245,7 @@ pub fn tes_creature_register_models(e: &mut Engine, this: Ptr, argument: u32) {
     typed_call!(
         FAMILY,
         0x0050_fbf0,
-        object::register_form_model(e, this.addr(), argument)
+        object::release_form_model(e, this.addr(), argument)
     );
 }
 

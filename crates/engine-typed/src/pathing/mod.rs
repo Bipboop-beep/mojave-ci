@@ -639,7 +639,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006d_89b0, pathfind_misc::navmesh_slot(Ptr<layout::PathingLOSMap>, u32) -> Ptr),
         entry!(0x006d_8990, pathfind_los_fields::navmesh_count(Ptr<PathingLOSMap>) -> u32),
         entry!(0x006d_8970, pathfind_los_fields::set_triangle_score(Ptr<PathingLOSMap>, u32, u8)),
-        entry!(0x006d_8910, pathfind_cover_objects::open_edge_count(Ptr, u16) -> u8),
+        entry!(0x006d_8910, pathfind_cover_objects::linked_edge_count(Ptr, u16) -> u8),
         entry!(
             0x006d_7f40,
             pathfind::score_los_map(Ptr, Ptr, bool, f32, f32) -> bool

@@ -6461,7 +6461,7 @@ pub fn player_character_ammo_swap_helper(
             typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(node),
                     crate::word_as(slot)
@@ -6663,11 +6663,7 @@ pub fn player_character_ammo_swap_helper(
         typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(state),
-                crate::word_as(0u32)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(state), crate::word_as(0u32))
         );
         let draw_state = if draw
             && typed_call!(
@@ -7698,7 +7694,7 @@ fn aim_at_actor(
     let input = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -8158,7 +8154,7 @@ fn apply_look_input(
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if typed_call!(
         crate::game_update::FAMILY,
@@ -9387,7 +9383,7 @@ fn input_in_frame(
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if typed_call!(
         crate::game_update::FAMILY,
@@ -10135,7 +10131,7 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if typed_call!(
         crate::game_update::FAMILY,
@@ -10189,7 +10185,7 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if typed_call!(
         crate::game_update::FAMILY,
@@ -10275,7 +10271,7 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if typed_call!(
         crate::game_update::FAMILY,

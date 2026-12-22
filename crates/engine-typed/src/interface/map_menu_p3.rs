@@ -2711,11 +2711,7 @@ fn list_append(e: &mut Engine, list: u32, word: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     });
 }

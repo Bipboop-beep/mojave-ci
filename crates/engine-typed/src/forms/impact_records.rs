@@ -3625,11 +3625,7 @@ pub fn collect_damage_nodes(
         if engine_core::typed_call!(
             crate::ai::FAMILY,
             0x009a_3830,
-            crate::ai::methods::combatstate_get_2(
-                e,
-                crate::word_as(lookup),
-                crate::word_as(filter)
-            )
+            crate::ai::methods::words_equal(e, crate::word_as(lookup), crate::word_as(filter))
         ) {
             let slot = e.mem.alloc(4);
             e.mem.set_u32(slot, children);
@@ -6632,7 +6628,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                             crate::word_as(file)
                         )
                     );
-                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(base + 0x1f8), crate::word_as(word)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(base + 0x1f8), crate::word_as(word)));
                 }
                 _ => {}
             }
@@ -6907,7 +6903,7 @@ pub fn copy_weather_layers(e: &mut Engine, this: Ptr<TESWeather>, form: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(base.wrapping_add(0x1f8)),
                     crate::word_as(slot)
@@ -8151,11 +8147,7 @@ pub fn copy_race(e: &mut Engine, this: Ptr, other: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(list),
-                    crate::word_as(at)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(at))
             );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -9201,7 +9193,7 @@ pub fn combat_formulas_calc_weapon_damage(
         && (engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(attacker))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(attacker))
         ) != 0)
     {
         let player_owner = actor_value_owner_unchecked(player(e));

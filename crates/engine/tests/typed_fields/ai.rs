@@ -337,14 +337,11 @@ fn object_from_00673400() {
     .with_object(2, 0, 0x48, false)
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006e_cd40,
-        fields::combatprocedureattackmelee_write_u32_at_4(Ptr, u32)
-    ))
-    .family(&AI)
-    .with_object(2, 0, 4, false)
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x006e_cd40, fields::write_u32_at_4(Ptr, u32)))
+        .family(&AI)
+        .with_object(2, 0, 4, false)
+        .run()
+        .assert_same();
     Diff::new(entry!(
         0x007a_c9d0,
         fields::middle_high_process_set_weapon_enchantment_visuals(Ptr, Ptr)
@@ -1274,7 +1271,7 @@ fn object_from_008df1c0() {
 
 #[test]
 fn object_from_00901c50() {
-    Diff::new(entry!(0x0090_1c50, fields::highprocess_test_bit_2_at_24(Ptr) -> bool))
+    Diff::new(entry!(0x0090_1c50, fields::package_bit_2_at_24_clear(Ptr) -> bool))
         .family(&AI)
         .with_object(1, 0, 0x24, false)
         .run()
@@ -1554,7 +1551,7 @@ fn object_from_00961f30() {
         .with_object(2, 0, 0xa4, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0099_5760, fields::combatplanner_install_vtable(Ptr) -> Ptr))
+    Diff::new(entry!(0x0099_5760, fields::combatplanner_set_minus_one(Ptr) -> Ptr))
         .family(&AI)
         .with_object(1, 0, 0, false)
         .run()

@@ -821,7 +821,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0eb0,
-        crate::cell_refs::lifecycle::ni_pointer_construct(
+        crate::cell_refs::lifecycle::culling_process_construct(
             e,
             crate::word_as(at(ebp, SCENE_STATE)),
             crate::word_as(0u32)

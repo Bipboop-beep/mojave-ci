@@ -468,7 +468,7 @@ fn set_info_inventory_action(
                 && typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(reference))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(reference))
                 )
                 .into_ret()
                 .bool()
@@ -1105,7 +1105,7 @@ fn set_info_item_details(
                 let uses_weight = typed_call!(
                     crate::game_update::FAMILY,
                     0x004d_1360,
-                    crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+                    crate::game_update::readers::is_hardcore(e, crate::word_as(player))
                 )
                 .into_ret()
                 .bool();
@@ -1201,7 +1201,7 @@ fn set_info_item_details(
                 && typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(reference))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(reference))
                 )
                 .into_ret()
                 .bool()))
@@ -1875,7 +1875,7 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
             let selected = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -2947,7 +2947,7 @@ pub fn fn_00775380(
             typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(list),
                     crate::word_as(record_pointer)
@@ -3042,7 +3042,7 @@ pub fn fn_00775380(
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(record_pointer)
@@ -4432,7 +4432,7 @@ pub fn hud_main_menu_set_info_for_ref(
             if !typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(reference))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(reference))
             )
             .into_ret()
             .bool()
@@ -4665,7 +4665,7 @@ pub fn hud_main_menu_set_info_for_ref(
             && typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(reference))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(reference))
             )
             .into_ret()
             .bool())
@@ -5808,7 +5808,7 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             let interface = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -8465,7 +8465,7 @@ pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -9721,7 +9721,7 @@ fn draw_after_tests(e: &mut Engine) {
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();

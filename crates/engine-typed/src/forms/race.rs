@@ -1064,7 +1064,7 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(slot)

@@ -217,7 +217,7 @@ fn load_component(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
             typed_call!(
                 ai::FAMILY,
                 0x006e_cd40,
-                ai::fields::combatprocedureattackmelee_write_u32_at_4(e, field, id)
+                ai::fields::write_u32_at_4(e, field, id)
             );
             if tag == b"SCRI" {
                 typed_call!(

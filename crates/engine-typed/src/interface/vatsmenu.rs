@@ -1069,7 +1069,7 @@ pub fn vats_menu_close(e: &mut Engine) {
         let object = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         typed_call!(
             crate::main_unit::FAMILY,
@@ -2395,7 +2395,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     typed_call!(
         crate::interface::FAMILY,
@@ -3957,7 +3957,7 @@ pub fn vats_menu_do_wheel_move(
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let wheel = typed_call!(
         crate::interface::FAMILY,
@@ -7705,7 +7705,7 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
             let object = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let wheel = typed_call!(
                 crate::interface::FAMILY,
@@ -7768,7 +7768,7 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
             let object = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let wheel = typed_call!(
                 crate::interface::FAMILY,
@@ -9786,7 +9786,7 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         let object = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let value = typed_call!(
             crate::interface::FAMILY,
@@ -9799,7 +9799,7 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         let object = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let value = typed_call!(
             crate::ai::FAMILY,
@@ -10202,11 +10202,7 @@ pub fn list_box_unsigned_int_add_item(
             typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(list),
-                    crate::word_as(slot)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
             );
         });
         if typed_call!(
@@ -10760,7 +10756,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(local)
@@ -10853,7 +10849,11 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(local))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(local)
+            )
         )
         .into_ret()
         .bool()
@@ -10867,7 +10867,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let depth = to_float(
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -12009,7 +12009,7 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     ) + 0x4d4;
     typed_call!(
         crate::interface::FAMILY,

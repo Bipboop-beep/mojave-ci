@@ -743,7 +743,7 @@ pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
                         add = !typed_call!(
                             crate::forms::FAMILY,
                             0x005f_65d0,
-                            crate::forms::record_values::get_offset(
+                            crate::forms::record_values::list_contains(
                                 e,
                                 crate::word_as(result),
                                 crate::word_as(entry_word)

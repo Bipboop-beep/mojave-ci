@@ -682,7 +682,7 @@ pub fn score_los_map(
                             let edges = typed_call!(
                                 FAMILY,
                                 0x006d_8910,
-                                super::pathfind_cover_objects::open_edge_count(
+                                super::pathfind_cover_objects::linked_edge_count(
                                     e,
                                     Ptr::new(navmesh),
                                     triangle as u16
@@ -749,7 +749,7 @@ pub fn score_los_map(
                 let edges = typed_call!(
                     FAMILY,
                     0x006d_8910,
-                    super::pathfind_cover_objects::open_edge_count(
+                    super::pathfind_cover_objects::linked_edge_count(
                         e,
                         Ptr::new(current_navmesh),
                         current_triangle
@@ -884,7 +884,7 @@ pub fn score_los_map(
                         let edges = typed_call!(
                             FAMILY,
                             0x006d_8910,
-                            super::pathfind_cover_objects::open_edge_count(
+                            super::pathfind_cover_objects::linked_edge_count(
                                 e,
                                 Ptr::new(current_navmesh),
                                 current_triangle

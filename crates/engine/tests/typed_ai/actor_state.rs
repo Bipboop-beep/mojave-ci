@@ -1891,56 +1891,53 @@ fn high_process_remove_avoid_pathing_node_paths() {
 
 #[test]
 fn highprocess_update_operator_new_paths() {
-    Diff::new(entry!(
-        0x0090_5820,
-        actor_state::highprocess_update_operator_new(Ptr, Ptr)
-    ))
-    .family(&AI)
-    .with_paths(
-        &[
+    Diff::new(entry!(0x0090_5820, actor_state::list_append(Ptr, Ptr)))
+        .family(&AI)
+        .with_paths(
             &[
-                Arguments(&[Zero, At(1)]),
-                Region(1, 4),
-                Set32(Member(1, 0), Zero),
+                &[
+                    Arguments(&[Zero, At(1)]),
+                    Region(1, 4),
+                    Set32(Member(1, 0), Zero),
+                ],
+                &[
+                    Arguments(&[At(0), At(1)]),
+                    Region(1, 4),
+                    Region(0, 8),
+                    Region(3, 8),
+                    Set32(Member(1, 0), Bits(0x8000_0000)),
+                    Set32(Member(0, 4), At(3)),
+                    Set32(Member(3, 4), Zero),
+                    Set32(Member(3, 0), Bits(1)),
+                    Answer(0x0040_1000, &[Bits(1)]),
+                    Answer(0x0047_0440, &[Sample(7)]),
+                ],
+                &[
+                    Arguments(&[At(0), At(1)]),
+                    Region(1, 4),
+                    Region(0, 8),
+                    Region(3, 8),
+                    Set32(Member(1, 0), Bits(0x8000_0000)),
+                    Set32(Member(0, 4), At(3)),
+                    Set32(Member(3, 4), Zero),
+                    Set32(Member(3, 0), Zero),
+                ],
+                &[
+                    Arguments(&[At(0), At(1)]),
+                    Region(1, 4),
+                    Region(0, 8),
+                    Region(3, 8),
+                    Set32(Member(1, 0), Bits(0x8000_0000)),
+                    Set32(Member(0, 4), At(3)),
+                    Set32(Member(3, 4), Zero),
+                    Set32(Member(3, 0), Bits(0x8000_0000)),
+                    Answer(0x0040_1000, &[Zero]),
+                ],
             ],
-            &[
-                Arguments(&[At(0), At(1)]),
-                Region(1, 4),
-                Region(0, 8),
-                Region(3, 8),
-                Set32(Member(1, 0), Bits(0x8000_0000)),
-                Set32(Member(0, 4), At(3)),
-                Set32(Member(3, 4), Zero),
-                Set32(Member(3, 0), Bits(1)),
-                Answer(0x0040_1000, &[Bits(1)]),
-                Answer(0x0047_0440, &[Sample(7)]),
-            ],
-            &[
-                Arguments(&[At(0), At(1)]),
-                Region(1, 4),
-                Region(0, 8),
-                Region(3, 8),
-                Set32(Member(1, 0), Bits(0x8000_0000)),
-                Set32(Member(0, 4), At(3)),
-                Set32(Member(3, 4), Zero),
-                Set32(Member(3, 0), Zero),
-            ],
-            &[
-                Arguments(&[At(0), At(1)]),
-                Region(1, 4),
-                Region(0, 8),
-                Region(3, 8),
-                Set32(Member(1, 0), Bits(0x8000_0000)),
-                Set32(Member(0, 4), At(3)),
-                Set32(Member(3, 4), Zero),
-                Set32(Member(3, 0), Bits(0x8000_0000)),
-                Answer(0x0040_1000, &[Zero]),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
 }
 
 #[test]

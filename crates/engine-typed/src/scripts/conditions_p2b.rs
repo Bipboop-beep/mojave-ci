@@ -312,8 +312,8 @@ pub fn script_is_last_played_idle_condition_function(
 }
 
 // Typed from 005a4820
-/// `Script::GetPlayerTeammateConditionFunction`: for an actor, 1.0 when
-/// `MiddleHighProcess::GetForceNextUpdate` answers yes.
+/// `Script::GetPlayerTeammateConditionFunction`: for an actor, 1.0 when it is the player's
+/// teammate.
 pub fn script_get_player_teammate_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -327,7 +327,7 @@ pub fn script_get_player_teammate_condition_function(
         if (typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(actor))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
         ) != 0)
         {
             set_result(e, result, 1.0);
@@ -1444,7 +1444,7 @@ pub fn script_is_hardcore_conditional_function(
         let value = u8::from(typed_call!(
             crate::game_update::FAMILY,
             0x004d_1360,
-            crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+            crate::game_update::readers::is_hardcore(e, crate::word_as(player))
         ));
         set_result(e, result, value as f64);
     }

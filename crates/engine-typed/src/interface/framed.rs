@@ -391,7 +391,7 @@ pub fn interface_manager_get_current_imagespace_mod(e: &mut Engine, _this: Ptr) 
                 let manager = engine_core::typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 );
                 let owner = engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -962,7 +962,7 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         if !e
             .call(
@@ -1991,7 +1991,7 @@ pub fn loadingmenu_invoke_minimum(e: &mut Engine, this: Ptr, list: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.byte_add(LOAD_SCREENS).addr()),
                     crate::word_as(slot)
@@ -2590,7 +2590,7 @@ pub fn racesexmenu_invoke_player_node_getter(e: &mut Engine, _this: Ptr) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2601,7 +2601,7 @@ pub fn racesexmenu_invoke_player_node_getter(e: &mut Engine, _this: Ptr) {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let rendered = engine_core::typed_call!(
             crate::interface::FAMILY,

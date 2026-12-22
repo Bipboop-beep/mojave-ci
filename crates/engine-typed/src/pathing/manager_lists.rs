@@ -93,6 +93,6 @@ pub fn tls_data_init(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::interface::FAMILY,
         0x007b_3fa0,
-        crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(this), 0u32)
+        crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(this), 0u32)
     );
 }

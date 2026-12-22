@@ -489,12 +489,8 @@ fn minps(dst: f32, src: f32) -> f32 {
 }
 
 // Typed from 00ca2ad0
-pub fn without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(
-    e: &mut Engine,
-    this: u32,
-    node: u32,
-    group: u32,
-) -> bool {
+/// Rebuilds the systems of `node` for `group` (`rebuild_systems`).
+pub fn rebuild_systems_for_node(e: &mut Engine, this: u32, node: u32, group: u32) -> bool {
     e.with_stack(SCRATCH_SIZE, |e, scratch| {
         rebuild_systems(e, this, node, group, scratch.addr())
     })

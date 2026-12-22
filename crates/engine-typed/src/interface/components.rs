@@ -291,7 +291,7 @@ fn component_set_cursor_fade(e: &mut Engine, value: u32) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let cursor = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -837,7 +837,7 @@ pub fn computers_menu_close(e: &mut Engine) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -848,7 +848,7 @@ pub fn computers_menu_close(e: &mut Engine) {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let terminal = engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -871,7 +871,7 @@ pub fn computers_menu_close(e: &mut Engine) {
             let interface = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let terminal = engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -1809,7 +1809,7 @@ pub fn messagemenu_message_menu_entry(e: &mut Engine, this: Ptr) -> Ptr {
     let singleton = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let root = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2067,7 +2067,7 @@ pub fn race_sex_menu_do_down_click(e: &mut Engine, this: Ptr, button: i32, tile:
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2260,7 +2260,7 @@ pub fn start_menu_do_gamepad_up_event(
             engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -2587,7 +2587,7 @@ pub fn startmenu_update_argument(e: &mut Engine, option: Ptr) {
         let hardcore = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004d_1360,
-            crate::game_update::readers::weight_mode_one(e, crate::word_as(object))
+            crate::game_update::readers::is_hardcore(e, crate::word_as(object))
         );
         component_set_option_words(e, option, u32::from(hardcore), 0);
     }
@@ -2713,7 +2713,7 @@ pub fn startmenu_update_interface_manager_getter(e: &mut Engine, option: Ptr) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(crate::interface::FAMILY, 0x0071_9740, crate::interface::operations::interfacemanager_invoke_set_renderer_flag(e, crate::word_as(manager), crate::word_as(u32::from(!on))); words manager, u32::from(!on));
         let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
@@ -2736,7 +2736,7 @@ pub fn startmenu_update_interface_manager_getter(e: &mut Engine, option: Ptr) {
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let value = engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -2748,7 +2748,7 @@ pub fn startmenu_update_interface_manager_getter(e: &mut Engine, option: Ptr) {
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let value = engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -2771,7 +2771,7 @@ pub fn startmenu_update_interface_manager_getter(e: &mut Engine, option: Ptr) {
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let value = engine_core::typed_call!(
             crate::dispatch::FAMILY,

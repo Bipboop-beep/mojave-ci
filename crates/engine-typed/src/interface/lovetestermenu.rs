@@ -280,7 +280,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
     let object = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -850,11 +850,7 @@ fn pick_buttons(e: &mut Engine, buttons: impl Fn(&Engine) -> u32, x: i32, y: i32
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(pick),
-                    crate::word_as(0u32)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(pick), crate::word_as(0u32))
             );
             typed_call!(
                 crate::interface::FAMILY,
@@ -1040,7 +1036,7 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
             let cursor = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -1504,7 +1500,7 @@ fn draw_after_tests(e: &mut Engine) {
         let object = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();

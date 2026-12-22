@@ -341,7 +341,7 @@ pub fn interface_manager_is_pipboy_menu_topmost(e: &mut Engine) -> bool {
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -364,7 +364,7 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if !typed_call!(
         crate::game_update::FAMILY,
@@ -379,7 +379,7 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -389,7 +389,7 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if !typed_call!(
         crate::game_update::FAMILY,
@@ -404,7 +404,7 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -1139,7 +1139,7 @@ pub fn fn_00719580(e: &mut Engine, tile: Ptr) {
         typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let ready = typed_call!(
             crate::game_update::FAMILY,
@@ -1183,7 +1183,7 @@ pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1:
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let ready = typed_call!(
         crate::game_update::FAMILY,
@@ -1204,7 +1204,7 @@ pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1:
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let ready = typed_call!(
         crate::game_update::FAMILY,

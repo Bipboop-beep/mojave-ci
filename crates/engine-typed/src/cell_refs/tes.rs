@@ -3119,7 +3119,7 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
                     || !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x005f_65d0,
-                        crate::forms::record_values::get_offset(
+                        crate::forms::record_values::list_contains(
                             e,
                             crate::word_as(regions + 4),
                             crate::word_as(this.addr() + TES::pTACRegionFilter.off)

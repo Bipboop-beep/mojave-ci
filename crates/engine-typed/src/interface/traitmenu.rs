@@ -88,7 +88,7 @@ pub fn trait_menu_create(e: &mut Engine) -> u32 {
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -312,7 +312,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(menu + AVAILABLE_PERKS),
                         crate::word_as(perk_slot)

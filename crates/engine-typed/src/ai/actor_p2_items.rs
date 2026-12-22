@@ -767,7 +767,7 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
                     )
                 );
             }
-            if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
+            if typed_call!(FAMILY, 0x0056_6950, movement::is_player_teammate(e, this)) != 0 {
                 engine_core::typed_call!(crate::ai::FAMILY, 0x008d_5cb0, crate::ai::followerbarks::follower_barks_trigger_follower_bark(e, crate::word_as(this), crate::word_as(8u32)));
             }
         }
@@ -851,7 +851,7 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
     let flag = typed_call!(
         game_update::FAMILY,
         0x004d_1360,
-        game_update::readers::weight_mode_one(e, player)
+        game_update::readers::is_hardcore(e, player)
     );
     let form = form_of(e, item.addr());
     let weight = engine_core::typed_call!(

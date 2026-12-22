@@ -1132,11 +1132,7 @@ pub fn script_compiler_get_next_expression(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(lines),
-                    crate::word_as(slot)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(lines), crate::word_as(slot))
             );
         });
         word_at(e, line, 0x410)
@@ -1652,11 +1648,7 @@ pub fn script_compile_data_get_referenced_object(
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     });
     let count = word_at(e, base, 0x2c);
@@ -2383,7 +2375,7 @@ pub fn script_compiler_compile_line(
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(variable_at)

@@ -266,7 +266,7 @@ fn form_weight(e: &mut Engine, this: Ptr<PlayerCharacter>, form: u32) -> f64 {
     let flag = u8::from(typed_call!(
         crate::game_update::FAMILY,
         0x004d_1360,
-        crate::game_update::readers::weight_mode_one(e, crate::word_as(this))
+        crate::game_update::readers::is_hardcore(e, crate::word_as(this))
     ));
     engine_core::typed_call!(
         crate::forms::FAMILY, 0x0048_ebc0,
@@ -275,12 +275,12 @@ fn form_weight(e: &mut Engine, this: Ptr<PlayerCharacter>, form: u32) -> f64 {
     ).f64()
 }
 
-/// `MiddleHighProcess::GetForceNextUpdate` of an actor.
-fn force_next_update(e: &mut Engine, actor: u32) -> bool {
+/// Whether an actor is the player's teammate (`00566950`).
+fn is_player_teammate(e: &mut Engine, actor: u32) -> bool {
     (typed_call!(
         super::FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, crate::word_as(actor))
+        super::movement::is_player_teammate(e, crate::word_as(actor))
     ) != 0)
 }
 
@@ -524,7 +524,7 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         if member == e.global::<u32>(PLAYER_POINTER) {
             continue;
         }
-        if !force_next_update(e, member) {
+        if !is_player_teammate(e, member) {
             free_members += 1;
         }
     }
@@ -620,7 +620,8 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                                 crate::word_as(member_index)
                             )
                         );
-                        if member == e.global::<u32>(PLAYER_POINTER) || force_next_update(e, member)
+                        if member == e.global::<u32>(PLAYER_POINTER)
+                            || is_player_teammate(e, member)
                         {
                             continue;
                         }
@@ -679,7 +680,7 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                         )
                     );
                     if all_clear
-                        || force_next_update(e, member)
+                        || is_player_teammate(e, member)
                         || member == e.global::<u32>(PLAYER_POINTER)
                     {
                         typed_call!(
@@ -728,7 +729,7 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                     fn_00968630(e, Ptr::new(other), target_index)
                 );
                 if target != 0
-                    && force_next_update(e, target)
+                    && is_player_teammate(e, target)
                     && !typed_call!(
                         super::FAMILY,
                         0x008b_ffc0,
@@ -1145,7 +1146,7 @@ pub fn player_character_add_rock_it_ammo(
                     typed_call!(
                         super::FAMILY,
                         0x006e_cd40,
-                        super::fields::combatprocedureattackmelee_write_u32_at_4(
+                        super::fields::write_u32_at_4(
                             e,
                             crate::word_as(item),
                             crate::word_as(total)
@@ -1183,7 +1184,7 @@ pub fn player_character_add_rock_it_ammo(
                         typed_call!(
                             super::FAMILY,
                             0x006e_cd40,
-                            super::fields::combatprocedureattackmelee_write_u32_at_4(
+                            super::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 crate::word_as(total)
@@ -1229,7 +1230,7 @@ pub fn player_character_add_rock_it_ammo(
                     typed_call!(
                         super::FAMILY,
                         0x006e_cd40,
-                        super::fields::combatprocedureattackmelee_write_u32_at_4(
+                        super::fields::write_u32_at_4(
                             e,
                             crate::word_as(item),
                             crate::word_as(total)
@@ -1300,7 +1301,7 @@ pub fn player_character_remove_rock_it_ammo(
                         typed_call!(
                             super::FAMILY,
                             0x006e_cd40,
-                            super::fields::combatprocedureattackmelee_write_u32_at_4(
+                            super::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 (held - remaining) as u32
@@ -1368,7 +1369,7 @@ pub fn player_character_remove_rock_it_ammo(
                             typed_call!(
                                 super::FAMILY,
                                 0x006e_cd40,
-                                super::fields::combatprocedureattackmelee_write_u32_at_4(
+                                super::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(item),
                                     (held - remaining) as u32
@@ -1571,7 +1572,7 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     typed_call!(
@@ -1967,7 +1968,7 @@ pub fn fn_00969bc0(e: &mut Engine, this: Ptr<PlayerCharacter>, card: u32) -> boo
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(inactive),
                 crate::word_as(slot)
@@ -1977,7 +1978,7 @@ pub fn fn_00969bc0(e: &mut Engine, this: Ptr<PlayerCharacter>, card: u32) -> boo
             && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(active),
                     crate::word_as(slot)

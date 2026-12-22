@@ -948,7 +948,7 @@ pub fn high_process_process_cannibal(e: &mut Engine, this: Ptr, actor: Ptr) {
 
 // Typed from 00905820
 /// Appends the word at `item` to the list `this`; a zero word is not added.
-pub fn highprocess_update_operator_new(e: &mut Engine, this: Ptr, item: Ptr) {
+pub fn list_append(e: &mut Engine, this: Ptr, item: Ptr) {
     const FIELD_4: u32 = 4;
     const ARGUMENT: u32 = 8;
     if e.mem.u32(item.addr()) == 0 {
@@ -1905,7 +1905,7 @@ pub fn combataction_update_operator_new(e: &mut Engine, index: u32, action: u32)
         engine_core::typed_call!(
             super::FAMILY,
             0x0090_5820,
-            highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(argument))
+            list_append(e, crate::word_as(list), crate::word_as(argument))
         );
     });
 }
@@ -3825,7 +3825,11 @@ pub fn middle_high_process_add_attached_arrow(e: &mut Engine, this: Ptr, arrow: 
         if !engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
         ) {
             crate::forms::unplaced_a_005::prepend(e, list, cell);
         }
@@ -4916,7 +4920,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             high_process_remove_avoid_pathing_node(Ptr, Ptr)
         ),
         entry!(0x0090_4da0, high_process_process_cannibal(Ptr, Ptr)),
-        entry!(0x0090_5820, highprocess_update_operator_new(Ptr, Ptr)),
+        entry!(0x0090_5820, list_append(Ptr, Ptr)),
         entry!(
             0x0091_ecf0,
             middle_high_process_add_to_procedure_index_running(Ptr, u32, u32)

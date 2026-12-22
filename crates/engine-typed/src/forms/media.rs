@@ -2236,11 +2236,7 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(copy),
-                    crate::word_as(slot)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(copy), crate::word_as(slot))
             );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

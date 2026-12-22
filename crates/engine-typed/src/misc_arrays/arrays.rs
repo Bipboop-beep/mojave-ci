@@ -290,7 +290,7 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
             typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             if typed_call!(
                 crate::game_update::FAMILY,

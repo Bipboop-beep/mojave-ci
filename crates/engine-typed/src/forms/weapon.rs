@@ -646,7 +646,7 @@ fn load_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr, chunk: u32) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                crate::ai::fields::write_u32_at_4(
                     e,
                     crate::word_as(weapon + SCRIPTABLE_FORM),
                     crate::word_as(id)
@@ -2523,7 +2523,7 @@ fn fire_one_shot(
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_44b0,
-                    crate::cell_refs::operations::teswater_query_3(e, crate::word_as(around))
+                    crate::cell_refs::operations::sin_f32(e, crate::word_as(around))
                 )
                 .into_ret()
                 .f64(),
@@ -2533,7 +2533,7 @@ fn fire_one_shot(
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004e_4470,
-                    crate::cell_refs::operations::teswater_query_2(e, crate::word_as(around))
+                    crate::cell_refs::operations::cos_f32(e, crate::word_as(around))
                 )
                 .into_ret()
                 .f64(),

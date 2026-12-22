@@ -169,7 +169,7 @@ pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
             typed_call!(
                 ai::FAMILY,
                 0x006e_cd40,
-                ai::fields::combatprocedureattackmelee_write_u32_at_4(e, field, id)
+                ai::fields::write_u32_at_4(e, field, id)
             );
             if tag == SCRI {
                 typed_call!(
@@ -331,7 +331,7 @@ pub fn load_money(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     ai::FAMILY,
                     0x006e_cd40,
-                    ai::fields::combatprocedureattackmelee_write_u32_at_4(e, sound, id)
+                    ai::fields::write_u32_at_4(e, sound, id)
                 );
             } else {
                 typed_call!(

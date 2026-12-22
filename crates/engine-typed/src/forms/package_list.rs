@@ -205,11 +205,7 @@ pub fn add_tail(e: &mut Engine, this: u32, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(this),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(this), crate::word_as(slot))
         );
     });
 }
@@ -680,7 +676,7 @@ fn qualifies(e: &mut Engine, package: u32, step: &Step) -> bool {
     !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_65d0,
-        crate::forms::record_values::get_offset(
+        crate::forms::record_values::list_contains(
             e,
             crate::word_as(step.out),
             crate::word_as(step.slot)
@@ -758,7 +754,7 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(out),
                             crate::word_as(slot)

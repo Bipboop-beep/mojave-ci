@@ -277,7 +277,7 @@ pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
         return false;
     }
     if e.mem.u32(PLAYER) != 0
-        && typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0
+        && typed_call!(FAMILY, 0x0056_6950, movement::is_player_teammate(e, this)) != 0
     {
         let player = e.mem.u32(PLAYER);
         let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
@@ -290,7 +290,7 @@ pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
             None => typed_call!(
                 game_update::FAMILY,
                 0x004d_1360,
-                game_update::readers::weight_mode_one(e, player)
+                game_update::readers::is_hardcore(e, player)
             ),
         };
         if !tested {

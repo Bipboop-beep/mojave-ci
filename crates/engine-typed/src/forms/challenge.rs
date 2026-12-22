@@ -48,7 +48,7 @@ fn contains(e: &mut Engine, owner: u32, value: u32) -> bool {
             0x0050_0940,
             scripts::run::plus_18(e, Ptr::new(owner))
         );
-        typed_call!(FAMILY, 0x005f_65d0, record_values::get_offset(e, Ptr::new(list), slot); inline)
+        typed_call!(FAMILY, 0x005f_65d0, record_values::list_contains(e, Ptr::new(list), slot); inline)
     })
 }
 fn value_a(e: &mut Engine, form: Ptr) -> u16 {

@@ -734,7 +734,7 @@ fn start_target_package(
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(package_target),
                 1u32

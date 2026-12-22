@@ -73,7 +73,7 @@ pub fn actor_should_use_ammo(e: &mut Engine, this: Ptr<Actor>, weapon: u32) -> b
         if typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(this))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(this))
         )
         .into_ret()
         .bool()

@@ -968,11 +968,7 @@ pub fn bgs_touch_spell_form_invoke_rt_cast(e: &mut Engine, this: Ptr, other: Ptr
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(this),
-            crate::word_as(value)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(value))
     );
     let short = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -1195,11 +1191,7 @@ pub fn tes_description_load_description_data(e: &mut Engine, first: Ptr, second:
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(first),
-            crate::word_as(value)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(first), crate::word_as(value))
     );
 }
 
@@ -1274,11 +1266,7 @@ pub fn tes_enchantable_form_copy_component(e: &mut Engine, this: Ptr, other: Ptr
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(this),
-            crate::word_as(enchantment)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(enchantment))
     );
     let amount = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -1431,11 +1419,7 @@ pub fn tes_health_form_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(this),
-                crate::word_as(health)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(health))
         );
     }
 }
@@ -1632,11 +1616,7 @@ pub fn tes_race_form_copy_component(e: &mut Engine, this: Ptr, source: Ptr) {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(this),
-            crate::word_as(race)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(race))
     );
 }
 
@@ -1699,11 +1679,7 @@ pub fn tesscriptableform_invoke_rt_cast(e: &mut Engine, this: Ptr, other: Ptr) {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(this),
-            crate::word_as(script)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(script))
     );
 }
 
@@ -2505,7 +2481,7 @@ pub fn tes_scriptable_form_set_form_script(e: &mut Engine, form: u32, script: u3
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(scriptable),
                 crate::word_as(script)
@@ -8709,7 +8685,7 @@ pub fn tes_use_weapon_package_data_destructor(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     e.mem.set_u32(this.byte_add(P_ATTACK_TARGET).addr(), 0);

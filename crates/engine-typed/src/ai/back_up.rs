@@ -284,7 +284,7 @@ pub fn initialize(e: &mut Engine, package: Ptr, actor: u32, cell: u32, reference
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(
+                crate::interface::methods::trivial_deleting_destructor(
                     e,
                     crate::word_as(target),
                     crate::word_as(1u32)

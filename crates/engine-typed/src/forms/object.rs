@@ -941,7 +941,7 @@ pub fn model_path_slot(e: &mut Engine, this: u32) -> u32 {
 /// The form's model path released by the model loader (`0045a5e0`), its scene node (slot 0x174 with
 /// 0) prepared (`00a5a040`) and updated (`00a59c60`, the `NiUpdateData` of `0043d410`). Always
 /// true; the word is not read.
-pub fn register_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
+pub fn release_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
     let model = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_95b0,
@@ -1026,7 +1026,7 @@ pub fn bound_anim_object_destruct(e: &mut Engine, this: u32) {
 // Typed from 0050f760
 /// `0050f600` with the word; its answer.
 pub fn register_model_again(e: &mut Engine, this: u32, argument: u32) -> bool {
-    typed_call!(FAMILY, 0x0050_f600, register_model(e, this, argument))
+    typed_call!(FAMILY, 0x0050_f600, release_model(e, this, argument))
 }
 
 // Typed from 0050f780
@@ -1168,7 +1168,7 @@ pub fn zero(_e: &mut Engine, _this: u32, _unused_1: u32, _unused_2: u32) -> u32 
 /// and, unless the loader holds that model with a reference count above 0, the plain path too
 /// (counter A down one; counter B down one otherwise); any other path is released as it is. A form
 /// of type 0x2a then runs `00603bb0`.
-pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
+pub fn release_form_model(e: &mut Engine, this: u32, reference: u32) {
     let reference = if drops_reference(e, this) {
         0
     } else {

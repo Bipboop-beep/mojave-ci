@@ -2217,7 +2217,7 @@ pub fn worn_item_at_slot(
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(worn_item),
                             crate::word_as(count)
@@ -3209,7 +3209,7 @@ pub fn collect_leveled_extras(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(entry),
                         crate::word_as(number.wrapping_sub(held))
@@ -3728,11 +3728,7 @@ pub fn visit_item_stacks(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(item),
-                    crate::word_as(count)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(item), crate::word_as(count))
             );
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -3798,11 +3794,7 @@ pub fn visit_item_stacks(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(item),
-                    crate::word_as(number)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(item), crate::word_as(number))
             );
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

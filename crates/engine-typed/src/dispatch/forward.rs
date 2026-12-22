@@ -2753,7 +2753,7 @@ pub fn tesscriptfunctions_forward(e: &mut Engine, value: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4470,
-        crate::cell_refs::operations::teswater_query_2(e, crate::word_as(value))
+        crate::cell_refs::operations::cos_f32(e, crate::word_as(value))
     )
 }
 
@@ -2797,7 +2797,7 @@ pub fn tesscriptfunctions_forward_ring_y(e: &mut Engine, angle: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_44b0,
-        crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle))
+        crate::cell_refs::operations::sin_f32(e, crate::word_as(angle))
     )
 }
 
@@ -3465,7 +3465,7 @@ pub fn tesnpc_forward(e: &mut Engine, this: Ptr, argument: u32) -> u32 {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_fbf0,
-        crate::forms::object::register_form_model(
+        crate::forms::object::release_form_model(
             e,
             crate::word_as(this),
             crate::word_as(argument)
@@ -4512,7 +4512,7 @@ pub fn middlehighprocess_forward_to_member_queued_file_pointer_release(e: &mut E
 
 // Typed from 00915ef0
 /// Whether the actor's pathing failed (`008b3b90`); the process is not read.
-pub fn middlehighprocess_forward_actor_byte_70(e: &mut Engine, _this: Ptr, actor: u32) -> u8 {
+pub fn middlehighprocess_is_pathing_failed(e: &mut Engine, _this: Ptr, actor: u32) -> u8 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008b_3b90,
@@ -5361,11 +5361,7 @@ pub fn combatprocedureattackmelee_forward(e: &mut Engine, this: Ptr, value: u32)
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(this),
-            crate::word_as(value)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(this), crate::word_as(value))
     );
 }
 
@@ -8832,7 +8828,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             0x0091_57c0,
             middlehighprocess_forward_to_member_queued_file_pointer_release(Ptr)
         ),
-        entry!(0x0091_5ef0, middlehighprocess_forward_actor_byte_70(Ptr, u32) -> u8),
+        entry!(0x0091_5ef0, middlehighprocess_is_pathing_failed(Ptr, u32) -> u8),
         entry!(0x0091_77a0, middle_high_process_process_accompany(Ptr, u32)),
         entry!(
             0x0091_c7c0,

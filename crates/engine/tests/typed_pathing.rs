@@ -10971,10 +10971,10 @@ fn cover_location_new_at() {
 }
 
 #[test]
-fn open_edge_count() {
+fn linked_edge_count() {
     Diff::new(entry!(
         0x006d_8910,
-        pathfind_cover_objects::open_edge_count(Ptr, u16) -> u8
+        pathfind_cover_objects::linked_edge_count(Ptr, u16) -> u8
     ))
     .common()
     .plain(0x006d_8910)
@@ -40103,7 +40103,7 @@ fn score_entry() {
 /// How many of a triangle's three edges have a neighbour.
 #[test]
 fn edge_neighbour_count() {
-    Diff::new(entry!(0x006d_8910, engine_typed::pathing::pathfind_cover_objects::open_edge_count(Ptr, u16) -> u8))
+    Diff::new(entry!(0x006d_8910, engine_typed::pathing::pathfind_cover_objects::linked_edge_count(Ptr, u16) -> u8))
     .common()
     .plain(0x006d_8910)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

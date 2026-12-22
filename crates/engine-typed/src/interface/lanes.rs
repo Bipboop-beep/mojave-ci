@@ -162,7 +162,7 @@ pub fn interface_manager_clear_timer(e: &mut Engine, index: u32) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let list = e.mem.u32(manager + FIELD_164);
     let mut timer = e.mem.u32(list + FIELD_10);
@@ -178,7 +178,7 @@ pub fn interface_manager_clear_timer(e: &mut Engine, index: u32) {
                 let manager = engine_core::typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 );
                 let list = e.mem.u32(manager + FIELD_164);
                 e.mem.set_u32(list + FIELD_C, previous);
@@ -205,7 +205,7 @@ pub fn interfacemanager_query_get_manager(e: &mut Engine, index: u32) -> f32 {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let list = e.mem.u32(manager + FIELD_164);
     let mut timer = e.mem.u32(list + FIELD_10);
@@ -1181,7 +1181,7 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let root = engine_core::typed_call!(
         crate::cell_refs::FAMILY,

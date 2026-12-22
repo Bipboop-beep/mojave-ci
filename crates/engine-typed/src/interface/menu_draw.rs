@@ -292,7 +292,7 @@ pub fn draw_menu(e: &mut Engine, menu: Ptr, first: u32, second: u32, texture: u3
             let interface = Ptr::new(typed_call!(
                 game_update::FAMILY,
                 0x004b_7210,
-                game_update::readers::platform_swap_word(e)
+                game_update::readers::interface_manager_singleton(e)
             ));
             toggle_interface(e, interface, 1);
             let scene = Ptr::new(typed_call!(

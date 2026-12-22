@@ -302,7 +302,7 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     typed_call!(FAMILY, 0x0087_0680, fn_00870680(e, Ptr::new(interface)));
     let debug_text = typed_call!(
@@ -1359,7 +1359,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let interface = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let image_space = typed_call!(
             crate::interface::FAMILY,
@@ -1415,7 +1415,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             // (`EBP + 0xffffff14`) of 00871dc0.
             e.with_stack(0xc8, |e, guard| {
                 let at = guard.addr();
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::ni_pointer_construct(e, crate::word_as(at), 0u32));
+                typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::culling_process_construct(e, crate::word_as(at), 0u32));
                 let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
                 let scene = typed_call!(crate::ai::FAMILY, 0x008b_6200, crate::ai::actor_limbs::part_path(e, crate::word_as(menu)));
                 typed_call!(crate::magic::FAMILY, 0x0041_fd00, crate::magic::fields::non_actor_magic_caster_set_current_spell(e, crate::word_as(at), crate::word_as(scene)));
@@ -5111,7 +5111,7 @@ pub fn fn_00877cc0(e: &mut Engine, this: Ptr, out: u32) -> bool {
     typed_call!(
         crate::interface::FAMILY,
         0x007b_3fa0,
-        crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(head), 0u32)
+        crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(head), 0u32)
     );
     let heap = e.mem.u32(at + 8);
     e.call(0x00aa_5610, &args![heap, head]);

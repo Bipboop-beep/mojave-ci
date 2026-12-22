@@ -1597,7 +1597,7 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     if !(typed_call!(
         crate::ai::FAMILY,
         0x0056_6950,
-        crate::ai::movement::force_next_update(e, crate::word_as(actor))
+        crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
     ) != 0)
     {
         return true;

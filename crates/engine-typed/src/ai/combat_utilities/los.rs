@@ -280,12 +280,12 @@ pub fn calculate_projectile_los(
             let step = x87_div(x87_m32(e.mem.u32(local(0x44c))), f64::from(count));
             e.mem.set_u32(local(0x464), x87_store32(step));
             let yaw_arg = f32::from_bits(x87_quiet_bits(e.mem.u32(local(0x450))));
-            let sin_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
+            let sin_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
             e.mem.set_u32(
                 local(0x468),
                 x87_store32(x87_mul(sin_yaw, x87_m32(e.mem.u32(local(0x464))))),
             );
-            let cos_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
+            let cos_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
             e.mem.set_u32(
                 local(0x46c),
                 x87_store32(x87_mul(cos_yaw, x87_m32(e.mem.u32(local(0x464))))),
@@ -298,7 +298,7 @@ pub fn calculate_projectile_los(
             );
             e.mem
                 .set_u32(local(0x470), x87_quiet_bits(tan_pitch.to_bits()));
-            let cos_pitch = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pitch_arg)));
+            let cos_pitch = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(pitch_arg)));
             e.mem
                 .set_u32(local(0x474), x87_quiet_bits(cos_pitch.to_bits()));
             let two = f64::from_bits(e.mem.u64(DOUBLE_TWO));
