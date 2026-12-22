@@ -14,7 +14,7 @@ mod explore;
 
 /// `name: address, [arguments], floats: whether it computes with them, answers: [callees], data: [(address, word)];`
 macro_rules! worlds {
-    ($($name:ident: $addr:literal, [$($arg:expr),*], floats: $floats:literal,
+    ($($name:ident: $addr:literal, [$($arg:expr),*], floats: $floats:literal $(, varied: $varied:literal)?,
         answers: [$($answer:literal),*],
         data: [$($data:expr),*];)*) => {$(
         #[test]
@@ -25,6 +25,7 @@ macro_rules! worlds {
                 data: &[$($data),*],
                 seeds: super::SEEDS,
                 floats: $floats,
+                varied: 0 $(+ $varied)?,
             });
         }
     )*};

@@ -529,7 +529,7 @@ with a check; when it can no longer happen, delete its row.
 | A translation calls by address where the exe does | `translations_make_no_new_plain_calls` (only more fail) |
 | A crate's lints pass before its pull request; narrowing goes through a named helper (`to_float`, `low_byte`, ..) | clippy in CI's workspace job, with `clippy::cast_possible_truncation` denied in engine-typed |
 | Counts of native functions stand only in NATIVE-BATCHES.md | `native_counts_are_only_in_the_batch_list` |
-| A comparison's inputs reach every branch, with asymmetric values | nothing yet: the reviewer checks it |
+| A comparison's inputs reach every branch, with asymmetric values | `Diff::varied(n)` makes and compares `n` more worlds, `NV_VARY=n` does it for a whole run; nothing fails without it, so the reviewer still checks |
 
 ## Licence
 

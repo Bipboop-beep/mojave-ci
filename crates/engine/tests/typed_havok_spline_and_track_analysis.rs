@@ -376,6 +376,7 @@ mod hkatwojointsiksolver_joint_chain {
 
             .allow_nan_payloads()
             .max_calls(2000)
+            .varied(300)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);

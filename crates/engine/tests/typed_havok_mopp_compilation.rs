@@ -3681,6 +3681,42 @@ mod hkpmopplongrayvirtualmachine_tree_queries {
             .run()
             .assert_same();
     }
+
+    /// The commands 0x26 to 0x28 (an axis, its low and high bound in bytes) cut the segment, or end the search when it
+    /// lies beside them.
+    #[test]
+    fn a_segment_is_cut_at_the_bounds() {
+        use engine_core::typed::diff::{Input, ROUNDING_BY_THREAD};
+        Diff::new(entry!(0x00dd_1f30, hkpmopplongrayvirtualmachine_tree_queries::hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(Ptr, Ptr, u32, Ptr, u32)))
+            .allow_nan_payloads()
+            .control_words(&ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0x26, 0x27, 0x28]), Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, case| {
+                e.map(0x0100_0000, 0x0030_0000);
+                e.mem.set_u8(0x0126_9cbd, 1);
+                let code = e.mem.alloc(0x400);
+                e.mem.write(code, &[case.word(0) as u8, 5, 9, 0]);
+                let segment = e.mem.alloc(64);
+                // Through both bounds, back through both, through the high one, before the low one, past the high one.
+                let (start, end) = [
+                    (3.3f32, 11.7f32),
+                    (11.7, 3.3),
+                    (6.1, 11.7),
+                    (1.1, 2.3),
+                    (12.9, 10.1),
+                ][case.word(1) as usize];
+                for axis in 0..4 {
+                    let here = axis == case.word(0) - 0x26;
+                    let k = axis as f32;
+                    e.mem.set_f32(segment + 4 * axis, if here { start } else { 0.7 + k });
+                    e.mem.set_f32(segment + 0x10 + 4 * axis, if here { end } else { 7.1 - 1.3 * k });
+                }
+                let (machine, state) = (e.mem.alloc(128), e.mem.alloc(128));
+                args![machine, state, code, segment, 0u32].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
 }
 mod hkpmoppobbvirtualmachine_tree_queries {
     use engine_core::prelude::*;

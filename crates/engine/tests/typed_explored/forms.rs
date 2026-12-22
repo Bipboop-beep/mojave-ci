@@ -250,7 +250,7 @@ worlds! {
     fn_0051b4b0: 0x0051_b4b0, [Object(0)], floats: false,
         answers: [0x0048_55a0, 0x0048_a520, 0x0048_58f0, 0x0048_5910, 0x0048_5680],
         data: [];
-    fn_004b1e80: 0x004b_1e80, [Object(0), Object(1), Object(2), Object(3)], floats: true,
+    fn_004b1e80: 0x004b_1e80, [Object(0), Object(1), Object(2), Object(3)], floats: true, varied: 300,
         answers: [0x004a_0c10, 0x0045_7990],
         data: [(0x0101_2070, 0x0000_0000), (0x0101_2074, 0x3ff0_0000), (0x0101_6970, 0x7f7f_ffff)];
     fn_004b9a20: 0x004b_9a20, [Object(0), Word, Word, Word, Word], floats: false,

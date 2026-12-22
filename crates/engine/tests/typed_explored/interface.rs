@@ -481,7 +481,7 @@ worlds! {
     fn_007ab250: 0x007a_b250, [Word, Word, Word, Word, Word, Word], floats: false,
         answers: [0x00ec_30e8, 0x00ec_30b0, 0x0044_a8d0, 0x0044_d580, 0x0044_ccd0],
         data: [(0x0101_73f0, 0xffff_ffff)];
-    recipe_menu_create: 0x0072_6ff0, [Word, Word], floats: true,
+    recipe_menu_create: 0x0072_6ff0, [Word, Word], floats: true, varied: 300,
         answers: [0x00a0_1b00, 0x00a0_3c90, 0x00a1_dc70, 0x0072_73f0, 0x00a0_11b0, 0x00a0_1530, 0x00a0_12d0, 0x0076_3ff0, 0x0075_a0d0, 0x00a0_1350, 0x0071_7280, 0x0048_3a00, 0x00ec_43fb, 0x007e_8890, 0x00a1_dc20, 0x0072_7680],
         data: [(0x0102_fc70, 0x0000_0000), (0x0102_fc74, 0x4034_0000), (0x0107_04e8, 0x0000_0000), (0x0107_04ec, 0x4059_8000), (0x0107_04f0, 0x0000_0000), (0x0107_04f4, 0x40b7_7600)];
     fn_007273f0: 0x0072_73f0, [Object(0)], floats: false,

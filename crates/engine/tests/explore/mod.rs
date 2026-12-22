@@ -8,6 +8,9 @@
 //! function the world does not have, the world gets it and the run starts again. A seed whose run still does not end is
 //! left out for the next one, and [`Explore::explore`] fails when it finds fewer than [`ENOUGH`].
 //!
+//! A world holds the whole arena and keeps the made-up answers in memory, so that [`Diff::varied`] can take a function past
+//! the check that ends its run in every seed.
+//!
 //! The comparison is the harness's own, so both sides see the same finished world. What a seed can't reach (a rare
 //! constant, a long list) needs a case written by hand.
 
@@ -28,6 +31,8 @@ const ARENA: u32 = 0x0600_0000;
 const OBJECTS: u32 = 24;
 const TABLES: u32 = 0x0610_0000;
 const FUNCTIONS: u32 = 0x0620_0000;
+/// The made-up answers, [`LOOPS`] words for each made-up callee.
+const ANSWERS: u32 = 0x0630_0000;
 /// How often a world may grow before its seed is given up.
 const GROWTH: usize = 160;
 /// The loads and stores a search's run may make: past them it is in a loop over made-up memory.
@@ -80,6 +85,8 @@ pub struct Worlds {
     /// How many worlds to compare in.
     pub seeds: u32,
     pub floats: bool,
+    /// How many worlds more [`Diff::varied`] makes from them; 0 leaves it to `NV_VARY`.
+    pub varied: usize,
 }
 
 fn mix(seed: u32, at: u32) -> u32 {
@@ -177,37 +184,41 @@ const TAGS: [&[u8; 4]; 8] = [
     b"TNAM", b"INAM", b"SCHR", b"SCDA", b"SCRO", b"SCRV", b"SLSD", b"SCVR",
 ];
 
-/// `at` answers a word, twice its complement and a float, another one each time it runs.
-fn answer(e: &mut Engine, seed: u32, at: u32, count: &Rc<RefCell<BTreeMap<u32, u32>>>) {
+/// What the made-up callee at `at` answers when it runs for the `ran`th time.
+fn answer_word(seed: u32, at: u32, ran: u32) -> u32 {
+    let eax = word(
+        seed ^ 0x5bd1,
+        at.wrapping_add(ran.wrapping_mul(0x0011_0003)),
+    );
+    let eax = if eax == 0 && seed & TIDY != 0 {
+        mix(seed, at ^ ran) & 1
+    } else {
+        eax
+    };
+    if FLAGS.contains(&at) {
+        eax & 1
+    } else if COUNTS.contains(&at) {
+        eax & 0xf
+    } else if FORMS.contains(&at) {
+        [0, object(eax)][usize::from(eax & 0x300 != 0)]
+    } else if at == CHUNK && eax & 1 == 0 {
+        u32::from_le_bytes(*TAGS[(eax >> 1) as usize % TAGS.len()])
+    } else {
+        eax
+    }
+}
+
+/// `at` answers the words at `answers`, their complement and a float, another one each time it runs.
+fn answer(e: &mut Engine, at: u32, answers: u32, count: &Rc<RefCell<BTreeMap<u32, u32>>>) {
     let count = Rc::clone(count);
-    e.register_double(at, move |_, _| {
+    e.register_double(at, move |e, _| {
         let mut count = count.borrow_mut();
         let ran = count.entry(at).or_default();
         *ran += 1;
         assert!(*ran < CALLS, "made-up {at:08x} ran {CALLS} times");
-        let eax = word(
-            seed ^ 0x5bd1,
-            at.wrapping_add(ran.wrapping_mul(0x0011_0003)),
-        );
-        let eax = if eax == 0 && seed & TIDY != 0 {
-            mix(seed, at ^ *ran) & 1
-        } else {
-            eax
-        };
-        let eax = if FLAGS.contains(&at) {
-            eax & 1
-        } else if COUNTS.contains(&at) {
-            eax & 0xf
-        } else if FORMS.contains(&at) {
-            [0, object(eax)][usize::from(eax & 0x300 != 0)]
-        } else if at == CHUNK && eax & 1 == 0 {
-            u32::from_le_bytes(*TAGS[(eax >> 1) as usize % TAGS.len()])
-        } else {
-            eax
-        };
         // A loop up to a callee's answer of 0, or of 1, ends in the end.
         let eax = match *ran {
-            0..=LOOPS => eax,
+            0..=LOOPS => e.mem.u32(answers + 4 * (*ran - 1)),
             _ if *ran % (4 * LOOPS) < 2 * LOOPS => 0,
             _ => 1,
         };
@@ -229,8 +240,17 @@ fn build(e: &mut Engine, seed: u32, world: &World, said: &Worlds) -> Vec<u32> {
         }
     }
     let count = Rc::default();
-    for &at in world.functions.iter().chain(said.answers) {
-        answer(e, seed, at, &count);
+    let callees: Vec<u32> = (world.functions.iter().chain(said.answers))
+        .copied()
+        .collect();
+    let mut bytes = Vec::with_capacity(callees.len() * 4 * LOOPS as usize);
+    for &at in &callees {
+        bytes.extend((1..=LOOPS).flat_map(|ran| answer_word(seed, at, ran).to_le_bytes()));
+    }
+    e.map(ANSWERS, bytes.len().next_multiple_of(PAGE as usize) as u32);
+    e.mem.write(ANSWERS, &bytes);
+    for (&at, answers) in callees.iter().zip((ANSWERS..).step_by(4 * LOOPS as usize)) {
+        answer(e, at, answers, &count);
     }
     said.args
         .iter()
@@ -295,6 +315,8 @@ fn find(addr: u32, seed: u32, said: &Worlds, runs: &mut u32) -> Result<World, St
             // Another rounding can take another way through the function.
             ended += 1;
             if ended == words.len() {
+                let arena = (0..OBJECTS).flat_map(|n| [ARENA + n * PAGE, TABLES + n * PAGE]);
+                world.pages.extend(arena);
                 return Ok(world);
             }
             continue;
@@ -372,6 +394,11 @@ impl Explore for Diff {
             self.control_words(&ROUNDING_BY_THREAD)
         } else {
             self
+        };
+        let diff = if said.varied == 0 {
+            diff
+        } else {
+            diff.varied(said.varied)
         };
         diff.max_calls(100_000)
             .inputs(&[Input::Of(seeds)])

@@ -851,6 +851,7 @@ fn engage_target_update_states() {
 #[test]
 fn move_update_states() {
     Diff::new(entry!(0x009d_6ca0, ai::move_update::update(Ptr)))
+        .varied(300)
         .family_with_doubles(&ai::AI)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_core::typed::leaf::LEAVES)
