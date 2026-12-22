@@ -1,12 +1,12 @@
 //! The dead-light fix runs before a lighting property reuses its cached passes.
 //! The render family handles the standard and decal properties. When the fix is
 //! enabled, install the guarded decal entry even if the Bethesda core family is off.
-//! The remaining translated property gets a wrapper that performs the same sweep.
+//! The remaining property gets a wrapper that performs the same sweep.
 
-use crate::units::unplaced::run_00c048b0::fn_00c058f0;
 use engine_core::{entry, Engine, Ptr};
 use engine_typed::lights::dead;
 use engine_typed::render::decal;
+use engine_typed::wrapped::run_00c048b0::lighting_render_passes;
 
 /// Enable the guard and install the two entries that need it.
 pub fn install(e: &mut Engine) {
@@ -31,7 +31,7 @@ fn passes_00c058f0(
     unused_6: u32,
 ) -> u32 {
     dead::sweep(e, this.addr(), geometry);
-    fn_00c058f0(
+    lighting_render_passes(
         e,
         this,
         geometry,

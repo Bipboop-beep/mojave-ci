@@ -1043,14 +1043,15 @@ pub fn fn_00446a60(e: &mut Engine, _this: Ptr, form: Ptr, reference: Ptr) -> Ptr
 /// the queued task's key (`0043cc60`), the task's virtual function `0x1c` is
 /// called with the new priority.
 pub fn fn_00446b50(e: &mut Engine, this: Ptr, cell: Ptr) {
-    let map = e.mem.u32(this.addr() + 8);
     e.with_stack(0x10, |e, iterator| {
         e.call(MAP_ITERATOR_CONSTRUCT, &args![iterator]);
         while !e.call(MAP_ITERATOR_IS_DONE, &args![iterator]).bool() {
             e.with_stack(8, |e, slots| {
                 let key = slots;
                 let value = slots.byte_add(4);
+                e.mem.set_u32(key.addr(), 0);
                 e.call(TASK_POINTER_CONSTRUCT, &args![value, 0u32]);
+                let map = e.mem.u32(this.addr() + 8);
                 let more = e
                     .call(MAP_NEXT_ENTRY, &args![map, iterator, key, value, 1u32])
                     .bool();
@@ -1061,8 +1062,10 @@ pub fn fn_00446b50(e: &mut Engine, this: Ptr, cell: Ptr) {
                         let task =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, value));
                         let current = e.call(TASK_PRIORITY, &args![task]).u32();
-                        let critical = entry_cell == cell.addr()
-                            && e.call(REFERENCE_IS_3D_CRITICAL, &args![reference]).bool();
+                        let critical = entry_cell == cell.addr() && {
+                            let reference = e.mem.u32(key.addr());
+                            e.call(REFERENCE_IS_3D_CRITICAL, &args![reference]).bool()
+                        };
                         let wanted = if critical {
                             0
                         } else {
@@ -2448,11 +2451,16 @@ pub static LOADER_WALK_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::Ato
 /// between entries. The walk runs as `IOManager::UpdateQueue`'s first callback (`00c3dbf0`,
 /// `+0x74`, through `00446e40`): the exe's clock for the completed loads starts before it, and so does the
 /// row's play budget (`run_00c3dbf0::fn_00c3dbf0_play_budget`) except in its catch-up for a lasting backlog.
-pub fn fn_00448cc0_limited(e: &mut Engine, this: Ptr) -> bool {
+/// `original` is the walk without the row.
+pub fn fn_00448cc0_limited(
+    e: &mut Engine,
+    this: Ptr,
+    original: fn(&mut Engine, Ptr) -> bool,
+) -> bool {
     let limit_ms = LOADER_WALK_MS.load(std::sync::atomic::Ordering::Relaxed);
     let manager = e.global::<u32>(TASK_MANAGER);
     if limit_ms == 0 || manager == 0 || e.call(NOT_IN_PLAY, &args![manager]).bool() {
-        return fn_00448cc0(e, this);
+        return original(e, this);
     }
     let _timed = engine_core::hitch::Timed::main(engine_core::hitch::Count::LoaderWalkNs);
     e.with_stack(0x10, |e, timer| {
@@ -2460,13 +2468,14 @@ pub fn fn_00448cc0_limited(e: &mut Engine, this: Ptr) -> bool {
         e.call(TIMER_RESET, &args![timer, limit_ms as f32]);
         e.with_stack(0x10, |e, iterator| {
             e.call(MAP_ITERATOR_CONSTRUCT, &args![iterator]);
-            let map = e.mem.u32(this.addr() + 0xc);
             while !e.call(MAP_ITERATOR_IS_DONE, &args![iterator]).bool()
                 && !e.call(TIMER_EXPIRED, &args![timer]).bool()
             {
                 e.with_stack(4, |e, key| {
                     e.with_stack(4, |e, task| {
+                        e.mem.set_u32(key.addr(), 0);
                         e.call(TASK_POINTER_CONSTRUCT, &args![task, 0u32]);
+                        let map = e.mem.u32(this.addr() + 0xc);
                         if e.call(
                             FOURTH_MAP_NEXT_ENTRY,
                             &args![map, iterator, key, task, 1u32],
@@ -5987,7 +5996,7 @@ mod tests {
                 "the IO manager's count reads 0"
             );
             let done = if limited {
-                fn_00448cc0_limited(&mut e, Ptr::new(this))
+                fn_00448cc0_limited(&mut e, Ptr::new(this), fn_00448cc0)
             } else {
                 e.call(0x0044_8cc0, &args![this]).bool()
             };

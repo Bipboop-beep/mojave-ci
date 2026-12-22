@@ -3,12 +3,13 @@
 //!
 //! A fix of the `fixes` preset ([`crate::fixes`]): **not 1:1 with FalloutNV.exe**; in the
 //! `vanilla` preset nothing here runs. The code that widens the meshes is
-//! `engine::units::fallout_interface::startmenu::start_menu_create_covering` and its
+//! `engine::units::fallout_interface::startmenu::pause_backdrop_covers_screen` and its
 //! `pause_backdrop` module.
 
 use crate::fixes::Fix;
+use engine::engine_typed::wrapped::startmenu::start_menu_create;
 use engine::prelude::*;
-use engine::units::fallout_interface::startmenu::start_menu_create_covering;
+use engine::units::fallout_interface::startmenu::pause_backdrop_covers_screen;
 
 /// `StartMenu::Create` (`007cb7d0`): reads `start_menu.xml` and builds the menu's tiles.
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
@@ -23,6 +24,14 @@ pub const FIX: Fix = Fix {
               short of the edges; extend the backdrop horizontally without moving the menu",
     install,
 };
+
+fn start_menu_create_covering(e: &mut Engine, flag_a: u8, flag_b: u8) -> bool {
+    let made = start_menu_create(e, flag_a, flag_b);
+    if made {
+        pause_backdrop_covers_screen(e);
+    }
+    made
+}
 
 fn install(e: &mut Engine) {
     let (at, f) = engine::entry!(0x007c_b7d0, start_menu_create_covering(u8, u8) -> bool);
