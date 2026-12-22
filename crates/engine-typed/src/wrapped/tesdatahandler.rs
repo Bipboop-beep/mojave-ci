@@ -182,8 +182,6 @@ layout! {
         0x638 pCateyeMobileShader: Ptr,
     }
 }
-/// Called by `ClearData` on `arrayAddonNodes`.
-const ADDON_NODE_ARRAY_CLEAR: u32 = 0x005e_03d0;
 /// Vtable slots (byte offsets) of `TESForm`: `~TESForm` (deleting, flag),
 /// `Load(file)`, `Save(file)`, `SaveEdit(file)`, `SetAltered(flag)`, a slot
 /// the leak report calls with (0, 1) on forms of type 3, and the one it calls
@@ -193,8 +191,6 @@ const FORM_VTABLE_SLOT_128: u32 = 0x128;
 const FORM_VTABLE_SLOT_130: u32 = 0x130;
 /// The logging `printf` (cdecl: format, then the arguments).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-/// `GarbageCollector::ClearAll(flag)`.
-const GARBAGE_COLLECTOR_CLEAR_ALL: u32 = 0x0086_8d70;
 
 // Singletons and globals (the exe addresses of the variables).
 /// `TESForm::pAllForms` (pointer variable).
@@ -323,7 +319,11 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         0x004e_e920,
         crate::forms::run_004ee920::fn_004ee920(e, crate::word_as(tes_object))
     );
-    e.call(GARBAGE_COLLECTOR_CLEAR_ALL, &args![0u32]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8d70,
+        crate::garbage::collect::garbage_collector_clear_all(e, 0)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x004f_f190,
@@ -417,7 +417,11 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         )
     );
     drain_list(e, this.at(TESDataHandler::listWorldSpaces));
-    e.call(GARBAGE_COLLECTOR_CLEAR_ALL, &args![0u32]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8d70,
+        crate::garbage::collect::garbage_collector_clear_all(e, 0)
+    );
     drain_list(e, this.at(TESDataHandler::listSounds));
     let list = typed_call!(
         crate::forms::FAMILY,
@@ -465,9 +469,13 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         0x0051_02e0,
         crate::forms::run_0050fe50::fn_005102e0(e, crate::word_as(object_list))
     );
-    e.call(
-        ADDON_NODE_ARRAY_CLEAR,
-        &args![this.at(TESDataHandler::arrayAddonNodes)],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(this.at(TESDataHandler::arrayAddonNodes))
+        )
     );
     drain_list(e, this.at(TESDataHandler::listSpellItems));
     drain_list(e, this.at(TESDataHandler::listEnchantmentItems));

@@ -133,13 +133,6 @@ fn candidate_at(e: &mut Engine, this: Ptr<PathingLocation>, index: u32) -> u32 {
     array_pointer(e, list, index)
 }
 
-/// The setter of the location's chosen-by-position flag and its getter,
-/// `ResolveToClosestNavmeshAndTriangle` and the test of the candidates' neighbours.
-const SET_CHOSEN_BY_POSITION: u32 = 0x006d_cfe0;
-const CHOSEN_BY_POSITION: u32 = 0x006d_d5a0;
-const RESOLVE_TO_CLOSEST: u32 = 0x006d_dc00;
-const NEIGHBOURS_REACH_ALL: u32 = 0x006d_e490;
-
 // Typed from 006dd6f0
 /// `PathingLocation::ResolveNavMeshInfo`: picks the navmesh and the triangle the location is on. False when there is
 /// none.
@@ -239,7 +232,15 @@ pub fn path_location_resolve_nav_mesh_info(
                     set_word(e, this, NAV_MESH, chosen);
                     set_word(e, this, NAV_MESHES, 0);
                     e.set(this, PathingLocation::usTriangle, triangle);
-                    e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006d_cfe0,
+                        crate::pathing::location::set_chosen_by_position(
+                            e,
+                            crate::word_as(this),
+                            1
+                        )
+                    );
                     true
                 });
                 if taken {
@@ -252,16 +253,32 @@ pub fn path_location_resolve_nav_mesh_info(
                 word(e, this, LOCATION + 4),
                 word(e, this, LOCATION + 8),
             ];
-            let resolved = e.call(RESOLVE_TO_CLOSEST, &args![this]).bool();
+            let resolved = typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_dc00,
+                crate::pathing::location::resolve_closest(e, crate::word_as(this))
+            );
             e.set(this, PathingLocation::usTriangle, NO_TRIANGLE);
             for (i, value) in saved.into_iter().enumerate() {
                 set_word(e, this, LOCATION + 4 * crate::crt::small(i), value);
             }
             if resolved {
-                e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_cfe0,
+                    crate::pathing::location::set_chosen_by_position(e, crate::word_as(this), 1)
+                );
             } else {
-                let flag = e.call(CHOSEN_BY_POSITION, &args![this]).u32();
-                e.call(SET_CHOSEN_BY_POSITION, &args![this, flag]);
+                let flag = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_d5a0,
+                    crate::pathing::location::chosen_by_position(e, crate::word_as(this))
+                );
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_cfe0,
+                    crate::pathing::location::set_chosen_by_position(e, crate::word_as(this), flag)
+                );
             }
             return resolved;
         }
@@ -315,7 +332,11 @@ pub fn path_location_resolve_nav_mesh_info(
                     let triangle = find_triangle(e, slot, position(this), arg);
                     e.set(this, PathingLocation::usTriangle, triangle);
                 }
-                e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_cfe0,
+                    crate::pathing::location::set_chosen_by_position(e, crate::word_as(this), 1)
+                );
             });
             return true;
         }
@@ -377,18 +398,35 @@ pub fn path_location_resolve_nav_mesh_info(
         set_word(e, this, NAV_MESH, chosen);
         set_word(e, this, NAV_MESHES, 0);
         e.set(this, PathingLocation::usTriangle, NO_TRIANGLE);
-        e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cfe0,
+            crate::pathing::location::set_chosen_by_position(e, crate::word_as(this), 1)
+        );
         true
     } else {
         let chosen = candidate_at(e, this, without_bounds);
         set_word(e, this, NAV_MESH, chosen);
         set_word(e, this, NAV_MESHES, 0);
-        let neighbours_reach_all = e.call(NEIGHBOURS_REACH_ALL, &args![this]).bool();
-        e.call(
-            SET_CHOSEN_BY_POSITION,
-            &args![this, u32::from(neighbours_reach_all)],
+        let neighbours_reach_all = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_e490,
+            crate::pathing::location::neighbours_reach_all(e, crate::word_as(this))
         );
-        e.call(CHOSEN_BY_POSITION, &args![this]).u32() != 0
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cfe0,
+            crate::pathing::location::set_chosen_by_position(
+                e,
+                crate::word_as(this),
+                u32::from(neighbours_reach_all)
+            )
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_d5a0,
+            crate::pathing::location::chosen_by_position(e, crate::word_as(this))
+        ) != 0
     }
 }
 

@@ -55,7 +55,6 @@ pub(crate) const PLAYER: u32 = 0x011d_ea3c;
 pub(crate) const WORLD: u32 = 0x011d_ea10;
 /// Pointer to the I/O manager.
 pub(crate) const IO_MANAGER: u32 = 0x0120_2d98;
-pub(crate) const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 
 // Virtual slots (byte offsets) the translations use. The names are the Xbox
 // PDB's; the three marked "not confirmed" sit at offsets where the PDB's
@@ -256,7 +255,14 @@ pub fn fn_008492b0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, full: bool) {
                             )
                         );
                     }
-                    e.call(GARBAGE_COLLECTOR_ADD, &args![reference]);
+                    typed_call!(
+                        crate::garbage::FAMILY,
+                        0x0086_7f90,
+                        crate::garbage::collect::garbage_collector_add(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    );
                 }
                 typed_call!(
                     crate::forms::FAMILY,
