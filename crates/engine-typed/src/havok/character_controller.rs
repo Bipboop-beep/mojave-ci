@@ -79,11 +79,11 @@ layout! {
 pub type Ctl = BhkCharacterController;
 
 /// Four floats at `a`, bit for bit.
-fn load4(e: &Engine, a: u32) -> [f32; 4] {
+pub(super) fn load4(e: &Engine, a: u32) -> [f32; 4] {
     [0, 4, 8, 12].map(|o| e.mem.f32(a.wrapping_add(o)))
 }
 
-fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
+pub(super) fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem
             .set_f32(a.wrapping_add(4 * crate::crt::small(lane)), value);
@@ -91,7 +91,7 @@ fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
 }
 
 /// `n` words from `src` to `dst` (`MOVAPS`/`MOV` copies).
-fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
+pub(super) fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
     for i in 0..n {
         let w = e.mem.u32(src.wrapping_add(4 * i));
         e.mem.set_u32(dst.wrapping_add(4 * i), w);
@@ -1525,7 +1525,7 @@ fn proxy_world(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
 
 /// `hkColor::rgbFromFloats(1, 1, 0, 0.75)` given to `bhkWorld::SetDebugObjectColor` for
 /// the phantom.
-fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
+pub(super) fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
     let alpha = x87_quiet_bits(e.global::<u32>(DEBUG_ALPHA));
     let one = 1.0f32.to_bits();
     let color = e

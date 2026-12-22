@@ -13,6 +13,10 @@ mod box_world;
 #[path = "typed_havok/capsule_constants.rs"]
 mod capsule_constants;
 
+#[path = "support/answers.rs"]
+mod answers;
+#[path = "typed_havok/character_controller_steps.rs"]
+mod character_controller_steps;
 #[path = "typed_havok/debug_world.rs"]
 mod debug_world;
 #[path = "typed_havok/serializable.rs"]

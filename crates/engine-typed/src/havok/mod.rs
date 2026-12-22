@@ -112,6 +112,7 @@ pub mod chain_jacobian;
 pub mod char_controller_shape;
 pub mod character_context;
 pub mod character_controller;
+pub mod character_controller_steps;
 pub mod character_listener;
 pub mod character_point_collector;
 pub mod character_proxy;
@@ -1768,5 +1769,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(vector_geometry::funcs());
     all.extend(unplaced_a_006::funcs());
     all.extend(unplaced_b_g5::funcs());
+    all.extend(character_controller_steps::funcs());
     all
 }

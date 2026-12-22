@@ -1,5 +1,9 @@
 //! Differential tests for the sky family under the main thread's x87 control word.
 
+#[path = "support/answers.rs"]
+mod answers;
+#[path = "typed_sky/sun_update.rs"]
+mod sun_update;
 #[path = "typed_sky/unplaced_a_009.rs"]
 mod unplaced_a_009;
 

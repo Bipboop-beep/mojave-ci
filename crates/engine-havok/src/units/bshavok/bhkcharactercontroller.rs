@@ -605,6 +605,21 @@ fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
     }
 }
 
+/// A `float` as `FLD dword` loads it.
+fn fld(value: f32) -> f64 {
+    x87_load32(value.to_bits())
+}
+
+/// An x87 value as `FSTP dword` stores it (rounded as the thread's control word says).
+fn fstp(value: f64) -> f32 {
+    f32::from_bits(x87_store32(value))
+}
+
+/// The product of two `float`s, stored: `FLD`, `FMUL`, `FSTP dword`.
+fn fmul(a: f32, b: f32) -> f32 {
+    fstp(x87_mul(fld(a), fld(b)))
+}
+
 /// `0 < v` (false for NaN), as the `FCOM`/`TEST AH,5` pairs test it.
 fn is_positive(v: f32) -> bool {
     0.0 < v
@@ -1209,15 +1224,10 @@ pub fn bhk_character_controller_set_velocity_modifier(
     {
         return;
     }
-    let scale = e.global::<f32>(INVERSE_SCALE) as f64;
+    let scale = e.global::<f32>(INVERSE_SCALE);
     let v = load4(e, velocity.addr());
-    let scaled = [
-        (v[0] as f64 * scale) as f32,
-        (v[1] as f64 * scale) as f32,
-        (scale * v[2] as f64) as f32,
-        0.0,
-    ];
-    let inverse = (1.0 / x87_quiet(time) as f64) as f32;
+    let scaled = [fmul(v[0], scale), fmul(v[1], scale), fmul(scale, v[2]), 0.0];
+    let inverse = fstp(x87_div(1.0, fld(time)));
     let modifier = scaled.map(|lane| inverse * lane);
     let new_length = sum_of_squares3(modifier);
     let old_length = sum_of_squares3(load4(e, this.addr() + Ctl::VelocityMod.off));
@@ -3840,7 +3850,8 @@ fn process_constraints(e: &mut Engine, ctl: Ptr<Ctl>, manifold: u32, input: u32,
             plane,
             body,
             input,
-            item: e.mem.u32(manifold).wrapping_add(offset),
+            manifold,
+            offset,
         };
         decide_support(e, ctl, f, &contact, slide, &mut tally);
         index += 1;
@@ -3858,8 +3869,8 @@ fn process_constraints(e: &mut Engine, ctl: Ptr<Ctl>, manifold: u32, input: u32,
     store4(e, f + slot::SCRATCH, norm);
     let sum = sum_of_squares3(norm);
     if sum != 0.0 {
-        let root = e.call(X87_SQRT, &args![sum as f64]).f32();
-        let inverse = (1.0 / root as f64) as f32;
+        let root = fstp(e.call(X87_SQRT, &args![fld(sum)]).f64());
+        let inverse = fstp(x87_div(1.0, fld(root)));
         store4(
             e,
             me + Ctl::hkSupportNorm.off,
@@ -3911,11 +3922,8 @@ fn foot_capsules(e: &mut Engine, ctl: Ptr<Ctl>, f: u32) -> bool {
     let radius = x87_quiet(e.mem.f32(second + 0x10));
     e.mem.set_f32(f + slot::RADIUS, radius);
     let factor: f64 = e.global(FOOT_RADIUS_FACTOR);
-    let scaled = (radius as f64 * factor) as f32;
-    e.mem.set_f32(
-        f + slot::FOOT_DISTANCE,
-        (scaled as f64 * scaled as f64) as f32,
-    );
+    let scaled = fstp(x87_mul(fld(radius), factor));
+    e.mem.set_f32(f + slot::FOOT_DISTANCE, fmul(scaled, scaled));
     true
 }
 
@@ -3935,8 +3943,11 @@ fn record_impact(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32, reference: u
     };
     e.call(COPY_POINT, &args![f + slot::IMPACT, source]);
     let squared = |e: &Engine| {
-        let [x, y, z] = [0, 4, 8].map(|o| e.mem.f32(f + slot::IMPACT + o) as f64);
-        (z * z + (x * x + y * y)) as f32
+        let [x, y, z] = [0, 4, 8].map(|o| fld(e.mem.f32(f + slot::IMPACT + o)));
+        fstp(x87_add(
+            x87_mul(z, z),
+            x87_add(x87_mul(x, x), x87_mul(y, y)),
+        ))
     };
     let mut length = squared(e);
     if !is_positive(length) {
@@ -3950,21 +3961,27 @@ fn record_impact(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32, reference: u
         e.call(COPY_POINT, &args![f + slot::VELOCITY, velocity]);
         e.call(UN_MARK_READ, &args![me]);
     }
-    let [vx, vy, vz] = [0, 4, 8].map(|o| e.mem.f32(f + slot::IMPACT + o) as f64);
-    let [wx, wy, wz] = [0, 4, 8].map(|o| e.mem.f32(f + slot::VELOCITY + o) as f64);
-    let dot = ((wx * vx + wy * vy) + wz * vz) as f32 as f64;
-    let a = (dot * vx) as f32 as f64;
-    let b = (dot * vy) as f32 as f64;
-    let c = (dot * vz) as f32 as f64;
-    let inverse = (1.0 / length as f64) as f32 as f64;
-    let px = (a * inverse) as f32 as f64;
-    let py = (b * inverse) as f32 as f64;
-    let pz = (inverse * c) as f32 as f64;
-    let along = ((py * vy + px * vx) + pz * vz) as f32;
+    let [vx, vy, vz] = [0, 4, 8].map(|o| fld(e.mem.f32(f + slot::IMPACT + o)));
+    let [wx, wy, wz] = [0, 4, 8].map(|o| fld(e.mem.f32(f + slot::VELOCITY + o)));
+    let dot = fld(fstp(x87_add(
+        x87_add(x87_mul(wx, vx), x87_mul(wy, vy)),
+        x87_mul(wz, vz),
+    )));
+    let a = fld(fstp(x87_mul(dot, vx)));
+    let b = fld(fstp(x87_mul(dot, vy)));
+    let c = fld(fstp(x87_mul(dot, vz)));
+    let inverse = fld(fstp(x87_div(1.0, fld(length))));
+    let px = fld(fstp(x87_mul(a, inverse)));
+    let py = fld(fstp(x87_mul(b, inverse)));
+    let pz = fld(fstp(x87_mul(inverse, c)));
+    let along = fstp(x87_add(
+        x87_add(x87_mul(py, vy), x87_mul(px, vx)),
+        x87_mul(pz, vz),
+    ));
     if 0.0 < along {
-        e.mem.set_f32(f + slot::IMPACT, (vx - px) as f32);
-        e.mem.set_f32(f + slot::IMPACT + 4, (vy - py) as f32);
-        e.mem.set_f32(f + slot::IMPACT + 8, (vz - pz) as f32);
+        e.mem.set_f32(f + slot::IMPACT, fstp(x87_sub(vx, px)));
+        e.mem.set_f32(f + slot::IMPACT + 4, fstp(x87_sub(vy, py)));
+        e.mem.set_f32(f + slot::IMPACT + 8, fstp(x87_sub(vz, pz)));
         length = squared(e);
     }
     if !is_positive(length) {
@@ -4004,8 +4021,10 @@ fn probe_support_bodies(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32) {
         0x00c6_e300,
         &engine_core::args![ctl, Ptr::<()>::new(f + slot::POSITION)],
     );
-    let raised =
-        (e.get(ctl, Ctl::fStepHeight) as f64 + e.mem.f32(f + slot::POSITION + 8) as f64) as f32;
+    let raised = fstp(x87_add(
+        fld(e.get(ctl, Ctl::fStepHeight)),
+        fld(e.mem.f32(f + slot::POSITION + 8)),
+    ));
     e.mem.set_f32(f + slot::POSITION + 8, raised);
     let contact_z = e.mem.f32(point + 8);
     let above = raised >= contact_z;
@@ -4191,23 +4210,24 @@ fn adjust_plane_without_body(
             if sum == 0.0 {
                 return;
             }
-            let root = e.call(X87_SQRT, &args![sum as f64]).f32();
-            let inverse = (1.0 / root as f64) as f32;
+            let root = fstp(e.call(X87_SQRT, &args![fld(sum)]).f64());
+            let inverse = fstp(x87_div(1.0, fld(root)));
             store4(e, plane, normal.map(|lane| inverse * lane));
         }
         _ => {}
     }
 }
 
-/// A contact of `00c711d0`: its point, plane, body, the solver input, and the point
-/// read again from the manifold for `00c6e980`.
+/// A contact of `00c711d0`: its point, plane, body, the solver input, and the manifold with
+/// the point's offset in it (`00c6e980` gets the point read from the manifold again).
 #[derive(Clone, Copy)]
 struct Contact {
     point: u32,
     plane: u32,
     body: u32,
     input: u32,
-    item: u32,
+    manifold: u32,
+    offset: u32,
 }
 
 /// `00c711d0`'s counters: planes added (at most four), supports that stay supports, and
@@ -4235,7 +4255,8 @@ fn decide_support(
         plane,
         body,
         input,
-        item,
+        manifold,
+        offset,
     } = *contact;
     let normal_z = e.mem.f32(f + slot::NORMAL_Z);
     let level = normal_z >= 0.0;
@@ -4279,6 +4300,7 @@ fn decide_support(
                 let normal = normalized(e, load4(e, extra));
                 tally.added += 1;
                 store4(e, extra, normal);
+                let count = e.mem.u32(input + 0x4c);
                 e.mem.set_u32(input + 0x4c, count.wrapping_add(1));
                 if support {
                     tally.steady += 1;
@@ -4302,7 +4324,7 @@ fn decide_support(
         }
     }
     if e.call(GET_STATE, &args![me + 0x3e0]).u32() == 0 {
-        let scaled = (e.get(ctl, Ctl::fSpeedPct) as f64 * e.mem.f32(plane + 0x2c) as f64) as f32;
+        let scaled = fmul(e.get(ctl, Ctl::fSpeedPct), e.mem.f32(plane + 0x2c));
         e.mem.set_f32(plane + 0x2c, scaled);
     }
     if !support {
@@ -4312,6 +4334,7 @@ fn decide_support(
     e.set(ctl, Ctl::iFlags, flags | 0x200);
     let supports = e.get(ctl, Ctl::iSupportCount);
     e.set(ctl, Ctl::iSupportCount, supports.wrapping_add(1));
+    let item = e.mem.u32(manifold).wrapping_add(offset);
     e.call(0x00c6_e980, &engine_core::args![ctl, item]);
     let normal = load4(e, f + slot::NORMAL);
     let total = if tally.summed {
@@ -4487,8 +4510,7 @@ fn build_shapes(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
             x87_quiet(e.global::<f32>(DEFAULT_RADIUS))
         };
         let scale: f32 = e.global(SCALE);
-        e.mem
-            .set_f32(f + frame::RADIUS, (radius as f64 * scale as f64) as f32);
+        e.mem.set_f32(f + frame::RADIUS, fmul(radius, scale));
         e.mem.set_f32(f + frame::LENGTH, 0.0);
     } else {
         measure_and_build(e, this, info, f);
@@ -4496,13 +4518,13 @@ fn build_shapes(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     let k: f32 = e.global(INVERSE_SCALE);
     let radius = e.mem.f32(f + frame::RADIUS);
     let half_height = e.mem.f32(f + frame::HEIGHT);
-    let scaled = (radius as f64 * k as f64) as f32;
+    let scaled = fmul(radius, k);
     e.set(this, Ctl::fRadius, scaled);
     e.set(this, Ctl::fDestRadius, scaled);
     let length = e.mem.f32(f + frame::LENGTH);
-    e.set(this, Ctl::fHeight, (k as f64 * length as f64) as f32);
-    let doubled = (half_height as f64 + half_height as f64) as f32;
-    e.set(this, Ctl::fActorHeight, (k as f64 * doubled as f64) as f32);
+    e.set(this, Ctl::fHeight, fmul(k, length));
+    let doubled = fstp(x87_add(fld(half_height), fld(half_height)));
+    e.set(this, Ctl::fActorHeight, fmul(k, doubled));
     let kind = if e.mem.u32(info + 0xa0) != 0 {
         0
     } else {
@@ -4534,9 +4556,9 @@ fn measure(
         } else {
             x87_quiet(e.mem.f32(info + 0xac))
         };
-        let w = (e.global::<f64>(DEFAULT_WIDTH) * s as f64) as f32;
-        let d = (e.global::<f64>(DEFAULT_DEPTH) * s as f64) as f32;
-        let h = (s as f64 * e.global::<f64>(DEFAULT_HEIGHT)) as f32;
+        let w = fstp(x87_mul(e.global::<f64>(DEFAULT_WIDTH), fld(s)));
+        let d = fstp(x87_mul(e.global::<f64>(DEFAULT_DEPTH), fld(s)));
+        let h = fstp(x87_mul(fld(s), e.global::<f64>(DEFAULT_HEIGHT)));
         return ([w, d, h], default);
     }
     let bound = e.call(BOUND_OF, &args![object]).u32();
@@ -4545,7 +4567,7 @@ fn measure(
         let vector = if vector != 0 { vector } else { POINT_FALLBACK };
         let extent = x87_quiet(e.mem.f32(vector + 0xc));
         let depth: f64 = e.global(PROBE_DEPTH);
-        let t = (e.mem.f32(info + 0xac) as f64 * depth) as f32;
+        let t = fstp(x87_mul(fld(e.mem.f32(info + 0xac)), depth));
         let sizes = if e.get(this, Ctl::iFlags) & 1 != 0 {
             [t, extent, t]
         } else {
@@ -4553,17 +4575,13 @@ fn measure(
         };
         return (sizes, default);
     }
-    let s = x87_quiet(e.mem.f32(info + 0xac)) as f64;
-    let b = |e: &Engine, o: u32| e.mem.f32(bound + o) as f64;
-    let w = (s * b(e, 0x18)) as f32;
-    let d = (b(e, 0x1c) * s) as f32;
-    let h = (s * b(e, 0x20)) as f32;
-    let s = x87_quiet(e.mem.f32(info + 0xac)) as f64;
-    let center = [
-        (b(e, 0xc) * s) as f32,
-        (b(e, 0x10) * s) as f32,
-        (s * b(e, 0x14)) as f32,
-    ];
+    let s = x87_quiet(e.mem.f32(info + 0xac));
+    let b = |e: &Engine, o: u32| e.mem.f32(bound + o);
+    let w = fmul(s, b(e, 0x18));
+    let d = fmul(b(e, 0x1c), s);
+    let h = fmul(s, b(e, 0x20));
+    let s = x87_quiet(e.mem.f32(info + 0xac));
+    let center = [fmul(b(e, 0xc), s), fmul(b(e, 0x10), s), fmul(s, b(e, 0x14))];
     for (lane, value) in center.into_iter().enumerate() {
         e.mem.set_f32(f + frame::C + 4 * lane as u32, value);
     }
@@ -4597,7 +4615,7 @@ fn measure_and_build(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     }
     let k: f32 = e.global(INVERSE_SCALE);
     for lane in [0, 4] {
-        let value = (e.mem.f32(f + frame::CENTER + lane) as f64 * k as f64) as f32;
+        let value = fmul(e.mem.f32(f + frame::CENTER + lane), k);
         e.mem.set_f32(me + Ctl::RotCenter.off + lane, value);
     }
     if e.get(this, Ctl::spShapes) != 0 {
@@ -4605,14 +4623,13 @@ fn measure_and_build(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     }
     let radius = e.mem.f32(f + frame::RADIUS);
     let z = e.mem.f32(f + frame::A + 8);
-    let raised = (z as f64 + radius as f64) as f32;
-    let scaled = (raised as f64 * k as f64) as f32;
-    let extra = e.mem.f32(info + 0x4c) as f64;
-    let center = (scaled as f64 + (extra + extra)) as f32;
+    let raised = fstp(x87_add(fld(z), fld(radius)));
+    let scaled = fmul(raised, k);
+    let extra = fld(e.mem.f32(info + 0x4c));
+    let center = fstp(x87_add(fld(scaled), x87_add(extra, extra)));
     set_center(e, this, center);
     if 0.0 == e.mem.f32(info + 0x50) {
-        e.mem
-            .set_f32(info + 0x50, (k as f64 * radius as f64) as f32);
+        e.mem.set_f32(info + 0x50, fmul(k, radius));
     }
     let radius_bits = x87_quiet_bits(e.mem.u32(f + frame::RADIUS));
     if e.get(this, Ctl::iFlags) & 1 != 0 {
@@ -4669,7 +4686,7 @@ fn measure_and_build(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
 fn set_center(e: &mut Engine, this: Ptr<Ctl>, center: f32) {
     e.set(this, Ctl::fCenter, center);
     let z = this.addr() + Ctl::RotCenter.off + 8;
-    let raised = (center as f64 + e.mem.f32(z) as f64) as f32;
+    let raised = fstp(x87_add(fld(center), fld(e.mem.f32(z))));
     e.mem.set_f32(z, raised);
 }
 
@@ -4684,22 +4701,22 @@ fn standing_capsule(
     [x0, y0]: [u32; 2],
 ) {
     e.mem
-        .set_f32(f + frame::LENGTH, (h as f64 + h as f64) as f32);
+        .set_f32(f + frame::LENGTH, fstp(x87_add(fld(h), fld(h))));
     e.mem.set_u32(f + frame::B, x0);
     e.mem.set_u32(f + frame::B + 4, y0);
     let half: f64 = e.global(HALF);
-    let radius = ((d as f64 + w as f64) * half) as f32;
+    let radius = fstp(x87_mul(x87_add(fld(d), fld(w)), half));
     e.mem.set_f32(f + frame::RADIUS, radius);
     let z0 = e.mem.f32(f + frame::A + 8);
-    let z = ((h as f64 - radius as f64) + z0 as f64) as f32;
+    let z = fstp(x87_add(x87_sub(fld(h), fld(radius)), fld(z0)));
     e.mem.set_f32(f + frame::A + 8, z);
     let minus_one: f64 = e.global(MINUS_ONE);
     e.mem
-        .set_f32(f + frame::B + 8, (z as f64 * minus_one) as f32);
+        .set_f32(f + frame::B + 8, fstp(x87_mul(fld(z), minus_one)));
     let three_quarters: f64 = e.global(THREE_QUARTERS);
-    let quarter_less = (three_quarters * radius as f64) as f32;
+    let quarter_less = fstp(x87_mul(three_quarters, fld(radius)));
     let k: f32 = e.global(INVERSE_SCALE);
-    let step = (quarter_less as f64 * k as f64) as f32;
+    let step = fmul(quarter_less, k);
     e.mem.set_f32(f + frame::TEMP, step);
     if step > e.get(this, Ctl::fStepHeight) {
         e.set(this, Ctl::fStepHeight, step);
@@ -4726,36 +4743,38 @@ fn lying_capsules(
     let along_x = w > d;
     let (along, other) = if along_x { (w, d) } else { (d, w) };
     e.mem
-        .set_f32(f + frame::LENGTH, (along as f64 * two) as f32);
+        .set_f32(f + frame::LENGTH, fstp(x87_mul(fld(along), two)));
     let (radius, longer) = if other < h { (other, h) } else { (h, other) };
     e.mem.set_f32(f + frame::RADIUS, radius);
     e.mem.set_f32(f + frame::LONGER, longer);
     let lane = if along_x { 0 } else { 4 };
     let base = f32::from_bits(if along_x { cx } else { cy });
-    let end = ((along as f64 - radius as f64) + base as f64) as f32;
+    let end = fstp(x87_add(x87_sub(fld(along), fld(radius)), fld(base)));
     e.mem.set_f32(f + frame::A + lane, end);
     e.mem.set_u32(f + frame::B, cx);
     e.mem.set_u32(f + frame::B + 4, cy);
     e.mem
-        .set_f32(f + frame::B + lane, (end as f64 * minus_one) as f32);
+        .set_f32(f + frame::B + lane, fstp(x87_mul(fld(end), minus_one)));
     e.mem.set_f32(f + frame::B + 8, 0.0);
     let three_quarters: f64 = e.global(THREE_QUARTERS);
-    let wide = three_quarters * longer as f64 > radius as f64;
+    let wide = x87_mul(three_quarters, fld(longer)) > fld(radius);
     if !wide {
         return;
     }
-    let length = (longer as f64 - radius as f64) as f32;
+    let length = fstp(x87_sub(fld(longer), fld(radius)));
     e.mem.set_f32(f + frame::LONGER, length);
     let zero: f64 = e.global(DOUBLE_ZERO);
-    let z = (length as f64 * two + radius as f64 + zero) as f32;
+    let z = fstp(x87_add(
+        x87_add(x87_mul(fld(length), two), fld(radius)),
+        zero,
+    ));
     e.mem.set_f32(f + frame::A + 8, z);
     e.mem.set_f32(f + frame::B + 8, z);
-    let center = (two * e.mem.f32(info + 0x4c) as f64) as f32;
+    let center = fstp(x87_mul(two, fld(e.mem.f32(info + 0x4c))));
     set_center(e, this, center);
     if 0.0 == e.mem.f32(info + 0x50) {
         let k: f32 = e.global(INVERSE_SCALE);
-        e.mem
-            .set_f32(info + 0x50, (radius as f64 * k as f64) as f32);
+        e.mem.set_f32(info + 0x50, fmul(radius, k));
     }
     let list = f + frame::LIST_INFO;
     for (offset, word) in [0, 0, 0, 0x8000_0000, 0, 0, 0x8000_0000]
@@ -4773,16 +4792,16 @@ fn lying_capsules(
     e.mem.set_f32(f + frame::C + 8, length);
     let eight: f64 = e.global(EIGHT);
     let one: f64 = e.global(DOUBLE_ONE);
-    let ay = (e.mem.f32(f + frame::A + 4) as f64 - eight) as f32;
+    let ay = fstp(x87_sub(fld(e.mem.f32(f + frame::A + 4)), eight));
     e.mem.set_u32(f + frame::C, ax);
     e.mem.set_f32(f + frame::A + 4, ay);
     e.mem.set_f32(f + frame::C + 4, ay);
-    let plus_one = (length as f64 + 1.0) as f32;
+    let plus_one = fstp(x87_add(fld(length), 1.0));
     e.mem.set_f32(f + frame::PLUS_ONE, plus_one);
     e.mem.set_f32(f + frame::A + 8, plus_one);
-    let minus = (e.mem.f32(f + frame::C + 8) as f64 - 1.0) as f32;
+    let minus = fstp(x87_sub(fld(e.mem.f32(f + frame::C + 8)), 1.0));
     e.mem.set_f32(f + frame::C + 8, minus);
-    let shorter = (e.mem.f32(f + frame::LONGER) as f64 - one) as f32;
+    let shorter = fstp(x87_sub(fld(e.mem.f32(f + frame::LONGER)), one));
     e.mem.set_f32(f + frame::TEMP, shorter);
     let second = new_block_capsule(e, f + frame::A, f + frame::C, shorter);
     // The third: `B` 8 higher in y.
@@ -4790,15 +4809,15 @@ fn lying_capsules(
     let bx = e.mem.u32(f + frame::B);
     e.mem.set_f32(f + frame::B + 8, length);
     e.mem.set_f32(f + frame::D + 8, length);
-    let by = (e.mem.f32(f + frame::B + 4) as f64 + eight) as f32;
+    let by = fstp(x87_add(fld(e.mem.f32(f + frame::B + 4)), eight));
     e.mem.set_u32(f + frame::D, bx);
     e.mem.set_f32(f + frame::B + 4, by);
     e.mem.set_f32(f + frame::D + 4, by);
     let plus_one = x87_quiet(e.mem.f32(f + frame::PLUS_ONE));
     e.mem.set_f32(f + frame::B + 8, plus_one);
-    let minus = (e.mem.f32(f + frame::D + 8) as f64 - one) as f32;
+    let minus = fstp(x87_sub(fld(e.mem.f32(f + frame::D + 8)), one));
     e.mem.set_f32(f + frame::D + 8, minus);
-    let shorter = (e.mem.f32(f + frame::LONGER) as f64 - one) as f32;
+    let shorter = fstp(x87_sub(fld(e.mem.f32(f + frame::LONGER)), one));
     e.mem.set_f32(f + frame::TEMP, shorter);
     let third = new_block_capsule(e, f + frame::B, f + frame::D, shorter);
     for capsule in [first, second, third] {
@@ -4873,7 +4892,7 @@ fn build_collision_box(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     let sphere = e.vcall(allocator, 4, &args![0x20u32]).u32();
     e.mem.set_u16(sphere.wrapping_add(4), 0x20);
     let k: f32 = e.global(INVERSE_SCALE);
-    let radius = (e.mem.f32(f + frame::LENGTH) as f64 * k as f64) as f32;
+    let radius = fmul(e.mem.f32(f + frame::LENGTH), k);
     e.mem.set_f32(f + frame::TEMP, radius);
     let shape = e
         .call(SPHERE_CONSTRUCT, &args![sphere, radius.to_bits()])
@@ -5573,9 +5592,9 @@ fn check_support(e: &mut Engine, this: Ptr<Ctl>, f: u32) {
 pub fn bhk_character_controller_init(e: &mut Engine, this: Ptr<Ctl>, info: u32) {
     let me = this.addr();
     let (word, saved) = enter_scope(e);
-    let step = (e.mem.f32(info + 0xac) as f64 * e.mem.f32(info + 0xa8) as f64) as f32;
+    let step = fmul(e.mem.f32(info + 0xac), e.mem.f32(info + 0xa8));
     e.set(this, Ctl::fStepHeight, step);
-    fn_00c72410(e, this, info);
+    e.call(0x00c7_2410, &args![this, info]);
     if e.get(this, Ctl::spShapePhantom) == 0 {
         e.with_stack(0x70, |e, cinfo| {
             let cinfo = cinfo.addr();
