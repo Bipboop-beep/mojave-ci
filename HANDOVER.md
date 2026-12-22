@@ -8,7 +8,7 @@ part of the work stands and what comes next, so that anyone can pick up an area.
 ## 1. Where the project stands
 
 The whole game runs on its translated code: all 47,770 functions of `FalloutNV.exe` 1.4.0.525 are
-translated into Rust, and nearly all of them also have a native Rust rewrite
+translated into Rust, and all of them also have a native Rust rewrite
 ([NATIVE-BATCHES.md](NATIVE-BATCHES.md) has the counts, and
 `cargo run -p nvinspect --bin native-batches -- summary` counts them now).
 Releases for Windows, Linux and macOS are on the
@@ -39,11 +39,9 @@ What those pages don't say yet:
 
 ## 3. Native code
 
-Nearly all of the 47,770 functions are native; `native-batches -- summary` counts what is left and
-[NATIVE-BATCHES.md](NATIVE-BATCHES.md) names the batches that hold it. Every function left is one
-that a fix or a built-in extender may replace (`crates/engine-core/data/overridable.tsv`), so its
-native version has to stay reachable by address. They are being converted in the fork
-[phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs).
+All 47,770 functions are native in the fork [phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs);
+`native-batches -- summary` counts them. Every call of a function that a fix or a built-in extender may
+replace (`crates/engine-core/data/overridable.tsv`) goes by address, so that whatever replaces it runs.
 
 **What the batches taught.** Take every call address from the executable's CALL at that site, and
 check it is a function start. A test world needs the executable's real shapes: a stand-in for a

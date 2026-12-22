@@ -177,7 +177,7 @@ type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
 #[test]
 fn open_file() {
     Diff::new(entry!(0x00aa_14d0, ni_file::open_buffered_file(u32, u32, u32, u32) -> u32))
-        .family(&engine_typed::wrapped::WRAPPED)
+        .family_with_doubles(&engine_typed::wrapped::WRAPPED)
         .inputs(&[
             Input::Of(&[0, 1, 2, 7]),
             Input::Of(&[0, 32]),
@@ -204,7 +204,7 @@ fn open_file() {
 #[test]
 fn file_size() {
     Diff::new(entry!(0x00aa_15f0, ni_file::file_size(u32) -> u32))
-        .family(&engine_typed::wrapped::WRAPPED)
+        .family_with_doubles(&engine_typed::wrapped::WRAPPED)
         .inputs(&[
             Input::Of(&[0, 31, u32::MAX]),
             Input::Of(&[0, 77, 0x8000_0000]),
@@ -229,7 +229,7 @@ fn file_size() {
 #[test]
 fn seek() {
     Diff::new(entry!(0x00aa_16d0, ni_file::seek(u32, i32, i32)))
-        .family(&engine_typed::wrapped::WRAPPED)
+        .family_with_doubles(&engine_typed::wrapped::WRAPPED)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0xffff_fffc, 0xffff_fffd, 4, 5, 6]),

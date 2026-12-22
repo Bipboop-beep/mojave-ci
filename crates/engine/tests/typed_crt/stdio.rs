@@ -19,6 +19,7 @@
 
 use super::*;
 use engine_typed::crt::{stdio, stdio_b};
+use engine_typed::wrapped::crt as wrapped_crt;
 
 /// The page of the streams: the stream, its buffer, the bytes written and the control words.
 const ST: u32 = 0x0506_0000;
@@ -389,6 +390,52 @@ fn fclose_nolock() {
             stream(e, STREAM, 0, 0x10, case.word(0), OPEN, 8);
             e.mem.set_u32(CLOSE_ANSWER, case.word(1));
             vec![case.word(2)]
+        })
+        .run()
+        .assert_same();
+}
+
+/// `fclose` of no stream, of a stream over a string, and of one of its own or of `_iob` in use or not, whose close
+/// works or fails.
+#[test]
+fn fclose() {
+    Diff::new(entry!(0x00ec_9907, wrapped_crt::fclose(Ptr) -> i32))
+        .io()
+        .inputs(&[
+            Input::Of(&[0x0a, 0x1, 0x80, 0, 0x40, 0x4a, 0xc001, 0x4000]),
+            Input::Of(&[0, 0xffff_ffff, 1]),
+            Input::Of(&[STREAM, IOB_MIDDLE, 0]),
+        ])
+        .setup(|e, case| {
+            streams(e);
+            io_stand_ins(e);
+            let at = case.word(2);
+            if at != 0 {
+                stream(e, at, 0, 0x10, case.word(0), OPEN, 8);
+            }
+            e.mem.set_u32(CLOSE_ANSWER, case.word(1));
+            vec![at]
+        })
+        .run()
+        .assert_same();
+}
+
+/// `fclose` with the runtime's own functions called directly: a handle that isn't open, so that no import is reached.
+#[test]
+fn fclose_calls_its_family() {
+    Diff::new(entry!(0x00ec_9907, wrapped_crt::fclose(Ptr) -> i32))
+        .common()
+        .inputs(&[
+            Input::Of(&[0x1, 0, 0x40, 0x8001]),
+            Input::Of(&[STREAM, IOB_MIDDLE, 0]),
+        ])
+        .setup(|e, case| {
+            streams(e);
+            let at = case.word(1);
+            if at != 0 {
+                stream(e, at, 0, 0x10, case.word(0), CLOSED, 8);
+            }
+            vec![at]
         })
         .run()
         .assert_same();
