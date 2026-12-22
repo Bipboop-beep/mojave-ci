@@ -857,7 +857,7 @@ fn move_update_states() {
         .family_with_doubles(&cell_refs::CELL_REFS)
         .family_with_doubles(&dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .family(&engine_typed::pathing::PATHING)
+        .family_with_doubles(&engine_typed::pathing::PATHING)
         .family(&scene::SCENE)
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::sky::SKY)
