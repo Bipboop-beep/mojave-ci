@@ -51,7 +51,6 @@ use crate::game_update;
 use crate::{crt, dispatch, draw_f, extra_data, forms, hud, multibound, pathing, scene};
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };

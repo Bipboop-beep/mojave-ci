@@ -45,9 +45,9 @@ pub fn pack_nibbles(e: &mut Engine, values: u32, out: u32) {
             .mem
             .u32(values.wrapping_add(4 * u32::try_from(index).expect("index fits in a game word")));
         let product = if index < 3 {
-            rounded(x87_load32(bits) * scale)
+            rounded((x87_step(x87_load32(bits)) * scale).value())
         } else {
-            rounded(scale * x87_m32(bits))
+            rounded((x87_step(scale) * x87_m32(bits)).value())
         };
         *slot = nibble(product);
     }
@@ -88,15 +88,15 @@ pub fn pack_quaternion(e: &mut Engine, quaternion: u32, out: u32) {
         )
     };
     let mut other = usize::from(best == 0);
-    let first = rounded(x87_load32(component(e, other)) * scale);
+    let first = rounded((x87_step(x87_load32(component(e, other))) * scale).value());
     let first_byte = (fistp_chop(first).to_le_bytes()[0]).wrapping_add(0x3f);
     other += 1;
     other += usize::from(other == best);
-    let second = rounded(x87_load32(component(e, other)) * scale);
+    let second = rounded((x87_step(x87_load32(component(e, other))) * scale).value());
     let second_byte = (fistp_chop(second).to_le_bytes()[0]).wrapping_add(0x3f);
     other += 1;
     other += usize::from(other == best);
-    let third = rounded(scale * x87_m32(component(e, other)));
+    let third = rounded((x87_step(scale) * x87_m32(component(e, other))).value());
     let third_byte = (fistp_chop(third).to_le_bytes()[0]).wrapping_add(0x3f);
     let index_byte = best.to_le_bytes()[0];
     e.mem.set_u8(out, index_byte.wrapping_shl(7) | first_byte);

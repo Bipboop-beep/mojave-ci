@@ -6,6 +6,7 @@
 //! installing one of these hooks leaves the other families' direct calls intact.
 
 use crate::crt::{misc5, misc6, ni_file};
+use crate::interface::{control, menu_navigation};
 use crate::render::texture_palette;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
@@ -90,6 +91,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x0043_c3b0, file_entry_offset(Ptr) -> u32),
         entry!(0x0045_12a0, set_cell_state(Ptr, u8)),
+        // The host's missing-tile fix registers over these three.
+        entry!(0x0077_2c30, control::hud_main_menu_set_worldspace_text(Ptr)),
+        entry!(
+            0x0077_f420,
+            menu_navigation::hudmainmenu_update_in_order_2(u8)
+        ),
+        entry!(
+            0x0077_f490,
+            menu_navigation::hudmainmenu_update_in_order_3(u8)
+        ),
         entry!(0x005b_5e40, debug_print() -> u32),
         entry!(0x008d_9300, high_process_get_current_muzzle_flash(Ptr) -> Ptr),
     ]

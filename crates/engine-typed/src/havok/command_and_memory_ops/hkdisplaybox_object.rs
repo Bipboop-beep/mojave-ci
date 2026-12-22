@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const EXTENT_SCALE: u32 = 0x0101_a6b0;
 
 pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
@@ -13,7 +14,9 @@ pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
 }
 
 fn scaled_component(bits: u32, scale: f64) -> u32 {
-    crate::native::to_float(f64::from(x87_quiet(f32::from_bits(bits))) * scale).to_bits()
+    (x87_step(f64::from(x87_quiet(f32::from_bits(bits)))) * scale)
+        .single()
+        .to_bits()
 }
 
 use crate::havok::shape_resources::assert_aligned;

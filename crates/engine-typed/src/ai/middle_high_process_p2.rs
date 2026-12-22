@@ -3899,7 +3899,7 @@ fn automatic_shot_interval(e: &mut Engine, p: u32, form: u32) -> f32 {
             e,
             crate::word_as(form),
             crate::word_as(mod_active as u32)
-        )
+        ); words form, u32::from(mod_active)
     )
     .into_ret()
     .f64();

@@ -4299,26 +4299,26 @@ pub fn fn_004168a0(e: &mut Engine, this: Ptr, angle: f32, x: f32, y: f32, z: f32
         )
     });
     let (x, y, z) = (x as f64, y as f64, z as f64);
-    let one_minus_cos = (1.0 - cosine) as f32 as f64;
-    let xx = (x * x) as f32 as f64;
-    let yy = (y * y) as f32 as f64;
-    let zz = (z * z) as f32 as f64;
-    let xy = (x * y * one_minus_cos) as f32 as f64;
-    let xz = (x * z * one_minus_cos) as f32 as f64;
-    let yz = (y * z * one_minus_cos) as f32 as f64;
-    let x_sin = (x * sine) as f32 as f64;
-    let y_sin = (y * sine) as f32 as f64;
-    let z_sin = (z * sine) as f32 as f64;
+    let one_minus_cos = (x87_step(1.0) - cosine).single() as f64;
+    let xx = (x87_step(x) * x).single() as f64;
+    let yy = (x87_step(y) * y).single() as f64;
+    let zz = (x87_step(z) * z).single() as f64;
+    let xy = (x87_step(x) * y * one_minus_cos).single() as f64;
+    let xz = (x87_step(x) * z * one_minus_cos).single() as f64;
+    let yz = (x87_step(y) * z * one_minus_cos).single() as f64;
+    let x_sin = (x87_step(x) * sine).single() as f64;
+    let y_sin = (x87_step(y) * sine).single() as f64;
+    let z_sin = (x87_step(z) * sine).single() as f64;
     let matrix = [
-        xx * one_minus_cos + cosine,
+        (x87_step(xx) * one_minus_cos + cosine).value(),
         (x87_step(xy) + z_sin).value(),
         (x87_step(xz) - y_sin).value(),
         (x87_step(xy) - z_sin).value(),
-        yy * one_minus_cos + cosine,
+        (x87_step(yy) * one_minus_cos + cosine).value(),
         (x87_step(yz) + x_sin).value(),
         (x87_step(xz) + y_sin).value(),
         (x87_step(yz) - x_sin).value(),
-        zz * one_minus_cos + cosine,
+        (x87_step(zz) * one_minus_cos + cosine).value(),
     ];
     for (index, value) in matrix.into_iter().enumerate() {
         e.mem.set_f32(this.addr() + index as u32 * 4, value as f32);

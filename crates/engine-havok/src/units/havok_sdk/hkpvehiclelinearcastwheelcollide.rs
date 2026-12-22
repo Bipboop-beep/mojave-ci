@@ -177,7 +177,7 @@ pub fn create_wheel_shape(
     width: f32,
     radius: f32,
 ) -> u32 {
-    let half = (f64::from(x87_quiet(width)) * HALF) as f32;
+    let half = (x87_step(f64::from(x87_quiet(width))) * HALF).single();
     let end_a = [0.0f32, 0.0, half, 0.0].map(f32::to_bits);
     let mask: [u32; 4] = std::array::from_fn(|i| e.mem.u32(SIGN_MASK_XYZ + 4 * i as u32));
     let end_b: [u32; 4] = std::array::from_fn(|i| mask[i] ^ end_a[i]);

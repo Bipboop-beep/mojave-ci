@@ -1578,7 +1578,13 @@ pub fn path_builder_build_path_to_valid_nav_mesh_triangle(
             e.call(LOCATION_CONSTRUCT, &[closest]);
             let found = e.with_stack(PATHING_LOCATION_SIZE, |e, argument| {
                 e.call(LOCATION_COPY_CONSTRUCT, &[argument.addr(), location]);
-                fn_006cdb40(e, this, argument.addr(), closest, flag)
+                // By value: the location's ten words.
+                let mut words = vec![this.addr()];
+                for at in (0..PATHING_LOCATION_SIZE).step_by(4) {
+                    words.push(e.mem.u32(argument.addr() + at));
+                }
+                words.extend([closest, u32::from(flag)]);
+                e.call(0x006c_db40, &words).bool()
             });
             let result = if found {
                 e.call(0x006cf1b0, &args![out, location]);

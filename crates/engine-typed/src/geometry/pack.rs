@@ -20,6 +20,7 @@ use super::layout::{
 };
 use super::{low_byte, low_half, word_of, FAMILY};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp, fistp_chop, x87_load32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -255,7 +256,7 @@ fn significant_bits(value: f64) -> u32 {
 /// and `FSTP` give under either control word. Only below the float's normal range does 24-bit
 /// precision round twice, and `FISTP` makes 0 of any value there.
 fn channel(bits: u32, scale: f64) -> u32 {
-    let stored = x87_store32(x87_load32(bits) * scale);
+    let stored = x87_store32((x87_step(x87_load32(bits)) * scale).value());
     word_of(fistp(x87_load32(stored)))
 }
 

@@ -1979,7 +1979,9 @@ pub fn tes_object_weap_load(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr)
         }
     }
     let data = weapon_data(this);
-    if tes_object_weap_get_num_projectiles(e, this, false, true, Ptr::NULL) == 0
+    if e.call(0x0052_5b20, &args![this, false, true, Ptr::<()>::NULL])
+        .u8()
+        == 0
         && e.call(GET_PROJECTILE, &args![this, 0u32]).u32() != 0
     {
         e.call(0x0052_1580, &engine_core::args![this, 1u8]);
@@ -3560,8 +3562,12 @@ fn fire_one_shot(
     let frame = shot.frame;
     let mut first_projectile = true;
     let mut projectile = 0u32;
-    let mut count =
-        tes_object_weap_get_num_projectiles(e, shot.this, state.has_spread_mod, false, shot.actor);
+    let mut count = e
+        .call(
+            0x0052_5b20,
+            &args![shot.this, state.has_spread_mod, false, shot.actor],
+        )
+        .u8();
     while count != 0 {
         let mut angle_x = e.mem.f32(frame + FIRE_ANGLE_X);
         let mut angle_z = e.mem.f32(frame + FIRE_ANGLE_Z);
@@ -3664,7 +3670,9 @@ fn fire_shots(e: &mut Engine, shot: &mut Fire, mut spread: f32, target: u32) {
             .f64();
         spread = (x87_step(effect) * spread as f64).single();
     }
-    let per_pull = tes_object_weap_get_num_projectiles(e, shot.this, false, false, shot.actor);
+    let per_pull = e
+        .call(0x0052_5b20, &args![shot.this, false, false, shot.actor])
+        .u8();
     let total = per_pull as i32 * (shots as i8 as i32);
     let mut fired = 0i32;
     e.call(

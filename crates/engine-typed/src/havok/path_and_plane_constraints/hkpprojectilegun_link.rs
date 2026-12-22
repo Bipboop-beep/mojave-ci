@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 const FLY_AXIS: u32 = esp(0x10);
 
@@ -83,7 +84,7 @@ pub fn hkp_gun_projectile_fly_true(e: &mut Engine, body: Ptr, threshold: f32, tu
         }
         let scale: f64 = e.global(TURN_SCALE);
         let angle =
-            crate::native::to_float((f64::from(length) * f64::from(x87_quiet(turn_rate))) * scale);
+            ((x87_step(f64::from(length)) * f64::from(x87_quiet(turn_rate))) * scale).single();
         e.mem.set_f32(f + FLY_SCRATCH, angle);
         let angle = x87_quiet(e.mem.f32(f + FLY_SCRATCH));
         let axis_factor = inverse_length(e, squared);

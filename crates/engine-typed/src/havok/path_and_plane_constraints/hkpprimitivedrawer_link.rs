@@ -95,7 +95,7 @@ pub fn hkp_primitive_drawer_draw_semi_circle(
                 Ptr::new(f + SEMI_CURRENT)
             )
         );
-        let span = f64::from(x87_quiet(end_angle)) - f64::from(start_angle);
+        let span = (x87_step(f64::from(x87_quiet(end_angle))) - f64::from(start_angle)).value();
         let step = (x87_step(span) / f64::from(segments)).single();
         let rotated = load_vec(e, f + SEMI_CURRENT);
         let center_vector = load_vec(e, center.addr());
@@ -357,7 +357,7 @@ pub fn hkp_primitive_drawer_display_plane(
     e.with_stack(0xa4, |e, frame| {
         let f = frame.addr();
         let plane_scale: f64 = e.global(PLANE_SCALE);
-        let scale = crate::native::to_float(f64::from(x87_quiet(size)) * plane_scale);
+        let scale = (x87_step(f64::from(x87_quiet(size))) * plane_scale).single();
         e.mem.set_f32(f + esp(0x1c), scale);
         let scale = e.mem.f32(f + esp(0x1c));
         let input = load_vec(e, vector.addr());

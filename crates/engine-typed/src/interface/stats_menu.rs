@@ -542,10 +542,9 @@ pub fn stats_menu_do_idle(e: &mut Engine, this: Ptr) {
                 }
                 let time = e.call(TIME, &args![]).u32();
                 let delay = tile_float(e, field(e, at, MENU_TILE), USER_4);
-                let delay =
-                    super::narrow((x87_step(f64::from(delay)) * constant(e, THOUSAND)).value());
-                let next = super::narrow((x87_step(f64::from(delay)) + f64::from(time)).value());
-                let next = super::bits(super::low_dword_signed(fistp_chop64(f64::from(next))));
+                // FMUL, FADD, FISTP qword: neither step is stored in between.
+                let next = x87_step(f64::from(delay)) * constant(e, THOUSAND) + f64::from(time);
+                let next = super::bits(super::low_dword_signed(fistp_chop64(next.value())));
                 e.mem.set_u32(NEXT_UPDATE, next);
             }
         }

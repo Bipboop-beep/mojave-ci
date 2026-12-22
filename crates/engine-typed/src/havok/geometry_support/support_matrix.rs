@@ -201,7 +201,7 @@ pub fn searches_the_penetration_direction_by_halving_steps(
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_25c0, crate::havok::geometry_support::support_direction::updates_the_best_direction_only_when_it_is_farther(e,crate::word_as(first),crate::word_as(transform),crate::word_as(Ptr::<()>::new(f + offset)),crate::word_as(second),crate::word_as(record)));
             }
             let halved = store_float(rounded(
-                x87_load32(e.mem.u32(f + 0x18)) * e.mem.f64(HALF_DOUBLE),
+                (x87_step(x87_load32(e.mem.u32(f + 0x18))) * e.mem.f64(HALF_DOUBLE)).value(),
             ));
             e.mem.set_u32(f + 0x18, halved);
             let limit = x87_load32(e.mem.u32(MINIMUM_STEP));

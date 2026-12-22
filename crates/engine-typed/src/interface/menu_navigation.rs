@@ -7119,8 +7119,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0077_35d0, hud_main_menu_is_quest_name_showing(Ptr) -> bool),
         entry!(0x0077_3650, hud_main_menu_are_objectives_showing(Ptr) -> bool),
         entry!(0x0077_38c0, hud_main_menu_set_radiation_level(f32, f32)),
-        entry!(0x0077_f420, hudmainmenu_update_in_order_2(u8)),
-        entry!(0x0077_f490, hudmainmenu_update_in_order_3(u8)),
         entry!(0x0077_ffd0, inventory_menu_save_page_state()),
         entry!(0x0078_00c0, inventory_menu_load_page_state()),
         entry!(0x0078_4b90, level_up_menu_attach_tile_by_id(Ptr, i32, u32)),

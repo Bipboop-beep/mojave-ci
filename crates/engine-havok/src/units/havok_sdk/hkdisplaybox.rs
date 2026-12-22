@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its field `+0x10` is the allocator the arrays and the
 /// geometry object come from.
@@ -111,7 +112,7 @@ pub fn fn_00de2010(e: &mut Engine, this: Ptr, half_extents: Ptr, transform: Ptr)
 /// One component of a corner, multiplied by the exe's double constant like the x87 does it:
 /// loaded from a float (a signalling NaN is quieted), multiplied and stored back as a float.
 fn scaled_component(bits: u32, scale: f64) -> u32 {
-    ((f64::from(x87_quiet(f32::from_bits(bits))) * scale) as f32).to_bits()
+    ((x87_step(f64::from(x87_quiet(f32::from_bits(bits)))) * scale).single()).to_bits()
 }
 
 // Translated from 00de2050 (decompiled, FalloutNV.exe 1.4.0.525)

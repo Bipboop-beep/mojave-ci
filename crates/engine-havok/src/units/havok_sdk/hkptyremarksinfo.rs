@@ -282,7 +282,7 @@ fn update_wheel(
     let max = e.get(this, HkpTyremarksInfo::m_max_tyremark_energy);
     let above = (f64::from(x87_quiet(e.mem.f32(state + 0xc8))) - f64::from(x87_quiet(min))) as f32;
     let strength = if above > 0.0 {
-        let range = f64::from(x87_quiet(max)) - f64::from(x87_quiet(min));
+        let range = (x87_step(f64::from(x87_quiet(max))) - f64::from(x87_quiet(min))).value();
         let scaled = (x87_step(f64::from(above)) * (x87_step(STRENGTH_RANGE) / range)).single();
         if f64::from(scaled) > STRENGTH_RANGE {
             STRENGTH_MAX

@@ -1611,7 +1611,7 @@ pub fn hkp_all_cd_point_collector_sort_hits(e: &mut Engine, this: Ptr) {
                 crate::word_as(0i32),
                 crate::word_as(size - 1),
                 crate::word_as(comparison)
-            )
+            ); words data, 0i32, size - 1, comparison
         );
     }
 }

@@ -9,11 +9,10 @@ use super::layout::{
     NiFrustum, NiFrustumPlanes, NiGeometry, NiPlane, NiPoint3, NiTransform,
 };
 use super::{bound, radius_not_zero, FAMILY};
-use crate::anim_keys::narrow;
+use crate::native::{float_precision, Real};
 use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `NiAVObject::OnVisible` (Xbox PDB), virtual slot 0xd4: `thiscall(object, process)`.
@@ -589,6 +588,27 @@ pub fn fade_culler_process(e: &mut Engine, this: Ptr<NiCullingProcess>, referenc
     e.set(node, NiAVObject::m_uFlags, flags);
 }
 
+/// Whether every corner tested of [`within_frustum`]'s box is behind the plane `n`, `constant`.
+#[inline(always)]
+fn all_behind<R: Real>(
+    n: [u32; 3],
+    constant: u32,
+    corners: &[[f32; 3]; 8],
+    flat: bool,
+    zero: f64,
+) -> bool {
+    let (n, constant) = (n.map(R::load), R::load(constant));
+    corners
+        .iter()
+        .enumerate()
+        .filter(|(corner, _)| !flat || corner & 1 != 0)
+        .all(|(_, p)| {
+            let p = p.map(|v| R::load(v.to_bits()));
+            let dot = (n[0] * p[0] + n[1] * p[1]) + n[2] * p[2];
+            f64::from(f32::from_bits((dot - constant).store())) < zero
+        })
+}
+
 // Typed from 00c387f0
 /// `BSMultiBoundAABB::WithinFrustum` (Xbox PDB, `thiscall(box, frustum planes)`, a bool): the box's
 /// eight corners (`00c39270`, into a local) against each active plane (`0049da80`); outside (false)
@@ -601,10 +621,8 @@ pub fn fade_culler_process(e: &mut Engine, this: Ptr<NiCullingProcess>, referenc
 /// `((centre ± x) ± y) ± z`, each sum or difference stored to a float (`00439e90`, `00439ef0`; bit
 /// `2 - a` of `k` set subtracts axis `a`): a single operation on two floats each, so plain `f32`, the
 /// exe's float on both threads' precision. The plane test (`0049da80`) sums `(nx px + ny py) + nz pz`,
-/// subtracts the constant and stores the distance to a float: an `f64` sum rounded at that store (the
-/// family's float rule), bit for bit on the other threads' precision; on the main thread's the exe
-/// rounds each step to 24 bits, so a corner within a rounding of a plane may land on the other side
-/// there. Behind is a distance below the `double` zero (a NaN is not behind).
+/// subtracts the constant and stores the distance to a float, each step at the running thread's
+/// precision. Behind is a distance below the `double` zero (a NaN is not behind).
 pub fn within_frustum(
     e: &mut Engine,
     this: Ptr<BSMultiBoundAABB>,
@@ -638,19 +656,14 @@ pub fn within_frustum(
         }
         let at = plane(planes, index);
         let normal = at.at(NiPlane::m_kNormal);
-        let n = fields.map(|f| f64::from(e.get(normal, f)));
-        let constant = f64::from(e.get(at, NiPlane::m_fConstant));
-        let all_behind = corners
-            .iter()
-            .enumerate()
-            .filter(|(corner, _)| !flat || corner & 1 != 0)
-            .all(|(_, p)| {
-                let dot = ((x87_step(n[0]) * f64::from(p[0]) + x87_step(n[1]) * f64::from(p[1]))
-                    + x87_step(n[2]) * f64::from(p[2]))
-                .value();
-                f64::from(narrow((x87_step(dot) - constant).value())) < zero
-            });
-        if all_behind {
+        let n = fields.map(|f| e.get(normal, f).to_bits());
+        let constant = e.get(at, NiPlane::m_fConstant).to_bits();
+        let behind = if float_precision() {
+            all_behind::<f32>
+        } else {
+            all_behind::<f64>
+        };
+        if behind(n, constant, &corners, flat, zero) {
             return false;
         }
     }

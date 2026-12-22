@@ -3207,7 +3207,10 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
             } else {
                 None
             };
-            fn_006047c0(e, this, actor, 1, weapon_out, 0, false);
+            e.call(
+                0x0060_47c0,
+                &args![this, actor, 1u32, weapon_out, 0u32, false],
+            );
             drop(mark);
         }
     }

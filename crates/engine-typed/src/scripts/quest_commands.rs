@@ -5247,7 +5247,7 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
         if topic != 0 {
             let mut inner = {
                 let parameters = args![topic];
-                e.inline_helper().call(0x005d_8a70, &parameters).u32()
+                e.call(0x005d_8a70, &parameters).u32()
             };
             while inner != 0 {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, inner));

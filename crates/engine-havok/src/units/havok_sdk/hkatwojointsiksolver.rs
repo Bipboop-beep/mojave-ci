@@ -437,17 +437,20 @@ fn fix_length(e: &mut Engine, frame: u32, setup: u32, pose: u32) {
     let first_length = sum3(first_squares);
     store_vec(e, frame + 0x80, first_squares);
     let first_length_x87 = f64::from(x87_quiet(first_length));
-    let partial = f64::from(x87_quiet(reach)) - first_length_x87;
+    let partial = (x87_step(f64::from(x87_quiet(reach))) - first_length_x87).value();
     let second_squares = mul4(second_across, second_across);
     let second_length = sum3(second_squares);
-    let numerator = partial - f64::from(x87_quiet(second_length));
+    let numerator = (x87_step(partial) - f64::from(x87_quiet(second_length))).value();
     store_vec(e, frame + 0x130, second_squares);
     let first_root = e.call(X87_SQRT, &args![first_length_x87]).f64() as f32;
-    let denominator = f64::from(x87_quiet(first_root)) * e.mem.f64(MINUS_TWO_F64);
+    let denominator =
+        (x87_step(f64::from(x87_quiet(first_root))) * e.mem.f64(MINUS_TWO_F64)).value();
     let second_root = e
         .call(X87_SQRT, &args![f64::from(x87_quiet(second_length))])
         .f64() as f32;
-    let cosine = (numerator / (f64::from(x87_quiet(second_root)) * denominator)) as f32;
+    let cosine = (x87_step(numerator)
+        / (x87_step(f64::from(x87_quiet(second_root))) * denominator))
+        .single();
     let cosine = clamp_to_upper(f64::from(x87_quiet(cosine)), f64::from(upper)) as f32;
     let lower = x87_quiet(e.mem.f32(setup + 0x20));
     let cosine = clamp_to_lower(f64::from(x87_quiet(cosine)), f64::from(lower)) as f32;
@@ -477,7 +480,7 @@ fn fix_length(e: &mut Engine, frame: u32, setup: u32, pose: u32) {
     store_vec(e, frame + 0xa0, mul4(splat(estimate), axis));
     let wanted = e.call(ACOS, &args![x87_quiet(cosine).to_bits()]).f64() as f32;
     let now = e.call(ACOS, &args![x87_quiet(current).to_bits()]).f64();
-    let difference = (f64::from(x87_quiet(wanted)) - now) as f32;
+    let difference = (x87_step(f64::from(x87_quiet(wanted))) - now).single();
     let gain = x87_quiet(e.mem.f32(setup + 0x2c));
     let angle = (f64::from(x87_quiet(difference)) * f64::from(gain)) as f32;
     e.call(

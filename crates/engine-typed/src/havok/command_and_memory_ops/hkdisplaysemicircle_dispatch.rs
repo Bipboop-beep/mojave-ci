@@ -25,7 +25,7 @@ pub fn hk_display_semi_circle_generate_points(
         let start = e.get(this, HkDisplaySemiCircle::startAngle);
         let end = e.get(this, HkDisplaySemiCircle::endAngle);
         let segments = e.get(this, HkDisplaySemiCircle::segments);
-        let span = f64::from(x87_quiet(end)) - f64::from(x87_quiet(start));
+        let span = (x87_step(f64::from(x87_quiet(end))) - f64::from(x87_quiet(start))).value();
         let step = (x87_step(span) / f64::from(segments)).single();
         e.mem.set_f32(b + STEP, step);
         let start = e.get(this, HkDisplaySemiCircle::startAngle);

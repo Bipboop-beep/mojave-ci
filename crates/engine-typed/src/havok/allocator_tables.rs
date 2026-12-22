@@ -359,11 +359,11 @@ pub fn hkgp_convex_hull_get_sphericity(e: &mut Engine, this: Ptr) -> f32 {
         crate::crt::math_a::ci_pow(e, f64::from(engine_core::x87::x87_quiet(volume)), exponent)
     ));
     let factor = e.mem.f64(SPHERICITY_FACTOR);
-    let numerator = f64::from(engine_core::x87::x87_quiet(power)) * factor;
+    let numerator = (x87_step(f64::from(engine_core::x87::x87_quiet(power))) * factor).value();
     let area = e.inline_helper().call(0x00d7_5390, &args![this]).f32();
-    engine_core::x87::x87_quiet(crate::native::to_float(
-        numerator / f64::from(engine_core::x87::x87_quiet(area)),
-    ))
+    engine_core::x87::x87_quiet(
+        (x87_step(numerator) / f64::from(engine_core::x87::x87_quiet(area))).single(),
+    )
 }
 
 // Typed from 00d79f90
@@ -427,7 +427,7 @@ pub fn hk_pseudo_random_generator_get_random_vector11(e: &mut Engine, this: Ptr,
         }
         let unit = (x87_step(value) * scale).single();
         let drawn =
-            crate::native::to_float((f64::from(engine_core::x87::x87_quiet(unit)) * two) - 1.0f64);
+            ((x87_step(f64::from(engine_core::x87::x87_quiet(unit))) * two) - 1.0f64).single();
         e.mem.set_f32(out.addr() + VALUE * lane, drawn);
     }
 }

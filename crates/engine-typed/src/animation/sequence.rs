@@ -14,7 +14,6 @@ use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed_call;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::x87::x87_step;
 use engine_core::Engine;
 
 const ITEM_COUNT: u32 = 0xc;

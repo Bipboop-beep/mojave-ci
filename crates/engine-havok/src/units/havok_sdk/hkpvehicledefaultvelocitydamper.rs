@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpVehicleDefaultVelocityDamper` (names unconfirmed).
@@ -51,7 +52,8 @@ pub fn apply_velocity_damping(
     } else {
         e.get(this, HkpVehicleDefaultVelocityDamper::m_normal_spin_damping)
     };
-    let mut factor = (1.0 - f64::from(x87_quiet(damping)) * f64::from(delta_time)) as f32;
+    let mut factor =
+        (x87_step(1.0) - x87_step(f64::from(x87_quiet(damping))) * f64::from(delta_time)).single();
     if factor < 0.0 {
         factor = 0.0;
     }

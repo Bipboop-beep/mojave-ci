@@ -3,9 +3,10 @@ use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes as 
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn close_to_one(e: &Engine, sum: f32, epsilon: f32) -> bool {
     let one: f64 = e.global(ONE);
-    let difference = rounded(x87_load32(sum.to_bits()) - one);
+    let difference = rounded((x87_step(x87_load32(sum.to_bits())) - one).value());
     let magnitude = x87_load32(store_float(difference)).abs();
     let kept = x87_load32(store_float(magnitude));
     x87_load32(epsilon.to_bits()) > kept

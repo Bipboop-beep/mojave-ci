@@ -1,6 +1,7 @@
 //! `Havok SDK/hkpprojectilegun.cpp` (Xbox PDB source unit), subsystem `Havok SDK`: its functions in
 //! FalloutNV.exe 1.4.0.525, translated (docs/ENGINE_CRATE.md).
 
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 use super::hkpsphereshape::{
@@ -161,7 +162,8 @@ pub fn hkp_gun_projectile_fly_true(e: &mut Engine, body: Ptr, threshold: f32, tu
             return;
         }
         let scale: f64 = e.global(TURN_SCALE);
-        let angle = ((f64::from(length) * f64::from(x87_quiet(turn_rate))) * scale) as f32;
+        let angle =
+            ((x87_step(f64::from(length)) * f64::from(x87_quiet(turn_rate))) * scale).single();
         e.mem.set_f32(f + FLY_SCRATCH, angle);
         let angle = x87_quiet(e.mem.f32(f + FLY_SCRATCH));
         let axis_factor = inverse_length(e, squared);
@@ -218,7 +220,8 @@ pub fn hkp_projectile_gun_step_gun(
     let gun = this.addr();
     let step = x87_quiet(step);
     if 0.0 < f64::from(x87_quiet(e.mem.f32(gun + 0x28))) {
-        let left = f64::from(x87_quiet(e.mem.f32(gun + 0x28))) - f64::from(step);
+        let left =
+            (x87_step(f64::from(x87_quiet(e.mem.f32(gun + 0x28)))) - f64::from(step)).value();
         e.mem.set_f32(gun + 0x28, left as f32);
     }
     e.vcall(

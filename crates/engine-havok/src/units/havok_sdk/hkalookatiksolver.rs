@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 /// The CRT helpers `00ec9f70` and `00eca0a0` (value in and out in `ST0`; the other
 /// translations use them as cosine and sine, not confirmed here), the unit's helper `00ce0c40`

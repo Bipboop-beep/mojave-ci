@@ -17,7 +17,7 @@ pub fn spherical_to_cartesian_uses_the_helpers_in_the_exe_order(e: &mut Engine, 
     // x87 `FMUL` with the x87 NaN choice (#199), rounded to a float at the store.
     let multiply = |first: f32, second: f32| {
         crate::native::to_float(rounded(
-            x87_m32(first.to_bits()) * x87_m32(second.to_bits()),
+            (x87_step(x87_m32(first.to_bits())) * x87_m32(second.to_bits())).value(),
         ))
     };
     let cos_elevation = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,f64::from(elevation)); registers f64::from(elevation)).f32();
@@ -56,7 +56,7 @@ pub fn cartesian_to_spherical_computes_length_and_angles(e: &mut Engine, vector:
     let y = x87_quiet(e.mem.f32(at + 4));
     // `z / length` with the x87 NaN choice (#199), rounded to a float.
     let ratio = crate::native::to_float(rounded(
-        x87_m32(e.mem.u32(at + 8)) / x87_m32(length.to_bits()),
+        (x87_step(x87_m32(e.mem.u32(at + 8))) / x87_m32(length.to_bits())).value(),
     ));
     let phi = typed_call!(FAMILY,0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, ratio));
     let theta = typed_call!(

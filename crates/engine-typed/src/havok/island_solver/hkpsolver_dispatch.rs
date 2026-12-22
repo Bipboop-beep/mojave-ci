@@ -53,15 +53,17 @@ pub fn hk_solver_solve_stiff_spring_chain(
             ),
         );
         let sum = sum3(add_lanes(first, mul(second, splat(scale))));
-        let right = f64::from(a) * f64::from(x87_quiet(row_a[3])) - f64::from(sum);
+        let right =
+            (x87_step(f64::from(a)) * f64::from(x87_quiet(row_a[3])) - f64::from(sum)).value();
         let right = crate::native::to_float(right);
         let record = coefficients + 0xc * index;
         let previous = x87_quiet(e.mem.f32(solutions + 4 * index - 4));
         let coefficient_0 = x87_quiet(e.mem.f32(record));
         let coefficient_1 = x87_quiet(e.mem.f32(record + 4));
-        let solution = (f64::from(x87_quiet(right))
-            - f64::from(previous) * f64::from(coefficient_0))
-            / f64::from(coefficient_1);
+        let solution = ((x87_step(f64::from(x87_quiet(right)))
+            - x87_step(f64::from(previous)) * f64::from(coefficient_0))
+            / f64::from(coefficient_1))
+        .value();
         e.mem
             .set_f32(solutions + 4 * index, crate::native::to_float(solution));
     }

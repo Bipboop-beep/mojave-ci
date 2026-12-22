@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 // Typed from 00e44bc0
 pub fn hkp_projectile_gun_fire_gun(e: &mut Engine, this: Ptr, word_0: u32, word_1: u32) {
     let gun = this.addr();
@@ -26,7 +27,8 @@ pub fn hkp_projectile_gun_step_gun(
     let gun = this.addr();
     let step = x87_quiet(step);
     if 0.0 < f64::from(x87_quiet(e.mem.f32(gun + 0x28))) {
-        let left = f64::from(x87_quiet(e.mem.f32(gun + 0x28))) - f64::from(step);
+        let left =
+            (x87_step(f64::from(x87_quiet(e.mem.f32(gun + 0x28)))) - f64::from(step)).value();
         e.mem.set_f32(gun + 0x28, crate::native::to_float(left));
     }
     e.vcall(

@@ -1704,8 +1704,10 @@ pub fn font_make_string(
         e.mem.set_f32(offset, e.mem.i32(width.addr()) as f32);
         let s = e.get(text, BSStringT::pString);
         e.call(0x00a1_2370, &args![this, s, offset, unused, flags, 0u32]);
-        e.mem
-            .set_f32(cursor, (x as f64 + e.mem.f32(offset) as f64) as f32);
+        e.mem.set_f32(
+            cursor,
+            (x87_step(x as f64) + e.mem.f32(offset) as f64).single(),
+        );
         e.mem.set_f32(line_y_at, x87_quiet(y));
         e.mem.set_f32(depth_at, x87_quiet(z));
         if raise != 0 {
@@ -2456,14 +2458,16 @@ pub fn font_add_char(
     let data = e.mem.u32(shape + 0xb8);
     let vertices = e.mem.u32(data + 0x20).wrapping_add(base.wrapping_mul(0x0c));
     let width = |e: &Engine| e.mem.f32(letter + 0x24) as f64;
-    let top = |e: &Engine| (e.mem.f32(letter + 0x34) as f64 + e.mem.f32(pos + 8) as f64) as f32;
+    let top = |e: &Engine| {
+        (x87_step(e.mem.f32(letter + 0x34) as f64) + e.mem.f32(pos + 8) as f64).single()
+    };
     let bottom = |e: &Engine| {
         let top = x87_add(e.mem.f32(letter + 0x34) as f64, e.mem.f32(pos + 8) as f64);
         x87_sub(top, e.mem.f32(letter + 0x28) as f64) as f32
     };
     let corner = |e: &Engine, right: bool, low: bool| -> [f32; 3] {
         let x = if right {
-            (width(e) + e.mem.f32(pos) as f64) as f32
+            (x87_step(width(e)) + e.mem.f32(pos) as f64).single()
         } else {
             x87_quiet(e.mem.f32(pos))
         };
@@ -2518,13 +2522,13 @@ pub fn font_add_icon(e: &mut Engine, this: Ptr<Font>, index: u32, shape: u32, po
     let at = icon(e);
     let size = x87_quiet(e.mem.f32(at));
     let at = icon(e);
-    let top = (e.mem.f32(pos + 8) as f64 + e.mem.f32(at + 8) as f64) as f32;
+    let top = (x87_step(e.mem.f32(pos + 8) as f64) + e.mem.f32(at + 8) as f64).single();
     let at = icon(e);
-    let left = (e.mem.f32(pos) as f64 + e.mem.f32(at + 4) as f64) as f32;
+    let left = (x87_step(e.mem.f32(pos) as f64) + e.mem.f32(at + 4) as f64).single();
     let data = e.mem.u32(shape + 0xb8);
     let vertices = e.mem.u32(data + 0x20).wrapping_add(base.wrapping_mul(0x0c));
-    let right = (size as f64 + left as f64) as f32;
-    let bottom = (top as f64 - size as f64) as f32;
+    let right = (x87_step(size as f64) + left as f64).single();
+    let bottom = (x87_step(top as f64) - size as f64).single();
     let y = x87_quiet(e.mem.f32(pos + 4));
     store_point(e, vertices, [left, y, top]);
     let y = x87_quiet(e.mem.f32(pos + 4));
@@ -2716,7 +2720,7 @@ pub fn font_load(e: &mut Engine, this: Ptr<Font>) {
         copy_data_float(e, data, 0x858, 0x84c);
         e.mem.set_f32(data + 0x858, x87_quiet(space_width));
         e.mem.set_f32(data + 0x850, x87_quiet(tallest));
-        let top = (e.get(this, Font::fMaxDrop) as f64 + tallest as f64) as f32;
+        let top = (x87_step(e.get(this, Font::fMaxDrop) as f64) + tallest as f64).single();
         e.mem.set_f32(data + 0x85c, top);
         for (from, to) in [
             (0x84c, 0x244c),
@@ -2734,7 +2738,7 @@ pub fn font_load(e: &mut Engine, this: Ptr<Font>) {
         e.mem.set_f32(data + 0x14c, 0.0);
         e.mem.set_f32(data + 0x158, 0.0);
         e.mem.set_f32(data + 0x150, x87_quiet(tallest));
-        let top = (e.get(this, Font::fMaxDrop) as f64 + tallest as f64) as f32;
+        let top = (x87_step(e.get(this, Font::fMaxDrop) as f64) + tallest as f64).single();
         e.mem.set_f32(data + 0x15c, top);
         for off in [0x12c, 0x134, 0x13c, 0x144, 0x130, 0x138, 0x140, 0x148] {
             e.mem.set_f32(data + off, 0.0);
@@ -3987,7 +3991,7 @@ pub fn font_manager_calculate_string_dimensions(
             _ => {}
         }
         if c != b'~' {
-            x = (x as f64 + advance as f64) as f32;
+            x = (x87_step(x as f64) + advance as f64).single();
         }
         // FCOMPP of max_width against x; TEST AH,0x05; JNP: only an ordered
         // "max_width below x" breaks, besides a newline.
@@ -3995,9 +3999,9 @@ pub fn font_manager_calculate_string_dimensions(
             if !x87_above(break_x as f64, 0.0) {
                 let without = x87_sub(x87_sub(x as f64, advance as f64), previous as f64);
                 break_x = add_dash_extent(e, letters, without) as f32;
-                x = (advance as f64 + previous as f64) as f32;
+                x = (x87_step(advance as f64) + previous as f64).single();
             } else {
-                x = (x as f64 - break_x as f64) as f32;
+                x = (x87_step(x as f64) - break_x as f64).single();
                 if !hyphen {
                     if c == b'\n' {
                         x = 0.0;
@@ -4570,8 +4574,8 @@ pub fn font_manager_make_image(
         let vertices = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x30u32]).u32();
         let uvs = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x20u32]).u32();
         let triangles = e.call(NI_ALLOC, &args![0x0cu32]).u32();
-        let top = (height as f64 + z as f64) as f32;
-        let right = (width as f64 + x as f64) as f32;
+        let top = (x87_step(height as f64) + z as f64).single();
+        let right = (x87_step(width as f64) + x as f64).single();
         store_point(e, vertices, [x, y, top]);
         store_point(e, vertices + 0x0c, [x, y, z]);
         store_point(e, vertices + 0x18, [right, y, top]);
@@ -4744,14 +4748,14 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
             }
             let y = 0.0f32;
             let drop = e.mem.i32(line + 0x14).wrapping_add(e.mem.i32(line + 0x1c));
-            z = (z as f64 - drop as f64) as f32;
+            z = (x87_step(z as f64) - drop as f64).single();
             let mut char_node = e.mem.u32(line);
             while char_node != 0 {
                 let c = e.mem.u32(char_node + 8);
                 char_node = e.mem.u32(char_node);
                 let index = e.mem.i32(c);
                 let font = manager_font(e, index);
-                let pen_x = (e.mem.i32(c + 0x34) as f64 + x as f64) as f32;
+                let pen_x = (x87_step(e.mem.i32(c + 0x34) as f64) + x as f64).single();
                 e.mem.set_f32(pen, pen_x);
                 e.mem.set_f32(pen + 4, y);
                 e.mem.set_f32(pen + 8, z);

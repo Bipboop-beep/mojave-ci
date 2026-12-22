@@ -10,7 +10,6 @@
 //! rounded where the exe stores a `float`.
 
 use super::FAMILY;
-use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};

@@ -2,6 +2,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const FRAME_SIZE: u32 = 0x190;
 
 const LABEL_INIT: u32 = 0x010c_b674;
@@ -256,19 +257,21 @@ fn fix_length(e: &mut Engine, frame: u32, setup: u32, pose: u32) {
     let first_length = sum3(first_squares);
     store_vec(e, frame + 0x80, first_squares);
     let first_length_x87 = f64::from(x87_quiet(first_length));
-    let partial = f64::from(x87_quiet(reach)) - first_length_x87;
+    let partial = (x87_step(f64::from(x87_quiet(reach))) - first_length_x87).value();
     let second_squares = mul4(second_across, second_across);
     let second_length = sum3(second_squares);
-    let numerator = partial - f64::from(x87_quiet(second_length));
+    let numerator = (x87_step(partial) - f64::from(x87_quiet(second_length))).value();
     store_vec(e, frame + 0x130, second_squares);
     let first_root = crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,first_length_x87); registers first_length_x87).f64());
-    let denominator = f64::from(x87_quiet(first_root)) * e.mem.f64(MINUS_TWO_F64);
+    let denominator =
+        (x87_step(f64::from(x87_quiet(first_root))) * e.mem.f64(MINUS_TWO_F64)).value();
     let second_root = crate::native::to_float(
         engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(x87_quiet(second_length))); registers f64::from(x87_quiet(second_length)))
             .f64(),
     );
-    let cosine =
-        crate::native::to_float(numerator / (f64::from(x87_quiet(second_root)) * denominator));
+    let cosine = (x87_step(numerator)
+        / (x87_step(f64::from(x87_quiet(second_root))) * denominator))
+        .single();
     let cosine = crate::native::to_float(clamp_to_upper(
         f64::from(x87_quiet(cosine)),
         f64::from(upper),

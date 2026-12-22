@@ -297,12 +297,12 @@ pub fn column_ranges_set_flags_and_write_midpoints(
                 }
                 let low_slot = e.mem.u32(minimums).wrapping_add(4 * column);
                 let high_slot = e.mem.u32(maximums).wrapping_add(4 * column);
-                let sum = rounded(x87_load32(e.mem.u32(low_slot)) + x87_m32(e.mem.u32(high_slot)));
+                let sum = rounded((x87_step(x87_load32(e.mem.u32(low_slot))) + x87_m32(e.mem.u32(high_slot))).value());
                 let midpoint_bits = store_float(rounded((x87_step(sum) * midpoint_factor).value()));
                 let difference =
-                    rounded(x87_load32(e.mem.u32(high_slot)) - x87_m32(e.mem.u32(low_slot)));
+                    rounded((x87_step(x87_load32(e.mem.u32(high_slot))) - x87_m32(e.mem.u32(low_slot))).value());
                 let magnitude = x87_load32(x87_quiet_bits(store_float(difference)) & 0x7fff_ffff);
-                let limit = rounded(x87_load32(threshold_bits) * threshold_factor);
+                let limit = rounded((x87_step(x87_load32(threshold_bits)) * threshold_factor).value());
                 let limit = x87_load32(store_float(limit));
                 let index = e.mem.u32(info.wrapping_add(4)).wrapping_add(column);
                 // FCOMPP of the limit with the magnitude, `TEST AH, 0x41`: only a limit above it.
@@ -561,12 +561,12 @@ pub fn small_values_are_zeroed_level_by_level(
     let float_count = {
         let mut value = f64::from(count as i32);
         if (count as i32) < 0 {
-            value = rounded(value + x87_m32(e.mem.u32(UNSIGNED_BIAS)));
+            value = rounded((x87_step(value) + x87_m32(e.mem.u32(UNSIGNED_BIAS))).value());
         }
         store_float(value)
     };
     let threshold_value = x87_load32(threshold.to_bits());
-    let reciprocal = rounded(1.0 / x87_load32(float_count));
+    let reciprocal = rounded((x87_step(1.0) / x87_load32(float_count)).value());
     // FCOMPP with `TEST AH, 0x41`: a reciprocal above the threshold ends the function.
     if fcom_status(reciprocal, threshold_value) & 0x41 == 0 {
         return;
@@ -602,7 +602,7 @@ pub fn small_values_are_zeroed_level_by_level(
             let buffer = e.mem.u32(array);
             e.mem.set_u32(buffer.wrapping_add(4 * index), magnitude);
         }
-        let scaled = rounded(x87_load32(float_count) * x87_m32(threshold.to_bits()));
+        let scaled = rounded((x87_step(x87_load32(float_count)) * x87_m32(threshold.to_bits())).value());
         let adjusted = rounded((x87_step(scaled) - e.mem.f64(CUTOFF_OFFSET)).value());
         let position = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,adjusted); registers adjusted).i32();
         let mut position = position.wrapping_sub(1);

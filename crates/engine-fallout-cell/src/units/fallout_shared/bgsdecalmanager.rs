@@ -794,7 +794,7 @@ pub fn bgs_decal_manager_update_simple_decals(e: &mut Engine, this: Ptr<BGSDecal
         return;
     }
     let object = e.call(GET_GLOBAL_OBJECT, &args![]).ptr::<()>();
-    fn_004a0370(e, object);
+    e.call(0x004a_0370, &args![object]);
     e.with_stack(0x40, |e, frame| {
         // The iterator, the copy of it before it advances, the result slot
         // of the list removal, and the colour of the debug boxes.
@@ -867,7 +867,7 @@ pub fn bgs_decal_manager_update_simple_decals(e: &mut Engine, this: Ptr<BGSDecal
         }
     });
     let object = e.call(GET_GLOBAL_OBJECT, &args![]).ptr::<()>();
-    fn_004a03c0(e, object);
+    e.call(0x004a_03c0, &args![object]);
 }
 
 /// Builds a colour in `slot` and draws the decal's debug box with it.

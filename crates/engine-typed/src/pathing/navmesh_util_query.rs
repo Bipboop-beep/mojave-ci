@@ -6,7 +6,7 @@
 use super::layout::{NavMesh, NavMeshTriangle};
 use super::{copy_point, double_global, float, float_global, navmesh, real, FAMILY, FLOAT_MAX};
 use crate::culling::layout::NiPoint3;
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;

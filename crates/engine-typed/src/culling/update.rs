@@ -7,10 +7,9 @@ use super::layout::{
     NiTransform,
 };
 use super::{bound, copy_float, radius_not_zero, FAMILY, NULL_BOUND, POINT_ZERO};
-use crate::anim_keys::narrow;
 use crate::dispatch;
 use engine_core::ptr::{Field, Ptr};
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_add, x87_dot3_store32, x87_load32, x87_m32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// The collision object's world update, virtual slot 0x90 (`thiscall(collision object, word)`).
@@ -87,8 +86,8 @@ pub fn update_world_data(e: &mut Engine, this: Ptr<NiAVObject>, word: u32) {
 }
 
 /// Row `row` of `matrix` times `point`, summed in the order `first + second + third` the caller
-/// gives as `(entry column, point component)` pairs; in `f64`, rounded to a float where the exe
-/// stores it.
+/// gives as `(entry column, point component)` pairs; each step rounded as the running thread rounds
+/// it, the result stored to a float.
 #[inline(always)]
 fn row_dot(
     e: &Engine,
@@ -97,12 +96,10 @@ fn row_dot(
     point: Ptr<NiPoint3>,
     order: [(u32, Field<NiPoint3, f32>); 3],
 ) -> f32 {
-    let product = |(column, component): (u32, Field<NiPoint3, f32>)| {
-        (x87_step(f64::from(e.get(matrix, NiMatrix3::entry(row, column))))
-            * f64::from(e.get(point, component)))
-        .value()
-    };
-    narrow((product(order[0]) + product(order[1])) + product(order[2]))
+    f32::from_bits(x87_dot3_store32(
+        order.map(|(column, _)| e.get(matrix, NiMatrix3::entry(row, column)).to_bits()),
+        order.map(|(_, component)| e.get(point, component).to_bits()),
+    ))
 }
 
 /// The rows' dot products scaled, plus the translation, stored: the part `00a7fdd0` and `00a7fea0`
@@ -131,8 +128,8 @@ fn set_center(e: &mut Engine, bound: Ptr<NiBound>, center: [f32; 3]) {
 
 // Typed from 00a7fdd0
 /// `NiBound::Update` (Xbox PDB, `thiscall(this, bound, transform)`): `this` becomes `bound` moved by
-/// the transform: centre = translation + scale * (rotation * centre), each row's dot product (in
-/// `f64`) and each step stored to a float; radius = radius * scale. The first row sums
+/// the transform: centre = translation + scale * (rotation * centre), each row's dot product
+/// (each step rounded as the running thread rounds it) and each later step stored to a float; radius = radius * scale. The first row sums
 /// `e01*y + x*e00` first, as the exe does.
 pub fn bound_update(
     e: &mut Engine,
@@ -142,12 +139,12 @@ pub fn bound_update(
 ) {
     let matrix = transform.at(NiTransform::m_Rotate);
     let center = from.at(NiBound::m_kCenter);
-    let entry = |e: &Engine, column: u32| f64::from(e.get(matrix, NiMatrix3::entry(0, column)));
-    let at = |e: &Engine, f: Field<NiPoint3, f32>| f64::from(e.get(center, f));
-    let row0 = narrow(
-        (entry(e, 1) * at(e, NiPoint3::y) + at(e, NiPoint3::x) * entry(e, 0))
-            + entry(e, 2) * at(e, NiPoint3::z),
-    );
+    let entry = |column: u32| e.get(matrix, NiMatrix3::entry(0, column)).to_bits();
+    let at = |f: Field<NiPoint3, f32>| e.get(center, f).to_bits();
+    let row0 = f32::from_bits(x87_dot3_store32(
+        [entry(1), at(NiPoint3::x), entry(2)],
+        [at(NiPoint3::y), entry(0), at(NiPoint3::z)],
+    ));
     let natural = [(0, NiPoint3::x), (1, NiPoint3::y), (2, NiPoint3::z)];
     let row1 = row_dot(e, matrix, 1, center, natural);
     let row2 = row_dot(e, matrix, 2, center, natural);
@@ -380,17 +377,17 @@ pub fn plane_through(
     copy_float(e, normal, NiPoint3::x, to, NiPoint3::x);
     copy_float(e, normal, NiPoint3::y, to, NiPoint3::y);
     copy_float(e, normal, NiPoint3::z, to, NiPoint3::z);
+    // FLD, FMUL per axis and two FADDPs, one FSTP float: rounded as the thread's control word says.
     let product = |e: &Engine, f: Field<NiPoint3, f32>| {
-        super::planes::step(
-            (x87_step(f64::from(e.get(normal, f))) * f64::from(e.get(point, f))).value(),
+        x87_mul(
+            x87_load32(e.get(normal, f).to_bits()),
+            x87_m32(e.get(point, f).to_bits()),
         )
     };
-    let (y, x, z) = (
-        product(e, NiPoint3::y),
-        product(e, NiPoint3::x),
-        product(e, NiPoint3::z),
-    );
-    let step = super::planes::step;
-    e.set(this, NiPlane::m_fConstant, narrow(step(step(y + x) + z)));
+    let y = product(e, NiPoint3::y);
+    let x = product(e, NiPoint3::x);
+    let z = product(e, NiPoint3::z);
+    let constant = x87_store32(x87_add(x87_add(y, x), z));
+    e.set(this, NiPlane::m_fConstant, f32::from_bits(constant));
     this
 }

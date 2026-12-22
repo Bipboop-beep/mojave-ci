@@ -7,6 +7,7 @@ use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const FIXED_TYPE: u8 = 5;
 
 fn store_contact_basis(e: &mut Engine, normal: u32, rotation: u32) {
@@ -82,8 +83,10 @@ fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
 }
 
 fn prepare_block(e: &mut Engine, contact: u32, time: f32, body: u32, block: u32) {
-    let elapsed = f64::from(x87_quiet(time)) - f64::from(x87_quiet(e.mem.f32(body + 0x5c)));
-    let blend = crate::native::to_float(elapsed * f64::from(x87_quiet(e.mem.f32(body + 0x6c))));
+    let elapsed = (x87_step(f64::from(x87_quiet(time)))
+        - f64::from(x87_quiet(e.mem.f32(body + 0x5c))))
+    .value();
+    let blend = (x87_step(elapsed) * f64::from(x87_quiet(e.mem.f32(body + 0x6c)))).single();
     copy_vec(e, body + 0xc0, block + 0x40);
     let ones = load_vec(e, UNIT_VECTOR);
     let before = mul(sub(ones, splat(blend)), load_vec(e, body + 0x50));

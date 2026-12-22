@@ -429,7 +429,7 @@ fn attach_phantom_and_detector(e: &mut Engine, this: u32, frame: u32, system: u3
     let ticks = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62f6,
-        crate::crt::math::ftol2_x87(e, rounded(x87_load32(budget) * scale))
+        crate::crt::math::ftol2_x87(e, rounded((x87_step(x87_load32(budget)) * scale).value()))
     );
     e.mem.set_u32(
         this + 0x28,

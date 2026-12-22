@@ -2,6 +2,7 @@ use super::HkpVehicleDefaultVelocityDamper;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 // Typed from 00e43ae0
 pub fn apply_velocity_damping(
     e: &mut Engine,
@@ -29,7 +30,7 @@ pub fn apply_velocity_damping(
         e.get(this, HkpVehicleDefaultVelocityDamper::m_normal_spin_damping)
     };
     let mut factor =
-        crate::native::to_float(1.0 - f64::from(x87_quiet(damping)) * f64::from(delta_time));
+        (x87_step(1.0) - x87_step(f64::from(x87_quiet(damping))) * f64::from(delta_time)).single();
     if factor < 0.0 {
         factor = 0.0;
     }

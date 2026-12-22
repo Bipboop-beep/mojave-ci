@@ -464,7 +464,7 @@ impl Engine {
     /// engines a case and thousands a test: the kept function table ([`Engine::kept_translations`])
     /// and memory from [`Mem::new_reusing`].
     #[cfg(any(test, feature = "test-support"))]
-    pub(crate) fn new_untyped_from_kept_table() -> Self {
+    pub fn new_untyped_from_kept_table() -> Self {
         Self::untyped_with(Self::kept_translations(), Mem::new_reusing)
     }
 

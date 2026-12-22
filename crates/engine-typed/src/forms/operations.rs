@@ -2551,7 +2551,6 @@ pub fn terminal_menu_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_8: u32 = 8;
     const FIELD_10: u32 = 0x10;
     const FIELD_64: u32 = 0x64;
-    const STEP: u32 = 0x18;
     const P_DISPLAY_NOTE: u32 = 0x6c;
     const P_SUB_MENU: u32 = 0x70;
     const C_FLAGS: u32 = 0x74;
@@ -2582,8 +2581,12 @@ pub fn terminal_menu_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_4490,
         crate::forms::tesform::set_temporary(e, crate::word_as(base + FIELD_10))
     );
-    let header = Ptr::<()>::new(((Ptr::<()>::new(base + FIELD_10)).addr()).wrapping_add(STEP));
-    e.mem.set_u8(header.addr() + FIELD_10, 0);
+    let header = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, Ptr::new(base + FIELD_10))
+    );
+    e.mem.set_u8(header + FIELD_10, 0);
     e.mem.set_u32(this.byte_add(P_DISPLAY_NOTE).addr(), 0);
     e.mem.set_u32(this.byte_add(P_SUB_MENU).addr(), 0);
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
@@ -2618,10 +2621,13 @@ pub fn bgs_terminal_get_hack_mini_game_value(e: &mut Engine, this: Ptr, referenc
 // Typed from 00501830
 pub fn terminal_menu_item_run_result_script(e: &mut Engine, this: Ptr, reference: u32) {
     const FIELD_10: u32 = 0x10;
-    const STEP: u32 = 0x18;
     let script = this.addr() + FIELD_10;
-    let header = Ptr::<()>::new(((Ptr::<()>::new(script)).addr()).wrapping_add(STEP));
-    e.mem.set_u8(header.addr() + FIELD_10, 0);
+    let header = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, Ptr::new(script))
+    );
+    e.mem.set_u8(header + FIELD_10, 0);
     let extra = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,

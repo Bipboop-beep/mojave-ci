@@ -9,7 +9,6 @@ use crate::havok::gsk_contacts::hkpheightfieldagent_conversion::rows_times;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::x87_step;
 const GROWTH_FACTOR: u32 = 0x0102_31a8;
 const HALF_F64: u32 = 0x0101_1588;
 const LABEL_LT_BV_TREE3: u32 = 0x010c_e7ec;

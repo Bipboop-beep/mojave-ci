@@ -1086,7 +1086,7 @@ fn unarmed_damage(
             crate::word_as(u32::from(blocked)),
             crate::word_as(hit.addr() + 0x14),
             crate::word_as(hit.addr() + 0x1c)
-        )
+        ); words owner, u32::from(blocked), hit.addr() + 0x14, hit.addr() + 0x1c
     );
     e.set(hit, HitData::eAttackSkill, 0x2d);
     let multiplier = power_multiplier(e, hit, aggressor, power_attack, animation_type);

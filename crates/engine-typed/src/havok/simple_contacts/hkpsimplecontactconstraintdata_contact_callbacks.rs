@@ -149,24 +149,26 @@ fn respond_to_contact(
     let inverse_mass_b = e.mem.u32(context.entity_b + 0x1ac);
     let inverse_mass_a = e.mem.u32(context.entity_a + 0x1ac);
     let sum = store_float(rounded(
-        x87_load32(inverse_mass_b) + x87_m32(inverse_mass_a),
+        (x87_step(x87_load32(inverse_mass_b)) + x87_m32(inverse_mass_a)).value(),
     ));
-    let sum = rounded(x87_load32(sum) + e.mem.f64(INVERSE_MASS_EPSILON));
+    let sum = rounded((x87_step(x87_load32(sum)) + e.mem.f64(INVERSE_MASS_EPSILON)).value());
     let inverse = store_float(rounded(1.0 / sum));
-    let scaled = rounded(x87_load32(inverse) * e.mem.f64(IMPULSE_FACTOR));
+    let scaled = rounded((x87_step(x87_load32(inverse)) * e.mem.f64(IMPULSE_FACTOR)).value());
     let scaled = rounded(scaled * impulse);
     let bounce = rounded((x87_step(1.0) + restitution).value());
     let first = rounded(scaled * bounce);
     e.mem.set_u32(properties, store_float(first));
     let velocity = rounded((x87_step(impulse) * restitution).value());
     let velocity = store_float(rounded(velocity * x87_m32(e.mem.u32(info))));
-    let velocity = store_float(rounded(x87_load32(velocity) * e.mem.f64(VELOCITY_FACTOR)));
+    let velocity = store_float(rounded(
+        (x87_step(x87_load32(velocity)) * e.mem.f64(VELOCITY_FACTOR)).value(),
+    ));
     e.mem
         .set_u32(properties + 4, store_float(x87_load32(velocity)));
 
     let last = if 0.0 < restitution {
         let total = store_float(rounded(
-            x87_load32(velocity) + x87_m32(e.mem.u32(point + 0x1c)),
+            (x87_step(x87_load32(velocity)) + x87_m32(e.mem.u32(point + 0x1c))).value(),
         ));
         store_float(x87_load32(total))
     } else {

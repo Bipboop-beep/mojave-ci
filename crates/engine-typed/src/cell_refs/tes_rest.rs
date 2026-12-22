@@ -2378,7 +2378,7 @@ pub fn tes_load_grid_cell(
             e,
             crate::word_as(land),
             crate::word_as(show_borders)
-        )
+        ); words land, u32::from(show_borders)
     );
 }
 

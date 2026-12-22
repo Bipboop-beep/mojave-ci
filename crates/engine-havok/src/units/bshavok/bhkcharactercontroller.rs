@@ -3115,7 +3115,7 @@ fn tilt_from_support_normal(e: &mut Engine, this: Ptr<Ctl>) {
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x1a) & 1 != 0 {
         let minus_one: f64 = e.global(MINUS_ONE);
-        let across = (x87_quiet(normal[0]) as f64 * minus_one) as f32;
+        let across = (x87_step(x87_quiet(normal[0]) as f64) * minus_one).single();
         approach_angle(e, this, Ctl::fRollAngle, clamp_tilt(across, limit));
     }
     if (flags >> 0x19) & 1 != 0 {
@@ -3607,7 +3607,7 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
         point[2] = (point[2] as f64 - r as f64) as f32;
         push_vector(e, array, point);
         let tenth: f64 = e.global(TENTH);
-        point[2] = (x87_quiet(height) as f64 + tenth + point[2] as f64) as f32;
+        point[2] = (x87_step(x87_quiet(height) as f64) + tenth + point[2] as f64).single();
         for i in 0..8 {
             let x: f32 = e.global(RING_X + 4 * i);
             let y: f32 = e.global(RING_Y + 4 * i);

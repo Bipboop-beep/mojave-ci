@@ -1151,7 +1151,7 @@ pub fn make_string(
         );
         e.mem.set_f32(
             cursor,
-            crate::native::to_float(f64::from(x) + f64::from(e.mem.f32(offset))),
+            (x87_step(f64::from(x)) + f64::from(e.mem.f32(offset))).single(),
         );
         e.mem.set_f32(line_y_at, x87_quiet(y));
         e.mem.set_f32(depth_at, x87_quiet(z));
@@ -1861,7 +1861,7 @@ pub fn add_char(
     let vertices = e.mem.u32(data + 0x20).wrapping_add(base.wrapping_mul(0x0c));
     let width = |e: &Engine| f64::from(e.mem.f32(letter + 0x24));
     let top = |e: &Engine| {
-        crate::native::to_float(f64::from(e.mem.f32(letter + 0x34)) + f64::from(e.mem.f32(pos + 8)))
+        (x87_step(f64::from(e.mem.f32(letter + 0x34))) + f64::from(e.mem.f32(pos + 8))).single()
     };
     let bottom = |e: &Engine| {
         let top = x87_add(
@@ -1917,13 +1917,13 @@ pub fn add_icon(e: &mut Engine, this: Ptr<Font>, index: u32, shape: u32, pos: Pt
     let at = icon(e);
     let size = x87_quiet(e.mem.f32(at));
     let at = icon(e);
-    let top = crate::native::to_float(f64::from(e.mem.f32(pos + 8)) + f64::from(e.mem.f32(at + 8)));
+    let top = (x87_step(f64::from(e.mem.f32(pos + 8))) + f64::from(e.mem.f32(at + 8))).single();
     let at = icon(e);
-    let left = crate::native::to_float(f64::from(e.mem.f32(pos)) + f64::from(e.mem.f32(at + 4)));
+    let left = (x87_step(f64::from(e.mem.f32(pos))) + f64::from(e.mem.f32(at + 4))).single();
     let data = e.mem.u32(shape + 0xb8);
     let vertices = e.mem.u32(data + 0x20).wrapping_add(base.wrapping_mul(0x0c));
-    let right = crate::native::to_float(f64::from(size) + f64::from(left));
-    let bottom = crate::native::to_float(f64::from(top) - f64::from(size));
+    let right = (x87_step(f64::from(size)) + f64::from(left)).single();
+    let bottom = (x87_step(f64::from(top)) - f64::from(size)).single();
     let y = x87_quiet(e.mem.f32(pos + 4));
     store_point(e, vertices, [left, y, top]);
     let y = x87_quiet(e.mem.f32(pos + 4));
@@ -2918,14 +2918,14 @@ pub fn manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32, inf
             }
             let y = 0.0f32;
             let drop = e.mem.i32(line + 0x14).wrapping_add(e.mem.i32(line + 0x1c));
-            z = crate::native::to_float(f64::from(z) - f64::from(drop));
+            z = (x87_step(f64::from(z)) - f64::from(drop)).single();
             let mut char_node = e.mem.u32(line);
             while char_node != 0 {
                 let c = e.mem.u32(char_node + 8);
                 char_node = e.mem.u32(char_node);
                 let index = e.mem.i32(c);
                 let font = manager_font(e, index);
-                let pen_x = crate::native::to_float(f64::from(e.mem.i32(c + 0x34)) + f64::from(x));
+                let pen_x = (x87_step(f64::from(e.mem.i32(c + 0x34))) + f64::from(x)).single();
                 e.mem.set_f32(pen, pen_x);
                 e.mem.set_f32(pen + 4, y);
                 e.mem.set_f32(pen + 8, z);
@@ -3400,8 +3400,8 @@ pub fn manager_make_image(
             crate::dispatch::runtime_objects::allocate_bytes(e, 0x0c)
         )
         .addr();
-        let top = crate::native::to_float(f64::from(height) + f64::from(z));
-        let right = crate::native::to_float(f64::from(width) + f64::from(x));
+        let top = (x87_step(f64::from(height)) + f64::from(z)).single();
+        let right = (x87_step(f64::from(width)) + f64::from(x)).single();
         store_point(e, vertices, [x, y, top]);
         store_point(e, vertices + 0x0c, [x, y, z]);
         store_point(e, vertices + 0x18, [right, y, top]);
@@ -3697,7 +3697,7 @@ pub fn manager_calculate_string_dimensions(
             _ => {}
         }
         if c != b'~' {
-            x = crate::native::to_float(f64::from(x) + f64::from(advance));
+            x = (x87_step(f64::from(x)) + f64::from(advance)).single();
         }
 
         if (f64::from(max_width)) < f64::from(x) || c == b'\n' {
@@ -3707,9 +3707,9 @@ pub fn manager_calculate_string_dimensions(
                     f64::from(previous),
                 );
                 break_x = crate::native::to_float(add_dash_extent(e, letters, without));
-                x = crate::native::to_float(f64::from(advance) + f64::from(previous));
+                x = (x87_step(f64::from(advance)) + f64::from(previous)).single();
             } else {
-                x = crate::native::to_float(f64::from(x) - f64::from(break_x));
+                x = (x87_step(f64::from(x)) - f64::from(break_x)).single();
                 if !hyphen {
                     if c == b'\n' {
                         x = 0.0;

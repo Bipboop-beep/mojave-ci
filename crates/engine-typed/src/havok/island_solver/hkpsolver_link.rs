@@ -179,7 +179,7 @@ pub fn hk_solver_solve_ball_and_socket_chain(
         let offset = sub(position_a, position_b);
         let residual = |p: Vec4, q: Vec4, coefficient: f32| -> f32 {
             let sum = sum3(add_lanes(mul(p, splat(scale)), mul(q, splat(bias))));
-            let product = f64::from(step) * f64::from(x87_quiet(coefficient));
+            let product = (x87_step(f64::from(step)) * f64::from(x87_quiet(coefficient))).value();
             (x87_step(product) - f64::from(sum)).single()
         };
         let first = residual(
@@ -364,7 +364,7 @@ pub fn hk_solver_solve_powered_chain(
                 let factor = x87_quiet(e.mem.f32(step + 4));
                 let slot = seconds + 0x60 * index + target;
                 let sum =
-                    f64::from(value) * f64::from(factor) + f64::from(x87_quiet(e.mem.f32(slot)));
+                    (x87_step(f64::from(value)) * f64::from(factor) + f64::from(x87_quiet(e.mem.f32(slot)))).value();
                 e.mem.set_f32(slot, crate::native::to_float(sum));
             }
         }

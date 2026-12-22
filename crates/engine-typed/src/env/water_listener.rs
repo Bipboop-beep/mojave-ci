@@ -695,7 +695,9 @@ pub fn update_listener(e: &mut Engine, this: Ptr, delta: f32) {
 /// The enabled part of `Update`; `point` is its vector at [EBP-0x20],
 /// `level` its float at [EBP-0x38], `found` its byte at [EBP-0x55].
 fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, found: u32) {
-    let timer = f64::from(fld(e, this.addr() + L_FSPLASHTIMER)) - f64::from(x87_quiet(delta));
+    let timer = (x87_step(f64::from(fld(e, this.addr() + L_FSPLASHTIMER)))
+        - f64::from(x87_quiet(delta)))
+    .value();
     e.mem
         .set_f32(this.addr() + L_FSPLASHTIMER, crate::native::to_float(timer));
     let range = setting_float(e, 0x011d_05d4);
@@ -1666,9 +1668,9 @@ pub fn buoyancy_of(
 /// `00630aa0` of `setting * -1 * delta`.
 fn damping(e: &mut Engine, setting: u32, delta: f32) -> f32 {
     let value = setting_float(e, setting);
-    let rate = crate::native::to_float(
-        f64::from(value) * e.global::<f64>(MINUS_ONE) * f64::from(x87_quiet(delta)),
-    );
+    let rate =
+        (x87_step(f64::from(value)) * e.global::<f64>(MINUS_ONE) * f64::from(x87_quiet(delta)))
+            .single();
     typed_call!(super::FAMILY, 0x0063_0aa0, decay_factor(e, rate); inline)
 }
 

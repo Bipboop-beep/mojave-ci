@@ -460,16 +460,6 @@ pub fn distance_to_segment(
     })
 }
 
-/// `a / (a - b)`, stored to a float: in `f32` on the main thread, in `f64` on the others ([`Real`]).
-#[inline(always)]
-fn crossing_fraction(a: f32, b: f32) -> f32 {
-    if float_precision() {
-        a / (a - b)
-    } else {
-        (x87_step(f64::from(a)) / (x87_step(f64::from(a)) - f64::from(b))).single()
-    }
-}
-
 // Typed from 006ba240
 /// `NavMeshMath::Find2DIntersectionStable` (`cdecl(a, b, c, d, out)`): where segment `ab` crosses
 /// segment `cd` in x and y, `a + t * (b - a)` with `t` from the side tests; false when the ends of
@@ -498,7 +488,7 @@ pub fn intersection(
     if ab_d == 0.0 || cd_b == 0.0 {
         return false;
     }
-    let t = crossing_fraction(cd_a, cd_b);
+    let t = super::navmeshmath::crossing_fraction(cd_a, cd_b);
     e.with_stack(0x24, |e, locals| {
         let slot = |i: u32| locals.byte_add(i * 0xc).cast::<NiPoint3>();
         let diff = typed_call!(
@@ -551,7 +541,7 @@ pub fn crossing(
     if !product_below_zero(s1, s2) {
         return false;
     }
-    let t = crossing_fraction(s1, s2);
+    let t = super::navmeshmath::crossing_fraction(s1, s2);
     e.with_stack(0x18, |e, locals| {
         let difference = typed_call!(
             crate::cell_refs::FAMILY,

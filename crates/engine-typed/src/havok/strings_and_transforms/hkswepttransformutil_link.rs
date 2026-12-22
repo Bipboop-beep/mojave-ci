@@ -129,7 +129,10 @@ pub fn hk_swept_transform_util_back_step_motion_state(
     let state = motion_state.addr();
     let start = e.mem.u32(state + 0x4c);
     let inverse_step = e.mem.u32(state + 0x5c);
-    let raw = rounded(rounded(x87_load32(time.to_bits()) - x87_m32(start)) * x87_m32(inverse_step));
+    let raw = rounded(
+        rounded((x87_step(x87_load32(time.to_bits())) - x87_m32(start)).value())
+            * x87_m32(inverse_step),
+    );
     let raw_stored = x87_load32(store_float(raw));
     let epsilon = x87_load32(e.global::<f32>(EPSILON_F32).to_bits());
     let chosen = if raw_stored > epsilon {
@@ -164,7 +167,7 @@ pub fn hk_swept_transform_util_back_step_motion_state(
     store_lanes(e, state + 0x70, rotation);
 
     let old_inverse_step = x87_quiet_bits(e.mem.u32(state + 0x5c));
-    let divided = rounded(x87_m32(old_inverse_step) / t);
+    let divided = rounded((x87_step(x87_m32(old_inverse_step)) / t).value());
     let weight = splat(f32::from_bits(t_bits));
     let centre0 = load_lanes(e, state + 0x40);
     let centre1 = load_lanes(e, state + 0x50);

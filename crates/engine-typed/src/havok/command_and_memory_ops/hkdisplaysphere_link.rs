@@ -100,7 +100,7 @@ fn visit_subdivide_recursive(e: &mut Engine, block: u32, triangle: u32, radius: 
         let middle = midpoint(e, corner_c, corner_b);
         store_vec(e, vertex(1), middle);
         let next_depth =
-            crate::native::to_float(f64::from(x87_quiet(depth)) - e.global::<f64>(ONE_DOUBLE));
+            (x87_step(f64::from(x87_quiet(depth))) - e.global::<f64>(ONE_DOUBLE)).single();
         let middle = midpoint(e, corner_c, corner_a);
         store_vec(e, vertex(2), middle);
         let fresh = triangles.wrapping_add(old_triangles << 4);

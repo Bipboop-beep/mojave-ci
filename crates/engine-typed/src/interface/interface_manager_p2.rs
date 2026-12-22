@@ -876,10 +876,15 @@ pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
             if index == TUTORIAL_MESSAGE_COUNT {
                 break;
             }
-            if e.inline_helper()
-                .call(0x0071_8840, &args![this, index])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_8840,
+                crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(
+                    e,
+                    this.cast(),
+                    index
+                )
+            ) {
                 packed |= 1 << bit;
             }
         }

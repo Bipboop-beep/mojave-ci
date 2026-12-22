@@ -7006,7 +7006,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                     e,
                     crate::word_as(weapon),
                     crate::word_as(modded as u32)
-                )
+                ); words weapon, u32::from(modded)
             )
             .into_ret()
             .f64();
@@ -8695,7 +8695,7 @@ pub fn vats_menu_get_shot_burst_count(e: &mut Engine, action: u32, long_burst: u
             e,
             crate::word_as(weapon),
             crate::word_as(modded as u32)
-        )
+        ); words weapon, u32::from(modded)
     )
     .into_ret()
     .f64();

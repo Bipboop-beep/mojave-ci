@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `hkMath::hkFloatToInt` (`00cbfef0`, cdecl `(float)`, answers the integer in `EAX`).
 const FLOAT_TO_INT: u32 = 0x00cb_fef0;
@@ -42,7 +43,7 @@ pub fn hk_color_rgb_from_floats(
     let mut converted = [0u32; 4];
     for (slot, value) in [(3, fourth), (0, first), (1, second), (2, third)] {
         let scale: f64 = e.global(COLOR_SCALE);
-        let scaled = (f64::from(x87_quiet(value)) * scale) as f32;
+        let scaled = (x87_step(f64::from(x87_quiet(value))) * scale).single();
         converted[slot] = e.call(FLOAT_TO_INT, &args![scaled]).u32();
     }
     e.call(

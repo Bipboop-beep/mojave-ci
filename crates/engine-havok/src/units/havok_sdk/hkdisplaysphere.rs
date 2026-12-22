@@ -192,7 +192,8 @@ pub fn subdivide_recursive(e: &mut Engine, block: u32, triangle: u32, radius: f3
         store_vec(e, vertex(0), middle);
         let middle = midpoint(e, corner_c, corner_b);
         store_vec(e, vertex(1), middle);
-        let next_depth = (f64::from(x87_quiet(depth)) - e.global::<f64>(ONE_DOUBLE)) as f32;
+        let next_depth =
+            (x87_step(f64::from(x87_quiet(depth))) - e.global::<f64>(ONE_DOUBLE)).single();
         let middle = midpoint(e, corner_c, corner_a);
         store_vec(e, vertex(2), middle);
         let fresh = triangles.wrapping_add(old_triangles << 4);

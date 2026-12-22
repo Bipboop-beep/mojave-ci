@@ -129,7 +129,7 @@ pub fn pack_32_writes_the_sign_bits_alone_when_xyz_are_zero(e: &mut Engine, quat
     );
     let second = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,ratio); registers ratio).i32();
     let w_bits = x87_quiet_bits(abs_bits[3]);
-    let one_minus_w = float_round_trip(rounded(1.0 - x87_load32(w_bits)));
+    let one_minus_w = float_round_trip(rounded((x87_step(1.0) - x87_load32(w_bits)).value()));
     let first_squared = first.wrapping_mul(first);
     let low_bits = u32::from_ne_bytes(second.wrapping_add(first_squared).to_ne_bytes());
     let root = float_round_trip(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,one_minus_w); registers one_minus_w).f64());
@@ -232,13 +232,23 @@ pub fn unpack_32_builds_the_polar_form_and_applies_the_signs(
 
     let sin_a = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(a_bits)); registers x87_load32(a_bits)).f64());
     let cos_b = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,x87_load32(b_bits)); registers x87_load32(b_bits)).f64());
-    let step = store_float(rounded(x87_load32(cos_b) * x87_m32(sin_a)));
-    let x_bits = store_float(rounded(x87_load32(step) * x87_m32(s_bits)));
+    let step = store_float(rounded(
+        (x87_step(x87_load32(cos_b)) * x87_m32(sin_a)).value(),
+    ));
+    let x_bits = store_float(rounded(
+        (x87_step(x87_load32(step)) * x87_m32(s_bits)).value(),
+    ));
     let sin_b = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(b_bits)); registers x87_load32(b_bits)).f64());
-    let step = store_float(rounded(x87_load32(sin_b) * x87_m32(sin_a)));
-    let y_bits = store_float(rounded(x87_load32(step) * x87_m32(s_bits)));
+    let step = store_float(rounded(
+        (x87_step(x87_load32(sin_b)) * x87_m32(sin_a)).value(),
+    ));
+    let y_bits = store_float(rounded(
+        (x87_step(x87_load32(step)) * x87_m32(s_bits)).value(),
+    ));
     let cos_a = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,x87_load32(a_bits)); registers x87_load32(a_bits)).f64());
-    let z_bits = store_float(rounded(x87_load32(cos_a) * x87_m32(s_bits)));
+    let z_bits = store_float(rounded(
+        (x87_step(x87_load32(cos_a)) * x87_m32(s_bits)).value(),
+    ));
     let out = out.addr();
     e.mem.set_u32(out, x_bits);
     e.mem.set_u32(out + 4, y_bits);

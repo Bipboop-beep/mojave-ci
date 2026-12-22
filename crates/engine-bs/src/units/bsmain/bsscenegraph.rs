@@ -469,7 +469,7 @@ pub fn bs_scene_graph_set_camera_fov(
     }
     let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS);
     let half: f64 = e.global(HALF);
-    let half_angle = ((x87_quiet(fov) as f64 * degrees_to_radians) * half) as f32;
+    let half_angle = ((x87_step(x87_quiet(fov) as f64) * degrees_to_radians) * half).single();
 
     e.with_stack(FRUSTUM_SIZE, |e, frustum| {
         let frustum = frustum.addr();
@@ -558,7 +558,7 @@ pub fn bs_scene_graph_get_far_distance(e: &mut Engine, this: Graph) -> f32 {
     let max = load_float(e, NO_LOD_FAR_DISTANCE_MAX);
     let min = load_float(e, NO_LOD_FAR_DISTANCE_MIN);
     let pct = load_float(e, NO_LOD_FAR_DISTANCE_PCT);
-    (((pct - 0.0) / 1.0) * (max - min) + min) as f32
+    (x87_step(pct - 0.0) * (x87_step(max) - min).value() + min).single()
 }
 
 // Translated from 00c52520 (decompiled, FalloutNV.exe 1.4.0.525)

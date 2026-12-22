@@ -9021,7 +9021,7 @@ pub fn dodge_score(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
             crate::ai::fields::combatstate_read_f32_at_c8(e, crate::word_as(style))
         )
     };
-    score = to_float(score as f64 * x87_quiet(situation_mult) as f64);
+    score = (x87_step(score as f64) * x87_quiet(situation_mult) as f64).single();
     score
 }
 
@@ -9051,7 +9051,7 @@ pub fn combat_formulas_calc_weapon_damage(
         (skill, quality as f32)
     };
     let damage_mult = setting(e, SETTING_DAMAGE_WEAPON_MULT);
-    let weapon_damage = to_float(damage_mult as f64 * quality as f64);
+    let weapon_damage = (x87_step(damage_mult as f64) * quality as f64).single();
 
     let mut attack_bonus = 0.0f32;
     if !item_change.is_null() {
@@ -9137,7 +9137,7 @@ pub fn combat_formulas_calc_weapon_damage(
                 + skill_base as f64)
                 .single();
     }
-    let scaled = to_float(skill_factor as f64 * scale as f64);
+    let scaled = (x87_step(skill_factor as f64) * scale as f64).single();
 
     let mut ammo_bonus = 0.0f32;
     if !flag_1c && !weapon.is_null() {
@@ -9297,7 +9297,7 @@ pub fn combat_formulas_get_weapon_rate_of_fire(
             &args![weapon, mod_active as u32, 0u32, holder],
         )
         .u8();
-    to_float(projectiles as f64 * rate as f64)
+    (x87_step(projectiles as f64) * rate as f64).single()
 }
 
 // Typed from 00645dc0
@@ -9430,9 +9430,9 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                     )
                 )
             };
-            let per_clip = to_float(reload_time as f64 / clip as f64);
+            let per_clip = (x87_step(reload_time as f64) / clip as f64).single();
             let combined = ((x87_step(1.0) / shots_per_second as f64) + per_clip as f64).single();
-            shots_per_second = to_float(1.0 / combined as f64);
+            shots_per_second = (x87_step(1.0) / combined as f64).single();
         }
     }
     let speed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4620, crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(e, crate::word_as(weapon)); registers weapon).f64();
@@ -9572,7 +9572,7 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     if x87_compare(health as f64, zero) & 0x41 != 0 {
         return false;
     }
-    let remaining = to_float(health as f64 - amount as f64);
+    let remaining = (x87_step(health as f64) - amount as f64).single();
     if x87_compare(remaining as f64, zero) & 0x41 != 0 {
         return false;
     }
@@ -9584,7 +9584,7 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     if !parity_even(x87_compare(base_threshold as f64, percent_of_maximum as f64) & 0x05) {
         return true;
     }
-    let fraction = to_float(amount_double / health as f64);
+    let fraction = (x87_step(amount_double) / health as f64).single();
     let percent_of_health = (x87_step(fraction as f64) * hundred).single();
     let current_threshold = setting(e, SETTING_KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
     if parity_even(x87_compare(current_threshold as f64, percent_of_health as f64) & 0x05) {
@@ -9616,7 +9616,7 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
     let force = (x87_step(amount_double) * damage_mult as f64 + damage_base as f64).single();
-    let mut chance = to_float(force as f64 / resistance as f64);
+    let mut chance = (x87_step(force as f64) / resistance as f64).single();
     let chance_limit = setting(e, SETTING_KNOCKDOWN_CHANCE);
     if !parity_even(x87_compare(chance_limit as f64, chance as f64) & 0x41) {
         chance = setting(e, SETTING_KNOCKDOWN_CHANCE);
@@ -9703,7 +9703,7 @@ pub fn stance_spread(
     }
     if !flag_18 {
         let standing = setting(e, SETTING_STANDING_SPREAD_PENALTY);
-        spread = to_float(spread as f64 + standing as f64);
+        spread = (x87_step(spread as f64) + standing as f64).single();
     }
     if walking {
         let walking_penalty = setting(e, SETTING_WALKING_SPREAD_PENALTY);
@@ -9714,7 +9714,7 @@ pub fn stance_spread(
     }
     if !aimed {
         let unaimed = setting(e, SETTING_UNAIMED_SPREAD_PENALTY);
-        spread = to_float(spread as f64 + unaimed as f64);
+        spread = (x87_step(spread as f64) + unaimed as f64).single();
     }
     let owner = actor_value_owner(actor);
     let first_arm = {
@@ -9747,14 +9747,14 @@ pub fn stance_spread(
             } else {
                 setting(e, SETTING_CRIPPLED_ARMS_1H_SPREAD_PENALTY)
             };
-            spread = to_float(spread as f64 + penalty as f64);
+            spread = (x87_step(spread as f64) + penalty as f64).single();
         } else if is_zero(first_arm) || is_zero(second_arm) {
             if e.inline_helper().call(0x0064_6cb0, &args![weapon]).bool() {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_2H_SPREAD_PENALTY);
-                spread = to_float(spread as f64 + penalty as f64);
+                spread = (x87_step(spread as f64) + penalty as f64).single();
             } else if is_zero(second_arm) {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_1H_SPREAD_PENALTY);
-                spread = to_float(spread as f64 + penalty as f64);
+                spread = (x87_step(spread as f64) + penalty as f64).single();
             }
         }
     }
@@ -9780,7 +9780,7 @@ pub fn stance_spread(
         crate::facegen::ninode::grouping(e, crate::word_as(weapon))
     );
     let strength_penalty = typed_call!(crate::forms::FAMILY, 0x0064_7810, crate::forms::impact_records::strength_penalty(e, weapon_value, strength, perk_term); inline);
-    spread = to_float(spread as f64 + strength_penalty as f64);
+    spread = (x87_step(spread as f64) + strength_penalty as f64).single();
     let skill = if weapon.is_null() {
         0x2d
     } else {
@@ -9805,12 +9805,12 @@ pub fn stance_spread(
     )
     .addr();
     let skill_penalty = typed_call!(crate::forms::FAMILY, 0x0064_7870, crate::forms::impact_records::skill_penalty(e, weapon_skill_requirement, skill_truncated, 0); inline);
-    spread = to_float(spread as f64 + skill_penalty as f64);
+    spread = (x87_step(spread as f64) + skill_penalty as f64).single();
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
     let skill_scale =
         (x87_step(1.0) - x87_step(skill_float as f64) * wobble as f64 * hundredth).single();
-    spread = to_float(spread as f64 * skill_scale as f64);
+    spread = (x87_step(spread as f64) * skill_scale as f64).single();
     let minimum = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
     if x87_compare(minimum as f64, spread as f64) & 0x41 == 0 {
         spread = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
@@ -9857,7 +9857,7 @@ pub fn owner_value_fraction(e: &mut Engine, owner: Ptr, weapon: Ptr) -> f32 {
     } else {
         e.vcall(owner.addr(), 0xc, &args![0xeu32]).f32()
     };
-    let mut result = to_float(value as f64 / divisor as f64);
+    let mut result = (x87_step(value as f64) / divisor as f64).single();
     if !weapon.is_null() {
         let factor = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1eb0, crate::ai::character::equipped_weight(e, crate::word_as(weapon)); registers weapon).f64();
         if x87_compare(factor, zero) & 0x01 == 0 {
@@ -9913,7 +9913,7 @@ pub fn strength_penalty(e: &mut Engine, required: u32, strength: u32, bonus: u32
         e.mem.i32(slot.addr())
     });
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    to_float(penalty as f64 * clamped as f64)
+    (x87_step(penalty as f64) * clamped as f64).single()
 }
 
 // Typed from 00647870
@@ -9946,16 +9946,16 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
         });
     }
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    to_float(penalty as f64 * steps as f64)
+    (x87_step(penalty as f64) * steps as f64).single()
 }
 
 // Typed from 00647920
 pub fn combat_formulas_calc_explosion_power(_e: &mut Engine, first: f32, second: f32) -> f32 {
     let mut power = 0.0f32;
     if !parity_even(x87_compare(second as f64, first as f64) & 0x41) {
-        power = to_float(second as f64 / first as f64);
-        power = to_float(power as f64 * power as f64);
-        power = to_float(1.0 - power as f64);
+        power = (x87_step(second as f64) / first as f64).single();
+        power = (x87_step(power as f64) * power as f64).single();
+        power = (x87_step(1.0) - power as f64).single();
     }
     power
 }

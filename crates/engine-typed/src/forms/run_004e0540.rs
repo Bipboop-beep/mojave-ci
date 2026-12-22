@@ -1100,7 +1100,7 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
                 crate::word_as(this),
                 crate::word_as(camera),
                 crate::word_as(refresh)
-            )
+            ); words this, camera, refresh
         );
         let settled = typed_call!(
             crate::scene::FAMILY,
@@ -1120,7 +1120,7 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
                     crate::word_as(this),
                     crate::word_as(camera),
                     crate::word_as(refresh)
-                )
+                ); words this, camera, refresh
             );
             e.set_global(WATER_REFRESH, 0u8);
             if engine_core::typed_call!(

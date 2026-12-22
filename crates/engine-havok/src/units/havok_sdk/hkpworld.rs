@@ -2342,7 +2342,7 @@ pub fn hkp_world_add_entity_batch(
         };
         let input = e.mem.u32(world + 0x78);
         let half: f64 = e.global(HALF);
-        let half_time = (f64::from(x87_quiet(e.mem.f32(input + 8))) * half) as f32;
+        let half_time = (x87_step(f64::from(x87_quiet(e.mem.f32(input + 8)))) * half).single();
         let mut index = 0i32;
         while index < count {
             let entity = e

@@ -386,7 +386,7 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
                             e,
                             crate::word_as(land),
                             crate::word_as(u32::from(flag))
-                        )
+                        ); words land, u32::from(flag)
                     );
                 }
             }

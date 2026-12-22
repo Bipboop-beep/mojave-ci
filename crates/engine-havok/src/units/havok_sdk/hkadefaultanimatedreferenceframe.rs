@@ -335,7 +335,7 @@ pub fn fn_00e41bf0(
 ) {
     let out = out.addr();
     let transforms = transforms.addr();
-    let ratio = f64::from(x87_quiet(time)) / f64::from(x87_quiet(duration));
+    let ratio = (x87_step(f64::from(x87_quiet(time))) / f64::from(x87_quiet(duration))).value();
     let last = count.wrapping_sub(1);
     let mut span = f64::from(last as i32);
     if (last as i32) < 0 {

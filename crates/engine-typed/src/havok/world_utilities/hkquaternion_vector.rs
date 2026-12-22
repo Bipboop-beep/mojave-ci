@@ -69,21 +69,33 @@ pub fn hk_quaternion_set_slerp(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, t:
             1.0 - rounded((x87_step(work_value) * work_value).value()),
         ));
         let sine = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(sin_squared)); registers x87_load32(sin_squared)).f64());
-        let inverse = store_float(rounded(1.0 / x87_load32(sine)));
-        let scaled = store_float(rounded(x87_load32(theta) * x87_m32(t_bits)));
-        let rest = store_float(rounded(x87_load32(theta) - x87_m32(scaled)));
+        let inverse = store_float(rounded((x87_step(1.0) / x87_load32(sine)).value()));
+        let scaled = store_float(rounded(
+            (x87_step(x87_load32(theta)) * x87_m32(t_bits)).value(),
+        ));
+        let rest = store_float(rounded(
+            (x87_step(x87_load32(theta)) - x87_m32(scaled)).value(),
+        ));
         let sine_rest = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, x87_load32(rest)); registers x87_load32(rest)).f64());
-        let first = store_float(rounded(x87_load32(sine_rest) * x87_m32(inverse)));
+        let first = store_float(rounded(
+            (x87_step(x87_load32(sine_rest)) * x87_m32(inverse)).value(),
+        ));
         let sine_scaled = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, x87_load32(scaled)); registers x87_load32(scaled)).f64());
-        let second_unsigned = store_float(rounded(x87_load32(sine_scaled) * x87_m32(inverse)));
-        let second = store_float(rounded(x87_load32(second_unsigned) * x87_m32(sign)));
+        let second_unsigned = store_float(rounded(
+            (x87_step(x87_load32(sine_scaled)) * x87_m32(inverse)).value(),
+        ));
+        let second = store_float(rounded(
+            (x87_step(x87_load32(second_unsigned)) * x87_m32(sign)).value(),
+        ));
         add_ps(
             mul_ps([f32::from_bits(second); 4], q2),
             mul_ps([f32::from_bits(first); 4], q1),
         )
     } else {
-        let one_minus_t = store_float(rounded(1.0 - x87_load32(t_bits)));
-        let signed_t = store_float(rounded(x87_load32(t_bits) * x87_m32(sign)));
+        let one_minus_t = store_float(rounded((x87_step(1.0) - x87_load32(t_bits)).value()));
+        let signed_t = store_float(rounded(
+            (x87_step(x87_load32(t_bits)) * x87_m32(sign)).value(),
+        ));
         add_ps(
             mul_ps([f32::from_bits(signed_t); 4], q2),
             mul_ps([f32::from_bits(one_minus_t); 4], q1),

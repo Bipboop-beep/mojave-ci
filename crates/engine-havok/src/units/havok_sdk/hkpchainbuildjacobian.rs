@@ -16,6 +16,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{load_vec, store_vec, sum3, zip_with, Vec4};
+use engine_core::x87::x87_step;
 
 /// `0x00cd5530` (cdecl, `(destination, a, b)`): the product of two 3-row matrices, row `i` of
 /// the destination being `b[i].x * a[0] + b[i].y * a[1] + b[i].z * a[2]`.
@@ -213,7 +214,8 @@ pub fn hk_ball_socket_chain_build_jacobian(
 ) {
     let out = out.addr();
     let header = e.mem.u32(out);
-    let biased = f64::from(x87_quiet(e.mem.f32(header))) + e.mem.f64(HEADER_BIAS);
+    let biased =
+        (x87_step(f64::from(x87_quiet(e.mem.f32(header)))) + e.mem.f64(HEADER_BIAS)).value();
     e.mem.set_f32(header, biased as f32);
     e.mem.set_f32(header + 8, x87_quiet(word_8));
     e.mem.set_f32(header + 0xc, x87_quiet(word_c));

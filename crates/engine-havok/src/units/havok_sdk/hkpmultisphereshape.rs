@@ -14,6 +14,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpMultiSphereShape` (Xbox PDB), 0xa0 bytes.
@@ -305,12 +306,13 @@ pub fn fn_00d2a960(
         }
         let radius = x87_quiet(e.mem.f32(sphere_address + 0xc));
         let radius_squared = (radius as f64 * radius as f64) as f32;
-        let b_squared = doubled as f64 * doubled as f64;
+        let b_squared = (x87_step(doubled as f64) * doubled as f64).value();
         let direction_squared: Vec4 = direction.map(|lane| lane * lane);
         let c = sum_lanes(direction_squared);
         let gap = (a as f64 - radius_squared as f64) as f32;
         let four: f64 = e.global(FOUR);
-        let discriminant = (b_squared - gap as f64 * (c as f64 * four)) as f32;
+        let discriminant =
+            (x87_step(b_squared) - x87_step(gap as f64) * (x87_step(c as f64) * four)).single();
         // `FCOM` against 0, `TEST AH,0x41`: skipped when not above 0 (NaN passes).
         let not_above = discriminant <= 0.0;
         if not_above {
@@ -320,7 +322,7 @@ pub fn fn_00d2a960(
         let root = e.call(X87_SQRT, &args![discriminant as f64]).f64() as f32;
         let near = (negated as f64 - root as f64) as f32;
         let half: f64 = e.global(HALF);
-        let parameter = (near as f64 * half) as f32;
+        let parameter = (x87_step(near as f64) * half).single();
         // `FCOM C, t`: skipped when `C <= t`.
         if c <= parameter {
             continue;

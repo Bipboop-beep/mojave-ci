@@ -627,7 +627,7 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
         e.mem.set_u8(first_byte, byte);
         let byte = e.call(INVENTORY_BYTE_GET, &[]).u8();
         e.mem.set_u8(second_byte, byte);
-        let byte = fn_00706830(e);
+        let byte = e.call(0x0070_6830, &[]).u8();
         e.mem.set_u8(third_byte, byte);
         for (data, size) in [
             (trait_value, 4u32),
@@ -646,7 +646,9 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
 
         e.call(MEMSET, &args![text, 0u32, STATE_STRING_SIZE]);
         let current = manager(e);
-        let size = fn_00706810(e, current + MANAGER_SUBOBJECT);
+        let size = e
+            .call(0x0070_6810, &args![current + MANAGER_SUBOBJECT])
+            .i32();
         e.mem.set_i32(length, size);
         let current = manager(e);
         e.call(
@@ -1905,7 +1907,7 @@ pub fn interface_is_current_rendered_menu_topmost(e: &mut Engine) -> bool {
 // Translated from 00707b40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Returns [`fn_00707b50`].
 pub fn fn_00707b40(e: &mut Engine) -> u8 {
-    fn_00707b50(e)
+    e.call(0x0070_7b50, &[]).u8()
 }
 
 // Translated from 00707b50 (decompiled, FalloutNV.exe 1.4.0.525)

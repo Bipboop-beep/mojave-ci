@@ -7,7 +7,6 @@
 
 use crate::scene::{self, frame};
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
@@ -517,12 +516,12 @@ fn reciprocal_size(e: &Engine, size: u32) -> u32 {
     if (size as i32) < 0 {
         let two_to_32 = f64::from(f32::from_bits(e.mem.u32(TWO_TO_32)));
         value = if main {
-            crate::native::round_to_24_bits((x87_step(value) + two_to_32).value())
+            crate::native::round_to_24_bits(value + two_to_32)
         } else {
-            (x87_step(value) + two_to_32).value()
+            value + two_to_32
         };
     }
-    let quotient = (x87_step(1.0) / value).value();
+    let quotient = 1.0 / value;
     let quotient = if main {
         crate::native::round_to_24_bits(quotient)
     } else {

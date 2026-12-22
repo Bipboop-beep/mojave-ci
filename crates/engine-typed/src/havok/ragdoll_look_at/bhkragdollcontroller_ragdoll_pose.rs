@@ -13,6 +13,7 @@ use crate::havok::ragdoll_motion::xorps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Lanes = [f32; 4];
 
 fn load4(e: &Engine, address: u32) -> [f32; 4] {
@@ -85,7 +86,9 @@ fn compose_with_parent(
 fn quarter_turn_minus_arc_cosine(e: &mut Engine, dot: f32) -> u32 {
     let loaded = x87_load32(dot.to_bits());
     let angle = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a1d0, crate::crt::math_a::ci_acos(e,loaded); registers loaded).f64());
-    store_float(rounded(e.mem.f64(QUARTER_TURN) - x87_load32(angle)))
+    store_float(rounded(
+        (x87_step(e.mem.f64(QUARTER_TURN)) - x87_load32(angle)).value(),
+    ))
 }
 
 fn target_bone_transform(e: &mut Engine, base: u32) -> u32 {

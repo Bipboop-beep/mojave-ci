@@ -7,11 +7,12 @@ use crate::havok::mesh_support::grown_bounds::lane_sub;
 use crate::havok::mesh_support::grown_bounds::sse_nan;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 fn reciprocal(bits: u32) -> u32 {
-    let x = 1.0 / x87_load32(bits);
+    let x = (x87_step(1.0) / x87_load32(bits)).value();
     let value = if crate::native::float_precision() {
         crate::native::round_to_24_bits(x)
     } else {

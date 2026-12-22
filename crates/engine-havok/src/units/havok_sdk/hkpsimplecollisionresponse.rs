@@ -12,6 +12,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_vec, movhlps, movlhps, shufps, store_vec, sum3, unpckhps,
     unpcklps,
 };
+use engine_core::x87::x87_step;
 
 /// `hkMatrix3::transpose` (`00cd4b60`, `this` = the matrix).
 const MATRIX_TRANSPOSE: u32 = 0x00cd_4b60;
@@ -310,8 +311,10 @@ pub fn hk_simple_collision_response_solve_single_contact(
 /// contact position minus `(1 - f) * body[+0x50] + body[+0x60] * f` to `block`, and
 /// virtual slot `0x28` of the body fills `block + 0x10`.
 fn prepare_block(e: &mut Engine, contact: u32, time: f32, body: u32, block: u32) {
-    let elapsed = f64::from(x87_quiet(time)) - f64::from(x87_quiet(e.mem.f32(body + 0x5c)));
-    let blend = (elapsed * f64::from(x87_quiet(e.mem.f32(body + 0x6c)))) as f32;
+    let elapsed = (x87_step(f64::from(x87_quiet(time)))
+        - f64::from(x87_quiet(e.mem.f32(body + 0x5c))))
+    .value();
+    let blend = (x87_step(elapsed) * f64::from(x87_quiet(e.mem.f32(body + 0x6c)))).single();
     copy_vec(e, body + 0xc0, block + 0x40);
     let ones = load_vec(e, UNIT_VECTOR);
     let before = mul(sub(ones, splat(blend)), load_vec(e, body + 0x50));

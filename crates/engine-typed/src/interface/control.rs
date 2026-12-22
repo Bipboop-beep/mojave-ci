@@ -256,9 +256,9 @@ fn component_slider_ratio(e: &mut Engine, option: Ptr) -> f32 {
     let value = f64::from(i32::from_ne_bytes(
         (e.mem.u32(option.addr() + FIELD_14)).to_ne_bytes(),
     ));
-    crate::native::to_float(
-        value / (f64::from((e.mem.u32(option.addr() + FIELD_20)).wrapping_sub(1))),
-    )
+    (engine_core::x87::x87_step(value)
+        / f64::from(e.mem.u32(option.addr() + FIELD_20).wrapping_sub(1)))
+    .single()
 }
 
 pub(super) fn component_setting_float(e: &mut Engine, setting: u32) -> f32 {
@@ -5196,7 +5196,6 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0077_00f0, hudmainmenu_update_offset(Ptr, Ptr) -> f64),
         entry!(0x0077_28f0, hud_main_menu_set_region_text(Ptr)),
         entry!(0x0077_2aa0, hudmainmenu_update_global(Ptr)),
-        entry!(0x0077_2c30, hud_main_menu_set_worldspace_text(Ptr)),
         entry!(0x0077_3050, hudmainmenu_initialize_globals()),
         entry!(
             0x0077_37c0,

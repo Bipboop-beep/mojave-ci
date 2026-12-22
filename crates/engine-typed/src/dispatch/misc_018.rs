@@ -17,8 +17,6 @@ use engine_core::x87::{
     x87_store32, x87_sub,
 };
 
-use crate::native::to_float;
-
 use super::refs::word_108;
 use super::FAMILY;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};

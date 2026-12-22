@@ -755,7 +755,8 @@ fn update_bodies(
     level: u32,
     found: u32,
 ) {
-    let timer = f64::from(fld(e, this.addr() + 0x1c)) - f64::from(x87_quiet(delta));
+    let timer =
+        (x87_step(f64::from(fld(e, this.addr() + 0x1c))) - f64::from(x87_quiet(delta))).value();
     e.set(this, TESWaterListener::fSplashTimer, timer as f32);
     let range = setting_float(e, 0x011d_05d4);
     let range = (f64::from(range) * f64::from(range)) as f32;
@@ -1523,7 +1524,9 @@ pub fn fn_00630170(
 /// `00630aa0` of `setting * -1 * delta`.
 fn damping(e: &mut Engine, setting: u32, delta: f32) -> f32 {
     let value = setting_float(e, setting);
-    let rate = (f64::from(value) * e.global::<f64>(MINUS_ONE) * f64::from(x87_quiet(delta))) as f32;
+    let rate =
+        (x87_step(f64::from(value)) * e.global::<f64>(MINUS_ONE) * f64::from(x87_quiet(delta)))
+            .single();
     e.inline_helper().call(0x0063_0aa0, &args![rate]).f32()
 }
 

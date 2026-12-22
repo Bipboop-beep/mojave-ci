@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 // Translated from 00c2a9c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiPSysGravityFieldModifier::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body at `00c31750`,

@@ -235,11 +235,13 @@ pub fn calc_aabb_and_query_tree(
             let combined = ((x87_step(f64::from(other_radius)) + f64::from(radius))
                 * f64::from(other_mass))
             .single();
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
+            let margin =
+                (x87_step(f64::from(x87_quiet(e.mem.f32(input_address + 8)))) * half).value();
             let tolerance =
                 ((x87_step(f64::from(combined)) + f64::from(own_term)) + margin).single();
             e.vcall(shape_a, 0x1c, &args![transform, tolerance, bounds]);
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
+            let margin =
+                (x87_step(f64::from(x87_quiet(e.mem.f32(input_address + 8)))) * half).value();
             let growth = ((x87_step(margin) + f64::from(e.mem.f32(a_state + 0xa0)))
                 + f64::from(own_term))
             .single();
@@ -273,7 +275,8 @@ pub fn calc_aabb_and_query_tree(
             sdk::store4(e, bounds + 0x10, upper);
             (lower, upper, box_extents, total)
         } else {
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
+            let margin =
+                (x87_step(f64::from(x87_quiet(e.mem.f32(input_address + 8)))) * half).value();
             e.vcall(shape_a, 0x1c, &args![transform, to_float(margin), bounds]);
             let lower = load(e, bounds);
             let upper = load(e, bounds + 0x10);
@@ -287,7 +290,8 @@ pub fn calc_aabb_and_query_tree(
             if inside {
                 return -1;
             }
-            let margin = to_float(f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half);
+            let margin =
+                (x87_step(f64::from(x87_quiet(e.mem.f32(input_address + 8)))) * half).single();
             let growth_factor = x87_quiet(e.global::<f32>(GROWTH_FACTOR));
             let sweep_factor = x87_quiet(e.global::<f32>(SWEEP_FACTOR));
             let margin_vector = [margin; 4];

@@ -5,6 +5,7 @@ use super::shared::CAPACITY_MASK;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn record_address(e: &Engine, this: u32, index: i32) -> u32 {
     e.mem
         .u32(this + 8)
@@ -109,8 +110,12 @@ pub fn stores_the_averages(
         let count = e.mem.u32(list.addr() + 4) as i32;
         if count != 0 {
             let divisor = x87_load32(store_float(f64::from(count)));
-            let average_first = store_float(rounded(x87_load32(first.to_bits()) / divisor));
-            let average_second = store_float(rounded(x87_m32(second.to_bits()) / divisor));
+            let average_first = store_float(rounded(
+                (x87_step(x87_load32(first.to_bits())) / divisor).value(),
+            ));
+            let average_second = store_float(rounded(
+                (x87_step(x87_m32(second.to_bits())) / divisor).value(),
+            ));
             if count > 0 {
                 let mut position: i32 = 0;
                 loop {

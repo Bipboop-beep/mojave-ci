@@ -131,12 +131,15 @@ pub fn hkp_simple_constraint_contact_mgr_add_contact_point_impl(
             {
                 let mass_b = store_float(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ca_c860, crate::dispatch::methods::get_offset_5(e,crate::word_as(body_b)); registers body_b).f64());
                 let mass_a = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ca_c860, crate::dispatch::methods::get_offset_5(e,crate::word_as(body_a)); registers body_a).f64();
-                let sum = store_float(rounded(mass_a + x87_m32(mass_b)));
+                let sum = store_float(rounded((x87_step(mass_a) + x87_m32(mass_b)).value()));
                 let tiny: f64 = e.global(TINY);
-                let inverse = store_float(rounded(1.0 / rounded(x87_load32(sum) + tiny)));
+                let inverse = store_float(rounded(
+                    1.0 / rounded((x87_step(x87_load32(sum)) + tiny).value()),
+                ));
                 let scale: f64 = e.global(MINUS_ONE_FIFTH);
                 let impulse = store_float(rounded(
-                    rounded(x87_load32(inverse) * scale) * x87_m32(dot.to_bits()),
+                    rounded((x87_step(x87_load32(inverse)) * scale).value())
+                        * x87_m32(dot.to_bits()),
                 ));
                 e.mem.set_u32(properties, impulse);
                 e.mem.set_u32(properties + 4, 0);

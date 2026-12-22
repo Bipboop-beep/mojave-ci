@@ -147,7 +147,7 @@ pub fn heights_are_quantised_to_16_bits_by_truncation(
     let minimum_value = x87_load32(minimum);
     e.mem
         .set_u32(this.wrapping_add(0x70), store_float(minimum_value));
-    let range = rounded(x87_m32(maximum) - minimum_value);
+    let range = rounded((x87_step(x87_m32(maximum)) - minimum_value).value());
     let scale = rounded((x87_step(range) / e.mem.f64(RANGE_DIVISOR)).value());
     e.mem.set_u32(this.wrapping_add(0x74), store_float(scale));
     let mut row = 0i32;
@@ -157,7 +157,9 @@ pub fn heights_are_quantised_to_16_bits_by_truncation(
             if e.mem.i32(this.wrapping_add(0x10)) > column {
                 loop {
                     let value = x87_load32(source_height(e, source, column, row));
-                    let offset = rounded(value - x87_m32(e.mem.u32(this.wrapping_add(0x70))));
+                    let offset = rounded(
+                        (x87_step(value) - x87_m32(e.mem.u32(this.wrapping_add(0x70)))).value(),
+                    );
                     let width = e.mem.i32(this.wrapping_add(0x10));
                     let quantised = rounded(offset / x87_m32(e.mem.u32(this.wrapping_add(0x74))));
                     let index = width.wrapping_mul(row).wrapping_add(column);

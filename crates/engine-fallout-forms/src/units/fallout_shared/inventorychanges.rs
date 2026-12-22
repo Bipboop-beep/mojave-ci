@@ -2618,7 +2618,7 @@ pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) ->
                     let key = e.call(EXTRA_GET_HOT_KEY, &args![extra]).u8() as i8;
                     if key as i32 == hot_key {
                         if iterator != 0 {
-                            oei_fast_inventory_iterator_scalar_deleting_destructor(e, iterator, 1);
+                            e.call(0x004b_f630, &args![iterator, 1u32]);
                         }
                         return item;
                     }
@@ -2631,7 +2631,7 @@ pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) ->
             }
         }
         if iterator != 0 {
-            oei_fast_inventory_iterator_scalar_deleting_destructor(e, iterator, 1);
+            e.call(0x004b_f630, &args![iterator, 1u32]);
         }
         0
     })
@@ -2705,7 +2705,7 @@ pub fn fn_004bf660(e: &mut Engine, this: Ptr<InventoryChanges>, low: i32, high: 
         }
     }
     if iterator != 0 {
-        oei_fast_inventory_iterator_scalar_deleting_destructor(e, iterator, 1);
+        e.call(0x004b_f630, &args![iterator, 1u32]);
     }
     array
 }
@@ -8469,7 +8469,7 @@ fn run_form_scripts(
 /// popped (the entry's list being cleared and deleted when that empties it).
 fn trim_extra_lists(e: &mut Engine, entry: u32, total: u32) {
     let mut list = e.mem.u32(entry);
-    if list == 0 || list_item(e, list) == 0 {
+    if list == 0 {
         return;
     }
     while total < e.call(LIST_COUNT_NONNULL, &args![list]).u32() {
@@ -10065,7 +10065,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
         if !e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool() {
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON && entry != 0 {
-                let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
+                let with_mod = e.call(0x004b_da70, &args![entry, 4u32]).bool();
                 weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -10119,7 +10119,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             }
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 is_weapon = true;
-                let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
+                let with_mod = e.call(0x004b_da70, &args![entry, 4u32]).bool();
                 mod_weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -10336,7 +10336,7 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
         {
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
-                let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
+                let with_mod = e.call(0x004b_da70, &args![entry, 4u32]).bool();
                 weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -11962,7 +11962,7 @@ fn for_each_fast_item(
     this: Ptr<InventoryChanges>,
     mut visit: impl FnMut(&mut Engine, u32) -> bool,
 ) {
-    let iterator = inventory_changes_start_oei_fast_inventory_iteration(e, this);
+    let iterator = e.call(START_FAST_ITERATION, &args![this]).u32();
     loop {
         let item = e
             .call(0x004c_a330, &engine_core::args![this, iterator])
@@ -11975,7 +11975,7 @@ fn for_each_fast_item(
         }
     }
     if iterator != 0 {
-        oei_fast_inventory_iterator_scalar_deleting_destructor(e, iterator, 1);
+        e.call(0x004b_f630, &args![iterator, 1u32]);
     }
 }
 

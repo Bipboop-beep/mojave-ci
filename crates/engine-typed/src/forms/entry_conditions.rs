@@ -2639,7 +2639,7 @@ pub fn combatformulas_query_setting_ai_melee_hand_mult(
     } else {
         component_setting(e, SETTING_AI_MELEE_WEAPON_MULT)
     };
-    crate::native::to_float(f64::from(value) * f64::from(multiplier))
+    (x87_step(f64::from(value)) * f64::from(multiplier)).single()
 }
 
 // Typed from 00644580
@@ -2690,7 +2690,7 @@ pub fn combatformulas_query_combat_style_block_skill_mult(
             )
         )
     };
-    score = crate::native::to_float(f64::from(score) * f64::from(situation_mult));
+    score = (x87_step(f64::from(score)) * f64::from(situation_mult)).single();
     let result = if flag_14 {
         f64::from(score)
     } else {
@@ -2780,9 +2780,8 @@ pub fn combatformulas_query_combat_style_attack_hand_bonus(
             )
         )
     };
-    score = crate::native::to_float(
-        f64::from(score) * f64::from(engine_core::x87::x87_quiet(situation_mult)),
-    );
+    score = (x87_step(f64::from(score)) * f64::from(engine_core::x87::x87_quiet(situation_mult)))
+        .single();
     let blocking_mult = if blocking {
         engine_core::x87::x87_quiet(engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2792,7 +2791,7 @@ pub fn combatformulas_query_combat_style_attack_hand_bonus(
     } else {
         1.0f32
     };
-    crate::native::to_float(f64::from(score) * f64::from(blocking_mult))
+    (x87_step(f64::from(score)) * f64::from(blocking_mult)).single()
 }
 
 // Typed from 006450f0
@@ -2961,7 +2960,7 @@ pub fn combatformulas_query_setting_block_skill_base(e: &mut Engine, value: i32)
 pub fn combat_formulas_calc_weapon_reach(e: &mut Engine, reach: f32) -> f32 {
     const SETTING_COMBAT_DISTANCE: u32 = 0x011c_f84c;
     let distance = component_setting(e, SETTING_COMBAT_DISTANCE);
-    crate::native::to_float(f64::from(reach) * f64::from(distance))
+    (x87_step(f64::from(reach)) * f64::from(distance)).single()
 }
 
 // Typed from 00646580
@@ -2996,7 +2995,7 @@ pub fn combat_formulas_get_knockback_speed(e: &mut Engine, target: Ptr, amount: 
     let damage_base = e.mem.f32(damage_base_pointer);
     let from_damage =
         ((x87_step(f64::from(amount)) * f64::from(damage_mult)) + f64::from(damage_base)).single();
-    crate::native::to_float(f64::from(from_agility) * f64::from(from_damage))
+    (x87_step(f64::from(from_agility)) * f64::from(from_damage)).single()
 }
 
 // Typed from 006466e0

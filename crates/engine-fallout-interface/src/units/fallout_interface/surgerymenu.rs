@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 // `SurgeryMenu` (Xbox PDB; the PC offsets are the code's): the animation state (+0x28),
 // the tiles (`pTiles`, +0x2c), the tool location (+0x74), the burning flag (+0x90), the

@@ -3,7 +3,6 @@ use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::x87_step;
 pub(super) fn convert_vertex_ids(
     e: &mut Engine,
     shapes: (u32, u32),

@@ -494,7 +494,9 @@ pub fn apply_key_frame(
                         let errors = errors.addr();
                         if errors != 0 {
                             let at = errors.wrapping_add(i.wrapping_mul(4));
-                            let sum = f64::from(x87_quiet(e.mem.f32(at))) + f64::from(ratio);
+                            let sum = (x87_step(f64::from(x87_quiet(e.mem.f32(at))))
+                                + f64::from(ratio))
+                            .value();
                             e.mem.set_f32(at, sum as f32);
                         }
                         rotation_result = add4(load_vec(e, f + 0x90), load_vec(e, f + 0x50));

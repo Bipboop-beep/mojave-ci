@@ -10,7 +10,6 @@
 use super::layout::{NavMesh, NavMeshInfo, NavMeshTriangle, SimpleArray};
 use super::{copy_point, double_global, float_global, FAMILY, FLOAT_MAX};
 use crate::culling::layout::NiPoint3;
-use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;

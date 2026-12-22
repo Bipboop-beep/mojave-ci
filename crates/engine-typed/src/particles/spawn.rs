@@ -12,7 +12,6 @@ use super::shared::{push_viewer_string, stream_read, stream_write};
 use super::FAMILY;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `NiPSysSpawnModifier` (Xbox PDB) fields, floats as their bits: the spawn generations (+0x18),

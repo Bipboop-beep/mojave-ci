@@ -1805,7 +1805,7 @@ pub fn show_message(
                 crate::word_as(0.0f32),
                 crate::word_as(arg6),
                 crate::word_as(arg7)
-            )
+            ); words arg0, arg1, arg2, 0u32, arg3, arg4, arg5, arg8, list, 1u32, -1i32, -1i32, 0.0f32, arg6, arg7
         )
     })
 }
@@ -1879,7 +1879,7 @@ pub fn show_message_full(
                 crate::word_as(0.0f32),
                 crate::word_as(arg7),
                 crate::word_as(arg8)
-            )
+            ); words arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg9, list, 1u32, -1i32, -1i32, 0.0f32, arg7, arg8
         )
     })
 }
@@ -1995,7 +1995,7 @@ pub fn show_message_and_wait(
                     crate::word_as(0.0f32),
                     crate::word_as(0.0f32),
                     crate::word_as(0.0f32)
-                )
+                ); words arg0, 0u32, 0u32, 0u32, 0x0070_4130u32, arg1, arg2, arg3, list, 1u32, -1i32, -1i32, 0.0f32, 0.0f32, 0.0f32
             )
         });
     if !created {

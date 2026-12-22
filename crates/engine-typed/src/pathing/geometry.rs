@@ -13,7 +13,7 @@ use super::navmesh::{cross_2d, product_below_zero, product_not_above_zero, xy};
 use super::{copy_point, double_global, float, float_global, get, real, FAMILY};
 use crate::culling::layout::NiPoint3;
 use crate::dispatch;
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;

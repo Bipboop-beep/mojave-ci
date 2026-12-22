@@ -2699,7 +2699,7 @@ pub fn hka_animation_get_frame_and_delta(
 ) {
     let frames = e.vcall(this.addr(), 0x20, &args![]).u32();
     let duration = e.mem.f32(this.addr() + 0xc);
-    let quotient = f64::from(x87_quiet(time)) / f64::from(x87_quiet(duration));
+    let quotient = (x87_step(f64::from(x87_quiet(time))) / f64::from(x87_quiet(duration))).value();
     let last = frames.wrapping_sub(1);
     let scaled = (x87_step(fild_unsigned(e, last)) * quotient).value();
     let position = f64::from(scaled as f32);

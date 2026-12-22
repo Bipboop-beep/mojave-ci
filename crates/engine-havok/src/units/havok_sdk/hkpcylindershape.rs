@@ -16,7 +16,6 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
-use engine_core::x87::x87_step;
 
 /// `+0x10`: the `hkpConvexShape` radius (Xbox PDB `m_radius`).
 const CONVEX_RADIUS: u32 = 0x10;

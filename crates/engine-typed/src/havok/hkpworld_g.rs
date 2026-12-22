@@ -15,7 +15,6 @@ use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::sync_direct;
 use engine_core::x87::x87_quiet;
-use engine_core::x87::x87_step;
 use engine_core::{args, Engine};
 
 /// The profiling stream's TLS index (`0126835c`).

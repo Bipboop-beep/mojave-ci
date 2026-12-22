@@ -2169,7 +2169,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
     let base = this.addr();
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     let x = e.call(POINTER_X, &args![interface]).f32();
-    let delta = (x as f64 - e.mem.f32(base + 0xb8) as f64) as f32;
+    let delta = (x87_step(x as f64) - e.mem.f32(base + 0xb8) as f64).single();
     if delta as f64 == e.global::<f64>(ZERO_DOUBLE) {
         return;
     }
@@ -2191,13 +2191,13 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
                 .call(TILE_GET_CHILD_BY_ID, &args![tile_word, 0x65u32])
                 .u32();
             let width = e.call(GET_FLOAT_TRAIT, &args![child, TRAIT_WIDTH]).f32();
-            let scale = (delta as f64 / width as f64) as f32;
+            let scale = (x87_step(delta as f64) / width as f64).single();
             let span = max.wrapping_sub(min);
             let start = e.mem.i32(base + 0xbc);
             // 7ae314..7ae32b: FILD, FILD, FMUL float, FADDP, FSTP float; here and below each
             // step rounds with the running thread's control word.
             let product = x87_mul(span as f64, x87_m32(scale.to_bits()));
-            let target = x87_add(start as f64, product) as f32;
+            let target = (x87_step(start as f64) + product).single();
             let rounded = e.call(ROUND_TO_STEP, &args![target, 1.0f32]).f32();
             let value = e.call(FTOL, &args![rounded as f64]).i32();
             if e.call(0x007b_3760, &args![Ptr::<()>::new(option), value])
@@ -2221,7 +2221,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         let width: f32 = e.global(ROTATE_WIDTH);
         // 7ae3c0..7ae3cf: FLD float, FDIV float, FMUL double, FSTP float.
         let ratio = x87_div(x87_load32(delta.to_bits()), x87_m32(width.to_bits()));
-        let angle = x87_mul(ratio, e.global::<f64>(TWO_PI_DOUBLE)) as f32;
+        let angle = (x87_step(ratio) * e.global::<f64>(TWO_PI_DOUBLE)).single();
         let moved = e.call(0x007b_1970, &args![this, angle, 0]).u8();
         e.call(0x007a_dc60, &engine_core::args![this, 5u32, moved != 0]);
         let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();

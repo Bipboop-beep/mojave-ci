@@ -126,7 +126,7 @@ pub fn add_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32, mo
         };
         let input = e.mem.u32(world + 0x78);
         let half: f64 = e.global(HALF);
-        let half_time = crate::native::to_float(f64::from(x87_quiet(e.mem.f32(input + 8))) * half);
+        let half_time = (x87_step(f64::from(x87_quiet(e.mem.f32(input + 8)))) * half).single();
         let mut index = 0i32;
         while index < count {
             let entity = e
@@ -1054,9 +1054,15 @@ fn ctor_collision_input_extents(e: &mut Engine, input: u32, cinfo: u32) {
         span[lane as usize] = high - low;
     }
     // FLD dword (x and y) and FDIVR; FDIV dword (z), all with the stack's 1.0.
-    let inverse_x = f32::from_bits(store_float(rounded(one / x87_load32(span[0].to_bits()))));
-    let inverse_y = f32::from_bits(store_float(rounded(one / x87_load32(span[1].to_bits()))));
-    let inverse_z = f32::from_bits(store_float(rounded(one / x87_m32(span[2].to_bits()))));
+    let inverse_x = f32::from_bits(store_float(rounded(
+        (x87_step(one) / x87_load32(span[0].to_bits())).value(),
+    )));
+    let inverse_y = f32::from_bits(store_float(rounded(
+        (x87_step(one) / x87_load32(span[1].to_bits())).value(),
+    )));
+    let inverse_z = f32::from_bits(store_float(rounded(
+        (x87_step(one) / x87_m32(span[2].to_bits())).value(),
+    )));
     let scale = e.global::<f32>(CTOR_EXTENT_SCALE);
     let scaled = [
         inverse_x * scale,
@@ -1111,7 +1117,9 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         };
         let row = world + 0x244 + 0x1c * level;
         // 00c95f8a: the linear factor times the gravity (FMUL ST0,ST2).
-        let linear = store_float(rounded(x87_load32(linear_bits) * gravity));
+        let linear = store_float(rounded(
+            (x87_step(x87_load32(linear_bits)) * gravity).value(),
+        ));
         let angular = x87_load32(angular_bits);
         let angular_gravity = rounded((x87_step(angular) * gravity).value());
         let linear = x87_load32(linear);
@@ -1126,7 +1134,7 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         e.mem
             .set_u32(row, store_float(rounded((x87_step(one) / linear).value())));
         // +4 (m_angularVelocityThresholdInv): FMUL dword (the angular scale), FDIVR ST0,ST5.
-        let scaled = rounded(linear * x87_m32(angular_scale));
+        let scaled = rounded((x87_step(linear) * x87_m32(angular_scale)).value());
         e.mem.set_u32(row + 4, store_float(rounded(one / scaled)));
         // +0xc (m_relativeSleepVelocityThreshold): FCOM with 0.0; the jump (C0 or C3) takes
         // a negative, zero or unordered factor to the large constant.

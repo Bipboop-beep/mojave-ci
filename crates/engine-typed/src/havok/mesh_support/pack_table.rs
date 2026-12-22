@@ -1,12 +1,14 @@
 use super::shared::rounded;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const PACK_TABLE: u32 = 0x011b_e488;
 
 const BYTE_SCALE: u32 = 0x0101_e568;
 
 fn scaled_fraction(e: &Engine, low: f32, high: f32, value: f32, scale: u32) -> f64 {
-    let numerator = rounded(x87_load32(value.to_bits()) - x87_load32(low.to_bits()));
-    let span = rounded(x87_m32(high.to_bits()) - x87_load32(low.to_bits()));
+    let numerator =
+        rounded((x87_step(x87_load32(value.to_bits())) - x87_load32(low.to_bits())).value());
+    let span = rounded((x87_step(x87_m32(high.to_bits())) - x87_load32(low.to_bits())).value());
     rounded(rounded(numerator / span) * e.global::<f64>(scale))
 }
 

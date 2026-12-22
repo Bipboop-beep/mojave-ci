@@ -9,6 +9,7 @@ use crate::havok::simple_contacts::hkpsimulation_service::release_world_lock;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const INTEGRATE_FRAME: u32 = 0xb0;
 
@@ -102,9 +103,14 @@ pub fn hkp_simulation_integrate_internal(e: &mut Engine, this: Ptr, step_info: P
     }
     let world = world_of(e);
     let solver_info = world + 0x1e0;
-    let scaled = rounded(x87_load32(e.mem.u32(world + 0x300)) * x87_m32(e.mem.u32(step + 8)));
+    let scaled = rounded(
+        (x87_step(x87_load32(e.mem.u32(world + 0x300))) * x87_m32(e.mem.u32(step + 8))).value(),
+    );
     e.mem.set_u32(solver_info + 0x10c, store_float(scaled));
-    let ticks = rounded(f64::from(e.mem.i32(solver_info + 0x114)) * x87_m32(e.mem.u32(step + 0xc)));
+    let ticks = rounded(
+        (x87_step(f64::from(e.mem.i32(solver_info + 0x114))) * x87_m32(e.mem.u32(step + 0xc)))
+            .value(),
+    );
     e.mem.set_u32(solver_info + 0x110, store_float(ticks));
     let factor = f32::from_bits(e.mem.u32(solver_info + 0x10c));
     let gravity = load_vec(e, world_of(e) + 0x10);

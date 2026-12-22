@@ -5,7 +5,6 @@ use super::layout::{NiFrustum, NiFrustumPlanes, NiMatrix3, NiPlane, NiPoint3, Ni
 use crate::anim_keys::narrow;
 use crate::native::{float_precision, round_to_24_bits};
 use engine_core::ptr::{Field, Ptr};
-use engine_core::x87::x87_step;
 use engine_core::{args, Engine};
 
 /// `_CIsqrt` (`00ec6040`): the value in `ST0`, its root in `ST0`.
@@ -57,7 +56,7 @@ pub(super) fn step(value: f64) -> f64 {
 fn inverse_length(e: &mut Engine, x: f32) -> f32 {
     let one = e.global::<f64>(ONE_DOUBLE);
     let square = x * x;
-    let square = narrow(step((x87_step(f64::from(square)) + one).value()));
+    let square = narrow(step(f64::from(square) + one));
     let root = narrow(e.call(SQUARE_ROOT, &args![f64::from(square)]).f64());
     1.0 / root
 }
@@ -79,10 +78,8 @@ fn set_plane(
     for (component, value) in components.iter().zip(normal) {
         e.set(at, *component, value);
     }
-    let product = |i: usize| step((x87_step(f64::from(normal[i])) * f64::from(point[i])).value());
-    let constant = narrow(step(
-        (x87_step(step(product(1) + product(0))) + product(2)).value(),
-    ));
+    let product = |i: usize| step(f64::from(normal[i]) * f64::from(point[i]));
+    let constant = narrow(step(step(product(1) + product(0)) + product(2)));
     e.set(plane, NiPlane::m_fConstant, constant);
 }
 

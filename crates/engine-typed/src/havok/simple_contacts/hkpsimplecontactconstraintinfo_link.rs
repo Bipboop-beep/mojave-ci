@@ -83,9 +83,15 @@ fn friction_row(
         masses_a,
         masses_b,
     );
-    let mass = round_trip(rounded(x87_load32(sum.to_bits()) + epsilon));
+    let mass = round_trip(rounded(
+        (x87_step(x87_load32(sum.to_bits())) + epsilon).value(),
+    ));
     fstp(e, row + 0x2c, mass);
-    fstp(e, row + 0x1c, rounded(x87_m32(virt_mass_bits) / mass));
+    fstp(
+        e,
+        row + 0x1c,
+        rounded((x87_step(x87_m32(virt_mass_bits)) / mass).value()),
+    );
 
     let rhs = rounded((x87_step(fld(e, atom_field)) * m32(e, query + 0x28)).value());
     fstp(e, row + 0xc, rhs);
@@ -288,7 +294,9 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
             masses_b,
         );
         store_vec(e, schema, normal);
-        let mass = round_trip(rounded(x87_load32(sum.to_bits()) + epsilon));
+        let mass = round_trip(rounded(
+            (x87_step(x87_load32(sum.to_bits())) + epsilon).value(),
+        ));
         store_vec(e, schema.wrapping_add(0x10), angular_a);
         fstp(e, schema.wrapping_add(0x2c), mass);
         // hkpConstraintQueryIn::m_virtMassFactor (Xbox PDB) +0x24.
@@ -296,9 +304,13 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         fstp(e, schema.wrapping_add(0x1c), inverse_mass);
         let friction = u32::from(e.mem.u8(property));
         let table_value = fld(e, UFLOAT8_TABLE + friction * 4);
-        table_sum_bits = store_float(rounded(table_value + x87_m32(table_sum_bits)));
+        table_sum_bits = store_float(rounded(
+            (x87_step(table_value) + x87_m32(table_sum_bits)).value(),
+        ));
         let impulse = fld(e, property.wrapping_sub(0xc));
-        impulse_sum_bits = store_float(rounded(impulse + x87_m32(impulse_sum_bits)));
+        impulse_sum_bits = store_float(rounded(
+            (x87_step(impulse) + x87_m32(impulse_sum_bits)).value(),
+        ));
         let internal = fld(e, property.wrapping_add(4));
         let distance = fld(e, point.wrapping_add(0xc));
         let gap = round_trip(rounded((x87_step(distance) - internal).value()));
@@ -398,7 +410,8 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     }
 
     let inv_count = x87_load32(inv_count_bits);
-    let product = rounded(x87_load32(table_sum_bits) * x87_m32(impulse_sum_bits));
+    let product =
+        rounded((x87_step(x87_load32(table_sum_bits)) * x87_m32(impulse_sum_bits)).value());
     let mut friction_bits = store_float(rounded(product * inv_count));
     if parity_even(fcom_status(0.0, x87_m32(friction_bits))) {
         e.mem.set_u32(cursor, schema);
@@ -527,7 +540,9 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     fstp(e, row.wrapping_add(0x5c), second_term);
     let coupling = round_trip(coupling);
     // hkpConstraintQueryIn::m_invNumStepsTimesMicroSteps (Xbox PDB) +0x18.
-    let scaled = round_trip(rounded(fld(e, query + 0x18) * x87_m32(friction_bits)));
+    let scaled = round_trip(rounded(
+        (x87_step(fld(e, query + 0x18)) * x87_m32(friction_bits)).value(),
+    ));
     fstp(e, row.wrapping_add(0x60), coupling);
     e.mem.set_u32(row.wrapping_add(0x68), atom + 0x18);
     fstp(e, row.wrapping_add(0x64), scaled);
@@ -552,7 +567,11 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
                 let offset = subps(load_vec(e, position), centre);
                 let lengths = sum3(mulps(offset, offset));
                 let length = sqrtss(lengths, lengths)[0];
-                fstp(e, atom + 0x14, rounded(total + x87_m32(length.to_bits())));
+                fstp(
+                    e,
+                    atom + 0x14,
+                    rounded((x87_step(total) + x87_m32(length.to_bits())).value()),
+                );
                 position = position.wrapping_add(0x20);
                 remaining -= 1;
             }
@@ -585,15 +604,18 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         mulps(mulps(stored_a, stored_a), inverse_masses(e, body_a)),
         mulps(mulps(angular_b, angular_b), inverse_masses(e, body_b)),
     );
-    let denominator_bits = store_float(rounded(x87_load32(sum3(terms)[0].to_bits()) + epsilon));
+    let denominator_bits = store_float(rounded(
+        (x87_step(x87_load32(sum3(terms)[0].to_bits())) + epsilon).value(),
+    ));
     fstp(
         e,
         twist.wrapping_add(0xc),
-        rounded(virt_mass / x87_m32(denominator_bits)),
+        rounded((x87_step(virt_mass) / x87_m32(denominator_bits)).value()),
     );
     let rhs = rounded((x87_step(fld(e, atom + 0x2c)) * m32(e, query + 0x28)).value());
     fstp(e, row.wrapping_add(0x7c), rhs);
-    let scaled_mass = rounded(fld(e, twist.wrapping_add(0xc)) * x87_m32(inverse_radius_bits));
+    let scaled_mass =
+        rounded((x87_step(fld(e, twist.wrapping_add(0xc))) * x87_m32(inverse_radius_bits)).value());
     fstp(e, twist.wrapping_add(0xc), scaled_mass);
     let radius_bits = store_float(fld(e, atom + 0x14));
     e.mem.set_u32(row.wrapping_add(0x8c), atom + 0x18);

@@ -352,7 +352,7 @@ pub fn interface_is_top_menu_id(e: &mut Engine, menu_id: i32) -> u8 {
     };
     let top = e.call(GET_ENTER_STACK_TOP, &args![manager]).i32();
     if top == TOP_PLACEHOLDER && TOP_MENU_CANDIDATES.contains(&menu_id) {
-        return interface_is_menu_id_visible(e, menu_id, 0);
+        return e.call(0x0070_2680, &args![menu_id, 0u32]).u8();
     }
     (top == menu_id) as u8
 }
@@ -369,7 +369,7 @@ pub fn interface_is_top_menu_faded_in(e: &mut Engine) -> bool {
     let mut menu = 0;
     if top == TOP_PLACEHOLDER {
         for id in TOP_MENU_CANDIDATES {
-            if interface_is_menu_id_visible(e, id, 0) != 0 {
+            if e.call(0x0070_2680, &args![id, 0u32]).u8() != 0 {
                 menu = e.call(GET_MENU_BY_CLASS, &args![id]).u32();
                 break;
             }
@@ -436,7 +436,7 @@ pub fn interface_is_menu_id_visible(e: &mut Engine, menu_id: i32, mask: u32) -> 
             }
         }
     }
-    fn_007027b0(e, menu_id)
+    e.call(0x0070_27b0, &args![menu_id]).u8()
 }
 
 // Translated from 007027b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1557,7 +1557,7 @@ pub fn interface_set_map_menu_visible(e: &mut Engine, show: u8, check_state: u8)
     let item_mod = e.call(GET_MENU_BY_CLASS, &args![MENU_ITEM_MOD]).u32();
     let mut map = e.call(GET_MENU_BY_CLASS, &args![MENU_MAP]).u32();
     let mask = if check_state != 0 { 0xb } else { 0 };
-    let visible = interface_is_menu_id_visible(e, MENU_MAP, mask) != 0;
+    let visible = e.call(0x0070_2680, &args![MENU_MAP, mask]).u8() != 0;
     if show != 0 && !visible {
         if stats != 0 {
             menu_fade_out(e, stats);
@@ -1622,7 +1622,7 @@ pub fn fn_007044c0(e: &mut Engine, show: u8, check_state: u8, refresh_pipboy: u8
     let item_mod = e.call(GET_MENU_BY_CLASS, &args![MENU_ITEM_MOD]).u32();
     let map = e.call(GET_MENU_BY_CLASS, &args![MENU_MAP]).u32();
     let mask = if check_state != 0 { 0xb } else { 0 };
-    let visible = interface_is_menu_id_visible(e, MENU_REPAIR, mask) != 0;
+    let visible = e.call(0x0070_2680, &args![MENU_REPAIR, mask]).u8() != 0;
     if show != 0 {
         if repair == 0 {
             repair = interface_create_repair_menu(e);
@@ -1692,7 +1692,7 @@ pub fn fn_007046f0(e: &mut Engine, show: u8, check_state: u8, refresh_pipboy: u8
     let map = e.call(GET_MENU_BY_CLASS, &args![MENU_MAP]).u32();
     let mut item_mod = e.call(GET_MENU_BY_CLASS, &args![MENU_ITEM_MOD]).u32();
     let mask = if check_state != 0 { 0xb } else { 0 };
-    let visible = interface_is_menu_id_visible(e, MENU_ITEM_MOD, mask) != 0;
+    let visible = e.call(0x0070_2680, &args![MENU_ITEM_MOD, mask]).u8() != 0;
     if show != 0 {
         if item_mod == 0 {
             item_mod = interface_create_item_mod_menu(e);
@@ -1761,7 +1761,7 @@ pub fn interface_set_inventory_menu_visible(
     let item_mod = e.call(GET_MENU_BY_CLASS, &args![MENU_ITEM_MOD]).u32();
     let map = e.call(GET_MENU_BY_CLASS, &args![MENU_MAP]).u32();
     let mask = if check_state != 0 { 0xb } else { 0 };
-    let visible = interface_is_menu_id_visible(e, MENU_INVENTORY, mask) != 0;
+    let visible = e.call(0x0070_2680, &args![MENU_INVENTORY, mask]).u8() != 0;
     if show != 0 {
         if inventory == 0 {
             inventory = fn_007048c0(e);
@@ -1804,7 +1804,7 @@ pub fn interface_set_inventory_menu_visible(
 /// `Interface::GetInventoryMenuVisible` (Xbox PDB): the flag byte of the
 /// inventory menu id ([`fn_007027b0`]).
 pub fn interface_get_inventory_menu_visible(e: &mut Engine) -> u8 {
-    fn_007027b0(e, MENU_INVENTORY)
+    e.call(0x0070_27b0, &args![MENU_INVENTORY]).u8()
 }
 
 // Translated from 00704af0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1823,11 +1823,11 @@ pub fn fn_00704af0(e: &mut Engine) {
         let stats = e.call(GET_MENU_BY_CLASS, &args![MENU_STATS]).u32();
         let menu = e.call(TILE_GET_MENU, &args![stats]).u32();
         e.call(STATS_UPDATE_HEALING_OPTIONS, &args![menu, 4u32]);
-    } else if interface_is_menu_id_visible(e, 0x41d, 0) != 0 {
+    } else if e.call(0x0070_2680, &args![0x41du32, 0u32]).u8() != 0 {
         e.call(0x0073_0690, &args![1u32]);
-    } else if interface_is_menu_id_visible(e, 0x435, 0) != 0 {
+    } else if e.call(0x0070_2680, &args![0x435u32, 0u32]).u8() != 0 {
         e.call(0x0072_8a30, &args![1u32]);
-    } else if interface_is_menu_id_visible(e, 0x3f0, 0) != 0 {
+    } else if e.call(0x0070_2680, &args![0x3f0u32, 0u32]).u8() != 0 {
         e.call(0x0070_4bc0, &[]);
     }
 }
@@ -2000,7 +2000,7 @@ pub fn interface_set_stats_menu_visible(e: &mut Engine, show: u8, check_state: u
     let item_mod = e.call(GET_MENU_BY_CLASS, &args![MENU_ITEM_MOD]).u32();
     let map = e.call(GET_MENU_BY_CLASS, &args![MENU_MAP]).u32();
     let mask = if check_state != 0 { 0xb } else { 0 };
-    let visible = interface_is_menu_id_visible(e, MENU_STATS, mask) != 0;
+    let visible = e.call(0x0070_2680, &args![MENU_STATS, mask]).u8() != 0;
     if show != 0 && !visible {
         if inventory != 0 {
             menu_fade_out(e, inventory);
@@ -2037,7 +2037,7 @@ pub fn interface_set_stats_menu_visible(e: &mut Engine, show: u8, check_state: u
 // Translated from 00704df0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The flag byte of the stats menu id ([`fn_007027b0`]).
 pub fn fn_00704df0(e: &mut Engine) -> u8 {
-    fn_007027b0(e, MENU_STATS)
+    e.call(0x0070_27b0, &args![MENU_STATS]).u8()
 }
 
 // Translated from 00704e10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2049,7 +2049,7 @@ pub fn interface_update_actor_value(e: &mut Engine, actor_value: u32) {
     if ready_manager(e).is_none() {
         return;
     }
-    if interface_is_menu_id_visible(e, MENU_STATS, 0xb) == 0 {
+    if e.call(0x0070_2680, &args![MENU_STATS, 0xbu32]).u8() == 0 {
         return;
     }
     let menu = menu_cast(e, MENU_STATS, STATS_MENU_TYPE);

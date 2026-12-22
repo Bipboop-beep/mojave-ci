@@ -2821,7 +2821,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
             e,
             crate::word_as(this),
             crate::word_as(persists as u32)
-        )
+        ); words this, u32::from(persists)
     );
     typed_call!(
         crate::forms::FAMILY,
@@ -3637,7 +3637,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
                 crate::word_as(this),
                 crate::word_as(open as u32),
                 crate::word_as(1u32)
-            )
+            ); words this, open as u32, 1u32
         );
         e.with_stack(0x18, |e, scratch| {
             reset_collision(e, me, scratch.addr());
@@ -6004,7 +6004,7 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
                     crate::word_as(this),
                     crate::word_as(u32::from(state)),
                     crate::word_as(1u32)
-                )
+                ); words this, u32::from(state), 1u32
             );
         }
     }
@@ -9046,7 +9046,7 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
                 crate::word_as(this),
                 crate::word_as(u32::from(state)),
                 crate::word_as(1u32)
-            )
+            ); words this, u32::from(state), 1u32
         );
     }
     if get_3d(e, me) != 0 {

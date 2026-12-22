@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;

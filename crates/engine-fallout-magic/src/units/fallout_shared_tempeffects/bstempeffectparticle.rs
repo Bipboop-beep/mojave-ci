@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 // Translated from 00688f90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSTempEffectParticle` scalar deleting destructor (Xbox PDB name from the engine map; identical-code folding can share this body): runs the

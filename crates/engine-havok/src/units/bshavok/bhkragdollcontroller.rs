@@ -1843,8 +1843,9 @@ pub fn fn_00c77ac0(e: &mut Engine, this: Ptr, record: u32, setup: u32) -> bool {
     let setting = e.call(SETTING_FLOAT_POINTER, &args![SETTING_FOOT_B]).u32();
     let value = x87_quiet(e.mem.f32(setting));
     e.mem.set_f32(record + 0x60, -value);
-    let spread = f64::from(x87_quiet(e.mem.f32(info_second + 0x10)))
-        - f64::from(x87_quiet(e.mem.f32(info_second + 0x20)));
+    let spread = (x87_step(f64::from(x87_quiet(e.mem.f32(info_second + 0x10))))
+        - f64::from(x87_quiet(e.mem.f32(info_second + 0x20))))
+    .value();
     let position = f64::from(x87_quiet(e.mem.f32(info_third + 0x10)));
     let doubled = e.mem.f64(0x0101_1590);
     let total = ((x87_step(position) * doubled + spread) + f64::from(offset)).value();

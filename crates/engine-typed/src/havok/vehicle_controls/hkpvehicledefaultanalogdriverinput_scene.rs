@@ -123,11 +123,11 @@ pub fn calc_steering_input(
             rounded((x87_step(wide(a)) - dead_zone_m).value()) * x87_m32(slope.to_bits()),
         ));
         return x87_quiet(crate::native::to_float(rounded(
-            wide(y) * x87_m32(sign.to_bits()),
+            (x87_step(wide(y)) * x87_m32(sign.to_bits())).value(),
         )));
     }
     // FLD point; FSUB dword deadZone; FLD initialSlope; FMUL ST0,ST1 (D8 C9).
-    let span = rounded(wide(x87_quiet(point)) - dead_zone_m);
+    let span = rounded((x87_step(wide(x87_quiet(point))) - dead_zone_m).value());
     let c = crate::native::to_float(rounded(wide(x87_quiet(slope)) * span));
     // FSUBRP ST2 (1 - c); FSUB dword deadZone; FSUBRP ST3; FDIVRP ST2.
     let one_minus_c = rounded((x87_step(1.0) - wide(c)).value());
@@ -136,9 +136,9 @@ pub fn calc_steering_input(
     ));
     // FLD point; FSUBP ST3 (a - point); FMULP ST2; FADDP.
     let z = crate::native::to_float(rounded(
-        rounded(rounded(wide(a) - wide(x87_quiet(point))) * wide(q)) + wide(c),
+        rounded(rounded((x87_step(wide(a)) - wide(x87_quiet(point))).value()) * wide(q)) + wide(c),
     ));
     x87_quiet(crate::native::to_float(rounded(
-        wide(z) * x87_m32(sign.to_bits()),
+        (x87_step(wide(z)) * x87_m32(sign.to_bits())).value(),
     )))
 }

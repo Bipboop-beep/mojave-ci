@@ -114,7 +114,7 @@ pub fn pack_48_and_its_unpacker_round_trip(e: &mut Engine, packed: Ptr, out: Ptr
     let lanes: [f32; 4] = [0, 4, 8, 12].map(|offset| e.mem.f32(out.addr() + offset));
     let squares = lanes.map(|value| value * value);
     let sum = (squares[3] + squares[1]) + (squares[2] + squares[0]);
-    let remainder = float_round_trip(rounded(1.0 - x87_load32(sum.to_bits())));
+    let remainder = float_round_trip(rounded((x87_step(1.0) - x87_load32(sum.to_bits())).value()));
     let root = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,remainder); registers remainder).f64());
     let negative = e.mem.u16(base + 4) & 0x8000 != 0;
     let stored = if negative {

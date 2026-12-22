@@ -183,16 +183,16 @@ pub fn rotation_matrix(e: &mut Engine, this: u32, angle: f32, x: f32, y: f32, z:
     let sine = f64::from(f32::from_bits(sine));
     let cosine = f64::from(f32::from_bits(cosine));
     let (x, y, z) = (f64::from(x), f64::from(y), f64::from(z));
-    let one_minus_cos = f64::from(narrow((x87_step(1.0) - cosine).value()));
-    let xx = f64::from(narrow(x * x));
-    let yy = f64::from(narrow(y * y));
-    let zz = f64::from(narrow(z * z));
-    let xy = f64::from(narrow(x * y * one_minus_cos));
-    let xz = f64::from(narrow(x * z * one_minus_cos));
-    let yz = f64::from(narrow(y * z * one_minus_cos));
-    let x_sin = f64::from(narrow(x * sine));
-    let y_sin = f64::from(narrow(y * sine));
-    let z_sin = f64::from(narrow(z * sine));
+    let one_minus_cos = f64::from((x87_step(1.0) - cosine).single());
+    let xx = f64::from((x87_step(x) * x).single());
+    let yy = f64::from((x87_step(y) * y).single());
+    let zz = f64::from((x87_step(z) * z).single());
+    let xy = f64::from((x87_step(x) * y * one_minus_cos).single());
+    let xz = f64::from((x87_step(x) * z * one_minus_cos).single());
+    let yz = f64::from((x87_step(y) * z * one_minus_cos).single());
+    let x_sin = f64::from((x87_step(x) * sine).single());
+    let y_sin = f64::from((x87_step(y) * sine).single());
+    let z_sin = f64::from((x87_step(z) * sine).single());
     let matrix = [
         (x87_step(xx) * one_minus_cos + cosine).value(),
         (x87_step(xy) + z_sin).value(),

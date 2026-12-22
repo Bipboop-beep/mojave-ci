@@ -21,7 +21,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 /// Size of a sector.

@@ -4,6 +4,7 @@ use super::shared::ZERO;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const BIG: u32 = 0x0104_da48;
 
 const SMALL: u32 = 0x0104_e148;
@@ -101,7 +102,9 @@ pub fn builds_the_grown_bounds(
         });
     }
     let radius = x87_load32(e.mem.u32(base + 0x3c));
-    let grow = store_float(rounded(radius + x87_m32(margin.to_bits())));
+    let grow = store_float(rounded(
+        (x87_step(radius) + x87_m32(margin.to_bits())).value(),
+    ));
     for lane in 0..4u32 {
         let minimum = e.mem.u32(bounds + 4 * lane);
         e.mem.set_u32(bounds + 4 * lane, lane_sub(minimum, grow));

@@ -10471,7 +10471,7 @@ fn light_sum(e: &mut Engine, p: u32, actor: u32, include_extra: bool) -> f32 {
                 let amount = e.call(LIGHT_AMOUNT, &args![node, x, y, z_bits, 0u32]).f64();
                 total = (x87_step(amount) + f64::from(total)).single();
             }
-            (f64::from(x87_quiet(total)) * e.global::<f64>(HUNDRED_DOUBLE)) as f32
+            (x87_step(f64::from(x87_quiet(total))) * e.global::<f64>(HUNDRED_DOUBLE)).single()
         };
         e.call(POINTER_RELEASE, &args![temporary]);
         result

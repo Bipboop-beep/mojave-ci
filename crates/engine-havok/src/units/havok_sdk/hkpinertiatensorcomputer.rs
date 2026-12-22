@@ -875,12 +875,12 @@ fn subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) {
     store(
         e,
         out + MASS,
-        load(e, outer + MASS) - load(e, hollow + MASS),
+        (x87_step(load(e, outer + MASS)) - load(e, hollow + MASS)).value(),
     );
     store(
         e,
         out + VOLUME,
-        load(e, outer + VOLUME) - load(e, hollow + VOLUME),
+        (x87_step(load(e, outer + VOLUME)) - load(e, hollow + VOLUME)).value(),
     );
 }
 

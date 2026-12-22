@@ -262,8 +262,8 @@ pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
         &engine_core::args![this.at(BhkPickData::output)],
     );
     let default_length = e.call(DEFAULT_LENGTH_VECTOR, &args![]).ptr::<()>();
-    let length = this.at(BhkPickData::hkLength).cast();
-    fn_004a3c90(e, length, default_length);
+    let length = this.at(BhkPickData::hkLength).cast::<()>();
+    e.call(0x004a_3c90, &args![length, default_length]);
     e.set(this, BhkPickData::pCache, Ptr::NULL);
     e.set(this, BhkPickData::pCloseCollector, Ptr::NULL);
     e.set(this, BhkPickData::pAllCollector, Ptr::NULL);
@@ -287,7 +287,7 @@ pub fn fn_004a3e90(e: &mut Engine, value: f32) -> f32 {
 pub fn fn_004a3e00(e: &mut Engine, out: Ptr, input: Ptr) -> Ptr {
     for index in 0..3u32 {
         let component = e.mem.f32(input.addr() + 4 * index);
-        let scaled = fn_004a3e90(e, component);
+        let scaled = e.call(0x004a_3e90, &args![component]).f32();
         let slot = e.call(HK_VECTOR4_COMPONENT, &args![out, index]).ptr::<()>();
         e.mem.set_f32(slot.addr(), scaled);
     }
@@ -302,7 +302,7 @@ pub fn fn_004a3e00(e: &mut Engine, out: Ptr, input: Ptr) -> Ptr {
 pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
-        let converted = fn_004a3e00(e, temp, input);
+        let converted = e.call(0x004a_3e00, &args![temp, input]).ptr::<()>();
         e.call(REFR_SET_VECTOR, &args![this, converted]);
     });
 }
@@ -332,7 +332,7 @@ pub fn fn_004a3f40(e: &mut Engine, this: Ptr<BhkPickData>, to: Ptr) {
 pub fn fn_004a3eb0(e: &mut Engine, this: Ptr<BhkPickData>, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
-        let converted = fn_004a3e00(e, temp, input);
+        let converted = e.call(0x004a_3e00, &args![temp, input]).ptr::<()>();
         e.call(0x004a_3f40, &engine_core::args![this, converted]);
     });
 }

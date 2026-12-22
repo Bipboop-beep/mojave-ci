@@ -24,7 +24,7 @@ fn product_above_zero(p: f32, q: f32) -> bool {
 /// `a / (a - b)`, stored to a float: in `f32` on the main thread, in `f64` on the others
 /// ([`Real`]).
 #[inline(always)]
-fn crossing_fraction(a: f32, b: f32) -> f32 {
+pub(super) fn crossing_fraction(a: f32, b: f32) -> f32 {
     if float_precision() {
         a / (a - b)
     } else {

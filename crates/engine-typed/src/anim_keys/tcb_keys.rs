@@ -8,7 +8,6 @@
 use super::FAMILY;
 use crate::native::Real;
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The doubles 0.5 (`01011588`), 2 (`01011590`), 3 (`01021928`) and 6 (`01034208`).

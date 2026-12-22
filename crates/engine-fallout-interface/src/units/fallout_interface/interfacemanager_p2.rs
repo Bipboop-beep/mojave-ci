@@ -990,10 +990,7 @@ pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
             if index == TUTORIAL_MESSAGE_COUNT {
                 break;
             }
-            if e.inline_helper()
-                .call(0x0071_8840, &args![this, index])
-                .bool()
-            {
+            if e.call(0x0071_8840, &args![this, index]).bool() {
                 packed |= 1 << bit;
             }
         }

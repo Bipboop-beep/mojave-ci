@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `ExtraDataList`'s ownership setter (type 0x21, `XOWN` in
 /// `extradatalist.rs`): `(list, owner form)`.
@@ -111,9 +112,9 @@ pub fn fn_0040eb10(e: &mut Engine, a: f32, b: f32, epsilon: f32) -> bool {
         return false;
     }
     let difference = if (b as f64) < a as f64 {
-        a as f64 - b as f64
+        (x87_step(a as f64) - b as f64).value()
     } else {
-        b as f64 - a as f64
+        (x87_step(b as f64) - a as f64).value()
     };
     epsilon as f64 > difference
 }

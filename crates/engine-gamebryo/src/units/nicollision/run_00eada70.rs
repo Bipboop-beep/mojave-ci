@@ -8,7 +8,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 /// The sphere `00eada70` uses when the object has none (`011f4288`: centre
 /// and radius, four floats).
