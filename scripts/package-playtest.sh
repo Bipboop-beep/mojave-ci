@@ -252,9 +252,9 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
     if [ -n "${GITHUB_SHA:-}" ] && [ "$GITHUB_SHA" != "$commit" ]; then
         other=" the workflow at $GITHUB_SHA built the source commit below;"
     fi
-    built="Built by GitHub Actions, run ${GITHUB_SERVER_URL:-https://github.com}/$repository/actions/runs/$GITHUB_RUN_ID, from ${GITHUB_REF:-an unknown branch};$other the maintainers have never started it on this system."
+    built="Built by GitHub Actions, run ${GITHUB_SERVER_URL:-https://github.com}/$repository/actions/runs/$GITHUB_RUN_ID, from ${GITHUB_REF:-an unknown branch};$other this exact build was not started before it was packed."
 else
-    built="Built by scripts/package-playtest.sh on the packager's own machine ($(uname -sm)); the maintainers have never started it on this system."
+    built="Built by scripts/package-playtest.sh on the packager's own machine ($(uname -sm)); this exact build was not started before it was packed."
 fi
 # What was checked: this script makes no archive unless all of it passed (the steps below).
 checked="Checked when packaged (no archive is made otherwise): only the package's own file list and file types; no trace of the build machine (its folders, user name) and no disassembler names in the program (package-check); every licence notice of the program's own and vendored crates in licenses/; one package folder in the archive holding every packaged file"

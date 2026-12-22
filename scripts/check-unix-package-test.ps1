@@ -143,7 +143,7 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
     $status
 }
 $elf = [byte[]](0x7f, 0x45, 0x4c, 0x46) + (Bytes 99 30000)
-$github = "Built by GitHub Actions, run https://github.com/$repository/actions/runs/4242, from refs/heads/main; the maintainers have never started it on this system."
+$github = "Built by GitHub Actions, run https://github.com/$repository/actions/runs/4242, from refs/heads/main; this exact build was not started before it was packed."
 
 # P. A package that passes: CHECKED.txt written with the run, the commit and the check's lines; the
 # archive unchanged; nothing left of the extraction.
@@ -178,7 +178,7 @@ $script:readme = $null
 Refused 'W2 no READ ME' (Package 'no-readme' $elf $onMain $github '' $false) "has no READ ME.txt"
 $branch = $github.Replace('refs/heads/main', 'refs/heads/main-not')
 Refused 'B a run from another branch (BUILD.txt)' (Package 'branch' $elf $onMain $branch '' $false) "not refs/heads/main"
-$local = "Built by scripts/package-playtest.sh on the packager's own machine (Linux x86_64); the maintainers have never started it on this system."
+$local = "Built by scripts/package-playtest.sh on the packager's own machine (Linux x86_64); this exact build was not started before it was packed."
 Refused 'B2 built elsewhere than GitHub' (Package 'local' $elf $onMain $local '' $false) "built by a GitHub Actions run"
 $elsewhere = $github.Replace("github.com/$repository/", 'github.com/someone/nv-rs/')
 Refused 'R a run address in another repository' (Package 'repo' $elf $onMain $elsewhere '' $false) "is not a run of $repository"
@@ -216,7 +216,7 @@ Refused 'C3 a test build with crash-reports.txt' (Package 'test-crash' $elf $onM
 # Another commit of main, packaged by a run of main's head (the workflow's input "commit"): GitHub's
 # run name, made from the inputs, must name it, and the run's own commit must be on main too.
 $parent = (& git -C $root rev-parse "$onMain^").Trim()
-$otherBuilt = "Built by GitHub Actions, run https://github.com/$repository/actions/runs/4242, from refs/heads/main; the workflow at $onMain built the source commit below; the maintainers have never started it on this system."
+$otherBuilt = "Built by GitHub Actions, run https://github.com/$repository/actions/runs/4242, from refs/heads/main; the workflow at $onMain built the source commit below; this exact build was not started before it was packed."
 $script:answer.headSha = $onMain
 $script:answer.displayTitle = "Preview packages 2026-11-26.1 (test) of $parent"
 $st = Package 'other' $elf $parent $otherBuilt '' $false

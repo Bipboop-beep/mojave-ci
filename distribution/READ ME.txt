@@ -216,7 +216,7 @@ The programs here are not signed, and few people have run them, so:
   button. nv-rs can't run on such a PC without turning that off, and we don't ask you to.
 - An antivirus may stop or remove Play.exe or app\FalloutNV.exe, because they are new and start other
   programs. Download only from the project's own page. Compare the ZIP's SHA256 with the one published
-  with it. The source for every file is at https://github.com/slaterain/nv-rs (BUILD.txt names the exact
+  with it. The source for every file is at https://github.com/phase-1ne/nv-rs (BUILD.txt names the exact
   version).
 Don't turn off your security software for this.
 
@@ -226,7 +226,7 @@ and Windows' sound settings for the game go by the name.
 
 Reporting a problem
 -------------------
-https://github.com/slaterain/nv-rs/issues
+https://github.com/phase-1ne/nv-rs/issues
 
 Press F12 in the game when you see something wrong. You hear a beep, and a numbered folder appears
 in userdata\reports with a picture and the log so far. Add your words to its note.txt and attach the

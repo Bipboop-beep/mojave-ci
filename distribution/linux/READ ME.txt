@@ -30,7 +30,7 @@ PLEASE READ FIRST
   a bind mount (mount --bind, bindfs) of one of those folders onto nv-rs's own folder: the same
   folder under a second name, which only an administrator makes. Never mount one of your own save
   folders into nv-rs's folder: copy the saves instead (play.sh offers it).
-- To report a problem: https://github.com/slaterain/nv-rs/issues with the newest game-*.log from
+- To report a problem: https://github.com/phase-1ne/nv-rs/issues with the newest game-*.log from
   the logs folder of nv-rs's own folder, and any report from its reports folder (F12 in the game
   makes one). Details at the end.
 
@@ -151,7 +151,7 @@ What doesn't work yet
 
 Reporting a problem
 -------------------
-https://github.com/slaterain/nv-rs/issues
+https://github.com/phase-1ne/nv-rs/issues
 
 At its first start the launcher asks whether crash reports may be sent to nv-rs's developers
 through Sentry (sentry.io): nothing is sent without your yes, and Settings, Crash reports, changes
