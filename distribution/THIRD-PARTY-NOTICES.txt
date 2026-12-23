@@ -2069,3 +2069,38 @@ UI Organizer 2.30 (jazzisparis, Jef)
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
   Modified: the code translated to Rust; the list unchanged.
+
+FFmpeg's Bink decoders (Konstantin Shishkov, Peter Ross, Daniel Verkamp)
+  License: LGPL-2.1-or-later, used under the GPL-3.0 (its section 3)
+  Repository: https://github.com/FFmpeg/FFmpeg
+  Used for: crates/bink: the video decoder (src/video.rs), translated to Rust and changed; the block decoding and set-up of the audio decoder (src/audio.rs) closely match FFmpeg's and are treated as under the same notice.
+  Bundled license files:
+    NOTICE-bink
+
+puff 2.3, from zlib's contrib/puff (Mark Adler)
+  License: Zlib
+  Repository: https://github.com/madler/zlib
+  Used for: crates/esm (src/inflate.rs), the Huffman decoding, translated to Rust and altered.
+  Bundled license files:
+    LICENSE-puff
+
+XeGTAO (Intel Corporation)
+  License: MIT
+  Repository: https://github.com/GameTechDev/XeGTAO
+  Used for: crates/d3d9-wgpu (src/scene_light.rs), the ambient occlusion shader, translated to WGSL and changed.
+  Bundled license files:
+    LICENSE-XeGTAO
+
+SDL (Sam Lantinga; Valve Corporation)
+  License: Zlib
+  Repository: https://github.com/libsdl-org/SDL
+  Used for: crates/engine-platform (src/xinput), the game pad code: which devices to leave out, the tests for XInput pads, the Xbox pads' ids, Sony pads' report layouts, the order of a pad's inputs and the controller database's bindings, rewritten in Rust and altered.
+  Bundled license files:
+    LICENSE-SDL
+
+zlib 1.2.1 (Jean-loup Gailly, Mark Adler)
+  License: Zlib
+  Repository: https://github.com/madler/zlib
+  Used for: crates/engine-fallout-unplaced-b and crates/engine-typed, the zlib compiled into the game's program, translated to Rust from that copy and altered.
+  Bundled license files:
+    LICENSE-zlib

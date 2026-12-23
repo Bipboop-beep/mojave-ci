@@ -12,7 +12,8 @@
 //! codes and both dequantization tables) were read out of that DLL (see
 //! `tables`). The video decoding, its transform included, follows FFmpeg's
 //! Bink decoder, changed to give what the DLL gives; the audio block
-//! decoding follows FFmpeg's Bink audio decoder (see the crate's `NOTICE`).
+//! decoding and set-up closely match FFmpeg's Bink audio decoder (see the
+//! crate's `NOTICE`).
 //!
 //! Checked against the library: `research/nv-oracle`'s `nv-bink` decodes a
 //! movie with the install's `binkw32.dll` and records the SHA-256 of each

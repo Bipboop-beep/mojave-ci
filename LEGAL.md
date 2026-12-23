@@ -63,8 +63,9 @@ answers:
   effect (`dsound.dll`, `dsdmo.dll`, `RESAMPLEDMO.DLL`; `crates/ds-mix`);
 - from `binkw32.dll`, in `crates/bink/src`: the Bink decoder's fixed tables
   (`tables.rs`), its audio decoding apart from the transform (`audio.rs`; the
-  block decoding also follows FFmpeg's, see Third-party code), its conversion to
-  colour (`color.rs`) and a run table of the video decoder (`video.rs`);
+  block decoding and set-up also closely match FFmpeg's, see Third-party code),
+  its conversion to colour (`color.rs`) and a run table of the video decoder
+  (`video.rs`);
 - where the game's Vorbis library rounds (`libvorbis.dll`;
   `crates/vorbis/src/fpu.rs`).
 
@@ -162,11 +163,11 @@ terms, whose notice must be kept:
   `AddToGameMap`, `IsIgnored` and `LogEDIDConflict`) are in `crates/engine-core/src/editor_ids.rs`,
   and its full offset range for archives is written into the engine's own functions in
   `crates/engine-bs/src/units/bssystem/archive.rs` and `bsmain/queuedfiles.rs`, which say so.
-- `crates/bink`'s video decoder (`src/video.rs`) and the block decoding of its audio decoder
-  (`src/audio.rs`) follow FFmpeg's Bink decoders (Konstantin Shishkov, Peter Ross, Daniel Verkamp;
-  LGPL-2.1 or later), translated to Rust and changed. They are used here under the GPL-3.0 as
-  section 3 of that licence allows, and the MIT terms above do not cover them; see
-  [crates/bink/NOTICE](crates/bink/NOTICE).
+- `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
+  to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
+  closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;
+  LGPL-2.1 or later). They are used here under the GPL-3.0 as section 3 of that licence allows,
+  and the MIT terms above do not cover them; see [crates/bink/NOTICE](crates/bink/NOTICE).
 - The Huffman decoding in `crates/esm/src/inflate.rs` is an altered version of zlib's
   `contrib/puff/puff.c` (Mark Adler, zlib licence); the notice is in
   [crates/esm/LICENSE-puff](crates/esm/LICENSE-puff).
