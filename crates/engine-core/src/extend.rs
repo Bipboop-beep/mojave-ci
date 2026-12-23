@@ -1544,6 +1544,8 @@ pub(crate) struct ExtendState {
     pub(crate) expression_alt_buffer: u32,
     /// xNVSE's reference-cache fix (005AC530); set before thread engines are copied.
     pub(crate) script_reference_cache_fix: bool,
+    /// xNVSE's numeric variable cache fix (005A9168); set before thread engines are copied.
+    pub(crate) script_variable_cache_fix: bool,
     /// UI Organizer built in and switched on ([`Engine::uio`]). Set before the threads start,
     /// copied to each thread's engine.
     pub(crate) uio: bool,
@@ -1867,6 +1869,7 @@ impl ExtendState {
             pad_dead_zones: Default::default(),
             expression_alt_buffer: 0,
             script_reference_cache_fix: false,
+            script_variable_cache_fix: false,
             uio: false,
             jg_events: false,
             repair_target_guard: false,
@@ -1901,6 +1904,7 @@ impl ExtendState {
             pad_dead_zones: self.pad_dead_zones.clone(),
             expression_alt_buffer: self.expression_alt_buffer,
             script_reference_cache_fix: self.script_reference_cache_fix,
+            script_variable_cache_fix: self.script_variable_cache_fix,
             uio: self.uio,
             jg_events: self.jg_events,
             repair_target_guard: self.repair_target_guard,
@@ -2497,6 +2501,19 @@ impl Engine {
     /// Enables [`Engine::script_reference_cache_fix`] before the game starts its threads.
     pub fn enable_script_reference_cache_fix(&mut self) {
         self.extend.script_reference_cache_fix = true;
+    }
+
+    /// Whether xNVSE's stale numeric variable fix is on (005A9168, `Hook_Script_Init`; the host's
+    /// row `NV_NVSE_VAR_SEARCH`).
+    /// The game's variable lookup searches the locals' list even on repeated lookups.
+    #[inline]
+    pub fn script_variable_cache_fix(&self) -> bool {
+        self.extend.script_variable_cache_fix
+    }
+
+    /// Enables [`Engine::script_variable_cache_fix`] before the game starts its threads.
+    pub fn enable_script_variable_cache_fix(&mut self) {
+        self.extend.script_variable_cache_fix = true;
     }
 
     /// Whether UI Organizer is built in and switched on (`crates/uio`, its row): its seams (the
@@ -3108,6 +3125,18 @@ mod tests {
         let mut t = engine();
         t.extend = e.extend.for_thread();
         assert!(t.script_reference_cache_fix());
+    }
+
+    /// The same for xNVSE's numeric variable cache fix, which is a switch of its own.
+    #[test]
+    fn the_script_variable_cache_fix_reaches_the_threads() {
+        let mut e = engine();
+        assert!(!e.script_variable_cache_fix());
+        e.enable_script_variable_cache_fix();
+        assert!(!e.script_reference_cache_fix());
+        let mut t = engine();
+        t.extend = e.extend.for_thread();
+        assert!(t.script_variable_cache_fix());
     }
 
     /// A caller mark: none without a user; with one, set until its guard drops (also on an

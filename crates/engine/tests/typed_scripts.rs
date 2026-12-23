@@ -1269,6 +1269,44 @@ fn scripts_get_variable() {
     .assert_same();
 }
 
+// The variable under an id is replaced by another one at a different address between two reads.
+// Vanilla reads through the address it remembers. xNVSE's 005A9168 patch (the host's row
+// `NV_NVSE_VAR_SEARCH`) makes the second read find the one in the list.
+#[test]
+fn script_variable_replaced_in_the_list_is_found_with_xnvses_fix() {
+    for typed in [false, true] {
+        for search in [false, true] {
+            let mut e = Engine::new_untyped_for_test();
+            if typed {
+                e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
+            }
+            assert_eq!(
+                e.typed_mode(scripts::FAMILY),
+                if typed { Mode::On } else { Mode::Off }
+            );
+            world(&mut e);
+            if search {
+                e.enable_script_variable_cache_fix();
+            }
+            let old = variable(&mut e, 1, 2.5);
+            let new = variable(&mut e, 1, 7.0);
+            assert_ne!(old, new);
+            let list = list(&mut e, &[old]);
+            let locals = e.mem.alloc(0x14);
+            e.mem.set_u32(locals + 0xc, list);
+
+            let read = |e: &mut Engine| e.call(0x005a_9140, &[locals, 1, 0]).f64();
+            assert_eq!(read(&mut e), 2.5);
+            e.mem.set_u32(list, new);
+            assert_eq!(
+                read(&mut e),
+                if search { 7.0 } else { 2.5 },
+                "typed={typed}, search={search}",
+            );
+        }
+    }
+}
+
 // ---- The game's own compiled expressions (opt-in) -----------------------------------------------
 
 /// Every expression of the compiled scripts' `if`, `elseif` and `set` lines (opcodes 0x16, 0x18,

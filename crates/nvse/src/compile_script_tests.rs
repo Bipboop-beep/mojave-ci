@@ -791,8 +791,10 @@ fn the_expression_buffer_is_made_at_install() {
     let mut e = engine();
     assert_eq!(e.expression_alt_buffer(), 0);
     crate::compile_hooks::install(&mut e);
-    // xNVSE's reference fix changes the game's own scripts: the host's row, not this install.
+    // xNVSE's reference and variable fixes change the game's own scripts: the host's rows, not
+    // this install.
     assert!(!e.script_reference_cache_fix());
+    assert!(!e.script_variable_cache_fix());
     let buffer = e.expression_alt_buffer();
     assert_ne!(buffer, 0);
     assert!(e.mem.bytes(buffer, 0x500).iter().all(|&b| b == 0));

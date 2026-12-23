@@ -58,6 +58,7 @@ pub static FIXES: &[Fix] = &[
     SCRIPT_LIST_GUARD,
     XNVSE_EXTRACT_ARGS,
     SCRIPT_REFERENCE_RELOAD,
+    SCRIPT_VARIABLE_SEARCH,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,
     LOAD_STEPS,
@@ -593,6 +594,22 @@ fn install_script_reference_reload(e: &mut Engine) {
     e.enable_script_reference_cache_fix();
 }
 
+/// xNVSE's `kResolveNumericVarPatchAddr` (`005a9168`, `Hook_Script_Init`): the game keeps the
+/// address of the last number variable a script read (locals, id) and reads through it again, also
+/// when the locals' list has another variable under that id since. xNVSE makes the lookup search
+/// the list each time ("causes issues with function scripts").
+pub const SCRIPT_VARIABLE_SEARCH: Fix = Fix {
+    name: "script variables searched for on every read",
+    env: "NV_NVSE_VAR_SEARCH",
+    addresses: &[],
+    summary: "a script that reads a number variable gets the one its variable list holds now, as with xNVSE; the game can read the one it remembers from the last read, which may be gone",
+    install: install_script_variable_search,
+};
+
+fn install_script_variable_search(e: &mut Engine) {
+    e.enable_script_variable_cache_fix();
+}
+
 pub const SCRIPT_UI_SORT_PATHS: Fix = Fix {
     name: "script UI list sort by nested paths",
     env: "NV_NVSE_UI_SORT_PATHS",
@@ -752,6 +769,7 @@ const NO_ADDRESS: &[&str] = &[
     SCRIPT_LIST_GUARD.name,
     XNVSE_EXTRACT_ARGS.name,
     SCRIPT_REFERENCE_RELOAD.name,
+    SCRIPT_VARIABLE_SEARCH.name,
     SHADER_WARM.name,
     DEAD_LIGHTS.name,
     THREAD_HEAP.name,
@@ -2189,6 +2207,19 @@ mod tests {
         assert!(!e.script_reference_cache_fix());
         (SCRIPT_REFERENCE_RELOAD.install)(&mut e);
         assert!(e.script_reference_cache_fix());
+    }
+
+    /// Number variables are searched for on every read in the fixes preset only.
+    #[test]
+    fn the_variable_search_is_a_row_of_the_fixes_preset() {
+        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
+            .unwrap()
+            .is_on(&SCRIPT_VARIABLE_SEARCH));
+        assert!(!Choice::vanilla().is_on(&SCRIPT_VARIABLE_SEARCH));
+        let mut e = Engine::new();
+        assert!(!e.script_variable_cache_fix());
+        (SCRIPT_VARIABLE_SEARCH.install)(&mut e);
+        assert!(e.script_variable_cache_fix());
     }
 
     /// Freeze the three owners at their second lock. Try rather than block so the vanilla
