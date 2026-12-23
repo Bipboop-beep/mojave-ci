@@ -387,6 +387,11 @@ printf '\tlibasound.so.2 (libc6) => /usr/lib/i386-linux-gnu/libasound.so.2\n' >"
 printf '\tlibasound.so.2 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libasound.so.2\n' >"$T/ld64.txt"
 out=$(PATH="$T/fakebin:$PATH" FAKE_LDCONFIG="$T/ld32.txt" $SH "$pkg/play.sh" --game "$game" </dev/null 2>&1); st=$?
 check "25 a 32-bit libasound alone is missing" '[ $st = 1 ] && printf "%s" "$out" | grep -qF "libasound.so.2 (install: libasound2)"'
+# Neither a directory name nor another library with the same suffix satisfies the check.
+printf '\tlibasound.so.2 (libc6) => /opt/x86-64/lib32/libasound.so.2\n' >"$T/other.txt"
+printf '\totherlibasound.so.2 (libc6,x86-64) => /usr/lib/otherlibasound.so.2\n' >>"$T/other.txt"
+out=$(PATH="$T/fakebin:$PATH" FAKE_LDCONFIG="$T/other.txt" $SH "$pkg/play.sh" --game "$game" </dev/null 2>&1); st=$?
+check "25 only the exact library and architecture count" '[ $st = 1 ] && printf "%s" "$out" | grep -qF "libasound.so.2 (install: libasound2)"'
 out=$(PATH="$T/fakebin:$PATH" FAKE_LDCONFIG="$T/ld64.txt" $SH "$pkg/play.sh" --game "$game" </dev/null 2>&1); st=$?
 check "25 the 64-bit libasound is found" '[ $st = 0 ] && printf "%s" "$out" | grep -qF "program args: $game"'
 
