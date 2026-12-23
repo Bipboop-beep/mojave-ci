@@ -138,6 +138,8 @@ static DEACTIVATED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 fn window_activated(wparam: u32) {
     use std::sync::atomic::Ordering::Relaxed;
     WINDOW_ACTIVE.store(true, Relaxed);
+    // Input still queued when the focus went may have kept a place again after `release_input`.
+    forget_place(&ABSOLUTE_LAST);
     if DEACTIVATED.load(Relaxed) {
         input::reactivated(wparam);
     }
@@ -1190,6 +1192,22 @@ mod tests {
                 "{message:#x}"
             );
         }
+        // Input still queued when the focus went comes after it: its place is no start for the
+        // first one after the return (a click on the title bar: WA_CLICKACTIVE).
+        raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 1000, 1000));
+        window_procedure(
+            window,
+            WM_ACTIVATE,
+            WPARAM(WA_CLICKACTIVE as usize),
+            LPARAM(0),
+        );
+        assert_eq!(
+            raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 60000, 60000)),
+            (0, 0),
+            "the first position after the return is no step"
+        );
+        window_procedure(window, WM_ACTIVATE, WPARAM(0), LPARAM(0));
+        raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 60000, 60000));
         // An absolute pointer is not put back at the centre, neither after a click nor for the
         // click's own raw input, which is relative without motion.
         assert!(absolute_pointer());
