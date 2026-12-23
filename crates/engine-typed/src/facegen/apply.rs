@@ -477,7 +477,7 @@ pub(crate) mod skip {
         seen: u64,
     }
 
-    /// One run's kept arrays, its pass count and the host thread that made it.
+    /// One run's kept arrays, its pass count and the host thread that used it last.
     struct Run {
         arrays: HashMap<u32, Kept>,
         passes: u64,
@@ -485,9 +485,10 @@ pub(crate) mod skip {
     }
 
     /// The kept reshapes, by run (the kernel table's address). Past [`MAX_RUNS`] a new run drops
-    /// the oldest one its own thread made, never another thread's: a test binary's other threads
+    /// the oldest one its own thread used last, never another thread's: a test binary's other threads
     /// make engines by the thousand (a `Diff` one per case side), and dropping the oldest of all
-    /// forgot a run still in use (`facegen_skip_gives_the_same_vertices` reshaped a kept child).
+    /// forgot a run still in use (`facegen_skip_gives_the_same_vertices` reshaped a kept child). So
+    /// did going by the thread that made it: an engine at a dropped engine's address finds that one's run.
     /// The game's one run is shared by both threads that update heads.
     static KEPT: Mutex<Vec<(usize, Run)>> = Mutex::new(Vec::new());
     const MAX_RUNS: usize = 8;
@@ -517,12 +518,19 @@ pub(crate) mod skip {
     }
 
     fn with_run<T>(e: &Engine, f: impl FnOnce(&mut Run) -> T) -> T {
-        let id = e.kernel.id();
         let mut kept = KEPT.lock().unwrap_or_else(|p| p.into_inner());
+        f(run_of(
+            &mut kept,
+            e.kernel.id(),
+            std::thread::current().id(),
+        ))
+    }
+
+    /// The run `id`, made when none is kept, with `owner` the thread using it now.
+    fn run_of(kept: &mut Vec<(usize, Run)>, id: usize, owner: ThreadId) -> &mut Run {
         let at = match kept.iter().position(|(r, _)| *r == id) {
             Some(at) => at,
             None => {
-                let owner = std::thread::current().id();
                 if kept.len() >= MAX_RUNS {
                     if let Some(oldest) = kept.iter().position(|(_, r)| r.owner == owner) {
                         kept.remove(oldest);
@@ -539,7 +547,9 @@ pub(crate) mod skip {
                 kept.len() - 1
             }
         };
-        f(&mut kept[at].1)
+        let run = &mut kept[at].1;
+        run.owner = owner;
+        run
     }
 
     /// The mode of a pass over the array `key[4]` with these identities.
@@ -698,6 +708,33 @@ pub(crate) mod skip {
                 at = at.wrapping_add(stride);
             }
         });
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::{run_of, MAX_RUNS};
+
+        /// A run one thread made and another uses (an engine at a dropped engine's address) stays when the first
+        /// makes more runs than are kept.
+        #[test]
+        fn a_run_belongs_to_the_thread_using_it() {
+            let maker = std::thread::current().id();
+            let user = std::thread::spawn(|| std::thread::current().id())
+                .join()
+                .expect("the thread ends");
+            let mut kept = Vec::new();
+            run_of(&mut kept, 1, maker);
+            run_of(&mut kept, 1, user).passes = 7;
+            for id in 2..=2 * MAX_RUNS {
+                run_of(&mut kept, id, maker);
+            }
+            assert_eq!(kept.len(), MAX_RUNS, "the maker's older runs are dropped");
+            assert_eq!(
+                run_of(&mut kept, 1, user).passes,
+                7,
+                "the run in use is kept"
+            );
+        }
     }
 }
 
