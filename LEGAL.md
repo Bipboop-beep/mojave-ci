@@ -12,8 +12,7 @@ Obsidian Entertainment, Microsoft Corporation or their affiliates.
 
 "Fallout", "Fallout: New Vegas", "Bethesda" and related names and logos are
 trademarks of their owners. They are used here only to describe
-compatibility with the game's files. The project uses no Fallout logos or
-art.
+compatibility with the game's files.
 
 ## No game files
 
