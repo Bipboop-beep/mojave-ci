@@ -1,0 +1,39 @@
+name: Task or idea
+description: Propose a piece of work on the engine, tests, tools or documentation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To work on something that already has an [open issue](https://github.com/phase-1ne/mojave-ci/issues), check the replies and comment there to claim it.
+
+        MCI aims to preserve the original gameplay. New mechanics, balance changes and extra content belong in mods. The [project principles](https://github.com/phase-1ne/mojave-ci/blob/main/README.md#project-principles) say more.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs doing, and why
+      description: Keep it to one piece of work. If it affects gameplay, describe the original behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: What is known so far
+      description: Link related issues, code or earlier work. Say what you checked yourself and what you're guessing. Don't attach game files or decompiler output.
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What can someone run or look at to see that it's finished?
+    validations:
+      required: true
+  - type: dropdown
+    id: claim
+    attributes:
+      label: Do you want to work on it?
+      options:
+        - "No, it's open for anyone"
+        - "Yes, I'd like to take it"
+    validations:
+      required: true

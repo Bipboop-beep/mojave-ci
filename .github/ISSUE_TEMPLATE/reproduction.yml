@@ -1,0 +1,70 @@
+name: Repeatable example
+description: For players and mod authors. Show us something in the original game that MCI should match.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You only need the original PC game for this. You don't have to build or run MCI. One short example that someone else can repeat is enough, such as a dialogue check, a quest outcome or something a mod relies on.
+
+        Describe it in your own words. Keep game files, private saves, credentials and personal data out of the report.
+  - type: textarea
+    id: what
+    attributes:
+      label: What to look for
+      description: What should be the same in both engines? A sentence or two is enough.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      description: Version, store, language and DLC. Our reference is PC version 1.4.0.525.
+      placeholder: e.g. 1.4.0.525, GOG, English, all DLC
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: The system you ran the original game on.
+      placeholder: e.g. Windows 11, or Linux with Proton
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mods
+      description: Relevant mods with their versions, dependencies and load order. Write "none" for the unmodded game.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to get there
+      description: Where to start, what matters before that point (quest stage, skills, earlier decisions) and each step after it.
+      placeholder: |
+        1. Start a new game and ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Leave this empty if the result didn't surprise you.
+    validations:
+      required: false
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened in the original game
+      description: Include numbers, choices or messages the game showed. If you tried it more than once, say whether the result changed.
+    validations:
+      required: true
+  - type: textarea
+    id: mci
+    attributes:
+      label: What happened in MCI or the nv-rs playtest
+      description: Only if you tried it there too. Say which commit or playtest you ran.
+    validations:
+      required: false

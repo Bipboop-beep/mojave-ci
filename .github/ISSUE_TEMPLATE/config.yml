@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or early idea
+    url: https://discord.gg/c4G6PZBrdK
+    about: Ask on the MCI Discord, or talk an idea through before you write it up.
+  - name: Project website
+    url: https://mojaveconservationinitiative.org/
+    about: What MCI is, and the roadmap.

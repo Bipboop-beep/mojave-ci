@@ -1,0 +1,82 @@
+name: Bug report
+description: Something goes wrong in MCI or the nv-rs playtest.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the [open issues](https://github.com/phase-1ne/mojave-ci/issues) first. If yours is already there, add what you saw as a comment.
+
+        Keep game files, private saves, credentials and personal data out of the report. Logs can show your user name in folder paths, so look through them first.
+
+        For a security problem, follow the [security policy](https://github.com/phase-1ne/mojave-ci/blob/main/SECURITY.md) instead.
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: The MCI commit you built, or the name of the nv-rs playtest.
+      placeholder: e.g. MCI 653550ed2, or playtest-2026-12-23.1
+    validations:
+      required: true
+  - type: textarea
+    id: platform
+    attributes:
+      label: Platform
+      description: Your operating system and version. For a crash or graphics problem, add your graphics card, and its driver version if you know it. For a sound or controller problem, name the device.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      description: Version, store, language and DLC. MCI needs PC version 1.4.0.525.
+      placeholder: e.g. 1.4.0.525, Steam, English, all DLC
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mods and changed settings
+      description: Relevant mods with their versions, dependencies and load order, and any settings you changed. Write "none" if there are none.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a place someone else can reach. If it doesn't happen every time, say how often.
+      placeholder: |
+        1. Start a new game and ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: dropdown
+    id: original
+    attributes:
+      label: Does the original game do it too?
+      description: The unmodded PC game is our reference. "Not checked" is a fine answer.
+      options:
+        - Not checked
+        - No, the original game behaves differently
+        - Yes, the original game does the same
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and pictures
+      description: Paste the lines around the problem or attach the log. If you pressed F12 in the game, you can zip and attach that report's folder once you've checked it for personal data.
+    validations:
+      required: false
