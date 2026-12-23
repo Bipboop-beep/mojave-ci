@@ -1299,6 +1299,22 @@ pub fn ring_room_for_tests(bytes: u64) {
 pub fn register_block_for_tests() -> u64 {
     BLOCK
 }
+
+/// Tests only: keeps the Vulkan drivers loaded until the process ends. Every device has a Vulkan
+/// instance of its own, and the loader unloads the drivers with the last instance. NVIDIA's on
+/// Linux takes static TLS at each load that glibc does not get back: from about the 15th load on it
+/// fails, and the devices after that are the software adapter's, whose pictures differ from the
+/// card's.
+#[doc(hidden)]
+pub fn keep_drivers_for_tests() {
+    static KEPT: std::sync::OnceLock<wgpu::Instance> = std::sync::OnceLock::new();
+    KEPT.get_or_init(|| {
+        wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::VULKAN,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        })
+    });
+}
 /// The upload stage: buffer uploads into buffers the open batch draws from, copied in among the
 /// batch's commands ([`Device::upload_buffer`]).
 const STAGE: u64 = 8 << 20;

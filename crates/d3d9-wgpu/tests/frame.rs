@@ -163,6 +163,7 @@ impl Gpu {
             std::env::set_var(name, value);
         }
         d3d9_wgpu::device::queue_threads_for_tests(threads);
+        d3d9_wgpu::device::keep_drivers_for_tests();
         let mut b = WgpuBackend::new(Output::Offscreen);
         if let Some(dir) = cache {
             b = b.with_cache_dir(dir);
@@ -7590,6 +7591,7 @@ fn replay_kept(
     form: d3d9_stream::kept::Form,
 ) -> (Vec<u64>, Vec<[u8; 4]>, d3d9_stream::kept::Counts) {
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    d3d9_wgpu::device::keep_drivers_for_tests();
     let mut b = d3d9_stream::Kept::with_form(WgpuBackend::new(Output::Offscreen), form);
     let mut on = false;
     for c in d3d9_stream::wire::commands(rec).expect("the script's recording") {

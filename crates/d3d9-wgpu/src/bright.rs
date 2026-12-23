@@ -665,6 +665,7 @@ mod tests {
 
     /// A device on this machine's first API with an adapter (none: the GPU test is skipped).
     fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
+        crate::device::keep_drivers_for_tests();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::PRIMARY,
             ..wgpu::InstanceDescriptor::new_without_display_handle()

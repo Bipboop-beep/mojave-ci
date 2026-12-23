@@ -17,7 +17,6 @@
 use d3d9_stream::native::Transcoder;
 use d3d9_wgpu::WgpuBackend;
 use std::cell::Cell;
-use std::sync::OnceLock;
 
 /// A test's backend behind the transcoder.
 pub type Gpu = Transcoder<WgpuBackend>;
@@ -49,23 +48,9 @@ pub fn packets() -> bool {
         .unwrap_or_else(|| std::env::var_os("NV_WGPU_FRAME_NATIVE").is_some_and(|v| v == "1"))
 }
 
-/// Keeps the Vulkan drivers loaded until the process ends. Every device has a Vulkan instance of
-/// its own, and the loader unloads the drivers with the last instance. NVIDIA's on Linux takes
-/// static TLS at each load that glibc does not get back: from about the 15th load on it fails, and
-/// the devices after that are the software adapter's, whose pictures differ from the card's.
-fn keep_drivers() {
-    static KEPT: OnceLock<wgpu::Instance> = OnceLock::new();
-    KEPT.get_or_init(|| {
-        wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::VULKAN,
-            ..wgpu::InstanceDescriptor::new_without_display_handle()
-        })
-    });
-}
-
 /// `b` (its device `device` made) behind the transcoder: through packets when [`packets`] says so.
 pub fn wrap(b: WgpuBackend, device: u32) -> Gpu {
-    keep_drivers();
+    d3d9_wgpu::device::keep_drivers_for_tests();
     if packets() {
         let mut t = Transcoder::new(b);
         t.each_draw = EACH.with(Cell::get);

@@ -981,6 +981,7 @@ mod tests {
 
     /// A Vulkan device with a pipeline cache (none: the test is skipped).
     fn vulkan() -> Option<(wgpu::Device, wgpu::AdapterInfo)> {
+        crate::device::keep_drivers_for_tests();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::VULKAN,
             ..wgpu::InstanceDescriptor::new_without_display_handle()

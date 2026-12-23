@@ -73,6 +73,7 @@ impl Rig {
     fn new() -> Option<Rig> {
         // A failed test leaves the lock poisoned; the next one still takes its turn.
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        d3d9_wgpu::device::keep_drivers_for_tests();
         let mut b = WgpuBackend::new(Output::Offscreen);
         // D3DPRESENT_PARAMETERS: 1x1, A32B32G32R32F, one back buffer, no depth.
         let present = words(&[1, 1, 116, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0]);
