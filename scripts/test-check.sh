@@ -323,6 +323,7 @@ EOF
 cat >"$tmp/nv-pure" <<'EOF'
 #!/bin/sh
 printf '%s %s\n' "$NV_TYPED" "$*" >>"$FAKE/calls"
+[ -z "${PROTON_PREFIX:-}" ] || printf '%s\n' "$PROTON_PREFIX" >>"$FAKE/prefixes"
 [ ! -f "$FAKE/outcomes.tsv" ] || cp -- "$FAKE/outcomes.tsv" "$NV_ORACLE_OUT/outcomes.tsv"
 cp -- "$FAKE/vectors.jsonl" "$NV_ORACLE_OUT/vectors.jsonl"
 [ ! -f "$FAKE/change" ] || printf '// more\n' >>"$(cat -- "$FAKE/change")"
@@ -371,7 +372,7 @@ runs() {
     want=$1 text=$2 title=$3
     shift 3
     status=0
-    rm -f -- "$fake/calls"
+    rm -f -- "$fake/calls" "$fake/prefixes"
     out=$(cd -- "$repo" && CARGO="$tmp/cargo" FAKE="$fake" OUT="$tmp/out" NV_ORACLE_EXE="$exe" \
         python3 research/original-check/run.py "$@" 2>&1) || status=$?
     if [ "$status" = "$want" ] && printf '%s\n' "$out" | grep -qF -- "$text"; then
@@ -433,6 +434,16 @@ that 'and keeps its other lines' "$(grep -c -e "^route$tab" -e '^# a comment' "$
 commit 'the lists'
 expect 0 'compared with the original, as recorded' "scripts/check takes run.py's record"
 runs 0 'passed; wrote' 'the listed outcomes pass'
+# Under Proton, comparisons that run at a time get a prefix each; one at a time, they share one.
+JOBS=2 PROTON_PREFIX=$tmp/prefix
+export JOBS PROTON_PREFIX
+runs 0 'passed; wrote' 'two comparisons at a time pass as well'
+that 'each in a prefix of its own' "$(sort "$fake/prefixes" | tr '\n' ';')" = \
+    "$tmp/prefix-pure-default;$tmp/prefix-pure-default-24bit;$tmp/prefix-pure-translated;$tmp/prefix-pure-translated-24bit;"
+unset JOBS
+runs 0 'passed; wrote' 'and one at a time'
+that 'in the one prefix' "$(sort -u "$fake/prefixes" | tr '\n' ';')" = "$tmp/prefix;"
+unset PROTON_PREFIX
 
 printf '%s\n00000003_0 Mismatch eax=5\n' "$known" | gives 3 0 1000 1
 runs 1 'not as listed: 00000003_0 was Match, is Mismatch' 'a new difference fails'

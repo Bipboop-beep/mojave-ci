@@ -56,7 +56,9 @@ Needs your own copy of the game:
                  it outside the repository.
   CARGO          the cargo that builds nv-pure (default cargo)
   JOBS           how many comparisons run at a time (default 1; more load means more inputs the
-                 original does not finish in time)
+                 original does not finish in time). With more than one, each comparison under
+                 Proton gets a prefix of its own, PROTON_PREFIX-<comparison>: make each once as
+                 nv-pure's README says of the one.
 """
 
 import concurrent.futures
@@ -75,6 +77,7 @@ CHECK = os.path.join(HERE, "..", "..", "scripts", "check")
 RECORD = os.path.join(HERE, "record.tsv")
 FUNCTIONS = os.path.join(HERE, "functions.tsv")
 VERSION = "1.4.0.525"
+JOBS = int(os.environ.get("JOBS", "1"))
 # Name, NV_TYPED, further arguments of `nv-pure check`.
 COMPARISONS = [
     ("pure-translated", "off", []),
@@ -207,6 +210,10 @@ def compare(program, name, typed, arguments, out, only):
     # Under Proton the original program may write only the folders named here.
     writable = ":".join(filter(None, [out, os.environ.get("PROTON_RW")]))
     env = {**os.environ, "NV_TYPED": typed, "NV_ORACLE_OUT": folder, "PROTON_RW": writable}
+    # A Wine server ends with the program that started it, even while another program of its
+    # prefix uses it: comparisons that run at a time must not share one.
+    if JOBS > 1 and os.environ.get("PROTON_PREFIX"):
+        env["PROTON_PREFIX"] = os.environ["PROTON_PREFIX"].rstrip("/") + "-" + name
     command = [program, "check", *arguments, *(["--only", only] if only else [])]
     log = os.path.join(folder, "check.log")
     with open(log, "w", encoding="utf-8") as file:
@@ -326,7 +333,7 @@ def main():
     def run(comparison):
         return compare(program, *comparison, out, only)
 
-    with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("JOBS", "1"))) as pool:
+    with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
         results = list(pool.map(run, COMPARISONS))
     if engine_name() != ran_on:
         sys.exit("the files the comparisons run on changed during the run: run it again")
