@@ -1,10 +1,20 @@
 # Contributing
 
-Report problems and propose changes in
-[GitHub Issues](https://github.com/phase-1ne/mojave-ci/issues), with a short
-reproduction, expected and actual behavior, build, platform and mods. Keep
-game files, private saves, credentials and personal data out of reports,
+Browse [open issues](https://github.com/phase-1ne/mojave-ci/issues).
+Check the replies and comment on the issue to claim work. For a new idea,
+open an issue or discuss it on [Discord](https://discord.gg/c4G6PZBrdK).
+
+Players and mod authors can help with a short reproduction. Include what
+you expected, what happened, your build, platform and relevant mods.
+Keep game files, private saves, credentials and personal data out of reports,
 tests and commits.
+
+## Submit a change
+
+Fork this repository and open a focused pull request against `main`. Link
+the issue, explain the change and include your test results. If you already
+submitted work to nv-rs, you don't need to submit it again. We review
+changes brought over from nv-rs in pull requests and preserve authorship.
 
 ## AI-assisted contributions
 
@@ -34,8 +44,5 @@ sh scripts/test-package-licences.sh
 ```
 
 Build the game program with `cargo build --locked --profile play -p nv-viewer`.
-CI does not build or test the engine crates yet. For a change to them, say
-in the commit message what you built and tested.
-
-Link your commit in the issue. Maintainers integrate accepted work on `main`
-and keep its authorship.
+CI does not build or test the engine crates yet. For engine changes,
+describe what you built and tested in the pull request.

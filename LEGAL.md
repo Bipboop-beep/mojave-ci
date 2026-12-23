@@ -1,10 +1,12 @@
 # Legal notices
 
-This page states what nv-rs is and is not. It is not legal advice.
+MCI continues the nv-rs conversion. These notices describe the code and
+its origins. References to nv-rs below refer to the inherited project.
+This is not legal advice.
 
 ## Independence
 
-nv-rs is an independent, personal open-source project. It is not affiliated
+MCI is an independent community project. It is not affiliated
 with, endorsed by or sponsored by Bethesda Softworks LLC, ZeniMax Media Inc.,
 Obsidian Entertainment, Microsoft Corporation or their affiliates.
 

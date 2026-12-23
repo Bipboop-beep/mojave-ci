@@ -60,11 +60,8 @@ At the last refresh: 47,770 translated functions, 47,770 of them native, 0 left,
 ## Start here
 
 <!-- start-here -->
-No batch is free at the moment: 257 functions are left, and the community fork
-[phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs) has all of them in work. Its open
-[pull requests](https://github.com/phase-1ne/nv-rs/pulls) and the
-[contributor coordination](https://github.com/slaterain/nv-rs/discussions/1524) say what help is
-useful now.
+This is the historical nv-rs batch list. All listed batches are complete.
+For current work, see [MCI issues](https://github.com/phase-1ne/mojave-ci/issues).
 
 Where a crowded street frame went (measured 2026-11-20 on a play build of that day; shares only):
 the world draw about 30%, the render set-up (culling, shadow and light lists) about 25%, the game

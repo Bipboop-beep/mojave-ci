@@ -1,8 +1,15 @@
 # Mojave Conservation Initiative (MCI)
 
-MCI keeps Fallout: New Vegas playable on current and future systems while
-preserving the original experience. It continues the nv-rs conversion into a
+MCI aims to keep Fallout: New Vegas playable on current and future systems
+while preserving the original experience. It continues the nv-rs conversion into a
 modular, native 64-bit Rust engine.
+
+[Website](https://mojave-ci.pages.dev/) · [Discord](https://discord.gg/c4G6PZBrdK) ·
+[Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
+
+**Open for contributions.** There is no playable MCI release yet. Players
+and mod authors can share reproducible examples from the original PC game.
+Developers can pick an issue, comment to claim it and open a pull request.
 
 ## Project principles
 
@@ -23,9 +30,9 @@ modular, native 64-bit Rust engine.
 
 ## Status
 
-MCI carries the complete nv-rs conversion with its history, continued from
-[the community fork](https://github.com/phase-1ne/nv-rs) of
-[slaterain's nv-rs](https://github.com/slaterain/nv-rs). There is no playable
-build yet. Original code is under the GNU GPL, version 3 or later
-([LICENSE](LICENSE)); [LEGAL.md](LEGAL.md) records origins and notices. To
-contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+MCI continues [slaterain's nv-rs](https://github.com/slaterain/nv-rs)
+from [the community fork at `873bbf78b`](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
+with its history. Our focus is reviewing and refactoring the converted code,
+removing unnecessary dependencies and testing against the original game.
+Original code is under the GNU GPL, version 3 or later ([LICENSE](LICENSE)).
+[LEGAL.md](LEGAL.md) records origins and notices.
