@@ -1,0 +1,203 @@
+//! `NiBlendTransformInterpolator`'s remaining methods: equality, cloning, binary loading and the
+//! viewer strings. Its update, single-value store, blend of several and quaternion normalisation
+//! are in [`super::blend`].
+//!
+//! Fields as the code reads them (Xbox PDB): the blend's array size (+0xD), item array (+0x14) and
+//! the class's RTTI record; the object is 0x30 bytes. These functions do no float arithmetic: they
+//! call the `NiBlendInterpolator` base methods and the stream and viewer-string helpers by address,
+//! and copy the fresh transform's words, so they are the same code on both kinds of thread.
+
+use super::blend_interp;
+use super::FAMILY;
+use engine_core::ptr::Ptr;
+use engine_core::x87::x87_quiet_bits;
+use engine_core::{args, typed_call, Engine};
+
+/// `NiBlendTransformInterpolator::ms_RTTI` (the class's `NiRTTI` record; its first word is the
+/// class name) and the class's vtable, and the object's size.
+const RTTI: u32 = 0x011f_3e64;
+const VTABLE: u32 = 0x0109_750c;
+const OBJECT_SIZE: u32 = 0x30;
+/// `NiQuatTransform::LoadBinary` (`00a38bb0`, `thiscall (transform; stream)`).
+const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
+/// `NiStream::m_uiNifFileVersion` (+0xD8, as the PC code reads it) and the first file version that
+/// no longer stores the blend's transform.
+const STREAM_VERSION: u32 = 0xd8;
+const VERSION_WITHOUT_TRANSFORM: u32 = 0x0a01_006e;
+const STRINGS_SET_AT: u32 = 0x0096_ae90;
+/// The fresh transform's translation (`011a8400`) and rotation (`011f3704`), and the invalid scale
+/// (`01096b8c`): read where they are (`NiQuatTransform`: rotation +0xC, scale +0x1C).
+const FRESH_TRANSLATE: u32 = 0x011a_8400;
+const FRESH_ROTATE: u32 = 0x011f_3704;
+const INVALID_SCALE: u32 = 0x0109_6b8c;
+const ROTATE: u32 = 0xc;
+const SCALE: u32 = 0x1c;
+
+// Typed from 00a40980
+/// `NiBlendTransformInterpolator::NiBlendTransformInterpolator(managed, threshold, size)`: calls
+/// `NiBlendInterpolator`'s constructor and installs the `NiBlendTransformInterpolator` vtable.
+pub fn construct(e: &mut Engine, this: Ptr, first: u32, second: f32, third: u32) -> Ptr {
+    let second_bits = x87_quiet_bits(second.to_bits());
+    typed_call!(
+        FAMILY,
+        0x00a3_70b0,
+        blend_interp::construct(
+            e,
+            this,
+            crate::word_as(first),
+            crate::word_as(second_bits),
+            crate::word_as(third)
+        );
+        words this, first, second_bits, third
+    );
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 00a409b0
+/// `NiBlendTransformInterpolator::NiBlendTransformInterpolator()` default constructor.
+pub fn construct_default(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        blend_interp::construct_default(e, this)
+    );
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 00a409d0
+/// `NiBlendTransformInterpolator::CreateObject`: allocates `0x30` bytes and constructs a default
+/// `NiBlendTransformInterpolator`, or returns null.
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        blend_interp::construct_default(e, Ptr::new(object))
+    );
+    e.mem.set_u32(object, VTABLE);
+    Ptr::new(object)
+}
+
+// Typed from 00a40a00
+/// `NiBlendTransformInterpolator::RegisterStreamables`: forwards to
+/// `NiBlendInterpolator::RegisterStreamables`.
+pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
+    typed_call!(
+        FAMILY,
+        0x00a3_6f80,
+        blend_interp::register_streamables(e, this, stream)
+    )
+}
+
+// Typed from 00a40a20
+/// `NiBlendTransformInterpolator::IsEqual` (Xbox PDB, matched by the engine map; `thiscall`, one
+/// word: the other object): `NiBlendInterpolator::IsEqual`'s answer.
+pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
+    typed_call!(FAMILY, 0x00a3_6fd0, blend_interp::is_equal(e, this, other))
+}
+
+// Typed from 00a40a50
+/// `NiBlendTransformInterpolator::CreateClone` (Xbox PDB, matched by the engine map; `thiscall`,
+/// one word: the cloning process): a 0x30-byte block constructed as a `NiBlendInterpolator`
+/// (`00a36890`) with this class's vtable, then `CopyMembers` (`00a37510`) into it. When the
+/// allocation fails `CopyMembers` still runs, into address 0, and null is the answer.
+pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    );
+    if object == 0 {
+        typed_call!(
+            FAMILY,
+            0x00a3_7510,
+            blend_interp::copy_members(e, this, Ptr::new(0), Ptr::new(cloning))
+        );
+        return Ptr::new(0);
+    }
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        blend_interp::construct_default(e, Ptr::new(object))
+    );
+    e.mem.set_u32(object, VTABLE);
+    typed_call!(
+        FAMILY,
+        0x00a3_7510,
+        blend_interp::copy_members(e, this, Ptr::new(object), Ptr::new(cloning))
+    );
+    Ptr::new(object)
+}
+
+// Typed from 00a40ab0
+/// `NiBlendTransformInterpolator::LoadBinary` (Xbox PDB, matched by the engine map; `thiscall`,
+/// one word: the stream): `NiBlendInterpolator::LoadBinary`; files before version `0x0a01006e`
+/// also hold a transform, read (`NiQuatTransform::LoadBinary`, `00a38bb0`) into a stack
+/// `NiQuatTransform` that starts as a fresh one (translation `011a8400` and rotation `011f3704`
+/// copied as words, the scale `01096b8c` through the FPU) and is then dropped.
+pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    typed_call!(
+        FAMILY,
+        0x00a3_7980,
+        blend_interp::load_binary(e, this, stream)
+    );
+    if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_WITHOUT_TRANSFORM {
+        return;
+    }
+    e.with_stack(0x20, |e, transform| {
+        let transform = transform.addr();
+        for i in 0..3u32 {
+            let word = e.mem.u32(FRESH_TRANSLATE.wrapping_add(4 * i));
+            e.mem.set_u32(transform.wrapping_add(4 * i), word);
+        }
+        for i in 0..4u32 {
+            let word = e.mem.u32(FRESH_ROTATE.wrapping_add(4 * i));
+            e.mem.set_u32(transform.wrapping_add(ROTATE + 4 * i), word);
+        }
+        let scale = x87_quiet_bits(e.mem.u32(INVALID_SCALE));
+        e.mem.set_u32(transform.wrapping_add(SCALE), scale);
+        e.call(QUAT_TRANSFORM_LOAD_BINARY, &args![transform, stream]);
+    });
+}
+
+// Typed from 00a41170
+/// `NiBlendTransformInterpolator::GetViewerStrings` (Xbox PDB, matched by the engine map;
+/// `thiscall`, one word: the strings array): `NiBlendInterpolator::GetViewerStrings`
+/// (`00a38080`), then the class name (the first word of the `NiRTTI` record) appended: when the
+/// 16-bit size (+0xA) has reached the capacity (+0x8) the array grows to the step (+0xE) plus the
+/// size first, then the string is stored at the old size.
+pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
+    typed_call!(
+        FAMILY,
+        0x00a3_8080,
+        blend_interp::get_viewer_strings(e, this, strings)
+    );
+    let class_name = e.mem.u32(RTTI);
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
+    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
+        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step.wrapping_add(size))
+            )
+        );
+    }
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), text);
+        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+    });
+}

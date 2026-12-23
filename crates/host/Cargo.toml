@@ -1,0 +1,48 @@
+[package]
+name = "host"
+version = "0.1.0"
+description = "Starts the game's own translated code (the engine crate) on the player's FalloutNV.exe and runs its frames"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# The profile files' sections and lines (first_profile.rs; Play.exe's own code), on every system for
+# its tests; only Linux and macOS write with it.
+game-profile = { path = "../game-profile" }
+qos = { path = "../qos" }
+engine = { path = "../engine" }
+# The one reader of the game's profile rules (`mod_files::ini_value`) for nv-rs's own keys in
+# Fallout.ini (`game_ini::value`).
+engine-core = { path = "../engine-core" }
+# The platform layer (the window, Direct3D 9, DirectInput, DirectSound, files): the host drives
+# its input, sound output and adapter table.
+engine-platform = { path = "../engine-platform" }
+# The new lighting's default strength and its range (`fixes::Choice::ambient_occlusion_strength`).
+d3d9-wgpu = { path = "../d3d9-wgpu" }
+# The play loop's patched functions, registered over the engine's own at start-up
+# (crates/play-patch; empty on main).
+play-patch = { path = "../play-patch" }
+# xNVSE built in (ADR-0016): its commands and what they run on, installed after the fix rows.
+nvse = { path = "../nvse" }
+# JIP LN NVSE built in (ADR-0016), xNVSE's plugin: installed right after it.
+jip = { path = "../jip" }
+# JohnnyGuitar NVSE built in, its editor ids when their row is on: after JIP
+# (crates/johnnyguitar).
+johnnyguitar = { path = "../johnnyguitar" }
+uio = { path = "../uio" }
+# The load order the game's forms are read from (`player_move`).
+esm = { path = "../esm" }
+# zlib's inflate on the host for the game's compressed archives and records (`native_inflate`).
+zlib-rs = "0.6"
+
+# Linux and macOS: the player's own folders there, which saves and settings are never written into
+# (`save_out`). Windows asks Windows for them.
+[target.'cfg(not(windows))'.dependencies]
+game-folders = { path = "../game-folders" }
+
+[dev-dependencies]
+# Tests that apply the typed families themselves (`Engine::new_untyped_for_test`, the drawing thread's row).
+engine-core = { path = "../engine-core", features = ["test-support"] }
+# The BSA reader the host inflate's comparison with the exe's zlib reads the archives with.
+bsa = { path = "../bsa" }

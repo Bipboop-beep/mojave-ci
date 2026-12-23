@@ -1,0 +1,646 @@
+//! Diff tests for the idle's save game and save buffer (`engine_typed::animation::idle_save`):
+//! the bytes an idle takes in a save, its state's write and read with the held sequence's
+//! selector, the whole idle's block-form save and load, and the buffer forms' field writes and
+//! reads.
+//!
+//! The native reader and writer share one mapped stream. The comparison observes both its
+//! contents and the cursor, including the lengths patched after each block. The form id
+//! callbacks consume that stream too. The form map is empty, so a load that reads a form id takes the unknown-form path.
+
+use super::{
+    actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime, CTRL,
+    FORM_ID_FOUND, SAVE_GAME_OBJECT, SAVE_STREAM, USES_BLOCKS_ANSWER, VT_FN,
+};
+use engine_core::prelude::*;
+use engine_core::typed::diff::{Diff, Input};
+use engine_typed::animation::{
+    helpers::{AnimIdle, Animation},
+    idle_save,
+};
+
+const SAVE_FORM_ID: u32 = 0x0085_7a10;
+const LOAD_FORM_ID: u32 = 0x0085_7aa0;
+const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
+const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
+const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
+
+const STREAM: u32 = SAVE_STREAM + 0x100;
+const ENTRY_SEQUENCE_ANSWER: u32 = CTRL + 0x68;
+pub(super) const ENTRY_INDEX_ANSWER: u32 = CTRL + 0x6c;
+const TYPE_NAME_ANSWER: u32 = CTRL + 0x70;
+/// The diagnostics setting's byte, at the redirected setting object's +4.
+pub(super) const DIAGNOSTICS_BYTE: u32 = 0x0123_4594;
+
+/// Copies `size` bytes from `at` to the save's stream position, then moves the position.
+pub(super) fn copy_to_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
+    let position = e.mem.u32(save + 0x14);
+    for k in 0..size {
+        e.mem.set_u8(position + k, e.mem.u8(at + k));
+    }
+    e.mem.set_u32(save + 0x14, position.wrapping_add(size));
+}
+
+fn take_from_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
+    let position = e.mem.u32(save + 0x14);
+    for k in 0..size {
+        e.mem.set_u8(at + k, e.mem.u8(position + k));
+    }
+    e.mem.set_u32(save + 0x14, position.wrapping_add(size));
+}
+
+pub(super) fn world_for(e: &mut Engine) {
+    world_with_buffers(e);
+    // The buffer forms' field write only moves the buffer's position; the read takes the next
+    // word as the fields' bytes.
+    e.register(SAVE_BUFFER_FIELD, |e, a| {
+        log_call(e, SAVE_BUFFER_FIELD, a);
+        let position = e.mem.u32(a[0] + 0x14);
+        e.mem.set_u32(a[0] + 0x14, position.wrapping_add(a[2]));
+        ret(0)
+    });
+    e.register(LOAD_BUFFER_FIELD, |e, a| {
+        log_call(e, LOAD_BUFFER_FIELD, a);
+        take_from_stream(e, a[0], a[1], a[2]);
+        ret(0)
+    });
+}
+
+pub(super) fn world_with_buffers(e: &mut Engine) {
+    super::world_for(e);
+    // The save game's object: its position word at +0x14 starts inside the stream's page.
+    let save = e.mem.u32(SAVE_GAME_OBJECT);
+    e.mem.set_u32(save + 0x14, STREAM);
+    e.register(SAVE_FORM_ID, |e, a| {
+        log_call(e, SAVE_FORM_ID, a);
+        copy_to_stream(e, a[0], a[1], a[2]);
+        ret(0)
+    });
+    e.register(LOAD_FORM_ID, |e, a| {
+        log_call(e, LOAD_FORM_ID, a);
+        take_from_stream(e, a[0], a[1], a[2]);
+        ret(e.mem.u8(FORM_ID_FOUND) as u32)
+    });
+    e.register(SAVE_USES_BLOCKS, |e, a| {
+        log_call(e, SAVE_USES_BLOCKS, a);
+        ret(e.mem.u32(USES_BLOCKS_ANSWER))
+    });
+    // The map entry's two slots: the sequence it holds and the index of a sequence in it.
+    e.register(VT_FN + 0x10, |e, a| {
+        log_call(e, VT_FN + 0x10, a);
+        ret(e.mem.u32(ENTRY_SEQUENCE_ANSWER))
+    });
+    e.register(VT_FN + 0x18, |e, a| {
+        log_call(e, VT_FN + 0x18, a);
+        ret(e.mem.u32(ENTRY_INDEX_ANSWER))
+    });
+    // The actor's type name slot.
+    e.register(VT_FN + 0x130, |e, a| {
+        log_call(e, VT_FN + 0x130, a);
+        ret(e.mem.u32(TYPE_NAME_ANSWER))
+    });
+}
+
+/// The save game's object, its position started inside the stream's page.
+pub(super) fn set_version(e: &mut Engine, version: u32) {
+    const VERSION: u32 = 0x80;
+    let save = e.mem.u32(SAVE_GAME_OBJECT);
+    e.mem.set_u8(save + VERSION, version.to_le_bytes()[0]);
+}
+
+pub(super) fn save_game_at(e: &mut Engine) -> u32 {
+    let save = e.mem.u32(SAVE_GAME_OBJECT);
+    e.mem.set_u32(save + 0x14, STREAM);
+    save
+}
+
+pub(super) fn reads(e: &mut Engine, list: &[u32]) {
+    words(e, STREAM, list);
+}
+
+/// The map of 5 buckets (its vtable the executable's) holding one entry at `key`.
+pub(super) fn map_at(e: &mut Engine, key: u32, entry: u32) -> u32 {
+    let vt = super::containers::map_vtables(e);
+    let map = dirty(e, 0x44);
+    super::containers::fill_map(e, map, vt, 5, &[(key, entry)]);
+    map
+}
+
+/// The entry the map holds: a stand-in vtable, whose slots answer the two cells.
+pub(super) fn entry_at(e: &mut Engine) -> u32 {
+    let entry = dirty(e, 0x20);
+    let vt = vtable(e, 0x20);
+    e.mem.set_u32(entry, vt);
+    entry
+}
+
+pub(super) use super::kf_model_at;
+
+// ---- The buffer forms ----
+
+/// Writes an idle's state, play type and section (the words at +0x8, +0xc and +0x14) to a
+/// `BGSSaveGameBuffer`, each field its own call.
+#[test]
+fn save_buffer_writes_the_three_fields() {
+    Diff::new(entry!(
+        0x0049_7bc0,
+        idle_save::idle_save_buffer(Ptr<AnimIdle>, Ptr, u32)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        let idle = idle_at(e, 2, 1, 0, 0);
+        e.mem.set_u32(idle + 0x8, 0x1122_3344);
+        e.mem.set_u32(idle + 0xc, 0x5566_7788);
+        e.mem.set_u32(idle + 0x14, 0x99aa_bbcc);
+        let buffer = dirty(e, 0x20);
+        e.mem.set_u32(buffer + 0x14, STREAM);
+        vec![idle, buffer, 0]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Reads an idle's state, play type and section from a `BGSLoadGameBuffer`: a state 0 becomes 1,
+/// a state 2 with a KF model adds the idle's animation to the animation, a state 3 stays.
+#[test]
+fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
+    Diff::new(entry!(
+        0x0049_7c10,
+        idle_save::idle_load_buffer(Ptr<AnimIdle>, Ptr, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 1])])
+    .setup(|e, case| {
+        world_for(e);
+        save_game_at(e);
+        let animation = animation_at(e);
+        let idle = idle_at(e, 0, 0, 0, 0);
+        let kf = match case.word(1) {
+            0 => 0,
+            _ => {
+                let group = block(e, 0x40, &[]);
+                super::installed_model(e, animation, group)
+            }
+        };
+        e.mem.set_u32(idle + 0x10, kf);
+        reads(e, &[case.word(0), 0x5566_7788, 0x99aa_bbcc]);
+        let buffer = dirty(e, 0x20);
+        e.mem.set_u32(buffer + 0x14, STREAM);
+        vec![idle, buffer, animation]
+    })
+    .run()
+    .assert_same();
+}
+
+// ---- The size of an idle in a save ----
+
+/// A null idle without blocks takes 4 bytes.
+#[test]
+fn size_of_a_null_idle_without_blocks() {
+    Diff::new(entry!(
+        0x0049_74c0,
+        idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        vec![0, 0]
+    })
+    .run()
+    .assert_same();
+}
+
+/// An idle with a form in a blocking save takes 4 bytes plus the block's 6, the form's 2 and the
+/// state's 13.
+#[test]
+fn size_of_an_idle_with_a_form_and_blocks() {
+    Diff::new(entry!(
+        0x0049_74c0,
+        idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
+        let idle = idle_at(e, 1, 1, 0, 0);
+        let form = dirty(e, 0x40);
+        e.mem.set_u32(idle + 0x2c, form);
+        vec![0, idle]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A held sequence adds its own size and the selector byte, and the diagnostics setting's log
+/// with no record being written runs with the plain format.
+#[test]
+fn size_of_an_idle_with_a_sequence_logs_when_asked() {
+    Diff::new(entry!(
+        0x0049_74c0,
+        idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u8(DIAGNOSTICS_BYTE, 1);
+        let sequence = dirty(e, 0x78);
+        let idle = idle_at(e, 2, 1, sequence, 0);
+        vec![0, idle]
+    })
+    .run()
+    .assert_same();
+}
+
+// ---- The state's write and read ----
+
+/// The bytes an idle's state takes: 13 without a sequence, its own size plus 1 more with one.
+#[test]
+fn save_size_counts_the_state_and_the_sequence() {
+    Diff::new(entry!(
+        0x0049_7100,
+        idle_save::idle_save_size(Ptr<AnimIdle>) -> u16
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, case| {
+        world_for(e);
+        save_game_at(e);
+        let sequence = match case.word(0) {
+            0 => 0,
+            _ => dirty(e, 0x78),
+        };
+        vec![idle_at(e, 2, 1, sequence, 0)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// The animation's sequence map is the pointer at +0xdc.
+#[test]
+fn sequence_map_of_reads_the_map_pointer() {
+    Diff::new(entry!(
+        0x0049_7280,
+        idle_save::sequence_map_of(Ptr<Animation>) -> Ptr
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, case| {
+        world_for(e);
+        let entry = entry_at(e);
+        let map = match case.word(0) {
+            0 => 0,
+            _ => map_at(e, 5, entry),
+        };
+        let animation = dirty(e, 0x13c);
+        e.mem.set_u32(animation + 0xdc, map);
+        vec![animation]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A started blend's skip flag set on the animation, at +0x120.
+#[test]
+fn skip_next_blend_sets_the_flag() {
+    Diff::new(entry!(
+        0x0049_74a0,
+        idle_save::skip_next_blend(Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        vec![dirty(e, 0x13c)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Writes an idle without a sequence: its state, play type and section, then the flag byte that
+/// says it holds none. No map is asked.
+#[test]
+fn save_state_of_an_idle_without_a_sequence() {
+    Diff::new(entry!(
+        0x0049_7180,
+        idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        vec![idle_at(e, 1, 1, 0, 0), 1.0f32.to_bits(), animation_at(e)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Writes an idle with a sequence whose map entry is found: the selector byte is the index the
+/// entry's slot 0x18 answers, then the sequence's own save runs.
+#[test]
+fn save_state_of_an_idle_with_a_sequence_and_an_entry() {
+    Diff::new(entry!(
+        0x0049_7180,
+        idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_u16(group + 0x10, 5);
+        let sequence = dirty(e, 0x78);
+        e.mem.set_u32(ENTRY_INDEX_ANSWER, 3);
+        let animation = animation_at(e);
+        let entry = entry_at(e);
+        let map = map_at(e, 5, entry);
+        e.mem.set_u32(animation + 0xdc, map);
+        let idle = idle_at(e, 2, 1, sequence, 0);
+        let kf = kf_model_at(e, group);
+        e.mem.set_u32(idle + 0x10, kf);
+        vec![idle, 1.0f32.to_bits(), animation]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Writes an idle with a sequence whose map has no entry for its group: the selector byte stays
+/// 0xff, the sequence's own save still runs.
+#[test]
+fn save_state_of_an_idle_without_an_entry() {
+    Diff::new(entry!(
+        0x0049_7180,
+        idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_u16(group + 0x10, 5);
+        let animation = animation_at(e);
+        let entry = entry_at(e);
+        // The map only holds a different key, so the lookup for the group's 5 misses.
+        let map = map_at(e, 7, entry);
+        e.mem.set_u32(animation + 0xdc, map);
+        let sequence = dirty(e, 0x78);
+        let idle = idle_at(e, 2, 1, sequence, 0);
+        let kf = kf_model_at(e, group);
+        e.mem.set_u32(idle + 0x10, kf);
+        vec![idle, 1.0f32.to_bits(), animation]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Reads an idle's state when the save holds no sequence: a state 0 becomes 1.
+#[test]
+fn load_state_without_a_sequence_leaves_a_state_0_idle_loaded() {
+    Diff::new(entry!(
+        0x0049_72a0,
+        idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        reads(e, &[0, 0x5566_7788, 0x99aa_bbcc, 0]);
+        vec![idle_at(e, 0, 0, 0, 0), 1.0f32.to_bits(), animation_at(e)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Reads an idle with a sequence in the save while the animation's add fails: the state stays,
+/// the sequence's bytes are skipped by the base size.
+#[test]
+fn load_state_skips_the_sequence_bytes_when_the_add_fails() {
+    Diff::new(entry!(
+        0x0049_72a0,
+        idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        reads(e, &[1, 0x5566_7788, 0x99aa_bbcc, 1, 0]);
+        let idle = idle_at(e, 1, 0, 0, 0);
+        let kf = kf_model_at(e, 0);
+        e.mem.set_u32(idle + 0x10, kf);
+        vec![idle, 1.0f32.to_bits(), animation_at(e)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Reads an idle in state 2 whose add succeeds: the animation skips its next blend, the entry's
+/// sequence starts in the idle's section and the started one is kept.
+#[test]
+fn load_state_in_state_2_starts_the_entrys_sequence() {
+    Diff::new(entry!(
+        0x0049_72a0,
+        idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_u16(group + 0x10, 5);
+        let animation = animation_at(e);
+        let idle = idle_at(e, 2, 1, 0, 0);
+        let kf = super::installed_model(e, animation, group);
+        e.mem.set_u32(idle + 0x10, kf);
+        reads(e, &[2, 1, 3, 0x0101]);
+        vec![idle, 1.0f32.to_bits(), animation]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Reads an idle in state 3 whose add succeeds: the entry's sequence is kept without a start.
+#[test]
+fn load_state_in_state_3_keeps_the_entrys_sequence() {
+    Diff::new(entry!(
+        0x0049_72a0,
+        idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_u16(group + 0x10, 5);
+        let animation = animation_at(e);
+        let idle = idle_at(e, 3, 1, 0, 0);
+        let kf = super::installed_model(e, animation, group);
+        e.mem.set_u32(idle + 0x10, kf);
+        reads(e, &[3, 0x5566_7788, 0x99aa_bbcc, 1, 0]);
+        vec![idle, 1.0f32.to_bits(), animation]
+    })
+    .run()
+    .assert_same();
+}
+
+// ---- The whole idle's save ----
+
+/// Without blocks and without a form, only the form id's zero travels.
+#[test]
+fn save_of_an_idle_without_a_form_or_blocks() {
+    Diff::new(entry!(
+        0x0049_75e0,
+        idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        vec![0, idle_at(e, 1, 1, 0, 0), animation_at(e), 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+/// In a block with the diagnostics setting on, an idle with a form writes the tag, the length
+/// that the end patches, the form id, its size and its state, and logs the bytes written.
+#[test]
+fn save_of_an_idle_with_a_form_in_a_block_logs_the_size() {
+    Diff::new(entry!(
+        0x0049_75e0,
+        idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
+        e.mem.set_u8(DIAGNOSTICS_BYTE, 1);
+        let form = dirty(e, 0x40);
+        e.mem.set_u32(form + 0xc, 0x0002_0123);
+        let idle = idle_at(e, 1, 1, 0, 0);
+        e.mem.set_u32(idle + 0x2c, form);
+        vec![0, idle, animation_at(e), 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A held sequence adds the selector byte and the sequence's own save to the block.
+#[test]
+fn save_of_an_idle_with_a_sequence_and_an_entry() {
+    Diff::new(entry!(
+        0x0049_75e0,
+        idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_u16(group + 0x10, 5);
+        let sequence = dirty(e, 0x78);
+        e.mem.set_u32(ENTRY_INDEX_ANSWER, 3);
+        let animation = animation_at(e);
+        let entry = entry_at(e);
+        let map = map_at(e, 5, entry);
+        e.mem.set_u32(animation + 0xdc, map);
+        let idle = idle_at(e, 2, 1, sequence, 0);
+        let kf = kf_model_at(e, group);
+        e.mem.set_u32(idle + 0x10, kf);
+        let form = dirty(e, 0x40);
+        e.mem.set_u32(form + 0xc, 0x0002_0123);
+        e.mem.set_u32(idle + 0x2c, form);
+        vec![0, idle, animation, 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+// ---- The whole idle's load ----
+
+/// A save without an idle in it loads nothing and returns 0.
+#[test]
+fn load_of_a_save_without_an_idle() {
+    Diff::new(entry!(
+        0x0049_77e0,
+        idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        reads(e, &[0]);
+        let animation = animation_at(e);
+        let actor = actor_at(e, animation);
+        vec![actor, animation, 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A form id that finds no form logs the actor's type name and skips the idle's bytes.
+#[test]
+fn load_of_an_unknown_form_logs_and_skips() {
+    Diff::new(entry!(
+        0x0049_77e0,
+        idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0])])
+    .setup(|e, _case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u32(FORM_ID_FOUND, 1);
+        reads(e, &[0x0002_0123, 0x20]);
+        let animation = animation_at(e);
+        let actor = actor_at(e, animation);
+        vec![actor, animation, 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A block's tag is checked when blocks are in use (a wrong one logs the save's version) and the
+/// block's length is checked at the end (the same here, so nothing logs).
+#[test]
+fn load_of_a_block_checks_its_tag_and_length() {
+    Diff::new(entry!(
+        0x0049_77e0,
+        idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
+    ))
+    .save_runtime()
+    .inputs(&[Input::Of(&[0x424c_4f4b, 0xdead_beef])])
+    .setup(|e, case| {
+        world_for(e);
+        save_game_at(e);
+        e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
+        set_version(e, 0x40);
+        e.mem.set_u32(STREAM, case.word(0));
+        e.mem.set_u16(STREAM + 4, 6);
+        e.mem.set_u32(STREAM + 6, 0);
+        let animation = animation_at(e);
+        let actor = actor_at(e, animation);
+        vec![actor, animation, 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}

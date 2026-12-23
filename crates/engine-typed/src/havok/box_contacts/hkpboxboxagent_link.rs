@@ -1,0 +1,171 @@
+use super::hkpballgun_geometry::load_vec;
+use super::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+type Vec4 = [f32; 4];
+
+const PROFILE_BEGIN: u32 = 0x010c_f208;
+
+struct QueryFrame {
+    transform: u32,
+
+    extents_a: u32,
+    extents_b: u32,
+
+    query: u32,
+}
+
+fn build_query(e: &mut Engine, frame: &QueryFrame, body_a: u32, body_b: u32, input: u32) {
+    let shape_a = e.mem.u32(body_a);
+    let radius_a = x87_quiet(e.mem.f32(shape_a + 0x10));
+    let half_a = load_vec(e, shape_a + 0x20);
+    let shape_b = e.mem.u32(body_b);
+    let radius_b = x87_quiet(e.mem.f32(shape_b + 0x10));
+    let half_b = load_vec(e, shape_b + 0x20);
+    let transform_b = e.mem.u32(body_b + 8);
+    let extents_a: Vec4 = std::array::from_fn(|lane| radius_a + half_a[lane]);
+    store_vec(e, frame.extents_a, extents_a);
+    let transform_a = e.mem.u32(body_a + 8);
+    let extents_b: Vec4 = std::array::from_fn(|lane| radius_b + half_b[lane]);
+    store_vec(e, frame.extents_b, extents_b);
+    typed_call!(
+        FAMILY,
+        0x00cb_22f0,
+        crate::havok::maths::set_mul_inverse_mul(
+            e,
+            Ptr::new(frame.transform),
+            Ptr::new(transform_a),
+            Ptr::new(transform_b)
+        )
+    );
+
+    let query = frame.query;
+    let tolerance_bits = x87_quiet_bits(e.mem.u32(input + 8));
+    let tolerance = f32::from_bits(tolerance_bits);
+    for row in 0..4 {
+        copy_vec(e, frame.transform + 0x10 * row, query + 0x20 + 0x10 * row);
+    }
+    e.mem.set_u32(query + 0xb0, tolerance_bits);
+    let constant_bits = x87_quiet_bits(e.mem.u32(QUERY_CONSTANT));
+    e.mem.set_u32(query + 0xb4, constant_bits);
+    e.mem.set_u32(query, body_a);
+    e.mem.set_u32(query + 4, body_b);
+    e.mem.set_u32(query + 0x14, transform_a);
+    e.mem.set_u32(query + 0x18, transform_b);
+    store_vec(e, query + 0x60, extents_a);
+    store_vec(e, query + 0x70, extents_b);
+    store_vec(e, query + 0x80, [tolerance; 4]);
+    let with_tolerance_a: Vec4 = std::array::from_fn(|lane| tolerance + extents_a[lane]);
+    store_vec(e, query + 0x90, with_tolerance_a);
+    let with_tolerance_b: Vec4 = std::array::from_fn(|lane| tolerance + extents_b[lane]);
+    store_vec(e, query + 0xa0, with_tolerance_b);
+}
+
+const QUERY_CONSTANT: u32 = 0x0101_3ea4;
+
+const PROFILE_END: u32 = 0x010c_41f8;
+
+// Typed from 00d40280
+pub fn hkp_box_box_agent_process_collision(
+    e: &mut Engine,
+    this: Ptr,
+    body_a: u32,
+    body_b: u32,
+    input: u32,
+    result: u32,
+) {
+    let agent = this.addr();
+    e.with_stack(0x194, |e, frame| {
+        let f = frame.addr();
+        profile_record(e, PROFILE_BEGIN);
+        let query_frame = QueryFrame {
+            transform: f + 0x24,
+            extents_a: f + 0x14,
+            extents_b: f + 4,
+            query: f + 0x64,
+        };
+        build_query(e, &query_frame, body_a, body_b, input);
+        let agent_word = e.mem.u32(agent + 8);
+        e.mem.set_u32(query_frame.query + 8, input);
+        e.mem.set_u32(query_frame.query + 0xc, agent_word);
+        e.mem.set_u32(query_frame.query + 0x10, result);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_2960,
+            crate::havok::box_contacts::hkpboxboxcollisiondetection_box_refresh::calc_manifold(
+                e,
+                crate::word_as(query_frame.query),
+                crate::word_as(agent + 0x10)
+            )
+        );
+        profile_record(e, PROFILE_END);
+    });
+}
+
+// Typed from 00d40470
+pub fn hkp_box_box_agent_static_get_closest_points(
+    e: &mut Engine,
+    body_a: u32,
+    body_b: u32,
+    input: u32,
+    collector: u32,
+) {
+    e.with_stack(0x1c8, |e, frame| {
+        let f = frame.addr();
+        profile_record(e, PROFILE_BEGIN);
+        let query_frame = QueryFrame {
+            transform: f + 0x58,
+            extents_a: f + 0x18,
+            extents_b: f + 8,
+            query: f + 0x98,
+        };
+        build_query(e, &query_frame, body_a, body_b, input);
+        let query = query_frame.query;
+        e.mem.set_u32(query + 8, 0);
+        e.mem.set_u32(query + 0xc, 0);
+        e.mem.set_u32(query + 0x10, 0);
+        let point = f + 0x28;
+        e.mem.set_u32(point + 0x20, body_a);
+        e.mem.set_u32(point + 0x24, body_b);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_2750, crate::havok::box_contacts::hkpboxboxcollisiondetection_box_axes::calculate_closest_point(e,crate::word_as(query),crate::word_as(f + 3),crate::word_as(point)));
+        if e.mem.u8(f + 3) != 0 {
+            e.vcall(collector, 4, &args![point]);
+        }
+        profile_record(e, PROFILE_END);
+    });
+}
+
+// Typed from 00d406c0
+pub fn hkp_box_box_agent_static_get_penetrations(
+    e: &mut Engine,
+    body_a: u32,
+    body_b: u32,
+    input: u32,
+    collector: u32,
+) {
+    e.with_stack(0x194, |e, frame| {
+        let f = frame.addr();
+        profile_record(e, PROFILE_BEGIN);
+        let query_frame = QueryFrame {
+            transform: f + 0x24,
+            extents_a: f + 0x14,
+            extents_b: f + 4,
+            query: f + 0x64,
+        };
+        build_query(e, &query_frame, body_a, body_b, input);
+        let query = query_frame.query;
+        e.mem.set_u32(query + 8, 0);
+        e.mem.set_u32(query + 0xc, 0);
+        e.mem.set_u32(query + 0x10, 0);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_0940, crate::havok::group_index_helpers::support_93_builds_the_packed_product_contact::builds_the_packed_product(e,crate::word_as(query)));
+        let intersecting = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_0ec0, crate::havok::box_contacts::hkpboxboxcollisiondetection_box_axes::check_intersection(e,crate::word_as(query),crate::word_as(query + 0x80)); registers query, query + 0x80)
+            .u32();
+        if intersecting == 0 {
+            e.vcall(collector, 4, &args![body_a, body_b]);
+        }
+        profile_record(e, PROFILE_END);
+    });
+}

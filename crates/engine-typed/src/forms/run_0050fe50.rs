@@ -1,0 +1,401 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+/// The reference's base form (`007af430`, the engine map's
+/// `BGSSaveFormBuffer::GetForm` on folded code); also a list node's next
+/// node in the list functions below.
+const GET_7AF430: u32 = 0x007a_f430;
+/// The form type whose model is always loaded (0x1E); another type can get a
+/// bare `BSFadeNode` instead (`00444ed0`).
+const ALWAYS_LOADED_FORM_TYPE: u32 = 0x1e;
+/// The model loader singleton (a pointer global).
+const MODEL_LOADER: u32 = 0x011c_3b3c;
+/// The counter `0050fe50` increments for each scaled model it finds.
+const SCALED_MODEL_COUNT: u32 = 0x011c_90ac;
+const BS_FADE_NODE_SIZE: u32 = 0xe4;
+/// `1.0` (`double`).
+const ONE: u32 = 0x0101_2070;
+/// The scaled file name buffer on the stack.
+const FILE_NAME_SIZE: u32 = 0x108;
+const NODE_NEXT: u32 = GET_7AF430;
+/// The list compared against in `005101e0` (`00726070` on the object at
+/// `011c3f2c`).
+const LIST_HOLDER: u32 = 0x011c_3f2c;
+
+// Typed from 0050fe50
+/// The object's 3D for a reference.
+pub fn fn_0050fe50(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
+    // The seam at `0x0050FE8B` (JIP LN NVSE's GetModelPath), in place of the model path call: an
+    // answer is the reference's own path.
+    let answer = if e.hook_users(engine_core::extend::Hook::GetModelPath) != 0 {
+        e.site(0x0050_fe8b, &[this.addr(), reference.addr()])
+    } else {
+        None
+    };
+    let path = match answer {
+        Some(p) => p,
+        None => typed_call!(
+            crate::forms::FAMILY,
+            0x0050_fd90,
+            crate::forms::object::model_path(e, crate::word_as(this), crate::word_as(reference))
+        )
+        .into_ret()
+        .u32(),
+    };
+    let mut result = 0u32;
+    if !reference.is_null()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4ed0,
+            crate::cell_refs::methods::modelloader_query_reference_process_slot(
+                e,
+                crate::word_as(reference)
+            )
+        )
+        .into_ret()
+        .bool()
+    {
+        let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )
+        .into_ret()
+        .u32()
+            != ALWAYS_LOADED_FORM_TYPE
+        {
+            return e.with_stack(4, |e, model| {
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0063_3c90,
+                    crate::animation::queued::pointer_init(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(0u32)
+                    )
+                );
+                let loader = e.global::<u32>(MODEL_LOADER);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_72a0,
+                    crate::cell_refs::model_requests::model_loader_find_model(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(path),
+                        crate::word_as(model)
+                    )
+                );
+                if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model)) != 0 {
+                    let found = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0092_c870,
+                        crate::cell_refs::queue::add_ref(e, crate::word_as(found))
+                    );
+                }
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00aa_13e0,
+                    crate::crt::ni_file::allocate(e, crate::word_as(BS_FADE_NODE_SIZE))
+                )
+                .into_ret()
+                .u32();
+                let node = if block == 0 {
+                    0
+                } else {
+                    typed_call!(
+                        crate::culling::FAMILY,
+                        0x00b4_e150,
+                        crate::culling::fade::construct(e, crate::word_as(block))
+                    )
+                    .addr()
+                };
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_c110,
+                    crate::magic::operations::invoke_2(e, crate::word_as(model))
+                );
+                node
+            });
+        }
+    }
+    let lod = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c6b0,
+        crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(this))
+    )
+    .into_ret()
+    .u32();
+    if !reference.is_null() {
+        let scale = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(reference))
+        )
+        .into_ret()
+        .f64();
+        let one: f64 = e.global(ONE);
+        // `FCOMP; TEST AH,0x44; JNP`: only an (ordered) equal skips.
+        if scale != one {
+            e.with_stack(FILE_NAME_SIZE, |e, name| {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_fdf0,
+                    crate::forms::object::scaled_model_file_name(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(reference),
+                        crate::word_as(name)
+                    )
+                );
+                e.with_stack(4, |e, model| {
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0063_3c90,
+                        crate::animation::queued::pointer_init(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(0u32)
+                        )
+                    );
+                    let loader = e.global::<u32>(MODEL_LOADER);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_72a0,
+                        crate::cell_refs::model_requests::model_loader_find_model(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(name),
+                            crate::word_as(model)
+                        )
+                    );
+                    if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model)) != 0 {
+                        let found =
+                            typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0092_c870,
+                            crate::cell_refs::queue::add_ref(e, crate::word_as(found))
+                        );
+                        let found =
+                            typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
+                        result = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0043_b230,
+                            crate::dispatch::scene::first_controller(e, crate::word_as(found))
+                        )
+                        .addr();
+                        let count = e.global::<u32>(SCALED_MODEL_COUNT).wrapping_add(1);
+                        e.set_global(SCALED_MODEL_COUNT, count);
+                    }
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_c110,
+                        crate::magic::operations::invoke_2(e, crate::word_as(model))
+                    );
+                });
+            });
+        }
+    }
+    if result == 0 {
+        let loader = e.global::<u32>(MODEL_LOADER);
+        result = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7080,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(lod),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        )
+        .addr();
+    }
+    result
+}
+
+// Typed from 00510130
+/// Unlinks `node` from the list.
+pub fn fn_00510130(e: &mut Engine, this: Ptr, node: u32) {
+    let base = this.addr();
+    if node == e.mem.u32(base + 4) {
+        let head = e.mem.u32(base + 4);
+        let next = e.call(NODE_NEXT, &args![head]).u32();
+        e.mem.set_u32(base + 4, next);
+    }
+    if node == e.mem.u32(base + 8) {
+        let tail = e.mem.u32(base + 8);
+        let previous = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(tail))
+        )
+        .into_ret()
+        .u32();
+        e.mem.set_u32(base + 8, previous);
+    }
+    let previous = typed_call!(
+        crate::pathing::FAMILY,
+        0x0044_1110,
+        crate::pathing::location::world_space(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    if previous != 0 {
+        let next = e.call(NODE_NEXT, &args![node]).u32();
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_f9c0,
+            crate::forms::object::set_word_20(e, crate::word_as(previous), crate::word_as(next))
+        );
+    }
+    let next = e.call(NODE_NEXT, &args![node]).u32();
+    if next != 0 {
+        let previous = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(node))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_f9a0,
+            crate::forms::object::set_previous(e, crate::word_as(next), crate::word_as(previous))
+        );
+    }
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_4f60,
+        crate::ai::fields::write_u32_at_18(e, crate::word_as(node), crate::word_as(0u32))
+    );
+    let count = e.mem.u32(base).wrapping_sub(1);
+    e.mem.set_u32(base, count);
+}
+
+// Typed from 005101e0
+/// Links `node` into the list after `previous` and returns it.
+pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
+    let holder = e.global::<u32>(LIST_HOLDER);
+    let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, holder));
+    if this.addr() == list {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(node))
+        );
+    }
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_f9a0,
+        crate::forms::object::set_previous(e, crate::word_as(node), crate::word_as(previous))
+    );
+    if previous != 0 {
+        let next = e.call(NODE_NEXT, &args![previous]).u32();
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_f9c0,
+            crate::forms::object::set_word_20(e, crate::word_as(node), crate::word_as(next))
+        );
+        if e.call(NODE_NEXT, &args![previous]).u32() != 0 {
+            let next = e.call(NODE_NEXT, &args![previous]).u32();
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_f9a0,
+                crate::forms::object::set_previous(e, crate::word_as(next), crate::word_as(node))
+            );
+        }
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_f9c0,
+            crate::forms::object::set_word_20(e, crate::word_as(previous), crate::word_as(node))
+        );
+    } else {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_f9c0,
+            crate::forms::object::set_word_20(e, crate::word_as(node), crate::word_as(0u32))
+        );
+    }
+    let base = this.addr();
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0360,
+        crate::forms::run_0050fe50::fn_00510360(e, crate::word_as(this), crate::word_as(node))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
+        e.mem.set_u32(base + 8, node);
+    }
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_0380,
+        crate::dispatch::forward::forward_node_previous(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
+        e.mem.set_u32(base + 4, node);
+    }
+    let count = e.mem.u32(base).wrapping_add(1);
+    e.mem.set_u32(base, count);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_4f60,
+        crate::ai::fields::write_u32_at_18(e, crate::word_as(node), crate::word_as(this))
+    );
+    node
+}
+
+// Typed from 005102e0
+/// Deletes every node from the tail back, then clears the count, head and tail.
+pub fn fn_005102e0(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    while e.mem.u32(base + 8) != 0 {
+        let tail = e.mem.u32(base + 8);
+        let previous = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(tail))
+        )
+        .into_ret()
+        .u32();
+        let node = e.mem.u32(base + 8);
+        if node != 0 {
+            e.vcall(node, 0x10, &args![1u32]);
+        }
+        e.mem.set_u32(base + 8, previous);
+    }
+    e.mem.set_u32(base, 0);
+    e.mem.set_u32(base + 4, 0);
+    e.mem.set_u32(base + 8, 0);
+}
+
+// Typed from 00510360
+/// The next node of `node` (`007af430`); `this` is not read.
+pub fn fn_00510360(e: &mut Engine, _this: Ptr, node: u32) -> u32 {
+    e.call(NODE_NEXT, &args![node]).u32()
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x0050_fe50, fn_0050fe50(Ptr, Ptr) -> u32),
+        entry!(0x0051_0130, fn_00510130(Ptr, u32)),
+        entry!(0x0051_01e0, fn_005101e0(Ptr, u32, u32) -> u32),
+        entry!(0x0051_02e0, fn_005102e0(Ptr)),
+        entry!(0x0051_0360, fn_00510360(Ptr, u32) -> u32),
+    ]
+}

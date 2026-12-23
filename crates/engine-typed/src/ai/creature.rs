@@ -1,0 +1,246 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+/// The recursion depth counter of [`fn_008d4ab0`].
+const DEPTH: u32 = 0x011d_ffe4;
+/// RTTI type descriptor `.?AVTESActorBase@@`.
+const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
+/// RTTI type descriptor `.?AVTESCreature@@`.
+const TYPE_TES_CREATURE: u32 = 0x0118_3a00;
+/// The three name getters [`creature_check_missing_limbs`] uses: the words
+/// at `011c6250`, `011c6258` and `011c61ac`.
+const FIRST_LIMB_NAME: u32 = 0x008d_4ca0;
+const SECOND_LIMB_NAME: u32 = 0x008d_4cb0;
+const THIRD_LIMB_NAME: u32 = 0x008a_30f0;
+
+// Typed from 008d4ab0
+/// Whether a form or one it leads to passes `004a8b00`.
+pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
+    let mut result = false;
+    if form == 0 {
+        return false;
+    }
+    let found = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(form))
+    )
+    .into_ret()
+    .u32();
+    let depth: u32 = e.global(DEPTH);
+    e.set_global(DEPTH, depth.wrapping_add(1));
+    if found != 0 {
+        result = true;
+    } else if (e.global::<u32>(DEPTH) as i32) < 4 {
+        let object = if form != 0 {
+            e.vcall(form, 0xc, &args![]).u32()
+        } else {
+            0
+        };
+        if object != 0 {
+            let next = typed_call!(
+                crate::multibound::FAMILY,
+                0x0045_bc00,
+                crate::multibound::getters::node_child(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(0u32)
+                )
+            )
+            .into_ret()
+            .u32();
+            result = typed_call!(
+                crate::ai::FAMILY,
+                0x008d_4ab0,
+                crate::ai::creature::fn_008d4ab0(e, crate::word_as(this), crate::word_as(next))
+            )
+            .into_ret()
+            .bool();
+        }
+    }
+    let depth: u32 = e.global(DEPTH);
+    e.set_global(DEPTH, depth.wrapping_sub(1));
+    result
+}
+
+/// Runs `0062bc10` on the vtable +0x8C object of `node` for the name a
+/// getter returns.
+fn remove_named(e: &mut Engine, node: u32, getter: u32) {
+    let name = e.call(getter, &args![]).u32();
+    let object = e.vcall(node, 0x8c, &args![name]).u32();
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(object))
+    );
+}
+
+// Typed from 008d4b60
+/// `Creature::CheckMissingLimbs`.
+pub fn creature_check_missing_limbs(e: &mut Engine, this: Ptr) {
+    let base = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    )
+    .into_ret()
+    .u32();
+    let creature = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(base),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_TES_ACTOR_BASE),
+            crate::word_as(TYPE_TES_CREATURE),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
+    if creature == 0 {
+        return;
+    }
+    let holder_owner = e.vcall(this.addr(), 0x1e4, &args![]).u32();
+    if holder_owner == 0 {
+        return;
+    }
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6940,
+        crate::animation::helpers::manager_of(e, crate::word_as(holder_owner))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
+        return;
+    }
+    let holder = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6940,
+        crate::animation::helpers::manager_of(e, crate::word_as(holder_owner))
+    )
+    .into_ret()
+    .u32();
+    let node = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(holder))
+    )
+    .into_ret()
+    .u32();
+    let component = creature + 0x30;
+    for (slot, getter) in [
+        (0x38, FIRST_LIMB_NAME),
+        (0x3c, SECOND_LIMB_NAME),
+        (0x40, THIRD_LIMB_NAME),
+    ] {
+        if e.vcall(component, slot, &args![]).bool() {
+            remove_named(e, node, getter);
+        }
+    }
+}
+/// The setting whose `float` value multiplies [`fn_008d4750`]'s result for
+/// a creature whose `0059f3a0` byte is 7.
+const SETTING_COMBAT_GIANT_CREATURE_REACH_MULT: u32 = 0x011c_e484;
+
+/// The base object as a `TESCreature` (`__RTDynamicCast(base, 0,
+/// TESActorBase, TESCreature, 0)`), or 0.
+fn base_creature(e: &mut Engine, this: Ptr) -> u32 {
+    let base = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(base),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_TES_ACTOR_BASE),
+            crate::word_as(TYPE_TES_CREATURE),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32()
+}
+
+// Typed from 008d46f0
+/// An integer actor value of a creature as ST0.
+pub fn fn_008d46f0(e: &mut Engine, this: Ptr) -> f64 {
+    let value = if base_creature(e, this) != 0 {
+        let owner = this.addr().wrapping_add(0xa4);
+        e.vcall(owner, 8, &args![0x2du32]).i32()
+    } else {
+        0
+    };
+    f64::from(value)
+}
+
+// Typed from 008d4750
+/// A `float` of the creature.
+pub fn fn_008d4750(e: &mut Engine, this: Ptr) -> f32 {
+    // The `FLDZ`/`FSTP` of 0.0 into the local is overwritten on both paths.
+    let creature = base_creature(e, this);
+    let value = if creature == 0 {
+        let result = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_b850,
+            crate::ai::actor_p2_sight::weapon_reach(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64();
+        x87_store32(result)
+    } else {
+        let byte = typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9ad0,
+            crate::forms::unplaced_a_006::creature_byte_130(e, crate::word_as(creature))
+        )
+        .into_ret()
+        .u8();
+        let value = x87_store32(f64::from(byte));
+        if typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_f3a0,
+            crate::scripts::conditions::fn_0059f3a0(e, crate::word_as(creature))
+        )
+        .into_ret()
+        .u8() as i8
+            == 7
+        {
+            let setting = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(
+                    e,
+                    crate::word_as(SETTING_COMBAT_GIANT_CREATURE_REACH_MULT)
+                )
+            )
+            .into_ret()
+            .u32();
+            let factor = e.mem.u32(setting);
+            x87_store32(x87_mul(x87_load32(value), x87_m32(factor)))
+        } else {
+            value
+        }
+    };
+    f32::from_bits(x87_quiet_bits(value))
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x008d_46f0, fn_008d46f0(Ptr) -> f64),
+        entry!(0x008d_4750, fn_008d4750(Ptr) -> f32),
+        entry!(0x008d_4ab0, fn_008d4ab0(Ptr, u32) -> bool),
+        entry!(0x008d_4b60, creature_check_missing_limbs(Ptr)),
+    ]
+}

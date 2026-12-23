@@ -1,0 +1,183 @@
+//! The texture loading the game asks of D3DX9 (`d3dx9_38.dll`), translated: the game calls
+//! `D3DXGetImageInfoFromFileInMemory`, then `D3DXCreateTextureFromFileInMemory` or
+//! `D3DXCreateCubeTextureFromFileInMemory` by the image's resource type (`FalloutNV.exe`
+//! 00e68a80), always with D3DX's defaults. This crate gives the texture D3DX makes for those
+//! calls (level count, each level's format, size and bytes, rows packed) without D3DX or any
+//! device, byte for byte as the 32-bit DLL makes it on the calling thread: the DLL computes in
+//! that thread's x87 precision, and the same file gives other bytes at 24 bits (the thread that
+//! made the Direct3D device, the game's main thread) than at 53 bits (a thread as Windows starts
+//! it: the game's loading threads, `BSTaskThread` 00c42da0, which made about four in five of
+//! the texture calls in the recordings of Doc's house). The caller says which ([`Precision`]).
+//!
+//! The pieces, each translated from the 32-bit DLL (internal; `dxt`, `filter`, `num` are public
+//! only for the verification tools): reading a DDS file (`dds`) and a TGA file (`tga`), the texture
+//! format D3DX picks from what the device takes (`device`), a format's pixels to and from D3DX's
+//! working colour (`pixel`), D3DX's DXT1/3/5 block decoder and encoder (`dxt`), its box filter for
+//! the mip levels it makes (`filter`), what the create calls do with all of it (`load`), and the
+//! DLL's arithmetic: x87 at either precision, what it keeps in registers and what it stores, its
+//! operation order, and the truncating rounding its encoders run under (`num`).
+//!
+//! Checked (2026-11-08): all 21,776 textures of the game's archives give the bytes the 32-bit DLL
+//! gives, at both precisions (`scripts/d3dx-tex-verify` against the DLL's answers captured with
+//! `scripts/d3dx-texture-capture`: on the device's thread, and with `thread` on a new thread at
+//! 53 bits), with the processor's truncation and with the software one. At 53 bits 1,873 of them
+//! differ from the 24-bit bytes. The tests compare with the DLL's answers for synthetic files and
+//! blocks at both precisions (`data/`).
+//!
+//! Mods' textures (2026-11-11): the 16-bit formats R5G6B5, X1R5G5B5, A1R5G5B5 and X4R4G4B4, and
+//! the luminance and alpha formats L8, A8L8, A8, A4L4 and L16 too, with the format D3DX picks from
+//! what the device takes ([`Caps`]: the caller's device's answers; in the game the player's
+//! adapter table's, asked as the layer's `CreateTexture` asks; by default the reference GPU's).
+//! The reference GPU takes neither X4R4G4B4 nor A4L4, so there D3DX reads them into X1R5G5B5 and
+//! A4R4G4B4 with its dither; on a card that takes them, both keep them. A picked format this crate
+//! does not make is [`Error::NotProvided`]; a texture the device refuses after all, the caller
+//! leaves to the DLL (`engine_platform::d3dx`). Checked against the DLL on synthetic files at both
+//! precisions (`data/formats_32bit*.tsv`), against its picks for every format of its table on the
+//! reference GPU (`data/device_formats_32bit.tsv`), and on proxy devices that take other formats
+//! (`data/proxy_32bit*.tsv`, `d3dx-measure serve proxy`: its picks and the textures it makes).
+//! And the levels D3DX resamples (`triangle`): a side that is not a power of two (yUI's HUD icons:
+//! 8x24, 24x24, 48x48, 32x48) or a DXT side that is not a multiple of 4 makes a larger texture,
+//! and each level the file has is resampled into it with D3DX's triangle filter (its edges
+//! wrapped, mirrored in a cube map); checked against the DLL at both precisions
+//! (`data/npot_32bit*.tsv`, 12 of whose 16 files the DLL makes differently at 24 and 53 bits).
+//!
+//! Mods' TGA files and A8B8G8R8 (2026-12-06): D3DX reads a TGA file whatever its name, so a TGA
+//! named `.dds` is one; its TGA reader (`tga`) takes uncompressed and RLE files of true colour at
+//! 32, 24, 16 and 15 bits (A8R8G8B8 whatever the attribute bits say, R8G8B8, A1R5G5B5 or
+//! X1R5G5B5) and grey (L8), either origin and direction, into one level the create calls treat as
+//! a DDS file's; and DDS files of A8B8G8R8 (its codec and the box filter's integer path), which the
+//! reference GPU does not take: D3DX reads them into A8R8G8B8. Checked against the DLL at both
+//! precisions on synthetic files (`data/tga_32bit*.tsv`, `data/abgr_32bit*.tsv`: image info,
+//! levels, formats and bytes; A8B8G8R8 on the reference device and on one that takes it), captured
+//! under Wine with the 32-bit DLL through `d3dx-measure serve proxy` on the reference device's
+//! formats (the same captures reproduce `formats_32bit*.tsv`, `npot_32bit*.tsv` and
+//! `synthetic_32bit*.tsv` byte for byte); and by hand on a mod list's 760 TGA files and 204
+//! A8B8G8R8 ones, all the DLL's at both precisions.
+//!
+//! What D3DX also does and this crate does not (yet) is [`Error::NotProvided`]: image files other
+//! than DDS and TGA, colour-mapped TGA files (D3DX's palette), volume textures, and DDS pixel
+//! formats other than DXT1/3/5, A8R8G8B8, X8R8G8B8, R8G8B8, A4R4G4B4, A8B8G8R8 and the ones above,
+//! each with its kind ([`Untranslated`]). None of the game's textures needs them. DDS files whose
+//! FourCC D3DX's DDS table does not have (ATI1, ATI2/BC5, DX10) are refused by the DLL itself
+//! (`D3DXERR_INVALIDDATA`), and so here. Cube maps whose faces are not square (no real one; D3DX
+//! would square them into cubes of gigabytes) and textures past 2 GiB (more than the 32-bit DLL can
+//! allocate) are [`Untranslated::Size`].
+//!
+//! Speed (2026-11-08, all the game's textures, `d3dx-tex-verify --time` against the 64-bit DLL
+//! creating on a real device and reading back): on one core about 10% faster than the 64-bit DLL
+//! at single precision and about 15% slower at double (each double-precision store is a
+//! conversion); with a large level's DXT blocks split across cores ([`set_max_threads`], a
+//! budget shared by every loading thread) about twice as fast at either. The bytes are the same.
+//! Malformed files get D3DX's own answers (its 32-bit size arithmetic, measured on such headers),
+//! and a refusal where the 32-bit DLL crashes, before anything is allocated from their headers.
+
+pub(crate) mod dds;
+mod device;
+#[doc(hidden)]
+pub mod dxt;
+#[doc(hidden)]
+pub mod filter;
+pub mod load;
+#[doc(hidden)]
+pub mod num;
+pub(crate) mod pixel;
+#[doc(hidden)]
+pub mod synthetic;
+mod tga;
+mod triangle;
+
+pub use dds::{byte_len, DDS_HEADER_LEN};
+#[doc(hidden)]
+pub use device::choose;
+pub use device::table_formats;
+pub use filter::set_max_threads;
+pub use load::{
+    create_cube_texture_from_file_in_memory, create_texture_from_file_in_memory,
+    get_image_info_from_file_in_memory, Caps, Error, ImageInfo, Surface, Texture, Untranslated,
+    REFERENCE_CUBE_FORMATS, REFERENCE_TEXTURE_FORMATS,
+};
+pub use num::Precision;
+
+/// `D3DXERR_INVALIDDATA`.
+pub const D3DXERR_INVALIDDATA: u32 = 0x8876_0b59;
+/// `D3DERR_INVALIDCALL`.
+pub const D3DERR_INVALIDCALL: u32 = 0x8876_086c;
+/// `D3DERR_NOTAVAILABLE`.
+pub const D3DERR_NOTAVAILABLE: u32 = 0x8876_086a;
+/// `E_OUTOFMEMORY`.
+pub const E_OUTOFMEMORY: u32 = 0x8007_000e;
+
+/// `D3DFORMAT` values this crate names.
+pub mod format {
+    pub const UNKNOWN: u32 = 0;
+    pub const R8G8B8: u32 = 20;
+    pub const A8R8G8B8: u32 = 21;
+    pub const X8R8G8B8: u32 = 22;
+    pub const R5G6B5: u32 = 23;
+    pub const X1R5G5B5: u32 = 24;
+    pub const A1R5G5B5: u32 = 25;
+    pub const A4R4G4B4: u32 = 26;
+    pub const R3G3B2: u32 = 27;
+    pub const A8: u32 = 28;
+    pub const A8R3G3B2: u32 = 29;
+    pub const X4R4G4B4: u32 = 30;
+    pub const A2B10G10R10: u32 = 31;
+    pub const A8B8G8R8: u32 = 32;
+    pub const X8B8G8R8: u32 = 33;
+    pub const G16R16: u32 = 34;
+    pub const A2R10G10B10: u32 = 35;
+    pub const A16B16G16R16: u32 = 36;
+    pub const A8P8: u32 = 40;
+    pub const P8: u32 = 41;
+    pub const L8: u32 = 50;
+    pub const A8L8: u32 = 51;
+    pub const A4L4: u32 = 52;
+    pub const V8U8: u32 = 60;
+    pub const L6V5U5: u32 = 61;
+    pub const X8L8V8U8: u32 = 62;
+    pub const Q8W8V8U8: u32 = 63;
+    pub const V16U16: u32 = 64;
+    pub const A2W10V10U10: u32 = 67;
+    pub const L16: u32 = 81;
+    pub const Q16W16V16U16: u32 = 110;
+    pub const R16F: u32 = 111;
+    pub const G16R16F: u32 = 112;
+    pub const A16B16G16R16F: u32 = 113;
+    pub const R32F: u32 = 114;
+    pub const G32R32F: u32 = 115;
+    pub const A32B32G32R32F: u32 = 116;
+    pub const DXT1: u32 = u32::from_le_bytes(*b"DXT1");
+    pub const DXT2: u32 = u32::from_le_bytes(*b"DXT2");
+    pub const DXT3: u32 = u32::from_le_bytes(*b"DXT3");
+    pub const DXT4: u32 = u32::from_le_bytes(*b"DXT4");
+    pub const DXT5: u32 = u32::from_le_bytes(*b"DXT5");
+
+    /// Whether `f` is one of the DXT block formats.
+    pub(crate) fn is_dxt(f: u32) -> bool {
+        matches!(f, DXT1 | DXT2 | DXT3 | DXT4 | DXT5)
+    }
+
+    /// The block side in pixels and the bytes per block (per pixel for the others), for the
+    /// formats this crate reads or makes; `None` for others.
+    pub(crate) fn layout(f: u32) -> Option<(u32, u32)> {
+        Some(match f {
+            DXT1 => (4, 8),
+            DXT2 | DXT3 | DXT4 | DXT5 => (4, 16),
+            R8G8B8 => (1, 3),
+            A8R8G8B8 | X8R8G8B8 | A2B10G10R10 | A8B8G8R8 | X8B8G8R8 | G16R16 | A2R10G10B10
+            | X8L8V8U8 | Q8W8V8U8 | V16U16 | A2W10V10U10 | G16R16F | R32F => (1, 4),
+            R5G6B5 | X1R5G5B5 | A1R5G5B5 | A4R4G4B4 | A8R3G3B2 | X4R4G4B4 | A8P8 | A8L8 | V8U8
+            | L6V5U5 | L16 | R16F => (1, 2),
+            R3G3B2 | A8 | P8 | L8 | A4L4 => (1, 1),
+            A16B16G16R16 | Q16W16V16U16 | A16B16G16R16F | G32R32F => (1, 8),
+            A32B32G32R32F => (1, 16),
+            _ => return None,
+        })
+    }
+
+    /// Bytes of a `w` x `h` level of `f`, rows packed.
+    pub(crate) fn level_size(f: u32, w: u32, h: u32) -> usize {
+        let (block, bytes) = layout(f).expect("a format with a known layout");
+        w.div_ceil(block) as usize * h.div_ceil(block) as usize * bytes as usize
+    }
+}

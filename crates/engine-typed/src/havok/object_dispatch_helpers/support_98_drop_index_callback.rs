@@ -1,0 +1,173 @@
+use engine_core::prelude::*;
+const EPSILON: u32 = 0x010d_5270;
+
+const GROWTH: u32 = 0x010d_5288;
+
+const RATIO: u32 = 0x010d_5268;
+
+const SQUARE_LIMIT: u32 = 0x010d_5280;
+
+const START_MINIMUM: u32 = 0x0104_da48;
+
+const START_RATIO: u32 = 0x010d_5278;
+
+fn rounded(value: f64) -> f64 {
+    x87_load32(store_float(value))
+}
+
+fn squared_length(v: Vec4) -> Vec4 {
+    let squares = mulps(v, v);
+    let sum = addss(shufps(squares, squares, 0x55), squares);
+    addss(shufps(squares, squares, 0xaa), sum)
+}
+
+use crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::st0_above;
+
+fn st0_below(st0: f64, operand: f64) -> bool {
+    fcom_status(st0, operand) & 5 == 1
+}
+
+use crate::havok::geometry_support::corner_weights::addss;
+
+type Vec4 = [f32; 4];
+
+use crate::havok::geometry_support::shared::fcom_status;
+
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
+
+use crate::havok::geometry_support::shared::mulps;
+
+use crate::havok::geometry_support::corner_weights::shufps;
+
+use crate::havok::geometry_support::corner_weights::subps;
+
+// Typed from 00daee00
+pub fn drop_index(e: &mut Engine, points: u32) -> u32 {
+    e.with_stack(0x40, |e, frame| {
+        let f = frame.addr();
+        let (minimum_at, maximum_at, scratch_at) = (f, f + 4, f + 0xc);
+        let distance_at = |k: u32| f + 0x10 + 4 * k;
+        let flag_at = |k: u32| f + 0x20 + 4 * k;
+        let point = |k: u32| points.wrapping_add(0x30 * k);
+        let query = load_vec(e, points + 0xc0);
+        e.mem.set_u32(maximum_at, store_float(0.0));
+        let start = x87_load32(e.mem.u32(START_MINIMUM));
+        e.mem.set_u32(minimum_at, store_float(start));
+        for k in 0..5 {
+            e.mem.set_u32(flag_at(k), 0);
+        }
+        let mut farthest = 0u32;
+        let mut nearest = 0u32;
+        for k in 0..4 {
+            let difference = subps(query, load_vec(e, point(k)));
+            let total = squared_length(difference);
+            let distance = x87_load32(total[0].to_bits());
+            e.mem.set_u32(distance_at(k), store_float(distance));
+            if st0_below(x87_load32(e.mem.u32(maximum_at)), distance) {
+                e.mem.set_u32(maximum_at, store_float(distance));
+                farthest = k;
+            }
+            if st0_above(x87_load32(e.mem.u32(minimum_at)), distance) {
+                e.mem.set_u32(minimum_at, store_float(distance));
+                nearest = k;
+            }
+        }
+        let depth = x87_load32(e.mem.u32(points + 0xdc));
+        let depth_difference = x87_sub(depth, x87_m32(e.mem.u32(point(nearest) + 0x1c)));
+        e.mem.set_u32(flag_at(farthest), 1);
+        e.mem.set_u32(scratch_at, store_float(depth_difference));
+        let anchor = point(farthest);
+        let scaled = x87_mul(x87_load32(e.mem.u32(maximum_at)), e.mem.f64(GROWTH));
+        e.mem.set_u32(maximum_at, store_float(scaled));
+        let mut second = 4u32;
+        for k in 0..5 {
+            if e.mem.u32(flag_at(k)) == 0 {
+                let difference = subps(load_vec(e, anchor), load_vec(e, point(k)));
+                let distance = x87_load32(squared_length(difference)[0].to_bits());
+                if st0_below(x87_load32(e.mem.u32(maximum_at)), distance) {
+                    e.mem.set_u32(maximum_at, store_float(distance));
+                    second = k;
+                }
+            }
+        }
+        let anchor_vec = load_vec(e, anchor);
+        e.mem.set_u32(maximum_at, store_float(0.0));
+        let second_vec = load_vec(e, point(second));
+        e.mem.set_u32(flag_at(second), 1);
+        let edge = subps(anchor_vec, second_vec);
+        let mut third = 0u32;
+        for k in 0..5 {
+            if e.mem.u32(flag_at(k)) == 0 {
+                let offset = subps(load_vec(e, point(k)), anchor_vec);
+                let first_product = mulps(shufps(offset, offset, 0xc9), shufps(edge, edge, 0xd2));
+                let second_product = mulps(shufps(offset, offset, 0xd2), shufps(edge, edge, 0xc9));
+                let cross = subps(first_product, second_product);
+                let distance = x87_load32(squared_length(cross)[0].to_bits());
+                if st0_below(x87_load32(e.mem.u32(maximum_at)), distance) {
+                    e.mem.set_u32(maximum_at, store_float(distance));
+                    third = k;
+                }
+            }
+        }
+        e.mem.set_u32(flag_at(third), 1);
+        e.mem.set_u32(maximum_at, store_float(0.0));
+        let third_at = point(third);
+        let mut fourth = 0u32;
+        for k in 0..5 {
+            if e.mem.u32(flag_at(k)) == 0 {
+                let difference = subps(load_vec(e, third_at), load_vec(e, point(k)));
+                let distance = x87_load32(squared_length(difference)[0].to_bits());
+                if st0_below(x87_load32(e.mem.u32(maximum_at)), distance) {
+                    e.mem.set_u32(maximum_at, store_float(distance));
+                    fourth = k;
+                }
+            }
+        }
+        e.mem.set_u32(flag_at(fourth), 1);
+        let first_unflagged =
+            |e: &Engine| (0..5).find(|k| e.mem.u32(flag_at(*k)) == 0).unwrap_or(0);
+        if e.mem.u32(flag_at(4)) != 0 {
+            return first_unflagged(e);
+        }
+        let depth_gap = x87_load32(e.mem.u32(scratch_at));
+        if !st0_below(depth_gap, 0.0) {
+            return first_unflagged(e);
+        }
+        let minimum = x87_load32(e.mem.u32(minimum_at));
+        let limit = x87_mul(depth_gap, x87_mul(depth_gap, e.mem.f64(SQUARE_LIMIT)));
+        if !st0_below(minimum, limit) {
+            return first_unflagged(e);
+        }
+        e.mem
+            .set_u32(maximum_at, x87_quiet_bits(e.mem.u32(START_RATIO)));
+        let mut answer = 4u32;
+        let reference = rounded(depth);
+        let epsilon = e.mem.f64(EPSILON);
+        for k in 0..4u32 {
+            let other = x87_load32(e.mem.u32(point(k) + 0x1c));
+            let gap = rounded(x87_sub(other, reference));
+            let square = rounded(x87_mul(gap, gap));
+            let bound = if k == 3 {
+                rounded(x87_add(epsilon, x87_m32(store_float(square))))
+            } else {
+                rounded(x87_add(square, epsilon))
+            };
+            let distance = x87_load32(e.mem.u32(distance_at(k)));
+            let product = if k == 0 {
+                x87_mul(e.mem.f64(RATIO), distance)
+            } else {
+                x87_mul(distance, x87_m32(e.mem.u32(maximum_at)))
+            };
+            if st0_below(product, bound) {
+                answer = k;
+                if k != 3 {
+                    let quotient = x87_div(bound, x87_add(distance, epsilon));
+                    e.mem.set_u32(maximum_at, store_float(quotient));
+                }
+            }
+        }
+        answer
+    })
+}
+
+use engine_core::x87::x87_store32 as store_float;

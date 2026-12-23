@@ -1,0 +1,295 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+/// `0x011e0e80`: the object `00717e50` is called on.
+const PROCESS_OWNER: u32 = 0x011e_0e80;
+/// `0x011f2250`: the array whose count (`0044ddc0`) is compared with 4.
+const COUNTED_ARRAY: u32 = 0x011f_2250;
+/// The player character pointer (`0x011dea3c`).
+const PLAYER: u32 = 0x011d_ea3c;
+/// The float `FLT_MAX` (`0x01016970`) each distance starts from.
+const FLOAT_MAX: u32 = 0x0101_6970;
+
+/// Whether the actor's reach test passes for `candidate` and gives a distance no larger
+/// than `best` (`FCOMPP` on `best` against it: taken when `C0` is clear). Returns the
+/// distance float when taken.
+fn reach_distance(e: &mut Engine, actor: u32, candidate: u32, best: u32) -> Option<u32> {
+    e.with_stack(4, |e, local| {
+        e.mem
+            .set_u32(local.addr(), x87_quiet_bits(e.mem.u32(FLOAT_MAX)));
+        let reached = typed_call!(
+            crate::ai::FAMILY,
+            0x009a_6ae0,
+            crate::ai::combat_utilities::facing::is_target_in_hit_cone(
+                e,
+                crate::word_as(actor),
+                crate::word_as(candidate),
+                crate::word_as(local)
+            )
+        )
+        .into_ret()
+        .u8()
+            != 0;
+        let distance = e.mem.u32(local.addr());
+        if reached && x87_load32(best) >= x87_load32(distance) {
+            Some(distance)
+        } else {
+            None
+        }
+    })
+}
+
+/// The candidate filter the loop applies to the list's actors and to their followers:
+/// not the actor itself, `owner`'s slot `+0x22c` (with 0) false or the actor is the
+/// player, slot `+0x1d0` non-zero, and within `range` (`009a64d0` with 0; `FCOMPP` of
+/// `range` against it, taken when `C0` is clear).
+fn in_range(e: &mut Engine, actor: u32, owner: u32, candidate: u32, range: f32) -> bool {
+    if candidate == actor {
+        return false;
+    }
+    if e.vcall(owner, 0x22c, &args![0u32]).u8() != 0 && actor != e.mem.u32(PLAYER) {
+        return false;
+    }
+    if e.vcall(candidate, 0x1d0, &[]).u32() == 0 {
+        return false;
+    }
+    let distance = typed_call!(
+        crate::ai::FAMILY,
+        0x009a_64d0,
+        crate::ai::combat_utilities::facing::get_distance_between_facing_actors(
+            e,
+            crate::word_as(actor),
+            crate::word_as(candidate),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .f64();
+    x87_load32(range.to_bits()) >= distance
+}
+
+// Typed from 009a60e0
+/// Unnamed in the engine map: the actor `actor` should go for within `range`.
+pub fn fn_009a60e0(e: &mut Engine, actor: u32, range: f32) -> u32 {
+    let target = if e.vcall(actor, 0x428, &[]).u32() == 0 {
+        0
+    } else {
+        let object = e.vcall(actor, 0x428, &[]).u32();
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_30b0,
+            crate::magic::alchemy_item::addiction_item(e, crate::word_as(object))
+        )
+        .into_ret()
+        .u32()
+    };
+    if target != 0
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x009a_6ae0,
+            crate::ai::combat_utilities::facing::is_target_in_hit_cone(
+                e,
+                crate::word_as(actor),
+                crate::word_as(target),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u8()
+            != 0
+    {
+        let distance = typed_call!(
+            crate::ai::FAMILY,
+            0x009a_64d0,
+            crate::ai::combat_utilities::facing::get_distance_between_facing_actors(
+                e,
+                crate::word_as(actor),
+                crate::word_as(target),
+                crate::word_as(1u32)
+            )
+        )
+        .into_ret()
+        .f64();
+        if x87_load32(range.to_bits()) >= distance {
+            return target;
+        }
+    }
+    if target != 0 {
+        return 0;
+    }
+
+    let mut best = 0u32;
+    let mut best_distance = x87_quiet_bits(e.mem.u32(FLOAT_MAX));
+    let mut index = 0u32;
+    loop {
+        let list = typed_call!(
+            engine_core::typed::shared::FAMILY,
+            0x0071_7e50,
+            engine_core::typed::shared::address_plus_4(e, PROCESS_OWNER)
+        )
+        .into_ret()
+        .u32();
+        let count = typed_call!(
+            crate::process::FAMILY,
+            0x005b_e5c0,
+            crate::process::array::level_tail(e, crate::word_as(list), crate::word_as(0u32))
+        )
+        .into_ret()
+        .u32();
+        if index >= count {
+            break;
+        }
+        let list = typed_call!(
+            engine_core::typed::shared::FAMILY,
+            0x0071_7e50,
+            engine_core::typed::shared::address_plus_4(e, PROCESS_OWNER)
+        )
+        .into_ret()
+        .u32();
+        let element = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0096_8670,
+            crate::dispatch::refs::array_item(e, crate::word_as(list), crate::word_as(index))
+        )
+        .into_ret()
+        .u32();
+        let candidate = if element != 0 && e.vcall(element, 0x100, &[]).u8() != 0 {
+            element
+        } else {
+            0
+        };
+        let skip = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, COUNTED_ARRAY)) == 4
+            && candidate != 0
+            && e.vcall(candidate, 0x22c, &args![0u32]).u8() != 0;
+        if !skip {
+            if candidate != 0 && in_range(e, actor, candidate, candidate, range) {
+                if let Some(distance) = reach_distance(e, actor, candidate, best_distance) {
+                    best = candidate;
+                    best_distance = x87_quiet_bits(distance);
+                }
+            }
+            if candidate != 0 {
+                let extra_list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(candidate)
+                    )
+                )
+                .into_ret()
+                .u32();
+                let followers = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0042_2700,
+                    crate::dispatch::extra::followers(e, crate::word_as(extra_list))
+                )
+                .addr();
+                if followers != 0 {
+                    let mut node = e.mem.u32(followers + 0xc);
+                    while node != 0 {
+                        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+                        if e.mem.u32(slot) == 0 {
+                            break;
+                        }
+                        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+                        let follower = e.mem.u32(slot);
+                        if follower != 0
+                            && typed_call!(
+                                crate::ai::FAMILY,
+                                0x0093_1850,
+                                crate::ai::mobile_object::current_process_type(
+                                    e,
+                                    crate::word_as(follower)
+                                )
+                            )
+                            .into_ret()
+                            .u32()
+                                == 0
+                            && in_range(e, actor, candidate, follower, range)
+                        {
+                            if let Some(distance) =
+                                reach_distance(e, actor, follower, best_distance)
+                            {
+                                best = follower;
+                                best_distance = x87_quiet_bits(distance);
+                            }
+                        }
+                        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+                    }
+                }
+            }
+        }
+        index = index.wrapping_add(1);
+    }
+
+    if actor != e.mem.u32(PLAYER) {
+        let player = e.mem.u32(PLAYER);
+        let distance = typed_call!(
+            crate::ai::FAMILY,
+            0x009a_64d0,
+            crate::ai::combat_utilities::facing::get_distance_between_facing_actors(
+                e,
+                crate::word_as(actor),
+                crate::word_as(player),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .f64();
+        let distance = x87_store32(distance);
+        let player = e.mem.u32(PLAYER);
+        let reached = e.with_stack(4, |e, local| {
+            e.mem
+                .set_u32(local.addr(), x87_quiet_bits(e.mem.u32(FLOAT_MAX)));
+            let reached = typed_call!(
+                crate::ai::FAMILY,
+                0x009a_6ae0,
+                crate::ai::combat_utilities::facing::is_target_in_hit_cone(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(player),
+                    crate::word_as(local)
+                )
+            )
+            .into_ret()
+            .u8()
+                != 0;
+            (reached, e.mem.u32(local.addr()))
+        });
+        if x87_load32(range.to_bits()) >= x87_load32(distance)
+            && reached.0
+            && x87_load32(best_distance) >= x87_load32(reached.1)
+        {
+            best = e.mem.u32(PLAYER);
+        }
+    }
+
+    if best != 0 && e.vcall(actor, 0x360, &[]).u8() != 0 {
+        let player = e.mem.u32(PLAYER);
+        let seen = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_b880,
+            crate::ai::actor_p2_sight::line_of_sight(
+                e,
+                crate::word_as(player),
+                crate::word_as(1u32),
+                crate::word_as(best),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u8();
+        if seen == 0 {
+            best = 0;
+        }
+    }
+    best
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![entry!(0x009a_60e0, fn_009a60e0(u32, f32) -> u32)]
+}

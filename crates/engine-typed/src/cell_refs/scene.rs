@@ -1,0 +1,430 @@
+//! `TES`'s load of one reference into the scene (`00451ef0`, `thiscall(tes, reference, cell,
+//! source, flag)`, `ret 0x10`): what the model loader's finish on main ([`super::attach`]) does
+//! with each reference whose files are in. The game's other callers (`0043fc40`, `00440310`,
+//! `00475b20`, `00477d10`, `0055c3e0`) call it by address too, so they reach it through its
+//! registration. In a profiled load window it was most of the attach's 1.62 ms a frame with what it
+//! calls.
+//!
+//! **Native.** The order of work and every call that does work stay the exe's. Done in place: the
+//! form type (`00401170`, the byte at +4), the reference's form flags it tests (`00564e60`'s
+//! `0x8000` on the reference or its base form, `005651e0`'s `0x80000`),
+//! the source's node
+//! (`005d8710`, the counted pointer at +0x34), the node's parent (`009611e0`, +0x18), the shadow
+//! scene node (`00450b80`, the table at `011f91c8`), the cell's state (`00450fd0`, the byte at
+//! +0x26) and its count of references seen from a distance (`00452390`, the 16-bit word at +0xaa),
+//! the extra data's address
+//! (`00430830`, +0x24), the game loader's flag (`0042ce10`), the extra data list (`005d43c0`,
+//! +0x44), the byte `00452480` answers and the cast's two sizes (`0045bb80`, +0x8c). Two empty
+//! bodies are not called: `00483710` (`ret`, an actor's step and the slot 0x40 of four of the six
+//! reference task vtables) and `004534f0` (`ret 4`, type 0x1e's step). A virtual call whose slot
+//! holds a typed function is that typed call, any other through the slot. `Script::InitActionList`
+//! is this family's; `SetActionFlag` (`005ac750`) can be replaced by a fix or a built-in extender:
+//! by address.
+//!
+//! **JIP LN NVSE.** With JIP on (the default preset) its attach of four task types calls this by
+//! address, so it runs here with JIP on and off. With JIP's `bNPCWeaponMods` or `uNPCPerks` patch
+//! on, its handler at `0x45234E` answers the node an NPC's reference ID is set on, as in the
+//! translation.
+//!
+//! The reference ID set on the node (`SetReferenceIDOnScenegraph`, `004b6dc0`) is
+//! [`super::scenegraph`]'s typed call; the shadow scene node's add of the node and its lighting
+//! update (`ShadowSceneNode::AddObject`, `00b5eeb0`, and `UpdateObjectLighting`, `00b5d9f0`) are
+//! [`super::lighting`]'s; the reference's script made ready (`TESObjectREFR::InitScript`,
+//! `00565730`) is [`super::script`]'s.
+//!
+//! **Floats.** One product, on the path of a type 0x25 base form in a large cell: the radius its
+//! slot 0x1bc answers (stored as a `double`) times the reference's scale, made an integer toward
+//! zero (`FISTP qword` under the word with rounding control 3). The family runs on both threads'
+//! words, so the product is the x87's (`x87_mul`: 24 bits under the main thread's word) and the
+//! store the exe's 64-bit one, whose low word is used.
+
+use super::FAMILY;
+use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script};
+use super::{
+    FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
+    SCRIPT_SET_ACTION_FLAG,
+};
+use crate::{dispatch, draw, game_update, slot_target};
+use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
+use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
+use engine_core::x87::{fistp_chop64, x87_mul};
+use engine_core::{args, typed_call, Engine};
+
+/// The reference classes' slots: the two tests that hand the load on (0x224, 0x220) and where they
+/// hand it (0x308, 0x304), the reference's own 3D load (`Load3D`, 0x1c8) and its position (0x1f4).
+const SLOT_KIND_TEST_LOAD: u32 = 0x308;
+const SLOT_OTHER_TEST: u32 = 0x220;
+const SLOT_OTHER_LOAD: u32 = 0x304;
+const SLOT_LOAD_3D: u32 = 0x1c8;
+const SLOT_POSITION: u32 = 0x1f4;
+/// The empty body `ret` (`00483710`), found in the slot 0x40 of the plain reference's, the tree's,
+/// the actor's and the creature's task vtables; the NPC's and the player's hold `FinishAttach`.
+const EMPTY_BODY: u32 = 0x0048_3710;
+const SLOT_SOURCE_STEP: u32 = 0x40;
+const SLOT_PARENT_TAKE: u32 = 0xe8;
+const PARTICLE_ADDONS: u32 = 2;
+/// The shadow scene nodes (a table of four, `00450b80`; this uses the first).
+const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
+/// The shadow scene node's actor add, the reference's step after
+/// the attach, the master particle addon nodes' removal and addition (`cdecl(node)`), `00547ad0`
+/// (`(cell; position, count, 1.0)`), `Actor::UpdateAlpha`, the reference's scale, and the ID set on
+/// the scene graph (`cdecl(node, form id)`).
+const SHADOW_ADD_ACTOR: u32 = 0x00b5_cbd0;
+/// The form types this tests: two whose node is only handed to its parent, the one with its own
+/// step, the one of the large cell's step.
+const FORM_TYPE_2C: u8 = 0x2c;
+const FORM_TYPE_2D: u8 = 0x2d;
+const FORM_TYPE_1E: u8 = 0x1e;
+const FORM_TYPE_25: u8 = 0x25;
+/// The cast of a type 0x25 base form (type descriptors), the byte `00452480` answers, the cast's
+/// sizes (two floats at +0x8c, `0045bb80`) and the `double` 200.0 both must pass, and the cast's
+/// slot 0x1bc (its radius).
+const RTTI_FORM: u32 = 0x0118_3108;
+const RTTI_LARGE: u32 = 0x0118_6060;
+const LARGE_STEP_ON: u32 = 0x0119_b8c8;
+const CAST_SIZES: u32 = 0x8c;
+const LARGE_LIMIT: u32 = 0x0101_79e0;
+const SLOT_RADIUS: u32 = 0x1bc;
+/// The player (a global), whose ID is not set on the scene graph here.
+const PLAYER_POINTER: u32 = 0x011d_ea3c;
+/// JIP's seam in place of the NPC's node lookup (`0x45234E`).
+const JIP_ON_LOAD_ACTOR: u32 = 0x0045_234e;
+
+fn source_node(e: &mut Engine, source: u32) -> u32 {
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_8710,
+        crate::scripts::methods::tesscriptfunctions_get_offset_3(e, source)
+    )
+}
+
+fn node_parent(e: &mut Engine, node: u32) -> u32 {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, Ptr::new(node))
+    )
+}
+
+pub(super) fn form_type(e: &mut Engine, base: u32) -> u8 {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0040_1170,
+        dispatch::form_words::byte_at_4(e, Ptr::new(base))
+    )
+}
+
+/// The first shadow scene node.
+#[inline]
+fn shadow_scene_node(e: &Engine) -> u32 {
+    e.mem.u32(SHADOW_SCENE_NODES)
+}
+
+/// The reference's slot 0x220: the false body (`0047c850`, most reference classes') and the true
+/// one (`008d0360`, `Explosion`'s) as their typed calls, any other through the vtable.
+#[inline]
+fn other_test(e: &mut Engine, reference: u32) -> bool {
+    match slot_target(e, reference, SLOT_OTHER_TEST) {
+        0x0047_c850 => typed_call!(
+            draw::FAMILY,
+            0x0047_c850,
+            draw::shapes::answers_false(e, reference)
+        ),
+        0x008d_0360 => typed_call!(FAMILY, 0x008d_0360, answers_true(e, reference)),
+        _ => e.vcall(reference, SLOT_OTHER_TEST, &args![]).bool(),
+    }
+}
+
+/// `TESObjectREFR::Get3D` (`0043fcd0`) by address, as the exe calls it here (not through the slot).
+#[inline]
+pub(super) fn get_3d(e: &mut Engine, reference: u32) -> u32 {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0043_fcd0,
+        dispatch::scene::reference_3d(e, Ptr::new(reference))
+    )
+    .addr()
+}
+
+// Typed from 00451ef0
+/// `TES`'s load of `reference` into the scene (`this` is the `TES`, read only by the parts it hands
+/// on): nothing for a null reference; a reference whose slot 0x224 or 0x220 says so is handed to
+/// its slot 0x308 or 0x304 and nothing else is done. Otherwise the reference seen from a distance
+/// with flag `0x80000` and a 3D gives it up first (`00451da0`); a reference with form
+/// flag `0x20` or `0x800` stops there; with `flag` 0 an actor leaves the process lists' temp-change
+/// list. The node is the source's (set as the reference's 3D when it has none) or the reference's
+/// own `Load3D` (slot 0x1c8); the source's slot 0x40 runs. A node of a type 0x2c or 0x2d base form
+/// goes to its parent's slot 0xe8; any other is put in the scene ([`into_scene`]). Always: the
+/// script is set up (`TESObjectREFR::InitScript`) and, unless the game loader's flag says
+/// otherwise, the action list (`Script::InitActionList`, `SetActionFlag(0x1000)`); a type 0x25 base
+/// form gets its large cell step ([`large_cell_step`]); an actor gets `Actor::UpdateAlpha` and,
+/// unless it is the player, its form ID set on its node in the scene graph.
+pub fn load_reference(e: &mut Engine, this: u32, reference: u32, cell: u32, source: u32, flag: u8) {
+    if reference == 0 {
+        return;
+    }
+    if kind_test(e, reference) {
+        e.vcall(reference, SLOT_KIND_TEST_LOAD, &args![]);
+        return;
+    }
+    if other_test(e, reference) {
+        e.vcall(reference, SLOT_OTHER_LOAD, &args![]);
+        return;
+    }
+    typed_call!(
+        FAMILY,
+        0x0045_1da0,
+        super::methods::tes_invoke_slot(
+            e,
+            engine_core::Ptr::new(this),
+            engine_core::Ptr::new(reference)
+        )
+    );
+    let base = base_form(e, reference);
+    let kind = form_type(e, base);
+    if !typed_call!(
+        FAMILY,
+        0x0045_1e40,
+        super::methods::tes_test_form_get_type(e, Ptr::new(this), Ptr::new(reference))
+    ) {
+        return;
+    }
+    if flag == 0 {
+        typed_call!(
+            FAMILY,
+            0x0045_1ea0,
+            super::methods::tes_invoke_slot_2(e, Ptr::new(this), Ptr::new(reference))
+        );
+    }
+    let node = if source != 0 && source_node(e, source) != 0 {
+        let node = source_node(e, source);
+        if get_3d(e, reference) == 0 {
+            typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_0f70,
+                crate::refr_3d::set_3d::fn_00570f70(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(node)
+                )
+            );
+        }
+        node
+    } else {
+        e.vcall(reference, SLOT_LOAD_3D, &args![0u32]).u32()
+    };
+    if source != 0 && slot_target(e, source, SLOT_SOURCE_STEP) != EMPTY_BODY {
+        e.vcall(source, SLOT_SOURCE_STEP, &args![]);
+    }
+    if node != 0 {
+        if kind == FORM_TYPE_2C || kind == FORM_TYPE_2D {
+            if node_parent(e, node) != 0 {
+                let parent = node_parent(e, node);
+                e.vcall(parent, SLOT_PARENT_TAKE, &args![node]);
+            }
+        } else {
+            into_scene(e, reference, cell, node, kind);
+        }
+    }
+    typed_call!(FAMILY, 0x0056_5730, script::init_script(e, reference));
+    let loader = e.global::<u32>(GAME_LOADER_POINTER);
+    if e.mem.u32(loader.wrapping_add(GAME_LOADER_FLAGS)) & 2 == 0 {
+        let list = reference.wrapping_add(REFERENCE_EXTRA_LIST);
+        typed_call!(FAMILY, 0x005a_c190, init_action_list(e, reference, list));
+        e.call(SCRIPT_SET_ACTION_FLAG, &args![reference, list, 0x1000u32]);
+    }
+    if kind == FORM_TYPE_25 {
+        large_cell_step(e, reference, cell);
+    }
+    if is_actor(e, reference) {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(reference))
+        );
+        if reference != e.global::<u32>(PLAYER_POINTER) {
+            let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
+            let jip_node = if e.jip_patches() & (NPC_WEAPON_MODS | NPC_PERKS) != 0 {
+                e.site(JIP_ON_LOAD_ACTOR, &[reference])
+            } else {
+                None
+            };
+            let node = match jip_node {
+                Some(node) => node,
+                None => get_3d(e, reference),
+            };
+            typed_call!(
+                FAMILY,
+                0x004b_6dc0,
+                super::scenegraph::set_reference_id_on_scenegraph(e, node, form_id)
+            );
+        }
+    }
+}
+
+// Typed from 0057b200
+pub fn loaded_reference_underwater(e: &mut Engine, reference: Ptr) -> bool {
+    const LOADED_DATA: u32 = 0x64;
+    const UNDERWATER_COUNT: u32 = 4;
+    let slot = reference.addr().wrapping_add(LOADED_DATA);
+    e.mem.u32(slot) != 0 && e.mem.i32(e.mem.u32(slot).wrapping_add(UNDERWATER_COUNT)) > 0
+}
+
+/// The node put in the scene: the cell's 3D loaded (`TESObjectCELL::Load3D`), the node added to the
+/// first shadow scene node (and as an actor's for an actor), the cell's count of references seen
+/// from a distance up by one for one, the reference attached (`TESObjectCELL::AttachReference3D`,
+/// then `0056f700`) unless its base form is of type 0x23 with flag `0x40000000`. The master
+/// particle addon nodes are removed (form flag `0x1000000` and a loaded data count above 0) or else
+/// added (loaded data flag 2 in a cell of state 6 or 5). Last the lighting is updated, but for type
+/// 0x1e (whose step is the empty body `004534f0`).
+fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
+    typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(cell)); registers cell);
+    let shadow = shadow_scene_node(e);
+    typed_call!(
+        FAMILY,
+        0x00b5_eeb0,
+        super::lighting::add_object(e, shadow, node)
+    );
+    if is_actor(e, reference) {
+        let shadow = shadow_scene_node(e);
+        e.call(SHADOW_ADD_ACTOR, &args![shadow, node]);
+    }
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0056_4e60,
+        crate::forms::fallout_shared::flag_8000_or_related(e, reference)
+    ) {
+        typed_call!(
+            FAMILY,
+            0x0045_2390,
+            super::methods::tes_set_offset(e, Ptr::new(cell))
+        );
+    }
+    let mut attach = true;
+    let base = base_form(e, reference);
+    if form_type(e, base) == FORM_TYPE_23 {
+        let base = base_form(e, reference);
+        if super::base_is_cell_water(e, base) {
+            attach = false;
+        }
+    }
+    if attach {
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_8880,
+            crate::cell_refs::scene_effects::tes_object_cell_attach_reference_3d(
+                e,
+                crate::word_as(cell),
+                crate::word_as(reference),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_f700,
+            crate::refr_3d::collision::fn_0056f700(e, crate::word_as(reference))
+        );
+    }
+    if typed_call!(
+        FAMILY,
+        0x0045_2370,
+        super::fields::tes_test_bit_24_at_8(e, Ptr::new(reference))
+    ) && typed_call!(
+        FAMILY,
+        0x0057_b200,
+        loaded_reference_underwater(e, Ptr::new(reference))
+    ) {
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
+    } else if typed_call!(
+        game_update::FAMILY,
+        0x0045_23e0,
+        game_update::tes_cells::reference_has_flags(e, reference, PARTICLE_ADDONS)
+    ) && (typed_call!(
+        game_update::FAMILY,
+        0x0045_0ff0,
+        game_update::cells::cell_is_loaded(e, cell)
+    ) || typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_23c0,
+        crate::cell_refs::methods::tes_test_limit_2(e, crate::word_as(cell))
+    )) {
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8060,
+            crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
+    }
+    // The exe asks the slot 0x100 here for an actor's step, the empty body `00483710`: the question
+    // stays (a class's slot is called as the exe calls it), the step goes.
+    is_actor(e, reference);
+    if kind == FORM_TYPE_1E {
+        // `004534f0(base form, extra data)` is empty: the base form asked of the reference stays.
+        base_form(e, reference);
+    } else {
+        let shadow = shadow_scene_node(e);
+        typed_call!(
+            FAMILY,
+            0x00b5_d9f0,
+            super::lighting::update_object_lighting(e, shadow, node, 0)
+        );
+    }
+}
+
+/// A type 0x25 base form cast to its class (`__RTDynamicCast`) in a large cell (the byte `00452480`
+/// set, both sizes above 200.0): `00547ad0` on the cell with the reference's position (slot 0x1f4),
+/// the radius (the cast's slot 0x1bc) times the reference's scale as an integer toward zero, and
+/// 1.0.
+fn large_cell_step(e: &mut Engine, reference: u32, cell: u32) {
+    let base = base_form(e, reference);
+    let cast = e
+        .call(
+            RT_DYNAMIC_CAST,
+            &args![base, 0u32, RTTI_FORM, RTTI_LARGE, 0u32],
+        )
+        .u32();
+    if cast == 0 || e.mem.u8(LARGE_STEP_ON) == 0 {
+        return;
+    }
+    let sizes = cast.wrapping_add(CAST_SIZES);
+    let (first, second) = (e.mem.f32(sizes), e.mem.f32(sizes.wrapping_add(4)));
+    let limit = e.mem.f64(LARGE_LIMIT);
+    if !(f64::from(first) > limit && f64::from(second) > limit) {
+        return;
+    }
+    let radius = e.vcall(cast, SLOT_RADIUS, &args![]).f64();
+    let scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, reference)
+    ));
+    let [b0, b1, b2, b3, ..] = fistp_chop64(x87_mul(scale, radius)).to_le_bytes();
+    let count = u32::from_le_bytes([b0, b1, b2, b3]);
+    let position = e.vcall(reference, SLOT_POSITION, &args![]).u32();
+    let x = e.mem.u32(position);
+    let y = e.mem.u32(position.wrapping_add(4));
+    let z = e.mem.u32(position.wrapping_add(8));
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_7ad0,
+        crate::cell_refs::scene_effects::paint_canopy_shadow(
+            e,
+            crate::word_as(cell),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(count),
+            crate::word_as(1.0f32)
+        )
+    );
+}

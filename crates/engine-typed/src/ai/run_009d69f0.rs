@@ -1,0 +1,95 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+/// The vtable `01091bb4` (RTTI `.?AVCombatProcedureMove@@`).
+const MOVE_VTABLE: u32 = 0x0109_1bb4;
+
+// Typed from 009d69f0
+/// Unnamed in the engine map.
+pub fn fn_009d69f0(e: &mut Engine, this: Ptr, location: u32, radius: f32, index: u32) -> Ptr {
+    let p = this.addr();
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009c_a680,
+        crate::ai::lifecycle::combat_procedure_construct(e, crate::word_as(this))
+    );
+    e.mem.set_u32(p, MOVE_VTABLE);
+    // eState
+    e.mem.set_u32(p + 0x10, 0);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(e, crate::word_as(p + 0x14))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(e, crate::word_as(p + 0x24))
+    );
+    // fTargetRadius
+    e.mem.set_u32(p + 0x34, x87_quiet_bits(radius.to_bits()));
+    // pTargetRef
+    e.mem.set_u32(p + 0x38, 0);
+    // iLocation
+    e.mem.set_u32(p + 0x3c, index);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0090_6f60,
+        crate::ai::lifecycle::construct_2(e, crate::word_as(p + 0x40))
+    );
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p + 0x48));
+    // bReservedSecondaryLocation
+    e.mem.set_u8(p + 0x54, 0);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(p + 0x58), crate::word_as(0u32))
+    );
+    // bHasQueuedPathingRequest, iCurrentNode
+    e.mem.set_u8(p + 0x5c, 0);
+    e.mem.set_u32(p + 0x60, 0xffff_ffff);
+    for offset in [0x64u32, 0x6c, 0x74] {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0090_6f60,
+            crate::ai::lifecycle::construct_2(e, crate::word_as(p + offset))
+        );
+    }
+    if location != 0 {
+        let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
+        let words = e.mem.bytes(source, 0x10);
+        e.mem.write(p + 0x14, &words);
+        let words = e.mem.bytes(p + 0x14, 0x10);
+        e.mem.write(p + 0x24, &words);
+        let target = typed_call!(
+            crate::facegen::FAMILY,
+            0x0044_edb0,
+            crate::facegen::keyframe::word_at_10(e, crate::word_as(location))
+        )
+        .into_ret()
+        .u32();
+        e.mem.set_u32(p + 0x38, target);
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0097_be60,
+            crate::ai::methods::combatactions_get_offset(
+                e,
+                crate::word_as(location),
+                crate::word_as(2u32)
+            )
+        )
+        .into_ret()
+        .u8()
+            != 0
+        {
+            let radius = x87_load32(e.mem.u32(p + 0x34));
+            e.mem.set_u32(p + 0x34, x87_store32(-radius));
+        }
+    }
+    this
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![entry!(0x009d_69f0, fn_009d69f0(Ptr, u32, f32, u32) -> Ptr)]
+}

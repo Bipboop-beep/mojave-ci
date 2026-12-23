@@ -1,0 +1,237 @@
+use crate::havok::animation_tracks::rotate_and_move;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+use engine_core::x87::x87_step;
+type Vec4 = [f32; 4];
+
+fn add4(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x + y)
+}
+
+fn control_float(e: &Engine, control: u32, offset: u32) -> f32 {
+    x87_quiet(e.mem.f32(control.wrapping_add(offset)))
+}
+
+fn mul4(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x * y)
+}
+
+fn splat(x: f32) -> Vec4 {
+    [x; 4]
+}
+
+fn sub4(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x - y)
+}
+
+pub(in crate::havok) fn within_tolerance(e: &Engine, target: Vec4, value: Vec4) -> bool {
+    let tolerance = e.mem.f32(TOLERANCE);
+    let mask = load_bits(e, ABS_MASK);
+    sub4(target, value)
+        .iter()
+        .zip(mask)
+        .all(|(lane, mask)| f32::from_bits(lane.to_bits() & mask) <= tolerance)
+}
+
+const ABS_MASK: u32 = 0x0101_7d10;
+
+const TOLERANCE: u32 = 0x0101_7d00;
+
+// Typed from 00d6b8e0
+pub fn apply_key_frame(
+    e: &mut Engine,
+    time_step: f32,
+    target: Ptr,
+    list: Ptr,
+    controls: Ptr,
+    errors: Ptr,
+) {
+    let list = list.addr();
+    let target = target.addr();
+    let count = e.mem.u32(list);
+    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
+    let scratch = e.mem.u32(router);
+    let size = count.wrapping_mul(0x60).wrapping_add(0x7f) & 0xffff_ff80;
+    e.mem.set_u32(router, size.wrapping_add(scratch));
+    let transforms = e.mem.u32(target + 0x30);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_b510, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::build_bone_transforms(e,crate::word_as(transforms),crate::word_as(list),crate::word_as(controls),crate::word_as(target),crate::word_as(scratch)));
+    let inverse = crate::native::to_float(1.0 / f64::from(time_step));
+    if (e.mem.u32(list) as i32) > 0 {
+        // The locals the callees are given: +0x50 the rotation stage's result, +0x60 the position
+        // stage's, +0x90 and +0xf0/+0x100 the rotation differences, +0xc0, +0xd0 and +0xe0 the
+        // vectors the limiters work on.
+        e.with_stack(0x140, |e, frame| {
+            let f = frame.addr();
+            let inv = splat(inverse);
+            let mut state = 0u32;
+            let mut element = scratch.wrapping_add(0x40);
+            let mut i = 0u32;
+            loop {
+                'bone: {
+                    let indices = e.mem.u32(list + 0xc);
+                    let index = if indices == 0 {
+                        0
+                    } else {
+                        let index = e.mem.u32(indices.wrapping_add(i.wrapping_mul(4)));
+                        if index == u32::MAX {
+                            break 'bone;
+                        }
+                        index
+                    };
+                    let bone = e
+                        .mem
+                        .u32(e.mem.u32(list + 4).wrapping_add(i.wrapping_mul(4)));
+                    let control = controls.addr().wrapping_add(index.wrapping_mul(0x30));
+                    let mut gain_a = control_float(e, control, 8);
+                    let mut gain_b = control_float(e, control, 0xc);
+                    let mut gain_c = control_float(e, control, 0x10);
+                    let mut gain_d = control_float(e, control, 0x1c);
+                    let factors = e.mem.u32(list + 0x10);
+                    if factors != 0 {
+                        let factor = x87_quiet(e.mem.f32(factors.wrapping_add(i.wrapping_mul(4))));
+                        let scale = |gain: f32| {
+                            crate::native::to_float(f64::from(factor) * f64::from(gain))
+                        };
+                        gain_a = scale(gain_a);
+                        gain_b = scale(gain_b);
+                        gain_c = scale(gain_c);
+                        gain_d = scale(gain_d);
+                    }
+                    let kept =
+                        crate::native::to_float(1.0 - f64::from(control_float(e, control, 4)));
+                    let slot = e.mem.u32(target + 0x34).wrapping_add(state);
+                    let bone_position = load_vec(e, bone + 0x140);
+                    let old_position = load_vec(e, slot);
+                    let position = load_vec(e, element - 0x40);
+                    store_vec(e, slot, position);
+                    let speed = mul4(sub4(position, bone_position), inv);
+                    let slot_speed = mul4(sub4(position, old_position), inv);
+                    let old_slot_speed = load_vec(e, slot + 0x20);
+                    store_vec(e, slot + 0x20, slot_speed);
+                    let goal = load_vec(e, bone + 0x1b0);
+                    let acceleration = sub4(slot_speed, old_slot_speed);
+                    let stage_one =
+                        add4(mul4(splat(gain_a), acceleration), mul4(goal, splat(kept)));
+                    let stage_two =
+                        add4(mul4(splat(gain_b), sub4(slot_speed, stage_one)), stage_one);
+                    let pull = mul4(splat(gain_c), sub4(speed, stage_two));
+                    store_vec(e, f + 0xe0, pull);
+                    let limit = control_float(e, control, 0x14);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_b330, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::limit_vector_length(e,crate::word_as(f + 0xe0),crate::word_as(limit)));
+                    let mut result = add4(load_vec(e, f + 0xe0), stage_two);
+                    store_vec(e, f + 0x60, result);
+                    if gain_d != 0.0 {
+                        let rotation = load_vec(e, element);
+                        let ratio_limit = (x87_step(f64::from(gain_d)) * (x87_step(f64::from(control_float(e, control, 0x28))) * f64::from(inverse))).single();
+                        let turned = rotate_and_move(
+                            e,
+                            rotation,
+                            load_vec(e, bone + 0x170),
+                            load_vec(e, element - 0x10),
+                        );
+                        let wanted = mul4(sub4(turned, load_vec(e, bone + 0x140)), inv);
+                        let push = mul4(sub4(wanted, result), splat(gain_d));
+                        store_vec(e, f + 0xc0, push);
+                        let inner = control_float(e, control, 0x20);
+                        let ratio = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_b3c0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_limit_ratio(e,crate::word_as(f + 0xc0),crate::word_as(inner),crate::word_as(ratio_limit)); registers f + 0xc0, inner, ratio_limit)
+                            .f32();
+                        let errors = errors.addr();
+                        if errors != 0 {
+                            e.mem
+                                .set_f32(errors.wrapping_add(i.wrapping_mul(4)), x87_quiet(ratio));
+                        }
+                        result = add4(load_vec(e, f + 0xc0), load_vec(e, f + 0x60));
+                        store_vec(e, f + 0x60, result);
+                    }
+                    if !within_tolerance(e, load_vec(e, bone + 0x1b0), result) {
+                        typed_call!(
+                            FAMILY,
+                            0x0056_16d0,
+                            crate::havok::keyframe::rigid_set_linear_velocity(
+                                e,
+                                Ptr::new(bone),
+                                Ptr::new(f + 0x60)
+                            )
+                        );
+                    }
+                    let rotation_slot = element - 0x30;
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_bec0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_rotation_difference(e,crate::word_as(bone + 0x160),crate::word_as(rotation_slot),crate::word_as(f + 0xf0)));
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_bec0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_rotation_difference(e,crate::word_as(slot + 0x10),crate::word_as(rotation_slot),crate::word_as(f + 0x100)));
+                    copy_vec(e, rotation_slot, slot + 0x10);
+                    let first_difference = load_vec(e, f + 0xf0);
+                    let second_difference = load_vec(e, f + 0x100);
+                    let old_rotation_speed = load_vec(e, slot + 0x30);
+                    let rotation_speed = mul4(second_difference, inv);
+                    store_vec(e, slot + 0x30, rotation_speed);
+                    let rotation_goal = load_vec(e, bone + 0x1c0);
+                    let rotation_acceleration = sub4(rotation_speed, old_rotation_speed);
+                    let stage_one = add4(
+                        mul4(splat(gain_a), rotation_acceleration),
+                        mul4(rotation_goal, splat(kept)),
+                    );
+                    let remainder = sub4(rotation_speed, stage_one);
+                    let stage_two = add4(mul4(splat(gain_b), remainder), stage_one);
+                    store_vec(e, f + 0x100, remainder);
+                    store_vec(e, f + 0x50, stage_two);
+                    let rotation_pull = sub4(mul4(first_difference, inv), stage_two);
+                    store_vec(e, f + 0xf0, rotation_pull);
+                    let pull = mul4(splat(gain_c), rotation_pull);
+                    store_vec(e, f + 0xd0, pull);
+                    let limit = control_float(e, control, 0x18);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_b330, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::limit_vector_length(e,crate::word_as(f + 0xd0),crate::word_as(limit)));
+                    let mut rotation_result = add4(load_vec(e, f + 0xd0), load_vec(e, f + 0x50));
+                    store_vec(e, f + 0x50, rotation_result);
+                    if gain_d != 0.0 {
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_bec0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_rotation_difference(e,crate::word_as(bone + 0x160),crate::word_as(element),crate::word_as(f + 0x90)));
+                        let ratio_limit = ((x87_step(f64::from(control_float(e, control, 0x2c))) * f64::from(inverse)) * f64::from(gain_d)).single();
+                        let wanted = mul4(load_vec(e, f + 0x90), inv);
+                        let push = mul4(sub4(wanted, load_vec(e, f + 0x50)), splat(gain_d));
+                        store_vec(e, f + 0x90, push);
+                        let inner = control_float(e, control, 0x24);
+                        let ratio = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_b3c0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_limit_ratio(e,crate::word_as(f + 0x90),crate::word_as(inner),crate::word_as(ratio_limit)); registers f + 0x90, inner, ratio_limit)
+                            .f32();
+                        let errors = errors.addr();
+                        if errors != 0 {
+                            let at = errors.wrapping_add(i.wrapping_mul(4));
+                            let sum = (x87_step(f64::from(x87_quiet(e.mem.f32(at)))) + f64::from(ratio)).value();
+                            e.mem.set_f32(at, crate::native::to_float(sum));
+                        }
+                        rotation_result = add4(load_vec(e, f + 0x90), load_vec(e, f + 0x50));
+                        store_vec(e, f + 0x50, rotation_result);
+                    }
+                    if !within_tolerance(e, load_vec(e, bone + 0x1c0), rotation_result) {
+                        typed_call!(
+                            FAMILY,
+                            0x0056_1800,
+                            crate::havok::keyframe::rigid_set_angular_velocity(
+                                e,
+                                Ptr::new(bone),
+                                Ptr::new(f + 0x50)
+                            )
+                        );
+                    }
+                }
+                i += 1;
+                element = element.wrapping_add(0x60);
+                state = state.wrapping_add(0x40);
+                if (i as i32) >= (e.mem.u32(list) as i32) {
+                    break;
+                }
+            }
+        });
+    }
+    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
+    e.mem.set_u32(router, scratch);
+}
+
+fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
+    std::array::from_fn(|lane| {
+        e.mem
+            .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
+    })
+}

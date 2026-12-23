@@ -1,0 +1,753 @@
+use crate::crt::low_byte;
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+layout! {
+    /// `RagDollData` (Xbox PDB), 0x14 bytes (the same on PC).
+    pub struct RagDollData: 0x14 {
+        /// `iBoneCount` (Xbox PDB).
+        0x00 iBoneCount: u8,
+        /// `pBoneArray` (Xbox PDB): `RagDollBone*`, 0x1c bytes each
+        /// (`iBoneID` at +0, `BonePos` at +4, `BoneRot` at +0x10).
+        0x04 pBoneArray: u32,
+        /// `Bip01Rot` (Xbox PDB): `NiPoint3`, x at +8.
+        0x08 Bip01Rot: f32,
+    }
+}
+
+/// The size of a `RagDollBone` (Xbox PDB and PC).
+const BONE_SIZE: u32 = 0x1c;
+/// The point `Bip01Rot` starts at (`011f426c`, three floats).
+const ORIGIN: u32 = 0x011f_426c;
+/// `0055a400`, the per-bone constructor `00401050` is given.
+const BONE_CONSTRUCT: u32 = 0x0055_a400;
+/// The chunk tags.
+const CHUNK_XRGD: u32 = 0x4447_5258;
+const CHUNK_XRGB: u32 = 0x4247_5258;
+
+// Typed from 004d94a0
+/// Reads the current chunk: - `XRGD`.
+pub fn fn_004d94a0(e: &mut Engine, this: Ptr<RagDollData>, file: Ptr) -> u8 {
+    let base = this.addr();
+    let mut read = 0u8;
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u32()
+        == CHUNK_XRGD
+    {
+        let size = typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1660,
+            crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
+        e.set(this, RagDollData::iBoneCount, low_byte(size / BONE_SIZE));
+        let count = u32::from(e.get(this, RagDollData::iBoneCount));
+        // `DIV` by the count: a count of 0 faults, as Rust's `%` panics.
+        let remainder = size % count;
+        if remainder == 0 {
+            let count = u32::from(e.get(this, RagDollData::iBoneCount));
+            let bytes = count.saturating_mul(BONE_SIZE);
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+            )
+            .into_ret()
+            .u32();
+            let bones = if block != 0 {
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1050,
+                    crate::dispatch::math::construct_array(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(BONE_SIZE),
+                        crate::word_as(count),
+                        crate::word_as(BONE_CONSTRUCT)
+                    )
+                );
+                block
+            } else {
+                0
+            };
+            e.set(this, RagDollData::pBoneArray, bones);
+            let bones = e.get(this, RagDollData::pBoneArray);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2890,
+                crate::forms::plugin_loading::read_sized_chunk(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(bones),
+                    crate::word_as(size)
+                )
+            );
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            )
+            .into_ret()
+            .bool()
+            {
+                let mut index = 0u32;
+                while index < u32::from(e.get(this, RagDollData::iBoneCount)) {
+                    let bones = e.get(this, RagDollData::pBoneArray);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_9280,
+                        crate::cell_refs::reference_lifecycle::ragdolldata_invoke_float_swap(
+                            e,
+                            crate::word_as(index.wrapping_mul(BONE_SIZE).wrapping_add(bones))
+                        )
+                    );
+                    index += 1;
+                }
+            }
+            read = 1;
+        } else {
+            e.set(this, RagDollData::iBoneCount, 0);
+        }
+    }
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u32()
+        == CHUNK_XRGB
+    {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(base + 8),
+                crate::word_as(0xcu32)
+            )
+        );
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
+            for offset in [8, 0xc, 0x10] {
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1080,
+                    crate::crt::game_wrappers::swap_word_in_place(
+                        e,
+                        crate::word_as(base + offset),
+                        crate::word_as(0u32)
+                    )
+                );
+            }
+        }
+        read = 1;
+    }
+    read
+}
+
+// Typed from 004d9dc0
+/// Applies the saved bones to a node and its children.
+pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Ptr) -> u8 {
+    let mut result = 1u8;
+    if node.is_null() {
+        return result;
+    }
+    if e.mem.u32(placed.addr()) >= u32::from(e.get(this, RagDollData::iBoneCount)) {
+        return result;
+    }
+    let body = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    if body != 0 {
+        let id = e.with_stack(4, |e, word| {
+            let object = typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_a820,
+                crate::distant_terrain::runs::held_at_10(e, crate::word_as(body))
+            )
+            .into_ret()
+            .u32();
+            let info = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4f0,
+                crate::dispatch::scene::loaded_3d(e, crate::word_as(object), crate::word_as(word))
+            )
+            .addr();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_9da0,
+                crate::cell_refs::methods::ragdolldata_get_shift(
+                    e,
+                    crate::word_as(Ptr::<()>::new(info))
+                )
+            )
+            .into_ret()
+            .u32()
+        });
+        let bone = |e: &Engine| {
+            e.mem
+                .u32(placed.addr())
+                .wrapping_mul(BONE_SIZE)
+                .wrapping_add(e.get(this, RagDollData::pBoneArray))
+        };
+        let saved = i32::from(e.mem.u8(bone(e)) as i8);
+        if saved != id as i32 {
+            return 0;
+        }
+        let position = bone(e) + 4;
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0460,
+            crate::animation::bone::set_translate(
+                e,
+                crate::word_as(node),
+                crate::word_as(position)
+            )
+        );
+        e.with_stack(0x24, |e, matrix| {
+            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
+            let x = x87_quiet_bits(e.mem.u32(bone(e) + 0x10));
+            let y = x87_quiet_bits(e.mem.u32(bone(e) + 0x14));
+            let z = x87_quiet_bits(e.mem.u32(bone(e) + 0x18));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_9540,
+                crate::nimain::matrix3::from_euler_angles_xyz(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z)
+                )
+            );
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(matrix)
+                )
+            );
+        });
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_9fa0,
+            crate::cell_refs::operations::ragdolldata_invoke_argument(
+                e,
+                crate::word_as(Ptr::<()>::new(body)),
+                crate::word_as(1u8)
+            )
+        );
+        e.vcall(body, 0xb0, &args![1u32, 0u32, 0u32]);
+        let count = e.mem.u32(placed.addr()).wrapping_add(1);
+        e.mem.set_u32(placed.addr(), count);
+    }
+    e.with_stack(0xc, |e, update| {
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(update),
+                crate::word_as(x87_store32(0.0)),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
+        e.vcall(node.addr(), 0xb8, &args![update]);
+    });
+    let children = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b480,
+        crate::dispatch::scene::child_count(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    let mut index = 0u32;
+    while index < children {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))
+        )
+        .addr();
+        let object = if child != 0 {
+            e.vcall(child, 0xc, &[]).u32()
+        } else {
+            0
+        };
+        if object != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_9dc0,
+                crate::cell_refs::ragdolldata::fn_004d9dc0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(Ptr::<()>::new(object)),
+                    crate::word_as(placed)
+                )
+            )
+            .into_ret()
+            .u8()
+                == 0
+        {
+            result = 0;
+        }
+        if e.mem.u32(placed.addr()) >= u32::from(e.get(this, RagDollData::iBoneCount)) {
+            break;
+        }
+        index += 1;
+    }
+    result
+}
+/// The log call (`005b5e40`, `cdecl` with a format).
+const LOG: u32 = 0x005b_5e40;
+/// `"HAVOK: Failed to initialize RagDollData."`.
+const INIT_FAILED: u32 = 0x0102_1060;
+
+/// The address of bone `index` of the array.
+fn bone_at(e: &Engine, this: Ptr<RagDollData>, index: u32) -> u32 {
+    index
+        .wrapping_mul(BONE_SIZE)
+        .wrapping_add(e.get(this, RagDollData::pBoneArray))
+}
+
+/// `count` bones of 0x1c bytes from `00401000` (all ones when the size
+/// overflows, as the compiler's `MUL`/`SETO` makes it), each constructed
+/// (`00401050` with `0055a400`); 0 when the allocation fails.
+fn allocate_bones(e: &mut Engine, count: u32) -> u32 {
+    let bytes = count.saturating_mul(BONE_SIZE);
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+    )
+    .into_ret()
+    .u32();
+    if block != 0 {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(block),
+                crate::word_as(BONE_SIZE),
+                crate::word_as(count),
+                crate::word_as(BONE_CONSTRUCT)
+            )
+        );
+        block
+    } else {
+        0
+    }
+}
+
+/// The object a node's virtual slot `0xc` answers, 0 for no node.
+fn node_object(e: &mut Engine, node: u32) -> u32 {
+    if node != 0 {
+        e.vcall(node, 0xc, &[]).u32()
+    } else {
+        0
+    }
+}
+
+// Typed from 004d93c0
+/// `RagDollData::Save`: with bones, the array as chunk `XRGD`, each bone byte-swapped before and
+/// after when `00401500` says so.
+pub fn rag_doll_data_save(e: &mut Engine, this: Ptr<RagDollData>) {
+    let swap_all = |e: &mut Engine| {
+        let mut index = 0u32;
+        while index < u32::from(e.get(this, RagDollData::iBoneCount)) {
+            let bone = bone_at(e, this, index);
+            e.inline_helper()
+                .call(0x004d_9280, &args![Ptr::<()>::new(bone)]);
+            index += 1;
+        }
+    };
+    if e.get(this, RagDollData::iBoneCount) != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_byte_order_flag(e)
+        )
+        .into_ret()
+        .bool()
+        {
+            swap_all(e);
+        }
+        let size = u32::from(e.get(this, RagDollData::iBoneCount)) * BONE_SIZE;
+        let bones = e.get(this, RagDollData::pBoneArray);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5990,
+            crate::forms::tesform::add_chunk_data(
+                e,
+                crate::word_as(CHUNK_XRGD),
+                crate::word_as(bones),
+                crate::word_as(size)
+            )
+        );
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_byte_order_flag(e)
+        )
+        .into_ret()
+        .bool()
+        {
+            swap_all(e);
+        }
+    }
+    let rotation = this.addr() + 8;
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9090,
+        crate::cell_refs::operations::multi_bound_marker_data_differs(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(ORIGIN)
+        )
+    )
+    .into_ret()
+    .bool()
+    {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5710,
+            crate::forms::tesform::add_chunk_array_words(
+                e,
+                crate::word_as(CHUNK_XRGB),
+                crate::word_as(rotation),
+                crate::word_as(3u32)
+            )
+        );
+    }
+}
+
+// Typed from 004d9670
+/// `RagDollData::Copy`: nothing for a null `other`.
+pub fn rag_doll_data_copy(e: &mut Engine, this: Ptr<RagDollData>, other: Ptr<RagDollData>) {
+    if other.is_null() {
+        return;
+    }
+    let bones = e.get(this, RagDollData::pBoneArray);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(bones))
+    );
+    let count = e.get(other, RagDollData::iBoneCount);
+    e.set(this, RagDollData::iBoneCount, count);
+    for offset in [8u32, 0xc, 0x10] {
+        let word = e.mem.u32(other.addr() + offset);
+        e.mem.set_u32(this.addr() + offset, word);
+    }
+    let count = u32::from(e.get(this, RagDollData::iBoneCount));
+    let bones = allocate_bones(e, count);
+    e.set(this, RagDollData::pBoneArray, bones);
+    let size = u32::from(e.get(this, RagDollData::iBoneCount)) * BONE_SIZE;
+    let theirs = e.get(other, RagDollData::pBoneArray);
+    let mine = e.get(this, RagDollData::pBoneArray);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(mine),
+            crate::word_as(theirs),
+            crate::word_as(size)
+        )
+    );
+}
+
+// Typed from 004d9bd0
+/// `RagDollData::UpdateRagDollDataFromNode`.
+pub fn rag_doll_data_update_rag_doll_data_from_node(
+    e: &mut Engine,
+    this: Ptr<RagDollData>,
+    node: Ptr,
+    placed: Ptr,
+    flag: u32,
+) -> u8 {
+    let mut result = 1u8;
+    if node.is_null() {
+        return result;
+    }
+    let all_read =
+        |e: &Engine| e.mem.u32(placed.addr()) >= u32::from(e.get(this, RagDollData::iBoneCount));
+    if all_read(e) {
+        return result;
+    }
+    let body = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    if body != 0 {
+        let read_id = |e: &mut Engine| {
+            e.with_stack(4, |e, word| {
+                let object = typed_call!(
+                    crate::distant_terrain::FAMILY,
+                    0x006f_a820,
+                    crate::distant_terrain::runs::held_at_10(e, crate::word_as(body))
+                )
+                .into_ret()
+                .u32();
+                let info = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b4f0,
+                    crate::dispatch::scene::loaded_3d(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(word)
+                    )
+                )
+                .addr();
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_9da0,
+                    crate::cell_refs::methods::ragdolldata_get_shift(
+                        e,
+                        crate::word_as(Ptr::<()>::new(info))
+                    )
+                )
+                .into_ret()
+                .u32()
+            })
+        };
+        if low_byte(flag) != 0 {
+            let id = read_id(e);
+            let bone = bone_at(e, this, e.mem.u32(placed.addr()));
+            e.mem.set_u8(bone, low_byte(id));
+        } else {
+            let bone = bone_at(e, this, e.mem.u32(placed.addr()));
+            let saved = i32::from(e.mem.u8(bone) as i8);
+            if saved != read_id(e) as i32 {
+                return 0;
+            }
+        }
+        let position = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
+        )
+        .addr();
+        let bone = bone_at(e, this, e.mem.u32(placed.addr()));
+        for offset in [0u32, 4, 8] {
+            let word = e.mem.u32(position + offset);
+            e.mem.set_u32(bone + 4 + offset, word);
+        }
+        let bone = bone_at(e, this, e.mem.u32(placed.addr()));
+        let rotation = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_9540,
+            crate::pathing::search::at_34(e, crate::word_as(node))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_92c0,
+            crate::nimain::matrix3::to_euler_angles_xyz(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(bone + 0x10),
+                crate::word_as(bone + 0x14),
+                crate::word_as(bone + 0x18)
+            )
+        );
+        let count = e.mem.u32(placed.addr()).wrapping_add(1);
+        e.mem.set_u32(placed.addr(), count);
+    }
+    let children = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b480,
+        crate::dispatch::scene::child_count(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    let mut index = 0u32;
+    while index < children {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))
+        )
+        .addr();
+        let object = node_object(e, child);
+        if object != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_9bd0,
+                crate::cell_refs::ragdolldata::rag_doll_data_update_rag_doll_data_from_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(Ptr::<()>::new(object)),
+                    crate::word_as(placed),
+                    crate::word_as(u32::from(low_byte(flag)))
+                )
+            )
+            .into_ret()
+            .u8()
+                == 0
+        {
+            result = 0;
+        }
+        if all_read(e) {
+            break;
+        }
+        index += 1;
+    }
+    result
+}
+
+// Typed from 004da010
+/// `RagDollData::CreateRagDollBoneArray`: the count goes to 0 and the bone array is freed.
+pub fn rag_doll_data_create_rag_doll_bone_array(
+    e: &mut Engine,
+    this: Ptr<RagDollData>,
+    reference: Ptr,
+) {
+    e.set(this, RagDollData::iBoneCount, 0);
+    let bones = e.get(this, RagDollData::pBoneArray);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(bones))
+    );
+    if reference.is_null() || e.vcall(reference.addr(), 0x1d0, &[]).u32() == 0 {
+        return;
+    }
+    let root = e.vcall(reference.addr(), 0x1d0, &[]).u32();
+    let object = node_object(e, root);
+    let count = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_a180,
+        crate::cell_refs::ragdolldata::fn_004da180(e, crate::word_as(object))
+    )
+    .into_ret()
+    .u8();
+    e.set(this, RagDollData::iBoneCount, count);
+    if e.get(this, RagDollData::iBoneCount) == 0 {
+        return;
+    }
+    let count = u32::from(e.get(this, RagDollData::iBoneCount));
+    let bones = allocate_bones(e, count);
+    e.set(this, RagDollData::pBoneArray, bones);
+    let ok = e.with_stack(4, |e, placed| {
+        e.mem.set_u32(placed.addr(), 0);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_9bd0,
+            crate::cell_refs::ragdolldata::rag_doll_data_update_rag_doll_data_from_node(
+                e,
+                crate::word_as(this),
+                crate::word_as(Ptr::<()>::new(object)),
+                crate::word_as(placed),
+                crate::word_as(1)
+            )
+        )
+        .into_ret()
+        .u8()
+    });
+    if ok == 0 {
+        e.call(LOG, &args![INIT_FAILED]);
+    }
+}
+
+// Typed from 004da180
+/// The number of bodies in a node tree.
+pub fn fn_004da180(e: &mut Engine, node: u32) -> u8 {
+    let mut count = 0u8;
+    if node == 0 {
+        return count;
+    }
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32()
+        != 0
+    {
+        count = count.wrapping_add(1);
+    }
+    let children = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b480,
+        crate::dispatch::scene::child_count(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
+    let mut index = 0u32;
+    while index < children {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))
+        )
+        .addr();
+        let object = node_object(e, child);
+        if object != 0 {
+            count = count.wrapping_add(
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_a180,
+                    crate::cell_refs::ragdolldata::fn_004da180(e, crate::word_as(object))
+                )
+                .into_ret()
+                .u8(),
+            );
+        }
+        index += 1;
+    }
+    count
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x004d_93c0, rag_doll_data_save(Ptr<RagDollData>)),
+        entry!(0x004d_94a0, fn_004d94a0(Ptr<RagDollData>, Ptr) -> u8),
+        entry!(
+            0x004d_9670,
+            rag_doll_data_copy(Ptr<RagDollData>, Ptr<RagDollData>)
+        ),
+        entry!(
+            0x004d_9bd0,
+            rag_doll_data_update_rag_doll_data_from_node(Ptr<RagDollData>, Ptr, Ptr, u32) -> u8
+        ),
+        entry!(0x004d_9dc0, fn_004d9dc0(Ptr<RagDollData>, Ptr, Ptr) -> u8),
+        entry!(
+            0x004d_a010,
+            rag_doll_data_create_rag_doll_bone_array(Ptr<RagDollData>, Ptr)
+        ),
+        entry!(0x004d_a180, fn_004da180(u32) -> u8),
+    ]
+}

@@ -1,0 +1,2710 @@
+//! The AI family: the game's AI code (the `fallout/ai` source units: the actors, their processes,
+//! packages, combat and the player character), turned native file by file. Each module is one
+//! source unit's functions, registered at their exe addresses over the translations in
+//! `engine-fallout-ai`.
+//!
+//! - [`actor_alert`]: `Actor`, `008a50d0` to `008a6290`: the alert and its getter, the process's
+//!   slots 0x770 to 0x784, `Actor::GetWeaponPosition`, the per-frame speech and movement update and
+//!   the frame update, the face's fade, `Actor::SetHavokWeapon` and its overload, the package tests
+//!   (`IsAlarmed`, the waiting test, type 0x18, flag 0x10000), and the vector lane, copy and global
+//!   they use.
+//! - [`actor_ammo`]: `Actor`, `008a78f0` to `008a8e50`: the fall-out behaviour test, the combat
+//!   style, `SetHasBeenEaten`, `TriggerPain` and the pain timer, `IsCloseToGround`, the reload with
+//!   `QueueReload` and the clip's count and share, the shots used, the weapon's flag and
+//!   `StopAttack` (`ShouldUseAmmo`, `008a8dd0`, is the wrapped family's: JIP LN overrides it).
+//! - [`actor_core`]: `Actor` (its Xbox PDB source unit), part 1: the constructor with its fields'
+//!   initializer, the destructor, the ragdoll set-up and its controller helpers, the package start
+//!   and end, the default inventory, the item count in a container and the one-line accessors.
+//! - [`actor_core_packages`]: `Actor`, part 3: the package getters and setters, the current target,
+//!   `EndInterruptPackage`, the move to a navmesh point, the movement and speech tests, the escort
+//!   and follow tests, the barter gold and the class. (The four process level changes, `00881d30`,
+//!   `00882b90`, `00883240` and `00883800`, are the wrapped family's: the half-loaded actor's fix
+//!   replaces them.)
+//! - [`actor_core_values`]: `Actor`, part 2: the base form tests, `GetEssential`, the breath timer,
+//!   the editor location, the process slots, the disposition modifiers and score, and the actor
+//!   value getters, setters and changes (by a float and by an integer).
+//! - [`actor_dialogue`]: `Actor`'s conversations (`008b1910` to `008b2c30`): the talker, the
+//!   conversation from a package and the scripted one with their package's setters, an animation
+//!   group with its follow-ups and the player's weapon node scale.
+//! - [`actor_dismember`]: the dismemberment (`008b3d70` to `008b51b0`): the ray test, the hit
+//!   location for a node, a destroyed body part's model, the body part getters, the pick for a
+//!   hit, `Actor::Dismember` and `ScriptDismember`.
+//! - [`actor_factions`]: the factions (`008b7c00` to `008b8e20`): `IntegrateFactionLists` and the
+//!   crimes, sums, relation, rank and fight reaction built on it.
+//! - [`actor_frame`]: the actors' per-frame bodies the process lists' passes call (`Actor`,
+//!   `MobileObject`, `HighProcess`, `MiddleHighProcess`, `PlayerCharacter`, `ActorMover`): the
+//!   actor's update with the frame time, the step of an actor that is not the player, the
+//!   animation step and its movement without a world update, the swimming flag, the actor values
+//!   and the modified value, the knock-down test, and the one-load getters those ask.
+//! - [`actor_life_state`]: `Actor`, `008ac810` to `008adcf0`: the slot-0x428 word, the cached
+//!   height and weapon value, `CalculateCombatStrength`, life states 3 and 5, `SetGhost` and the
+//!   flag words, the collision sound, the move of an actor and its followers (JIP's TeleportWithPC
+//!   seam `0x8AD471` kept), the search package, `GetFaceAnimationData` and `GetPickUpSoundName`.
+//! - [`actor_limbs`]: the dismembered limbs (`008b52a0` to `008b6ff0`): the loose piece, the body
+//!   part data's getters, the limbs' hide, unhide, velocity, clear and create, the removal from
+//!   the world, `IsSkinnedToLimb` and `FillBoneArray`.
+//! - [`actor_locomotion`]: the locomotion (`008b7100` to `008b7b70`): the move delta, the
+//!   locomotion animation lists' load and reloads, and the hurt test.
+//! - [`actor_magic`]: the magic half of `Actor` (the Xbox PDB's `actor_magic` unit): `Eat` and
+//!   `CastAlchemy`, the casts a hit makes, the enchantments, `CastPermanentMagic` and the permanent
+//!   magic's dispel, preload and unload, `AddSpell` and `RemoveSpell`, the actor's `MagicCaster`
+//!   and `MagicTarget` virtuals (their process forwarders, the casting step, the effect's apply
+//!   with JIP LN's OnHitEvent mark kept, `EffectAdded`, the hit shaders), the radiation resistance
+//!   multiplier, `UpdateAlpha` and the alpha multipliers, the cast powers' list and the refraction.
+//! - [`actor_melee`]: `Actor`, `008aded0` to `008aff80`: the melee swing, the explosion's push and
+//!   its radii, the pickup sound, `GetEyeVector`, two setters, the hit caster's word, the impact
+//!   value and `bhkFilteredCdBodyCollector`'s constructor and deleting destructor.
+//! - [`actor_mover`]: `ActorMover` (its Xbox PDB source unit): the mover that walks an actor
+//!   along a path: its construction, destruction and revert, the path requests (`SetGoal` and its
+//!   variants, the request fill and the start through `PathManager::BuildPath`), `Update` with the
+//!   path taken over and the handler's results, the process level's handler rebuild, the rotation
+//!   requests, the stops, the move delta and modes, the look-at target, the path's end, the pathing
+//!   failure with its unstick, the actor's placement and the save and load.
+//! - [`actor_p2_equip`]: `Actor`'s equip queue, `EquipObject`, `UnEquipObject`, `AddWornItem`,
+//!   the item removal, the biped slot entry, the power armour training byte and the quick furniture
+//!   enter and leave.
+//! - [`actor_p2_frame`]: the actor's frame work of `Actor` part 2: the process level change,
+//!   the reset-AI byte, `Actor::ResetLoadedAnimations`, the ragdoll and face step with the ragdoll
+//!   controller's and face data's getters and setters and the pick count override, the process
+//!   forwarders, `Actor::UpdateActor3DPosition` and the process after the light read.
+//! - [`actor_p2_hit`]: the actor's hit effects: the impact sounds (`0088e1e0`) and the hit effects
+//!   with the cell decal, the blood sound and spurt and the second decal on the actor
+//!   (`0088e8d0`), with JIP LN NVSE's G120 seam.
+//! - [`actor_p2_items`]: the actor's items: the weapon condition effects and their node key,
+//!   `Actor::DamageEquipment` (the removed or dropped weapon) with the weapon's flag 8, the
+//!   container changes' queries (the worn armor, the item's weight, the item query behind JIP's
+//!   LockEquipment seam, the base form query, the best food) and the trap record's vector and
+//!   flag helpers.
+//! - [`actor_p2_sight`]: what an actor sees (`Actor::LineOfSight` and its rays, the sight of a
+//!   point, `IsPointInViewCone`, `Has360LineOfSight`), `RestoreActorValue`, the procedure name and
+//!   the weapon reach.
+//! - [`actor_p2_speed`]: `Actor`'s speeds and cached values: the jump and swim tests
+//!   (`Actor::IsAllowedToSwim`), the cached walk and run speeds with the process's stores and
+//!   fetches, the bounds' radius, width, length and forward length, `GetSneakHeight`,
+//!   `AdjustSpeedForFollowing`, `ModifyMoveModeForFollow`, the reference's form test,
+//!   `CalculateWalkSpeed` and `CalculateRunSpeed` with the other weighted speeds, and
+//!   `GetCurrentPackageLocation`.
+//! - [`actor_p2_trap`]: the hit effects of a weapon strike (the decal at the weapon, twice;
+//!   `0088fb00`) with the animation's byte it reads (`008905f0`), and `Actor::DoTrap`
+//!   (`00890610`): the trap script's damage, pushes and minimum velocity, the resistance, the hit
+//!   record and collision sound, the death push and the trap record's mark.
+//! - [`actor_p2_update`]: `Actor::Update` (`00888b50`), the actor's per-frame update with the frame
+//!   time: the sit/sleep cache, the wake for a long frame, the animation speed, the head target and
+//!   power attack, the face and life state 6 healing, the weapon attack sound, the movement mode,
+//!   the 3D position, the swim, breath, drowning, creature sound, controller mode, splash and water
+//!   damage and radiation, the animation block and the timed update.
+//! - [`actor_p3`]: `Actor`, part 3 (`00891d70` to `008a4af0`): the inventory (the gold, the
+//!   objects test, the pick-up and removal from the world, paying gold, adding, giving and dropping
+//!   items), `ShouldTalkTo`, `InitPackageLocations`, the fatigue and health percentages, the
+//!   attacks and animation groups, the combat hits (`CombatHit`, `HitMe` and the blocked attack),
+//!   `Kill`, `Resurrect`, the life state and critical stage, `StopCombat`, the full restore, the
+//!   current speed, the detection level and the small getters and setters beside them.
+//! - [`actor_p6`]: `Actor` part 6 (batch ai-011): the faction change, the character
+//!   controller's contacts, the `ActorValueOwner` change callbacks (condition, mobility, endurance,
+//!   the stats), the `CachedValuesOwner` slots and their setters, `QueueReplacementLocomotion`, the
+//!   process's flag getters and idle tests, the rotate requests, the flee, the iron sights,
+//!   `ApplyConstrTemplate`, the use-weapon package, the karma callback and the greeting.
+//! - [`actor_p6b`]: `Actor`'s functions from `008bc590` to `008bec20` (batch ai-012): the tracked
+//!   actor's reset, the combat, follow and command tests, the followers and run-once packages of
+//!   the extra data list, the player's teammate removal and crime list, the radiation test, the
+//!   fades, the ragdoll update and its controller's flags, `Actor::FadeSkins`, the VATS rays, the
+//!   fire node's setter and the cached values' getters with their process-level readers.
+//! - [`actor_p7`]: `Actor`'s crimes and alarms (part 7): the cached value,
+//!   the alarm package and the packages the crimes start, `StealAlarm`, `AttackAlarm` and the
+//!   crimes of kinds 1 and 4 with their counters, `IsAngryWithPlayer`, the faction's attack on the
+//!   player and `IsActorOfFaction`, the combat links, the script variable accessors, the reload and
+//!   equip speeds, the bits of `iMajorCrimes`, `BSSimpleArray<Actor *, 1024>`'s and
+//!   `NiPointer<HitData>`'s members and `FakeWeaponHitSound`.
+//! - [`actor_package`]: `ActorPackage` (its Xbox PDB source unit): the package record a process
+//!   holds (the current one is embedded in every process): its clear, its start from a package,
+//!   its move, its reference count, its save and load (the save/load game's and a buffer's) and
+//!   its flags; with the data's delete and the deleted reference handler its code shares.
+//! - [`actor_packages`]: `Actor`, `008a6630` to `008a7760`: `RemoveFleeTarget` and the flee
+//!   targets' test, the controller's flag, `IsTalking`, `IsContinuingPackageforPC`, the weapon-out
+//!   state and its setter, the heading set in states 0 and 4, `UnlockLockDoorsProcedure`,
+//!   `EvaluatePackage`, `SetAnimAction` (its two JIP seams kept) and the two packages made on the
+//!   spot.
+//! - [`actor_pathing`]: the actor's thunks to its `ActorMover` (`008b30f0` to `008b3d50`): the
+//!   mover's creation and destruction, the goals, requests, move modes, stops, look-at and path
+//!   state calls and the mover's flag bytes.
+//! - [`actor_reactions`]: `Actor`'s reactions (`008b00c0` to `008b1070`): the controller flag from
+//!   an actor value, `IsVisible`, `DoDeathStuff`, `GetShouldAttackActor`, `GetShouldHelp`,
+//!   `ReloadTargets`, `InitLightingPropertyPtr`, the magic target's thunks, the gun skill value
+//!   (with JIP LN's O19 seam kept) and the dialogue package's re-apply.
+//! - [`actor_save_buffer`]: `Actor`'s save buffer format: `Actor::SaveGame`, the buffer load with
+//!   the equipment check (JIP's seam `0x8AB6D9` kept), the finish of the initial load with the
+//!   player's list append, the last load step and the revert; the package's services test and
+//!   `Actor::IsInCombatantFaction`.
+//! - [`actor_save_load`]: `Actor`'s older save and load of the save/load game (save size, save,
+//!   load, revert, init load and finish init load), the followers' procedure reset, the keep-state
+//!   test and the change flag step after a load buffer.
+//! - [`actor_step`]: the actors' per-frame step after the draw on main (the process lists' ragdoll
+//!   and process step, `009781d0`): the actor's pending animation and equipment actions, the
+//!   `HighProcess` bodies the step reaches through the process's slots (the expired detection
+//!   event, the 3D model update, the light value, the weapon's reparent, the fade) with the
+//!   one-load getters and setters they ask, the target notice after a 3D update, the muzzle
+//!   flashes (each flash's update, position and firing, the process lists' own),
+//!   `Actor::GetFireNode`, the ragdoll controller's flag and an explosion's 3D step.
+//! - [`actor_steps`]: what `Actor::Update` asks each frame (the process's cached flags' clear, the
+//!   one-store setters, the anim action and its attack and block tests, `Actor::SetBlock`,
+//!   `HighProcess::SetActorsAnimation`, the swimming tests, the water's depth, the player's
+//!   radiation step and combat bytes, the dialogue test against the player) and the small getters
+//!   the per-frame AI asks most beside it.
+//! - [`actor_update`]: the high-process actors' per-frame update's callees (the P1 stage): the AI task
+//!   manager's test of the running thread, `Actor::UpdateMagic`, the timed update of an actor that
+//!   is not the player (the mover's elapsed time and the creature's movement sound),
+//!   `HighProcess::RandomlyPlaySpecialIdles` and `CheckforNewPackage`, `Actor::CanUseIdle`,
+//!   `IsAtPoint`, `GetHeight` and `IsEating`, `HighProcess::RemoveDetectionActor` (the list's
+//!   removal stays a call by address), and the one-load getters and setters those and
+//!   `HighProcess::Update` ask.
+//! - [`base_process`]: `BaseProcess` (its Xbox PDB source unit): the defaults every process
+//!   class keeps in its vtable (the stubs that answer false, 0, -1 or 0.0 and those that do
+//!   nothing), the embedded current package's getters and setters, the destructor, `Copy`, the
+//!   save and load of the process block and the breath timer.
+//! - [`character`]: `Character` (its Xbox PDB source unit): the constructors and destructors, the
+//!   fields it adds to `Actor` and their getters and setters, the worn armour's rating and
+//!   threshold, the clothing value, the hand-to-hand damage, the spectator, requested and target
+//!   packages, the save, load and reset of its flags, the forwarders to `Actor`'s bodies, the
+//!   per-frame update of the face animation values, its controller array helpers and `Reset3D`.
+//! - [`low_process`]: `LowProcess` (its Xbox PDB source unit), parts 1 to 6: the process lock map,
+//!   the processed date's parts, the flags and timers, the target and location setters and
+//!   `ResetTarget`, the damage modifier, the package tests, starts, schedule and done step, the
+//!   greeting, the procedure index steps, the patrol, the clear of the current data, the level
+//!   copy, the time update, the door lock and unlock callbacks, the small procedure steps, the
+//!   acquire lists' release and clears, the time delta, the flee, pursue, remove-worn and sandbox
+//!   procedures, the current destination, the loads' resolves and the package's extra data; the
+//!   actor values, the destructors and the save, load and revert of the process block; the
+//!   current destination's reference, point and radius, the location callback, the object test
+//!   and the combat, alarm, follow, escort follow, acquire list, acquire, ambush and guard
+//!   procedures; the followers' update, the package's location as a reference, the patrol's travel
+//!   step, the guard's travel, the escort, the activate procedure, the acquire callback and the
+//!   missed packages.
+//! - [`middle_low_process`]: `MiddleLowProcess` (its Xbox PDB source unit): the temporary and
+//!   damage modifiers on top of `LowProcess`'s actor values, the hourly package check, the combat
+//!   rounds, `Update` (the package's procedure actions), the destructors, the copy and the save,
+//!   load and revert of its part of the process; and `Calendar::GetDay`, which the processes ask.
+//! - [`mobile_object`]: `MobileObject` (its Xbox PDB source unit): `MobileObject::Move` (the move
+//!   `Actor::Move` and the projectiles make each frame: the controller's step, the warp onto the
+//!   navmesh, the ground), the character controller's flag tests and setters, the controller and
+//!   process level getters, the dialogue with the player test and the unit's one-store setters;
+//!   the constructor and destructors, the clean-up of the other mobile objects and `SetDelete`,
+//!   the controller's scale, world, display, velocity, size, chase bip and state, the parent cell,
+//!   the process level changes, the heading and looking steps, the save and load steps, the
+//!   sounds, `Load3D`, the dialogue package test and the dialogue change.
+//! - [`mobile_object_dialogue`]: `MobileObject`'s dialogue part: the update with the voice, the
+//!   end of a conversation, `StopCurrentDialogue`, the starts of a conversation package, the
+//!   radius test, the topic infos said once a day, the sound and voice callbacks and the say-to
+//!   callback's finish (the face action and the subtitle), the talking activator's step,
+//!   `GetActualHeading` and `bhkCharacterController::GetCurrentState`.
+//! - [`movement`]: the actors' movement and the getters the per-frame AI asks most: `Actor::Move`,
+//!   `MobileObject`'s location set, looking angle, heading, controller word and process vectors,
+//!   the combat target map's attacker array, `NiPointer`'s assignment, the processes' and
+//!   actors' one-load getters, the running procedure index and sit/sleep state, the mover's
+//!   pathing tests, `Actor::GetHeading`, a creature's actor values and the modifier lookups.
+//! - [`movement_step`]: the actor's movement step (slot 0x348, which AI thread 2's movement pass
+//!   calls for every actor: the move along the mover's path through `Actor::Move`, the level of
+//!   detail, the death ragdoll, the turret's collision re-sync) with the bip blend step, the
+//!   controller's flag setters and the constraint handles' helpers.
+//! - [`process_lists`]: `ProcessLists` (its Xbox PDB source unit): the passes AI threads 1 and 2
+//!   make over the high-process actors each frame: the level-0 update with the followers (and its
+//!   temporary change list, the package check's test, the excess dead and the two
+//!   the AI task manager's byte setters), the animation step, the slot-0x350 pass and its task,
+//!   `Actor::Update` for the actors to process, the player's followers check, the movement,
+//!   ragdoll, magic and detection passes, the temporary change list's followers, the fade-in skip,
+//!   a visitor over one level and the actors close to the player's insert, sort and rebuild.
+//!   (The main thread's passes are the process family's.)
+//! - [`playercharacter_p4`]: `PlayerCharacter` part 4: the pipboy and usability tests, the combat
+//!   clean-up, the RockIt launcher ammunition list, the package starters, the audio marker lookup
+//!   and search, the timer, the caravan cards, hardcore mode, the sleep/wait request, and the map,
+//!   array and list constructors and destructors.
+//! - [`projectile`]: `Projectile` (its Xbox PDB source unit), the whole projectile unit: the
+//!   projectile's constructors and destructor, its save/load and reset, its launch, impact,
+//!   explosion, update and target-pick steps, the light it carries, the character controller it
+//!   builds, and the small field and pick helpers around them.
+//!
+//! Reached: each stays registered at its exe address, so the translations' calls by address and
+//! the vtable slots that hold them reach the typed functions; between them the calls are typed
+//! calls, and a virtual call whose slot holds one of them (the process classes' own slots, read
+//! from their vtables) is made as that typed call. A slot holding anything else is called through
+//! the slot, as the exe calls it.
+//!
+//! Stage 1: the objects stay in guest memory where the game made them. **Threads and floats.** The
+//! process code runs on main and on the AI threads, so the row is [`Threads::Both`] and the tests
+//! compare under both control words. Most floats here are moved, not computed (a load that quiets a
+//! signalling NaN, a sign flip, a zero, the calendar's hour stored as a float, an integer stored as
+//! a float). The few computed ones follow the float rule (`crate::native`): a sum stored as a float
+//! is one double sum rounded to a float, which is the exe's result at either precision for the
+//! float-valued operands it gets; a product or quotient that is compared or truncated before any
+//! store is a float operation on main (24 bits) and a double one on the AI threads (53 bits).
+
+use crate::word_as;
+use engine_core::ptr::Ptr;
+use engine_core::typed::{Family, FamilyId, Threads};
+use engine_core::{entry, typed_call, AbiFn, Engine};
+
+pub mod activation;
+pub mod active_process;
+pub mod actor_alert;
+pub mod actor_ammo;
+pub mod actor_core;
+pub mod actor_core_packages;
+pub mod actor_core_values;
+pub mod actor_dialogue;
+pub mod actor_dismember;
+pub mod actor_factions;
+pub mod actor_frame;
+pub mod actor_life_state;
+pub mod actor_limbs;
+pub mod actor_locomotion;
+pub mod actor_magic;
+pub mod actor_melee;
+pub mod actor_mover;
+pub mod actor_p2_equip;
+pub mod actor_p2_frame;
+pub mod actor_p2_hit;
+pub mod actor_p2_items;
+pub mod actor_p2_sight;
+pub mod actor_p2_speed;
+pub mod actor_p2_trap;
+pub mod actor_p2_update;
+pub mod actor_p3;
+pub mod actor_p6;
+pub mod actor_p6b;
+pub mod actor_p7;
+pub mod actor_package;
+pub mod actor_packages;
+pub mod actor_pathing;
+pub mod actor_reactions;
+pub mod actor_save_buffer;
+pub mod actor_save_load;
+pub mod actor_state;
+pub mod actor_step;
+pub mod actor_steps;
+pub mod actor_update;
+pub mod ai_059;
+pub mod ailineartaskthreadmanager;
+pub mod attached_arrows;
+pub mod back_up;
+pub mod base_process;
+pub mod camera_shake;
+pub mod character;
+pub mod combat_action_move;
+pub mod combat_actions;
+pub mod combat_behavior;
+pub mod combat_coordination;
+pub mod combat_decisions;
+pub mod combat_group_strategy;
+pub mod combat_groups;
+pub mod combat_procedures;
+pub mod combat_roster;
+pub mod combat_state_arrays;
+pub mod combat_threat_map;
+pub mod combat_utilities;
+pub mod combatstate;
+pub mod combattargetmap;
+pub mod combatworldstate;
+pub mod components;
+pub mod continuousbeamprojectile;
+pub mod cover;
+pub mod cover_save;
+pub mod creature;
+pub mod destroy;
+pub mod detailed_path_handler;
+pub mod detailed_paths;
+pub mod dialogue;
+pub mod dialoguepackage;
+pub mod engage_debug;
+pub mod engage_target;
+pub mod escortpackage;
+pub mod evade;
+pub mod explosion;
+pub mod factories;
+pub mod falloutcharacterprogression;
+pub mod fields;
+pub mod flameprojectile;
+pub mod fleepackage;
+pub mod followerbarks;
+pub mod grenade;
+pub mod group;
+pub mod gunwobble;
+pub mod hiding;
+pub mod high_process;
+pub mod high_process_packages;
+pub mod high_process_queries;
+pub mod high_process_state;
+pub mod high_process_updates;
+pub mod highactorculler;
+pub mod hitdata;
+pub mod in_cover;
+pub mod lifecycle;
+pub mod low_attack;
+pub mod low_process;
+pub mod lowprocess;
+pub mod melee;
+pub mod methods;
+pub mod middle_high_process;
+pub mod middle_high_process_p2;
+pub mod middle_low_process;
+pub mod missileprojectile;
+pub mod mobile_object;
+pub mod mobile_object_dialogue;
+pub mod mobile_object_updates;
+pub mod move_ai;
+pub mod move_update;
+pub mod movement;
+pub mod movement_step;
+pub mod operations;
+pub mod optimal;
+pub mod package_data;
+pub mod player_character;
+pub mod player_character_p2;
+pub mod player_character_p3;
+pub mod playercharacter_p3;
+pub mod playercharacter_p4;
+pub mod process_actions;
+pub mod process_lists;
+pub mod process_tasks;
+pub mod projectile;
+pub mod ranged;
+pub mod ranged_debug;
+pub mod records;
+pub mod run_008a81e0;
+pub mod run_008c51f0;
+pub mod run_008c6e90;
+pub mod run_008c7790;
+pub mod run_008caa70;
+pub mod run_008ce180;
+pub mod run_008cfbc0;
+pub mod run_008d05c0;
+pub mod run_008d10e0;
+pub mod run_008d1b30;
+pub mod run_008d40e0;
+pub mod run_008d4cc0;
+pub mod run_008d53f0;
+pub mod run_008d6af0;
+pub mod run_009066d0;
+pub mod run_00937fd0;
+pub mod run_009380e0;
+pub mod run_0096a850;
+pub mod run_0096ad00;
+pub mod run_00979510;
+pub mod run_0097ee60;
+pub mod run_00982610;
+pub mod run_00984290;
+pub mod run_00988750;
+pub mod run_0098f840;
+pub mod run_00990f20;
+pub mod run_00993d60;
+pub mod run_009942d0;
+pub mod run_009948f0;
+pub mod run_009a3a80;
+pub mod run_009a4960;
+pub mod run_009a6050;
+pub mod run_009aa120;
+pub mod run_009aae10;
+pub mod run_009ab9c0;
+pub mod run_009b30b0;
+pub mod run_009b36f0;
+pub mod run_009b7a20;
+pub mod run_009b88e0;
+pub mod run_009ba550;
+pub mod run_009baee0;
+pub mod run_009bb940;
+pub mod run_009c6380;
+pub mod run_009c6490;
+pub mod run_009ca4a0;
+pub mod run_009cbad0;
+pub mod run_009cc0c0;
+pub mod run_009d0890;
+pub mod run_009d2520;
+pub mod run_009d69f0;
+pub mod run_009ed330;
+pub mod run_009ed5f0;
+pub mod run_009f25f0;
+pub mod run_009f6c90;
+pub mod run_009f8fa0;
+pub mod search;
+pub mod search_debug;
+pub mod searchpackage;
+pub mod trespasspackage;
+pub mod vats;
+pub mod virtualactorpathhandler;
+
+fn decal_random_floor(e: &mut Engine, random: f32) -> f64 {
+    f64::from(typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6cc0,
+        crate::crt::game_wrappers::floor_float_copy(e, random)
+    ))
+}
+
+fn decal_float_at_38(e: &mut Engine, entry: u32) -> f32 {
+    typed_call!(
+        FAMILY,
+        0x009a_9350,
+        combat_utilities::sectors::float_at_38(e, Ptr::new(entry))
+    )
+}
+
+/// This family's bit: what each `typed_call!` of it names (39).
+pub const FAMILY: FamilyId = FamilyId::new(39);
+
+/// `NV_TYPED=ai`. A plain native conversion proved by its differential tests, so on unless
+/// `NV_TYPED` says otherwise.
+pub static AI: Family = Family {
+    name: "ai",
+    id: FAMILY,
+    past_gate: true,
+    threads: Threads::Both,
+    stage2: false,
+    funcs,
+};
+
+/// The family's functions, by exe address.
+#[rustfmt::skip]
+fn funcs() -> Vec<(u32, AbiFn)> {
+    let mut all = vec![
+        entry!(0x008c_51f0, run_008c51f0::dispel_summon_effects(Ptr) -> bool),
+        entry!(0x008c_5330, run_008c51f0::clear_4c(Ptr)),
+        entry!(0x008c_5350, run_008c51f0::radiation_stage_change(u32, u32, f32, f32)),
+        entry!(0x008c_5610, run_008c51f0::stage_change_1(u32, u32, f32, f32)),
+        entry!(0x008c_5890, run_008c51f0::stage_change_2(u32, u32, f32, f32)),
+        entry!(0x008c_5b10, run_008c51f0::stage_change_3(u32, u32, f32, f32)),
+        entry!(0x008c_5d90, run_008c51f0::build_and_forward(Ptr, u32)),
+        entry!(0x008c_5df0, run_008c51f0::forward_to_object(Ptr, u32)),
+        entry!(0x008c_5e20, run_008c51f0::start_values(Ptr) -> Ptr),
+        entry!(0x008c_6e90, run_008c6e90::construct(Ptr) -> Ptr),
+        entry!(0x008c_6eb0, run_008c6e90::reset(Ptr)),
+        entry!(0x008c_6f00, run_008c6e90::set_entry(Ptr, i32, f32)),
+        entry!(0x008c_fbc0, run_008cfbc0::ray(Ptr, u32, u32, u32, u32, u32, u32, Ptr, bool) -> Ptr),
+        entry!(0x008c_ffa0, run_008cfbc0::object_byte(Ptr) -> u8),
+        entry!(0x008c_fff0, run_008cfbc0::fill_flag(Ptr, Ptr) -> Ptr),
+        entry!(0x008d_0020, run_008cfbc0::push(Ptr, u32, u32, u32, u32, u32, u32, Ptr)),
+        entry!(0x008d_01e0, run_008cfbc0::speed(Ptr) -> f32),
+        entry!(0x008d_0200, run_008cfbc0::post_force(Ptr) -> u8),
+        entry!(0x008d_0220, run_008cfbc0::set_post_force(Ptr, u8)),
+        entry!(0x008d_0240, run_008cfbc0::clear_collidee(Ptr)),
+        entry!(0x008d_0270, run_008cfbc0::construct_base(Ptr) -> Ptr),
+        entry!(0x008d_02a0, run_008cfbc0::zero_vector(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x008d_10e0, run_008d10e0::construct_listener(Ptr, u32, u32) -> Ptr),
+        entry!(0x008d_1130, run_008d10e0::delete_listener(Ptr, u32) -> Ptr),
+        entry!(0x008d_1160, run_008d10e0::destroy_listener(Ptr)),
+        entry!(0x008d_1180, run_008d10e0::reset_contacts(Ptr, u32, u32)),
+        entry!(0x008d_12e0, run_008d10e0::contact_hit(u32, u32, u32, u32)),
+        entry!(0x008d_14e0, run_008d10e0::arrow_contact(Ptr, u32)),
+        entry!(0x008d_1550, run_008d10e0::move_this_thunk(Ptr, u32) -> u32),
+        entry!(0x008d_15b0, run_008d10e0::add_to_process_list(u32)),
+        entry!(0x008d_15d0, run_008d10e0::construct_distance_controller(Ptr) -> Ptr),
+        entry!(0x008d_05c0, run_008d05c0::destroy_by_value(Ptr, u32, u32, u32, u32)),
+        entry!(0x008d_05e0, run_008d05c0::empty_3(Ptr, u32, u32, u32)),
+        entry!(0x008d_05f0, run_008d05c0::zero_float(Ptr, u32) -> f32),
+        entry!(0x008d_1b30, run_008d1b30::timed_rotation(f32, Ptr) -> f32),
+        entry!(0x008d_1cf0, run_008d1b30::value() -> f32),
+        entry!(0x008d_1d00, run_008d1b30::time_left() -> f32),
+        entry!(0x008d_1d10, run_008d1b30::set_values(f32, f32)),
+        entry!(0x008d_40e0, run_008d40e0::is_child(Ptr, u8) -> bool),
+        entry!(0x008d_41f0, run_008d40e0::flag_4_at_70(Ptr) -> bool),
+        entry!(0x008d_4210, run_008d40e0::fill_missing_nodes(Ptr)),
+        entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr),
+        entry!(0x008d_4380, run_008d40e0::forward(Ptr)),
+        entry!(0x008c_7790, run_008c7790::delete_this(u32, u32) -> u32),
+        entry!(0x008c_77c0, run_008c7790::destroy(u32)),
+        entry!(0x008c_7830, run_008c7790::delete_second(u32, u32) -> u32),
+        entry!(0x008c_7860, run_008c7790::destroy_second(u32)),
+        entry!(0x008c_78c0, run_008c7790::reset(u32)),
+        entry!(0x008c_7990, run_008c7790::stop(u32)),
+        entry!(0x008c_79e0, run_008c7790::signal_stage(u32, i32, i32)),
+        entry!(0x008c_7a70, run_008c7790::wait_stage(u32, i32, i32)),
+        entry!(0x008c_7bd0, run_008c7790::sequence_1()),
+        entry!(0x008c_7d80, run_008c7790::set_stage_word(u32, i32, i32)),
+        entry!(0x008c_7da0, run_008c7790::sequence_2()),
+        entry!(0x008c_7f50, run_008c7790::sequence_3()),
+        entry!(0x008c_80b0, run_008c7790::semaphore_wait()),
+        entry!(0x008c_80c0, run_008c7790::semaphore_release()),
+        entry!(0x008c_80d0, run_008c7790::wait_semaphore()),
+        entry!(0x008c_80e0, run_008c7790::set_second_flag(u8)),
+        entry!(0x008c_8110, run_008c7790::destroy_members(u32)),
+        entry!(0x008c_aa70, run_008caa70::copy_three_words(Ptr, Ptr) -> Ptr),
+        entry!(0x008c_aab0, run_008caa70::construct_base(Ptr) -> Ptr),
+        entry!(0x008c_aae0, run_008caa70::clear_word_c(Ptr) -> Ptr),
+        entry!(0x008c_ab00, run_008caa70::delete_critical_section(Ptr)),
+        entry!(0x008c_ab20, run_008caa70::construct(Ptr) -> Ptr),
+        entry!(0x008c_ac30, run_008caa70::delete_this(Ptr, u32) -> Ptr),
+        entry!(0x008c_ac60, run_008caa70::destroy(Ptr)),
+        entry!(0x008c_aea0, run_008caa70::place_controller(Ptr, Ptr, f32)),
+        entry!(0x008c_b380, run_008caa70::frame_time_step(Ptr, u32)),
+        entry!(0x008c_b3c0, run_008caa70::update(Ptr, f32)),
+        entry!(0x008c_ba30, run_008caa70::hit_target(Ptr, Ptr, Ptr, Ptr)),
+        entry!(0x008c_c6d0, run_008caa70::set_word_8c(Ptr, u32)),
+        entry!(0x008c_c6f0, run_008caa70::construct_collision_record(Ptr) -> Ptr),
+        entry!(0x008c_c730, run_008caa70::nothing(Ptr, u32, u32, u32, u32)),
+        entry!(0x008c_c740, run_008caa70::hit_ground_record(Ptr, Ptr, Ptr)),
+        entry!(0x008c_cce0, run_008caa70::bounce(Ptr, Ptr, Ptr)),
+        entry!(0x008c_cfb0, run_008caa70::fall(Ptr, Ptr)),
+        entry!(0x008c_d210, run_008caa70::apply_collision(Ptr) -> bool),
+        entry!(0x008c_d390, run_008caa70::hit_actor(Ptr, Ptr) -> bool),
+        entry!(0x008c_d520, run_008caa70::hit_reference(Ptr, Ptr) -> bool),
+        entry!(0x008c_d6a0, run_008caa70::forward_two_words(Ptr, u32, u32)),
+        entry!(0x008c_d6d0, run_008caa70::hit_ground(Ptr, Ptr) -> bool),
+        entry!(0x008c_d780, run_008caa70::hit_bounce(Ptr, Ptr) -> bool),
+        entry!(0x008c_daf0, run_008caa70::hit_fall(Ptr, Ptr) -> bool),
+        entry!(0x008c_dbf0, run_008caa70::process_level_move(Ptr) -> bool),
+        entry!(0x008c_dd90, run_008caa70::word_at_a8(Ptr) -> u32),
+        entry!(0x008c_ddb0, run_008caa70::cached_layer() -> u32),
+        entry!(0x008c_e180, run_008ce180::remove_arrows(u32, i32, u32, bool, bool)),
+        entry!(0x008c_e370, run_008ce180::added_to_inventory(Ptr) -> u8),
+        entry!(0x008c_e390, run_008ce180::word_at_8c(Ptr) -> u32),
+        entry!(0x008c_e3b0, run_008ce180::get_save_size(Ptr, u32) -> u16),
+        entry!(0x008c_e610, run_008ce180::save_game(Ptr, u32)),
+        entry!(0x008c_eb50, run_008ce180::load_game(Ptr, u32, u32)),
+        entry!(0x008c_f2c0, run_008ce180::init_load_game(Ptr, u32, u32)),
+        entry!(0x008c_f440, run_008ce180::finish_init_load_game(Ptr, u32, u32)),
+        entry!(0x008c_f740, run_008ce180::revert(Ptr, u32)),
+        entry!(0x008c_f7a0, run_008ce180::move_to_high(Ptr) -> bool),
+        entry!(0x008c_f8f0, run_008ce180::move_to_middle_high(Ptr) -> bool),
+        entry!(0x008c_fa40, run_008ce180::load_3d(Ptr, u32) -> u32),
+        entry!(0x009b_b940, run_009bb940::release_object(Ptr)),
+        entry!(0x009b_30b0, run_009b30b0::compare_slot_3(Ptr, Ptr, Ptr) -> Ptr),
+        entry!(0x009b_3100, run_009b30b0::slot_3(Ptr) -> f32),
+        entry!(0x009b_3120, run_009b30b0::constant_two(Ptr) -> u32),
+        entry!(0x009b_3130, run_009b30b0::flame_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009b_3490, run_009b30b0::havok_object_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009b_3160, run_009b30b0::flame_construct(Ptr, u8) -> Ptr),
+        entry!(
+            0x009b_31f0,
+            run_009b30b0::flame_construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
+        ),
+        entry!(0x009b_32b0, run_009b30b0::flame_set_flags(Ptr)),
+        entry!(0x009b_3320, run_009b30b0::flame_update_rotation(Ptr)),
+        entry!(0x009b_3400, run_009b30b0::flame_clear_impacts(Ptr)),
+        entry!(0x009b_aee0, run_009baee0::object_entry(Ptr) -> u32),
+        entry!(0x009b_af30, run_009baee0::flag_test(Ptr) -> u32),
+        entry!(0x009b_af50, run_009baee0::refresh_model(Ptr, u32)),
+        entry!(0x009b_7a20, run_009b7a20::deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(
+            0x009b_7af0,
+            run_009b7a20::construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
+        ),
+        entry!(0x009b_7bc0, run_009b7a20::destruct(Ptr)),
+        entry!(0x009b_7c90, run_009b7a20::flag_test(Ptr) -> u32),
+        entry!(0x009b_7cc0, run_009b7a20::set_nine_flags(Ptr)),
+        entry!(0x009b_7e40, run_009b7a20::update_node(Ptr)),
+        entry!(0x009b_7a50, run_009b7a20::construct(Ptr, u8) -> Ptr),
+        entry!(0x009b_7cb0, run_009b7a20::global_key() -> u32),
+        entry!(0x009b_a550, run_009ba550::hk_hinge_constraint_cinfo_construct(Ptr<run_009ba550::HkConstraintCinfo>) -> Ptr<run_009ba550::HkConstraintCinfo>),
+        entry!(0x009b_a570, run_009ba550::hk_constraint_cinfo_construct(Ptr<run_009ba550::HkConstraintCinfo>) -> Ptr<run_009ba550::HkConstraintCinfo>),
+        entry!(0x009b_a5c0, run_009ba550::hk_constraint_cinfo_scalar_deleting_destructor(Ptr<run_009ba550::HkConstraintCinfo>, u32) -> Ptr<run_009ba550::HkConstraintCinfo>),
+        entry!(0x009b_a5f0, run_009ba550::hk_constraint_cinfo_destruct(Ptr<run_009ba550::HkConstraintCinfo>)),
+        entry!(0x009b_a610, run_009ba550::hk_hinge_constraint_cinfo_destruct(Ptr<run_009ba550::HkConstraintCinfo>)),
+        entry!(0x009b_a630, run_009ba550::hk_hinge_constraint_cinfo_scalar_deleting_destructor(Ptr<run_009ba550::HkConstraintCinfo>, u32) -> Ptr<run_009ba550::HkConstraintCinfo>),
+        entry!(0x009b_a660, run_009ba550::impact_handling(Ptr<run_009ba550::MissileProjectile>)),
+        entry!(0x009b_aaa0, run_009ba550::missile_projectile_save_game(Ptr<run_009ba550::MissileProjectile>, Ptr)),
+        entry!(0x009b_aad0, run_009ba550::missile_projectile_load_game(Ptr<run_009ba550::MissileProjectile>, Ptr)),
+        entry!(0x009b_ab00, run_009ba550::missile_projectile_init_load_game(Ptr<run_009ba550::MissileProjectile>, u32)),
+        entry!(0x009b_ab20, run_009ba550::missile_projectile_finish_load_game(Ptr<run_009ba550::MissileProjectile>, u32)),
+        entry!(0x009b_ab70, run_009ba550::missile_projectile_revert(Ptr<run_009ba550::MissileProjectile>, u32)),
+        entry!(0x009b_aba0, run_009ba550::missile_predicate(Ptr<run_009ba550::MissileProjectile>) -> bool),
+        entry!(0x009b_abe0, run_009ba550::impact_dispatch(Ptr<run_009ba550::MissileProjectile>)),
+        entry!(0x009b_acb0, run_009ba550::muzzle_flash_construct(Ptr<run_009ba550::MuzzleFlash>, u32, u32) -> Ptr<run_009ba550::MuzzleFlash>),
+        entry!(0x009a_bef0, run_009ab9c0::forward_projectile_first(Ptr, Ptr)),
+        entry!(0x009a_bf10, run_009ab9c0::forward_projectile_second(Ptr, Ptr)),
+        entry!(0x009a_b9c0, run_009ab9c0::beam_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x009a_ba90, run_009ab9c0::scale_geometry(Ptr, u32, f32)),
+        entry!(0x009a_bd00, run_009ab9c0::fit_tree(Ptr, u32, f32, f32)),
+        entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)),
+        entry!(0x009c_6490, run_009c6490::contact_listener(Ptr, u32, u32)),
+        entry!(0x009c_69e0, run_009c6490::reference_of_collidable(u32) -> u32),
+        entry!(0x009c_6a20, run_009c6490::forward_deleting_destructor(Ptr, u32) -> u32),
+        entry!(0x009c_6a30, run_009c6490::construct(Ptr) -> Ptr),
+        entry!(0x009c_6b30, run_009c6490::destruct(Ptr)),
+        entry!(0x009b_8c90, run_009b88e0::bounce(Ptr) -> bool),
+        entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)),
+        entry!(0x009b_a3d0, run_009b88e0::hinge_set_frames(Ptr, u32, u32, u32, u32)),
+        entry!(0x009b_a410, run_009b88e0::hinge_constraint_construct(Ptr, u32) -> Ptr),
+        entry!(0x009b_a4a0, run_009b88e0::constraint_construct(Ptr) -> Ptr),
+        entry!(0x009b_88e0, run_009b88e0::flag_800(Ptr) -> u32),
+        entry!(0x009b_a350, run_009b88e0::set_first_pointer(Ptr, u32)),
+        entry!(0x009b_a390, run_009b88e0::set_second_pointer(Ptr, u32)),
+        entry!(0x009b_a320, run_009b88e0::set_two_pointers(Ptr, u32, u32)),
+        entry!(0x009b_8a20, run_009b88e0::advance_state(Ptr)),
+        entry!(0x009b_8900, run_009b88e0::add_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x009b_8b10, run_009b88e0::process_impacts(Ptr) -> bool),
+        entry!(0x009b_4cf0, run_009b36f0::load_game_forward(Ptr, Ptr)),
+        entry!(0x009b_3f80, run_009b36f0::base_destruct(Ptr)),
+        entry!(0x009b_3fa0, run_009b36f0::grenade_construct(Ptr, u8) -> Ptr),
+        entry!(0x009b_4d40, run_009b36f0::predicate(Ptr) -> bool),
+        entry!(0x009b_36f0, run_009b36f0::ray_test(Ptr) -> bool),
+        entry!(0x009b_3cb0, run_009b36f0::ignored_object(Ptr) -> u32),
+        entry!(0x009b_3cd0, run_009b36f0::impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x009b_3da0, run_009b36f0::particle_size(u32) -> f32),
+        entry!(0x009b_3eb0, run_009b36f0::save_game(Ptr, u32)),
+        entry!(0x009b_3f00, run_009b36f0::load_game(Ptr, u32)),
+        entry!(0x009b_3f50, run_009b36f0::init_load(Ptr, u32)),
+        entry!(
+            0x009b_4020,
+            run_009b36f0::grenade_construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
+        ),
+        entry!(0x009b_40d0, run_009b36f0::grenade_set_flags(Ptr)),
+        entry!(0x009b_41b0, run_009b36f0::grenade_update(Ptr, f32)),
+        entry!(0x009b_4440, run_009b36f0::attached_reference(Ptr) -> u32),
+        entry!(0x009b_4460, run_009b36f0::grenade_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x009b_4670, run_009b36f0::multiply_vector(Ptr, u32)),
+        entry!(0x009b_46c0, run_009b36f0::set_light(Ptr)),
+        entry!(0x009b_4700, run_009b36f0::collision_step(Ptr, u32, u8) -> u8),
+        entry!(0x009b_4740, run_009b36f0::bounce(Ptr) -> bool),
+        entry!(0x009b_4950, run_009b36f0::contact_callback(Ptr, u32)),
+        entry!(
+            0x009b_4bf0,
+            run_009b36f0::contact_report(Ptr, u32, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x009b_4c70, run_009b36f0::set_motion_when_asked(Ptr)),
+        entry!(0x009b_4d10, run_009b36f0::init_load_byte(Ptr, u32)),
+        entry!(0x009c_6380, run_009c6380::find_first_blast_node(Ptr, u32, u32) -> bool),
+        entry!(0x009c_a4a0, run_009ca4a0::construct(Ptr) -> Ptr),
+        entry!(0x009c_a4c0, run_009ca4a0::destruct(Ptr)),
+        entry!(0x009c_a500, run_009ca4a0::initialize(Ptr)),
+        entry!(0x009c_bb50, run_009cbad0::destruct(Ptr)),
+        entry!(0x009c_bb10, run_009cbad0::get_type(Ptr) -> u32),
+        entry!(0x009c_bad0, run_009cbad0::construct(Ptr) -> Ptr),
+        entry!(0x009c_bb20, run_009cbad0::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009c_c220, run_009cc0c0::destruct(Ptr)),
+        entry!(0x009c_c0c0, run_009cc0c0::construct(Ptr) -> Ptr),
+        entry!(0x009c_c1f0, run_009cc0c0::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009d_0980, run_009d0890::destruct(Ptr)),
+        entry!(0x009d_0890, run_009d0890::construct(Ptr) -> Ptr),
+        entry!(0x009d_0950, run_009d0890::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009d_2550, run_009d2520::destruct(Ptr)),
+        entry!(0x009d_2520, run_009d2520::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+
+        entry!(0x0040_1280, base_process::empty_name(Ptr) -> u32),
+        entry!(0x0086_7d60, middle_low_process::calendar_day(Ptr) -> u32),
+        entry!(0x008c_5e70, actor_package::destroy_data(Ptr)),
+        entry!(0x008c_5ec0, actor_package::handle_deleted_reference(Ptr, u32)),
+        entry!(0x008c_5ef0, actor_package::clear(Ptr)),
+        entry!(0x008c_6030, actor_package::dec_ref_count(Ptr) -> u32),
+        entry!(0x008c_6060, actor_package::null_instance_data(Ptr)),
+        entry!(0x008c_6080, actor_package::init_from_package(Ptr, Ptr, u32)),
+        entry!(0x008c_6100, actor_package::inc_ref_count(Ptr) -> u32),
+        entry!(0x008c_6130, actor_package::move_to(Ptr, Ptr)),
+        entry!(0x008c_61a0, actor_package::save_size(Ptr, u32) -> u32),
+        entry!(0x008c_6250, actor_package::save(Ptr, u32)),
+        entry!(0x008c_6320, actor_package::load_game(Ptr, u32, u32)),
+        entry!(0x008c_64d0, actor_package::init_load_game(Ptr, u32, u32)),
+        entry!(0x008c_65a0, actor_package::revert_unused(Ptr, u32)),
+        entry!(0x008c_65d0, actor_package::save_game(Ptr, Ptr)),
+        entry!(0x008c_6730, actor_package::load_game_buffer(Ptr, Ptr)),
+        entry!(0x008c_6920, actor_package::set_flag(Ptr, u32, u8)),
+        entry!(0x008c_6970, actor_package::init_load_game_buffer(Ptr, Ptr)),
+        entry!(0x008c_6b00, actor_package::flag(Ptr, u32) -> u32),
+        entry!(0x008c_6b20, actor_package::finish_load_game(Ptr, Ptr)),
+        entry!(0x008c_6c80, actor_package::revert(Ptr, u32)),
+        entry!(0x008d_02d0, base_process::last_time_detected(Ptr, u32, u32) -> f32),
+        entry!(0x008d_02f0, base_process::false_6(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x008d_0300, base_process::false_2(Ptr, u32, u32) -> bool),
+        entry!(0x008d_0310, base_process::shared_point_copy(Ptr, Ptr, u32, u32) -> Ptr),
+        entry!(0x008d_0340, base_process::zero_7(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x008d_0350, base_process::nothing_7(Ptr, u32, u32, u32, u32, u32, u32, u32)),
+        entry!(0x008d_0370, base_process::false_1(Ptr, u32) -> bool),
+        entry!(
+            0x008d_0380,
+            base_process::nothing_11(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x008d_0390, base_process::float_zero_2(Ptr, u32, u32) -> f32),
+        entry!(0x008d_03a0, base_process::clear_current_package(Ptr)),
+        entry!(0x008d_03c0, base_process::set_current_procedure_index(Ptr, u32)),
+        entry!(0x008d_03e0, base_process::current_procedure_index(Ptr) -> u32),
+        entry!(0x008d_0400, base_process::add_to_current_procedure_index(Ptr, u32)),
+        entry!(0x008d_0420, base_process::nothing_8(Ptr, u32, u32, u32, u32, u32, u32, u32, u32)),
+        entry!(0x008d_0430, base_process::running_package_word(Ptr) -> u32),
+        entry!(0x008d_0450, base_process::procedure_index_running(Ptr) -> u32),
+        entry!(0x008d_0470, base_process::set_procedure_index_running(Ptr, u32)),
+        entry!(0x008d_04a0, base_process::add_to_procedure_index_running(Ptr, u32, u32)),
+        entry!(0x008d_04d0, base_process::set_char_controller(Ptr, u32)),
+        entry!(0x008d_04f0, base_process::nothing_6(Ptr, u32, u32, u32, u32, u32, u32)),
+        entry!(0x008d_0500, base_process::nothing_5(Ptr, u32, u32, u32, u32, u32)),
+        entry!(0x008d_0510, base_process::false_4(Ptr, u32, u32, u32, u32) -> bool),
+        entry!(0x008d_0520, base_process::false_3(Ptr, u32, u32, u32) -> bool),
+        entry!(
+            0x008d_0530,
+            base_process::false_13(
+                Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32
+            ) -> bool
+        ),
+        entry!(
+            0x008d_0540,
+            base_process::calculate_move_mode(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+        ),
+        entry!(0x008d_0560, base_process::zero_1(Ptr, u32) -> u32),
+        entry!(0x008d_0570, base_process::minus_one_3(Ptr, u32, u32, u32) -> i32),
+        entry!(0x008d_0580, base_process::float_zero_3(Ptr, u32, u32, u32) -> f32),
+        entry!(0x008d_0590, base_process::sound_handle(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x008d_0610, base_process::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x008d_0640, base_process::destructor(Ptr)),
+        entry!(0x008d_0660, base_process::copy(Ptr, Ptr)),
+        entry!(0x008d_0870, base_process::handle_deleted_reference(Ptr, u32)),
+        entry!(0x008d_08b0, base_process::set_current_package(Ptr, u32, u32)),
+        entry!(0x008d_08f0, base_process::weapon_last_pos(Ptr) -> u32),
+        entry!(0x008d_0900, base_process::save_size(Ptr, u32, u32) -> u16),
+        entry!(0x008d_0a10, base_process::save_game(Ptr, u32, u32)),
+        entry!(0x008d_0bc0, base_process::load_game(Ptr, u32, u32, u32)),
+        entry!(0x008d_0e60, base_process::init_load_game(Ptr, u32, u32, u32)),
+        entry!(0x008d_0e80, base_process::finish_init_load_game(Ptr, u32, u32, u32)),
+        entry!(0x008d_0f10, base_process::revert(Ptr, u32, u32)),
+        entry!(0x008d_0f30, base_process::save_game_buffer(Ptr, u32)),
+        entry!(0x008d_0f90, base_process::load_game_buffer(Ptr, u32)),
+        entry!(0x008d_1000, base_process::init_load_game_buffer(Ptr, u32)),
+        entry!(0x008d_1030, base_process::cached_values_out_of_date(Ptr)),
+        entry!(0x008d_1050, base_process::finish_load_game(Ptr, u32)),
+        entry!(0x008d_1070, base_process::revert_buffer(Ptr, u32)),
+        entry!(0x008d_10c0, base_process::breath_timer(Ptr) -> f32),
+        entry!(0x0090_7430, middle_low_process::damage_mod_actor_value(Ptr, u32, u32, i32)),
+        entry!(0x0090_74f0, low_process::damage_modifier(Ptr, u8) -> f64),
+        entry!(0x0090_7460, low_process::damage_mod_actor_value(Ptr, u32, u32, f32)),
+        entry!(0x0090_7620, low_process::mod_essential_down_timer(Ptr)),
+        entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)),
+        entry!(0x0090_76a0, low_process::processed_day(Ptr) -> u32),
+        entry!(0x0090_76c0, low_process::processed_month(Ptr) -> u32),
+        entry!(0x0090_76e0, low_process::processed_year(Ptr) -> u32),
+        entry!(0x0090_7700, low_process::set_current_package_from_schedule(Ptr, Ptr) -> bool),
+        entry!(
+            0x0090_7840,
+            low_process::check_and_start_combat_controller_for_package(Ptr, Ptr, Ptr, u8) -> bool
+        ),
+        entry!(
+            0x0090_78d0,
+            low_process::should_use_combat_controller_for_package(Ptr, Ptr, u8) -> bool
+        ),
+        entry!(
+            0x0090_7960,
+            low_process::should_stop_combat_controller_to_finish_package(Ptr, u32, u32) -> bool
+        ),
+        entry!(
+            0x0090_79f0,
+            low_process::update_package_target_for_combat(Ptr, u32, u32) -> bool
+        ),
+        entry!(0x0090_8bf0, low_process::set_target_for_package(Ptr, Ptr) -> bool),
+        entry!(0x0090_8c50, low_process::set_location_for_package(Ptr, Ptr, u8) -> u32),
+        entry!(0x0090_8e90, low_process::process_use_item_at(Ptr, Ptr) -> bool),
+        entry!(0x0090_8f40, low_process::process_avoid_area(Ptr, u32)),
+        entry!(0x0090_9d00, low_process::process_flee_non_combat(Ptr, Ptr)),
+        entry!(0x0090_a070, low_process::reset_target(Ptr)),
+        entry!(0x0090_a130, low_process::current_package_location(Ptr, u32, u32) -> u32),
+        entry!(0x0090_ac20, low_process::set_flag_40(Ptr, u8)),
+        entry!(0x0090_c360, low_process::update_buffer(Ptr, Ptr, f32)),
+        entry!(0x0090_cfa0, low_process::is_wandering(Ptr) -> bool),
+        entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool),
+        entry!(0x0090_d570, low_process::unlock_door(Ptr, Ptr) -> bool),
+        entry!(
+            0x0090_dc10,
+            low_process::enter_combat(
+                Ptr, u32, u32, u32, u32, u32, u8, u32, u8, u32, u8, u32, u8, u32
+            ) -> bool
+        ),
+        entry!(0x0090_e600, low_process::objects_to_acquire_construct(Ptr) -> Ptr),
+        entry!(0x0091_0b30, low_process::clear_current_data_for_process(Ptr, u32)),
+        entry!(0x0091_19b0, low_process::add_to_procedure_index_running(Ptr, Ptr, u32)),
+        entry!(0x0091_1ae0, low_process::float_zero(Ptr, u32, u32) -> f32),
+        entry!(0x0091_1e80, low_process::set_target(Ptr, Ptr)),
+        entry!(0x0091_1ed0, low_process::process_summon_creature_defend(Ptr, u32)),
+        entry!(0x0091_2150, low_process::process_movement_blocked(Ptr, u32)),
+        entry!(0x0091_21e0, low_process::process_patrol(Ptr, Ptr)),
+        entry!(0x0091_22e0, low_process::process_patrol_init(Ptr, Ptr, Ptr) -> bool),
+        entry!(0x0091_2340, low_process::process_patrol_start_travel_to_next_ref(Ptr, Ptr, Ptr)),
+        entry!(
+            0x0091_2960,
+            low_process::process_patrol_start_at_ref_behavior(Ptr, u32, Ptr)
+        ),
+        entry!(0x0091_2990, low_process::process_patrol_at_ref(Ptr, Ptr, Ptr, f32) -> f32),
+        entry!(0x0091_3460, low_process::is_package_done(Ptr, u32) -> bool),
+        entry!(0x0091_34c0, low_process::mod_tracked_damage(Ptr, u32, f32)),
+        entry!(0x0091_3510, low_process::start_new_package(Ptr, Ptr, Ptr)),
+        entry!(0x0091_35a0, low_process::change_package(Ptr, Ptr, Ptr)),
+        entry!(0x0091_3630, low_process::package_done(Ptr, Ptr, Ptr)),
+        entry!(0x0091_36b0, low_process::process_greet(Ptr, Ptr, Ptr, u32, u32, u32, u8)),
+        entry!(0x0091_37b0, low_process::lock_map_construct(Ptr, u32) -> Ptr),
+        entry!(
+            0x0091_37e0,
+            low_process::lock_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(0x0091_3810, low_process::lock_map_base_construct(Ptr, u32) -> Ptr),
+        entry!(0x0091_3880, low_process::lock_map_destructor(Ptr)),
+        entry!(0x0091_38e0, low_process::lock_map_base_destructor(Ptr)),
+        entry!(0x0091_3910, low_process::lock_map_delete_item(Ptr, u32)),
+        entry!(0x0091_3950, low_process::lock_data_construct(Ptr, u32) -> Ptr),
+        entry!(
+            0x0091_3980,
+            low_process::lock_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(0x0090_70a0, low_process::release_acquire_data(Ptr)),
+        entry!(0x0090_cc10, low_process::clear_object_from_acquire_list(Ptr, u32)),
+        entry!(0x0090_cdc0, low_process::clear_form_from_acquire_list(Ptr, u32)),
+        entry!(0x0090_7260, low_process::get_time_delta(Ptr, u32) -> f32),
+        entry!(0x0090_9c90, low_process::process_flee(Ptr, u32)),
+        entry!(0x0090_dc60, low_process::process_pursue(Ptr, u32, u32, u32, u32)),
+        entry!(0x0090_9320, low_process::process_remove_worn(Ptr, u32, u8)),
+        entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)),
+        entry!(0x0090_f3f0, low_process::current_destination_world_space(Ptr, Ptr) -> u32),
+        entry!(0x0090_f0e0, low_process::current_destination_cell(Ptr, Ptr) -> u32),
+        entry!(0x0091_0250, low_process::init_load_game(Ptr, u32, u32, u32)),
+        entry!(0x0091_0820, low_process::init_load_game_buffer(Ptr, u32)),
+        entry!(0x0091_30f0, low_process::save_package_to_extra_data(Ptr, Ptr)),
+        entry!(0x0091_3250, low_process::load_package_from_extra_data(Ptr, Ptr)),
+        entry!(0x0090_72d0, low_process::get_actor_value(Ptr, u32, u32, Ptr) -> i32),
+        entry!(0x0090_7380, low_process::get_actor_float_value(Ptr, u32, u32, Ptr) -> f64),
+        entry!(0x0090_6fe0, low_process::destructor(Ptr)),
+        entry!(0x0090_6fb0, low_process::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x0090_f8b0, low_process::get_save_size(Ptr, u32, u32) -> u16),
+        entry!(0x0090_fa70, low_process::save_game(Ptr, u32, u32)),
+        entry!(0x0090_fd80, low_process::load_game(Ptr, u32, u32, u32)),
+        entry!(0x0091_0310, low_process::revert(Ptr, u32, u32)),
+        entry!(0x0091_0450, low_process::save_game_buffer(Ptr, Ptr)),
+        entry!(0x0091_0630, low_process::load_game_buffer(Ptr, u32)),
+        entry!(0x0091_0a60, low_process::revert_buffer(Ptr, u32)),
+        entry!(0x0090_e970, low_process::current_destination_reference(Ptr, u32, u8) -> u32),
+        entry!(
+            0x0090_ec70,
+            low_process::current_destination_coordinate(Ptr, Ptr, Ptr, u8) -> Ptr
+        ),
+        entry!(0x0090_f670, low_process::current_destination_radius(Ptr, u32) -> f32),
+        entry!(0x0090_e660, low_process::location_callback(u32, u32) -> bool),
+        entry!(0x0090_ac40, low_process::check_if_has_object(Ptr, u32, u32) -> bool),
+        entry!(0x0090_d000, low_process::process_combat(Ptr, u32)),
+        entry!(0x0090_d240, low_process::process_alarm(Ptr, u32)),
+        entry!(0x0090_9de0, low_process::process_follow(Ptr, Ptr, u32, u32, u32)),
+        entry!(0x0090_8cd0, low_process::create_follow_for_escort(Ptr, u32, u32, u32)),
+        entry!(0x0090_7d90, low_process::evaluate_order_acquire_list(Ptr, u32)),
+        entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)),
+        entry!(0x0091_0c80, low_process::process_ambush_wait(Ptr, Ptr)),
+        entry!(0x0091_2b00, low_process::process_guard(Ptr, Ptr)),
+        entry!(0x0091_1b00, low_process::update_followers(Ptr, u32, f32)),
+        entry!(0x0090_89c0, low_process::get_location_for_package(Ptr, Ptr, Ptr, u8) -> u32),
+        entry!(0x0091_25b0, low_process::patrol_travel_step(Ptr, Ptr, Ptr, f32) -> f32),
+        entry!(0x0091_2db0, low_process::process_guard_start_travel_to_location(Ptr, u32, u32)),
+        entry!(0x0090_9430, low_process::process_escort(Ptr, u32)),
+        entry!(0x0090_d620, low_process::process_activate(Ptr, Ptr, u8) -> bool),
+        entry!(0x0090_dd80, low_process::acquire_callback(u32, u32) -> bool),
+        entry!(0x0090_c3e0, low_process::update_missed_packages(Ptr, Ptr, u8)),
+        entry!(0x0096_bbc0, process_lists::visit_level(Ptr, u32)),
+        entry!(0x0096_c7c0, process_lists::update_actors(Ptr)),
+        entry!(0x0096_cca0, process_lists::animation_step(Ptr)),
+        entry!(0x0096_bcd0, process_lists::update_high(Ptr, f32, u32)),
+        entry!(0x0096_cda0, process_lists::update_slot_350(Ptr)),
+        entry!(0x0096_cf60, process_lists::slot_350_task(u32, u32)),
+        entry!(0x0096_cb50, process_lists::ragdoll_pass(Ptr)),
+        entry!(0x0096_cc80, process_lists::set_ragdoll_byte(Ptr, u8)),
+        entry!(0x0096_cfa0, process_lists::skip_fade_in(Ptr)),
+        entry!(0x0096_d520, process_lists::check_player_followers()),
+        entry!(0x0096_db30, process_lists::movement_pass(Ptr, f32, u8, u32)),
+        entry!(0x0096_c330, process_lists::detection_pass(Ptr)),
+        entry!(0x0096_e870, process_lists::add_to_temp_change_list(Ptr, u32)),
+        entry!(0x008b_0520, process_lists::package_check_due(Ptr) -> bool),
+        entry!(0x008c_8bd0, process_lists::clear_level_0_byte()),
+        entry!(0x008c_8fd0, process_lists::set_package_step(Ptr, u8)),
+        entry!(0x0097_84c0, process_lists::update_magic(Ptr)),
+        entry!(0x0096_e9b0, process_lists::temp_list_followers(Ptr)),
+        entry!(0x0097_7130, process_lists::remove_excess_dead(Ptr, f32)),
+        entry!(0x0096_e3c0, process_lists::insert_close_to_player(Ptr, u32)),
+        entry!(0x0096_e570, process_lists::sort_close_to_player(Ptr)),
+        entry!(0x0097_7660, process_lists::rebuild_close_to_player(Ptr)),
+        entry!(0x006a_be40, process_lists::effect_task_array_reallocate(Ptr, u32, u32) -> u32),
+        entry!(0x008d_0600, process_lists::print_lists(Ptr, u32, u32)),
+        entry!(0x0096_c860, process_lists::update_animation_scenegraph(Ptr)),
+        entry!(0x0096_c950, process_lists::b_update_lighting(Ptr) -> u8),
+        entry!(0x0096_cb20, process_lists::animation_task(u32, u32)),
+        entry!(0x0096_e290, process_lists::alive_actor_list(Ptr) -> u32),
+        entry!(0x0096_d020, process_lists::construct(Ptr) -> Ptr),
+        entry!(0x0096_d290, process_lists::destroy(Ptr)),
+        entry!(0x0096_d450, process_lists::add_reference(Ptr, u32, u32, u32, u32, u32)),
+        entry!(0x0096_d470, process_lists::remove_reference(Ptr, u32, u32)),
+        entry!(0x0096_dcb0, process_lists::advance_fast_travel_actors(Ptr, u32)),
+        entry!(0x0096_df40, process_lists::process_high_actors_for_fast_travel(Ptr)),
+        entry!(0x0096_e150, process_lists::release_or_remove_list(Ptr, u32, u8)),
+        entry!(0x0096_e2b0, process_lists::add_alive_actor(Ptr, u32)),
+        entry!(0x0096_e2f0, process_lists::remove_alive_actor(Ptr, u32)),
+        entry!(0x0096_e310, process_lists::rebuild_alive_actors(Ptr)),
+        entry!(0x0096_e6f0, process_lists::remove_actor_close_to_player(Ptr, u32)),
+        entry!(0x0096_e7d0, process_lists::is_actor_close_to_player(Ptr, u32, i32) -> bool),
+        entry!(0x0096_f400, process_lists::remove_actor_from_temp_change_list(Ptr, u32)),
+        entry!(0x0096_f450, process_lists::collect_actors_for(Ptr, u32, u32) -> u32),
+        entry!(0x0096_eb40, process_lists::change_process_level_temp_list(Ptr)),
+        entry!(0x0097_0a20, process_lists::get_actor_ref_in_high(Ptr, u32, u32) -> u32),
+        entry!(0x0097_0b30, process_lists::pick_actor_in_faction(Ptr, u32, u8, u8) -> u32),
+        entry!(0x0097_0d50, process_lists::publish_calendar(Ptr)),
+        entry!(0x0097_0ee0, process_lists::distance_list_compare_fn(u32, u32) -> i32),
+        entry!(0x0097_11e0, process_lists::send_actors_yell_alarm(Ptr, u32, u32) -> u32),
+        entry!(0x0097_15c0, process_lists::send_actors_alarm(Ptr, u32, u32) -> u32),
+        entry!(0x0097_19e0, process_lists::get_actors_process_crime_alarm(Ptr, u32, u8) -> u32),
+        entry!(0x0097_1ba0, process_lists::turn_off_movement_in_high(Ptr)),
+        entry!(0x0097_1c30, process_lists::list_actors_working_on(Ptr, u32, u32, u8) -> u32),
+        entry!(0x0097_1fd0, process_lists::take_old_crimes(Ptr, f32) -> u32),
+        entry!(0x0097_21f0, process_lists::file_crime(Ptr, u32)),
+        entry!(0x0097_22e0, process_lists::another_known_crime(Ptr, u32, u32) -> bool),
+        entry!(0x0097_24e0, process_lists::first_crime_with_word(Ptr, i32, u32) -> u32),
+        entry!(0x0097_2570, process_lists::first_crime_of_actor(Ptr, u32, u32, i32) -> u32),
+        entry!(0x0097_2600, process_lists::crime_matches(Ptr, u32, u32, u32, i32, u32, i32) -> bool),
+        entry!(0x0097_26e0, process_lists::remove_crime_from_kind_list(Ptr, u32)),
+        entry!(0x0097_2740, process_lists::get_crime_index(Ptr, u32, u32) -> u16),
+        entry!(0x0097_27c0, process_lists::get_crime_by_index(Ptr, u32, u16) -> u32),
+        entry!(0x0097_2aa0, process_lists::remove_actor_crimes(Ptr, u32)),
+        entry!(0x0097_2bb0, process_lists::fatigue_pass(Ptr)),
+        entry!(0x0097_2840, process_lists::update_combat_targets(Ptr, u32, u8)),
+        entry!(0x0097_3460, process_lists::actor_wants_reference(Ptr, u32) -> bool),
+        entry!(0x0097_3590, process_lists::build_follower_list_recursive(Ptr, u32, u32)),
+        entry!(0x0097_3ab0, process_lists::owner_actor_of(Ptr, u32) -> u32),
+        entry!(0x0097_3cb0, process_lists::tell_processes_reference(Ptr, u32)),
+        entry!(0x0097_3d50, process_lists::object_with_base_value(Ptr, u32) -> bool),
+        entry!(0x0097_3de0, process_lists::end_interrupt_far_actors(Ptr)),
+        entry!(0x0097_3ee0, process_lists::end_interrupt_for_reference(Ptr, u32)),
+        entry!(0x0097_0810, process_lists::update_package_targets(Ptr, u32)),
+        entry!(0x0097_0f60, process_lists::actors_detecting_reference(Ptr, u32) -> u32),
+        entry!(0x0097_2d30, process_lists::place_actors_in_beds_or_chairs(Ptr)),
+        entry!(0x0097_3710, process_lists::highest_notice_value(Ptr, u32, u8) -> i32),
+        entry!(0x0097_3fd0, process_lists::add_temp_effect(Ptr, u32)),
+        entry!(0x0097_40a0, process_lists::remove_effects_of_reference(Ptr, u32)),
+        entry!(0x0097_4290, process_lists::remove_caster_effects(Ptr, u32)),
+        entry!(0x0097_4420, process_lists::update_temp_effects(Ptr, f32)),
+        entry!(0x0097_46c0, process_lists::fn_009746c0(Ptr, f32)),
+        entry!(0x0097_4960, process_lists::fn_00974960(u32, u32)),
+        entry!(0x0097_49b0, process_lists::fn_009749b0(Ptr, u32)),
+        entry!(
+            0x0097_4a50,
+            process_lists::processlists_finish_magic_shader_hit_effect(Ptr, u32, u32)
+        ),
+        entry!(0x0097_4af0, process_lists::fn_00974af0(Ptr, u32)),
+        entry!(0x0097_4b80, process_lists::fn_00974b80(Ptr, u32, u32)),
+        entry!(0x0097_4c30, process_lists::fn_00974c30(Ptr)),
+        entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32),
+        entry!(
+            0x0097_4db0,
+            process_lists::processlists_find_and_cleanup_weapon_shader_hit_effect(
+                Ptr, u32, u32
+            ) -> u32
+        ),
+        entry!(0x0097_4e90, process_lists::fn_00974e90(Ptr, u32, u32) -> bool),
+        entry!(
+            0x0097_4fc0,
+            process_lists::processlists_stop_all_actors_in_dialog(Ptr)
+        ),
+        entry!(0x0097_5080, process_lists::fn_00975080(Ptr)),
+        entry!(
+            0x0097_5160,
+            process_lists::processlists_kill_all_projectiles(Ptr)
+        ),
+        entry!(0x0097_5300, process_lists::fn_00975300(u32) -> bool),
+        entry!(0x0097_5320, process_lists::fn_00975320(Ptr, u32)),
+        entry!(0x0097_5450, process_lists::fn_00975450(Ptr) -> u16),
+        entry!(0x0097_54f0, process_lists::processlists_save_game(Ptr)),
+        entry!(0x0097_55b0, process_lists::fn_009755b0(Ptr) -> u32),
+        entry!(
+            0x0097_56c0,
+            process_lists::processlists_save_temp_effects_list(Ptr)
+        ),
+        entry!(
+            0x0097_5840,
+            process_lists::processlists_save_game_ov2(Ptr, u32)
+        ),
+        entry!(0x0097_5930, process_lists::processlists_load_game(Ptr, u32)),
+        entry!(0x0097_5af0, process_lists::fn_00975af0(Ptr, u32)),
+        entry!(0x0097_5b60, process_lists::fn_00975b60(Ptr, u32)),
+        entry!(0x0097_5c50, process_lists::fn_00975c50(Ptr, u32)),
+        entry!(0x0097_5cf0, process_lists::fn_00975cf0()),
+        entry!(
+            0x0097_5d10,
+            process_lists::processlists_update_3d_after_resting(Ptr)
+        ),
+        entry!(0x0097_5ea0, process_lists::fn_00975ea0(Ptr)),
+        entry!(0x0097_5f90, process_lists::fn_00975f90(Ptr)),
+        entry!(
+            0x0097_6030,
+            process_lists::processlists_flush_non_persistent_actors(Ptr, u32)
+        ),
+        entry!(0x0097_64a0, process_lists::fn_009764a0(Ptr, u8) -> bool),
+        entry!(0x0097_7540, process_lists::fn_00977540(Ptr)),
+        entry!(0x0097_7770, process_lists::fn_00977770(Ptr, u32, u32)),
+        entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)),
+        entry!(0x0097_7c70, process_lists::fn_00977c70(Ptr) -> f32),
+        entry!(0x0097_7c90, process_lists::fn_00977c90(Ptr, f32)),
+        entry!(0x0097_7cb0, process_lists::fn_00977cb0(Ptr, u32, u32, u8)),
+        entry!(0x0097_81a0, process_lists::fn_009781a0(Ptr)),
+        entry!(0x0097_8420, process_lists::fn_00978420(Ptr, f32, u32)),
+        entry!(0x0097_85d0, process_lists::fn_009785d0(Ptr)),
+        entry!(0x0097_8660, process_lists::fn_00978660(Ptr, u32)),
+        entry!(0x0097_8740, process_lists::fn_00978740(Ptr, u32, u32)),
+        entry!(0x0097_8990, process_lists::fn_00978990(Ptr) -> u32),
+        entry!(0x0097_89e0, process_lists::bs_scrap_array_animation_constructor(Ptr) -> Ptr),
+        entry!(0x0097_8a60, process_lists::fn_00978a60(Ptr)),
+        entry!(0x0097_8a80, process_lists::fn_00978a80(Ptr)),
+        entry!(0x0097_8ae0, process_lists::fn_00978ae0(Ptr) -> Ptr),
+        entry!(0x0097_8b60, process_lists::fn_00978b60(Ptr)),
+        entry!(0x0097_8bc0, process_lists::fn_00978bc0(Ptr) -> u32),
+        entry!(0x0097_8c50, process_lists::fn_00978c50(Ptr) -> Ptr),
+        entry!(0x0097_8cd0, process_lists::fn_00978cd0(Ptr)),
+        entry!(0x0097_8cf0, process_lists::fn_00978cf0(Ptr)),
+        entry!(
+            0x0097_8d50,
+            process_lists::bs_scrap_array_effect_task_data_allocate(Ptr, u32) -> u32
+        ),
+        entry!(
+            0x0097_8d80,
+            process_lists::bs_simple_array_animation_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(
+            0x0097_8db0,
+            process_lists::bs_scrap_array_animation_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(
+            0x0097_8de0,
+            process_lists::bs_scrap_array_actor_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(
+            0x0097_8e10,
+            process_lists::bs_simple_array_effect_task_data_scalar_deleting_destructor(
+                Ptr, u32
+            ) -> Ptr
+        ),
+        entry!(
+            0x0097_8e40,
+            process_lists::bs_scrap_array_effect_task_data_scalar_deleting_destructor(
+                Ptr, u32
+            ) -> Ptr
+        ),
+        entry!(0x0097_8e70, process_lists::fn_00978e70(Ptr) -> Ptr),
+        entry!(0x0097_8ea0, process_lists::fn_00978ea0(Ptr) -> Ptr),
+        entry!(0x0097_07f0, process_lists::set_word_fc(Ptr, u32)),
+        entry!(0x0097_3a70, process_lists::set_player_flag(Ptr, u8)),
+        entry!(0x0097_3a90, process_lists::player_flag(Ptr) -> u8),
+        entry!(0x0092_c9d0, middle_low_process::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x0092_ca00, middle_low_process::destructor(Ptr)),
+        entry!(0x0092_ca70, middle_low_process::copy(Ptr, Ptr)),
+        entry!(0x0092_cab0, middle_low_process::process_combat(Ptr, u32)),
+        entry!(0x0092_cc90, middle_low_process::process_combat_one_hour(Ptr, u32, u32) -> bool),
+        entry!(0x0092_cd90, middle_low_process::get_actor_value(Ptr, u32, u32, u32) -> i32),
+        entry!(0x0092_ce00, middle_low_process::get_actor_float_value(Ptr, u32, u32, u32) -> f64),
+        entry!(0x0092_ce70, middle_low_process::temp_mod_actor_value(Ptr, u32, u32, i32)),
+        entry!(0x0092_cec0, middle_low_process::temp_mod_actor_value_float(Ptr, u32, u32, f32)),
+        entry!(0x0092_cf10, middle_low_process::get_temporary_modifier(Ptr, u8) -> f64),
+        entry!(0x0092_cf30, middle_low_process::damage_mod_actor_value_ov2(Ptr, u32, u32, f32)),
+        entry!(0x0092_cfd0, middle_low_process::checkfor_new_package(Ptr, u32, u8) -> u8),
+        entry!(0x0092_d050, middle_low_process::update(Ptr, u32)),
+        entry!(0x0092_e400, middle_low_process::update_step(Ptr, u32, f32)),
+        entry!(0x0092_e420, middle_low_process::get_save_size(Ptr, u32, u32) -> u16),
+        entry!(0x0092_e560, middle_low_process::save_game(Ptr, u32, u32)),
+        entry!(0x0092_e730, middle_low_process::load_game(Ptr, u32, u32, u32)),
+        entry!(0x0092_e9f0, middle_low_process::revert(Ptr, u32, u32)),
+        entry!(0x0092_ea30, middle_low_process::save_game_buffer(Ptr, Ptr)),
+        entry!(0x0092_eaa0, middle_low_process::load_game_buffer(Ptr, u32)),
+        entry!(0x0092_eb00, middle_low_process::revert_buffer(Ptr, u32)),
+        entry!(0x008d_83e0, actor_frame::run_once_package(Ptr) -> u32),
+        entry!(0x008d_8480, actor_frame::process_char_controller(Ptr) -> u32),
+        entry!(0x008d_8540, actor_frame::knock_state(Ptr) -> i32),
+        entry!(0x008d_8800, actor_frame::attached_arrow_list(Ptr) -> u32),
+        entry!(0x0060_2150, actor_frame::process_animation(Ptr) -> u32),
+        entry!(0x0096_11e0, actor_frame::word_at_18(Ptr) -> u32),
+        entry!(0x0080_41a0, actor_frame::generic_location(Ptr) -> u32),
+        entry!(0x0088_7a00, actor_frame::second_collision_key() -> u32),
+        entry!(0x0087_d770, actor_frame::byte_at_145(Ptr) -> u8),
+        entry!(0x0087_d6a0, actor_frame::life_state_is_1(Ptr) -> bool),
+        entry!(0x0087_d750, actor_frame::base_is_immobile(Ptr) -> bool),
+        entry!(0x008b_70d0, actor_frame::actor_animation(Ptr) -> u32),
+        entry!(0x0088_4560, actor_frame::knocked(Ptr) -> bool),
+        entry!(0x0091_eec0, actor_frame::package_that_is_running(Ptr) -> u32),
+        entry!(0x0088_46e0, actor_frame::mover_flags(Ptr) -> u32),
+        entry!(0x009d_db70, actor_frame::move_mode(Ptr) -> u32),
+        entry!(0x0088_4990, actor_frame::refresh_swimming(Ptr)),
+        entry!(0x0088_85a0, actor_frame::update_movement_no_world_update(Ptr)),
+        entry!(0x0088_0580, actor_frame::actor_value(Ptr, u32) -> u32),
+        entry!(0x0088_05f0, actor_frame::actor_value_float(Ptr, u32) -> f64),
+        entry!(0x0090_02b0, actor_frame::high_process_actor_value(Ptr, u32, u32, u32) -> i32),
+        entry!(0x0088_03a0, actor_frame::actor_value_modified(Ptr, u32) -> f32),
+        entry!(0x0088_4690, actor_frame::base_allows_knock_down(Ptr) -> bool),
+        entry!(0x0088_46c0, actor_frame::word_122_set(Ptr) -> bool),
+        entry!(0x0088_45a0, actor_frame::can_knock_down(Ptr) -> bool),
+        entry!(0x0088_7b90, actor_frame::non_player_step(Ptr, f32, u32)),
+        entry!(0x0088_6360, actor_frame::update(Ptr, f32)),
+        entry!(0x0088_8070, actor_frame::animation_step(Ptr, f32)),
+        entry!(0x008d_8920, actor_frame::lip_synch_anim(Ptr) -> u32),
+        entry!(0x008d_8940, actor_frame::lip_synch_start_time(Ptr) -> u32),
+        entry!(0x0087_d7d0, actor_frame::set_lip_synch_start_time(Ptr, u32)),
+        entry!(0x008d_8310, actor_frame::is_running_run_once(Ptr) -> bool),
+        entry!(0x0093_1620, movement::set_location(Ptr, u32)),
+        entry!(0x0093_1d70, movement::looking(Ptr) -> f64),
+        entry!(0x0093_1d90, movement::set_looking(Ptr, f32)),
+        entry!(0x0093_1ed0, movement::controller_word(Ptr, u32) -> u32),
+        entry!(0x0093_1b60, movement::set_heading(Ptr, f32)),
+        entry!(0x0093_3630, movement::first_process_vector(Ptr, u32) -> u32),
+        entry!(0x0093_3700, movement::second_process_vector(Ptr, u32) -> u32),
+        entry!(0x008a_62b0, movement::actor_move(Ptr, f32, u32, u32) -> u32),
+        entry!(0x009a_4250, movement::target_attacker_array(Ptr, u32) -> u32),
+        entry!(0x006e_5cc0, movement::ni_pointer_assign(Ptr, Ptr) -> u32),
+        entry!(0x005f_36f0, movement::word_at_34(Ptr) -> u32),
+        entry!(0x0093_73f0, movement::byte_at_0(Ptr) -> u8),
+        entry!(0x0097_4d90, movement::byte_at_28(Ptr) -> u8),
+        entry!(0x008d_a230, movement::anim_action(Ptr) -> i32),
+        entry!(0x008d_81e0, movement::current_weapon(Ptr) -> u32),
+        entry!(0x0047_27d0, movement::post_animation_actions(Ptr) -> u32),
+        entry!(0x0091_5d40, movement::weapon_drawn(Ptr) -> u8),
+        entry!(0x0088_4920, movement::word_2c_set(Ptr) -> bool),
+        entry!(0x0088_4e90, movement::flags_clear(Ptr, u32) -> bool),
+        entry!(0x008b_0140, movement::set_vis_flags(Ptr, u8, u32)),
+        entry!(0x008d_91e0, movement::currently_reanimating(Ptr) -> u8),
+        entry!(0x0087_eeb0, movement::turret_behavior(Ptr) -> u8),
+        entry!(0x008d_8420, movement::run_once_procedure_index(Ptr) -> u32),
+        entry!(0x0091_ec20, movement::procedure_index_running(Ptr) -> u32),
+        entry!(0x008d_8b20, movement::sit_sleep_state(Ptr) -> u32),
+        entry!(0x009d_cd40, movement::is_pathing_complete(Ptr) -> bool),
+        entry!(0x009d_cdb0, movement::is_pathing(Ptr) -> bool),
+        entry!(0x008b_d7b0, movement::heading(Ptr, u8) -> f32),
+        entry!(0x008d_4a80, movement::creature_value_index(Ptr, u32) -> u32),
+        entry!(0x008d_4840, movement::creature_actor_value(Ptr, u32) -> u32),
+        entry!(0x008d_4870, movement::creature_actor_value_float(Ptr, u32) -> f64),
+        entry!(0x0093_7760, movement::modifier_of(Ptr, u8) -> u32),
+        entry!(0x0093_76e0, movement::modifier_value(Ptr, u8, Ptr) -> f64),
+        entry!(0x0094_df60, movement::is_sleeping_or_resting(Ptr) -> bool),
+        entry!(0x0056_6950, movement::is_player_teammate(Ptr) -> u8),
+        entry!(0x008b_8e90, movement::is_in_faction(Ptr, u32) -> bool),
+        entry!(0x0092_f260, mobile_object::move_by(Ptr, f32, u32, u32) -> u32),
+        entry!(0x0093_04a0, mobile_object::period_index() -> u32),
+        entry!(0x0093_04b0, mobile_object::flag_20(Ptr) -> bool),
+        entry!(0x0093_04d0, mobile_object::init_step_record(Ptr) -> u32),
+        entry!(0x0093_0540, mobile_object::set_flag_100(Ptr, u8)),
+        entry!(0x0093_0570, mobile_object::flag_40000(Ptr) -> bool),
+        entry!(0x0093_05a0, mobile_object::flag_2000000(Ptr) -> bool),
+        entry!(0x0093_05d0, mobile_object::flag_4000000(Ptr) -> bool),
+        entry!(0x0093_0600, mobile_object::set_float_558(Ptr, f32)),
+        entry!(0x0093_0620, mobile_object::copy_float_530(Ptr)),
+        entry!(0x0093_06b0, mobile_object::state_is_5(Ptr) -> bool),
+        entry!(0x0093_06d0, mobile_object::char_controller(Ptr) -> u32),
+        entry!(0x0093_0c50, mobile_object::word_18_set(Ptr) -> bool),
+        entry!(0x0093_14d0, mobile_object::set_float_ac(Ptr, f32)),
+        entry!(0x0093_14f0, mobile_object::set_byte_97(Ptr, u8)),
+        entry!(0x0093_1510, mobile_object::set_byte_96(Ptr, u8)),
+        entry!(0x0093_1530, mobile_object::set_flag_400000(Ptr, u8)),
+        entry!(0x0093_1560, mobile_object::set_float_55c(Ptr, f32)),
+        entry!(0x0093_1580, mobile_object::word_at_434(Ptr) -> u32),
+        entry!(0x0093_15a0, mobile_object::set_byte_241(Ptr, u8)),
+        entry!(0x0093_1850, mobile_object::current_process_type(Ptr) -> i32),
+        entry!(0x0093_3840, mobile_object::in_dialogue_with_player(Ptr) -> bool),
+        entry!(0x0092_eb50, mobile_object::constructor(Ptr) -> Ptr),
+        entry!(0x0092_ec10, mobile_object::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x0092_ec40, mobile_object::destructor(Ptr)),
+        entry!(0x0092_ed60, mobile_object::clean_up_other_mobile_objects(Ptr, u8)),
+        entry!(0x0092_f140, mobile_object::word_at_d2c(Ptr) -> u32),
+        entry!(0x0092_f160, mobile_object::is_talking(Ptr) -> u8),
+        entry!(0x0092_f190, mobile_object::process_slot_28(Ptr)),
+        entry!(0x0092_f1c0, mobile_object::drop_to_temp_change_list(Ptr, u32)),
+        entry!(0x0093_0640, mobile_object::scale_controller(Ptr) -> u32),
+        entry!(0x0093_0700, mobile_object::set_parent_cell(Ptr, Ptr)),
+        entry!(0x0093_07d0, mobile_object::remove_controller_display(Ptr) -> bool),
+        entry!(0x0093_0810, mobile_object::remove_controller(Ptr) -> u8),
+        entry!(0x0093_0870, mobile_object::release_havok(Ptr) -> u8),
+        entry!(0x0093_08f0, mobile_object::sync_controller_world(Ptr, u32)),
+        entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)),
+        entry!(0x0093_16c0, mobile_object::set_package_start_location(Ptr)),
+        entry!(0x0093_1710, mobile_object::replace_with_high_process(Ptr) -> bool),
+        entry!(0x0093_1880, mobile_object::change_to_level_1(Ptr) -> bool),
+        entry!(0x0093_1920, mobile_object::change_process_level(Ptr, u8) -> bool),
+        entry!(0x0093_19c0, mobile_object::set_process_level(Ptr, i32) -> bool),
+        entry!(0x0093_1cc0, mobile_object::face_reference(Ptr, Ptr)),
+        entry!(0x0093_1d30, mobile_object::turn_by(Ptr, f32)),
+        entry!(0x0093_1e50, mobile_object::look_by(Ptr, f32)),
+        entry!(0x0093_1e80, mobile_object::delete_process(Ptr)),
+        entry!(0x0093_1f30, mobile_object::controller_velocity(Ptr, Ptr)),
+        entry!(0x0093_1f80, mobile_object::set_controller_size(Ptr, f32)),
+        entry!(0x0093_1fb0, mobile_object::set_chase_bip(Ptr, u8)),
+        entry!(0x0093_1ff0, mobile_object::save_size(Ptr, Ptr) -> u16),
+        entry!(0x0093_2070, mobile_object::save_game(Ptr, Ptr)),
+        entry!(0x0093_20e0, mobile_object::load_game(Ptr, Ptr, Ptr)),
+        entry!(0x0093_2490, mobile_object::init_load_game(Ptr, Ptr, Ptr)),
+        entry!(0x0093_2520, mobile_object::finish_init_load_game(Ptr, u32, Ptr)),
+        entry!(0x0093_2750, mobile_object::reset_from_flags(Ptr, u32)),
+        entry!(0x0093_2880, mobile_object::save_game_ov2(Ptr, Ptr)),
+        entry!(0x0093_2d60, mobile_object::finish_load_ov2(Ptr, Ptr)),
+        entry!(0x0093_2f60, mobile_object::reset_voice_ov2(Ptr, Ptr)),
+        entry!(0x0093_3010, mobile_object::play_sound_file(Ptr, Ptr, Ptr, u8, u32) -> Ptr),
+        entry!(0x0093_3150, mobile_object::play_sound_id(Ptr, Ptr, u32, u8, u32, u32) -> Ptr),
+        entry!(0x0093_3270, mobile_object::play_sound_by_editor_name(Ptr, Ptr, Ptr, u8, u32, u32) -> Ptr),
+        entry!(0x0093_33e0, mobile_object::set_delete(Ptr, u8)),
+        entry!(0x0093_3480, mobile_object::is_magic_caster_form(Ptr) -> bool),
+        entry!(0x0093_35b0, mobile_object::load_3d(Ptr, u8) -> u32),
+        entry!(0x0093_36c0, mobile_object::is_in_dialogue(Ptr) -> bool),
+        entry!(0x0093_3790, mobile_object::answers_zero(Ptr, u32) -> u32),
+        entry!(0x0093_37b0, mobile_object::controller_state_is_2(Ptr) -> bool),
+        entry!(0x0093_3810, mobile_object::controller_state(Ptr) -> u32),
+        entry!(0x0093_3890, mobile_object::dialogue_changed(Ptr, u8)),
+        entry!(0x0088_6cb0, movement_step::step(Ptr, f32, u32)),
+        entry!(0x0088_6b30, movement_step::bip_step(Ptr, u32) -> bool),
+        entry!(0x0088_6c80, movement_step::set_flag_1000(Ptr, u8)),
+        entry!(0x0088_79d0, movement_step::set_flag_40000(Ptr, u8)),
+        entry!(0x0088_7a10, movement_step::handle_target(Ptr) -> u32),
+        entry!(0x0088_7a80, movement_step::set_motor(Ptr, u8)),
+        entry!(0x0088_7ac0, movement_step::set_target_float(Ptr, f32)),
+        entry!(0x0088_7af0, movement_step::set_proxy_value(Ptr, u32)),
+        entry!(0x0088_7b20, movement_step::set_value_40(Ptr, u32)),
+        entry!(0x0088_7b40, movement_step::set_proxy_byte(Ptr, u8)),
+        entry!(0x0088_7b70, movement_step::set_byte_5c(Ptr, u8)),
+        entry!(0x008b_a600, actor_step::pending_actions(Ptr)),
+        entry!(0x008b_a3e0, actor_step::back_pack_test(Ptr) -> u8),
+        entry!(0x008b_a410, actor_step::power_armor_test(Ptr) -> u8),
+        entry!(0x008d_96b0, actor_step::clear_post_animation_actions(Ptr)),
+        entry!(0x008d_8cf0, actor_step::automatic_fire(Ptr) -> u8),
+        entry!(0x008d_8d10, actor_step::set_automatic_fire(Ptr, u8)),
+        entry!(0x008d_83c0, actor_step::automatic_shot_delay(Ptr) -> f32),
+        entry!(0x008d_82d0, actor_step::back_pack_worn(Ptr) -> u8),
+        entry!(0x008d_8290, actor_step::power_armor_worn(Ptr) -> u8),
+        entry!(0x008d_87e0, actor_step::update_flags(Ptr) -> u8),
+        entry!(0x008d_87a0, actor_step::clear_update_flags(Ptr)),
+        entry!(0x008d_94f0, actor_step::light_level_timer(Ptr) -> f32),
+        entry!(0x008d_9510, actor_step::set_light_level_timer(Ptr, f32)),
+        entry!(0x008d_94d0, actor_step::set_light_level(Ptr, f32)),
+        entry!(0x0050_2430, actor_step::fire_node(Ptr) -> u32),
+        entry!(0x008d_82f0, actor_step::set_fire_node(Ptr, u32)),
+        entry!(0x0092_3000, actor_step::member_at_d4(u32) -> u32),
+        entry!(0x0097_8400, actor_step::byte_at_18(Ptr) -> u8),
+        entry!(0x008f_f080, actor_step::fading_out(Ptr) -> bool),
+        entry!(0x008f_69e0, actor_step::update_3d_model(Ptr, Ptr)),
+        entry!(0x0093_6ef0, actor_step::within_notice_limit(u32) -> bool),
+        entry!(0x0093_6fb0, actor_step::notice_flag(u32) -> bool),
+        entry!(0x0093_6f50, actor_step::notice_target(u32, u8)),
+        entry!(0x0090_3f90, actor_step::check_expired_detection_event(Ptr)),
+        entry!(0x0092_2b80, actor_step::calculate_light_value(Ptr, u32, u8)),
+        entry!(0x0092_3020, actor_step::update_reparent_weapon(Ptr, u32)),
+        entry!(0x009b_b080, actor_step::flash_update(Ptr, f32, Ptr)),
+        entry!(0x009b_b240, actor_step::flash_position_3d(Ptr, Ptr)),
+        entry!(0x009b_b690, actor_step::flash_fire(Ptr)),
+        entry!(0x0097_8890, actor_step::update_flashes(Ptr, f32)),
+        entry!(0x008b_e0a0, actor_step::actor_fire_node(Ptr) -> u32),
+        entry!(0x008f_ec10, actor_step::fade_update(Ptr, u32) -> bool),
+        entry!(0x009a_d5f0, actor_step::without_cell(Ptr) -> bool),
+        entry!(0x009b_17a0, actor_step::explosion_step(Ptr, u32)),
+        entry!(0x008c_7bc0, actor_update::second_flag() -> u8),
+        entry!(0x0071_3d90, actor_update::enabled_flag() -> u8),
+        entry!(0x0045_37b0, actor_update::current_object() -> u32),
+        entry!(0x0071_3d80, actor_update::thread_table() -> u32),
+        entry!(0x008c_7a30, actor_update::thread_stage(Ptr, i32) -> u32),
+        entry!(0x008c_7aa0, actor_update::thread_is_special() -> bool),
+        entry!(0x008a_ced0, actor_update::process_flag(Ptr, u32) -> bool),
+        entry!(0x0089_3500, actor_update::fatigue(Ptr) -> f64),
+        entry!(0x008a_5170, actor_update::flag_bit_0(Ptr) -> bool),
+        entry!(0x008b_3bd0, actor_update::is_pathing(Ptr) -> bool),
+        entry!(0x008a_1710, actor_update::current_weapon(Ptr) -> u32),
+        entry!(0x008d_9610, actor_update::fade_state(Ptr) -> u32),
+        entry!(0x008d_7e00, actor_update::set_low_process_flag(Ptr, u8, u8)),
+        entry!(0x008d_7ee0, actor_update::set_is_aggressor(Ptr, u8)),
+        entry!(0x0095_0bb0, actor_update::player_3d(Ptr, u8) -> u32),
+        entry!(0x008c_4560, actor_update::process_byte_3d8(Ptr) -> u8),
+        entry!(0x0092_bf20, actor_update::clear_shooting_action(Ptr, u32)),
+        entry!(0x0088_5490, actor_update::cached_height(Ptr) -> f32),
+        entry!(0x0088_54b0, actor_update::set_cached_height(Ptr, f32)),
+        entry!(0x004d_6170, actor_update::form_array_at(Ptr, u32) -> u32),
+        entry!(0x008f_66e0, actor_update::remove_detection_actor(Ptr, u32, i32)),
+        entry!(0x0088_53a0, actor_update::height(Ptr) -> f32),
+        entry!(0x008b_2f90, actor_update::is_at_point(Ptr, Ptr, f32, bool, bool) -> bool),
+        entry!(0x008b_2010, actor_update::can_use_idle(Ptr, u32) -> bool),
+        entry!(0x008a_7870, actor_update::is_eating(Ptr) -> bool),
+        entry!(0x008d_afd0, actor_update::randomly_play_special_idles(Ptr, Ptr)),
+        entry!(0x008d_a670, actor_update::check_for_new_package(Ptr, Ptr, u8) -> bool),
+        entry!(0x0088_b510, actor_update::restore_health(Ptr, f32)),
+        entry!(0x0088_b5a0, actor_update::restore_fatigue(Ptr, f32)),
+        entry!(0x0088_b660, actor_update::restore_action_points(Ptr, f32)),
+        entry!(0x008c_3c40, actor_update::update_magic(Ptr, bool, bool)),
+        entry!(0x008b_3230, actor_update::timed_update(Ptr, f32)),
+        entry!(0x0088_4970, actor_steps::clear_cached_flags(Ptr, u32)),
+        entry!(0x0088_4940, actor_steps::clear_process_cached_flags(Ptr, u32)),
+        entry!(0x0088_b020, actor_steps::set_global_flag(u8)),
+        entry!(0x0088_b050, actor_steps::set_byte_15d(Ptr, u8)),
+        entry!(0x0088_b070, actor_steps::set_byte_69(Ptr, Ptr)),
+        entry!(0x0088_b110, actor_steps::set_float_560(Ptr, f32)),
+        entry!(0x0088_b130, actor_steps::block_570(Ptr) -> u32),
+        entry!(0x0088_b0f0, actor_steps::float_548(Ptr) -> f32),
+        entry!(0x008b_bdb0, actor_steps::reset_floats_178(Ptr)),
+        entry!(0x008b_ffa0, actor_steps::word_228(Ptr) -> u32),
+        entry!(0x008d_85e0, actor_steps::word_15c(Ptr) -> u32),
+        entry!(0x005c_e8f0, actor_steps::byte_125(Ptr) -> u8),
+        entry!(0x0095_3c50, actor_steps::player_in_combat(Ptr, u32) -> u8),
+        entry!(0x008a_7570, actor_steps::anim_action(Ptr) -> i32),
+        entry!(0x0089_4900, actor_steps::is_attacking(Ptr) -> bool),
+        entry!(0x0089_4d60, actor_steps::is_blocking(Ptr) -> bool),
+        entry!(0x0089_4cc0, actor_steps::set_block(Ptr, u8) -> bool),
+        entry!(0x008b_3a80, actor_steps::mover_slot_8(Ptr, u32) -> u32),
+        entry!(0x008d_a950, actor_steps::set_actors_animation(Ptr, Ptr, i32, u8)),
+        entry!(0x0087_f370, actor_steps::base_flag_40(Ptr) -> bool),
+        entry!(0x0087_f350, actor_steps::base_flag_10(Ptr) -> bool),
+        entry!(0x0087_f570, actor_steps::swims_only(Ptr) -> bool),
+        entry!(0x0087_f5c0, actor_steps::swims_or_value_35(Ptr) -> bool),
+        entry!(0x0087_f620, actor_steps::walks(Ptr) -> bool),
+        entry!(0x0088_5560, actor_steps::water_depth(Ptr, f32, Ptr) -> f32),
+        entry!(0x0088_5520, actor_steps::is_under_water(Ptr, Ptr, Ptr, f32) -> bool),
+        entry!(0x008a_7a40, actor_steps::package_is_1d(Ptr) -> bool),
+        entry!(0x0096_8730, actor_steps::radiation_step(Ptr)),
+        entry!(0x0095_49a0, actor_steps::would_talk_to_player(Ptr, Ptr) -> bool),
+        entry!(0x0093_acb0, actor_steps::value_with_bonuses(Ptr, u32) -> f32),
+        entry!(0x008b_6800, actor_steps::count_at_20(Ptr) -> u32),
+        entry!(0x008b_e4f0, actor_steps::value_above_zero(Ptr) -> bool),
+        entry!(0x0088_0660, actor_steps::modifier_value(Ptr, u8, u32) -> f32),
+        entry!(0x008c_4090, actor_steps::target_process_slot_3b8(Ptr) -> u32),
+        entry!(0x008c_4420, actor_steps::caster_process_slot_3c8(Ptr) -> u32),
+        entry!(0x008a_50d0, actor_alert::set_lane_3(Ptr, f32)),
+        entry!(0x008a_50f0, actor_alert::copy_xyz_from(Ptr, Ptr)),
+        entry!(0x008a_5110, actor_alert::copy_xyz(Ptr, Ptr)),
+        entry!(0x008a_5190, actor_alert::global_11c6254() -> u32),
+        entry!(0x008a_51a0, actor_alert::process_slot_77c(Ptr) -> u32),
+        entry!(0x008a_51f0, actor_alert::process_slot_780(Ptr, u32)),
+        entry!(0x008a_5230, actor_alert::process_slot_784(Ptr)),
+        entry!(0x008a_5270, actor_alert::process_slot_770(Ptr) -> u32),
+        entry!(0x008a_52c0, actor_alert::process_slot_774(Ptr, u32)),
+        entry!(0x008a_5300, actor_alert::process_slot_778(Ptr)),
+        entry!(0x008a_5340, actor_alert::weapon_position(Ptr, Ptr, u8) -> Ptr),
+        entry!(0x008a_5530, actor_alert::face_fade(Ptr)),
+        entry!(0x008a_5580, actor_alert::speech_update(Ptr, f32, Ptr, u8)),
+        entry!(0x008a_5cf0, actor_alert::set_use_emotion(Ptr, u8)),
+        entry!(0x008a_5d10, actor_alert::frame_update(Ptr, f32)),
+        entry!(0x008a_5e40, actor_alert::set_alert(Ptr, u8)),
+        entry!(0x008a_5e80, actor_alert::get_alert(Ptr) -> u8),
+        entry!(0x008a_5eb0, actor_alert::set_havok_weapon(Ptr) -> u32),
+        entry!(0x008a_5f20, actor_alert::set_havok_weapon_mode(Ptr, u8) -> u32),
+        entry!(0x008a_6170, actor_alert::package_is_18(Ptr) -> bool),
+        entry!(0x008a_61b0, actor_alert::is_alarmed(Ptr) -> bool),
+        entry!(0x008a_6210, actor_alert::is_waiting(Ptr) -> bool),
+        entry!(0x008a_6290, actor_alert::package_flag_10000(Ptr) -> bool),
+        entry!(0x008a_78f0, actor_ammo::should_skip_fall_out_behavior(Ptr, u32) -> bool),
+        entry!(0x008a_7a90, actor_ammo::reset_animation_groups(Ptr)),
+        entry!(0x008a_7d50, actor_ammo::trigger_pain(Ptr, u8, u8)),
+        entry!(0x008a_7f40, actor_ammo::set_pain_timer(Ptr, f32)),
+        entry!(0x008a_7f60, actor_ammo::pain_timer(Ptr) -> f32),
+        entry!(0x008a_7f80, actor_ammo::combat_style(Ptr) -> u32),
+        entry!(0x008a_8010, actor_ammo::set_combat_style(Ptr, u32)),
+        entry!(0x008a_8060, actor_ammo::start_package_1b(Ptr)),
+        entry!(0x008a_80c0, actor_ammo::set_has_been_eaten(Ptr, u8)),
+        entry!(0x008a_8300, actor_ammo::is_close_to_ground(Ptr, f32) -> bool),
+        entry!(0x008a_83c0, actor_ammo::slot_3e8_after_test(Ptr, u32, u32, u8, u32) -> bool),
+        entry!(0x008a_8420, actor_ammo::reload(Ptr, u32, i32, u8) -> bool),
+        entry!(0x008a_8820, actor_ammo::set_word_122(Ptr, u16)),
+        entry!(0x008a_8840, actor_ammo::queue_reload(Ptr)),
+        entry!(0x008a_8870, actor_ammo::is_reload_action(Ptr) -> bool),
+        entry!(0x008a_88b0, actor_ammo::clip_count(Ptr) -> u32),
+        entry!(0x008a_88f0, actor_ammo::ammo_clip_percent(Ptr) -> f32),
+        entry!(0x008a_89a0, actor_ammo::use_ammo(Ptr, u32) -> u32),
+        entry!(0x008a_8e30, actor_ammo::weapon_flag_2(Ptr) -> bool),
+        entry!(0x008a_8e50, actor_ammo::stop_attack(Ptr)),
+        entry!(0x0057_5610, actor_core::item_count_in_container(Ptr, u32) -> u32),
+        entry!(0x0087_d4a0, actor_core::construct(Ptr, u8) -> Ptr),
+        entry!(0x0087_d860, actor_core::second_owner_init(Ptr) -> Ptr),
+        entry!(0x0087_d890, actor_core::init_fields(Ptr, u8)),
+        entry!(0x0087_dcb0, actor_core::destroy(Ptr)),
+        entry!(0x0087_e060, actor_core::load_3d(Ptr, u8) -> u32),
+        entry!(0x0087_e100, actor_core::set_node_flag_800000(Ptr, u8)),
+        entry!(0x0087_e130, actor_core::create_ragdoll_instance(Ptr, u32, u8, u8, u8)),
+        entry!(0x0087_e920, actor_core::node_flag_4(Ptr) -> bool),
+        entry!(0x0087_e940, actor_core::node_flag_20(Ptr) -> bool),
+        entry!(0x0087_e960, actor_core::set_turret_behavior(Ptr, u8)),
+        entry!(0x0087_e980, actor_core::controller_proxy_word(Ptr) -> u32),
+        entry!(0x0087_e9a0, actor_core::bip01_yaw_name() -> u32),
+        entry!(0x0087_e9b0, actor_core::free_block(Ptr)),
+        entry!(0x0087_e9d0, actor_core::set_controller_byte_255(Ptr, u8)),
+        entry!(0x0087_ea20, actor_core::controller_init_flag(Ptr) -> u8),
+        entry!(0x0087_ea40, actor_core::set_controller_group(Ptr, u32)),
+        entry!(0x0087_ea60, actor_core::set_controller_byte_224(Ptr, u8)),
+        entry!(0x0087_ea80, actor_core::set_controller_proxy(Ptr, Ptr)),
+        entry!(0x0087_eaa0, actor_core::address_40(Ptr) -> u32),
+        entry!(0x0087_eac0, actor_core::put_on_package(Ptr, u32, u8, u8)),
+        entry!(0x0087_eed0, actor_core::continue_moving(Ptr) -> u8),
+        entry!(0x0087_eef0, actor_core::add_default_inventory(Ptr)),
+        entry!(0x0088_1450, actor_core_packages::package(Ptr) -> u32),
+        entry!(0x0088_1470, actor_core_packages::missed_packs(Ptr, u32, f32)),
+        entry!(0x0088_14b0, actor_core_packages::current_editor_package(Ptr) -> u32),
+        entry!(0x0088_1510, actor_core_packages::package_set_as_current(Ptr) -> u32),
+        entry!(0x0088_1620, actor_core_packages::set_current_target(Ptr, u32)),
+        entry!(0x0088_1650, actor_core_packages::current_package_target(Ptr) -> u32),
+        entry!(0x0088_1680, actor_core_packages::end_interrupt_package(Ptr, bool)),
+        entry!(0x0088_1830, actor_core_packages::add_to_count(Ptr, i32)),
+        entry!(0x0088_1860, actor_core_packages::move_to_navmesh_point(Ptr, bool) -> bool),
+        entry!(0x0088_1c90, actor_core_packages::may_be_seen_again(Ptr, u32) -> bool),
+        entry!(0x0088_1d10, actor_core_packages::note_last_seen(Ptr)),
+        entry!(0x0088_40d0, actor_core_packages::package_flag_1(Ptr) -> bool),
+        entry!(0x0088_40f0, actor_core_packages::package_flag_200(Ptr) -> bool),
+        entry!(0x0088_4110, actor_core_packages::is_escorter_behind(Ptr) -> bool),
+        entry!(0x0088_42c0, actor_core_packages::is_following(Ptr) -> bool),
+        entry!(0x0088_4320, actor_core_packages::barter_gold_base(Ptr) -> u16),
+        entry!(0x0088_4350, actor_core_packages::class(Ptr) -> u32),
+        entry!(0x0088_43a0, actor_core_packages::can_move(Ptr) -> bool),
+        entry!(0x0088_4480, actor_core_packages::can_speak(Ptr) -> bool),
+        entry!(0x0088_4730, actor_core_packages::is_running(Ptr) -> bool),
+        entry!(0x0088_4750, actor_core_packages::not_blocking(Ptr) -> bool),
+        entry!(0x0088_47c0, actor_core_packages::parts_down(Ptr) -> bool),
+        entry!(0x0088_4880, actor_core_packages::set_cached_byte(Ptr, u8)),
+        entry!(0x0088_48c0, actor_core_packages::set_cached_flags(Ptr, u32)),
+        entry!(0x0088_48e0, actor_core_packages::clear_process_flag_4000(Ptr)),
+        entry!(0x0087_f200, actor_core_values::component_44_clear(Ptr) -> bool),
+        entry!(0x0087_f260, actor_core_values::may_play_random_idle(Ptr) -> bool),
+        entry!(0x0087_f390, actor_core_values::base_flag_20(Ptr) -> bool),
+        entry!(0x0087_f3b0, actor_core_values::base_flags_allow(Ptr) -> bool),
+        entry!(0x0087_f3d0, actor_core_values::get_essential(Ptr) -> bool),
+        entry!(0x0087_f480, actor_core_values::flag_2_set(Ptr) -> bool),
+        entry!(0x0087_f4a0, actor_core_values::base_respawns(Ptr) -> bool),
+        entry!(0x0087_f4c0, actor_core_values::base_sex(Ptr) -> i32),
+        entry!(0x0087_f4e0, actor_core_values::base_slot_144(Ptr) -> u32),
+        entry!(0x0087_f510, actor_core_values::byte_4e_or_base(Ptr) -> u8),
+        entry!(0x0087_f660, actor_core_values::check_breath_timer(Ptr) -> bool),
+        entry!(0x0087_f6c0, actor_core_values::location_name(Ptr) -> u32),
+        entry!(0x0087_f750, actor_core_values::editor_world_space(Ptr) -> u32),
+        entry!(0x0087_f7a0, actor_core_values::editor_interior(Ptr) -> u32),
+        entry!(0x0087_f800, actor_core_values::set_editor_location_here(Ptr)),
+        entry!(0x0087_f890, actor_core_values::set_editor_location(Ptr, u32, u32, Ptr, f32)),
+        entry!(0x0087_f900, actor_core_values::has_editor_location(Ptr) -> bool),
+        entry!(0x0087_f920, actor_core_values::get_editor_location(Ptr, Ptr, Ptr, Ptr, u32) -> bool),
+        entry!(0x0087_f990, actor_core_values::base_byte_90(Ptr) -> u32),
+        entry!(0x0087_f9c0, actor_core_values::value_15(Ptr) -> f64),
+        entry!(0x0087_f9f0, actor_core_values::base_calculated_level(Ptr) -> u32),
+        entry!(0x0087_fa10, actor_core_values::process_slots_118_4a0(Ptr, u8)),
+        entry!(0x0087_fa60, actor_core_values::process_slot_120(Ptr, u8)),
+        entry!(0x0087_faa0, actor_core_values::end_movement(Ptr)),
+        entry!(0x0087_fad0, actor_core_values::remove_disposition_modifier(Ptr, u32)),
+        entry!(0x0087_fb40, actor_core_values::add_disposition_modifier(Ptr, u32, f32)),
+        entry!(0x0087_fcb0, actor_core_values::disposition_modifier(Ptr, u32) -> f64),
+        entry!(0x0087_fd20, actor_core_values::clear_disposition_modifiers(Ptr)),
+        entry!(0x0087_fd90, actor_core_values::disposition_score(Ptr, Ptr, Ptr) -> i32),
+        entry!(0x0088_0370, actor_core_values::value_floor(Ptr, u32) -> i32),
+        entry!(0x0088_0690, actor_core_values::add_modifier(Ptr, u8, f32)),
+        entry!(0x0088_06d0, actor_core_values::slot_394_int(Ptr, u32, i32)),
+        entry!(0x0088_0700, actor_core_values::change_value_490(Ptr, u32, f32)),
+        entry!(0x0088_0850, actor_core_values::adjusted_change(Ptr, u32, i32, u32) -> i32),
+        entry!(0x0088_0890, actor_core_values::pass_value(Ptr, u32, f32, u32) -> f32),
+        entry!(0x0088_08a0, actor_core_values::difficulty_adjust_health_modifier(Ptr, f32, u32) -> f32),
+        entry!(0x0088_08f0, actor_core_values::is_skill(Ptr, u32, u32) -> u32),
+        entry!(0x0088_0910, actor_core_values::container_changes_test(Ptr) -> u8),
+        entry!(0x0088_0950, actor_core_values::change_value_int(Ptr, u32, i32, u32)),
+        entry!(0x0088_0ad0, actor_core_values::change_value(Ptr, u32, f32, u32)),
+        entry!(0x0088_0c70, actor_core_values::change_modifier_int(Ptr, u32, i32, u32)),
+        entry!(0x0088_0e00, actor_core_values::change_modifier(Ptr, u32, f32, u32)),
+        entry!(0x0088_0fb0, actor_core_values::damage_value_int(Ptr, u32, i32, u32)),
+        entry!(0x0088_1130, actor_core_values::damage_value(Ptr, u32, f32, u32)),
+        entry!(0x0088_1330, actor_core_values::slot_3b4_int(Ptr, u32, i32)),
+        entry!(0x0088_1360, actor_core_values::add_value(Ptr, u32, f32)),
+        entry!(0x008b_1910, actor_dialogue::set_talker(Ptr, Ptr, Ptr) -> u32),
+        entry!(0x008b_19c0, actor_dialogue::start_conversation(Ptr, u32) -> bool),
+        entry!(0x008b_1ff0, actor_dialogue::package_flag_2(Ptr) -> bool),
+        entry!(
+            0x008b_2170,
+            actor_dialogue::start_scripted_conversation(
+                Ptr, Ptr, Ptr, Ptr, bool, bool, bool, u32, bool, bool
+            ) -> bool
+        ),
+        entry!(0x008b_2860, actor_dialogue::set_continue_moving(Ptr, u8)),
+        entry!(0x008b_2880, actor_dialogue::set_target_continue_moving(Ptr, u8)),
+        entry!(0x008b_28a0, actor_dialogue::set_target_move_toward_starter(Ptr, u8)),
+        entry!(0x008b_28c0, actor_dialogue::play_anim_group(Ptr, u32, Ptr)),
+        entry!(0x008b_2b60, actor_dialogue::iron_sights_group(Ptr, u32, i32, Ptr) -> i32),
+        entry!(0x008b_2bf0, actor_dialogue::sights_flag_clear(Ptr) -> bool),
+        entry!(0x008b_2c10, actor_dialogue::sights_word_clear(Ptr) -> bool),
+        entry!(0x008b_2c30, actor_dialogue::scale_weapon_node(Ptr)),
+        entry!(0x008b_3d70, actor_dismember::ray_hit_value(Ptr, f32, f32, f32, f32, f32, f32) -> u32),
+        entry!(0x008b_3ef0, actor_dismember::hit_location_for_node(Ptr, u32) -> i32),
+        entry!(0x008b_3fe0, actor_dismember::spawn_part_model(Ptr, u32, u32, u32, bool) -> u32),
+        entry!(0x008b_4360, actor_dismember::part_explodable(Ptr) -> bool),
+        entry!(0x008b_4380, actor_dismember::part_explosion_debris_count(Ptr) -> u8),
+        entry!(0x008b_43a0, actor_dismember::dismember_for_hit(Ptr, u32, u32, u32)),
+        entry!(0x008b_4cd0, actor_dismember::part_flag_40(Ptr) -> bool),
+        entry!(0x008b_4cf0, actor_dismember::part_explosion_chance(Ptr) -> u8),
+        entry!(0x008b_4d10, actor_dismember::dismember(Ptr, u32, i32, u32, u32, u32, u32, u32, u8)),
+        entry!(0x008b_5190, actor_dismember::part_severable(Ptr) -> bool),
+        entry!(0x008b_51b0, actor_dismember::script_dismember(Ptr, u32, u32, u32)),
+        entry!(0x008b_7c00, actor_factions::add_faction_minor_crime(Ptr, u32, u8)),
+        entry!(0x008b_7d00, actor_factions::cares_about_crime(Ptr) -> bool),
+        entry!(0x008b_7d20, actor_factions::add_faction_major_crime(Ptr, u32, u8)),
+        entry!(0x008b_7e20, actor_factions::faction_sum_48(Ptr) -> i32),
+        entry!(0x008b_7f00, actor_factions::faction_sum_44(Ptr) -> i32),
+        entry!(0x008b_7fe0, actor_factions::faction_relation(Ptr, Ptr, Ptr, Ptr, Ptr) -> i32),
+        entry!(0x008b_8290, actor_factions::faction_rank(Ptr, u32, u32) -> i32),
+        entry!(0x008b_8360, actor_factions::set_factions_that_care_about_crime(Ptr, Ptr, Ptr) -> u8),
+        entry!(0x008b_8490, actor_factions::has_faction_that_cares_about_crime(Ptr) -> u8),
+        entry!(0x008b_8580, actor_factions::set_faction_rank(Ptr, u32, u8)),
+        entry!(0x008b_86e0, actor_factions::change_faction_rank(Ptr, u32, u8, u8)),
+        entry!(0x008b_8740, actor_factions::combine_reaction(i32, Ptr, u32) -> i32),
+        entry!(0x008b_87a0, actor_factions::faction_fight_reaction(Ptr, Ptr, Ptr) -> i32),
+        entry!(0x008b_8ca0, actor_factions::integrate_faction_lists(Ptr, u32, u32, u32, u32) -> u32),
+        entry!(0x008b_8e20, actor_factions::add_faction_change(Ptr, u32, u32)),
+        entry!(0x008a_c810, actor_life_state::slot_428_word(Ptr) -> u32),
+        entry!(0x008a_c850, actor_life_state::set_slot_428_word(Ptr, u32)),
+        entry!(0x008a_c890, actor_life_state::set_word_80(Ptr, u32)),
+        entry!(0x008a_c8b0, actor_life_state::second_base_height(Ptr) -> f32),
+        entry!(0x008a_c990, actor_life_state::set_cached_float_2c(Ptr, f32)),
+        entry!(0x008a_c9d0, actor_life_state::worn_weapon_value(Ptr) -> f32),
+        entry!(0x008a_cb70, actor_life_state::set_cached_float_10(Ptr, f32)),
+        entry!(0x008a_cba0, actor_life_state::clear_cached_flag_8(Ptr)),
+        entry!(0x008a_cbe0, actor_life_state::combat_strength(Ptr, f32) -> f32),
+        entry!(0x008a_cc80, actor_life_state::refresh_after_life_state(Ptr)),
+        entry!(0x008a_ce10, actor_life_state::set_life_state_3(Ptr, bool)),
+        entry!(0x008a_ce50, actor_life_state::set_life_state_5(Ptr, bool)),
+        entry!(0x008a_ce90, actor_life_state::is_ghost(Ptr) -> u8),
+        entry!(0x008a_cf10, actor_life_state::set_ghost(Ptr, u8)),
+        entry!(0x008a_cf70, actor_life_state::set_process_flag(Ptr, u32, u8)),
+        entry!(0x008a_cfa0, actor_life_state::set_flag_bits_44(Ptr, u32, u8)),
+        entry!(0x008a_cff0, actor_life_state::play_collision_sound(Ptr, u32, u32, u32, Ptr, u32, u32)),
+        entry!(0x008a_d1c0, actor_life_state::move_group(Ptr, Ptr, f32, u32, u32, bool, bool)),
+        entry!(0x008a_d8f0, actor_life_state::set_byte_9b(Ptr, u8)),
+        entry!(0x008a_d910, actor_life_state::move_group_to(Ptr, Ptr, bool, bool)),
+        entry!(0x008a_d970, actor_life_state::start_search_package(Ptr, u32, u32, u32, u32, bool)),
+        entry!(0x008a_dc20, actor_life_state::set_point_94(Ptr, u32, u32, u32)),
+        entry!(0x008a_dc50, actor_life_state::process_slots_160_168(Ptr)),
+        entry!(0x008a_dcb0, actor_life_state::face_animation_data(Ptr) -> u32),
+        entry!(0x008a_dcf0, actor_life_state::pick_up_sound_name(Ptr, Ptr, u8, u8) -> u32),
+        entry!(0x008b_52a0, actor_limbs::limb_piece(Ptr, i32, u32, u8, u8, u8, u8)),
+        entry!(0x008b_6200, actor_limbs::part_path(Ptr) -> u32),
+        entry!(0x008b_6220, actor_limbs::part_sever_debris_count(Ptr) -> u8),
+        entry!(0x008b_6240, actor_limbs::part_sever_decal_count(Ptr) -> u8),
+        entry!(0x008b_6260, actor_limbs::part_offset(Ptr, Ptr) -> Ptr),
+        entry!(0x008b_6290, actor_limbs::hide_dismembered_limb(Ptr, u32, u32, u32, u8)),
+        entry!(0x008b_64e0, actor_limbs::unhide_dismembered_limb(Ptr, u32, u32)),
+        entry!(0x008b_65f0, actor_limbs::update_dismembered_limb_vel(Ptr)),
+        entry!(0x008b_6820, actor_limbs::clear_dismembered_limbs(Ptr)),
+        entry!(0x008b_6ae0, actor_limbs::create_dismembered_limbs(Ptr)),
+        entry!(0x008b_6df0, actor_limbs::remove_limb(Ptr, u32) -> bool),
+        entry!(0x008b_6e80, actor_limbs::is_skinned_to_limb(Ptr, u32, u32) -> bool),
+        entry!(0x008b_6ff0, actor_limbs::fill_bone_array(Ptr, u32, u8)),
+        entry!(0x008b_7100, actor_locomotion::move_delta(Ptr, Ptr) -> bool),
+        entry!(0x008b_7320, actor_locomotion::controller_state_ready(Ptr) -> bool),
+        entry!(0x008b_7360, actor_locomotion::reload_locomotion(Ptr, u8, u32)),
+        entry!(0x008b_73f0, actor_locomotion::load_locomotion(Ptr, u8, u32, u32, u32)),
+        entry!(0x008b_78c0, actor_locomotion::refresh_locomotion(Ptr, u8)),
+        entry!(0x008b_7b70, actor_locomotion::is_hurt(Ptr) -> bool),
+        entry!(0x008c_1cd0, actor_magic::cast_worn_item(Ptr, Ptr) -> bool),
+        entry!(0x008c_1de0, actor_magic::eat(Ptr, Ptr, Ptr, bool)),
+        entry!(0x008c_2090, actor_magic::cast_alchemy(Ptr, Ptr, bool)),
+        entry!(0x008c_2190, actor_magic::cast_on_hit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
+        entry!(0x008c_2630, actor_magic::cast_enchantment(Ptr, Ptr, u32)),
+        entry!(0x008c_26e0, actor_magic::cast_permanent_magic(Ptr, bool)),
+        entry!(0x008c_2b60, actor_magic::dispel_permanent_magic(Ptr)),
+        entry!(0x008c_2e30, actor_magic::flag_byte_40_bit_4(Ptr) -> bool),
+        entry!(0x008c_2e50, actor_magic::preload_permanent_magic(Ptr)),
+        entry!(0x008c_30a0, actor_magic::unload_permanent_magic(Ptr)),
+        entry!(0x008c_32f0, actor_magic::add_spell(Ptr, Ptr) -> bool),
+        entry!(0x008c_3400, actor_magic::remove_spell(Ptr, Ptr) -> bool),
+        entry!(0x008c_3530, actor_magic::caster_check_cast(Ptr)),
+        entry!(0x008c_3650, actor_magic::caster_casting_object(Ptr) -> u32),
+        entry!(0x008c_3790, actor_magic::caster_step(Ptr)),
+        entry!(0x008c_39b0, actor_magic::caster_start_target(Ptr, Ptr)),
+        entry!(0x008c_3fb0, actor_magic::caster_process_slot_3c0(Ptr, u32, u8)),
+        entry!(0x008c_4020, actor_magic::caster_process_slot_3c4(Ptr, u32, u32, u8)),
+        entry!(0x008c_40e0, actor_magic::target_effect_multiplier(Ptr, Ptr, Ptr, Ptr) -> f32),
+        entry!(0x008c_4330, actor_magic::radiation_resistance_mult(Ptr) -> f32),
+        entry!(0x008c_4400, actor_magic::reset_radiation_resistance_mult(Ptr)),
+        entry!(0x008c_4470, actor_magic::caster_process_slot_3cc(Ptr, u32)),
+        entry!(0x008c_44c0, actor_magic::caster_process_slot_3d0(Ptr) -> u32),
+        entry!(0x008c_4510, actor_magic::caster_process_slot_3d4(Ptr, u32)),
+        entry!(0x008c_45a0, actor_magic::process_slot_3dc(Ptr, u8)),
+        entry!(0x008c_45e0, actor_magic::caster_can_cast(Ptr, u32, Ptr, Ptr, u32) -> bool),
+        entry!(0x008c_4610, actor_magic::caster_effectiveness(Ptr, u8, f32) -> f64),
+        entry!(0x008c_4640, actor_magic::update_alpha(Ptr)),
+        entry!(0x008c_4790, actor_magic::set_process_alpha(Ptr, f32)),
+        entry!(0x008c_47d0, actor_magic::set_alpha_2b0(Ptr, f32)),
+        entry!(0x008c_47f0, actor_magic::process_alpha(Ptr) -> f32),
+        entry!(0x008c_4830, actor_magic::alpha_2b0(Ptr) -> f32),
+        entry!(0x008c_4850, actor_magic::alpha_mult(Ptr) -> f32),
+        entry!(0x008c_4890, actor_magic::set_alpha_mult(Ptr, f32)),
+        entry!(0x008c_48d0, actor_magic::target_apply_effect(Ptr, Ptr, Ptr, Ptr, bool) -> bool),
+        entry!(0x008c_4ab0, actor_magic::effect_added(Ptr, Ptr)),
+        entry!(0x008c_4cb0, actor_magic::target_process_slot_5cc(Ptr, Ptr)),
+        entry!(0x008c_4d10, actor_magic::add_hit_shader_3584(Ptr, u32, u32)),
+        entry!(0x008c_4e00, actor_magic::hit_shader_id_3584() -> u32),
+        entry!(0x008c_4e10, actor_magic::add_hit_shader_3580(Ptr, u32, u32)),
+        entry!(0x008c_4f00, actor_magic::hit_shader_id_3580() -> u32),
+        entry!(0x008c_4f10, actor_magic::target_list_slot_38(Ptr, u32)),
+        entry!(0x008c_4f90, actor_magic::remove_cast_power(Ptr, Ptr)),
+        entry!(0x008c_4fe0, actor_magic::has_cast_power(Ptr, Ptr) -> bool),
+        entry!(0x008c_5000, actor_magic::find_cast_power(Ptr, Ptr) -> u32),
+        entry!(0x008c_5090, actor_magic::delete_cast_powers(Ptr)),
+        entry!(0x008c_50f0, actor_magic::set_refraction(Ptr, u8, f32)),
+        entry!(0x008c_51c0, actor_magic::is_refractive(Ptr) -> bool),
+        entry!(0x008a_ded0, actor_melee::play_pickup_sound(Ptr, Ptr, u8, u8)),
+        entry!(0x008a_e000, actor_melee::explosion_push(Ptr, Ptr)),
+        entry!(0x008a_e480, actor_melee::radius_1a8(Ptr) -> f32),
+        entry!(0x008a_e4a0, actor_melee::radius_1b8(Ptr) -> f32),
+        entry!(0x008a_e620, actor_melee::set_template_base(Ptr, u32)),
+        entry!(0x008a_e640, actor_melee::set_force_update_quest(Ptr, u8)),
+        entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool),
+        entry!(0x008a_fef0, actor_melee::word_3a8(Ptr) -> u32),
+        entry!(0x008a_ff10, actor_melee::impact_value_54(Ptr) -> f64),
+        entry!(0x008a_ff30, actor_melee::collector_new(Ptr) -> Ptr),
+        entry!(0x008a_ff50, actor_melee::collector_delete(Ptr, u32) -> Ptr),
+        entry!(0x008a_ff80, actor_melee::eye_vector(Ptr, Ptr, Ptr, u8)),
+        entry!(0x009d_ad00, actor_mover::new(Ptr, Ptr) -> Ptr),
+        entry!(0x009d_aec0, actor_mover::delete(Ptr, u32) -> Ptr),
+        entry!(0x009d_aef0, actor_mover::destroy(Ptr)),
+        entry!(0x009d_af80, actor_mover::clear_current_data(Ptr)),
+        entry!(0x009d_b090, actor_mover::start_pathing(Ptr, Ptr) -> bool),
+        entry!(0x009d_b930, actor_mover::set_retry_count(u32, u32)),
+        entry!(0x009d_b950, actor_mover::clear_data_for_new_pathing_request(Ptr, bool)),
+        entry!(0x009d_ba30, actor_mover::request_path(Ptr, Ptr) -> bool),
+        entry!(0x009d_ba50, actor_mover::set_goal(Ptr, Ptr, Ptr, Ptr, f32, Ptr) -> bool),
+        entry!(0x009d_bb10, actor_mover::set_goal_at_reference(Ptr, Ptr, f32, Ptr) -> bool),
+        entry!(0x009d_bb60, actor_mover::set_goal_with_float(Ptr, Ptr, Ptr, Ptr, f32, f32, Ptr) -> bool),
+        entry!(0x009d_bc30, actor_mover::set_goal_at_reference_with_float(Ptr, Ptr, f32, Ptr) -> bool),
+        entry!(0x009d_bc90, actor_mover::fill_request(Ptr, Ptr, Ptr, Ptr, Ptr, f32, Ptr)),
+        entry!(0x009d_bdc0, actor_mover::take_path(Ptr, f32)),
+        entry!(0x009d_c120, actor_mover::update(Ptr, f32)),
+        entry!(0x009d_c530, actor_mover::path_is_usable(u32) -> bool),
+        entry!(0x009d_c590, actor_mover::update_handler(Ptr, f32)),
+        entry!(0x009d_c5e0, actor_mover::handle_result(Ptr, u32)),
+        entry!(0x009d_c780, actor_mover::sync_level_changed(Ptr)),
+        entry!(0x009d_c7f0, actor_mover::react_to_process_level(Ptr)),
+        entry!(0x009d_c950, actor_mover::handle_deleted_reference(Ptr, Ptr)),
+        entry!(0x009d_c980, actor_mover::advance_node(Ptr) -> u32),
+        entry!(0x009d_cab0, actor_mover::current_node(Ptr) -> u32),
+        entry!(0x009d_cae0, actor_mover::is_actor_in_loaded_area(Ptr) -> bool),
+        entry!(0x009d_cb30, actor_mover::handler_slot_3c(Ptr) -> bool),
+        entry!(0x009d_cb90, actor_mover::handler_slot_40(Ptr) -> bool),
+        entry!(0x009d_cbf0, actor_mover::current_percent(Ptr) -> f32),
+        entry!(0x009d_cc20, actor_mover::distance_traveled(Ptr) -> f32),
+        entry!(0x009d_cc50, actor_mover::distance_remaining(Ptr) -> f32),
+        entry!(0x009d_cc80, actor_mover::approximate_location(Ptr, Ptr, f32) -> Ptr),
+        entry!(0x009d_ccf0, actor_mover::handler_slot_44(Ptr) -> bool),
+        entry!(0x009d_ce20, actor_mover::request_rotate_to_point(Ptr, f32, f32, f32, u8) -> bool),
+        entry!(0x009d_ce80, actor_mover::request_rotate(Ptr, f32, u8) -> bool),
+        entry!(0x009d_d0a0, actor_mover::stop_moving(Ptr)),
+        entry!(0x009d_d0c0, actor_mover::force_stop_moving(Ptr)),
+        entry!(0x009d_d130, actor_mover::preferred_high_mode(Ptr) -> u32),
+        entry!(0x009d_d150, actor_mover::do_stop_moving(Ptr)),
+        entry!(0x009d_d1c0, actor_mover::finish_moving(Ptr, bool)),
+        entry!(0x009d_d2d0, actor_mover::rebuild_handler(Ptr)),
+        entry!(0x009d_db30, actor_mover::last_node(u32) -> u32),
+        entry!(0x009d_db50, actor_mover::is_rotating(Ptr) -> bool),
+        entry!(0x009d_dbb0, actor_mover::move_delta(Ptr, Ptr) -> bool),
+        entry!(0x009d_dc00, actor_mover::compute_move_delta(Ptr)),
+        entry!(0x009d_df60, actor_mover::set_move_mode_preference(Ptr, u32)),
+        entry!(0x009d_e040, actor_mover::clear_move_mode_preference(Ptr, u32)),
+        entry!(0x009d_e060, actor_mover::force_move_mode(Ptr, u32)),
+        entry!(0x009d_e080, actor_mover::clear_forced_move_mode(Ptr)),
+        entry!(0x009d_e0a0, actor_mover::next_node_location(Ptr, Ptr) -> Ptr),
+        entry!(0x009d_e110, actor_mover::node_location(Ptr, u32, u32) -> bool),
+        entry!(0x009d_e160, actor_mover::set_look_at_target(Ptr, f32, f32, f32)),
+        entry!(0x009d_e230, actor_mover::clear_look_at_target(Ptr)),
+        entry!(0x009d_e270, actor_mover::look_at_target(Ptr, Ptr) -> bool),
+        entry!(0x009d_e2b0, actor_mover::path_end_position(Ptr, Ptr) -> bool),
+        entry!(0x009d_e330, actor_mover::path_end_location(Ptr, Ptr) -> bool),
+        entry!(0x009d_e3a0, actor_mover::set_detection_door(Ptr, Ptr)),
+        entry!(0x009d_e3e0, actor_mover::is_path_valid(Ptr) -> bool),
+        entry!(0x009d_e420, actor_mover::path_byte_40(Ptr) -> bool),
+        entry!(0x009d_e460, actor_mover::failed_path_destination(Ptr) -> u32),
+        entry!(0x009d_e490, actor_mover::set_pathing_failed(Ptr, bool)),
+        entry!(0x009d_e8b0, actor_mover::unstick(Ptr)),
+        entry!(0x009d_eff0, actor_mover::set_ignore_smoothing(Ptr, u32)),
+        entry!(0x009d_f010, actor_mover::move_actor_to_location(Ptr, Ptr) -> bool),
+        entry!(0x009d_f100, actor_mover::save_game(Ptr, Ptr)),
+        entry!(0x009d_f3d0, actor_mover::load_game(Ptr, Ptr)),
+        entry!(0x009d_f8c0, actor_mover::init_load_game(Ptr, Ptr)),
+        entry!(0x009d_fa00, actor_mover::finish_load_game(Ptr, u32)),
+        entry!(0x009d_fb80, actor_mover::revert(Ptr, u32)),
+        entry!(0x009d_fd50, actor_mover::last_element(u32) -> u32),
+        entry!(0x0088_c650, actor_p2_equip::queue_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)),
+        entry!(0x0088_c790, actor_p2_equip::queue_un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)),
+        entry!(0x0088_c830, actor_p2_equip::equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)),
+        entry!(0x0088_d2d0, actor_p2_equip::power_armor_training(Ptr) -> u8),
+        entry!(0x0088_d2f0, actor_p2_equip::put_in_chair_bed_quick(Ptr, Ptr, Ptr, u32, u8) -> u8),
+        entry!(0x0088_d640, actor_p2_equip::get_out_of_furniture_quick(Ptr)),
+        entry!(0x0088_d7d0, actor_p2_equip::un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8) -> u8),
+        entry!(0x0088_db20, actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8),
+        entry!(0x0088_e0f0, actor_p2_equip::biped_slot_entry(Ptr, u32) -> u32),
+        entry!(0x0088_e110, actor_p2_equip::remove_item(Ptr, Ptr, i32, Ptr, u8, u8) -> u8),
+        entry!(0x0088_60d0, actor_p2_frame::change_process_level(Ptr) -> bool),
+        entry!(0x0088_6b10, actor_p2_frame::reset_ai(Ptr) -> u8),
+        entry!(0x0088_7d00, actor_p2_frame::reset_loaded_animations(Ptr)),
+        entry!(0x0088_8960, actor_p2_frame::pick_count_override() -> u8),
+        entry!(0x0088_8970, actor_p2_frame::ragdoll_face_step(Ptr, u32)),
+        entry!(0x0088_8a20, actor_p2_frame::set_face_floats(Ptr, f32, f32)),
+        entry!(0x0088_8a50, actor_p2_frame::ragdoll_byte_b3(Ptr) -> u8),
+        entry!(0x0088_8a70, actor_p2_frame::ragdoll_floats(Ptr, Ptr, Ptr)),
+        entry!(0x0088_8aa0, actor_p2_frame::clear_ragdoll_float(Ptr)),
+        entry!(0x0088_8ac0, actor_p2_frame::process_slot_2f0(Ptr, f32)),
+        entry!(0x0088_8af0, actor_p2_frame::detection_timer(Ptr) -> f64),
+        entry!(0x0088_8b20, actor_p2_frame::process_slot_2f8(Ptr)),
+        entry!(0x0088_b150, actor_p2_frame::update_3d_position(Ptr)),
+        entry!(0x0088_b4e0, actor_p2_frame::process_after_light(Ptr) -> u32),
+        entry!(0x0088_e1e0, actor_p2_hit::impact_sounds(Ptr, Ptr)),
+        entry!(0x0088_e8d0, actor_p2_hit::hit_effects(Ptr, f32, Ptr)),
+        entry!(0x0089_1060, actor_p2_items::first_lane_product(Ptr, Ptr, Ptr) -> Ptr),
+        entry!(0x0089_10c0, actor_p2_items::subtract_spread_product(Ptr, Ptr, Ptr)),
+        entry!(0x0089_1130, actor_p2_items::set_flag_1(Ptr, u8)),
+        entry!(0x0089_1150, actor_p2_items::flag_1(Ptr) -> bool),
+        entry!(0x0089_1190, actor_p2_items::update_weapon_condition_effects(Ptr, u8)),
+        entry!(0x0089_1350, actor_p2_items::node_key() -> u32),
+        entry!(0x0089_1360, actor_p2_items::damage_equipment(Ptr, Ptr, f32, u32) -> u8),
+        entry!(0x0089_1b70, actor_p2_items::flag_8_at_100(Ptr) -> bool),
+        entry!(0x0089_1b90, actor_p2_items::armor_being_worn(Ptr, u32) -> u32),
+        entry!(0x0089_1be0, actor_p2_items::item_weight(Ptr, Ptr) -> u32),
+        entry!(0x0089_1c80, actor_p2_items::query_item(Ptr, Ptr) -> u32),
+        entry!(0x0089_1ce0, actor_p2_items::query_base(Ptr) -> u32),
+        entry!(0x0089_1d30, actor_p2_items::best_food_item(Ptr) -> u32),
+        entry!(0x0088_b740, actor_p2_sight::restore_actor_value(Ptr, u32, f32)),
+        entry!(0x0088_b7f0, actor_p2_sight::procedure_name(Ptr) -> u32),
+        entry!(0x0088_b850, actor_p2_sight::weapon_reach(Ptr) -> f32),
+        entry!(0x0088_b880, actor_p2_sight::line_of_sight(Ptr, bool, Ptr, u8, Ptr, u8) -> bool),
+        entry!(0x0088_c240, actor_p2_sight::point_in_sight(Ptr, Ptr, u8, bool) -> bool),
+        entry!(0x0088_c570, actor_p2_sight::is_point_in_view_cone(Ptr, Ptr, f32) -> bool),
+        entry!(0x0088_c600, actor_p2_sight::has_360_line_of_sight(Ptr, u32) -> u8),
+        entry!(0x0088_49c0, actor_p2_speed::anim_kind_or_controller_state_2(Ptr) -> bool),
+        entry!(0x0088_4aa0, actor_p2_speed::play_jump_on_test(Ptr) -> u32),
+        entry!(0x0088_4ae0, actor_p2_speed::process_object_type_12_or_15(Ptr) -> bool),
+        entry!(0x0088_4b50, actor_p2_speed::is_allowed_to_swim(Ptr) -> bool),
+        entry!(0x0088_4c60, actor_p2_speed::stop_moving(Ptr)),
+        entry!(0x0088_4c80, actor_p2_speed::calculate_cached_walk_speed(Ptr) -> f32),
+        entry!(0x0088_4ce0, actor_p2_speed::cache_walk_speed(Ptr, f32)),
+        entry!(0x0088_4d20, actor_p2_speed::calculate_cached_run_speed(Ptr) -> f32),
+        entry!(0x0088_4d80, actor_p2_speed::cache_run_speed(Ptr, f32)),
+        entry!(0x0088_4dc0, actor_p2_speed::walk_speed(Ptr) -> f64),
+        entry!(0x0088_4e30, actor_p2_speed::process_walk_speed(Ptr, Ptr) -> f32),
+        entry!(0x0088_4eb0, actor_p2_speed::run_speed(Ptr) -> f64),
+        entry!(0x0088_4f20, actor_p2_speed::process_run_speed(Ptr, Ptr) -> f32),
+        entry!(0x0088_4f80, actor_p2_speed::clear_cached_speeds(Ptr)),
+        entry!(0x0088_4fc0, actor_p2_speed::set_walk_speed(Ptr, f32)),
+        entry!(0x0088_4ff0, actor_p2_speed::set_run_speed(Ptr, f32)),
+        entry!(0x0088_5020, actor_p2_speed::calculate_cached_radius(Ptr) -> f32),
+        entry!(0x0088_5110, actor_p2_speed::cache_radius(Ptr, f32)),
+        entry!(0x0088_5140, actor_p2_speed::calculate_cached_width(Ptr) -> f32),
+        entry!(0x0088_51e0, actor_p2_speed::cache_width(Ptr, f32)),
+        entry!(0x0088_5210, actor_p2_speed::calculate_cached_length(Ptr) -> f32),
+        entry!(0x0088_52b0, actor_p2_speed::cache_length(Ptr, f32)),
+        entry!(0x0088_52e0, actor_p2_speed::calculate_cached_forward_length(Ptr) -> f32),
+        entry!(0x0088_5360, actor_p2_speed::cache_forward_length(Ptr, f32)),
+        entry!(0x0088_54d0, actor_p2_speed::sneak_height(Ptr, bool) -> f32),
+        entry!(0x0088_55f0, actor_p2_speed::adjust_speed_for_following(Ptr, Ptr, f32, f32)),
+        entry!(0x0088_58c0, actor_p2_speed::modify_move_mode_for_follow(Ptr, u32, f32, u32) -> u32),
+        entry!(0x0088_59e0, actor_p2_speed::may_use_reference(Ptr, Ptr) -> bool),
+        entry!(0x0088_5a30, actor_p2_speed::form_flag_20000000(Ptr) -> bool),
+        entry!(0x0088_5a50, actor_p2_speed::calculate_walk_speed(Ptr) -> f32),
+        entry!(0x0088_5bd0, actor_p2_speed::float_d8(Ptr) -> f32),
+        entry!(0x0088_5bf0, actor_p2_speed::calculate_run_speed(Ptr) -> f32),
+        entry!(0x0088_5d70, actor_p2_speed::float_dc(Ptr) -> f32),
+        entry!(0x0088_5d90, actor_p2_speed::speed_647f50(Ptr) -> f32),
+        entry!(0x0088_5ed0, actor_p2_speed::speed_647f90(Ptr) -> f32),
+        entry!(0x0088_6010, actor_p2_speed::speed_647fd0(Ptr) -> f32),
+        entry!(0x0088_6080, actor_p2_speed::current_package_location(Ptr) -> u32),
+        entry!(0x0088_fb00, actor_p2_trap::weapon_hit_effects(Ptr, f32, Ptr, Ptr)),
+        entry!(0x0089_05f0, actor_p2_trap::byte_at_2c(Ptr) -> u8),
+        entry!(0x0089_0610, actor_p2_trap::do_trap(Ptr, Ptr, Ptr)),
+        entry!(0x0088_8b50, actor_p2_update::update(Ptr, f32)),
+        entry!(0x0089_1d70, actor_p3::actor_get_gold_amount(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x0089_1db0, actor_p3::actor_has_objects(Ptr<actor_p3::Actor>, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x0089_1e00, actor_p3::fn_00891e00(Ptr<actor_p3::Actor>, Ptr, u32, u8)),
+        entry!(0x0089_2460, actor_p3::actor_remove_picked_up_object_from_world(Ptr, u8)),
+        entry!(0x0089_24e0, actor_p3::actor_pay_gold_to_actor(Ptr<actor_p3::Actor>, u32, u32)),
+        entry!(0x0089_2520, actor_p3::fn_00892520(Ptr<actor_p3::Actor>, Ptr, Ptr, u32)),
+        entry!(0x0089_29a0, actor_p3::fn_008929a0(Ptr<actor_p3::Actor>, Ptr, Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x0089_2e90, actor_p3::fn_00892e90(Ptr<actor_p3::Actor>, Ptr, u32, Ptr, u32, u32) -> bool),
+        entry!(0x0089_3190, actor_p3::actor_should_talk_to(Ptr<actor_p3::Actor>, Ptr) -> bool),
+        entry!(0x0089_3340, actor_p3::actor_init_package_locations(Ptr<actor_p3::Actor>, u8)),
+        entry!(0x0089_3530, actor_p3::actor_get_fatigue_percentage(Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x0089_3590, actor_p3::actor_get_health_percentage(Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x0089_35f0, actor_p3::actor_queue_attack(Ptr<actor_p3::Actor>, u32) -> bool),
+        entry!(0x0089_3a40, actor_p3::actor_start_attack(Ptr<actor_p3::Actor>, u32) -> bool),
+        entry!(0x0089_4940, actor_p3::fn_00894940(Ptr<actor_p3::Actor>)),
+        entry!(0x0089_4d90, actor_p3::fn_00894d90(Ptr<actor_p3::Actor>, u32)),
+        entry!(0x0089_4e90, actor_p3::fn_00894e90(Ptr<actor_p3::Actor>)),
+        entry!(0x0089_4f90, actor_p3::fn_00894f90(Ptr<actor_p3::Actor>, u8) -> u32),
+        entry!(0x0089_50f0, actor_p3::fn_008950f0(Ptr, f32)),
+        entry!(0x0089_5110, actor_p3::actor_pick_animations(Ptr<actor_p3::Actor>, f32, f32)),
+        entry!(0x0089_7890, actor_p3::fn_00897890(Ptr) -> bool),
+        entry!(0x0089_78b0, actor_p3::fn_008978b0() -> u32),
+        entry!(0x0089_78c0, actor_p3::fn_008978c0() -> u32),
+        entry!(0x0089_78d0, actor_p3::fn_008978d0(Ptr) -> bool),
+        entry!(0x0089_78f0, actor_p3::fn_008978f0(Ptr, u32, u8)),
+        entry!(0x0089_7910, actor_p3::actor_get_anim_group(Ptr<actor_p3::Actor>, u32, u32, u8, Ptr) -> u16),
+        entry!(0x0089_7b30, actor_p3::fn_00897b30(Ptr) -> u32),
+        entry!(0x0089_7b50, actor_p3::actor_get_anim_group_duration(Ptr<actor_p3::Actor>, u32) -> f32),
+        entry!(0x0089_7bd0, actor_p3::fn_00897bd0(Ptr<actor_p3::Actor>, u32)),
+        entry!(0x0089_7de0, actor_p3::fn_00897de0(Ptr<actor_p3::Actor>, Ptr, u8, u8, u8, Ptr, Ptr, f32, f32)),
+        entry!(0x0089_8200, actor_p3::fn_00898200(Ptr, u8)),
+        entry!(0x0089_8250, actor_p3::fn_00898250(Ptr, f32)),
+        entry!(0x0089_8280, actor_p3::fn_00898280(Ptr, u8)),
+        entry!(0x0089_82a0, actor_p3::fn_008982a0(Ptr, u8)),
+        entry!(0x0089_82c0, actor_p3::actor_initiate_avoid_package(Ptr<actor_p3::Actor>, Ptr, f32)),
+        entry!(0x0089_84c0, actor_p3::actor_initiate_surface_package(Ptr<actor_p3::Actor>)),
+        entry!(0x0089_85d0, actor_p3::fn_008985d0(Ptr<actor_p3::Actor>)),
+        entry!(0x0089_8650, actor_p3::fn_00898650(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, f32)),
+        entry!(0x0089_8fd0, actor_p3::fn_00898fd0(Ptr) -> bool),
+        entry!(0x0089_8ff0, actor_p3::fn_00898ff0(Ptr<actor_p3::Actor>) -> u8),
+        entry!(0x0089_9030, actor_p3::fn_00899030(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x0089_9060, actor_p3::fn_00899060(Ptr<actor_p3::Actor>, u8)),
+        entry!(0x0089_90a0, actor_p3::actor_handle_blocked_attack(Ptr<actor_p3::Actor>, u32, f32, Ptr<actor_p3::Actor>, u32)),
+        entry!(0x0089_90f0, actor_p3::fn_008990f0(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x0089_d5e0, actor_p3::fn_0089d5e0(Ptr) -> bool),
+        entry!(0x0089_d600, actor_p3::fn_0089d600(Ptr) -> Ptr),
+        entry!(0x0089_d620, actor_p3::fn_0089d620(Ptr) -> u32),
+        entry!(0x0089_d640, actor_p3::fn_0089d640(Ptr, u32, u32, u32)),
+        entry!(0x0089_d670, actor_p3::fn_0089d670(Ptr) -> u8),
+        entry!(0x0089_d690, actor_p3::fn_0089d690(Ptr) -> u8),
+        entry!(0x0089_d6b0, actor_p3::fn_0089d6b0(Ptr) -> u32),
+        entry!(0x0089_d6d0, actor_p3::fn_0089d6d0(Ptr) -> u32),
+        entry!(0x0089_d6f0, actor_p3::fn_0089d6f0(Ptr<actor_p3::Actor>, f32, f32, Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x0089_d8b0, actor_p3::actor_get_random_worn_armor(Ptr<actor_p3::Actor>, u8) -> u32),
+        entry!(0x0089_f4e0, actor_p3::fn_0089f4e0(Ptr) -> u32),
+        entry!(0x0089_f500, actor_p3::fn_0089f500(Ptr) -> u8),
+        entry!(0x0089_f520, actor_p3::fn_0089f520(Ptr, u8)),
+        entry!(0x0089_f540, actor_p3::fn_0089f540(Ptr) -> u8),
+        entry!(0x0089_f560, actor_p3::fn_0089f560(Ptr)),
+        entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<actor_p3::Actor>)),
+        entry!(0x008a_0250, actor_p3::fn_008a0250(Ptr)),
+        entry!(0x008a_0330, actor_p3::fn_008a0330(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x0089_f780, actor_p3::actor_resurrect(Ptr<actor_p3::Actor>, u8, u8, u8)),
+        entry!(0x0089_fb80, actor_p3::fn_0089fb80(Ptr<actor_p3::Actor>, u8)),
+        entry!(0x0089_fcf0, actor_p3::fn_0089fcf0(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, u32, u8, u32, u8, i32, u32, u32)),
+        entry!(0x008a_0270, actor_p3::fn_008a0270(Ptr<actor_p3::Actor>, u8) -> u8),
+        entry!(0x008a_0360, actor_p3::fn_008a0360(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<actor_p3::Actor>)),
+        entry!(0x008a_05f0, actor_p3::fn_008a05f0(Ptr<actor_p3::Actor>)),
+        entry!(0x008a_0680, actor_p3::fn_008a0680(Ptr<actor_p3::Actor>, u32, u32)),
+        entry!(0x0089_87f0, actor_p3::fn_008987f0(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, u32)),
+        entry!(0x0089_9200, actor_p3::fn_00899200(Ptr<actor_p3::Actor>, u8, u8)),
+        entry!(0x0089_9cb0, actor_p3::actor_combat_hit(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, u8, Ptr, u8)),
+        entry!(0x0089_d900, actor_p3::actor_kill(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, f32)),
+        entry!(0x008a_06c0, actor_p3::actor_stop_combat(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>)),
+        entry!(0x008a_08c0, actor_p3::fn_008a08c0(Ptr) -> u8),
+        entry!(0x008a_08e0, actor_p3::actor_clear_in_combat(Ptr<actor_p3::Actor>, u8)),
+        entry!(0x008a_0960, actor_p3::actor_restore_full_health_and_conditions(Ptr<actor_p3::Actor>)),
+        entry!(0x008a_0a90, actor_p3::fn_008a0a90(u32) -> f64),
+        entry!(0x008a_0ad0, actor_p3::fn_008a0ad0(u32) -> f64),
+        entry!(0x008a_0b10, actor_p3::actor_get_current_speed(Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x008a_0c20, actor_p3::fn_008a0c20(Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x008a_0c60, actor_p3::fn_008a0c60(Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x008a_0cd0, actor_p3::fn_008a0cd0(u32) -> f64),
+        entry!(0x008a_0d10, actor_p3::actor_get_detection_level_against_actor(Ptr<actor_p3::Actor>, u8, Ptr<actor_p3::Actor>, Ptr, u8, u8, u32, Ptr) -> i32),
+        entry!(0x008a_16b0, actor_p3::fn_008a16b0(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_16d0, actor_p3::actor_is_weapon_drawn(Ptr<actor_p3::Actor>) -> u8),
+        entry!(0x008a_1760, actor_p3::fn_008a1760(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_1800, actor_p3::actor_set_life_state(Ptr<actor_p3::Actor>, u32)),
+        entry!(0x008a_1a40, actor_p3::fn_008a1a40(Ptr<actor_p3::Actor>, u32)),
+        entry!(0x008a_1a70, actor_p3::actor_apply_critical_stage(Ptr<actor_p3::Actor>)),
+        entry!(0x008a_1bd0, actor_p3::fn_008a1bd0(Ptr<actor_p3::Actor>, Ptr, Ptr, u32, u8, u8, u32, u8) -> u32),
+        entry!(0x008a_2d20, actor_p3::fn_008a2d20() -> f32),
+        entry!(0x008a_2d40, actor_p3::fn_008a2d40(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_2ed0, actor_p3::fn_008a2ed0(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_2fa0, actor_p3::fn_008a2fa0(Ptr<actor_p3::Actor>, Ptr) -> u32),
+        entry!(0x008a_30f0, actor_p3::fn_008a30f0() -> u32),
+        entry!(0x008a_3100, actor_p3::fn_008a3100(Ptr<actor_p3::Actor>, f32)),
+        entry!(0x008a_3b30, actor_p3::fn_008a3b30(Ptr<actor_p3::Actor>) -> u8),
+        entry!(0x008a_3b50, actor_p3::fn_008a3b50(Ptr) -> f32),
+        entry!(0x008a_3b70, actor_p3::fn_008a3b70(Ptr, u32, u8)),
+        entry!(0x008a_3bd0, actor_p3::fn_008a3bd0(Ptr) -> u8),
+        entry!(0x008a_3bf0, actor_p3::fn_008a3bf0(Ptr, u8)),
+        entry!(0x008a_3c10, actor_p3::fn_008a3c10() -> f32),
+        entry!(0x008a_3c30, actor_p3::fn_008a3c30() -> f32),
+        entry!(0x008a_3c50, actor_p3::fn_008a3c50(Ptr<actor_p3::Actor>, u32)),
+        entry!(0x008a_3ed0, actor_p3::fn_008a3ed0(Ptr<actor_p3::Actor>) -> u32),
+        entry!(0x008a_40e0, actor_p3::fn_008a40e0(Ptr<actor_p3::Actor>, u32) -> u8),
+        entry!(0x008a_46a0, actor_p3::fn_008a46a0(Ptr) -> u8),
+        entry!(0x008a_46c0, actor_p3::fn_008a46c0(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>) -> f32),
+        entry!(0x008a_4810, actor_p3::actor_can_head_track(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, u8) -> u8),
+        entry!(0x008a_20d0, actor_p3::fn_008a20d0(Ptr<actor_p3::Actor>, u32, Ptr, u32, u32, i32, u32, u32, Ptr<actor_p3::Actor>, u8, u8, u8, u8, u8) -> f32),
+        entry!(0x0089_a760, actor_p3::actor_hit_me(Ptr<actor_p3::Actor>, Ptr<actor_p3::HitData>, u8)),
+        entry!(0x008a_4af0, actor_p3::actor_hit_me_ov2(Ptr<actor_p3::Actor>, Ptr<actor_p3::Actor>, f32, f32, u32, u32)),
+        entry!(0x008b_8f20, actor_p6::add_faction_change(Ptr, u32)),
+        entry!(0x008b_8f90, actor_p6::controller_contacts(Ptr)),
+        entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr),
+        entry!(0x008b_9240, actor_p6::condition_modified(Ptr, i32, f32, f32, Ptr)),
+        entry!(0x008b_9790, actor_p6::cached_perception(Ptr) -> f32),
+        entry!(0x008b_97f0, actor_p6::set_cached_perception(Ptr, f32)),
+        entry!(0x008b_9830, actor_p6::mobility_condition_modified(Ptr, i32, f32, f32, Ptr)),
+        entry!(0x008b_9960, actor_p6::health_or_fatigue_modified(Ptr, i32, f32, f32)),
+        entry!(0x008b_9ab0, actor_p6::medicine_modified(Ptr)),
+        entry!(0x008b_9b10, actor_p6::survival_modified(Ptr)),
+        entry!(0x008b_9b70, actor_p6::cached_medicine(Ptr) -> f32),
+        entry!(0x008b_9be0, actor_p6::set_cached_medicine(Ptr, f32)),
+        entry!(0x008b_9c10, actor_p6::cached_survival(Ptr) -> f32),
+        entry!(0x008b_9c80, actor_p6::set_cached_survival(Ptr, f32)),
+        entry!(0x008b_9cc0, actor_p6::paralysis_modified(Ptr)),
+        entry!(0x008b_9d20, actor_p6::cached_paralysis(Ptr) -> f32),
+        entry!(0x008b_9d80, actor_p6::set_cached_paralysis(Ptr, f32)),
+        entry!(0x008b_9db0, actor_p6::healing_rate_modified(Ptr)),
+        entry!(0x008b_9e10, actor_p6::cached_healing_rate(Ptr) -> f32),
+        entry!(0x008b_9e70, actor_p6::set_cached_healing_rate(Ptr, f32)),
+        entry!(0x008b_9ea0, actor_p6::endurance_modified(Ptr, u32, f32, f32)),
+        entry!(0x008b_9ff0, actor_p6::cached_endurance(Ptr) -> f32),
+        entry!(0x008b_a050, actor_p6::set_cached_endurance(Ptr, f32)),
+        entry!(0x008b_a090, actor_p6::queue_replacement_locomotion(Ptr, f32, f32, f32)),
+        entry!(0x008b_a140, actor_p6::combat_value_modified(Ptr)),
+        entry!(0x008b_a210, actor_p6::value_39_modified(Ptr)),
+        entry!(0x008b_a270, actor_p6::slot_3c4_callback(Ptr)),
+        entry!(0x008b_a2b0, actor_p6::callback_8c4400(Ptr)),
+        entry!(0x008b_a2f0, actor_p6::surprised_message(Ptr, u32, f32)),
+        entry!(0x008b_a440, actor_p6::heavy_armor_worn(Ptr) -> u8),
+        entry!(0x008b_a470, actor_p6::process_slot_6f0(Ptr) -> u8),
+        entry!(0x008b_a4a0, actor_p6::anim_idle_queued(Ptr) -> bool),
+        entry!(0x008b_a530, actor_p6::playing_lower_body_special_idle(Ptr) -> bool),
+        entry!(0x008b_b520, actor_p6::rotate_towards(Ptr, f32, f32, f32, u8) -> bool),
+        entry!(0x008b_b5a0, actor_p6::process_word_2ac(Ptr) -> u32),
+        entry!(0x008b_b5c0, actor_p6::rotate_by_angle(Ptr, f32, u8) -> bool),
+        entry!(0x008b_b630, actor_p6::set_pathfinding_flee(Ptr, u32) -> u8),
+        entry!(0x008b_b650, actor_p6::set_iron_sights(Ptr, u8, u8, u8)),
+        entry!(0x008b_bbd0, actor_p6::byte_650(Ptr) -> u8),
+        entry!(0x008b_bbf0, actor_p6::set_sighting_node(Ptr, u32)),
+        entry!(0x008b_bc10, actor_p6::iron_sights(Ptr) -> u8),
+        entry!(0x008b_bc40, actor_p6::apply_constr_template(Ptr, u32) -> bool),
+        entry!(0x008b_bd60, actor_p6::element_at(Ptr, u32) -> u32),
+        entry!(0x008b_bd90, actor_p6::element_count(Ptr) -> u32),
+        entry!(0x008b_be00, actor_p6::reset_float_188(Ptr)),
+        entry!(0x008b_be20, actor_p6::cached_word_30(Ptr) -> u32),
+        entry!(0x008b_be70, actor_p6::set_cached_word_30(Ptr, u32)),
+        entry!(0x008b_beb0, actor_p6::cached_word_34(Ptr) -> u32),
+        entry!(0x008b_bf00, actor_p6::set_cached_word_34(Ptr, u32)),
+        entry!(0x008b_bf40, actor_p6::start_use_weapon_package(Ptr, u32, u32, u32, u16, u32, u8, u8, u8, u8)),
+        entry!(0x008b_c240, actor_p6::set_action_value(Ptr, u32)),
+        entry!(0x008b_c270, actor_p6::karma_callback(Ptr, Ptr)),
+        entry!(0x008b_c300, actor_p6::register_karma_callback(Ptr)),
+        entry!(0x008b_c3d0, actor_p6::start_greeting_player(Ptr, u32)),
+        entry!(0x008b_c520, actor_p6::greeting_timer_below_zero(Ptr) -> bool),
+        entry!(0x008b_c560, actor_p6::restart_greeting_timer(Ptr)),
+        entry!(0x008b_c590, actor_p6b::reset_tracked_actor(u32, u8)),
+        entry!(0x008b_c700, actor_p6b::in_combat_with_actor(Ptr, u32) -> bool),
+        entry!(0x008b_c750, actor_p6b::add_run_once_package(Ptr, u32, u8)),
+        entry!(0x008b_c790, actor_p6b::add_follower(Ptr, u32)),
+        entry!(0x008b_c7d0, actor_p6b::has_follower(Ptr, u32) -> u8),
+        entry!(0x008b_c7f0, actor_p6b::is_following(Ptr, u32) -> bool),
+        entry!(0x008b_c860, actor_p6b::could_be_following(Ptr, u32) -> bool),
+        entry!(0x008b_c980, actor_p6b::start_speech(Ptr, u32, u32, u32, u8)),
+        entry!(0x008b_c9d0, actor_p6b::can_be_commanded(Ptr, Ptr, u8) -> bool),
+        entry!(0x008b_ca70, actor_p6b::combat_bit(Ptr) -> bool),
+        entry!(0x008b_cb00, actor_p6b::remove_teammate(Ptr, u32)),
+        entry!(0x008b_cb40, actor_p6b::clear_crime_marks(Ptr)),
+        entry!(0x008b_cbd0, actor_p6b::add_crime(Ptr, Ptr)),
+        entry!(0x008b_cc60, actor_p6b::copy_word_34(Ptr, Ptr) -> Ptr),
+        entry!(0x008b_cc80, actor_p6b::should_avoid_radiation(Ptr) -> bool),
+        entry!(0x008b_cd20, actor_p6b::fade_in(Ptr)),
+        entry!(0x008b_cd60, actor_p6b::fade_out(Ptr)),
+        entry!(0x008b_cda0, actor_p6b::fade_value(Ptr) -> f32),
+        entry!(0x008b_cdd0, actor_p6b::process_fade_value(Ptr) -> f32),
+        entry!(0x008b_cdf0, actor_p6b::ragdoll_update(Ptr, u8, u32) -> bool),
+        entry!(0x008b_d550, actor_p6b::ragdoll_range() -> f32),
+        entry!(0x008b_d570, actor_p6b::set_ease_out(Ptr, u8)),
+        entry!(0x008b_d5c0, actor_p6b::ease_out(Ptr) -> u8),
+        entry!(0x008b_d5e0, actor_p6b::set_face_value(Ptr, u32)),
+        entry!(0x008b_d610, actor_p6b::set_byte_243(Ptr, u8)),
+        entry!(0x008b_d630, actor_p6b::fade_skins(Ptr, Ptr, f32)),
+        entry!(0x008b_d700, actor_p6b::subobject_test(Ptr) -> u8),
+        entry!(0x008b_d830, actor_p6b::vats_area_free(Ptr, u32, f32) -> f32),
+        entry!(0x008b_dbd0, actor_p6b::vats_target_visible(Ptr, Ptr, f32) -> f32),
+        entry!(0x008b_e180, actor_p6b::set_fire_node(Ptr, u32)),
+        entry!(0x008b_e1b0, actor_p6b::radius(Ptr) -> f32),
+        entry!(0x008b_e220, actor_p6b::process_radius(Ptr, Ptr) -> f32),
+        entry!(0x008b_e280, actor_p6b::width(Ptr) -> f32),
+        entry!(0x008b_e2f0, actor_p6b::process_width(Ptr, Ptr) -> f32),
+        entry!(0x008b_e350, actor_p6b::length(Ptr) -> f32),
+        entry!(0x008b_e3c0, actor_p6b::process_length(Ptr, Ptr) -> f32),
+        entry!(0x008b_e420, actor_p6b::forward_length(Ptr) -> f32),
+        entry!(0x008b_e490, actor_p6b::process_forward_length(Ptr, Ptr) -> f32),
+        entry!(0x008b_e5a0, actor_p6b::process_paralysis(Ptr, Ptr) -> f32),
+        entry!(0x008b_e600, actor_p6b::weapon_dps(Ptr) -> f32),
+        entry!(0x008b_e670, actor_p6b::process_weapon_dps(Ptr, Ptr) -> f32),
+        entry!(0x008b_e6d0, actor_p6b::healing_rate(Ptr) -> f32),
+        entry!(0x008b_e740, actor_p6b::process_healing_rate(Ptr, Ptr) -> f32),
+        entry!(0x008b_e7a0, actor_p6b::endurance(Ptr) -> f32),
+        entry!(0x008b_e810, actor_p6b::process_endurance(Ptr, Ptr) -> f32),
+        entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f64),
+        entry!(0x008b_e8e0, actor_p6b::process_perception_condition(Ptr, Ptr) -> f32),
+        entry!(0x008b_e940, actor_p6b::eye_level(Ptr) -> f32),
+        entry!(0x008b_e9b0, actor_p6b::process_eye_level(Ptr, Ptr) -> f32),
+        entry!(0x008b_ea10, actor_p6b::aggression(Ptr) -> u32),
+        entry!(0x008b_ea80, actor_p6b::process_aggression(Ptr, Ptr) -> u32),
+        entry!(0x008b_eae0, actor_p6b::assistance(Ptr) -> u32),
+        entry!(0x008b_eb50, actor_p6b::process_assistance(Ptr, Ptr) -> u32),
+        entry!(0x008b_ebb0, actor_p6b::medicine_mult(Ptr) -> f64),
+        entry!(0x008b_ec20, actor_p6b::process_medicine_mult(Ptr, Ptr) -> f32),
+        entry!(0x008b_ec80, actor_p7::cached_value(Ptr) -> f64),
+        entry!(0x008b_ecf0, actor_p7::process_cached_value(Ptr, Ptr) -> f32),
+        entry!(0x008b_ed50, actor_p7::start_alarm(Ptr, Ptr, u32, bool, Ptr)),
+        entry!(0x008b_f4e0, actor_p7::set_byte_2c(Ptr, u8)),
+        entry!(0x008b_f500, actor_p7::start_package_23(Ptr, Ptr)),
+        entry!(0x008b_f7b0, actor_p7::start_package_22(Ptr, Ptr, u32)),
+        entry!(0x008b_fa40, actor_p7::steal_alarm(Ptr, Ptr, u32, u32, u32, u32)),
+        entry!(0x008b_ff30, actor_p7::set_thread_word_26c(u32)),
+        entry!(0x008b_ff50, actor_p7::add_minor_crime(Ptr)),
+        entry!(0x008b_ff70, actor_p7::add_to_counter(Ptr, u32, i32)),
+        entry!(0x008b_ffc0, actor_p7::is_angry_with_player(Ptr) -> bool),
+        entry!(0x008c_0050, actor_p7::process_package_test(Ptr) -> bool),
+        entry!(0x008c_00e0, actor_p7::alarm_crime_1(Ptr, Ptr, u32, u32)),
+        entry!(0x008c_0460, actor_p7::attack_alarm(Ptr, Ptr, bool, u32)),
+        entry!(0x008c_09b0, actor_p7::add_major_crime(Ptr)),
+        entry!(0x008c_09e0, actor_p7::alarm_crime_4(Ptr, Ptr)),
+        entry!(0x008c_0ec0, actor_p7::faction_attacks_player(u32, Ptr, Ptr, u32) -> u32),
+        entry!(0x008c_1010, actor_p7::is_actor_of_faction(Ptr, Ptr, Ptr) -> bool),
+        entry!(0x008c_1210, actor_p7::list_holds_faction(Ptr, Ptr, u32) -> bool),
+        entry!(0x008c_1270, actor_p7::refresh_process_values(Ptr)),
+        entry!(0x008c_1320, actor_p7::clear_combat_state(Ptr)),
+        entry!(0x008c_13d0, actor_p7::is_trying_to_enter_furniture(Ptr) -> bool),
+        entry!(0x008c_1470, actor_p7::update_combat_links(Ptr)),
+        entry!(0x008c_1680, actor_p7::is_combat_member(Ptr, u32) -> bool),
+        entry!(0x008c_16c0, actor_p7::set_script_variable(Ptr, u32, f64) -> bool),
+        entry!(0x008c_1740, actor_p7::script_variable(Ptr, u32) -> f64),
+        entry!(0x008c_17c0, actor_p7::update_reload_speed(Ptr)),
+        entry!(0x008c_1920, actor_p7::set_float_118(Ptr, f32)),
+        entry!(0x008c_1940, actor_p7::update_equip_speed(Ptr)),
+        entry!(0x008c_1aa0, actor_p7::set_float_11c(Ptr, f32)),
+        entry!(0x008c_1ac0, actor_p7::set_major_crimes_bit_31(Ptr, bool)),
+        entry!(0x008c_1b30, actor_p7::major_crimes_bit_31(Ptr) -> bool),
+        entry!(0x008c_1b50, actor_p7::set_always_show_subtitles(Ptr, bool)),
+        entry!(0x008c_1bc0, actor_p7::always_show_subtitles(Ptr) -> bool),
+        entry!(0x008c_1be0, actor_p7::masked_word(Ptr, u32) -> u32),
+        entry!(0x008c_1c00, actor_p7::construct_actor_array(Ptr) -> Ptr),
+        entry!(0x008c_1c30, actor_p7::construct_hit_data_pointer(Ptr, u32) -> Ptr),
+        entry!(0x008c_1c60, actor_p7::release_hit_data_pointer(Ptr)),
+        entry!(0x008c_1c80, actor_p7::delete_actor_array(Ptr, u32) -> Ptr),
+        entry!(0x008c_fad0, actor_p7::fake_weapon_hit_sound(Ptr, f32, u32, u32, u32, u32, u8)),
+        entry!(0x008e_2680, actor_p7::set_word_3f0(Ptr, u32)),
+        entry!(0x008a_6630, actor_packages::controller_flag_80(Ptr)),
+        entry!(0x008a_6730, actor_packages::remove_flee_target(Ptr, u32)),
+        entry!(0x008a_67d0, actor_packages::flee_targets_empty(Ptr) -> bool),
+        entry!(0x008a_67f0, actor_packages::is_talking(Ptr) -> bool),
+        entry!(0x008a_6840, actor_packages::set_weapon_out(Ptr, u8)),
+        entry!(0x008a_6970, actor_packages::is_weapon_out(Ptr) -> u8),
+        entry!(0x008a_69d0, actor_packages::is_continuing_package_for_pc(Ptr) -> u8),
+        entry!(0x008a_6a00, actor_packages::set_heading_in_state_0_or_4(Ptr, f32)),
+        entry!(0x008a_6a40, actor_packages::unlock_lock_doors_procedure(Ptr)),
+        entry!(0x008a_6ce0, actor_packages::evaluate_package(Ptr, u8, u8)),
+        entry!(0x008a_73e0, actor_packages::set_anim_action(Ptr, i32, u32)),
+        entry!(0x008a_75a0, actor_packages::start_package_at_self(Ptr)),
+        entry!(0x008a_7760, actor_packages::start_back_up_package(Ptr)),
+        entry!(0x008b_30f0, actor_pathing::create_mover(Ptr)),
+        entry!(0x008b_3180, actor_pathing::destroy_mover(Ptr)),
+        entry!(0x008b_3200, actor_pathing::pass_to_mover(Ptr, u32)),
+        entry!(0x008b_3630, actor_pathing::set_pathfinding_goal(Ptr, u32) -> bool),
+        entry!(0x008b_3690, actor_pathing::set_pathfinding_goal_ov2(Ptr, u32, u32, u32, f32, u32) -> bool),
+        entry!(0x008b_36f0, actor_pathing::set_pathfinding_goal_ov3(Ptr, u32, f32, u32) -> bool),
+        entry!(0x008b_3750, actor_pathing::set_pathfinding_goal_with_float(Ptr, u32, u32, u32, f32, f32, u32) -> bool),
+        entry!(0x008b_37c0, actor_pathing::set_pathfinding_goal_at_reference_with_float(Ptr, u32, f32, u32)),
+        entry!(0x008b_3820, actor_pathing::current_pathing_request(Ptr) -> u32),
+        entry!(0x008b_3840, actor_pathing::current_pathfinding_goal(Ptr, u32) -> u32),
+        entry!(0x008b_3860, actor_pathing::path_end_location(Ptr, u32) -> u32),
+        entry!(0x008b_3880, actor_pathing::build_request(Ptr, u32, u32, u32, u32, f32, u32)),
+        entry!(0x008b_38d0, actor_pathing::build_request_ov2(Ptr, u32, u32, u32, f32, u32)),
+        entry!(0x008b_3960, actor_pathing::is_path_valid(Ptr) -> u32),
+        entry!(0x008b_3980, actor_pathing::current_path_node(Ptr) -> u32),
+        entry!(0x008b_39a0, actor_pathing::path_node_location(Ptr, u32, u32) -> u32),
+        entry!(0x008b_39d0, actor_pathing::failed_path_destination(Ptr) -> u32),
+        entry!(0x008b_39f0, actor_pathing::set_move_mode(Ptr, u32) -> u32),
+        entry!(0x008b_3a20, actor_pathing::force_move_mode(Ptr, u32) -> u32),
+        entry!(0x008b_3a50, actor_pathing::clear_forced_move_mode(Ptr) -> u32),
+        entry!(0x008b_3ab0, actor_pathing::stop_moving(Ptr) -> u32),
+        entry!(0x008b_3ad0, actor_pathing::force_stop_moving(Ptr) -> u32),
+        entry!(0x008b_3af0, actor_pathing::clear_stop_movement_of_actor(Ptr)),
+        entry!(0x008b_3b10, actor_pathing::clear_stop_movement(Ptr)),
+        entry!(0x008b_3b30, actor_pathing::vector_at(Ptr, Ptr, f32) -> Ptr),
+        entry!(0x008b_3b90, actor_pathing::is_pathing_failed(Ptr) -> u32),
+        entry!(0x008b_3bb0, actor_pathing::is_pathing_complete(Ptr) -> u32),
+        entry!(0x008b_3bf0, actor_pathing::is_waiting_on_path(Ptr) -> u8),
+        entry!(0x008b_3c10, actor_pathing::waiting_for_path(Ptr) -> u8),
+        entry!(0x008b_3c30, actor_pathing::is_rotating(Ptr) -> u32),
+        entry!(0x008b_3c50, actor_pathing::path_handler_slot_3c(Ptr) -> u32),
+        entry!(0x008b_3c70, actor_pathing::stop_movement_next_update_of_actor(Ptr) -> u8),
+        entry!(0x008b_3c90, actor_pathing::stop_movement_next_update(Ptr) -> u8),
+        entry!(0x008b_3cb0, actor_pathing::set_detection_door(Ptr, u32) -> u32),
+        entry!(0x008b_3cd0, actor_pathing::set_look_at_target(Ptr, f32, f32, f32) -> u32),
+        entry!(0x008b_3d10, actor_pathing::face_target_point(Ptr) -> u8),
+        entry!(0x008b_3d30, actor_pathing::clear_look_at_target(Ptr) -> u32),
+        entry!(0x008b_3d50, actor_pathing::cached_move_delta(Ptr) -> u32),
+        entry!(0x008b_00c0, actor_reactions::sync_controller_flag(Ptr)),
+        entry!(0x008b_0190, actor_reactions::is_visible(Ptr, u32) -> bool),
+        entry!(0x008b_01c0, actor_reactions::do_death_stuff(Ptr)),
+        entry!(0x008b_0670, actor_reactions::should_attack_engaged(Ptr, Ptr) -> bool),
+        entry!(0x008b_06d0, actor_reactions::should_attack_actor(Ptr, Ptr, bool, Ptr, bool) -> bool),
+        entry!(0x008b_0970, actor_reactions::should_help(Ptr, Ptr) -> bool),
+        entry!(0x008b_0ac0, actor_reactions::reload_queued_targets(Ptr)),
+        entry!(0x008b_0b00, actor_reactions::reload_targets(Ptr, u8)),
+        entry!(0x008b_0ba0, actor_reactions::process_slot_52c(Ptr) -> u32),
+        entry!(0x008b_0bd0, actor_reactions::init_lighting_property(Ptr, Ptr)),
+        entry!(0x008b_0d30, actor_reactions::magic_target_slot_5e4(Ptr, u32) -> f32),
+        entry!(0x008b_0d70, actor_reactions::magic_target_slot_5ec(Ptr, u32) -> f32),
+        entry!(0x008b_0db0, actor_reactions::magic_target_permanent_modifier(Ptr, u8) -> f32),
+        entry!(0x008b_0dd0, actor_reactions::gun_skill(Ptr, i32) -> f32),
+        entry!(0x008b_1070, actor_reactions::reapply_dialogue_package(Ptr)),
+        entry!(0x008a_af40, actor_save_buffer::save_game(Ptr, u32)),
+        entry!(0x008a_b3a0, actor_save_buffer::load_game_buffer(Ptr, u32)),
+        entry!(0x008a_bc40, actor_save_buffer::finish_init_load(Ptr, u32)),
+        entry!(0x008a_bfa0, actor_save_buffer::add_to_player_list(Ptr, u32)),
+        entry!(0x008a_bfe0, actor_save_buffer::finish_load_game(Ptr, u32)),
+        entry!(0x008a_c1e0, actor_save_buffer::revert(Ptr, u32)),
+        entry!(0x008a_c680, actor_save_buffer::package_offers_services(Ptr) -> bool),
+        entry!(0x008a_c6f0, actor_save_buffer::is_in_combatant_faction(Ptr) -> bool),
+        entry!(0x008a_8f60, actor_save_load::reset_followers_procedure(Ptr)),
+        entry!(0x008a_9020, actor_save_load::save_size_old(Ptr, u32) -> u16),
+        entry!(0x008a_9380, actor_save_load::save_game_old(Ptr, u32)),
+        entry!(0x008a_9940, actor_save_load::load_game_old(Ptr, u32, u32)),
+        entry!(0x008a_a210, actor_save_load::revert_game(Ptr, u32)),
+        entry!(0x008a_a4c0, actor_save_load::init_load_game(Ptr, u32, u32)),
+        entry!(0x008a_a9a0, actor_save_load::finish_init_load_game(Ptr, u32, u32)),
+        entry!(0x008a_ad40, actor_save_load::keeps_state_on_load(Ptr, u32) -> bool),
+        entry!(0x008a_aee0, actor_save_load::clear_change_flag_without_animation(Ptr, u32)),
+        entry!(0x008d_1d30, character::construct(Ptr) -> Ptr),
+        entry!(0x008d_1e50, character::form_data_word(Ptr) -> u32),
+        entry!(0x008d_1e70, character::trespassing(Ptr) -> u8),
+        entry!(0x008d_1e90, character::set_equipped_weight(Ptr, f32)),
+        entry!(0x008d_1eb0, character::equipped_weight(Ptr) -> f32),
+        entry!(0x008d_1ed0, character::guard(Ptr) -> u8),
+        entry!(0x008d_1ef0, character::set_guard(Ptr, u8)),
+        entry!(0x008d_1f10, character::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x008d_1f40, character::construct_2(Ptr, u8) -> Ptr),
+        entry!(0x008d_2060, character::destructor(Ptr)),
+        entry!(0x008d_2110, character::armor_threshold(Ptr) -> f32),
+        entry!(0x008d_22b0, character::armor_rating(Ptr) -> f32),
+        entry!(0x008d_24a0, character::hand_to_hand_damage(Ptr) -> i32),
+        entry!(0x008d_24f0, character::start_spectator_package(Ptr)),
+        entry!(0x008d_2800, character::request_package(Ptr, Ptr) -> bool),
+        entry!(0x008d_29b0, character::set_biped(Ptr, Ptr)),
+        entry!(0x008d_2a40, character::update_trespassing(Ptr)),
+        entry!(0x008d_2a80, character::start_package_0x26(Ptr, Ptr)),
+        entry!(0x008d_2db0, character::start_package_0x25(Ptr, Ptr, u32, u32, u8)),
+        entry!(0x008d_3110, character::clothing_value(Ptr) -> f32),
+        entry!(0x008d_3290, character::default_turning_speed(Ptr) -> f32),
+        entry!(0x008d_32b0, character::forward_8a9020(Ptr, u32) -> u16),
+        entry!(0x008d_32f0, character::forward_8a9380(Ptr, u32)),
+        entry!(0x008d_3310, character::forward_8a9940(Ptr, u32, u32)),
+        entry!(0x008d_3330, character::forward_8aa210(Ptr, u32)),
+        entry!(0x008d_3380, character::forward_8aa4c0(Ptr, u32, u32)),
+        entry!(0x008d_33a0, character::save_game(Ptr, Ptr)),
+        entry!(0x008d_33f0, character::load_game(Ptr, Ptr)),
+        entry!(0x008d_34b0, character::forward_8abc40(Ptr, u32)),
+        entry!(0x008d_34d0, character::forward_8abfe0(Ptr, u32)),
+        entry!(0x008d_34f0, character::reset(Ptr, u32)),
+        entry!(0x008d_3550, character::update(Ptr, f32)),
+        entry!(0x008d_3ed0, character::controller_count(Ptr) -> u32),
+        entry!(0x008d_3f10, character::controller_entry(Ptr, u32) -> Ptr),
+        entry!(0x008d_3f40, character::array_element(Ptr, u32) -> Ptr),
+        entry!(0x008d_3f70, character::animation_word_a() -> u32),
+        entry!(0x008d_3f80, character::animation_word_b() -> u32),
+        entry!(0x008d_3f90, character::animation_word_c() -> u32),
+        entry!(0x008d_3fa0, character::reset_3d(Ptr)),
+        entry!(0x0093_39a0, mobile_object_dialogue::voice_update(Ptr, f32, Ptr, u8)),
+        entry!(0x0093_3d20, mobile_object_dialogue::end_conversation(Ptr)),
+        entry!(0x0093_4250, mobile_object_dialogue::stop_current_dialogue(Ptr)),
+        entry!(0x0093_4430, mobile_object_dialogue::say_to_topic_info(Ptr) -> u32),
+        entry!(0x0093_4450, mobile_object_dialogue::process_request(Ptr, Ptr, u32, u32)),
+        entry!(0x0093_4f90, mobile_object_dialogue::talking_activator_form(Ptr, u32, Ptr) -> u32),
+        entry!(0x0093_4fd0, mobile_object_dialogue::start_conversation(Ptr, Ptr, u32, u32, u32, u32, u8, u32, u32, u32) -> bool),
+        entry!(0x0093_5480, mobile_object_dialogue::start_package_dialogue(Ptr, Ptr) -> bool),
+        entry!(0x0093_5820, mobile_object_dialogue::within_radius(Ptr, Ptr, f32, u8, u32) -> bool),
+        entry!(0x0093_58f0, mobile_object_dialogue::process_target(Ptr) -> u32),
+        entry!(0x0093_5920, mobile_object_dialogue::add_said_once(Ptr, u32)),
+        entry!(0x0093_5a10, mobile_object_dialogue::said_once_new(Ptr, u32, u32, f32) -> u32),
+        entry!(0x0093_5a40, mobile_object_dialogue::said_once_holds(Ptr, u32) -> bool),
+        entry!(0x0093_5ae0, mobile_object_dialogue::expire_said_once(Ptr)),
+        entry!(0x0093_5cc0, mobile_object_dialogue::sound_done_callback(u32)),
+        entry!(0x0093_5d90, mobile_object_dialogue::voice_done_callback(u32, u8)),
+        entry!(0x0093_5ef0, mobile_object_dialogue::talk_sequence() -> u32),
+        entry!(0x0093_5f00, mobile_object_dialogue::say_cancel_callback(u32, u32)),
+        entry!(0x0093_5f60, mobile_object_dialogue::sound_callback_finish(Ptr)),
+        entry!(0x0093_69a0, mobile_object_dialogue::list_count(Ptr) -> u32),
+        entry!(0x0093_69d0, mobile_object_dialogue::node_count(Ptr) -> u32),
+        entry!(0x0093_6a20, mobile_object_dialogue::say_to_call_back(u32, u8)),
+        entry!(0x0093_6aa0, mobile_object_dialogue::set_callback_success(Ptr, u8)),
+        entry!(0x0093_6ac0, mobile_object_dialogue::dialogue_done_callback(u32, u8)),
+        entry!(0x0093_6b20, mobile_object_dialogue::talking_activator_update(Ptr, u32)),
+        entry!(0x0093_6da0, mobile_object_dialogue::actual_heading(Ptr) -> f32),
+        entry!(0x00cb_c510, mobile_object_dialogue::controller_current_state(Ptr, u32) -> u32),
+        entry!(0x0040_5430, combat_threat_map::remove_at(Ptr, u32) -> bool),
+        entry!(
+            0x009a_44e0,
+            combat_threat_map::threat_construct(
+                Ptr<combat_threat_map::CombatThreat>,
+                Ptr,
+                f32,
+                f32,
+                f32,
+                f32,
+            ) -> Ptr<combat_threat_map::CombatThreat>
+        ),
+        entry!(
+            0x009a_45e0,
+            combat_threat_map::threat_destruct(Ptr<combat_threat_map::CombatThreat>)
+        ),
+        entry!(
+            0x009a_4710,
+            combat_threat_map::threat_score(
+                Ptr<combat_threat_map::CombatThreat>,
+                Ptr,
+                Ptr,
+                f32,
+                f32,
+                f32,
+            ) -> f32
+        ),
+        entry!(
+            0x009a_4a10,
+            combat_threat_map::threat_linear_velocity(Ptr<combat_threat_map::CombatThreat>, Ptr)
+                -> Ptr
+        ),
+        entry!(
+            0x009a_4c70,
+            combat_threat_map::threat_avoid_node(
+                Ptr<combat_threat_map::CombatThreat>,
+                Ptr<crate::pathing::layout::StaticAvoidNode>,
+                Ptr,
+            ) -> Ptr<crate::pathing::layout::StaticAvoidNode>
+        ),
+        entry!(
+            0x009a_4e30,
+            combat_threat_map::avoid_node_segment_new(Ptr, Ptr, Ptr, f32, f32) -> Ptr
+        ),
+        entry!(
+            0x009a_4e90,
+            combat_threat_map::threat_save(Ptr<combat_threat_map::CombatThreat>, Ptr)
+        ),
+        entry!(
+            0x009a_4ef0,
+            combat_threat_map::threat_load(Ptr<combat_threat_map::CombatThreat>, Ptr)
+        ),
+        entry!(
+            0x009a_4f40,
+            combat_threat_map::threat_resolve_form(Ptr<combat_threat_map::CombatThreat>, u32)
+        ),
+        entry!(
+            0x009a_4fb0,
+            combat_threat_map::map_construct(Ptr<combat_threat_map::CombatThreatMap>)
+                -> Ptr<combat_threat_map::CombatThreatMap>
+        ),
+        entry!(
+            0x009a_5020,
+            combat_threat_map::map_scalar_destruct(Ptr<combat_threat_map::CombatThreatMap>, u32)
+                -> Ptr<combat_threat_map::CombatThreatMap>
+        ),
+        entry!(
+            0x009a_5050,
+            combat_threat_map::map_destruct(Ptr<combat_threat_map::CombatThreatMap>)
+        ),
+        entry!(
+            0x009a_50b0,
+            combat_threat_map::remove_expired(Ptr<combat_threat_map::CombatThreatMap>)
+        ),
+        entry!(
+            0x009a_5170,
+            combat_threat_map::threat_is_expired(Ptr<combat_threat_map::CombatThreat>, f32) -> bool
+        ),
+        entry!(
+            0x009a_51b0,
+            combat_threat_map::threat_scalar_destruct(Ptr<combat_threat_map::CombatThreat>, u32)
+                -> Ptr<combat_threat_map::CombatThreat>
+        ),
+        entry!(
+            0x009a_51e0,
+            combat_threat_map::remove_threat(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
+        ),
+        entry!(
+            0x009a_5270,
+            combat_threat_map::clear_threats(Ptr<combat_threat_map::CombatThreatMap>)
+        ),
+        entry!(
+            0x009a_52f0,
+            combat_threat_map::add_threat_from_ref(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
+        ),
+        entry!(0x009a_5480, combat_threat_map::reference_duration(Ptr) -> f32),
+        entry!(
+            0x009a_54a0,
+            combat_threat_map::add_threat_from_object(
+                Ptr<combat_threat_map::CombatThreatMap>,
+                Ptr,
+                Ptr,
+                f32,
+            )
+        ),
+        entry!(
+            0x009a_5530,
+            combat_threat_map::add_threat(
+                Ptr<combat_threat_map::CombatThreatMap>,
+                Ptr,
+                f32,
+                f32,
+                f32,
+                f32,
+            )
+        ),
+        entry!(
+            0x009a_5670,
+            combat_threat_map::total_threat_at(
+                Ptr<combat_threat_map::CombatThreatMap>,
+                f32,
+                f32,
+                f32,
+                Ptr,
+                f32,
+                f32,
+                f32,
+                f32,
+            ) -> f32
+        ),
+        entry!(
+            0x009a_5780,
+            combat_threat_map::threat_start_time(Ptr<combat_threat_map::CombatThreat>, Ptr) -> Ptr
+        ),
+        entry!(
+            0x009a_57a0,
+            combat_threat_map::avoid_nodes(
+                Ptr<combat_threat_map::CombatThreatMap>,
+                Ptr,
+                Ptr,
+                f32,
+            ) -> Ptr
+        ),
+        entry!(
+            0x009a_59e0,
+            combat_threat_map::save_game(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
+        ),
+        entry!(
+            0x009a_5a70,
+            combat_threat_map::load_game(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
+        ),
+        entry!(
+            0x009a_5b90,
+            combat_threat_map::threat_default_construct(Ptr<combat_threat_map::CombatThreat>)
+                -> Ptr<combat_threat_map::CombatThreat>
+        ),
+        entry!(
+            0x009a_5c40,
+            combat_threat_map::init_load_game(Ptr<combat_threat_map::CombatThreatMap>, u32)
+        ),
+        entry!(
+            0x009a_5cd0,
+            combat_threat_map::set_all_debug(Ptr<combat_threat_map::CombatThreatMap>, u32)
+        ),
+        entry!(
+            0x009a_5d20,
+            combat_threat_map::ni_tmap_construct(Ptr<combat_threat_map::NiTMap>, u32)
+                -> Ptr<combat_threat_map::NiTMap>
+        ),
+        entry!(
+            0x009a_5d50,
+            combat_threat_map::ni_tmap_scalar_destruct(Ptr<combat_threat_map::NiTMap>, u32)
+                -> Ptr<combat_threat_map::NiTMap>
+        ),
+        entry!(
+            0x009a_5d80,
+            combat_threat_map::ni_tmap_base_construct(Ptr<combat_threat_map::NiTMap>, u32)
+                -> Ptr<combat_threat_map::NiTMap>
+        ),
+        entry!(
+            0x009a_5df0,
+            combat_threat_map::ni_tmap_destruct(Ptr<combat_threat_map::NiTMap>)
+        ),
+        entry!(
+            0x009a_5e50,
+            combat_threat_map::ni_tmap_base_destruct(Ptr<combat_threat_map::NiTMap>)
+        ),
+        entry!(
+            0x009a_5e80,
+            combat_threat_map::ni_tmap_base_scalar_destruct(Ptr<combat_threat_map::NiTMap>, u32)
+                -> Ptr<combat_threat_map::NiTMap>
+        ),
+        entry!(0x009627f0, playercharacter_p3::fn_009627f0(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00962810, playercharacter_p3::fn_00962810(Ptr<playercharacter_p3::PlayerCharacter>, Ptr) -> u8),
+        entry!(0x00962850, playercharacter_p3::fn_00962850(Ptr<playercharacter_p3::PlayerCharacter>, Ptr, u8)),
+        entry!(0x00962880, playercharacter_p3::fn_00962880(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00962950, playercharacter_p3::fn_00962950(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> bool),
+        entry!(0x00962cb0, playercharacter_p3::fn_00962cb0(Ptr, u8)),
+        entry!(0x00962cd0, playercharacter_p3::fn_00962cd0(Ptr, u32)),
+        entry!(0x00962de0, playercharacter_p3::player_character_add_gun_wobble(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00963730, playercharacter_p3::fn_00963730(Ptr<playercharacter_p3::PlayerCharacter>) -> Ptr),
+        entry!(0x00963790, playercharacter_p3::fn_00963790(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8, u8)),
+        entry!(0x00963900, playercharacter_p3::fn_00963900(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8)),
+        entry!(0x009639e0, playercharacter_p3::fn_009639e0(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8) -> u8),
+        entry!(0x00963a50, playercharacter_p3::fn_00963a50(Ptr<playercharacter_p3::PlayerCharacter>, Ptr, u8)),
+        entry!(0x00963b00, playercharacter_p3::fn_00963b00(Ptr)),
+        entry!(0x00963b20, playercharacter_p3::fn_00963b20(Ptr<playercharacter_p3::PlayerCharacter>, Ptr, u8)),
+        entry!(0x00963ba0, playercharacter_p3::fn_00963ba0(Ptr<playercharacter_p3::PlayerCharacter>, u8, u8) -> Ptr),
+        entry!(0x00963ce0, playercharacter_p3::fn_00963ce0(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> bool),
+        entry!(0x00963d60, playercharacter_p3::fn_00963d60(Ptr<playercharacter_p3::PlayerCharacter>, u32)),
+        entry!(0x00963eb0, playercharacter_p3::fn_00963eb0(Ptr<playercharacter_p3::PlayerCharacter>, u32, f32, u32)),
+        entry!(0x00964100, playercharacter_p3::player_character_get_player_action(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> Ptr ),
+        entry!(0x00964190, playercharacter_p3::fn_00964190(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x009650a0, playercharacter_p3::player_character_update_image_space_ironsights(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00965240, playercharacter_p3::fn_00965240(u8)),
+        entry!(0x00965250, playercharacter_p3::fn_00965250(Ptr, f32)),
+        entry!(0x00965270, playercharacter_p3::player_character_update_image_space_vats(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00965580, playercharacter_p3::fn_00965580(Ptr, f32)),
+        entry!(0x009655a0, playercharacter_p3::player_character_stop_iron_sights_image_space(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x009655e0, playercharacter_p3::fn_009655e0(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00965620, playercharacter_p3::fn_00965620(Ptr<playercharacter_p3::PlayerCharacter>, u32, u32, Ptr, Ptr, u32, f32, f32)),
+        entry!(0x00966980, playercharacter_p3::fn_00966980(Ptr) -> f32),
+        entry!(0x009669c0, playercharacter_p3::fn_009669c0(Ptr) -> f32),
+        entry!(0x00966a00, playercharacter_p3::fn_00966a00(Ptr, f32)),
+        entry!(0x00966a20, playercharacter_p3::fn_00966a20(Ptr) -> f32),
+        entry!(0x00966a40, playercharacter_p3::fn_00966a40() -> f32),
+        entry!(0x00966a50, playercharacter_p3::fn_00966a50(Ptr<playercharacter_p3::PlayerCharacter>) -> u32),
+        entry!(0x00966a70, playercharacter_p3::player_character_add_note(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8)),
+        entry!(0x00966b80, playercharacter_p3::fn_00966b80(Ptr<playercharacter_p3::PlayerCharacter>, u32)),
+        entry!(0x00966bb0, playercharacter_p3::fn_00966bb0(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> u32),
+        entry!(0x00966c10, playercharacter_p3::fn_00966c10(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> bool),
+        entry!(0x00966c60, playercharacter_p3::player_character_get_terminal_access(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> u32 ),
+        entry!(0x00966d70, playercharacter_p3::fn_00966d70(Ptr)),
+        entry!(0x00966e00, playercharacter_p3::fn_00966e00(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00966e50, playercharacter_p3::fn_00966e50(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00966ea0, playercharacter_p3::fn_00966ea0(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8)),
+        entry!(0x00966f20, playercharacter_p3::fn_00966f20(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8, u8)),
+        entry!(0x00967090, playercharacter_p3::player_character_is_actor_perceived(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> Ptr ),
+        entry!(0x009670f0, playercharacter_p3::fn_009670f0(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> bool),
+        entry!(0x00967160, playercharacter_p3::player_character_is_player_detected_by_non_teammates(Ptr<playercharacter_p3::PlayerCharacter>, u32) -> bool ),
+        entry!(0x00967220, playercharacter_p3::player_character_change_perceived_actor_hostile_status(Ptr<playercharacter_p3::PlayerCharacter>, u32, u8)),
+        entry!(0x00967290, playercharacter_p3::fn_00967290(Ptr<playercharacter_p3::PlayerCharacter>)),
+        entry!(0x00967350, playercharacter_p3::player_character_remove_perceived_actor(Ptr<playercharacter_p3::PlayerCharacter>, u32)),
+        entry!(0x009673d0, playercharacter_p3::player_character_update_menu_mode_button(Ptr<playercharacter_p3::PlayerCharacter>, f32)),
+        entry!(0x00967700, playercharacter_p3::fn_00967700(Ptr) -> bool),
+        entry!(0x00967730, playercharacter_p3::player_character_check_for_closes_conversation(Ptr<playercharacter_p3::PlayerCharacter>, u32, u32, u32)),
+        entry!(0x0096_7aa0, playercharacter_p4::fn_00967aa0()),
+        entry!(0x0096_7ac0, playercharacter_p4::fn_00967ac0(Ptr<playercharacter_p4::PlayerCharacter>, u8)),
+        entry!(0x0096_7ae0, playercharacter_p4::player_character_is_pipboy_active(Ptr<playercharacter_p4::PlayerCharacter>) -> bool),
+        entry!(0x0096_7b70, playercharacter_p4::fn_00967b70(Ptr<playercharacter_p4::PlayerCharacter>, Ptr) -> bool),
+        entry!(0x0096_7da0, playercharacter_p4::fn_00967da0(Ptr<playercharacter_p4::PlayerCharacter>) -> u32),
+        entry!(0x0096_8630, playercharacter_p4::fn_00968630(Ptr, u32) -> u32),
+        entry!(0x0096_8650, playercharacter_p4::fn_00968650(Ptr) -> u32),
+        entry!(0x0096_8690, playercharacter_p4::fn_00968690(Ptr, Ptr, f32) -> Ptr),
+        entry!(0x0096_87b0, playercharacter_p4::player_character_add_rock_it_ammo(Ptr<playercharacter_p4::PlayerCharacter>, u32, u32, i32)),
+        entry!(0x0096_8be0, playercharacter_p4::player_character_remove_rock_it_ammo(Ptr<playercharacter_p4::PlayerCharacter>, u32, u32, i32, u8) -> u32),
+        entry!(0x0096_8f90, playercharacter_p4::fn_00968f90(Ptr<playercharacter_p4::PlayerCharacter>) -> u32),
+        entry!(0x0096_9040, playercharacter_p4::player_character_get_num_rock_it_ammo(Ptr<playercharacter_p4::PlayerCharacter>) -> u32),
+        entry!(0x0096_90a0, playercharacter_p4::player_character_clear_rock_it_ammo(Ptr<playercharacter_p4::PlayerCharacter>)),
+        entry!(0x0096_9110, playercharacter_p4::player_character_reset_rock_it_ammo_weight(Ptr<playercharacter_p4::PlayerCharacter>, u8)),
+        entry!(0x0096_91d0, playercharacter_p4::player_character_return_rock_it_ammo(Ptr<playercharacter_p4::PlayerCharacter>)),
+        entry!(0x0096_9260, playercharacter_p4::fn_00969260(Ptr<playercharacter_p4::PlayerCharacter>, u32, u32, u32, u8)),
+        entry!(0x0096_94d0, playercharacter_p4::fn_009694d0(Ptr<playercharacter_p4::PlayerCharacter>, u32)),
+        entry!(0x0096_9700, playercharacter_p4::fn_00969700(Ptr<playercharacter_p4::PlayerCharacter>) -> bool),
+        entry!(0x0096_9760, playercharacter_p4::fn_00969760(Ptr<playercharacter_p4::PlayerCharacter>) -> bool),
+        entry!(0x0096_97c0, playercharacter_p4::fn_009697c0(Ptr<playercharacter_p4::PlayerCharacter>, u8)),
+        entry!(0x0096_9820, playercharacter_p4::fn_00969820(Ptr<playercharacter_p4::PlayerCharacter>, u8)),
+        entry!(0x0096_9860, playercharacter_p4::fn_00969860(Ptr<playercharacter_p4::PlayerCharacter>) -> bool),
+        entry!(0x0096_98a0, playercharacter_p4::fn_009698a0(Ptr<playercharacter_p4::PlayerCharacter>) -> u32),
+        entry!(0x0096_9910, playercharacter_p4::fn_00969910(Ptr) -> u32),
+        entry!(0x0096_9930, playercharacter_p4::fn_00969930(Ptr<playercharacter_p4::PlayerCharacter>) -> u32),
+        entry!(0x0096_9ac0, playercharacter_p4::fn_00969ac0(Ptr)),
+        entry!(0x0096_9ae0, playercharacter_p4::fn_00969ae0(Ptr)),
+        entry!(0x0096_9b00, playercharacter_p4::fn_00969b00(Ptr)),
+        entry!(0x0096_9b20, playercharacter_p4::fn_00969b20(Ptr)),
+        entry!(0x0096_9b40, playercharacter_p4::fn_00969b40(Ptr) -> i32),
+        entry!(0x0096_9b80, playercharacter_p4::fn_00969b80(Ptr) -> bool),
+        entry!(0x0096_9bc0, playercharacter_p4::fn_00969bc0(Ptr<playercharacter_p4::PlayerCharacter>, u32) -> bool),
+        entry!(0x0096_9c30, playercharacter_p4::player_character_update_hardcore_mode(Ptr<playercharacter_p4::PlayerCharacter>)),
+        entry!(0x0096_9e70, playercharacter_p4::fn_00969e70(Ptr<playercharacter_p4::PlayerCharacter>) -> u8),
+        entry!(0x0096_9e90, playercharacter_p4::player_character_set_hardcore(Ptr<playercharacter_p4::PlayerCharacter>, u32, u8)),
+        entry!(0x0096_9fa0, playercharacter_p4::fn_00969fa0(Ptr<playercharacter_p4::PlayerCharacter>)),
+        entry!(0x0096_a280, playercharacter_p4::fn_0096a280(Ptr, u32) -> Ptr),
+        entry!(0x0096_a2b0, playercharacter_p4::fn_0096a2b0(Ptr, u32) -> Ptr),
+        entry!(0x0096_a2d0, playercharacter_p4::fn_0096a2d0(Ptr) -> Ptr),
+        entry!(0x0096_a300, playercharacter_p4::fn_0096a300(Ptr, u32) -> Ptr),
+        entry!(0x0096_a330, playercharacter_p4::fn_0096a330(Ptr, u32) -> u32),
+        entry!(0x0096_a350, playercharacter_p4::fn_0096a350(Ptr) -> u32),
+        entry!(0x0096_a370, playercharacter_p4::fn_0096a370(Ptr, u32) -> u32),
+        entry!(0x0096_a390, playercharacter_p4::fn_0096a390(Ptr, u32) -> Ptr),
+        entry!(0x0096_a400, playercharacter_p4::fn_0096a400(Ptr, Ptr, Ptr, Ptr)),
+        entry!(0x0096_a4b0, playercharacter_p4::fn_0096a4b0(Ptr)),
+        entry!(0x0096_a510, playercharacter_p4::fn_0096a510(Ptr)),
+        entry!(0x0096_a540, playercharacter_p4::fn_0096a540(Ptr, u32)),
+        entry!(0x0096_a570, playercharacter_p4::fn_0096a570(Ptr) -> Ptr),
+        entry!(0x0096_a5a0, playercharacter_p4::fn_0096a5a0(Ptr)),
+        entry!(0x0096_a5c0, playercharacter_p4::fn_0096a5c0(Ptr) -> Ptr),
+        entry!(0x0096_a5f0, playercharacter_p4::fn_0096a5f0(Ptr)),
+        entry!(0x0096_a610, playercharacter_p4::fn_0096a610(Ptr, u32)),
+        entry!(0x0096_a640, playercharacter_p4::fn_0096a640(Ptr, u32, u32) -> Ptr),
+        entry!(0x0096_a670, playercharacter_p4::fn_0096a670(Ptr, u32) -> Ptr),
+        entry!(0x0096_a6a0, playercharacter_p4::fn_0096a6a0(Ptr, u32) -> Ptr),
+        entry!(0x0096_a6d0, playercharacter_p4::fn_0096a6d0(Ptr, u32) -> Ptr),
+        entry!(0x0096_a7b0, playercharacter_p4::fn_0096a7b0(Ptr, u32, u32) -> Ptr),
+        entry!(0x009bb970, projectile::projectile_impact_data_save_game(Ptr<projectile::ImpactData>, Ptr)),
+        entry!(0x009bba90, projectile::projectile_impact_data_load_game(Ptr<projectile::ImpactData>, Ptr)),
+        entry!(0x009bbb40, projectile::fn_009bbb40(Ptr<projectile::ImpactData>, u32)),
+        entry!(0x009bbc40, projectile::fn_009bbc40(Ptr<projectile::Projectile>, u32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bbc70, projectile::projectile_ctor(Ptr<projectile::Projectile>, u32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bbef0, projectile::fn_009bbef0(Ptr<projectile::Projectile>, Ptr, u32, u32, u32, u32, u32, f32, f32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bc470, projectile::fn_009bc470(Ptr<projectile::Projectile>)),
+        entry!(0x009bc870, projectile::fn_009bc870(Ptr) -> bool),
+        entry!(0x009bc890, projectile::fn_009bc890(Ptr, u32) -> Ptr),
+        entry!(0x009bc8c0, projectile::fn_009bc8c0(Ptr) -> bool),
+        entry!(0x009bd540, projectile::fn_009bd540(Ptr) -> f32),
+        entry!(0x009bd560, projectile::fn_009bd560(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009bd580, projectile::fn_009bd580(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009bd5a0, projectile::fn_009bd5a0(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009bd5c0, projectile::fn_009bd5c0(Ptr, u32, u32, u32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bd760, projectile::fn_009bd760(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009bd780, projectile::fn_009bd780(u32, u32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bd830, projectile::fn_009bd830(Ptr, u32) -> bool),
+        entry!(0x009bd860, projectile::projectile_aim_projectile(Ptr<projectile::Projectile>)),
+        entry!(0x009bdff0, projectile::projectile_init_3d(Ptr<projectile::Projectile>)),
+        entry!(0x009beae0, projectile::fn_009beae0(Ptr<projectile::Projectile>, u8)),
+        entry!(0x009beb00, projectile::fn_009beb00(Ptr<projectile::Projectile>)),
+        entry!(0x009bf190, projectile::fn_009bf190(Ptr<projectile::Projectile>)),
+        entry!(0x009bf370, projectile::fn_009bf370(Ptr<projectile::Projectile>, f32, u32, u32, u32)),
+        entry!(0x009bf5a0, projectile::projectile_add_impact(Ptr<projectile::Projectile>, u32, Ptr, Ptr, u32, u32, u32) -> bool),
+        entry!(0x009bc8f0, projectile::fn_009bc8f0(Ptr<projectile::Projectile>)),
+        entry!(0x009bca60, projectile::fn_009bca60(Ptr, u32, u32, u32, u32, u32, u32, f32, f32, u32, u32, u8, u8, f32, f32, u32) -> Ptr<projectile::Projectile>),
+        entry!(0x009bda10, projectile::fn_009bda10(Ptr<projectile::Projectile>)),
+        entry!(0x009bdf60, projectile::fn_009bdf60(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009bdf80, projectile::fn_009bdf80(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009be0a0, projectile::fn_009be0a0(Ptr<projectile::Projectile>)),
+        entry!(0x009bec10, projectile::fn_009bec10(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009bec50, projectile::fn_009bec50(Ptr<projectile::Projectile>, f32) -> bool),
+        entry!(0x009bec90, projectile::fn_009bec90(Ptr<projectile::Projectile>)),
+        entry!(0x009becc0, projectile::projectile_update(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009bf300, projectile::fn_009bf300(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009bf470, projectile::projectile_sync_3d_with_reference(Ptr<projectile::Projectile>, u8, u8)),
+        entry!(0x009bffb0, projectile::fn_009bffb0(Ptr<projectile::ImpactData>) -> Ptr<projectile::ImpactData>),
+        entry!(0x009c0050, projectile::fn_009c0050(Ptr, u32)),
+        entry!(0x009c0070, projectile::fn_009c0070(Ptr) -> u32),
+        entry!(0x009c0090, projectile::fn_009c0090(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c03f0, projectile::projectile_run_target_pick(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c0d80, projectile::fn_009c0d80(Ptr, Ptr<projectile::Projectile>, u32, u32, u8, f32) -> u32),
+        entry!(0x009c19e0, projectile::fn_009c19e0(Ptr) -> bool),
+        entry!(0x009c1a00, projectile::fn_009c1a00(Ptr, u32) -> Ptr),
+        entry!(0x009c1a20, projectile::fn_009c1a20(Ptr, u32)),
+        entry!(0x009c1a50, projectile::fn_009c1a50(Ptr) -> u32),
+        entry!(0x009c1a70, projectile::fn_009c1a70(Ptr, u32) -> Ptr),
+        entry!(0x009c1aa0, projectile::fn_009c1aa0(Ptr, u32) -> Ptr),
+        entry!(0x009c1b00, projectile::fn_009c1b00(Ptr, u32) -> Ptr),
+        entry!(0x009c1b70, projectile::projectile_process_impacts(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c20e0, projectile::fn_009c20e0(Ptr<projectile::Projectile>, u32, Ptr, Ptr, u32, u32)),
+        entry!(0x009c2c80, projectile::fn_009c2c80(u32, u32, u32, u32) -> bool),
+        entry!(0x009c2e60, projectile::fn_009c2e60(Ptr) -> bool),
+        entry!(0x009c2e80, projectile::fn_009c2e80(Ptr<projectile::Projectile>, u32, u32, u32, u32, u32, u32, u32)),
+        entry!(0x009c2ff0, projectile::fn_009c2ff0(Ptr<projectile::Projectile>)),
+        entry!(0x009c30d0, projectile::projectile_combat_hit(Ptr<projectile::Projectile>, u32, u8)),
+        entry!(0x009c3190, projectile::projectile_check_explosion(Ptr<projectile::Projectile>, f32)),
+        entry!(0x009c3930, projectile::projectile_get_mine_reacts_to_target(Ptr<projectile::Projectile>, u32, u32, u32) -> bool),
+        entry!(0x009c39e0, projectile::fn_009c39e0(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_3d90, projectile::fn_009c3d90(Ptr<projectile::Projectile>)),
+        entry!(0x009c_3e10, projectile::fn_009c3e10(Ptr<projectile::Projectile>)),
+        entry!(0x009c_3e60, projectile::fn_009c3e60(Ptr<projectile::Projectile>)),
+        entry!(0x009c_3f50, projectile::fn_009c3f50(f32, f32, f32) -> f32),
+        entry!(0x009c_40c0, projectile::projectile_check_shot_behind_wall(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_45d0, projectile::projectile_change_process_level(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_4da0, projectile::fn_009c4da0(Ptr<projectile::Projectile>)),
+        entry!(0x009c_4e60, projectile::fn_009c4e60(Ptr<projectile::Projectile>, u32, u32, u32, bool)),
+        entry!(0x009c_4f90, projectile::projectile_stop_countdown_sound(Ptr<projectile::Projectile>)),
+        entry!(0x009c_5af0, projectile::projectile_pick_auto_water(Ptr<projectile::Projectile>, Ptr, Ptr) -> bool),
+        entry!(0x009c_3ee0, projectile::fn_009c3ee0(Ptr<projectile::Projectile>, u32) -> u32),
+        entry!(0x009c_3f90, projectile::fn_009c3f90(u32, i32, f32, f32, f32, f32, f32, f32, f32, f32)),
+        entry!(0x009c_43e0, projectile::fn_009c43e0(Ptr<projectile::Projectile>, u32, u32) -> bool),
+        entry!(0x009c_47d0, projectile::fn_009c47d0(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_4920, projectile::fn_009c4920(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_4a40, projectile::fn_009c4a40(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_4b60, projectile::fn_009c4b60(Ptr<projectile::Projectile>) -> bool),
+        entry!(0x009c_4c80, projectile::fn_009c4c80(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009c_4ec0, projectile::projectile_start_countdown_sound(Ptr<projectile::Projectile>)),
+        entry!(0x009c_4ff0, projectile::projectile_save_game(Ptr<projectile::Projectile>, Ptr)),
+        entry!(0x009c_52f0, projectile::projectile_load_game(Ptr<projectile::Projectile>, Ptr)),
+        entry!(0x009c_5740, projectile::fn_009c5740(Ptr<projectile::Projectile>, Ptr)),
+        entry!(0x009c_5870, projectile::fn_009c5870(Ptr<projectile::Projectile>, Ptr)),
+        entry!(0x009c_58e0, projectile::fn_009c58e0(Ptr<projectile::Projectile>, Ptr)),
+        entry!(0x009c_5ba0, projectile::fn_009c5ba0(u32, u32, u32, u32) -> bool),
+        entry!(0x009c_5ee0, projectile::fn_009c5ee0(Ptr) -> Ptr),
+        entry!(0x009c_5f30, projectile::fn_009c5f30(Ptr, Ptr) -> Ptr),
+        entry!(0x009c_6030, projectile::projectile_aim_at_point(Ptr<projectile::Projectile>, u32, u32, u32)),
+        entry!(0x009c_6160, projectile::fn_009c6160(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009c_6330, projectile::projectile_set_projectile_orientation(Ptr<projectile::Projectile>, u32)),
+        entry!(0x009c_6440, projectile::fn_009c6440(Ptr, u32, u32) -> Ptr),
+    ];
+    all.extend(active_process::funcs());
+    all.extend(ai_059::funcs());
+    all.extend(combat_coordination::funcs());
+    all.extend(combat_decisions::funcs());
+    all.extend(combat_groups::funcs());
+    all.extend(combat_procedures::funcs());
+    all.extend(combat_actions::funcs());
+    all.extend(attached_arrows::funcs());
+    all.extend(back_up::funcs());
+    all.extend(camera_shake::funcs());
+    all.extend(activation::funcs());
+    all.extend(cover::funcs());
+    all.extend(cover_save::funcs());
+    all.extend(move_ai::funcs());
+    all.extend(optimal::funcs());
+    all.extend(engage_debug::funcs());
+    all.extend(engage_target::funcs());
+    all.extend(move_update::funcs());
+    all.extend(evade::funcs());
+    all.extend(hiding::funcs());
+    all.extend(in_cover::funcs());
+    all.extend(ranged::funcs());
+    all.extend(ranged_debug::funcs());
+    all.extend(search_debug::funcs());
+    all.extend(search::funcs());
+    all.extend(dialogue::funcs());
+    all.extend(factories::funcs());
+    all.extend(grenade::funcs());
+    all.extend(group::funcs());
+    all.extend(low_attack::funcs());
+    all.extend(melee::funcs());
+    all.extend(package_data::funcs());
+    all.extend(combat_behavior::funcs());
+    all.extend(actor_state::funcs());
+    all.extend(combat_roster::funcs());
+    all.extend(combat_utilities::funcs());
+    all.extend(destroy::funcs());
+    all.extend(detailed_paths::funcs());
+    all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
+    all.extend(operations::funcs());
+    all.extend(process_tasks::funcs());
+    all.extend(process_actions::funcs());
+    all.extend(components::funcs());
+    all.extend(records::funcs());
+    all.extend(combat_action_move::funcs());
+    all.extend(combat_group_strategy::funcs());
+    all.extend(combat_state_arrays::funcs());
+    all.extend(detailed_path_handler::funcs());
+    all.extend(high_process::funcs());
+    all.extend(high_process_packages::funcs());
+    all.extend(high_process_queries::funcs());
+    all.extend(high_process_state::funcs());
+    all.extend(high_process_updates::funcs());
+    all.extend(mobile_object_updates::funcs());
+    all.extend(ailineartaskthreadmanager::funcs());
+    all.extend(combatstate::funcs());
+    all.extend(combattargetmap::funcs());
+    all.extend(combatworldstate::funcs());
+    all.extend(continuousbeamprojectile::funcs());
+    all.extend(creature::funcs());
+    all.extend(dialoguepackage::funcs());
+    all.extend(escortpackage::funcs());
+    all.extend(explosion::funcs());
+    all.extend(falloutcharacterprogression::funcs());
+    all.extend(flameprojectile::funcs());
+    all.extend(fleepackage::funcs());
+    all.extend(followerbarks::funcs());
+    all.extend(gunwobble::funcs());
+    all.extend(highactorculler::funcs());
+    all.extend(hitdata::funcs());
+    all.extend(lowprocess::funcs());
+    all.extend(middle_high_process::funcs());
+    all.extend(middle_high_process_p2::funcs());
+    all.extend(missileprojectile::funcs());
+    all.extend(player_character::funcs());
+    all.extend(player_character_p2::funcs());
+    all.extend(player_character_p3::funcs());
+    all.extend(run_008d4cc0::funcs());
+    all.extend(run_008d53f0::funcs());
+    all.extend(run_008d6af0::funcs());
+    all.extend(run_009066d0::funcs());
+    all.extend(run_00937fd0::funcs());
+    all.extend(run_009380e0::funcs());
+    all.extend(run_0096a850::funcs());
+    all.extend(run_0096ad00::funcs());
+    all.extend(run_00979510::funcs());
+    all.extend(run_0097ee60::funcs());
+    all.extend(run_00982610::funcs());
+    all.extend(run_00984290::funcs());
+    all.extend(run_0098f840::funcs());
+    all.extend(run_00990f20::funcs());
+    all.extend(run_00993d60::funcs());
+    all.extend(run_009942d0::funcs());
+    all.extend(run_009948f0::funcs());
+    all.extend(run_009a3a80::funcs());
+    all.extend(run_009a4960::funcs());
+    all.extend(run_009a6050::funcs());
+    all.extend(run_009aa120::funcs());
+    all.extend(run_009aae10::funcs());
+    all.extend(run_009d69f0::funcs());
+    all.extend(run_009ed330::funcs());
+    all.extend(run_009ed5f0::funcs());
+    all.extend(run_009f25f0::funcs());
+    all.extend(run_009f6c90::funcs());
+    all.extend(run_009f8fa0::funcs());
+    all.extend(searchpackage::funcs());
+    all.extend(trespasspackage::funcs());
+    all.extend(vats::funcs());
+    all.extend(virtualactorpathhandler::funcs());
+    all.extend(run_008a81e0::funcs());
+    all.extend(run_00988750::funcs());
+    all
+}

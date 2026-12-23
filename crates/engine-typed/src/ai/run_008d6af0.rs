@@ -1,0 +1,119 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+const MULTI_BOUND_SPHERE_CONSTRUCTOR: u32 = 0x00c4_fb10;
+const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
+const MULTI_BOUND_NODE_CONSTRUCTOR: u32 = 0x00c4_6970;
+/// The three `NiPointer`s: the sphere (+0xA0), the bound (+0x9C) and the
+/// node (+0x98).
+const SPHERE: u32 = 0xa0;
+const BOUND: u32 = 0x9c;
+const NODE: u32 = 0x98;
+
+/// `operator new(size)` then `constructor` on the block; null when the
+/// allocation fails.
+fn new_object(e: &mut Engine, size: u32, constructor: u32) -> u32 {
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(size))
+    )
+    .into_ret()
+    .u32();
+    if block == 0 {
+        return 0;
+    }
+    e.call(constructor, &args![block]).u32()
+}
+
+// Typed from 008d6bb0
+/// The full set-up for `object`.
+pub fn fn_008d6bb0(e: &mut Engine, this: Ptr, target: u32) {
+    let object = this.addr();
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0041_fd00,
+        crate::magic::fields::non_actor_magic_caster_set_current_spell(
+            e,
+            crate::word_as(object + 8),
+            crate::word_as(target)
+        )
+    );
+    let value = typed_call!(
+        crate::draw::FAMILY,
+        0x0045_bbe0,
+        crate::draw::packet::camera_port(e, crate::word_as(target))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::culling::FAMILY,
+        0x00a6_94a0,
+        crate::culling::process::set_frustum(e, crate::word_as(object + 8), crate::word_as(value))
+    );
+    let sphere = new_object(e, 0x1c, MULTI_BOUND_SPHERE_CONSTRUCTOR);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(object + SPHERE),
+            crate::word_as(sphere)
+        )
+    );
+    let bound = new_object(e, 0x10, MULTI_BOUND_CONSTRUCTOR);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(object + BOUND),
+            crate::word_as(bound)
+        )
+    );
+    let node = new_object(e, 0xb4, MULTI_BOUND_NODE_CONSTRUCTOR);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(object + NODE),
+            crate::word_as(node)
+        )
+    );
+    let sphere = typed_call!(
+        leaf::FAMILY,
+        0x0055_9450,
+        leaf::word_at_0(e, object + SPHERE)
+    );
+    let bound = typed_call!(
+        leaf::FAMILY,
+        0x0055_9450,
+        leaf::word_at_0(e, object + BOUND)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_ddc0,
+        crate::cell_refs::components::ni_pointer_call_member_offset(
+            e,
+            crate::word_as(bound),
+            crate::word_as(sphere)
+        )
+    );
+    let bound = typed_call!(
+        leaf::FAMILY,
+        0x0055_9450,
+        leaf::word_at_0(e, object + BOUND)
+    );
+    let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object + NODE));
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0043_9920,
+        crate::facegen::ninode::set_animation_data(e, crate::word_as(node), crate::word_as(bound))
+    );
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![entry!(0x008d_6bb0, fn_008d6bb0(Ptr, u32))]
+}

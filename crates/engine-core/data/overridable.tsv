@@ -1,0 +1,278 @@
+# Addresses a fix or a built-in extender feature can override (docs/ENGINE_CRATE.md, "Typed code"): a
+# typed function never calls one directly, and typed_call! never names one. Columns: address, the
+# direct Rust calls the translations already make to it (a ratchet: repo_hygiene.rs fails on a new one,
+# and asks to lower the number when one goes), and what overrides it. Sources: the plugins' literal
+# jumps at translated function entries, a lower bound (named constants and run-time addresses are
+# missed), the two wraps reached only through vtable words (008d9300, 0095d3f0), nv-rs's own fixes
+# preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
+00418b10	0	JIP
+0041af70	0	YUP,xNVSE
+0043c3b0	0	JG,nv-rs direct file access
+00446b50	1	nv-rs cell entry waits for its own cell
+00448cc0	0	nv-rs loads finished in small steps
+004512a0	0	xNVSE
+00455490	0	script or frame function
+0045dfe0	1	nv-rs dialogue topic index
+00474cb0	0	JG
+00482090	0	JIP
+00483a00	0	JG
+00493800	0	kNVSE
+004a0370	0	NVTF
+004a03c0	0	NVTF
+004ab400	0	JIP
+004bd570	0	ITR
+004bd820	0	JIP
+004bda70	0	JIP
+004bf630	0	JIP
+004c6a10	0	fixes preset guard
+004ca200	0	JIP
+004da570	0	nv-rs a card the settings do not name is named
+004da670	0	nv-rs full screen taken as the borderless window
+004eec60	0	kNVSE
+004f0380	0	kNVSE
+0050de20	0	JIP
+0050f9e0	0	JIP
+00518f00	0	ITR
+00525980	0	JIP
+00525a90	0	JIP
+00525b20	0	yUI
+005282d0	0	nv-rs grid shift waits only for running cell loads
+005702e0	0	ITR
+00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
+005854f0	1	nv-rs cell offsets for every plugin
+0058e9d0	0	JIP
+00593870	0	script or frame function
+00595560	0	JIP
+005a5e70	0	JG
+005aa1a0	0	xNVSE
+005ac1e0	0	script or frame function
+005ac750	0	script or frame function
+005ac7a0	0	script or frame function
+005accb0	0	YUP,xNVSE
+005af3f0	0	xNVSE
+005b5e40	0	YUP,xNVSE
+005b6cd0	0	NVTF
+005c67e0	0	YUP,xNVSE
+005d2860	0	JIP
+005e0d20	0	script or frame function
+005e1160	0	script or frame function
+005e13a0	0	xNVSE built in (ADR-0016)
+005e1550	0	xNVSE built in (ADR-0016)
+005e4810	0	ITR
+006047c0	0	JIP
+006155f0	0	ITR
+00619820	1	nv-rs dialogue topic index
+0061a310	1	JIP, nv-rs dialogue topic index
+0061a380	1	nv-rs dialogue topic index
+0061a5a0	1	nv-rs dialogue topic index
+00623cb0	0	ITR
+00646260	0	JIP
+00646360	0	JIP
+00646d00	0	JIP
+00651b50	0	nv-rs part lock left before face-gen loads
+0068f320	0	ITR
+006dd6f0	0	nv-rs crash and leak fixes
+007006c0	1	nv-rs screen fades cover wide screens
+007052f0	0	xNVSE
+00756490	1	nv-rs crash and leak fixes
+0075eac0	1	nv-rs crash and leak fixes
+0076bfe0	0	nv-rs crash and leak fixes
+00772c30	1	nv-rs crash and leak fixes
+00772d10	1	nv-rs crash and leak fixes
+0077a480	0	JIP
+0077f420	1	nv-rs crash and leak fixes
+0077f490	1	nv-rs crash and leak fixes
+00780140	1	nv-rs crash and leak fixes
+00780c50	1	nv-rs crash and leak fixes
+00780d60	1	nv-rs crash and leak fixes
+007838a0	1	nv-rs mod fit worn question
+0078ac60	0	JIP
+007acb60	0	nv-rs facial hair by race folder
+007adce0	0	nv-rs facial hair by race folder
+007b4b50	0	nv-rs facial hair by race folder
+007cb7d0	1	nv-rs the pause backdrop covers the screen
+008492b0	1	nv-rs half-loaded actor's level change
+00866770	0	HeapReplacer
+00866d10	0	HeapReplacer
+00866e00	0	HeapReplacer
+0086ba60	0	HeapReplacer
+0086bae0	0	HeapReplacer
+0086c600	0	HeapReplacer
+0086e650	0	script or frame function
+0086ff70	0	script or frame function
+008705d0	0	nv-rs scripts after the AI tasks
+008706b0	1	JIP, nv-rs smooth physics drawing
+00881d30	1	nv-rs half-loaded actor's level change
+00882b90	1	nv-rs half-loaded actor's level change
+00883240	1	nv-rs half-loaded actor's level change
+00883800	1	nv-rs half-loaded actor's level change
+008a06c0	0	ITR
+008a8dd0	0	JIP
+008b39f0	0	ITR
+008bca90	0	JIP
+008c1f80	1	nv-rs crash and leak fixes
+008d4e80	0	ITR
+008d9300	0	JIP (H01, its muzzle flash hook: a wrap reached through HighProcess' vtable word 01087f1c)
+00903180	0	kNVSE
+00932a00	0	nv-rs half-loaded actor's level change
+00932b70	1	nv-rs half-loaded actor's level change
+009334b0	1	nv-rs the player keeps the high process
+0095d3f0	0	xNVSE (the player's reload: a wrap reached through PlayerCharacter's vtable word 0108ae28)
+0095f6c0	1	nv-rs dragged bodies by time
+00960520	1	nv-rs dragged bodies by time
+009613c0	1	nv-rs dragged bodies by time
+00980110	0	ITR
+009801b0	0	ITR
+00981520	0	ITR
+00986c60	0	ITR
+009ac5a0	0	fixes preset guard
+009b5a30	0	JIP
+009da7c0	0	ITR
+009f996e	0	JIP
+00a09330	0	ITR
+00a09410	0	ITR
+00a0a270	0	ITR
+00a0a300	0	ITR
+00a239e0	0	JIP
+00a2e1b0	0	kNVSE
+00a2e280	0	kNVSE
+00a2f800	0	kNVSE
+00a30540	0	kNVSE
+00a30900	0	kNVSE
+00a30c80	0	kNVSE
+00a34ba0	0	kNVSE
+00a34f20	0	kNVSE
+00a35030	0	kNVSE
+00a37260	0	kNVSE
+00a39960	0	kNVSE
+00a3fdb0	0	kNVSE
+00a41110	0	kNVSE
+00a5b460	0	JG,JIP
+00a5b630	0	JG,JIP
+00a5b690	0	JG,JIP
+00a5fe30	1	nv-rs texture files read before the renderer's lock
+00a61890	0	nv-rs crash and leak fixes
+00a61a60	0	nv-rs crash and leak fixes
+00aa14d0	0	ModLimitFix,nv-rs direct file access
+00aa15f0	1	ModLimitFix,nv-rs direct file access
+00aa16d0	1	ModLimitFix,nv-rs direct file access
+00aa3e40	0	HeapReplacer
+00aa4060	0	HeapReplacer
+00aa4150	0	HeapReplacer
+00aa4200	0	HeapReplacer
+00aa42e0	0	HeapReplacer
+00aa44c0	0	HeapReplacer
+00aa4e40	1	nv-rs high-frame-rate slow motion
+00aa4ee0	1	nv-rs uncap
+00aa53f0	0	HeapReplacer
+00aa5410	0	HeapReplacer
+00aa5460	0	HeapReplacer
+00aa54a0	0	HeapReplacer
+00aa5610	0	HeapReplacer
+00aa58d0	0	HeapReplacer
+00aa5c80	0	HeapReplacer
+00aa6840	0	HeapReplacer
+00aa6f90	0	HeapReplacer
+00aa7030	0	HeapReplacer
+00aa7290	0	HeapReplacer
+00aa7300	0	HeapReplacer
+00aa7eb0	0	ModLimitFix,CellOffsetGenerator,nv-rs direct file access
+00aa81d0	1	nv-rs direct file access
+00aa85c0	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
+00aa8610	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
+00aa8660	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
+00ad89e0	0	ITR
+00ad8b60	0	ITR
+00ae5a50	0	ITR
+00aea4d0	1	nv-rs audio thread stopped at quit
+00afa550	0	JG,nv-rs direct file access
+00afa750	0	JG,nv-rs direct file access
+00afac20	0	JG,nv-rs direct file access
+00afac90	0	JG,nv-rs direct file access
+00afad00	0	JG,nv-rs direct file access
+00afb190	0	JG,nv-rs direct file access
+00afb2a0	0	JG,nv-rs direct file access
+00aff300	1	ModLimitFix,nv-rs direct file access
+00b004e0	1	ModLimitFix,nv-rs direct file access
+00b54090	0	DepthResolve
+00bb4740	0	nv-rs dead lights in a light list
+00bdf3e0	0	VanillaPlusTerrain
+00be0fe0	0	ShaderLoader
+00be1750	0	ShaderLoader
+00c058f0	1	nv-rs dead lights in a light list
+00c3d0e0	0	JG,nv-rs direct file access
+00c3d440	0	JG,nv-rs direct file access
+00c3dbf0	0	nv-rs loads finished in small steps
+00c3dfa0	0	nv-rs IO wait ends on completion
+00c43e90	0	nv-rs full screen written as read
+00c44280	0	nv-rs full screen taken as the borderless window
+00c65a80	1	nv-rs smooth physics drawing
+00c73170	1	nv-rs high-frame-rate landing
+00c903a0	0	nv-rs Havok reference counts without the global lock
+00c903b0	0	nv-rs Havok reference counts without the global lock
+00c90510	0	nv-rs Havok reference counts without the global lock
+00c905b0	0	nv-rs Havok reference counts without the global lock
+00c90670	0	nv-rs Havok reference counts without the global lock
+00c90740	0	nv-rs Havok reference counts without the global lock
+00cad480	0	ITR
+00caf4d0	0	ITR
+00d1f5a0	0	ITR
+00d1f690	0	ITR
+00d4cca0	0	ITR
+00d4cf10	0	ITR
+00d53a80	0	fixes preset guard
+00e6dc40	0	nv-rs texture files read before the renderer's lock
+00e90c70	0	fixes preset guard
+00ec89e9	0	ImprovedConsole
+00ec9907	1	ModLimitFix,nv-rs direct file access
+00eccf5d	0	HeapReplacer
+00ecd1c7	0	HeapReplacer
+00ecd291	3	HeapReplacer
+00ecd31f	0	HeapReplacer
+00ed0cdf	1	HeapReplacer
+00ed0d24	0	HeapReplacer
+00ed0d70	0	HeapReplacer
+00ed0dbe	0	HeapReplacer
+00eddd7d	0	HeapReplacer
+00ee1700	0	HeapReplacer
+00ee820a	0	JIP
+# Step 3.9 (JIP LN NVSE game patches): one block per group (measure/jip/PLAN-3.9-groups.md). A group adds
+# the addresses it wraps (with "JIP") in its own block only; addresses rise within a block and are never listed twice.
+#> 3.9 GA
+
+#> 3.9 GB
+
+#> 3.9 GC
+
+#> 3.9 GD
+
+#> 3.9 GE
+
+#> 3.9 GP
+
+#> 3.9 GH1
+
+#> 3.9 GH2
+
+#> 3.9 GF
+004f15a0	0	JIP
+00601c30	0	JIP
+
+#> 3.9 GS
+
+#> 3.9 GW
+005e3630	0	JIP
+00867a40	0	JIP
+00af01e0	0	JIP
+00af0290	0	JIP
+
+#> 3.9 GL
+
+#> 3.9 GX
+
+#> jip-cmds
+00728d60	0	JIP
+007304b0	0	JIP
+0075e650	0	JIP
+0077a5b0	0	JIP
+00782620	0	JIP

@@ -1,0 +1,235 @@
+use crate::forms::actor_base_data::node_next;
+use crate::forms::tesform::list_node_empty as node_is_empty;
+use crate::forms::unplaced_members::item as node_item;
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+layout! {
+    /// `BGSListForm` (Xbox PDB, 0x34 bytes there): 0x24 bytes on PC
+    /// (`CreateFormOfType` allocates that much), `TESForm` being 0x18.
+    pub struct BGSListForm: 0x24 {
+        /// `ListOfForms` (Xbox PDB): `BSSimpleList<TESForm *>`.
+        0x18 ListOfForms: Inline<engine_core::types::BSSimpleList>,
+        /// `iScriptAddedFormCount` (Xbox PDB).
+        0x20 iScriptAddedFormCount: u32,
+    }
+}
+/// "MASTERFILE: Unable to find form (%08X) on list form %s (%08X)."
+const MISSING_FORM_MESSAGE: u32 = 0x0103_35ec;
+
+/// Chunk signatures, as the words the exe compares.
+const SIG_EDID: u32 = 0x4449_4445;
+const SIG_OBND: u32 = 0x444e_424f;
+const SIG_LNAM: u32 = 0x4d41_4e4c;
+
+/// The list of a list form (`00500940`), for this file's own forms and for
+/// forms it got from a cast.
+fn list_of_forms(e: &mut Engine, form: u32) -> u32 {
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(form))
+    )
+    .into_ret()
+    .u32()
+}
+
+// Typed from 0058fd40
+/// Loads the form from `file`.
+pub fn fn_0058fd40(e: &mut Engine, this: Ptr<BGSListForm>, file: Ptr) -> bool {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(false))
+    );
+    loop {
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
+        if chunk == 0 {
+            break;
+        }
+        match chunk {
+            SIG_EDID => {
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                )
+                .into_ret()
+                .u32();
+                e.with_stack(size, |e, buffer| {
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(buffer),
+                            crate::word_as(0x200u32)
+                        )
+                    );
+                    e.vcall(this.addr(), 0x134, &args![buffer]);
+                });
+            }
+            SIG_OBND => {
+                e.vcall(this.addr(), 0xe0, &args![file]);
+            }
+            SIG_LNAM => {
+                e.with_stack(8, |e, locals| {
+                    let id_at = locals;
+                    let copy_at = locals.byte_add(4);
+                    e.mem.set_u32(id_at.addr(), 0);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(id_at)
+                        )
+                    );
+                    let id = e.mem.u32(id_at.addr());
+                    e.mem.set_u32(copy_at.addr(), id);
+                    let list = list_of_forms(e, this.addr());
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::list_append(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(copy_at)
+                        )
+                    );
+                });
+            }
+            _ => {}
+        }
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
+            break;
+        }
+    }
+    true
+}
+
+// Typed from 0058fe50
+/// `BGSListForm::InitItem`: unless form flag 0x8 is set, resolves every item of the list.
+pub fn bgs_list_form_init_item(e: &mut Engine, this: Ptr<BGSListForm>) {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    )
+    .into_ret()
+    .bool()
+    {
+        return;
+    }
+    let mut node = list_of_forms(e, this.addr());
+    let mut previous = 0u32;
+    e.with_stack(12, |e, locals| {
+        let id_at = locals;
+        let form_at = locals.byte_add(4);
+        let copy_at = locals.byte_add(8);
+        while node != 0 && !node_is_empty(e, node) {
+            let item = node_item(e, node);
+            e.mem.set_u32(id_at.addr(), item);
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(e, crate::word_as(this), crate::word_as(u32::MAX))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(id_at),
+                    crate::word_as(file)
+                )
+            );
+            let id = e.mem.u32(id_at.addr());
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(id))
+            )
+            .into_ret()
+            .u32();
+            e.mem.set_u32(form_at.addr(), form);
+            if form != 0 {
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(form_at)
+                    )
+                );
+                previous = node;
+                node = node_next(e, node);
+            } else {
+                let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
+                let name = e.vcall(this.addr(), 0x130, &args![]).u32();
+                let id = e.mem.u32(id_at.addr());
+                e.call(0x005b_5e40, &args![MISSING_FORM_MESSAGE, id, name, form_id]);
+                if previous != 0 {
+                    let id = e.mem.u32(id_at.addr());
+                    e.mem.set_u32(copy_at.addr(), id);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(copy_at)
+                        )
+                    );
+                    node = node_next(e, previous);
+                } else {
+                    typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_f7b0,
+                        crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                    );
+                }
+            }
+        }
+    });
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(true))
+    );
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x0058_fd40, fn_0058fd40(Ptr<BGSListForm>, Ptr) -> bool),
+        entry!(0x0058_fe50, bgs_list_form_init_item(Ptr<BGSListForm>)),
+    ]
+}

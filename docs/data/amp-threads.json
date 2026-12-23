@@ -1,0 +1,467 @@
+{
+ "T-01a253bc-13b3-719c-a3a2-c4e3b304f995": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "low",
+  "role": "batch"
+ },
+ "T-01a253bc-2393-7307-a33c-a60cedba9d92": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "low",
+  "role": "batch"
+ },
+ "T-01a2570f-4022-7666-8f38-8a801332c5e4": {
+  "model": "zhipuai/glm-5.3-flash",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a25e31-1e3a-7152-8790-6c58ef174c6b": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a26ed3-069f-730d-bb92-fd8a160fcc31": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "repair",
+  "via": "T3 Code"
+ },
+ "T-01a26ed3-5e72-7748-9617-b07598ca20b4": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a26f42-29ec-7073-a88b-72de34c552ce": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "repair",
+  "via": "T3 Code"
+ },
+ "T-01a26f42-58e8-709b-b0ff-339ab000f204": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "repair",
+  "via": "T3 Code"
+ },
+ "T-01a26f42-8a18-705e-97d8-e1617bdae2cd": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "batch",
+  "via": "T3 Code"
+ },
+ "T-01a26fcf-dfbf-724d-bdd4-d84d7879a9d9": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "medium",
+  "role": "repair",
+  "via": "T3 Code"
+ },
+ "T-01a26fe0-2ddb-773d-a44f-a662fb277d09": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "lead"
+ },
+ "T-01a26fe6-0fa5-736c-b79f-39caf9e08560": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a26fe6-180f-7039-bcf3-c0931d434306": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a26fe6-205d-7234-9334-d95d649472fc": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a26fe8-6f87-712d-a540-86224eb7be77": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a26fe8-7794-7769-8203-9bf141d31714": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a26fe8-866e-709d-b54d-c7bddbfb4e59": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ },
+ "T-01a27024-fc7a-76ec-ae47-19f7d8aea5c5": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-07ae-71b2-bd77-d7b6e9e0b9c7": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-2127-7189-9428-bd67607585d9": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-d774-77d6-bb4a-a55383320af4": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-e137-7330-be20-639551bb74fe": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-e89a-7320-b09b-a01c3483cfc5": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27025-efd2-7007-be64-b035a45dc496": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27026-b66f-7030-9bf7-a70b810c2a92": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27026-c107-71fd-881f-5fd0ad00c2eb": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27026-ce70-7039-90d4-55d06b2c5e0a": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27026-d7fb-7793-9598-d61b49fb1772": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a2705b-4497-7711-ac67-77e801c59c0a": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a2705b-9c84-71bb-8b91-03a58ee6a658": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a2705d-4929-7379-815c-a76095260b10": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27090-3445-71d7-9fb6-8e06243fcd10": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27090-3e0b-76bc-b33a-4386b9ebd19f": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27090-48e1-722d-8412-a0f28ec74df2": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-5b95-75fd-ae95-27b3b988c2a9": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-69a9-739b-a6ae-de77acc61e09": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-7257-70b3-99ce-680407b5369f": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-7bab-7211-824b-7a7e1b87c7a4": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-8500-7114-8316-a52679aeee01": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-ab1c-719f-8105-2ea39e4f2783": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27092-b575-756c-b9dc-287c2bff95f5": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a27093-d9bd-77ed-a0f0-8ebab31f6bdf": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a270a9-690d-702d-b7b7-ebffde38dae9": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a270c7-9ef0-75cd-be02-699e65a36875": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a270c7-a882-70a5-9605-88994f07b0fd": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "batch"
+ },
+ "T-01a2728a-c1cd-7042-8e5c-67690d178761": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-cb12-74db-810a-b35a976cda68": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-d83f-763a-9037-dbec2d0314f1": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-e23e-7280-a39d-2e3ae503cbde": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-eb42-7772-b550-1b1926eb9ee6": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-f6a8-74ad-9e9b-dc30a1dddeb5": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728a-fef1-76b7-9b30-7b108ee67f8b": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-06f5-7130-8379-f4a2c990528c": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-10ef-7029-91a1-b864dd9f3420": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-1928-74db-9b0b-f159b3c54b44": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-2068-72cf-b226-e73023d33120": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-28b9-778d-a91e-b8f8bc94530f": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-36cf-7455-8506-87c69f161f1e": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a2728b-3fc1-7432-ba08-615742357876": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-20e9-716e-963f-8a7556027034": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-295c-7221-8e6b-70443be74375": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-31b8-75c2-9c8d-a53f71755c47": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-3b03-70c0-adb4-28584be43e07": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-475b-7136-8ff1-30b4773dc33e": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-51d0-7741-a4c0-aa22dbd0de5d": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-5a1f-777e-8f11-db946a66a4e3": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-63d0-710c-ad62-1ec6cffca652": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-7010-7712-92dc-3bc8103cd95d": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-7a05-7332-a3c5-227d12c8641c": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-83d5-70b5-96a7-c931a853aa22": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-8a8f-7558-bec8-cc1a816c7bdb": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a272c1-a3df-7737-bd8d-4dca6f1c9d2a": {
+  "model": "openai/gpt-6.1-sol",
+  "effort": "medium",
+  "role": "repair"
+ },
+ "T-01a27302-0326-735e-8bb2-0c8b03dcb1dd": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-0bd0-7465-b835-aa198f06d28e": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-1e1e-7230-926a-ba0754a645c8": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-253b-7569-a3a7-2218eb0abc72": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-2ccd-73ba-ba0d-333ae950c52e": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-3baf-720f-a544-3a64154b942b": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-456c-75c1-9ab1-f281cbd4360f": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-4d3d-733c-b381-3106ca78fb5b": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-5af1-7761-b9d1-ec36eaea00aa": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-6405-75e5-9856-ac8b0c38cc08": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-6b1f-730f-80a6-e829f9dbdbfd": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-760f-76a8-8152-7cf14b639754": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-8314-7751-97a8-a6b0904be6fa": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-8cc6-778b-8754-b984df1dfea9": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-9669-7197-a9a1-955e1d894894": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-ad0b-7470-85b8-34eaf2b685cd": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27302-b69b-72e5-868e-f0eb3da94999": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "repair"
+ },
+ "T-01a27346-eaf2-73b8-8387-e830b269c5f1": {
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "role": "train"
+ },
+ "T-01a2763e-8e5c-70f1-802b-c6b57d992c14": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "lead"
+ },
+ "T-01a2793d-aa02-7717-9ebf-9b00f5ccc8b6": {
+  "model": "openai/gpt-6.3-astra",
+  "effort": "medium",
+  "role": "batch"
+ }
+}

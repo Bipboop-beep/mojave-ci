@@ -1,0 +1,343 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::copy16;
+use super::hkpgsk_dispatch::ld;
+use crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::dot3;
+use engine_core::prelude::*;
+const NO_HIT: u32 = 0x0104_da48;
+
+const RECORD_VTABLE: u32 = 0x010c_ebe0;
+
+const ZERO_DOUBLE: u32 = 0x0101_2060;
+
+type Vec4 = [f32; 4];
+
+fn fcom_status(st0: f64, operand: f64) -> u8 {
+    if st0.is_nan() || operand.is_nan() {
+        0x45
+    } else if st0 < operand {
+        0x01
+    } else if st0 == operand {
+        0x40
+    } else {
+        0
+    }
+}
+
+fn parity_even(status: u8) -> bool {
+    (status & 5).count_ones() % 2 == 0
+}
+
+fn step_lanes(scale: f32, direction: Vec4, position: Vec4) -> Vec4 {
+    [0, 1, 2, 3].map(|i| scale * direction[i] + position[i])
+}
+
+// Typed from 00daf540
+pub fn hkp_iterative_linear_cast_agent_linear_cast(
+    e: &mut Engine,
+    this: Ptr,
+    body: Ptr,
+    other: Ptr,
+    input: Ptr,
+    output: Ptr,
+    early_out: Ptr,
+) {
+    let t = this.addr();
+    let (a1, a2) = (body.addr(), other.addr());
+    let inp = input.addr();
+    let (out4, out5) = (output.addr(), early_out.addr());
+    e.with_stack(0x200, |e, frame| {
+        let f = frame.addr();
+        let record = f + 0x54;
+        let hit = f + 0x14;
+        let copy = f + 0xc4;
+        let motion = f + 0x114;
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+        let raise = x87_load32(e.mem.u32(inp + 0x64));
+        for i in 0..20 {
+            let word = e.mem.u32(inp + 4 * i);
+            e.mem.set_u32(copy + 4 * i, word);
+        }
+        let raised = x87_store32(x87_add(raise, x87_m32(e.mem.u32(copy + 8))));
+        e.mem.set_u32(copy + 8, raised);
+        e.mem.set_u32(record + 0x2c, big);
+        e.mem.set_u32(record + 4, big);
+        e.mem.set_u32(record, RECORD_VTABLE);
+        e.mem.set_u8(record + 8, 0);
+        e.vcall(t, 0x10, &args![a1, a2, copy, record]);
+        if e.mem.u8(record + 8) == 0 {
+            return;
+        }
+        let mut d = x87_load32(e.mem.u32(record + 0x2c));
+        copy16(e, record + 0x10, hit);
+        copy16(e, record + 0x20, hit + 0x10);
+        e.mem.set_u32(hit + 0x20, a1);
+        e.mem.set_u32(hit + 0x24, a2);
+        let limit = x87_load32(e.mem.u32(inp + 8));
+        if limit > d && out5 != 0 {
+            e.vcall(out5, 4, &args![hit]);
+            d = x87_load32(e.mem.u32(record + 0x2c));
+        }
+        let direction = ld(e, inp + 0x50);
+        st(e, f + 0xb4, direction);
+        let s = x87_load32(dot3(direction, ld(e, record + 0x20)).to_bits());
+        let f1 = x87_load32(x87_store32(x87_add(d, s)));
+        if f1 > 0.0 {
+            return;
+        }
+        let u = x87_load32(e.mem.u32(inp + 0x60));
+        let reach = x87_add(s, u);
+        // daf667..daf672: `TEST AH,1; JZ` leaves only when C0 is clear, so a NaN goes on.
+        let below_zero = !(reach)
+            .partial_cmp(&(e.mem.f64(ZERO_DOUBLE)))
+            .is_some_and(|order| order.is_ge());
+        if !below_zero {
+            return;
+        }
+        let list = e.mem.u32(inp + 0x68);
+        if x87_load32(e.mem.u32(list)) >= d {
+            if 0.0 < d {
+                let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(fraction) {
+                    return;
+                }
+                e.mem.set_u32(hit + 0x1c, fraction);
+            } else {
+                e.mem.set_u32(hit + 0x1c, x87_store32(0.0));
+            }
+            e.vcall(out4, 4, &args![hit]);
+            return;
+        }
+        let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+        e.mem.set_u32(hit + 0x1c, fraction);
+        let second = f + 0x84;
+        e.mem.set_u32(second, RECORD_VTABLE);
+        e.mem.set_u8(second + 8, 0);
+        e.mem.set_u32(second + 0x2c, big);
+        e.mem.set_u32(second + 4, big);
+        let source_motion = e.mem.u32(a1 + 8);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
+        .ptr::<()>();
+        let body_record = f + 0x44;
+        let first_word = e.mem.u32(a1);
+        e.mem.set_u32(body_record + 0xc, a1);
+        e.mem.set_u32(body_record + 8, motion);
+        e.mem.set_u32(body_record, first_word);
+        e.mem.set_u32(body_record + 4, 0xffff_ffff);
+        let mut remaining = (e.mem.u32(list + 4) as i32).wrapping_sub(1);
+        if remaining >= 0 {
+            let mut step = ld(e, f + 0xb4);
+            loop {
+                e.mem.set_u32(second + 0x2c, big);
+                e.mem.set_u32(second + 4, big);
+                let current_bits = e.mem.u32(hit + 0x1c);
+                let current = x87_load32(current_bits);
+                e.mem.set_u8(second + 8, 0);
+                let state = e.mem.u32(a1 + 8);
+                let position = ld(e, state + 0x30);
+                let moved = step_lanes(f32::from_bits(x87_store32(current)), step, position);
+                st(e, motion + 0x30, moved);
+                e.vcall(t, 0x10, &args![body_record, a2, copy, second]);
+                step = ld(e, inp + 0x50);
+                let slope = x87_load32(dot3(step, ld(e, second + 0x20)).to_bits());
+                // daf7ff..daf808: as above, a NaN goes on.
+                let negative = !(slope)
+                    .partial_cmp(&(0.0))
+                    .is_some_and(|order| order.is_ge());
+                if !negative {
+                    return;
+                }
+                let drop = x87_load32(x87_store32(-slope));
+                let product = x87_load32(x87_store32(x87_mul(current, drop)));
+                let d2 = x87_load32(e.mem.u32(second + 0x2c));
+                if x87_add(product, d2) > drop {
+                    return;
+                }
+                let refined_bits = x87_store32(x87_add(current, x87_div(d2, drop)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(refined_bits) {
+                    return;
+                }
+                copy16(e, second + 0x20, hit + 0x10);
+                e.mem.set_u32(hit + 0x1c, refined_bits);
+                copy16(e, second + 0x10, hit);
+                let list_now = e.mem.u32(inp + 0x68);
+                let first = x87_load32(e.mem.u32(list_now));
+                // daf882..daf889: a NaN takes the next entry.
+                if !(first)
+                    .partial_cmp(&(d2))
+                    .is_some_and(|order| order.is_ge())
+                {
+                    remaining -= 1;
+                    if remaining >= 0 {
+                        continue;
+                    }
+                }
+                break;
+            }
+        }
+        e.vcall(out4, 4, &args![hit]);
+    });
+}
+
+// Typed from 00daf8e0
+pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
+    e: &mut Engine,
+    body: Ptr,
+    other: Ptr,
+    input: Ptr,
+    collector: Ptr,
+    start_collector: Ptr,
+) {
+    let (p1, p2) = (body.addr(), other.addr());
+    let inp = input.addr();
+    let (out4, out5) = (collector.addr(), start_collector.addr());
+    // `s` below is the 16-byte-aligned stack frame after the three register pushes.
+    e.with_stack(0x1d0, |e, frame| {
+        let s = frame.addr();
+        let record = s + 0x90;
+        let hit = s + 0x60;
+        let copy = s + 0xd0;
+        let second = s + 0x30;
+        let body_record = s + 0x20;
+        let motion = s + 0x120;
+        // 00daf8ec: FLD [0104da48], FST/FSTP into the record's two distance floats.
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+        e.mem.set_u32(record + 0x2c, big);
+        e.mem.set_u32(record + 4, big);
+        let dispatcher = e.mem.u32(inp);
+        let raise = x87_load32(e.mem.u32(inp + 0x64));
+        for i in 0..20 {
+            let word = e.mem.u32(inp + 4 * i);
+            e.mem.set_u32(copy + 4 * i, word);
+        }
+        let raised = x87_add(raise, x87_m32(e.mem.u32(copy + 8)));
+        e.mem.set_u32(copy + 8, x87_store32(raised));
+        e.mem.set_u32(record, RECORD_VTABLE);
+        e.mem.set_u8(record + 8, 0);
+        let type_a = e.mem.u32(e.mem.u32(p1) + 0xc);
+        let type_b = e.mem.u32(e.mem.u32(p2) + 0xc);
+        let index_at = (type_a.wrapping_add(0xd) << 5)
+            .wrapping_add(type_b)
+            .wrapping_add(dispatcher);
+        let index = u32::from(e.mem.u8(index_at));
+        let function = e
+            .mem
+            .u32(dispatcher.wrapping_add(index * 0x14).wrapping_add(0x9a8));
+        e.call(function, &args![p1, p2, copy, record]);
+        if e.mem.u8(record + 8) == 0 {
+            return;
+        }
+        // 00daf989
+        let mut d = x87_load32(e.mem.u32(record + 0x2c));
+        copy16(e, record + 0x20, hit + 0x10);
+        let limit = x87_load32(e.mem.u32(inp + 8));
+        e.mem.set_u32(hit + 0x20, p1);
+        e.mem.set_u32(hit + 0x24, p2);
+        copy16(e, record + 0x10, hit);
+        if fcom_status(limit, d) & 0x41 == 0 && out5 != 0 {
+            e.vcall(out5, 4, &args![hit]);
+            d = x87_load32(e.mem.u32(record + 0x2c));
+        }
+        // 00daf9e0
+        let direction = ld(e, inp + 0x50);
+        st(e, s + 0xc0, direction);
+        let slope_s = x87_load32(dot3(direction, ld(e, record + 0x20)).to_bits());
+        let f1 = x87_load32(x87_store32(x87_add(d, slope_s)));
+        if fcom_status(f1, 0.0) & 0x41 == 0 {
+            return;
+        }
+        // 00dafa33
+        let reach = x87_add(slope_s, x87_load32(e.mem.u32(inp + 0x60)));
+        if fcom_status(reach, e.mem.f64(ZERO_DOUBLE)) & 1 == 0 {
+            return;
+        }
+        let list = e.mem.u32(inp + 0x68);
+        if fcom_status(x87_load32(e.mem.u32(list)), d) & 1 == 0 {
+            // 00dafa59
+            if !parity_even(fcom_status(0.0, d)) {
+                // 00dafa65
+                let product = x87_mul(x87_sub(d, f1), x87_load32(e.mem.u32(out4 + 4)));
+                let q = x87_load32(x87_store32(product));
+                if !parity_even(fcom_status(q, d)) {
+                    return;
+                }
+            }
+            // 00dafa87 / 00dafa9e: the FLDZ goes to the fraction.
+            e.mem.set_u32(hit + 0x1c, x87_store32(0.0));
+            e.vcall(out4, 4, &args![hit]);
+            return;
+        }
+        // 00dafab9
+        let source_motion = e.mem.u32(p1 + 8);
+        e.mem.set_u32(second, RECORD_VTABLE);
+        let mut fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+        e.mem.set_u8(second + 8, 0);
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+        e.mem.set_u32(second + 0x2c, big);
+        e.mem.set_u32(second + 4, big);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
+        .ptr::<()>();
+        let first_word = e.mem.u32(p1);
+        e.mem.set_u32(body_record + 0xc, p1);
+        e.mem.set_u32(body_record + 8, motion);
+        e.mem.set_u32(body_record, first_word);
+        e.mem.set_u32(body_record + 4, 0xffff_ffff);
+        let mut remaining = (e.mem.u32(list + 4) as i32).wrapping_sub(1);
+        if remaining < 0 {
+            e.vcall(out4, 4, &args![hit]);
+            return;
+        }
+        // 00dafb17: the direction copy, then input + 0x50 again from the second pass on.
+        let mut step = ld(e, s + 0xc0);
+        loop {
+            // 00dafb20
+            let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+            let state = e.mem.u32(p1 + 8);
+            e.mem.set_u32(second + 0x2c, big);
+            e.mem.set_u8(second + 8, 0);
+            e.mem.set_u32(second + 4, big);
+            let position = ld(e, state + 0x30);
+            let moved = step_lanes(f32::from_bits(fraction), step, position);
+            st(e, motion + 0x30, moved);
+            e.call(function, &args![body_record, p2, copy, second]);
+            if e.mem.u8(second + 8) == 0 {
+                return;
+            }
+            // 00dafb7d
+            let current = x87_load32(fraction);
+            let normal = ld(e, second + 0x20);
+            step = ld(e, inp + 0x50);
+            copy16(e, second + 0x10, hit);
+            st(e, hit + 0x10, normal);
+            e.mem.set_u32(hit + 0x1c, x87_store32(current));
+            let slope = x87_load32(dot3(step, normal).to_bits());
+            if fcom_status(slope, 0.0) & 1 == 0 {
+                return;
+            }
+            // 00dafbd4: FCHS, through the stack slot.
+            let drop = x87_load32(x87_store32(-slope));
+            let product = x87_load32(x87_store32(x87_mul(drop, current)));
+            let d2 = x87_load32(e.mem.u32(second + 0x2c));
+            if fcom_status(x87_add(product, d2), drop) & 0x41 == 0 {
+                return;
+            }
+            // 00dafbfd
+            let first = x87_load32(e.mem.u32(e.mem.u32(inp + 0x68)));
+            if fcom_status(first, d2) & 1 == 0 {
+                break;
+            }
+            // 00dafc0b
+            fraction = x87_store32(x87_add(current, x87_div(d2, drop)));
+            let refined = x87_load32(fraction);
+            let allowed = x87_load32(e.mem.u32(out4 + 4));
+            if !parity_even(fcom_status(allowed, refined)) {
+                return;
+            }
+            remaining = remaining.wrapping_sub(1);
+            if remaining < 0 {
+                break;
+            }
+        }
+        // 00dafc2f / 00dafc4b
+        e.vcall(out4, 4, &args![hit]);
+    });
+}

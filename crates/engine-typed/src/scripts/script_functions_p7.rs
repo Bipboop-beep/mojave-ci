@@ -1,0 +1,1072 @@
+use super::script_args::ScriptArgs;
+use crate::crt::low_word;
+use crate::native::to_float;
+
+use engine_core::prelude::*;
+use engine_core::x87::x87_step;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+/// RTTI type descriptor of `TESObjectREFR` (`.?AVTESObjectREFR@@`).
+pub(crate) const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
+/// RTTI type descriptor of `Actor` (`.?AVActor@@`).
+pub(crate) const RTTI_ACTOR: u32 = 0x0118_46d4;
+
+// ---- Globals and constants ---------------------------------------------------
+
+/// The `PlayerCharacter` singleton pointer.
+const PLAYER: u32 = 0x011d_ea3c;
+/// The process lists singleton (the `this` of [`PROCESS_LISTS_VISIT`]).
+const PROCESS_LISTS: u32 = 0x011e_0e80;
+/// Pointer to the object whose list [`LIST_FIRST_NODE`] walks.
+const LIST_OWNER: u32 = 0x011c_3f2c;
+
+/// Virtual slot `0x100` of a reference: a test returning `AL`.
+const REFERENCE_TEST_SLOT: u32 = 0x100;
+/// `Character::Character` (Xbox PDB), `thiscall` on the new block.
+const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
+/// `Creature::Creature` (Xbox PDB), `thiscall` on the new block.
+const CREATURE_CONSTRUCT: u32 = 0x008d_43a0;
+/// The object `0043d4d0` is called on.
+const GAME_MODE_OBJECT: u32 = 0x011c_3ea4;
+/// `cdecl` (`queue, message, three words`), `fallout/misc`: sends a message
+/// to the task queue.
+const TASK_QUEUE_SEND: u32 = 0x0087_a8b0;
+/// The message `005d9b20` sends instead of running `005d9bc0` directly.
+const TASK_MESSAGE_11DF: u32 = 0x11df;
+/// Virtual slot `0x21c` of a reference: a test returning `AL`.
+const REFERENCE_SLOT_21C: u32 = 0x21c;
+/// Virtual slot `0x33c` of the process, 13 words (`MiddleHighProcess::
+/// EnterCombat` at this offset in the Xbox PDB).
+const PROCESS_SLOT_33C: u32 = 0x33c;
+
+/// Virtual slot `0xf8` of a form (`IsActorBase` in the Xbox PDB).
+const FORM_IS_ACTOR_BASE_SLOT: u32 = 0xf8;
+/// Virtual slot `0x48` of a form (`AddChange` in the Xbox PDB): a flag word.
+const FORM_SLOT_48: u32 = 0x48;
+/// Virtual slot `0x1f4` of a reference: returns a word.
+const REFERENCE_SLOT_1F4: u32 = 0x1f4;
+/// Virtual slot `0x228` of a new actor (`cell`).
+const ACTOR_SLOT_228: u32 = 0x228;
+/// The `double` 100.0 `005d9bc0` divides the percentage by.
+const HUNDRED: u32 = 0x0101_7a40;
+
+// ---- Callees, slots and globals of the commands from 005da690 -----------------
+
+/// Virtual slot `0x218` of a reference: a test returning `AL` (the commands
+/// `005da690` and `005da810` need it true on both references).
+const REFERENCE_TEST_SLOT_218: u32 = 0x218;
+/// Virtual slot `0x3c8` of a reference (`item, float, 1`): lowers the health
+/// of an equipped item by the float.
+const REFERENCE_LOWER_ITEM_HEALTH_SLOT: u32 = 0x3c8;
+/// Virtual slot `0x148` of a process: the item change (equipped weapon) the
+/// health commands work on, or 0.
+const PROCESS_EQUIPPED_ITEM_SLOT: u32 = 0x148;
+/// Virtual slot `0xfc` of a process (`reference, x, y, z`).
+const PROCESS_SLOT_FC: u32 = 0xfc;
+/// `ItemChange::HasModEffectActive_ov2` (Xbox PDB), `thiscall` (`effect`),
+/// `AL`.
+const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
+/// The `TES` singleton pointer.
+const TES_SINGLETON: u32 = 0x011d_ea10;
+/// The float `005db290` passes to [`ACTOR_FADE_SKINS`] when any flag is set
+/// (0.5 in the exe).
+const FADE_SKINS_STRENGTH: u32 = 0x0101_6248;
+
+/// The player singleton (`[0x011dea3c]`).
+fn player(e: &mut Engine) -> u32 {
+    e.global::<u32>(PLAYER)
+}
+
+/// [`ScriptArgs::parse_into`] for a command that ignores the parse result: the values
+/// left in the locals, whether or not the parameters parsed.
+fn parse_values<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -> [u32; N] {
+    let block = e.mem.alloc(4 * low_word(N as u64));
+    let mut outs = [0u32; N];
+    for (i, value) in init.iter().enumerate() {
+        outs[i] = block + 4 * low_word(i as u64);
+        e.mem.set_u32(outs[i], *value);
+    }
+    a.parse(e, &outs);
+    let mut values = init;
+    for (i, value) in values.iter_mut().enumerate() {
+        *value = e.mem.u32(outs[i]);
+    }
+    e.mem.free(block);
+    values
+}
+
+// Typed from 005d9810
+/// A function command that makes a new actor from an actor base form.
+pub fn fn_005d9810(e: &mut Engine, a: ScriptArgs) -> bool {
+    e.mem.set_f64(a.result.addr(), 0.0);
+    let Some([form, count, zone]) = a.parse_into(e, [0, 4, 0]) else {
+        return false;
+    };
+    if form == 0 || !e.vcall(form, FORM_IS_ACTOR_BASE_SLOT, &args![]).bool() || a.this_obj.is_null()
+    {
+        return true;
+    }
+    let this_obj = a.this_obj.addr();
+    let form_type = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    )
+    .into_ret()
+    .u32();
+    let (size, construct) = match form_type {
+        0x2a => (0x1c8u32, CHARACTER_CONSTRUCT),
+        0x2b => (0x1c0u32, CREATURE_CONSTRUCT),
+        _ => return true,
+    };
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .into_ret()
+    .u32();
+    let made = if block == 0 {
+        0
+    } else {
+        e.call(construct, &args![block]).u32()
+    };
+    if made == 0 {
+        return true;
+    }
+    if zone != 0 {
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7dd0,
+            crate::cell_refs::refr_ownership::set_encounter_zone(
+                e,
+                crate::word_as(made),
+                crate::word_as(zone)
+            )
+        );
+    }
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(made))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_1540,
+        crate::extra_data::followers::set_lev_crea_modifier(
+            e,
+            crate::word_as(list),
+            crate::word_as(count)
+        )
+    );
+    e.vcall(made, FORM_SLOT_48, &args![0x4000_0000u32]);
+    let parent_cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(this_obj))
+    )
+    .into_ret()
+    .u32();
+    e.vcall(made, ACTOR_SLOT_228, &args![parent_cell]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5690,
+        crate::cell_refs::operations::tes_object_refr_set_object_reference(
+            e,
+            crate::word_as(made),
+            crate::word_as(form)
+        )
+    );
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_cdb0,
+        crate::forms::actor_base_data::has_actor_template_again(e, crate::word_as(form + 0x30))
+    )
+    .into_ret()
+    .bool()
+    {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_ce10,
+            crate::forms::actor_base_data::apply_template(
+                e,
+                crate::word_as(form + 0x30),
+                crate::word_as(made)
+            )
+        );
+    }
+    let mut cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(this_obj))
+    )
+    .into_ret()
+    .u32();
+    if cell != 0
+        && !typed_call!(
+            crate::game_update::FAMILY,
+            0x0042_5fd0,
+            crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
+        )
+        .into_ret()
+        .bool()
+    {
+        cell = 0;
+    }
+    let world_space = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(this_obj)
+        )
+    )
+    .into_ret()
+    .u32();
+    let field = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(this_obj))
+    )
+    .into_ret()
+    .u32();
+    let word = e.vcall(this_obj, REFERENCE_SLOT_1F4, &args![]).u32();
+    let saved = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, made));
+    let data_handler = e.global::<u32>(LIST_OWNER);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_98a0,
+        crate::forms::plugin_loading::place_reference_in_world(
+            e,
+            crate::word_as(data_handler),
+            crate::word_as(saved),
+            crate::word_as(word),
+            crate::word_as(field),
+            crate::word_as(cell),
+            crate::word_as(world_space),
+            crate::word_as(made),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_a010,
+        crate::forms::methods::tesdatahandler_clear_offset(
+            e,
+            crate::word_as(made),
+            crate::word_as(0u32)
+        )
+    );
+    let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, made));
+    e.with_stack(4, |e, cell| {
+        e.mem.set_u32(cell.addr(), id);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_cc70,
+            crate::scripts::tesscript::script_put_numeric_id_in_double(
+                e,
+                crate::word_as(cell),
+                crate::word_as(a.result)
+            )
+        );
+    });
+    true
+}
+
+// Typed from 005d9b20
+/// Parses two integers.
+pub fn fn_005d9b20(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([first, second]) = a.parse_into(e, [0, 0]) else {
+        return false;
+    };
+    let mode = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, crate::word_as(GAME_MODE_OBJECT))
+    )
+    .into_ret()
+    .u32();
+    if (e.mem.u32(mode) as i32) > 1 {
+        let queue = typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        )
+        .into_ret()
+        .u32();
+        e.call(
+            TASK_QUEUE_SEND,
+            &args![queue, TASK_MESSAGE_11DF, a.this_obj, first, second],
+        );
+    } else {
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_9bc0,
+            crate::scripts::quest_commands::blend_face(
+                e,
+                crate::word_as(a.this_obj),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
+    }
+    true
+}
+
+/// The tail the alarm paths of `005da2a0` share: `Actor::AttackAlarm` on
+/// `alarmed`, then the 13-word virtual call (slot `0x33c`) of the process of
+/// `process_owner` with `target` and the player.
+fn raise_alarm(e: &mut Engine, alarmed: u32, process_owner: u32, target: u32) {
+    let player = player(e);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008c_0460,
+        crate::ai::actor_p7::attack_alarm(
+            e,
+            crate::word_as(alarmed),
+            crate::word_as(player),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
+    let process = typed_call!(
+        leaf::FAMILY,
+        0x008d_8520,
+        leaf::word_at_68(e, process_owner)
+    );
+    e.vcall(
+        process,
+        PROCESS_SLOT_33C,
+        &args![target, player, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32, 0u32],
+    );
+}
+
+// Typed from 005da2a0
+/// A command run on an actor: parses an actor and an id.
+pub fn fn_005da2a0(e: &mut Engine, a: ScriptArgs) -> bool {
+    let [target, id] = parse_values(e, a, [0, 0]);
+    let this_obj = a.this_obj.addr();
+    if !e.vcall(this_obj, REFERENCE_TEST_SLOT, &args![]).bool() {
+        return true;
+    }
+    let player = player(e);
+    if target == 0 && id == 0 {
+        raise_alarm(e, this_obj, this_obj, this_obj);
+        return true;
+    }
+    if target != 0
+        && target != player
+        && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target)) != 0
+    {
+        raise_alarm(e, target, target, target);
+        return true;
+    }
+    if id != 0 {
+        let found = typed_call!(
+            crate::ai::FAMILY,
+            0x0097_0b30,
+            crate::ai::process_lists::pick_actor_in_faction(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(id),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        )
+        .into_ret()
+        .u32();
+        if found != 0 {
+            if !e.vcall(found, REFERENCE_SLOT_21C, &args![]).bool() {
+                raise_alarm(e, found, found, found);
+            } else if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7790,
+                crate::cell_refs::refr_ownership::owner(e, crate::word_as(found))
+            )
+            .into_ret()
+            .u32()
+                != 0
+            {
+                let owner = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_7790,
+                    crate::cell_refs::refr_ownership::owner(e, crate::word_as(found))
+                )
+                .into_ret()
+                .u32();
+                let owner_actor = if typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+                )
+                .into_ret()
+                .u32()
+                    == 8
+                {
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0097_0b30,
+                        crate::ai::process_lists::pick_actor_in_faction(
+                            e,
+                            crate::word_as(PROCESS_LISTS),
+                            crate::word_as(owner),
+                            crate::word_as(0u32),
+                            crate::word_as(1u32)
+                        )
+                    )
+                    .into_ret()
+                    .u32()
+                } else {
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0097_0a20,
+                        crate::ai::process_lists::get_actor_ref_in_high(
+                            e,
+                            crate::word_as(PROCESS_LISTS),
+                            crate::word_as(owner),
+                            crate::word_as(0u32)
+                        )
+                    )
+                    .into_ret()
+                    .u32()
+                };
+                if owner_actor != 0 {
+                    raise_alarm(e, owner_actor, found, found);
+                }
+            }
+        }
+    }
+    true
+}
+
+// Typed from 005da540
+/// Closes the console and queues the creation of menu 9 for the player: `QueueMenuCreate(9, player,
+/// 0, 0, 1, 0)`.
+pub fn fn_005da540(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3da0,
+        crate::interface::interface_cpp::interface_close_console(e)
+    );
+    let player = player(e);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(9u32), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words 9u32, player, 0u32, 0u32, 1u32 ; unused 0u32);
+    true
+}
+
+// Typed from 005da630
+/// `Script::ShowTutorialMenu`: when `005d4a40` holds, parses an integer and creates the tutorial
+/// menu for it.
+pub fn script_show_tutorial_menu(e: &mut Engine, a: ScriptArgs) -> bool {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_4a40,
+        crate::scripts::commands::fn_005d4a40(e)
+    )
+    .into_ret()
+    .bool()
+    {
+        let [value] = parse_values(e, a, [0]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007e_8890,
+            crate::interface::tutorialmenu::tutorial_menu_create(
+                e,
+                crate::word_as(value),
+                crate::word_as(0u32)
+            )
+        );
+    }
+    true
+}
+
+// Typed from 005da690
+/// Parses a signed integer and moves a selection along the chain of an actor's base form.
+pub fn fn_005da690(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([count]) = a.parse_into(e, [0]) else {
+        return false;
+    };
+    let mut remaining = count as i32;
+    let this_obj = a.this_obj.addr();
+    if remaining != 0
+        && this_obj != 0
+        && e.vcall(this_obj, REFERENCE_TEST_SLOT_218, &args![]).bool()
+    {
+        let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this_obj));
+        let start = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x10c));
+        let mut node = start;
+        while remaining != 0 {
+            if remaining < 0 {
+                let link = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_a7d0,
+                    crate::scripts::fields::tesscriptfunctions_read_u32_at_508(
+                        e,
+                        crate::word_as(Ptr::<()>::new(node))
+                    )
+                )
+                .into_ret()
+                .u32();
+                if link == 0 {
+                    remaining = 0;
+                } else {
+                    node = link;
+                    remaining += 1;
+                }
+            } else {
+                let link = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_a7f0,
+                    crate::scripts::fields::tesscriptfunctions_read_u32_at_504(
+                        e,
+                        crate::word_as(Ptr::<()>::new(node))
+                    )
+                )
+                .into_ret()
+                .u32();
+                if link == 0 {
+                    remaining = 0;
+                } else {
+                    node = link;
+                    remaining -= 1;
+                }
+            }
+        }
+        if node != start {
+            let reference = if e.vcall(this_obj, REFERENCE_TEST_SLOT, &args![]).bool() {
+                this_obj
+            } else {
+                0
+            };
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_b240,
+                crate::forms::entry_conditions::tes_race_form_update_set_word_at_4(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(node),
+                    crate::word_as(reference)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_3fa0,
+                crate::ai::character::reset_3d(e, crate::word_as(this_obj))
+            );
+        }
+    }
+    true
+}
+
+// Typed from 005da810
+/// Parses a reference and copies its selection position onto `thisObj`'s.
+pub fn fn_005da810(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([source]) = a.parse_into(e, [0]) else {
+        return false;
+    };
+    let this_obj = a.this_obj.addr();
+    if source != 0
+        && e.vcall(source, REFERENCE_TEST_SLOT_218, &args![]).bool()
+        && this_obj != 0
+        && e.vcall(this_obj, REFERENCE_TEST_SLOT_218, &args![]).bool()
+    {
+        let target_base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this_obj));
+        let source_base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, source));
+        let target_start = typed_call!(
+            leaf::FAMILY,
+            0x0072_6070,
+            leaf::word_at_4(e, target_base + 0x10c)
+        );
+        let source_start = typed_call!(
+            leaf::FAMILY,
+            0x0072_6070,
+            leaf::word_at_4(e, source_base + 0x10c)
+        );
+        if source_start != target_start {
+            let mut steps = 0u32;
+            let mut target_node = target_start;
+            loop {
+                let link = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_a7d0,
+                    crate::scripts::fields::tesscriptfunctions_read_u32_at_508(
+                        e,
+                        crate::word_as(Ptr::<()>::new(target_node))
+                    )
+                )
+                .into_ret()
+                .u32();
+                if link == 0 {
+                    break;
+                }
+                target_node = link;
+                steps += 1;
+            }
+            let mut source_node = source_start;
+            loop {
+                let link = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_a7d0,
+                    crate::scripts::fields::tesscriptfunctions_read_u32_at_508(
+                        e,
+                        crate::word_as(Ptr::<()>::new(source_node))
+                    )
+                )
+                .into_ret()
+                .u32();
+                if link == 0 {
+                    break;
+                }
+                source_node = link;
+            }
+            loop {
+                let link = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_a7f0,
+                    crate::scripts::fields::tesscriptfunctions_read_u32_at_504(
+                        e,
+                        crate::word_as(Ptr::<()>::new(source_node))
+                    )
+                )
+                .into_ret()
+                .u32();
+                if link == 0 || steps == 0 {
+                    break;
+                }
+                source_node = link;
+                steps -= 1;
+            }
+            typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_70e0,
+                crate::facegen::model_files::clear_body_textures(e, crate::word_as(target_base))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_b240,
+                crate::forms::entry_conditions::tes_race_form_update_set_word_at_4(
+                    e,
+                    crate::word_as(target_base),
+                    crate::word_as(source_node),
+                    crate::word_as(0u32)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_3fa0,
+                crate::ai::character::reset_3d(e, crate::word_as(this_obj))
+            );
+        }
+    }
+    true
+}
+
+// Typed from 005dab90
+/// Parses a reference and an integer.
+pub fn fn_005dab90(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([reference, flag]) = a.parse_into(e, [0, 0]) else {
+        return false;
+    };
+    if reference != 0 {
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_ac10,
+            crate::scripts::methods::tesscriptfunctions_set_offset_6(
+                e,
+                crate::word_as(Ptr::<()>::new(reference)),
+                crate::word_as((flag == 0) as u8)
+            )
+        );
+        e.vcall(reference, FORM_SLOT_48, &args![2u32]);
+    }
+    true
+}
+
+// Typed from 005dac80
+/// Without a `thisObj` it succeeds at once, without parsing.
+pub fn fn_005dac80(e: &mut Engine, a: ScriptArgs) -> bool {
+    if a.this_obj.is_null() {
+        return true;
+    }
+    let Some([reference, first, second]) = a.parse_into(e, [0, 0, 3]) else {
+        return false;
+    };
+    if reference != 0
+        && e.vcall(reference, REFERENCE_TEST_SLOT, &args![]).bool()
+        && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, reference)) != 0
+    {
+        let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, reference));
+        let point = e
+            .vcall(a.this_obj.addr(), REFERENCE_SLOT_1F4, &args![])
+            .u32();
+        let words = [e.mem.u32(point), e.mem.u32(point + 4), e.mem.u32(point + 8)];
+        e.vcall(
+            process,
+            PROCESS_SLOT_FC,
+            // 005dad1d: the three words pushed before slot 0x1f4 (no stack words)
+            // are the last three of slot 0xfc (RET 0x1c).
+            &args![reference, words[0], words[1], words[2], first, second, a.this_obj],
+        );
+    }
+    true
+}
+
+// Typed from 005dad70
+/// Sets the byte at `player + 0xdf2` to 1.
+pub fn fn_005dad70(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
+    let player = player(e);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_add0,
+        crate::scripts::fields::tesscriptfunctions_write_u8_at_df2(
+            e,
+            crate::word_as(Ptr::<()>::new(player)),
+            crate::word_as(1u8)
+        )
+    );
+    let tes = e.global::<u32>(TES_SINGLETON);
+    if typed_call!(
+        crate::multibound::FAMILY,
+        0x004f_d3e0,
+        crate::multibound::getters::world_space(e, crate::word_as(tes))
+    )
+    .into_ret()
+    .u32()
+        != 0
+    {
+        let world = typed_call!(
+            crate::multibound::FAMILY,
+            0x004f_d3e0,
+            crate::multibound::getters::world_space(e, crate::word_as(tes))
+        )
+        .into_ret()
+        .u32();
+        if typed_call!(
+            crate::game_update::FAMILY,
+            0x0058_6170,
+            crate::game_update::cell_frame::world_terrain_manager(e, crate::word_as(world))
+        )
+        .into_ret()
+        .u32()
+            != 0
+        {
+            let world = typed_call!(
+                crate::multibound::FAMILY,
+                0x004f_d3e0,
+                crate::multibound::getters::world_space(e, crate::word_as(tes))
+            )
+            .into_ret()
+            .u32();
+            let terrain = typed_call!(
+                crate::game_update::FAMILY,
+                0x0058_6170,
+                crate::game_update::cell_frame::world_terrain_manager(e, crate::word_as(world))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d060,
+                crate::distant_terrain::runs::visit_root_payloads(e, crate::word_as(terrain))
+            );
+        }
+    }
+    true
+}
+
+/// The item change (the equipped weapon) of `thisObj` that the two health
+/// commands work on: `thisObj` must exist and pass the virtual test `0x100`,
+/// have a process (`GetSavedAcquireObject`, asked twice) whose virtual slot
+/// `0x148` returns a non-zero item change.
+fn equipped_item(e: &mut Engine, this_obj: u32) -> Option<u32> {
+    if this_obj == 0
+        || !e.vcall(this_obj, REFERENCE_TEST_SLOT, &args![]).bool()
+        || typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this_obj)) == 0
+    {
+        return None;
+    }
+    let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this_obj));
+    let item = e.vcall(process, PROCESS_EQUIPPED_ITEM_SLOT, &args![]).u32();
+    (item != 0).then_some(item)
+}
+
+/// Brings the health of `item` to `target`. Compared with its current
+/// health (`GetItemHealth(0)`): a difference that is not positive is taken
+/// off through `thisObj`'s virtual slot `0x3c8` (`item, -difference, 1`).
+/// A positive one raises the health with `SetItemHealth(item, health,
+/// container changes of thisObj's extra data list, first extra data list of
+/// the item, 1)`, where `health` is `target`, or the smaller of `target` and
+/// `ceiling` (`0040ebd0`, which gives its second argument when that is not
+/// greater than the first).
+fn change_item_health(e: &mut Engine, this_obj: u32, item: u32, target: f32, ceiling: Option<f32>) {
+    let current = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .f32();
+    let difference = to_float(target as f64 - current as f64);
+    if difference > 0.0 {
+        let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
+        let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
+        let first_extra_list = e.mem.u32(data);
+        let extra_list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this_obj)
+            )
+        )
+        .into_ret()
+        .u32();
+        let changes = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8520,
+            crate::extra_data::access::container_changes(e, crate::word_as(extra_list))
+        )
+        .into_ret()
+        .u32();
+        let health = match ceiling {
+            Some(ceiling) => typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_ebd0,
+                crate::draw_f::helpers::float_min(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(ceiling)
+                )
+            )
+            .into_ret()
+            .f32(),
+            None => target,
+        };
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d030,
+            crate::forms::inventory_stacks::item_change_set_item_health(
+                e,
+                crate::word_as(item),
+                crate::word_as(health),
+                crate::word_as(changes),
+                crate::word_as(first_extra_list),
+                crate::word_as(1u32)
+            )
+        );
+    } else {
+        e.vcall(
+            this_obj,
+            REFERENCE_LOWER_ITEM_HEALTH_SLOT,
+            &args![item, -difference, 1u32],
+        );
+    }
+}
+
+// Typed from 005dae10
+/// Parses a float, a percentage.
+pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([percent]) = a.parse_into(e, [1.0f32.to_bits()]) else {
+        return false;
+    };
+    let this_obj = a.this_obj.addr();
+    if let Some(item) = equipped_item(e, this_obj) {
+        let hundred = e.global::<f64>(HUNDRED);
+        let fraction = (x87_step(f32::from_bits(percent) as f64) / hundred).single();
+        let mod_active = e.call(ITEM_HAS_MOD_EFFECT_ACTIVE, &args![item, 10u32]).u8();
+        let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+        let maximum = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cf00,
+            crate::forms::inventory_updates::tes_object_weap_get_form_health(
+                e,
+                crate::word_as(form),
+                crate::word_as(mod_active as u32)
+            )
+        )
+        .into_ret()
+        .i32() as f32;
+        let target = to_float(maximum as f64 * fraction as f64);
+        let ceiling = to_float(maximum as f64 - 1.0);
+        change_item_health(e, this_obj, item, target, Some(ceiling));
+    }
+    true
+}
+
+// Typed from 005daf90
+/// Parses a float, a percentage change.
+pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([percent]) = a.parse_into(e, [1.0f32.to_bits()]) else {
+        return false;
+    };
+    let this_obj = a.this_obj.addr();
+    if let Some(item) = equipped_item(e, this_obj) {
+        let current = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(item),
+                crate::word_as(1u32)
+            )
+        )
+        .into_ret()
+        .f32();
+        let total = to_float(current as f64 + f32::from_bits(percent) as f64);
+        let hundred = e.global::<f64>(HUNDRED);
+        let mut fraction = (x87_step(total as f64) / hundred).single();
+        if fraction < 0.0 {
+            fraction = 0.0;
+        }
+        let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+        let maximum = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+        )
+        .into_ret()
+        .u32() as f32;
+        let target = to_float(maximum as f64 * fraction as f64);
+        change_item_health(e, this_obj, item, target, None);
+    }
+    true
+}
+
+// Typed from 005db270
+/// Clears the word at `011dcfa8` and succeeds; none of the eight words is read.
+pub fn fn_005db270(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_b280,
+        crate::scripts::fields::tesscriptfunctions_write_word_at_11dcfa8_2(e)
+    );
+    true
+}
+
+// Typed from 005db290
+/// `Script::DrawSkeleton`: parses three integers.
+pub fn script_draw_skeleton(e: &mut Engine, a: ScriptArgs) -> bool {
+    let Some([first, second, third]) = a.parse_into(e, [0, 0, 0]) else {
+        return false;
+    };
+    if !a.this_obj.is_null() {
+        let actor = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(a.this_obj),
+                crate::word_as(0u32),
+                crate::word_as(RTTI_TES_OBJECT_REFR),
+                crate::word_as(RTTI_ACTOR),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32();
+        let flags = [first != 0, second != 0, third != 0];
+        if actor != 0 && e.mem.u32(actor + 0xac) != 0 {
+            let node = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_fcd0,
+                crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+            )
+            .addr();
+            let strength = if flags.iter().any(|flag| *flag) {
+                e.global::<f32>(FADE_SKINS_STRENGTH)
+            } else {
+                1.0f32
+            };
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_d630,
+                crate::ai::actor_p6b::fade_skins(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(node),
+                    crate::word_as(strength)
+                )
+            );
+            let ragdoll = e.mem.u32(actor + 0xac);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_9d60,
+                crate::havok::ragdoll_motion::notify_flags(
+                    e,
+                    crate::word_as(ragdoll),
+                    crate::word_as(flags[0] as u32),
+                    crate::word_as(flags[1] as u32),
+                    crate::word_as(flags[2] as u32)
+                )
+            );
+        }
+    }
+    true
+}
+
+// Typed from 005db490
+/// When the Pipboy exists, sets its byte at `+0x16c` to 1.
+pub fn fn_005db490(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
+    let pipboy = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5990,
+        crate::interface::interface_cpp::interface_get_pipboy(e)
+    );
+    if pipboy != 0 {
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_b4c0,
+            crate::scripts::fields::tesscriptfunctions_write_u8_at_16c(
+                e,
+                crate::word_as(Ptr::<()>::new(pipboy)),
+                crate::word_as(1u8)
+            )
+        );
+    }
+    true
+}
+
+// Typed from 005db6c0
+/// Stores 1 in the byte at `011f5af1`, closes the console and succeeds; none of the eight words is
+/// read.
+pub fn fn_005db6c0(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_b6e0,
+        crate::scripts::fields::tesscriptfunctions_write_byte_at_11f5af1(e, crate::word_as(1u8))
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3da0,
+        crate::interface::interface_cpp::interface_close_console(e)
+    );
+    true
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x005d_9810, fn_005d9810(ScriptArgs) -> bool),
+        entry!(0x005d_9b20, fn_005d9b20(ScriptArgs) -> bool),
+        entry!(0x005d_a2a0, fn_005da2a0(ScriptArgs) -> bool),
+        entry!(0x005d_a540, fn_005da540(ScriptArgs) -> bool),
+        entry!(0x005d_a630, script_show_tutorial_menu(ScriptArgs) -> bool),
+        entry!(0x005d_a690, fn_005da690(ScriptArgs) -> bool),
+        entry!(0x005d_a810, fn_005da810(ScriptArgs) -> bool),
+        entry!(0x005d_ab90, fn_005dab90(ScriptArgs) -> bool),
+        entry!(0x005d_ac80, fn_005dac80(ScriptArgs) -> bool),
+        entry!(0x005d_ad70, fn_005dad70(ScriptArgs) -> bool),
+        entry!(0x005d_ae10, fn_005dae10(ScriptArgs) -> bool),
+        entry!(0x005d_af90, fn_005daf90(ScriptArgs) -> bool),
+        entry!(0x005d_b270, fn_005db270(ScriptArgs) -> bool),
+        entry!(0x005d_b290, script_draw_skeleton(ScriptArgs) -> bool),
+        entry!(0x005d_b490, fn_005db490(ScriptArgs) -> bool),
+        entry!(0x005d_b6c0, fn_005db6c0(ScriptArgs) -> bool),
+    ]
+}

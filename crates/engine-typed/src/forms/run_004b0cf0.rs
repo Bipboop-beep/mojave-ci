@@ -1,0 +1,81 @@
+use crate::crt::{low_half, low_word};
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+/// The table of the twelve months' day counts (`u16` each).
+const DAYS_PER_MONTH: u32 = 0x0118_8ecc;
+
+// Typed from 004b10f0
+/// The day of the year: a month above 12 becomes 11, a day at or past the month's count from the
+/// table at `01188ecc` becomes the count minus 1.
+pub fn fn_004b10f0(e: &mut Engine, day: u16, month: u16) -> u16 {
+    let mut month = month;
+    let mut day = day;
+    if month > 12 {
+        month = 11;
+    }
+    let count = |e: &Engine, index: u32| e.mem.u16(DAYS_PER_MONTH + index * 2);
+    let month_days = count(e, u32::from(month));
+    if day >= month_days {
+        day = month_days.wrapping_sub(1);
+    }
+    let mut result = day;
+    for index in 0..u32::from(month) {
+        result = result.wrapping_add(count(e, index));
+    }
+    result
+}
+/// The `u16` table of the first day of each of the twelve months (day of
+/// the year), and the `u16` after it: the days in the year.
+const MONTH_STARTS: u32 = 0x0118_8ee4;
+const DAYS_PER_YEAR: u32 = 0x0118_8efc;
+
+// Typed from 004b1070
+/// The day of the month of the date.
+pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
+    let day_of_year = u32::from(e.mem.u16(this.addr()));
+    let split = typed_call!(crate::forms::FAMILY, 0x004b_1190, crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year)))/*?u64*/;
+    let month = low_word(split);
+    let day = (split >> 32) as u32;
+    (month & 0xffff_0000) | (day & 0xffff)
+}
+
+// Typed from 004b10a0
+/// The month of the date: the `EAX` of `004b1190` of its day of the year.
+pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
+    let day_of_year = u32::from(e.mem.u16(this.addr()));
+    low_word(typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1190,
+        crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year))
+    ) /*?u64*/)
+}
+
+// Typed from 004b1190
+/// Splits a day of the year into month and day.
+pub fn fn_004b1190(e: &mut Engine, day_of_year: u32) -> u64 {
+    let start = |e: &Engine, month: u16| e.mem.u16(MONTH_STARTS.wrapping_add(u32::from(month) * 2));
+    let days_per_year = e.mem.u16(DAYS_PER_YEAR);
+    let mut day = low_half(day_of_year);
+    if day > days_per_year {
+        day = days_per_year.wrapping_sub(1);
+    }
+    let mut month: u16 = 1;
+    while month < 12 && day >= start(e, month) {
+        month += 1;
+    }
+    month -= 1;
+    let rest = day.wrapping_sub(start(e, month));
+    u64::from(month) | (u64::from(rest) << 32)
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x004b_1070, fn_004b1070(Ptr) -> u32),
+        entry!(0x004b_10a0, fn_004b10a0(Ptr) -> u32),
+        entry!(0x004b_10f0, fn_004b10f0(u16, u16) -> u16),
+        entry!(0x004b_1190, fn_004b1190(u32) -> u64),
+    ]
+}
