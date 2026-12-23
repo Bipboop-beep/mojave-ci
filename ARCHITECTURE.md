@@ -59,6 +59,7 @@ in code and commit messages.
 | 001 | Modular monolith | Test clear boundaries while shipping one integrated application. |
 | 002 | Native 64-bit runtime | Separate live memory ownership from legacy data formats. |
 | 003 | One default experience | Keep a single reference for players, contributors and compatibility tests. |
+| 004 | Continue the nv-rs conversion | Build on existing code, as the [Continuity principle](README.md#project-principles) requires. |
 
 ## Vanilla deviations
 

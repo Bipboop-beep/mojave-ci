@@ -1,6 +1,6 @@
 # Contributing
 
-Read the [project principles](README.md#eleven-principles) and the
+Read the [project principles](README.md#project-principles) and the
 [target architecture](ARCHITECTURE.md). You can contribute entirely through
 GitHub. Linear is internal to maintainers.
 
@@ -97,9 +97,10 @@ message what you built and tested and where.
   and capture behavior in tests.
 - Prefer safe Rust. Justify each unsafe operation with its safety conditions.
   Remove obsolete code, unexplained fallbacks and redundant dependencies.
-- Check origin, permission, license, attribution and alternatives before
-  importing material. Preserve contributor history and notices. Leave
-  uncertain material out. Use generated fixtures for tests.
+- Carry the nv-rs conversion forward. Before importing material from outside
+  it, check origin, permission, license, attribution and alternatives, and
+  leave uncertain material out. Preserve contributor history and notices in
+  every import. Use generated fixtures for tests.
 - Compare against a known build. Use copies of saves and companion files in
   isolated profiles. Record results for the same route, inputs and load order.
   Protect originals throughout.
@@ -133,27 +134,26 @@ Work is done when
 - relevant tests, regression checks and comparisons pass,
 - gameplay, save and mod impact is understood, with measurements for
   performance-sensitive changes,
-- provenance is clear and existing documentation remains accurate.
+- provenance of material from outside the conversion is clear and existing
+  documentation remains accurate.
 
 After integration, maintainers link the verified commit from the Linear issue
 and close it once its criteria are met.
 
 Update documentation only when a documented rule, interface, behavior or
-architecture changes. Replace obsolete text. New documents require explicit
-approval and a lasting need that an existing section cannot meet.
+architecture changes. Replace obsolete text.
 
 ## Roles and authority
 
 The owner, [5omeOtherGuy](https://github.com/5omeOtherGuy), appoints the
-MCI lead and decides changes to project principles and publication.
+MCI lead and decides changes to project principles.
 The MCI lead, Fable, handles technical decisions, including architecture and
 vanilla exceptions, within those principles. All of the project's own
 implementation, testing and review is done by agents. Workers run on
 Opus 5.6. The project's own agents use no GPT models. Contributors can
 reach the lead through a GitHub issue.
 
-Any communication to people, inside or outside the project, and any public
-post needs authorization. Before it is sent, a different model, or failing
-that an independent agent, reviews the final draft for facts and tone. After
-corrections, the changed text is checked again. This also applies when a
-repository is private.
+Before any communication to people, inside or outside the project, or any
+public post is sent, a different model, or failing that an independent agent,
+reviews the final draft for facts and tone. After corrections, the changed
+text is checked again. This also applies when a repository is private.

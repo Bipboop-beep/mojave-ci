@@ -1,19 +1,18 @@
 # Agent instructions
 
-AI-assisted and fully AI-generated contributions are explicitly welcome.
+AI-assisted and fully AI-generated contributions are welcome.
 
 - Before changes, read README.md, ARCHITECTURE.md and CONTRIBUTING.md. Follow CONTRIBUTING.md's model rules, authority and checks.
-- Before publishing or messaging anyone, get authorization and review per CONTRIBUTING.md.
-- Respect assignments and task scope. Protect concurrent work. Stage and commit only explicit paths.
+- Continue the nv-rs conversion in small, verified steps.
+- Before messaging people or posting publicly, get the review CONTRIBUTING.md requires.
+- Respect assignments and scope. Protect concurrent work. Stage and commit only explicit paths.
 - Preserve vanilla behavior and module boundaries. Write idiomatic Rust. Keep documentation minimal.
 - Verify claims with builds and checks. Report untested behavior.
-- When importing material, verify provenance. Never commit game assets, credentials or private data.
-- MCI's own agents must also follow the Linear project overview's internal instructions.
+- For imports from outside nv-rs, verify provenance and rights. Preserve authorship and notices. Never commit game assets, credentials or private data.
+- MCI's own agents must follow the Linear project overview.
 
 ## Respect maintainers' time
 
-- Review your own changes thoroughly before submitting.
-- Prefer an independent review by a different AI model.
-- Resolve known issues and verify the final revision.
-- Submit work you consider ready to merge.
-- Keep contributions focused and easy to review.
+- Before submitting, review thoroughly, resolve known issues and verify the final revision.
+- Prefer independent review by another model.
+- Submit focused, reviewable, merge-ready work.
