@@ -578,8 +578,13 @@ pub enum Job {
         bytes: Vec<u8>,
         copied: Option<String>,
     },
-    /// `target` removed when it is a file (a save the game deleted); `name` for the log line.
-    Remove { target: PathBuf, name: String },
+    /// `target` removed when it is a file (a save the game deleted); `name` for the log line,
+    /// `key` the file's key in the run's files.
+    Remove {
+        key: Vec<u8>,
+        target: PathBuf,
+        name: String,
+    },
 }
 
 /// What the copy-out has handed on so far ([`jobs`]): the run's change count at the last look,
@@ -596,9 +601,11 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// A copy that failed is made again at the next look ([`copy_saves`] with `look_again`).
+    /// A copy or a removal that failed is made again at the next look ([`copy_saves`] with
+    /// `look_again`).
     pub fn failed(&mut self, key: &[u8]) {
         self.done.remove(key);
+        self.removed.remove(key);
         self.seen = None;
     }
 }
@@ -678,6 +685,7 @@ pub fn jobs(e: &Engine, watch: &mut Watch, dir: Option<&Path>, prefs: Option<&Pa
             #[cfg(windows)]
             let _ = written;
             jobs.push(Job::Remove {
+                key: key.clone(),
                 target: dir.join(&name),
                 name,
             });
@@ -789,7 +797,7 @@ fn run_checked(
                 )),
             }
         }
-        Job::Remove { target, name } => {
+        Job::Remove { target, name, .. } => {
             // A deletion is a write into the folder: the same check (a folder link made after
             // the start cannot lead it into a player's folder).
             if let Some(why) = check(target) {
@@ -821,8 +829,16 @@ fn run_checked(
             let file = std::fs::symlink_metadata(&target).is_ok_and(|m| m.is_file());
             #[cfg(windows)]
             let file = target.is_file();
-            let removed = file && std::fs::remove_file(target).is_ok();
-            Ok(removed.then(|| format!("NV_SAVE_OUT: copied {name} (deleted)")))
+            if !file {
+                return Ok(None);
+            }
+            match std::fs::remove_file(target.as_path()) {
+                Ok(()) => Ok(Some(format!("NV_SAVE_OUT: copied {name} (deleted)"))),
+                Err(err) => Err(format!(
+                    "NV_SAVE_OUT: {} not deleted: {err}",
+                    target.display()
+                )),
+            }
         }
     }
 }
@@ -881,32 +897,63 @@ enum Message {
 static FAILED: Mutex<Vec<Vec<u8>>> = Mutex::new(Vec::new());
 
 /// Does one job on the copy-out's thread or, when that is gone, on the caller's: its line
-/// printed, a failed write's key kept for the next look. A panic in it (the disk work, the
-/// printing) is caught, said, and counted as a failed write, so the thread goes on.
+/// printed, a failed job's key kept for the next look, and the first save that could not be
+/// written said to the player ([`warn_not_written`]). A panic in the disk work is caught, said,
+/// and counted as a failed job, and the printing cannot panic ([`say`]), so the thread goes on.
 fn do_job(job: &Job) {
     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(job)));
     let failed = match done {
         Ok(Ok(Some(line))) => {
-            println!("{line}");
+            say(&line);
             false
         }
         Ok(Ok(None)) => false,
         Ok(Err(line)) => {
-            println!("{line}");
+            match job {
+                Job::Write {
+                    copied: Some(_), ..
+                } => warn_not_written(&line),
+                _ => say(&line),
+            }
             true
         }
         Err(_) => {
-            println!("NV_SAVE_OUT: a copy stopped with a panic; it is made again at the next look");
+            say("NV_SAVE_OUT: a copy stopped with a panic; it is made again at the next look");
             true
         }
     };
-    if let (true, Job::Write { key, .. }) = (failed, job) {
+    if failed {
+        let (Job::Write { key, .. } | Job::Remove { key, .. }) = job;
         FAILED
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push(key.clone());
     }
 }
+
+/// A line of the copy-out's to the log, as `println!` writes it, without its panic when the
+/// output is gone (the terminal or the launcher that read it closed, the log's disk is full):
+/// that panic would end the copy-out's thread with saves still waiting.
+fn say(line: &str) {
+    let _ = std::panic::catch_unwind(|| println!("{line}"));
+}
+
+/// A save that could not be written, `line` saying which and why: said to the player as visibly
+/// as a refused save folder ([`warn_visibly`]) the first time in a run, in the log every time.
+fn warn_not_written(line: &str) {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    let mut first = false;
+    SAID.call_once(|| first = true);
+    if first {
+        // Its lines can panic as `println!` does ([`say`]).
+        let _ = std::panic::catch_unwind(|| warn_visibly(line, NOT_WRITTEN));
+    } else {
+        say(line);
+    }
+}
+
+/// [`warn_not_written`]'s words for the player.
+const NOT_WRITTEN: &str = "A save could NOT be written to disk (the line below names it and says why). nv-rs tries again every few seconds; as long as that fails, what you save is lost when the game closes. Make room on the disk or check nv-rs's save folder, then save again.";
 
 /// The copy-out's thread, started with the first job: it does the jobs in the order sent, so the
 /// disk work (writing a save of several megabytes, renaming it, removing one) never holds up a
@@ -931,7 +978,9 @@ fn writer() -> &'static std::sync::mpsc::Sender<Message> {
             });
         if let Err(why) = started {
             // No thread: the jobs are done on the caller's ([`hand`]), as the receiver is gone.
-            println!("NV_SAVE_OUT: the copy-out's thread could not start ({why})");
+            say(&format!(
+                "NV_SAVE_OUT: the copy-out's thread could not start ({why})"
+            ));
         }
         engine_platform::on_exit(flush);
         send
@@ -944,9 +993,7 @@ fn hand(send: &std::sync::mpsc::Sender<Message>, job: Job) {
     if let Err(std::sync::mpsc::SendError(Message::Job(job))) = send.send(Message::Job(job)) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!(
-                "NV_SAVE_OUT: the copy-out's thread is gone; saves are copied on the main thread from now on"
-            )
+            say("NV_SAVE_OUT: the copy-out's thread is gone; saves are copied on the main thread from now on")
         });
         do_job(&job);
     }
@@ -993,10 +1040,15 @@ pub fn flush() {
     }
 }
 
-/// The run ends cleanly: what changed since the last frame handed on, and all of it written.
+/// The run ends cleanly: what changed since the last frame handed on, and all of it written. A
+/// copy that failed in that last flush is made once more: there is no later look to make it.
 pub fn finish(e: &Engine) {
     copy_saves(e, true);
     flush();
+    if !FAILED.lock().unwrap_or_else(|p| p.into_inner()).is_empty() {
+        copy_saves(e, true);
+        flush();
+    }
 }
 
 #[cfg(test)]
@@ -1044,6 +1096,80 @@ mod tests {
             b"the new save"
         );
         assert!(!dir.join("quick.fos.part").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A save that cannot be written is said to the player, not only to the log, and its key is
+    /// kept so the next look makes the copy again.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_save_that_cannot_be_written_is_said_to_the_player_and_made_again() {
+        let dir = std::env::temp_dir().join(format!("nv-save-said-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let job = Job::Write {
+            key: b"said.fos".to_vec(),
+            dir: Some(dir.clone()),
+            target: dir.join("said.fos"),
+            temporary: dir.join("said.fos.part"),
+            bytes: b"a save".to_vec(),
+            copied: Some("said.fos".into()),
+        };
+        SYNC_FAILS.set(true);
+        do_job(&job);
+        SYNC_FAILS.set(false);
+        assert!(!dir.join("said.fos").exists());
+        let said = WARNED.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        assert!(said.iter().any(|plain| plain == NOT_WRITTEN), "{said:?}");
+        let failed = FAILED.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        assert!(failed.contains(&b"said.fos".to_vec()), "{failed:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A save the game deleted whose copy could not be removed is said (it was silent), and the
+    /// removal is made again at the next look once it is marked as failed; one that worked is
+    /// made once only.
+    #[cfg(unix)]
+    #[test]
+    fn a_removal_that_fails_is_said_and_made_again() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("nv-save-undeleted-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("gone.fos"), b"x").unwrap();
+        let mut e = Engine::new();
+        let key = br"c:\scratch\saves\gone.fos".to_vec();
+        {
+            let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+            disk.deleted.insert(key.clone());
+            disk.gone(&key);
+        }
+        let mut watch = Watch::default();
+        let first = jobs(&e, &mut watch, Some(&dir), None);
+        assert!(
+            matches!(&first[..], [Job::Remove { key: k, .. }] if *k == key),
+            "{first:?}"
+        );
+        // The folder takes no change: the removal fails (unless the tests run as root, which
+        // may change it anyway: nothing to see then).
+        let allow = |mode| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode));
+        allow(0o555).unwrap();
+        let answer = run_checked(&first[0], &|_| None);
+        allow(0o755).unwrap();
+        if dir.join("gone.fos").exists() {
+            let line = answer.unwrap_err();
+            assert!(line.contains("gone.fos not deleted"), "{line}");
+        }
+        // Not made again by itself; made again once it is marked as failed.
+        assert!(jobs(&e, &mut watch, Some(&dir), None).is_empty());
+        watch.failed(&key);
+        let again = jobs(&e, &mut watch, Some(&dir), None);
+        assert_eq!(again, first);
+        let there = dir.join("gone.fos").exists();
+        assert_eq!(
+            run_checked(&again[0], &|_| None),
+            Ok(there.then(|| "NV_SAVE_OUT: copied gone.fos (deleted)".to_string()))
+        );
+        assert!(!dir.join("gone.fos").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1239,6 +1365,7 @@ mod tests {
             Some(vec!["New.fos".to_string()])
         );
         let remove = Job::Remove {
+            key: b"old.fos".to_vec(),
             target: dir.join("Old.fos"),
             name: "Old.fos".to_string(),
         };
@@ -1339,6 +1466,7 @@ mod tests {
             write("a.fos", big.clone()),
             write("b.fos", b"b".to_vec()),
             Job::Remove {
+                key: b"b.fos".to_vec(),
                 target: dir.join("b.fos"),
                 name: "b.fos".into(),
             },
@@ -1545,6 +1673,7 @@ mod tests {
             let (players, own, never) = s.folders();
             let check = |p: &Path| game_folders::refused(p, &never);
             let remove = |name: &str| Job::Remove {
+                key: name.as_bytes().to_vec(),
                 target: own.join(name),
                 name: name.to_string(),
             };
@@ -1644,6 +1773,7 @@ mod tests {
             let refused = run(&write(&own, "x.fos", b"nv-rs's copy")).unwrap_err();
             assert!(refused.contains("refused"), "{refused}");
             let refused = run(&Job::Remove {
+                key: b"x.fos".to_vec(),
                 target: own.join("x.fos"),
                 name: "x.fos".into(),
             })
@@ -1780,6 +1910,7 @@ mod tests {
             assert_eq!(
                 run_checked(
                     &Job::Remove {
+                        key: b"save 4 y.fos".to_vec(),
                         target: dir.join("save 4 y.fos"),
                         name: "save 4 y.fos".into(),
                     },

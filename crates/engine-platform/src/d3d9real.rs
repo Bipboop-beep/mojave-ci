@@ -122,7 +122,7 @@ fn window_closed() -> ! {
         "NV_D3D9={}: the game's window was closed: the run ends",
         tag()
     );
-    eprintln!("{line}");
+    crate::say_at_end(&line);
     crate::end_line(&line);
     crate::run_exit_hooks();
     crate::end_process(0)
@@ -1238,10 +1238,10 @@ fn backend_of(
 /// ([`wgpu_cannot_draw`]).
 #[cfg(not(windows))]
 fn no_real_direct3d9() -> ! {
-    eprintln!(
+    crate::say_at_end(&format!(
         "NV_D3D9={}: the real Direct3D 9 is only on Windows (on this system only wgpu draws: Vulkan, or Metal on macOS): the run ends",
         backends().map_or("real", Backends::name)
-    );
+    ));
     crate::end_process(1)
 }
 
@@ -1250,9 +1250,9 @@ fn no_real_direct3d9() -> ! {
 /// not the real one's refusal, which would name a Direct3D 9 the player never asked for.
 #[cfg(not(windows))]
 fn wgpu_cannot_draw(why: &str) -> ! {
-    eprintln!(
+    crate::say_at_end(&format!(
         "NV_D3D9=wgpu: {why}: on this system nothing else can draw (the real Direct3D 9 is only on Windows): the run ends"
-    );
+    ));
     crate::end_process(1)
 }
 

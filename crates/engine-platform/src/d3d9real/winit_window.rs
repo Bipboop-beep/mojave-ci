@@ -271,7 +271,10 @@ fn keep(id: RealWindow, shown: &Arc<Shown>, top: RealWindow) {
 /// No window can be shown: the run ends with a line saying why (a run without its window would go
 /// on drawing nothing).
 fn no_window(why: &str) -> ! {
-    eprintln!("NV_D3D9={}: {why}: no window, the run ends", tag());
+    crate::say_at_end(&format!(
+        "NV_D3D9={}: {why}: no window, the run ends",
+        tag()
+    ));
     crate::end_process(1)
 }
 

@@ -145,11 +145,11 @@ pub struct State {
     pub pads: xinput::Pads,
 }
 
-/// What runs before the platform layer ends the process itself, which it does in one place: the
-/// game's window closed (its X button, Alt-F4: `d3d9real`'s window procedure, `WM_CLOSE`). The
-/// host registers the copy-out of saves' flush here (`host::save_out`), so a save handed to its
-/// thread just before is on disk when the process ends. Every other end of a run goes through
-/// the host's own end of main's frames, which flushes too.
+/// What runs before the process ends, at every end ([`end_process`] runs these itself, so an end
+/// that never asked for them has them too: no window, a panic of the game's thread). The host
+/// registers the copy-out of saves' flush here (`host::save_out`), so a save handed to its
+/// thread just before is on disk when the process ends. A hook can run more than once at an end
+/// ([`run_exit_hooks`] and then [`end_process`]), so the second run must find nothing to do.
 static EXIT_HOOKS: std::sync::Mutex<Vec<fn()>> = std::sync::Mutex::new(Vec::new());
 
 /// The hooks that run after every [`on_exit`] one ([`on_exit_late`]): the port's own files that
@@ -212,14 +212,32 @@ pub fn run_exit_hooks() {
     // test calls `finish_drawing_at_exit` itself.)
     #[cfg(not(test))]
     finish_drawing_at_exit(DRAW_EXIT_LIMIT);
-    let hooks = EXIT_HOOKS.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    run_first_exit_hooks();
     let late = LATE_EXIT_HOOKS
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .clone();
-    for hook in hooks.into_iter().chain(late) {
+    for hook in late {
         hook();
     }
+}
+
+/// Runs the hooks [`on_exit`] registered, in order, without the late ones: what [`end_process`]
+/// does at every end (the saves handed to the copy-out are on disk; the caches that can be made
+/// again are written only where [`run_exit_hooks`] is asked for).
+fn run_first_exit_hooks() {
+    let hooks = EXIT_HOOKS.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    for hook in hooks {
+        hook();
+    }
+}
+
+/// A line to the error output at the end of a run. Unlike `eprintln!` it does not panic when the
+/// output is gone (the terminal or the launcher that read it closed, the log's disk is full): a
+/// panic there would stop the end before the saves' flush.
+pub(crate) fn say_at_end(line: &str) {
+    use std::io::Write as _;
+    let _ = writeln!(std::io::stderr().lock(), "{line}");
 }
 
 /// How long the end of the process waits for a drawing job still running
@@ -237,11 +255,11 @@ pub(crate) fn finish_drawing_at_exit(
 ) -> engine_core::real_threads::DrawAtExit {
     let found = engine_core::real_threads::finish_draw_at_exit(limit);
     if found == engine_core::real_threads::DrawAtExit::StillRunning {
-        eprintln!(
+        say_at_end(&format!(
             "NV_DRAW_THREAD: the drawing job was still running at the end ({} ms waited): the run \
              ends without it",
             limit.as_millis()
-        );
+        ));
     }
     found
 }
@@ -254,17 +272,17 @@ pub(crate) fn finish_drawing_at_exit(
 fn stop_render_at_exit(limit: std::time::Duration) {
     let start = std::time::Instant::now();
     if d3d9_stream::stop_render_at_exit(limit) == d3d9_stream::RenderStop::StillRunning {
-        eprintln!(
+        say_at_end(&format!(
             "NV_RENDER_THREAD: the render thread was still running at the end ({} ms waited): the \
              run ends without it",
             limit.as_millis()
-        );
+        ));
     }
     if !d3d9_wgpu::device::drain_queues_at_exit(limit.saturating_sub(start.elapsed())) {
-        eprintln!(
+        say_at_end(&format!(
             "NV_D3D9 wgpu: the queue was still busy at the end ({} ms render exit limit)",
             limit.as_millis()
-        );
+        ));
     }
 }
 
@@ -290,10 +308,13 @@ pub fn end_process(code: i32) -> ! {
     }
     // The log lines still on their way written first.
     run_end_hooks();
+    // The saves handed to the copy-out, at every end (an end that ran the exit hooks already
+    // finds nothing left).
+    run_first_exit_hooks();
     finish_drawing_at_exit(DRAW_EXIT_LIMIT);
     stop_render_at_exit(DRAW_EXIT_LIMIT);
     if let Some(line) = END_LINE.lock().unwrap_or_else(|p| p.into_inner()).take() {
-        eprintln!("{line}");
+        say_at_end(&line);
     }
     // What the start screen's capture still holds reaches the console and the log first.
     d3d9_wgpu::loading::finish_output();
@@ -364,19 +385,25 @@ mod exit_hook_tests {
 
     /// A late hook (the wgpu caches) runs after an ordinary one (the saves' flush) even when it
     /// was registered first, as the wgpu cache's is (at the start; the flush at the first save).
+    /// What the end of the process then runs itself (`end_process`) is the ordinary ones again,
+    /// for the ends that asked for no exit hooks: the saves' flush, not the caches.
     #[test]
     fn the_saves_flush_runs_before_the_caches() {
+        let order = || -> Vec<_> {
+            ORDER
+                .lock()
+                .unwrap()
+                .iter()
+                .copied()
+                .filter(|h| matches!(*h, "save" | "cache"))
+                .collect()
+        };
         on_exit_late(cache);
         on_exit(save);
         run_exit_hooks();
-        let order: Vec<_> = ORDER
-            .lock()
-            .unwrap()
-            .iter()
-            .copied()
-            .filter(|h| matches!(*h, "save" | "cache"))
-            .collect();
-        assert_eq!(order, ["save", "cache"]);
+        assert_eq!(order(), ["save", "cache"]);
+        run_first_exit_hooks();
+        assert_eq!(order(), ["save", "cache", "save"]);
     }
 }
 
