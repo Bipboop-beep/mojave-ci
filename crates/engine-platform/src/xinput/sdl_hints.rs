@@ -1,3 +1,5 @@
+// The device lists are altered from SDL3's SDL_joystick.c, Copyright (C) 1997-2026 Sam Lantinga,
+// and controller_list.h, Copyright (C) Valve Corporation, zlib licence: see ../../LICENSE-SDL.
 //! The devices a game pad reader leaves out, as SDL does, on every system: Steam's two lists for
 //! the games it starts (`SDL_GAMECONTROLLER_IGNORE_DEVICES` and `..._EXCEPT`, [`SteamLists`]),
 //! and SDL's own lists of devices that look like game controllers but are not, or are not to be

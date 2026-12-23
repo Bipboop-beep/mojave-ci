@@ -1217,7 +1217,7 @@ fn limit_string_lists_on_wide_screens(e: &mut Engine) {
     }
 }
 
-// Typed from 0070adb0
+// Typed from 0070adb0, read against fnv_decomp
 /// `InterfaceManager::Init`: first initialization.
 pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_text_table: u8) {
     with_scope_guard(e, 0x21a, |e| {
@@ -11802,7 +11802,7 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
     });
 }
 
-// Typed from 00716730
+// Typed from 00716730, read against fnv_decomp
 /// The key repeat: returns the key code to repeat now, or 0. Nothing repeats while the first delay
 /// is negative.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]

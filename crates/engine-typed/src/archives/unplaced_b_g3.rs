@@ -1,3 +1,5 @@
+// An altered version of zlib 1.2.1, Copyright (C) 1995-2003 Jean-loup Gailly and Mark Adler, zlib
+// licence, rewritten from the game's program: see ../../LICENSE-zlib.
 //! Native rewrites of `unplaced-b-012` (15 functions) and `unplaced-b-013` (22 functions):
 //! zlib 1.2.1 inflate, deflate, checksums (Adler-32 and CRC-32), and Huffman tree encoding.
 //! Pure integer code; runs identically on all threads.

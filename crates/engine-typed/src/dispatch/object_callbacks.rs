@@ -1,3 +1,6 @@
+// The functions at 00b43db0 to 00b4dea0 are an altered version of zlib 1.2.1, Copyright (C)
+// 1995-2003 Jean-loup Gailly and Mark Adler, zlib licence: see ../../LICENSE-zlib.
+
 use super::components::{component_enter, component_leave};
 use crate::native::Real as _;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};

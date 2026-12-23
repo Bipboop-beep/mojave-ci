@@ -1,3 +1,5 @@
+// How a binding turns into the controls follows SDL3's SDL_gamepad.c, altered, Copyright (C)
+// 1997-2026 Sam Lantinga, zlib licence: see ../../LICENSE-SDL.
 //! SDL's controller database (SDL_GameControllerDB, zlib): for a pad that is neither an Xbox-style
 //! pad (XInput) nor a Sony one, which of its buttons, axes and hats is which control. Pure code, on
 //! every system.

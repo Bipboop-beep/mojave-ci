@@ -1,0 +1,39 @@
+The game's program, FalloutNV.exe 1.4.0.525, has zlib (https://github.com/madler/zlib) compiled
+into it. These files hold zlib's functions, translated to Rust from that compiled copy and changed,
+so this is an altered version.
+
+The translation, in crates/engine-fallout-unplaced-b/src/units/unplaced:
+- run_00b43db0.rs, run_00b45c00.rs and run_00b49e20.rs.
+
+The native rewrite of that translation, in crates/engine-typed/src:
+- archives/unplaced_b_g3.rs;
+- dispatch/components.rs, forward.rs, lifecycle.rs, methods.rs, object_callbacks.rs, operations.rs
+  and runtime_objects.rs, among functions that are not zlib's: those typed from the addresses
+  00b43db0 to 00b4dea0.
+
+The version is known from the program: the version text whose first character its inflate set-up
+compares (at 011ad4ac) is "1.2.1". The notice of zlib 1.2.1, from its zlib.h:
+
+zlib.h -- interface of the 'zlib' general purpose compression library
+  version 1.2.1, November 17th, 2003
+
+  Copyright (C) 1995-2003 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+  Jean-loup Gailly        Mark Adler
+  jloup@gzip.org          madler@alumni.caltech.edu

@@ -1,3 +1,5 @@
+// The order of the inputs follows SDL3's SDL_dinputjoystick.c, altered, Copyright (C) 1997-2026
+// Sam Lantinga, zlib licence: see ../../LICENSE-SDL.
 //! A HID pad's inputs counted as SDL's DirectInput code counts them, which is what the controller
 //! database's `b0`, `a0` and `h0` mean on Windows ([`super::sdl_db`]); pure code, on every system.
 //!

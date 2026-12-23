@@ -1,3 +1,5 @@
+// An altered version of zlib 1.2.1, Copyright (C) 1995-2003 Jean-loup Gailly and Mark Adler, zlib
+// licence, translated from the game's program: see crates/engine-typed/LICENSE-zlib.
 //! `(unplaced)/run_00b43db0` (Xbox PDB source unit), subsystem `(unplaced)`: its functions in
 //! FalloutNV.exe 1.4.0.525, translated (docs/ENGINE_CRATE.md).
 

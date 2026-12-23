@@ -2,7 +2,15 @@ ValidateRegex's pattern check in src/commands/string.rs (module `regex_check`) i
 the Microsoft C++ Standard Library's <regex> (the `_Parser` class), as shipped with MSVC 14.50
 and compiled into xNVSE 6.4.9's nvse_1_4.dll, translated to Rust and modified: only the parse
 that decides the constructor's errors is kept, and it follows what that DLL answers where the
-source available here (MSVC 14.44) differs. Its copyright and licence:
+source available here (MSVC 14.44) differs.
+
+Three more pieces of this crate come from the same library, written in Rust and modified:
+- src/commands/ui.rs: std::sort from <algorithm> (_Sort_unchecked and what it calls), translated;
+- src/compile_script.rs: recursive_directory_iterator's increment and
+  directory_entry::is_regular_file from <filesystem>, translated;
+- src/newlang/msvc.rs: the model of std::unordered_map, which follows MSVC 14.44's <xhash>.
+
+The library's copyright and licence:
 
 Copyright (c) Microsoft Corporation.
 SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception

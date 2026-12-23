@@ -2697,7 +2697,7 @@ pub fn hud_main_menu_are_objectives_showing(e: &mut Engine, this: Ptr) -> bool {
     component_quest_text_showing(e, this, ARGUMENT, ARGUMENT_2)
 }
 
-// Typed from 007738c0
+// Typed from 007738c0, read against fnv_decomp
 pub fn hud_main_menu_set_radiation_level(e: &mut Engine, radiation: f32, accumulated: f32) {
     const GLOBAL: u32 = 0x011d_96c0;
     const FIELD_1AC: u32 = 0x1ac;

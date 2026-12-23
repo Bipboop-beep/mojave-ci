@@ -1,3 +1,5 @@
+// The report layouts follow SDL3's SDL_hidapi_ps5.c and SDL_hidapi_ps4.c, altered, Copyright (C)
+// 1997-2026 Sam Lantinga, zlib licence: see ../../LICENSE-SDL.
 //! Sony's PlayStation pads as HID devices: the DualSense (PS5) and DualSense Edge, and the
 //! DualShock 4 (PS4, both versions and Sony's wireless adapter), over USB and Bluetooth. The input
 //! reports read into [`Controls`] by position, and the output reports that run the two rumble

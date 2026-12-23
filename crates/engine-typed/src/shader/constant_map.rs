@@ -2312,7 +2312,7 @@ pub fn set_object_constant(
     })
 }
 
-// Typed from 00e85d10
+// Typed from 00e85d10, read against fnv_decomp
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn setup_defined_constant_value(
     e: &mut Engine,

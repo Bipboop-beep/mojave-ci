@@ -2246,7 +2246,7 @@ fn meter_quotient(e: &mut Engine, width: i32, fraction: f32, scale: i32) -> i32 
     x87_to_int(e, x87_div(product, f64::from(scale)))
 }
 
-// Typed from 007748b0
+// Typed from 007748b0, read against fnv_decomp
 /// `HUDMainMenu::UpdateMeter`.
 pub fn hud_main_menu_update_meter(
     e: &mut Engine,
@@ -2347,7 +2347,7 @@ pub fn hud_main_menu_update_meter(
     hud_trait(e, target.addr(), 0xfa1, crate::crt::unsigned(position));
 }
 
-// Typed from 00774b00
+// Typed from 00774b00, read against fnv_decomp
 /// `HUDMainMenu::UpdateMeter_ov2`.
 pub fn hud_main_menu_update_meter_ov2(
     e: &mut Engine,
@@ -3357,7 +3357,7 @@ fn radiation_fade(e: &mut Engine, start_tile: u32, target: u32, alpha: f32) {
     );
 }
 
-// Typed from 00774090
+// Typed from 00774090, read against fnv_decomp
 /// `HUDMainMenu::UpdateRadiationMeter`: moves and fades the radiation gauge during and after a
 /// radiation event.
 pub fn hud_main_menu_update_radiation_meter(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
@@ -6376,7 +6376,7 @@ fn reminder_global_trait_value(e: &mut Engine, tile: u32, trait_address: u32) ->
     .f64()
 }
 
-// Typed from 0077b430
+// Typed from 0077b430, read against fnv_decomp
 /// `HUDMainMenu::HandleReminderFade`.
 pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>, tile: Ptr) {
     let screen_width = typed_call!(
@@ -9270,7 +9270,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     }
 }
 
-// Typed from 0077eaf0
+// Typed from 0077eaf0, read against fnv_decomp
 /// `HUDMainMenu::ShowCrippledGuy`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {

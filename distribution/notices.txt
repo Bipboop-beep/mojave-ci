@@ -21,3 +21,5 @@ crates/engine-platform/data/LICENSE-SDL_GameControllerDB	LICENSE-SDL_GameControl
 crates/bink/NOTICE	NOTICE-bink
 crates/esm/LICENSE-puff	LICENSE-puff
 crates/d3d9-wgpu/LICENSE-XeGTAO	LICENSE-XeGTAO
+crates/engine-platform/LICENSE-SDL	LICENSE-SDL
+crates/engine-typed/LICENSE-zlib	LICENSE-zlib

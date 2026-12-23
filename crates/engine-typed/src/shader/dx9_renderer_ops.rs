@@ -2755,7 +2755,7 @@ pub fn allocate_shader_list_node(e: &mut Engine, this: Ptr) -> u32 {
     .addr()
 }
 
-// Typed from 00e72e60
+// Typed from 00e72e60, read against fnv_decomp
 /// `NiDX9Renderer::Initialize`.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn initialize(

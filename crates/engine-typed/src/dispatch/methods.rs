@@ -1,3 +1,5 @@
+// The functions at 00b43db0 to 00b4dea0 are an altered version of zlib 1.2.1, Copyright (C)
+// 1995-2003 Jean-loup Gailly and Mark Adler, zlib licence: see ../../LICENSE-zlib.
 //! Field tests, component operations, and calls through object slots.
 
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};

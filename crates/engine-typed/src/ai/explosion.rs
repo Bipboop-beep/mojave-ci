@@ -2481,7 +2481,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(this.addr() + 0xd7, 1);
 }
 
-// Typed from 009b0920
+// Typed from 009b0920, read against fnv_decomp
 /// Applies linear and angular impulses to a non-null rigid body when the explosion's force
 /// magnitude is strictly above the global threshold.
 pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {

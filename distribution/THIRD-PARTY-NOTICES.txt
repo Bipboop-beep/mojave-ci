@@ -1996,11 +1996,12 @@ DirectXTex (Microsoft)
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
 
-Microsoft C++ Standard Library, <regex> (Microsoft)
+Microsoft C++ Standard Library (Microsoft)
   License: Apache-2.0 WITH LLVM-exception
   Repository: https://github.com/microsoft/STL
   Used for: crates/nvse (src/commands/string.rs, regex_check), the check behind xNVSE's ValidateRegex. The STL's regex parser (the _Parser of <regex>, as MSVC 14.50 compiles it into xNVSE 6.4.9) was translated to Rust and reduced to the parse, so a pattern is refused with the same error as in xNVSE; nothing is matched.
   Used for: crates/jip (src/ecma_regex.rs), the regular expressions of JIP LN NVSE's sv_RegexMatch, sv_RegexSearch and sv_RegexReplace. The STL's <regex> (the _Parser, _Builder and _Matcher classes, _Regex_search2, _Regex_replace1 and _Format_default, as MSVC 14.44 compiles them into JIP LN NVSE 57.30's jip_nvse.dll) was translated to Rust, so a pattern matches, searches and replaces as it does with JIP.
+  Used for: crates/nvse, three more pieces from the same library under the same notice: std::sort of <algorithm> (src/commands/ui.rs) and the directory walk of <filesystem> (src/compile_script.rs), both translated to Rust, and the model of std::unordered_map after <xhash> (src/newlang/msvc.rs).
   Bundled license files:
     LICENSE-msvc-stl
     LICENSE-msvc-stl-jip
