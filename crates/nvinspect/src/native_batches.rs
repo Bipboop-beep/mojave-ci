@@ -688,7 +688,7 @@ pub fn render(tree: &Tree, batches: &[Batch], start_here: &str) -> String {
 /// The text under the title.
 const INTRO: &str = "\
 Every function of `FalloutNV.exe` is translated into Rust, and each is being rewritten as native
-Rust ([Turning the game native](CONTRIBUTING.md#turning-the-game-native)). This file splits every
+Rust ([Turning the game native](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#turning-the-game-native)). This file splits every
 function that has no native version yet into numbered batches. A batch is what you claim and what
 one pull request converts: 30 to 100 functions of one crate, as one file, a slice of a big file (its
 first and last address), or several small files of one folder (running on into the next folders
@@ -703,13 +703,13 @@ when a folder ends with fewer than 30; a crate's last few can be fewer than 30).
   counts per crate; `find <address>` names the batch that holds a function.
 - **Claim it.** Search the issues for its ID. If no open issue claims it, open one titled
   `Native: <batch ID>` with `Claiming this` and your branch name. One open claim per person; the
-  rules are in [Batches for native code](CONTRIBUTING.md#batches-for-native-code).
+  rules are in [Batches for native code](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#batches-for-native-code).
 - **The columns.** *Files*: from the crate's `src` folder; a name alone is in the folder of the file
   before it, and a range is a slice's first and last address. *Left / at creation*: functions still
   without a native version, and how many the batch had when it was made (*done* when none is left).
   *Overridable*: functions left in it that a fix or a built-in extender may replace
   (`crates/engine-core/data/overridable.tsv`): call those with `e.call` and keep their extender
-  checks ([How to convert a file](CONTRIBUTING.md#how-to-convert-a-file), step 3). *Earlier claim*:
+  checks ([How to convert a file](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#how-to-convert-a-file), step 3). *Earlier claim*:
   an open issue from before batches that claims one of its files; that claim still holds, so ask
   there first.
 - **Refreshing.** `cargo run -p nvinspect --bin native-batches -- write` refreshes the counts; do it
