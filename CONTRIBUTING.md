@@ -9,6 +9,26 @@ you expected, what happened, your build, platform and relevant mods.
 Keep game files, private saves, credentials and personal data out of reports,
 tests and commits.
 
+## Where to start
+
+If you play or make mods, a comparison with the original game is useful
+even if you’ve never built MCI. Tell us how to get to the same point in
+the game and what to look for. For a mod, include its version, dependencies
+and load order. Say which build you tried if you also ran MCI or the
+nv-rs playtest.
+
+For code, start with the [roadmap](README.md#roadmap) and
+[target architecture](ARCHITECTURE.md). Here are a few places to look.
+
+- The [game folders crate](crates/game-folders/src/lib.rs) finds installations on
+  Linux and macOS. [Mod installation](crates/mod-install/src/lib.rs)
+  handles the order in which mod files override each other.
+- [The viewer](viewer/src/main.rs) starts the game. The
+  [platform layer](crates/engine-platform/src/lib.rs) handles the window,
+  graphics, audio and input.
+- [Save output](crates/host/src/save_out.rs) writes saves and companion
+  files to disk. Test changes with disposable copies.
+
 ## Submit a change
 
 Fork this repository and open a focused pull request against `main`. Link
@@ -32,6 +52,36 @@ provide evidence that it works. Discuss an uncertain approach in an issue
 before building it. Repeated incomplete or unverified submissions may be
 closed without review.
 
+## Build MCI
+
+From the repository root, build the game program with Rust and Cargo.
+
+```sh
+cargo build --locked --profile play -p nv-viewer
+```
+
+With the default Cargo output directory, run
+`target/play/nv-viewer --help` for options. On Windows the program is
+`target\play\nv-viewer.exe`. Pass the path to your own Fallout: New Vegas
+installation or its `Data` folder, followed by `--check`, to check the
+installation without starting a game.
+
+### Run a source build on Linux or macOS
+
+Back up any nv-rs saves and settings first. The [launcher script](distribution/unix/play.sh)
+uses the same profile as the nv-rs playtest. On x86-64 Linux or an Apple
+silicon Mac, point it at the program you just built and the folder that
+contains the game’s `Data` directory.
+
+```sh
+NV_RS_PROGRAM="$PWD/target/play/nv-viewer" NV_RS_GAME="/path/to/Fallout New Vegas" sh distribution/unix/play.sh --check
+```
+
+If the check passes, repeat the command without `--check` to play.
+The script sets up graphics, sound and the folder used to save and load
+games. Running `nv-viewer` directly skips that setup. Setting `NV_SAVE_OUT`
+alone writes saves to disk but doesn’t change where the game looks for them.
+
 ## Checks
 
 ```sh
@@ -43,6 +93,5 @@ cargo test --locked -p nvinspect
 sh scripts/test-package-licences.sh
 ```
 
-Build the game program with `cargo build --locked --profile play -p nv-viewer`.
 CI does not build or test the engine crates yet. For engine changes,
 describe what you built and tested in the pull request.

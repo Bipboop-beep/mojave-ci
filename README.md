@@ -11,14 +11,78 @@
 [![Target platforms: Windows, Linux and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-purple)](.github/workflows/rust.yml "Target platforms")
 [![Join Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/c4G6PZBrdK)
 
-We're building a native 64-bit Rust engine for **Fallout: New Vegas**.
-The goal is to play the original PC game with your own files, saves and
-mods, without a required modpack.
+We’re building a native 64-bit Rust engine for **Fallout: New Vegas**.
+We want the original game to run smoothly on modern PCs, whether you play
+vanilla or with a mod list you’ve spent years getting right.
 
-**MCI has no playable release yet.** Our first priorities are reviewing the
-converted code, cleaning up dependencies and separating the engine into modules.
+[Website](https://mojaveconservationinitiative.org/) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
-[Website](https://mojaveconservationinitiative.org/) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
+## Why we’re doing this
+
+You should be able to finish a game of New Vegas on a PC that didn’t
+exist when you started it. That means more than getting an old save to
+load. The people you helped in Goodsprings should remember you. A quest
+you left halfway through should still have the same endings open to you.
+And if a mod depends on two scripts running in a particular order, the
+engine has to get that right too.
+
+That’s why we’re continuing [slaterain’s nv-rs](https://github.com/slaterain/nv-rs)
+conversion. Its contributors translated much of the original game’s program
+into Rust. MCI carries that work forward independently, starting from
+[the community fork](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
+with its development history.
+
+## Try it
+
+You’ll need your own PC copy of Fallout: New Vegas, version `1.4.0.525`.
+MCI is available as source code. The ready-to-run packages are from
+the nv-rs community fork. Neither project includes the game or its add-ons.
+
+- **[Download the nv-rs playtest](https://github.com/phase-1ne/nv-rs/releases/tag/playtest-2026-12-23.1)**
+  for Windows, Linux or an Apple silicon Mac. See the release notes
+  for setup and known problems.
+- **[Build MCI from source](CONTRIBUTING.md#build-mci)** to work on the
+  engine. The guide covers installation checks and how to launch the
+  game on Linux and macOS. Back up your saves before testing.
+
+## Roadmap
+
+Updated 2026-12-23
+
+| Milestone | Status | Tasks done | What we’re working toward |
+| --- | --- | --- | --- |
+| Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
+| Baseline | In progress | 10 of 12 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
+| Engine review | In progress | 5 of 28 | Check the converted code, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Game testing | Planned | 0 of 28 | Play through the game, load old saves, try real mod lists and check for stutter on the same hardware. |
+| Release | Planned | 0 of 7 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
+
+Work can overlap. The counts track completed tasks, which vary in size
+and can change as we find problems. They don’t predict a release date.
+[See the roadmap on the website](https://mojaveconservationinitiative.org/#roadmap)
+or [follow recent changes](https://github.com/phase-1ne/mojave-ci/commits/main/).
+
+## What’s left to do?
+
+**Memory.** The program runs in 64 bits, but much of the game still uses
+[the original 32-bit address space](crates/engine-core/src/mem.rs).
+Some data [already lives outside that limit](crates/engine-core/src/typed/moved.rs).
+The goal is to give the game more room in memory while keeping the file
+formats that saves and mods expect.
+
+**Performance.** A frame rate average can hide a long pause when you
+cross into a new area. We want to compare the time each frame takes
+along the same route on the same machine. Faster rendering should leave
+movement, combat and script timing alone.
+
+**Mods.** Full compatibility is a goal. MCI includes parts of xNVSE,
+JIP LN NVSE and UI Organizer. The engine can’t load external 32-bit
+plugin DLLs directly. We need to check which mods work unchanged,
+including what happens when you save, quit and come back.
+
+**Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
+engine in one application. We want to be able to change how the engine
+draws a scene without touching the rules that decide who’s in it.
 
 ## Project principles
 
@@ -51,8 +115,6 @@ before opening a pull request, including the rules for AI-generated code.
 
 ## Origins
 
-MCI continues [slaterain's nv-rs](https://github.com/slaterain/nv-rs)
-from [the community fork](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
-with its development history.
-
-[Target architecture](ARCHITECTURE.md) · [GPLv3 or later for original code](LICENSE) · [Code origins and third-party notices](LEGAL.md)
+MCI is an independent fan project. See the [license](LICENSE) for
+original contributions (GPLv3 or later) and the [legal notices](LEGAL.md)
+for inherited code, translations and third-party material.
