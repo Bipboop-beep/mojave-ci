@@ -241,7 +241,15 @@ fn layers_go_over_the_game_in_order() {
         &second.join("Patch.esp"),
         &plugin(&["Base.esm", "DeadMoney.esm"]),
     );
-    write(&second.join("Textures").join("b.dds"), b"patch");
+    let patch = second.join("Textures").join("b.dds");
+    write(&patch, b"patch");
+    // Older than the base's: the order of the layers decides, not the files' times.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&patch)
+        .unwrap()
+        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000))
+        .unwrap();
     write(&second.join(RECORD), b"name: Patch\n");
     write(&loose.join("Textures").join("c.dds"), b"by hand");
     write(&loose.join("Gun Pack.7z"), b"7z...");
