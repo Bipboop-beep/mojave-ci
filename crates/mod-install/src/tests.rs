@@ -603,6 +603,61 @@ fn only_what_changed_is_redone() {
     );
 }
 
+/// Two mods with different versions of the same texture, the same length: the last layer wins,
+/// reversing the layers rebuilds that one name into the same target so the other wins, and
+/// neither mod's file nor the game's own file changes.
+#[test]
+fn reversing_two_layers_swaps_the_winning_texture() {
+    let dir = Scratch::new("reversed-layers");
+    let game = game(&dir.0);
+    let installs = dir.0.join("mod installs");
+    let first = installs.join("01 First");
+    let second = installs.join("02 Second");
+    write(&first.join("Textures").join("a.dds"), b"first");
+    write(&second.join("Textures").join("a.dds"), b"other");
+    // The same time too, so only the source's path tells the two apart.
+    let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    for layer in [&first, &second] {
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .open(layer.join("Textures").join("a.dds"))
+            .unwrap();
+        file.set_modified(time).unwrap();
+    }
+    let target = dir.0.join("modgame");
+    let plugins = dir.0.join("plugins.txt");
+    let texture = target.join("Data").join("Textures").join("a.dds");
+
+    let built = build(&game, &[first.clone(), second.clone()], &target, &plugins).unwrap();
+    assert_eq!(
+        (built.made, built.removed, built.linked, built.mod_files),
+        (3, 0, 2, 1),
+        "{built:?}"
+    );
+    assert_eq!(std::fs::read(&texture).unwrap(), b"other");
+
+    let reversed = build(&game, &[second.clone(), first.clone()], &target, &plugins).unwrap();
+    assert_eq!(
+        (reversed.made, reversed.removed, reversed.linked),
+        (1, 1, 0),
+        "{reversed:?}"
+    );
+    assert_eq!(std::fs::read(&texture).unwrap(), b"first");
+
+    assert_eq!(
+        std::fs::read(first.join("Textures").join("a.dds")).unwrap(),
+        b"first"
+    );
+    assert_eq!(
+        std::fs::read(second.join("Textures").join("a.dds")).unwrap(),
+        b"other"
+    );
+    assert_eq!(
+        std::fs::read(game.join("Data").join("Textures").join("a.dds")).unwrap(),
+        b"game's"
+    );
+}
+
 /// A folder link in the game's Data: left out on Windows (as before, so a junction to another
 /// drive never stops a build); followed once on Linux and macOS.
 #[test]
