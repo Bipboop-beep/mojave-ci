@@ -64,7 +64,7 @@ in code and commit messages.
 
 Apply the [vanilla rule](README.md#what-stays-vanilla). Describe the need,
 compare the proposed change with the original, test affected saves and
-mods, and obtain approval from the NVCI lead. Review the combined effect
+mods, and obtain approval from the MCI lead. Review the combined effect
 before each release. Record only approved changes to observable behavior.
 
 | Original behavior | Change | Reason | Evidence and approval |

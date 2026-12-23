@@ -1,6 +1,6 @@
-# New Vegas Conservation Initiative (NVCI)
+# Mojave Conservation Initiative (MCI)
 
-The New Vegas Conservation Initiative aims to keep Fallout: New Vegas
+The Mojave Conservation Initiative aims to keep Fallout: New Vegas
 playable on current and future systems while preserving the original experience.
 
 The project is developing a modular, native 64-bit Rust engine. Its goals
@@ -12,7 +12,7 @@ community projects.
 
 This repository contains the project foundations. There is no playable build
 or installer here yet. Future builds will use your own PC installation.
-Verified packages and installation instructions belong in [Releases](https://github.com/phase-1ne/nvci/releases).
+Verified packages and installation instructions belong in [Releases](https://github.com/phase-1ne/mojave-ci/releases).
 See [Contributing](CONTRIBUTING.md) to report a problem or propose a change.
 
 ## What stays vanilla
@@ -51,7 +51,7 @@ overhauls belong in community extensions.
 This independent project grew out of work on [the community fork](https://github.com/phase-1ne/nv-rs)
 of [slaterain's nv-rs](https://github.com/slaterain/nv-rs). We thank both
 projects' contributors. The fork has its own handover and development history.
-NVCI is independent of New Vegas Forever. Our default experience follows
+MCI is independent of New Vegas Forever. Our default experience follows
 the original game's rules and content.
 
 We retain the fork's [GNU GPL v3 license text](LICENSE). The fork documents

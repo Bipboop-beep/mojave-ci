@@ -6,7 +6,7 @@ GitHub. Linear is internal to maintainers.
 
 ## Start with the problem
 
-Use [GitHub Issues](https://github.com/phase-1ne/nvci/issues) for reports and proposals. Include a short
+Use [GitHub Issues](https://github.com/phase-1ne/mojave-ci/issues) for reports and proposals. Include a short
 reproduction, expected and actual behavior, the build, platform and relevant
 mods. Remove personal data. Keep game files, private saves and credentials
 out of reports, tests and commits.
@@ -18,7 +18,7 @@ GitHub Releases. Avoid parallel roadmaps and session logs.
 ## AI-assisted contributions
 
 **We explicitly welcome AI-assisted and fully AI-generated contributions.**
-NVCI is built around the use of AI agents throughout the entire development
+MCI is built around the use of AI agents throughout the entire development
 process, including implementation, testing and code review.
 
 For AI-generated code, we currently accept the following frontier model
@@ -139,8 +139,8 @@ approval and a lasting need that an existing section cannot meet.
 ## Roles and authority
 
 The owner, [5omeOtherGuy](https://github.com/5omeOtherGuy), appoints the
-NVCI lead and decides changes to project principles and publication.
-The NVCI lead, Fable, handles technical decisions, including architecture and
+MCI lead and decides changes to project principles and publication.
+The MCI lead, Fable, handles technical decisions, including architecture and
 vanilla exceptions, within those principles. All of the project's own
 implementation, testing and review is done by agents. Workers run on
 Opus 5.6. The project's own agents use no GPT models. Contributors can
