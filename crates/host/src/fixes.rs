@@ -1453,6 +1453,7 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_MOVE_CALL_BUDGET",
     "NV_MOVE_BUDGET_FROM",
     "NV_SOUND_RECORD",
+    "NV_SOUND_TIMING",
     "NV_REPEATABLE",
     "NV_SHOT",
     "NV_FRAME_LOG",

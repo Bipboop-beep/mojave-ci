@@ -1567,6 +1567,100 @@ impl super::sound_out::Source for Voices {
     }
 }
 
+/// `NV_SOUND_TIMING`: how many periods the output thread's timing gathers before it prints a
+/// summary line.
+const TIMING_PERIODS: u64 = 500;
+
+/// Whether `NV_SOUND_TIMING` asks for the output thread's timing: set, and not `0` or empty.
+fn timing_switch(value: Option<&str>) -> bool {
+    value.is_some_and(|v| !v.is_empty() && v != "0")
+}
+
+/// Whether the output thread's timing is on (`NV_SOUND_TIMING`), read once.
+fn timing_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let value = std::env::var("NV_SOUND_TIMING").ok();
+        timing_switch(value.as_deref())
+    })
+}
+
+/// The output thread's timing for `NV_SOUND_TIMING`: each period's wait for the voices' lock and
+/// its mixing, counted apart, over the last [`TIMING_PERIODS`] periods.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Timing {
+    periods: u64,
+    lock_ns: u128,
+    lock_max_ns: u128,
+    mix_ns: u128,
+    mix_max_ns: u128,
+    lock_over_1ms: u64,
+    mix_over_1ms: u64,
+    over_10ms: u64,
+}
+
+impl Timing {
+    /// Adds one period: `lock` is the wait for the voices' lock, `mix` the time in
+    /// [`Voices::render_stream`] for `frames` frames with `voices` playing. Answers the summary
+    /// line every [`TIMING_PERIODS`] periods, then starts again from nothing.
+    fn note(
+        &mut self,
+        lock: std::time::Duration,
+        mix: std::time::Duration,
+        frames: usize,
+        voices: usize,
+    ) -> Option<String> {
+        const ONE_MS: std::time::Duration = std::time::Duration::from_millis(1);
+        const TEN_MS: std::time::Duration = std::time::Duration::from_millis(10);
+        self.periods += 1;
+        self.lock_ns += lock.as_nanos();
+        self.lock_max_ns = self.lock_max_ns.max(lock.as_nanos());
+        self.mix_ns += mix.as_nanos();
+        self.mix_max_ns = self.mix_max_ns.max(mix.as_nanos());
+        if lock >= ONE_MS {
+            self.lock_over_1ms += 1;
+        }
+        if mix >= ONE_MS {
+            self.mix_over_1ms += 1;
+        }
+        if lock + mix >= TEN_MS {
+            self.over_10ms += 1;
+        }
+        if self.periods < TIMING_PERIODS {
+            return None;
+        }
+        let n = self.periods as f64;
+        let us = |ns: u128| ns as f64 / 1000.0;
+        let line = format!(
+            "sound timing: {} periods ({frames} frames, {voices} voices in the last): lock wait avg \
+             {:.1} us, max {:.1} us ({} over 1 ms); mix avg {:.1} us, max {:.1} us ({} over 1 ms); \
+             {} over 10 ms",
+            self.periods,
+            us(self.lock_ns) / n,
+            us(self.lock_max_ns),
+            self.lock_over_1ms,
+            us(self.mix_ns) / n,
+            us(self.mix_max_ns),
+            self.mix_over_1ms,
+            self.over_10ms,
+        );
+        *self = Timing::default();
+        Some(line)
+    }
+}
+
+/// The run's output thread timing (`NV_SOUND_TIMING`).
+static TIMING: Mutex<Timing> = Mutex::new(Timing {
+    periods: 0,
+    lock_ns: 0,
+    lock_max_ns: 0,
+    mix_ns: 0,
+    mix_max_ns: 0,
+    lock_over_1ms: 0,
+    mix_over_1ms: 0,
+    over_10ms: 0,
+});
+
 /// One stream of the voices, for its output thread.
 struct Stream {
     voices: Arc<Mutex<Voices>>,
@@ -1575,8 +1669,26 @@ struct Stream {
 
 impl super::sound_out::Source for Stream {
     fn render(&mut self, rate: u32, channels: u16, out: &mut [f32]) {
-        if let Ok(mut v) = self.voices.lock() {
+        let timing = timing_on();
+        let lock_start = timing.then(std::time::Instant::now);
+        let locked = self.voices.lock();
+        let lock_wait = lock_start.map(|t| t.elapsed());
+        if let Ok(mut v) = locked {
+            let mix_start = timing.then(std::time::Instant::now);
             v.render_stream(self.which, rate, channels, out);
+            if let (Some(lock_wait), Some(mix_start)) = (lock_wait, mix_start) {
+                let mix = mix_start.elapsed();
+                let frames = out.len() / usize::from(channels.max(1));
+                let voices = v.playing.len();
+                drop(v);
+                let line = TIMING
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .note(lock_wait, mix, frames, voices);
+                if let Some(line) = line {
+                    eprintln!("{line}");
+                }
+            }
         }
     }
 
@@ -8874,5 +8986,46 @@ mod tests {
             "the voice as the window left it"
         );
         assert_eq!(state!(e).sound.samples[&b], want);
+    }
+
+    /// `NV_SOUND_TIMING` is off unless set to something other than empty or `0`.
+    #[test]
+    fn the_sound_timing_switch() {
+        assert!(!timing_switch(None));
+        assert!(!timing_switch(Some("")));
+        assert!(!timing_switch(Some("0")));
+        assert!(timing_switch(Some("1")));
+        assert!(timing_switch(Some("yes")));
+    }
+
+    /// The output thread's timing counts the wait for the voices' lock and the mixing apart and
+    /// prints a summary line every `TIMING_PERIODS` periods, then starts again.
+    #[test]
+    fn the_output_timing_counts_lock_and_mix_apart() {
+        use std::time::Duration;
+        let mut t = Timing::default();
+        for _ in 1..TIMING_PERIODS {
+            assert_eq!(
+                t.note(Duration::from_micros(2), Duration::from_micros(100), 480, 3),
+                None
+            );
+        }
+        let line = t
+            .note(Duration::from_millis(3), Duration::from_micros(700), 480, 4)
+            .expect("a summary line");
+        assert!(
+            line.contains("500 periods (480 frames, 4 voices in the last)"),
+            "{line}"
+        );
+        assert!(line.contains("lock wait avg 8.0 us"), "{line}");
+        assert!(line.contains("max 3000.0 us (1 over 1 ms)"), "{line}");
+        assert!(line.contains("mix avg 101.2 us"), "{line}");
+        assert!(line.contains("max 700.0 us (0 over 1 ms)"), "{line}");
+        assert!(line.contains("0 over 10 ms"), "{line}");
+        assert_eq!(t, Timing::default(), "the summary starts the count again");
+        // A lock wait plus a mix of 10 ms or more counts as over the deadline.
+        let mut t = Timing::default();
+        t.note(Duration::from_millis(6), Duration::from_millis(4), 480, 1);
+        assert_eq!((t.lock_over_1ms, t.mix_over_1ms, t.over_10ms), (1, 1, 1));
     }
 }
