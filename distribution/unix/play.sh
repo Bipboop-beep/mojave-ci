@@ -29,7 +29,7 @@
 
 # This script runs under every POSIX sh: dash, BusyBox, bash, and macOS's /bin/sh (bash 3.2, which
 # cannot parse a `case` inside `$( )`: every `case` here is outside one, and every pattern has its
-# opening bracket). CI runs its tests under all of them (distribution/unix/test-play.sh).
+# opening bracket). CI runs its tests under dash and bash (distribution/unix/test-play.sh).
 
 set -u
 

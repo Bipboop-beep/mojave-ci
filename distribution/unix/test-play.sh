@@ -1,7 +1,7 @@
 #!/bin/sh
 # play.sh's tests: made-up folder trees in a temporary folder (no game file, no real player
-# folder), a stand-in for the program that prints a given --find. Run by CI under dash, bash,
-# BusyBox sh (Linux) and macOS's /bin/sh (bash 3.2):
+# folder), a stand-in for the program that prints a given --find. CI runs it under dash and bash
+# on Linux; it also has to pass under BusyBox sh and macOS's /bin/sh (bash 3.2):
 #   SH=dash sh distribution/unix/test-play.sh [PLAY.SH]
 # Prints PASS/FAIL a line and "fails: N"; its status is 0 only when nothing failed.
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
@@ -19,8 +19,9 @@ tab=$(printf '\t')
 # program's own rule (off Windows, nv-viewer's find_data_folder and host::game_exe: FalloutNV.esm,
 # any case, in the folder itself or in a folder of it named Data in any case; FalloutNV.exe, any
 # case, beside that Data folder) and refuses with status 1 as the program does, so a game play.sh
-# takes but the program would not fails a test. Then it says what it was given. CI's Linux job
-# also runs the real program on these trees and compares (NV_RS_REAL_PROGRAM, test 24).
+# takes but the program would not fails a test. Then it says what it was given. With
+# NV_RS_REAL_PROGRAM set, test 24 runs the real program on these trees and compares; CI builds no
+# program and skips it.
 cat >"$T/program" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = "--find" ]; then cat "$FAKE_FIND"; exit 0; fi
@@ -539,7 +540,7 @@ check "29 selected bottle without a list falls back to the first discovered list
 out=$(FAKE_FIND="$T/find-crossover.txt" run --mod-manager --game "$game29" --check </dev/null 2>&1); st=$?
 check "29 a game outside CrossOver still uses the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "NV_RS_MANAGER_APPDATA=$local_a"'
 
-# 24. CI's Linux job (NV_RS_REAL_PROGRAM: the built nv-viewer): the real program takes and refuses
+# 24. With NV_RS_REAL_PROGRAM (a built nv-viewer; not in CI): the real program takes and refuses
 # the same game folders as the stand-in. Taken, it checks the game's FalloutNV.exe before its
 # expected stop (69: the game does not run on this system yet); these trees' exe is a made-up file,
 # so a taken tree ends with the program's "not 1.4.0.525" refusal (status 1, NOT the expected

@@ -34,6 +34,12 @@ jobs:
       - run: rustup toolchain install --no-self-update
       - run: cargo test --locked -p nvinspect
       - run: sh scripts/test-package-licences.sh
+      # The Windows package script refuses to package unless distribution/DEPENDENCY-LOCK.sha256
+      # holds the hash of Cargo.lock (with LF line ends): a change of the lock file renews it.
+      - run: |
+          lock=$(tr -d '\r' < Cargo.lock | sha256sum | cut -d ' ' -f 1)
+          kept=$(tr -d '[:space:]' < distribution/DEPENDENCY-LOCK.sha256)
+          [ "$lock" = "$kept" ] || { echo "Cargo.lock changed: check the notices for its packages, then put $lock in distribution/DEPENDENCY-LOCK.sha256"; exit 1; }
       # Through a file, as the package script does: a failing cargo tree must stop the step.
       - run: |
           cargo tree --locked --target x86_64-unknown-linux-gnu -p nv-viewer -e normal --prefix none --format '{p}' > "$RUNNER_TEMP/crates.txt"
