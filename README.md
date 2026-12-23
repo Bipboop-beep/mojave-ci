@@ -5,39 +5,48 @@
   </picture>
 </h1>
 
-MCI aims to keep Fallout: New Vegas playable on current and future systems
-while preserving the original experience. It continues the nv-rs conversion into a
-modular, native 64-bit Rust engine.
+We're building a native 64-bit Rust engine for **Fallout: New Vegas**.
+The goal is to play the original PC game with your own files, saves and
+mods, without a required modpack.
 
-[Website](https://mojaveconservationinitiative.org/) · [Discord](https://discord.gg/c4G6PZBrdK) ·
-[Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
+**MCI has no playable release yet.** Our first priorities are reviewing the
+converted code, cleaning up dependencies and separating the engine into modules.
 
-**Open for contributions.** There is no playable MCI release yet. Players
-and mod authors can share reproducible examples from the original PC game.
-Developers can pick an issue, comment to claim it and open a pull request.
+[Website](https://mojaveconservationinitiative.org/) · [Discord](https://discord.gg/c4G6PZBrdK) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Project principles
 
-| Principle | What it means in practice |
-| --- | --- |
-| 01 · Continuity | MCI continues the existing nv-rs conversion as its technical foundation. Development proceeds through incremental, verified improvements to the existing codebase. |
-| 02 · Vanilla fidelity | The reference is the original PC game, version 1.4.0.525. Preserve the rules, probabilities, quest outcomes and quirks players rely on. Fix crashes, save corruption and technical limits, and judge community fixes and integrations on their merits. A change that affects gameplay must explain the problem and compare outcomes. When evidence is inconclusive, keep the original behavior. Players should be able to start without a modpack. Balance changes and new content belong in community extensions. |
-| 03 · Preservation | Protect existing installations, saves and companion files across upgrades. |
-| 04 · Native 64-bit | Let live game data grow beyond the original address space. |
-| 05 · Performance | Aim for play at least as smooth as the original under comparable conditions. Use multiple cores where they help. |
-| 06 · Modularity | Give each subsystem a clear owner, a small interface and independent tests. |
-| 07 · Compatibility | Aim for full mod compatibility. Report what actually works for each tested version. |
-| 08 · Code quality | Favor readable, idiomatic Rust. Remove duplication and make failures visible. |
-| 09 · Independence | Remove unnecessary third-party code and account for every retained dependency. |
-| 10 · Verification | Support claims with repeatable comparisons against a stated baseline. |
-| 11 · Community | Welcome contributions through GitHub and make ambitious extensions possible. |
-| 12 · Minimal documentation | Document only what future contributors need to understand, use or maintain the project. |
+- **Continuity.** Improve the existing nv-rs conversion in small, tested steps.
+- **Preserve gameplay.** Match PC version 1.4.0.525, down to quest outcomes,
+  odds and quirks. Fix crashes, save corruption and technical limits. If a
+  fix affects gameplay, explain the problem and compare outcomes. When in
+  doubt, keep the original behavior. Leave balance changes and new content to optional mods.
+- **Protect saves and mods.** Keep installations, saves and companion files
+  safe across upgrades. Aim for full mod compatibility. Report which
+  versions actually work together.
+- **Go 64-bit and measure performance.** Move live game data beyond 32-bit limits. Match
+  or improve frame times on the same hardware in the same scene. Use
+  multiple cores where they help without changing simulation timing.
+- **Keep modules small.** Give each subsystem a clear owner, a narrow
+  interface and its own tests. Write idiomatic Rust, remove duplication,
+  surface failures and justify each dependency. Keep documentation brief.
+- **Make comparisons repeatable.** For example, load the same save, take
+  the same dialogue option and compare the quest stage in both engines.
 
-## Status
+## Get involved
+
+**Players and mod authors** can [share a repeatable example](https://github.com/phase-1ne/mojave-ci/issues/new)
+from the original PC game. Include the steps, what happened, your game version,
+platform and relevant mods. Keep game files, private saves and personal data out of reports.
+
+**Developers** can [find a task](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22),
+check the replies and comment to claim it. Read the [contributor guide](CONTRIBUTING.md)
+before opening a pull request, including the rules for AI-generated code.
+
+## Origins
 
 MCI continues [slaterain's nv-rs](https://github.com/slaterain/nv-rs)
-from [the community fork at `873bbf78b`](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
-with its history. Our focus is reviewing and refactoring the converted code,
-removing unnecessary dependencies and testing against the original game.
-Original code is under the GNU GPL, version 3 or later ([LICENSE](LICENSE)).
-[LEGAL.md](LEGAL.md) records origins and notices.
+from [the community fork](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
+with its development history.
+
+[Target architecture](ARCHITECTURE.md) · [GPLv3 or later for original code](LICENSE) · [Code origins and third-party notices](LEGAL.md)
