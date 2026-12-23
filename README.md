@@ -10,8 +10,9 @@ basis for independent community projects.
 
 ## Getting started
 
-This repository contains the project foundations. There is no playable build
-or installer here yet. Future builds will use your own PC installation.
+This repository contains the engine source of the nv-rs conversion. There is
+no playable build or installer here yet. Future builds will use your own PC
+installation.
 Verified packages and installation instructions belong in [Releases](https://github.com/phase-1ne/mojave-ci/releases).
 See [Contributing](CONTRIBUTING.md) to report a problem or propose a change.
 
@@ -50,11 +51,12 @@ overhauls belong in community extensions.
 ## Origins
 
 MCI continues the conversion from [the community fork](https://github.com/phase-1ne/nv-rs)
-of [slaterain's nv-rs](https://github.com/slaterain/nv-rs). Imported code keeps
-its history and authorship. We thank both projects' contributors.
+of [slaterain's nv-rs](https://github.com/slaterain/nv-rs). This repository
+carries the fork's source with its complete history and authorship. We thank
+both projects' contributors.
 MCI is independent of New Vegas Forever. Our default experience follows
 the original game's rules and content.
 
-We retain the fork's [GNU GPL v3 license text](LICENSE). The fork documents
-[how the game's behavior is learned](https://github.com/phase-1ne/nv-rs/blob/main/LEGAL.md#how-the-games-behaviour-is-learned).
-Game files are excluded.
+We retain the fork's [GNU GPL v3 license text](LICENSE).
+[LEGAL.md](LEGAL.md#how-the-games-behaviour-is-learned) documents how the
+game's behavior is learned. Game files are excluded.

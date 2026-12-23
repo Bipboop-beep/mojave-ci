@@ -1,0 +1,50 @@
+[package]
+name = "engine"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "FalloutNV.exe translated function by function into Rust, on a model of the game's memory (ADR-0006): the engine crates assembled, every function registered"
+
+# The engine is split into crates so a compile fits the machine
+# (docs/ENGINE_CRATE.md, "The engine crates"); this one depends on all of them,
+# re-exports them as `engine::...` and registers every translated function.
+[dependencies]
+engine-core = { path = "../engine-core" }
+engine-gamebryo = { path = "../engine-gamebryo" }
+engine-bs = { path = "../engine-bs" }
+engine-havok = { path = "../engine-havok" }
+engine-speedtree = { path = "../engine-speedtree" }
+engine-fallout-facegen = { path = "../engine-fallout-facegen" }
+engine-fallout-script = { path = "../engine-fallout-script" }
+engine-fallout-pathfinding = { path = "../engine-fallout-pathfinding" }
+engine-fallout-env = { path = "../engine-fallout-env" }
+engine-fallout-cell = { path = "../engine-fallout-cell" }
+engine-fallout-forms = { path = "../engine-fallout-forms" }
+engine-fallout-magic = { path = "../engine-fallout-magic" }
+engine-fallout-interface = { path = "../engine-fallout-interface" }
+engine-fallout-ai = { path = "../engine-fallout-ai" }
+engine-fallout-unplaced-a = { path = "../engine-fallout-unplaced-a" }
+engine-fallout-unplaced-b = { path = "../engine-fallout-unplaced-b" }
+engine-fallout-misc = { path = "../engine-fallout-misc" }
+# The platform layer (the window, Direct3D 9, DirectInput, DirectSound, files, ...): its own
+# crate, so a change there rebuilds no part crate; registered here like the parts.
+engine-platform = { path = "../engine-platform" }
+# Typed families above the core (ADR-0014): handed to the core's seam by `units::funcs`, registered
+# like the parts.
+engine-typed = { path = "../engine-typed" }
+
+[dev-dependencies]
+# UI Organizer's operator in the menu values' Diff tests (`tests/menu_tiles.rs`).
+uio = { path = "../uio" }
+# The differential tests of the typed leaves (`tests/typed_leaves.rs`).
+engine-core = { path = "../engine-core", features = ["test-support"] }
+# The opt-in real-script run (`tests/real_scda.rs`) reads the player's
+# FalloutNV.esm.
+esm = { path = "../esm" }
+# xNVSE's run-time line reader against the game's (`tests/xnvse_line_reader.rs`). With its checked argument
+# reads (`test-support`), as every other crate's tests have it: `cargo test -p engine` then resolves the
+# features the whole workspace's run does (CI runs the engine's own tests so).
+nvse = { path = "../nvse", features = ["test-support"] }
+# JohnnyGuitar's editor ids through the game's compile (`tests/jg_editor_ids_compile.rs`).
+johnnyguitar = { path = "../johnnyguitar" }

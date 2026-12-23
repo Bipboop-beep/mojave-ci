@@ -1,0 +1,43 @@
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
+use engine_core::prelude::*;
+type Lanes = [f32; 4];
+
+const GETAABB_TRANSFORM: u32 = 0x0126_8370;
+
+const HALF: u32 = 0x0101_6248;
+
+pub(in crate::havok) fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
+    for (lane, value) in v.iter().enumerate() {
+        e.mem.set_f32(
+            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
+            *value,
+        );
+    }
+}
+
+// Typed from 00c9e1f0
+pub fn hkp_convex_shape_get_maximum_projection(e: &mut Engine, this: Ptr, direction: Ptr) -> f32 {
+    let vertex = e.with_stack(0x10, |e, out| {
+        e.vcall(this.addr(), 0x38, &args![direction, out]);
+        load_lanes(e, out.addr())
+    });
+    let d = load_lanes(e, direction.addr());
+    let product: Lanes = std::array::from_fn(|lane| d[lane] * vertex[lane]);
+    let dot = product[2] + (product[1] + product[0]);
+    let radius = x87_load32(e.mem.u32(this.addr() + 0x10));
+    f32::from_bits(x87_store32(x87_add(radius, x87_m32(dot.to_bits()))))
+}
+
+// Typed from 00c9e250
+pub fn hkp_convex_shape_get_centre_impl(e: &mut Engine, this: Ptr, out: Ptr) {
+    let (low, high) = e.with_stack(0x20, |e, aabb| {
+        e.vcall(this.addr(), 0x1c, &args![GETAABB_TRANSFORM, 0.0f32, aabb]);
+        (
+            load_lanes(e, aabb.addr()),
+            load_lanes(e, aabb.addr() + 0x10),
+        )
+    });
+    let half = e.mem.f32(HALF);
+    let sum: Lanes = std::array::from_fn(|lane| high[lane] + low[lane]);
+    store_lanes(e, out.addr(), sum.map(|v| half * v));
+}

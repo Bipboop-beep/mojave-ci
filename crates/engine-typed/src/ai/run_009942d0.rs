@@ -1,0 +1,357 @@
+use crate::ai::run_00993d60::array_bytes;
+use crate::ai::run_00993d60::step;
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+/// The address of the plan's step slot `index` (`&pPlanSteps[index]`).
+fn slot(e: &Engine, this: Ptr, index: u32) -> u32 {
+    e.mem.u32(this.addr()).wrapping_add(index.wrapping_mul(4))
+}
+
+/// Whether a list node exists and holds an item (`node != 0 && *006815c0(node) != 0`).
+pub(crate) fn has_item(e: &mut Engine, node: u32) -> bool {
+    if node == 0 {
+        return false;
+    }
+    let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+    e.mem.u32(item_slot) != 0
+}
+
+/// The item of a list node (`*006815c0(node)`).
+fn item(e: &mut Engine, node: u32) -> u32 {
+    let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+    e.mem.u32(item_slot)
+}
+
+// Typed from 00994350
+/// Unnamed in the engine map: checks step `index` against every later step.
+pub fn fn_00994350(
+    e: &mut Engine,
+    this: Ptr,
+    index: u32,
+    action: u32,
+    value: u32,
+    context: u32,
+) -> bool {
+    let p = this.addr();
+    let mut later = index.wrapping_add(1);
+    while later < e.mem.u32(p + 0x4) {
+        let later_action = e.mem.u32(step(e, this, later));
+        let later_value = e.mem.u32(step(e, this, later) + 0xc);
+        let mut same = true;
+        if later_action != action {
+            let mut node = typed_call!(
+                crate::scene::FAMILY,
+                0x007d_6bb0,
+                crate::scene::frame::member_at_14(e, crate::word_as(action))
+            )
+            .addr();
+            while has_item(e, node) {
+                let mut found = false;
+                let wanted = item(e, node);
+                let mut other = typed_call!(
+                    crate::scene::FAMILY,
+                    0x007d_6bb0,
+                    crate::scene::frame::member_at_14(e, crate::word_as(later_action))
+                )
+                .addr();
+                while has_item(e, other) {
+                    let candidate = item(e, other);
+                    let wanted_word =
+                        typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, wanted));
+                    if wanted_word
+                        == typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, candidate))
+                    {
+                        found = true;
+                        break;
+                    }
+                    other = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_d990,
+                        crate::env::trap::next_trigger(e, crate::word_as(other))
+                    );
+                }
+                if !found {
+                    same = false;
+                    break;
+                }
+                node = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_d990,
+                    crate::env::trap::next_trigger(e, crate::word_as(node))
+                );
+            }
+        }
+
+        if same {
+            let parent = e.mem.u32(step(e, this, index) + 0x4);
+            if parent == 0 {
+                return true;
+            }
+            let parent_index = typed_call!(
+                crate::ai::FAMILY,
+                0x0099_4270,
+                crate::ai::combat_behavior::combat_plan_get_index_for_step(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(parent)
+                )
+            )
+            .into_ret()
+            .u32();
+            if parent_index < later {
+                return true;
+            }
+            let moved = step(e, this, index);
+            let size = parent_index
+                .wrapping_sub(1)
+                .wrapping_sub(index)
+                .wrapping_shl(2);
+            let source = e
+                .mem
+                .u32(p)
+                .wrapping_add(index.wrapping_mul(4))
+                .wrapping_add(4);
+            let destination = slot(e, this, index);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(destination),
+                    crate::word_as(source),
+                    crate::word_as(size)
+                )
+            );
+            let target = e
+                .mem
+                .u32(p)
+                .wrapping_add(parent_index.wrapping_mul(4))
+                .wrapping_sub(4);
+            e.mem.set_u32(target, moved);
+            return false;
+        }
+
+        let mut node = typed_call!(
+            crate::scene::FAMILY,
+            0x007d_6bb0,
+            crate::scene::frame::member_at_14(e, crate::word_as(action))
+        )
+        .addr();
+        while has_item(e, node) {
+            let wanted = item(e, node);
+            let wanted_value = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, wanted));
+            let first = typed_call!(
+                crate::ai::FAMILY,
+                0x0099_47f0,
+                crate::ai::components::query_resolve_value(
+                    e,
+                    crate::word_as(Ptr::<()>::new(context)),
+                    crate::word_as(wanted_value as i32),
+                    crate::word_as(value as i32)
+                )
+            )
+            .into_ret()
+            .i32();
+            let mut other = typed_call!(
+                crate::animation::FAMILY,
+                0x0048_d150,
+                crate::animation::transform::rotate_of(e, crate::word_as(later_action))
+            )
+            .addr();
+            while has_item(e, other) {
+                let candidate = item(e, other);
+                let wanted_word =
+                    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, wanted));
+                if wanted_word
+                    == typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, candidate))
+                {
+                    let candidate_value =
+                        typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, candidate));
+                    let second = typed_call!(
+                        crate::ai::FAMILY,
+                        0x0099_47f0,
+                        crate::ai::components::query_resolve_value(
+                            e,
+                            crate::word_as(Ptr::<()>::new(context)),
+                            crate::word_as(candidate_value as i32),
+                            crate::word_as(later_value as i32)
+                        )
+                    )
+                    .into_ret()
+                    .i32();
+                    if second != -1 && first != second {
+                        let mut insert = false;
+                        if typed_call!(
+                            crate::ai::FAMILY,
+                            0x0099_4250,
+                            crate::ai::methods::get_offset_5(
+                                e,
+                                crate::word_as(later_action),
+                                crate::word_as(1u32)
+                            )
+                        )
+                        .into_ret()
+                        .u8()
+                            != 0
+                        {
+                            insert = true;
+                        } else {
+                            let mut ancestor = e.mem.u32(step(e, this, index) + 0x4);
+                            while ancestor != 0 {
+                                if ancestor == step(e, this, later) {
+                                    insert = true;
+                                    break;
+                                }
+                                ancestor = e.mem.u32(ancestor + 0x4);
+                            }
+                        }
+                        if !insert {
+                            let moved = step(e, this, index);
+                            let mut target = later;
+                            let parent = e.mem.u32(step(e, this, index) + 0x4);
+                            if parent != 0 {
+                                target = typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x0099_4270,
+                                    crate::ai::combat_behavior::combat_plan_get_index_for_step(
+                                        e,
+                                        crate::word_as(this),
+                                        crate::word_as(parent)
+                                    )
+                                )
+                                .into_ret()
+                                .u32()
+                                .wrapping_sub(1);
+                            }
+                            if target > index {
+                                let size = target.wrapping_sub(index).wrapping_shl(2);
+                                let source = e
+                                    .mem
+                                    .u32(p)
+                                    .wrapping_add(index.wrapping_mul(4))
+                                    .wrapping_add(4);
+                                let destination = slot(e, this, index);
+                                typed_call!(
+                                    crate::crt::FAMILY,
+                                    0x0040_1460,
+                                    crate::crt::mem::memcpy_wrapper(
+                                        e,
+                                        crate::word_as(destination),
+                                        crate::word_as(source),
+                                        crate::word_as(size)
+                                    )
+                                );
+                                let target_slot = slot(e, this, target);
+                                e.mem.set_u32(target_slot, moved);
+                            } else {
+                                insert = true;
+                            }
+                        }
+                        if insert {
+                            let old_length = e.mem.u32(p + 0x4);
+                            let old_steps = e.mem.u32(p);
+                            e.mem.set_u32(p + 0x4, old_length.wrapping_add(1));
+                            let size = array_bytes(e.mem.u32(p + 0x4));
+                            let steps = typed_call!(
+                                crate::crt::FAMILY,
+                                0x0040_1000,
+                                crate::crt::crt_a::operator_new(e, crate::word_as(size))
+                            )
+                            .into_ret()
+                            .u32();
+                            e.mem.set_u32(p, steps);
+                            let steps = e.mem.u32(p);
+                            typed_call!(
+                                crate::crt::FAMILY,
+                                0x0040_1460,
+                                crate::crt::mem::memcpy_wrapper(
+                                    e,
+                                    crate::word_as(steps),
+                                    crate::word_as(old_steps),
+                                    crate::word_as(later.wrapping_shl(2))
+                                )
+                            );
+                            let size = old_length.wrapping_sub(later).wrapping_shl(2);
+                            let source = old_steps.wrapping_add(later.wrapping_mul(4));
+                            let destination = e
+                                .mem
+                                .u32(p)
+                                .wrapping_add(later.wrapping_mul(4))
+                                .wrapping_add(4);
+                            typed_call!(
+                                crate::crt::FAMILY,
+                                0x0040_1460,
+                                crate::crt::mem::memcpy_wrapper(
+                                    e,
+                                    crate::word_as(destination),
+                                    crate::word_as(source),
+                                    crate::word_as(size)
+                                )
+                            );
+                            let block = typed_call!(
+                                crate::crt::FAMILY,
+                                0x0040_1000,
+                                crate::crt::crt_a::operator_new(e, crate::word_as(0x10u32))
+                            )
+                            .into_ret()
+                            .u32();
+                            let later_slot = slot(e, this, later);
+                            e.mem.set_u32(later_slot, block);
+                            let new_step = step(e, this, later);
+                            e.mem.set_u32(new_step, action);
+                            let new_step = step(e, this, later);
+                            e.mem.set_u32(new_step + 0xc, second as u32);
+                            let new_step = step(e, this, later);
+                            e.mem.set_u32(new_step + 0x8, 0);
+                            let following = e.mem.u32(
+                                e.mem
+                                    .u32(p)
+                                    .wrapping_add(later.wrapping_mul(4))
+                                    .wrapping_add(4),
+                            );
+                            let new_step = step(e, this, later);
+                            e.mem.set_u32(new_step + 0x4, following);
+                            typed_call!(
+                                crate::draw_f::FAMILY,
+                                0x0040_1030,
+                                crate::draw_f::memory::operator_delete(
+                                    e,
+                                    crate::word_as(old_steps)
+                                )
+                            );
+                        }
+                        return false;
+                    }
+                }
+                other = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_d990,
+                    crate::env::trap::next_trigger(e, crate::word_as(other))
+                );
+            }
+            node = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d990,
+                crate::env::trap::next_trigger(e, crate::word_as(node))
+            );
+        }
+        later = later.wrapping_add(1);
+    }
+    true
+}
+
+// Typed from 00994830
+/// Unnamed in the engine map: whether `value` is in `-0xffea..-0xffe7`.
+pub fn fn_00994830(_e: &mut Engine, value: i32) -> bool {
+    (-0xffea..-0xffe7).contains(&value)
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x0099_4350, fn_00994350(Ptr, u32, u32, u32, u32) -> bool),
+        entry!(0x0099_4830, fn_00994830(i32) -> bool),
+    ]
+}

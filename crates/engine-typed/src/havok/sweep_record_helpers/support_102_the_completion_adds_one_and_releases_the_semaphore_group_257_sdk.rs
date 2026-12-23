@@ -1,0 +1,108 @@
+use engine_core::prelude::*;
+
+const ORIGIN_POINT: u32 = 0x0126_7e30;
+
+type Vec4 = [f32; 4];
+
+use crate::havok::capsule_triangle_agent::copy_vec;
+
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+
+use crate::havok::mesh_support::transpose_vertex_pairs::negated;
+
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+
+// Typed from 00df9880
+pub fn splits_a_kind_zero_job_by_eighty_byte_entries(
+    e: &mut Engine,
+    _unused_0: u32,
+    _unused_1: u32,
+    source: u32,
+    target: u32,
+) -> u32 {
+    for block in 0..8u32 {
+        for word in 0..4u32 {
+            let value = e.mem.u32(source + 16 * block + 4 * word);
+            e.mem.set_u32(target + 16 * block + 4 * word, value);
+        }
+    }
+    let kind = e.mem.u8(source);
+    if kind != 0 && kind != 1 {
+        return 0;
+    }
+    let step = e.mem.u32(source + 0x20);
+    if (e.mem.u32(source + 0x28) as i32) <= (step as i32) {
+        return 0;
+    }
+    e.mem.set_u32(target + 0x28, step);
+    let remaining = e.mem.u32(source + 0x28).wrapping_sub(step);
+    e.mem.set_u32(source + 0x28, remaining);
+    if kind == 1 {
+        let advanced = e.mem.u32(source + 0x24).wrapping_add(step << 6);
+        e.mem.set_u32(source + 0x24, advanced);
+        e.mem.set_u32(source + 0x30, 0);
+    } else {
+        let advanced = e
+            .mem
+            .u32(source + 0x24)
+            .wrapping_add(step.wrapping_mul(5) << 4);
+        e.mem.set_u32(source + 0x24, advanced);
+    }
+    1
+}
+
+// Typed from 00df9d90
+pub fn the_closest_face_is_found_without_walking(
+    e: &mut Engine,
+    this: Ptr,
+    a: Ptr,
+    b: Ptr,
+    c: Ptr,
+) {
+    let t = this.addr();
+    let mut face = b.addr();
+    e.with_stack(0x10, |e, weights| {
+        let w = weights.addr();
+        let difference = e.mem.u32(t + 0x68);
+        let mut round = 0;
+        loop {
+            for k in 0..3u32 {
+                let vertex = e.mem.u32(face + 0x10 * (k + 1));
+                copy_vec(e, vertex, difference + 0x10 * k);
+            }
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7530, crate::havok::runtime_helpers::support_90_weights_numeric::weights(e,crate::word_as(ORIGIN_POINT),crate::word_as(difference),crate::word_as(difference + 0x10),crate::word_as(difference + 0x20),crate::word_as(w)));
+            let s0 = e.mem.f32(w);
+            let s1 = e.mem.f32(w + 4);
+            let s2 = e.mem.f32(w + 8);
+            if s0 < 0.0 || s1 < 0.0 || s2 < 0.0 {
+                face = engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_d550, crate::havok::mesh_support::transpose_vertex_pairs::walk_support_faces(e,crate::word_as(a),crate::word_as(face)); registers a, face).u32();
+                round += 1;
+                if round < 10 {
+                    continue;
+                }
+            }
+            break;
+        }
+        let first_points = e.mem.u32(t + 0x60);
+        let second_points = e.mem.u32(t + 0x64);
+        for k in 0..3u32 {
+            let vertex = e.mem.u32(face + 0x10 * (k + 1));
+            copy_vec(e, vertex + 0x10, first_points + 0x10 * k);
+            copy_vec(e, vertex + 0x20, second_points + 0x10 * k);
+        }
+        e.mem.set_u32(t + 0x6c, 3);
+        let w0 = e.mem.f32(w);
+        let w1 = x87_quiet(e.mem.f32(w + 4));
+        let w2 = x87_quiet(e.mem.f32(w + 8));
+        let a0 = load_vec(e, first_points);
+        let a1 = load_vec(e, first_points + 0x10);
+        let a2 = load_vec(e, first_points + 0x20);
+        let closest: Vec4 =
+            std::array::from_fn(|lane| (w1 * a1[lane] + w0 * a0[lane]) + w2 * a2[lane]);
+        store_vec(e, c.addr() + 0x10, closest);
+        let distance = x87_quiet_bits(e.mem.u32(face + 0x40)) ^ 0x8000_0000;
+        e.mem.set_u32(c.addr() + 0x20, distance);
+        let normal = negated(e, load_vec(e, face));
+        store_vec(e, c.addr(), normal);
+    });
+}

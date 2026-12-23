@@ -1,0 +1,512 @@
+use super::world_terrain::{CoordData, LoadedLandData, TESObjectLAND};
+use crate::cell_refs::tesland::copy_words;
+use crate::cell_refs::tesland::ni_point3;
+use crate::cell_refs::tesland::write_words;
+use crate::cell_refs::world_terrain::element;
+use crate::cell_refs::world_terrain::loaded_data;
+use crate::native::to_float;
+use engine_core::prelude::*;
+use engine_core::x87::x87_step;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+const F64_2048: u32 = 0x0101_6968;
+
+// ---- Vertex, normal and colour readers --------------------------------------
+
+/// The default `NiPoint3` of a reader written to `out`.
+fn write_point3(e: &mut Engine, out: Ptr, x: f32, y: f32, z: f32) {
+    let point = ni_point3(e, x, y, z);
+    write_words(e, out.addr(), &point);
+}
+const F64_128: u32 = 0x0102_e430;
+
+/// A float stored the way an `FSTP float` does after a sum computed in
+/// extended precision.
+fn sum_f32(a: f32, b: f32) -> f32 {
+    to_float(a as f64 + b as f64)
+}
+
+/// The vector `(corner x + 2048, corner y + 2048, 0)` the coordinate code
+/// adds to a vertex: `fn_00534080` (y) first, then `fn_00534050` (x), then
+/// the `NiPoint3` constructor.
+fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
+    let two_thousand = e.global::<f64>(F64_2048);
+    let y = (x87_step(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4080,
+            crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64(),
+    ) + two_thousand)
+        .single();
+    let x = (x87_step(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4050,
+            crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64(),
+    ) + two_thousand)
+        .single();
+    ni_point3(e, x, y, 0.0)
+}
+
+/// What `fn_0053e290` accumulates for one vertex: the position the
+/// neighbours are asked about, the normal a neighbour gave, the running sum
+/// of those normals (starting as the vertex's own) and their count.
+struct NormalBlend {
+    position: Ptr,
+    candidate: Ptr,
+    sum: Ptr,
+    scale: f32,
+}
+
+/// Marks the normal of vertex `vertex` of quadrant `quadrant` as set.
+fn mark_normal_set(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: i32, vertex: i32) {
+    let data = loaded_data(e, this);
+    let set = e.get(data, LoadedLandData::ppNormalsSet);
+    let block = element(e, set, quadrant as u32);
+    e.mem.set_u8(block.wrapping_add(vertex as u32), 1);
+}
+
+/// One neighbouring land of `fn_0053e290`: asks `land` for the position and
+/// normal at the vertex ([`fn_0053d2e0`]; the default normal (0, 0, 1) when
+/// it has no land or does not know the position); when the land's own
+/// normal there is set ([`fn_0053e210`]) it is the result and the function
+/// is done (true), else the normal is added to the sum.
+fn blend_land(
+    e: &mut Engine,
+    this: Ptr<TESObjectLAND>,
+    land: u32,
+    blend: &mut NormalBlend,
+    quadrant: i32,
+    vertex: i32,
+    out: Ptr,
+) -> bool {
+    e.with_stack(12, |e, normal| {
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
+        let known = land != 0
+            && e.inline_helper()
+                .call(
+                    0x0053_d2e0,
+                    &engine_core::args![
+                        Ptr::<()>::new(land),
+                        blend.position,
+                        blend.candidate,
+                        normal
+                    ],
+                )
+                .bool();
+        if !known {
+            write_point3(e, blend.candidate, 0.0, 0.0, 1.0);
+        }
+    });
+    if land != 0
+        && e.inline_helper()
+            .call(
+                0x0053_e210,
+                &engine_core::args![Ptr::<()>::new(land), blend.position],
+            )
+            .u8()
+            != 0
+    {
+        copy_words(e, blend.candidate.addr(), out.addr(), 3);
+        mark_normal_set(e, this, quadrant, vertex);
+        return true;
+    }
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0063_c8a0,
+        crate::pathing::point::add_to(
+            e,
+            crate::word_as(blend.sum),
+            crate::word_as(blend.candidate)
+        )
+    );
+    blend.scale = sum_f32(blend.scale, 1.0);
+    false
+}
+
+/// One neighbouring quadrant of the same land: the normal of vertex
+/// `neighbour_vertex` of quadrant `neighbour_quadrant`; when its "normal
+/// set" flag is set it is the result (true), else it is added to the sum.
+#[allow(clippy::too_many_arguments)]
+fn blend_quadrant(
+    e: &mut Engine,
+    this: Ptr<TESObjectLAND>,
+    blend: &mut NormalBlend,
+    quadrant: i32,
+    vertex: i32,
+    out: Ptr,
+    neighbour_quadrant: i32,
+    neighbour_vertex: i32,
+) -> bool {
+    let data = loaded_data(e, this);
+    let normals = e.get(data, LoadedLandData::ppNormals);
+    let block = element(e, normals, neighbour_quadrant as u32);
+    let at = block.wrapping_add((neighbour_vertex as u32).wrapping_mul(12));
+    copy_words(e, at, blend.candidate.addr(), 3);
+    let data = loaded_data(e, this);
+    let set = e.get(data, LoadedLandData::ppNormalsSet);
+    let block = element(e, set, neighbour_quadrant as u32);
+    if e.mem.u8(block.wrapping_add(neighbour_vertex as u32)) != 0 {
+        copy_words(e, blend.candidate.addr(), out.addr(), 3);
+        mark_normal_set(e, this, quadrant, vertex);
+        return true;
+    }
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0063_c8a0,
+        crate::pathing::point::add_to(
+            e,
+            crate::word_as(blend.sum),
+            crate::word_as(blend.candidate)
+        )
+    );
+    blend.scale = sum_f32(blend.scale, 1.0);
+    false
+}
+
+// Typed from 0053e290
+/// Computes the normal of vertex `vertex` of quadrant `quadrant` on the border of the land, into
+/// `out`, unless its "normal set" flag is already set or `lands` is null.
+pub fn fn_0053e290(
+    e: &mut Engine,
+    this: Ptr<TESObjectLAND>,
+    quadrant: i32,
+    vertex: i32,
+    out: Ptr,
+    lands: Ptr,
+) {
+    let data = loaded_data(e, this);
+    let set = e.get(data, LoadedLandData::ppNormalsSet);
+    let already = e
+        .mem
+        .u8(element(e, set, quadrant as u32).wrapping_add(vertex as u32));
+    if already != 0 || lands.is_null() {
+        return;
+    }
+    e.with_stack(12 * 5, |e, scratch| {
+        let slot = |index: u32| scratch.addr() + 12 * index;
+        let centre = slot(0);
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, centre));
+        let words = cell_centre_vector(e, this);
+        write_words(e, centre, &words);
+        let vertices = e.get(data, LoadedLandData::ppVertices);
+        let own_vertex = element(e, vertices, quadrant as u32) + (vertex as u32).wrapping_mul(12);
+        let mut blend = NormalBlend {
+            position: Ptr::new(slot(1)),
+            candidate: Ptr::new(slot(2)),
+            sum: Ptr::new(slot(3)),
+            scale: 1.0,
+        };
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9e90,
+            crate::pathing::point::add(
+                e,
+                crate::word_as(own_vertex),
+                crate::word_as(blend.position),
+                crate::word_as(centre)
+            )
+        );
+        typed_call!(
+            leaf::FAMILY,
+            0x0068_15c0,
+            leaf::same_word(e, blend.candidate)
+        );
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, blend.sum));
+        let normals = e.get(data, LoadedLandData::ppNormals);
+        let own_normal = element(e, normals, quadrant as u32) + (vertex as u32).wrapping_mul(12);
+        copy_words(e, own_normal, blend.sum.addr(), 3);
+        let land = |e: &Engine, index: u32| e.mem.u32(lands.addr() + 4 * index);
+        let (mut top, mut bottom, mut left, mut right) = (false, false, false, false);
+        if quadrant < 2 && vertex < 0x11 {
+            top = true;
+            let neighbour = land(e, 6);
+            if blend_land(e, this, neighbour, &mut blend, quadrant, vertex, out) {
+                return;
+            }
+        } else if quadrant >= 2 && vertex >= 0x110 {
+            bottom = true;
+            let neighbour = land(e, 1);
+            if blend_land(e, this, neighbour, &mut blend, quadrant, vertex, out) {
+                return;
+            }
+        }
+        if quadrant % 2 == 0 && vertex % 0x11 == 0 {
+            left = true;
+            let neighbour = land(e, 3);
+            if blend_land(e, this, neighbour, &mut blend, quadrant, vertex, out) {
+                return;
+            }
+        } else if (quadrant + 1) % 2 == 0 && (vertex + 1) % 0x11 == 0 {
+            right = true;
+            let neighbour = land(e, 4);
+            if blend_land(e, this, neighbour, &mut blend, quadrant, vertex, out) {
+                return;
+            }
+        }
+        let corner = if left && top {
+            Some(5)
+        } else if right && top {
+            Some(7)
+        } else if left && bottom {
+            Some(0)
+        } else if right && bottom {
+            Some(2)
+        } else {
+            None
+        };
+        if let Some(index) = corner {
+            let neighbour = land(e, index);
+            if blend_land(e, this, neighbour, &mut blend, quadrant, vertex, out) {
+                return;
+            }
+        }
+        let (mut up, mut down, mut left_quadrant, mut right_quadrant) =
+            (false, false, false, false);
+        if vertex < 0x11 && !top {
+            up = true;
+            if blend_quadrant(
+                e,
+                this,
+                &mut blend,
+                quadrant,
+                vertex,
+                out,
+                quadrant - 2,
+                vertex + 0x110,
+            ) {
+                return;
+            }
+        } else if vertex >= 0x110 && !bottom {
+            down = true;
+            if blend_quadrant(
+                e,
+                this,
+                &mut blend,
+                quadrant,
+                vertex,
+                out,
+                quadrant + 2,
+                vertex - 0x110,
+            ) {
+                return;
+            }
+        }
+        if vertex % 0x11 == 0 && !left {
+            left_quadrant = true;
+            if blend_quadrant(
+                e,
+                this,
+                &mut blend,
+                quadrant,
+                vertex,
+                out,
+                quadrant - 1,
+                vertex + 0x10,
+            ) {
+                return;
+            }
+        } else if (vertex + 1) % 0x11 == 0 && !right {
+            right_quadrant = true;
+            if blend_quadrant(
+                e,
+                this,
+                &mut blend,
+                quadrant,
+                vertex,
+                out,
+                quadrant + 1,
+                vertex - 0x10,
+            ) {
+                return;
+            }
+        }
+        let diagonal = if left_quadrant && up {
+            Some((quadrant - 3, 0x120))
+        } else if left_quadrant && down {
+            Some((quadrant + 1, 0x10))
+        } else if right_quadrant && up {
+            Some((quadrant - 1, 0x110))
+        } else if right_quadrant && down {
+            Some((quadrant + 3, 0))
+        } else {
+            None
+        };
+        if let Some((neighbour_quadrant, neighbour_vertex)) = diagonal {
+            if blend_quadrant(
+                e,
+                this,
+                &mut blend,
+                quadrant,
+                vertex,
+                out,
+                neighbour_quadrant,
+                neighbour_vertex,
+            ) {
+                return;
+            }
+        }
+        let averaged: Ptr = Ptr::new(slot(4));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0053_d280,
+            crate::dispatch::math::divided(
+                e,
+                crate::word_as(blend.sum),
+                crate::word_as(averaged),
+                crate::word_as(blend.scale)
+            )
+        );
+        copy_words(e, averaged.addr(), out.addr(), 3);
+        mark_normal_set(e, this, quadrant, vertex);
+    });
+}
+
+// Typed from 0053f1e0
+/// The height inside the triangle `info` names.
+pub fn fn_0053f1e0(
+    e: &mut Engine,
+    this: Ptr<TESObjectLAND>,
+    info: Ptr<CoordData>,
+    out: Ptr,
+) -> bool {
+    // Three `NiPoint3` locals: `a` at +0, `b` at +0x0c, `c` at +0x18 (the
+    // code constructs them in the order of the stack: a, b, c).
+    e.with_stack(0x24, |e, frame| {
+        let first = frame;
+        let second = frame.byte_add(0x0c);
+        let third = frame.byte_add(0x18);
+        for vector in [first, second, third] {
+            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
+        }
+        let quadrant = e.get(info, CoordData::Quadrant) as u32;
+        let vertex_a = e.get(info, CoordData::TriangleVertex2);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_a),
+                crate::word_as(first)
+            )
+        );
+        let vertex_b = e.get(info, CoordData::TriangleVertex0);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_b),
+                crate::word_as(second)
+            )
+        );
+        let vertex_c = e.get(info, CoordData::TriangleVertex1);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_c),
+                crate::word_as(third)
+            )
+        );
+        // 0053f24f: the heights are copied through the x87 stack (`FLD dword;
+        // FSTP dword`); every step below runs on the stack in exe order,
+        // rounded to the control word's precision, and only the slopes and
+        // the result are stored as floats.
+        let a = f64::from(x87_quiet(e.mem.f32(first.addr() + 8)));
+        let b = f64::from(x87_quiet(e.mem.f32(second.addr() + 8)));
+        let c = f64::from(x87_quiet(e.mem.f32(third.addr() + 8)));
+        let block = e.global::<f64>(F64_128);
+        let x_bits = e.get(info, CoordData::BlockOffsetX).to_bits();
+        let y_bits = e.get(info, CoordData::BlockOffsetY).to_bits();
+        // The offsets as `FMUL dword` operands.
+        let (x, y) = (x87_m32(x_bits), x87_m32(y_bits));
+        let odd = e.get(info, CoordData::OddBlock) != 0;
+        let second_triangle = e.get(info, CoordData::SecondTriangle) != 0;
+        // `FLD to; FSUB from; FDIV qword 128; FSTP dword`, loaded again.
+        let slope = |from: f64, to: f64| {
+            f64::from(f32::from_bits(x87_store32(x87_div(
+                x87_sub(to, from),
+                block,
+            ))))
+        };
+        let height = if !odd {
+            let s = slope(b, a);
+            let t = slope(a, c);
+            if !second_triangle {
+                x87_add(x87_add(x87_mul(s, x), b), x87_mul(t, y))
+            } else {
+                x87_add(x87_add(x87_mul(s, y), b), x87_mul(t, x))
+            }
+        } else if !second_triangle {
+            let s = slope(a, b);
+            let t = slope(a, c);
+            x87_add(x87_add(x87_mul(s, x), a), x87_mul(t, y))
+        } else {
+            let s = slope(c, a);
+            let t = slope(b, a);
+            // 0053f31e: `FLD dword x; FSUBR qword 128; FMUL dword s`, the
+            // same for y and t, `FADDP; FSUBR dword a`.
+            let across_x = x87_mul(x87_sub(block, x87_load32(x_bits)), s);
+            let across_y = x87_mul(x87_sub(block, x87_load32(y_bits)), t);
+            x87_sub(a, x87_add(across_x, across_y))
+        };
+        e.mem.set_u32(out.addr(), x87_store32(height));
+        true
+    })
+}
+
+// Typed from 00540bc0
+/// Makes room for `size` elements in the Havok byte array `this`.
+pub fn fn_00540bc0(e: &mut Engine, this: Ptr, allocator: u32, size: i32) {
+    let capacity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    ))
+    .i32();
+    if capacity < size {
+        let doubled = capacity.wrapping_shl(1);
+        let wanted = if size < doubled { doubled } else { size };
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(this),
+                crate::word_as(wanted),
+                crate::word_as(1u32)
+            )
+        );
+    }
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(
+            0x0053_e290,
+            fn_0053e290(Ptr<TESObjectLAND>, i32, i32, Ptr, Ptr)
+        ),
+        entry!(
+            0x0053_f1e0,
+            fn_0053f1e0(Ptr<TESObjectLAND>, Ptr<CoordData>, Ptr) -> bool
+        ),
+        entry!(0x0054_0bc0, fn_00540bc0(Ptr, u32, i32)),
+    ]
+}

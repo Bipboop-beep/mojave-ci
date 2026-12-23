@@ -1,0 +1,1810 @@
+//! `BGSTerminal`'s unit (`004ffcb0` to `00501ae0`): the terminal's `InitItem`, `Load`, save, copy
+//! and compare, its menu items' constructor, destructors, list and result script, the +0xa0 word's
+//! setter (the password), the hacking difficulty, minimum skill and mini-game value, `Activate` and
+//! `HandleOpenFinish`, and a reference's terminal state (hacked, locked out, lock level), with the
+//! script referenced object's constructor and the thread word `InitItem` sets.
+//!
+//! **Native.** The exe's order of reads, stores and calls stays, and so do its stack buffers.
+//! Natives are called with `typed_call!`; `0041bf80` and `00709470` log the words the exe pushes
+//! (a whole -1, a sixth 0) that their callees don't read. Called by address: what has no native
+//! body and the overridable addresses (`005b5e40`, `005ac1e0`, `007052f0`). Virtual calls stay
+//! virtual. The one-line bodies are done in place: `005d43c0` (+0x44: a reference's extra data
+//! list, a script's referenced objects), a list node's item and empty test (`006815c0`,
+//! `008256d0`), the form type (`00401170`), the record writer's big-endian byte (`00401500`) and a
+//! float setting's value (`00403e20`, the setting's +4).
+//!
+//! **Which thread.** The loaders' threads (`Load`, `InitItem`) and main. The hacking level's
+//! multiply is the exe's x87 `FMUL` under the running thread's control word ([`x87_mul`]), its
+//! product truncated as the exe's `FISTP qword` under the rounding it sets
+//! ([`x87_fistp64_chop`]); the floats the exe loads and stores go through the x87's load and store,
+//! and the karma reward and the skill in the message through the C runtime's typed `_ftol2`.
+
+use super::{actor_base_data, debug_string, tesform, unplaced_members, FAMILY};
+use crate::forms::actor_base_data::node_next;
+use crate::forms::entry_point_function::operator_new;
+use crate::forms::perk::component;
+use crate::forms::perk::form_id;
+use crate::{cell_refs, crt, dispatch, extra_data, game_update, interface, magic, scripts};
+use engine_core::typed::leaf;
+use engine_core::x87::{
+    x87_fistp64_chop, x87_load32, x87_mul, x87_quiet_bits, x87_store32, X87Ext,
+};
+use engine_core::{args, typed_call, Engine, Ptr};
+
+// ---- the terminal and its menu items ----
+/// The terminal's fields: the full name (+0x30), the model (+0x3c), the script (+0x5c), the
+/// destructible data (+0x68), the open/close form (+0x70), the sound (+0x74), the description
+/// (+0x90), the menu item list (+0x98), the password (+0xa0), the difficulty (+0xa4) and the flags
+/// byte (+0xa5).
+const FULL_NAME: u32 = 0x30;
+const MODEL: u32 = 0x3c;
+const SCRIPT: u32 = 0x5c;
+const DESTRUCTIBLE: u32 = 0x68;
+const OPEN_CLOSE: u32 = 0x70;
+const SOUND: u32 = 0x74;
+const DESCRIPTION: u32 = 0x90;
+const MENU_ITEMS: u32 = 0x98;
+const PASSWORD: u32 = 0xa0;
+const DIFFICULTY: u32 = 0xa4;
+/// A menu item's size and fields: the response text (+0), the result text (+8), the result script
+/// (+0x10), the conditions (+0x64), the display note (+0x6c), the submenu (+0x70), the flags byte
+/// (+0x74).
+const ITEM_SIZE: u32 = 0x78;
+const RESULT_TEXT: u32 = 8;
+const RESULT_SCRIPT: u32 = 0x10;
+const CONDITIONS: u32 = 0x64;
+const DISPLAY_NOTE: u32 = 0x6c;
+const SUBMENU: u32 = 0x70;
+const ITEM_FLAGS: u32 = 0x74;
+/// A script referenced object's size, its form (+8) and its variable id (+0xc).
+const REFERENCED_OBJECT_SIZE: u32 = 0x10;
+const REFERENCED_FORM: u32 = 8;
+const REFERENCED_VARIABLE: u32 = 0xc;
+/// The form's slots: its name, its bound's load, its editor id's set.
+const SLOT_NAME: u32 = 0x130;
+const SLOT_LOAD_BOUND: u32 = 0xe0;
+const SLOT_SET_EDITOR_ID: u32 = 0x134;
+/// The thread word `004fffe0` sets (+0x2b8 of the TLS block).
+const THREAD_WORD: u32 = 0x2b8;
+/// The type descriptors the casts name: `TESForm`, the note and the terminal.
+const TYPE_TES_FORM: u32 = 0x0118_3028;
+const TYPE_NOTE: u32 = 0x0118_640c;
+const TYPE_TERMINAL: u32 = 0x0118_9ebc;
+/// The warning log (YUP and xNVSE may replace it), the warning count and the warnings' disable.
+const LOG_WARNING: u32 = 0x005b_5e40;
+/// The warnings: a missing password, display note and submenu, the result script's and the
+/// conditions' errors.
+const FORMAT_NO_PASSWORD: u32 = 0x0102_5c80;
+const FORMAT_NO_NOTE: u32 = 0x0102_5c20;
+const FORMAT_NO_SUBMENU: u32 = 0x0102_5bc8;
+const FORMAT_SCRIPT_ERRORS: u32 = 0x0102_5b30;
+const FORMAT_CONDITION_ERRORS: u32 = 0x0102_5a98;
+/// The result script's and the conditions' `InitItem`.
+const SCRIPT_INIT_ITEM: u32 = 0x005a_b400;
+const CONDITIONS_INIT_ITEM: u32 = 0x0068_0a20;
+/// The editor id and a variable's name read at most this many bytes.
+const NAME_MAX: u32 = 0x200;
+/// The script variable being loaded (a global), its size, constructor and load, and the result
+/// script's variable list; the result script's referenced objects.
+const CURRENT_VARIABLE: u32 = 0x011c_83d4;
+const VARIABLE_SIZE: u32 = 0x20;
+const VARIABLE_LIST: u32 = 0x005d_43e0;
+/// A script's referenced objects (+0x44, `005d43c0` in place).
+const REFERENCED_OBJECTS: u32 = 0x44;
+/// A variable's name (+0x18).
+const VARIABLE_NAME: u32 = 0x18;
+const SIG_ANAM: u32 = 0x4d41_4e41;
+const SIG_CTDA: u32 = 0x4144_5443;
+const SIG_DESC: u32 = 0x4353_4544;
+const SIG_DEST: u32 = 0x5453_4544;
+const SIG_DNAM: u32 = 0x4d41_4e44;
+const SIG_DSTD: u32 = 0x4454_5344;
+const SIG_EDID: u32 = 0x4449_4445;
+const SIG_FULL: u32 = 0x4c4c_5546;
+const SIG_INAM: u32 = 0x4d41_4e49;
+const SIG_ITXT: u32 = 0x5458_5449;
+const SIG_MODD: u32 = 0x4444_4f4d;
+const SIG_MODL: u32 = 0x4c44_4f4d;
+const SIG_MODS: u32 = 0x5344_4f4d;
+const SIG_MODT: u32 = 0x5444_4f4d;
+const SIG_MOSD: u32 = 0x4453_4f4d;
+const SIG_OBND: u32 = 0x444e_424f;
+const SIG_PNAM: u32 = 0x4d41_4e50;
+const SIG_RNAM: u32 = 0x4d41_4e52;
+const SIG_SCDA: u32 = 0x4144_4353;
+const SIG_SCHR: u32 = 0x5248_4353;
+const SIG_SCRI: u32 = 0x4952_4353;
+const SIG_SCRO: u32 = 0x4f52_4353;
+const SIG_SCRV: u32 = 0x5652_4353;
+const SIG_SCVR: u32 = 0x5256_4353;
+const SIG_SLSD: u32 = 0x4453_4c53;
+const SIG_SNAM: u32 = 0x4d41_4e53;
+const SIG_TNAM: u32 = 0x4d41_4e54;
+const BIG_ENDIAN: u32 = 0x011c_54ba;
+
+// ---- the hacking ----
+/// A reference's extra data list (+0x44, `005d43c0` in place).
+const EXTRA_LIST: u32 = 0x44;
+/// The player (a global) and its level (a word).
+const PLAYER: u32 = 0x011d_ea3c;
+/// `fHackLevelMult`; `fHackingMinSkillVeryEasy` to `VeryHard` by lock level; the `float` past
+/// them.
+const HACK_LEVEL_MULT: u32 = 0x011c_83c4;
+const HACKING_MIN_SKILL: [u32; 5] = [
+    0x011d_961c,
+    0x011d_9660,
+    0x011d_9684,
+    0x011d_95d4,
+    0x011d_9640,
+];
+const UNHACKABLE_MIN_SKILL: u32 = 0x0101_6970;
+/// The highest lock level and the highest mini-game value.
+const MAX_LOCK_LEVEL: u32 = 4;
+const LOCKOUT_COUNT: u8 = 0x7f;
+/// The reference's changed-flags slot and the flag the terminal state sets.
+const SLOT_SET_CHANGED: u32 = 0x48;
+const CHANGED_TERMINAL: u32 = 0x8000_0000;
+/// The lock levels `IsUnlocked` reads: unlocked, and none set.
+const LOCK_UNLOCKED: i8 = -2;
+const LOCK_NONE: i8 = -1;
+/// `BGSEntryPoint::HandleEntryPoint` (cdecl), its hacking point, and the `double` the answer is
+/// compared with.
+const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
+const ENTRY_POINT_HACKING: u32 = 0x14;
+const LOCKOUT_COMPARE: u32 = 0x0101_2060;
+const ACCESS_SKILL_TOO_LOW: u32 = 4;
+/// The open state that hands the activation to the open/close form.
+const OPEN: u32 = 1;
+const ACTOR_VALUE_SCIENCE: u32 = 0x28;
+const SKILL_MESSAGE_SETTING: u32 = 0x011c_8394;
+const STRING_FORMAT: u32 = 0x0040_6f60;
+/// The message (cdecl: text, 0, icon, 0, a float, 0), its `float`, the two icons, the text of the
+/// terminal in use (a string setting at `011d4810`).
+const SHOW_MESSAGE: u32 = 0x0070_52f0;
+const MESSAGE_FLOAT: u32 = 0x0101_62c0;
+const ICON_ANGRY: u32 = 0x0102_5cdc;
+const ICON_SAD: u32 = 0x0102_08a0;
+const IN_USE_TEXT: u32 = 0x011d_4810;
+/// The pop-up sound: the handle by name (`thiscall(audio, handle, name, flags)`), its play (0),
+/// its release; `"UIPopUpMessageGeneral"` and its flags.
+const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
+const POPUP_SOUND: u32 = 0x0102_5cc4;
+const POPUP_SOUND_FLAGS: u32 = 0x121;
+/// A form's type byte (+4, `00401170` in place).
+const FORM_TYPE: u32 = 4;
+const FORM_TYPE_FACTION: u32 = 8;
+const OWNER_ACTOR_VALUES: u32 = 0x100;
+const SLOT_ACTOR_VALUE: u32 = 0xc;
+const ACTOR_VALUE_KARMA: u32 = 0x17;
+const ALIGNMENT_EVIL: i32 = 2;
+const ALIGNMENT_VERY_EVIL: i32 = 4;
+const KARMA_SETTING: u32 = 0x011c_de20;
+/// `Interface::QueueMenuCreate`'s menus (`00709470`, cdecl; the exe pushes a sixth word, 0, past
+/// the five it reads): computers (3) and hacking (2).
+const MENU_COMPUTERS: u32 = 3;
+const MENU_HACKING: u32 = 2;
+
+/// A list node's item address (`006815c0`, in place: the node itself).
+fn node_item(node: u32) -> u32 {
+    node
+}
+
+/// Whether a list node is empty (`008256d0`, in place: both words zero).
+fn node_empty(e: &mut Engine, node: u32) -> bool {
+    e.mem.u32(node) == 0 && e.mem.u32(node.wrapping_add(4)) == 0
+}
+
+/// A string's characters (`00559450`).
+fn chars(e: &mut Engine, string: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string))
+}
+
+/// The terminal's menu item list (`00461150`).
+fn menu_items(e: &mut Engine, terminal: u32) -> u32 {
+    typed_call!(
+        FAMILY,
+        0x0046_1150,
+        unplaced_members::member_98(e, terminal)
+    )
+}
+
+/// A script's header (`00500940`: +0x18).
+fn header_of(e: &mut Engine, script: u32) -> u32 {
+    typed_call!(
+        scripts::FAMILY,
+        0x0050_0940,
+        scripts::run::plus_18(e, Ptr::new(script))
+    )
+}
+
+/// `__RTDynamicCast(form, 0, TESForm, target, 0)`.
+pub(crate) fn cast(e: &mut Engine, form: u32, target: u32) -> u32 {
+    typed_call!(
+        crt::FAMILY,
+        0x00ec_43fb,
+        crt::rtti::rt_dyn_cast(e, form, 0u32, TYPE_TES_FORM, target, 0u32)
+    )
+}
+
+/// `00484ab0` (form flag 8 set or cleared).
+fn set_flag_8(e: &mut Engine, form: u32, on: bool) {
+    typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, form, on));
+}
+
+/// A float setting's value's address (`00403e20`, in place: the setting's +4).
+fn setting_value(setting: u32) -> u32 {
+    setting.wrapping_add(4)
+}
+
+/// `_ftol2_sse`'s low word.
+fn truncate(e: &mut Engine, value: f64) -> u32 {
+    let whole = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value));
+    crt::low_word(whole)
+}
+
+/// A reference's extra data list.
+fn extra_list(reference: u32) -> u32 {
+    reference.wrapping_add(EXTRA_LIST)
+}
+
+/// A reference's terminal state (`0041bf50` on its extra data list).
+fn terminal_state(e: &mut Engine, reference: u32) -> u8 {
+    let list = extra_list(reference);
+    typed_call!(
+        extra_data::FAMILY,
+        0x0041_bf50,
+        extra_data::cell_data::terminal_state(e, list)
+    )
+}
+
+/// A reference's terminal state set (`0041be10`), then the reference marked changed.
+fn set_terminal_state(e: &mut Engine, reference: u32, state: u8) {
+    let list = extra_list(reference);
+    typed_call!(
+        extra_data::FAMILY,
+        0x0041_be10,
+        extra_data::cell_data::set_terminal_state(e, list, state)
+    );
+    e.vcall(reference, SLOT_SET_CHANGED, &args![CHANGED_TERMINAL]);
+}
+
+/// A reference's lock level (`0041c060` on its extra data list, a signed byte).
+fn lock_level(e: &mut Engine, reference: u32) -> i8 {
+    let list = extra_list(reference);
+    typed_call!(
+        extra_data::FAMILY,
+        0x0041_c060,
+        extra_data::cell_data::lock_override(e, list)
+    ) as i8
+}
+
+/// The form id at `id_at`, given the compile index of `terminal`'s file and looked up, cast to
+/// `target`.
+fn resolve(e: &mut Engine, terminal: u32, id_at: u32, target: u32) -> u32 {
+    let file = typed_call!(FAMILY, 0x0048_4e60, tesform::get_file(e, terminal, -1));
+    typed_call!(
+        FAMILY,
+        0x0048_5d50,
+        tesform::add_compile_index(e, id_at, file)
+    );
+    let id = e.mem.u32(id_at);
+    let found = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));
+    cast(e, found, target)
+}
+
+/// The terminal's form id and its name (slot 0x130), in the order the exe computes them.
+fn id_and_name(e: &mut Engine, terminal: u32) -> (u32, u32) {
+    let id = form_id(e, terminal);
+    let name = e.vcall(terminal, SLOT_NAME, &args![]).u32();
+    (id, name)
+}
+
+// Typed from 004ffcb0
+/// `BGSTerminal::InitItem` (Xbox PDB, `thiscall`): nothing once form flag 8 is set (`004013e0`).
+/// Else `TESObjectACTI::InitItem`, then the password's id at +0xa0 resolved to a note when set (a
+/// warning with the id, the name and the form id when missing), then for each menu item, counted
+/// from 0: its display note's and submenu's ids resolved when set (a warning each when missing),
+/// then its result script's and its conditions' `InitItem` with the terminal, each with warnings
+/// disabled and the thread word cleared around it, the word put back to the warning count from
+/// before, and a warning when the count after is not 0. Flag 8 set.
+pub fn init_item(e: &mut Engine, this: u32) {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ))
+    .u8()
+        != 0
+    {
+        return;
+    }
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
+    e.with_stack(4, |e, id_at| {
+        let id_at = id_at.addr();
+        let password = e.mem.u32(this.wrapping_add(PASSWORD));
+        e.mem.set_u32(id_at, password);
+        if password != 0 {
+            let note = resolve(e, this, id_at, TYPE_NOTE);
+            e.mem.set_u32(this.wrapping_add(PASSWORD), note);
+            if e.mem.u32(this.wrapping_add(PASSWORD)) == 0 {
+                let (id, name) = id_and_name(e, this);
+                let raw = e.mem.u32(id_at);
+                e.call(LOG_WARNING, &args![FORMAT_NO_PASSWORD, raw, name, id]);
+            }
+        }
+        let mut index = 0u32;
+        let mut node = menu_items(e, this);
+        while node != 0 && !node_empty(e, node) {
+            let item_at = node_item(node);
+            let item = e.mem.u32(item_at);
+            node = node_next(e, node);
+            for (field, target, format) in [
+                (DISPLAY_NOTE, TYPE_NOTE, FORMAT_NO_NOTE),
+                (SUBMENU, TYPE_TERMINAL, FORMAT_NO_SUBMENU),
+            ] {
+                let at = item.wrapping_add(field);
+                if e.mem.u32(at) == 0 {
+                    continue;
+                }
+                let raw = e.mem.u32(at);
+                e.mem.set_u32(id_at, raw);
+                let found = resolve(e, this, id_at, target);
+                e.mem.set_u32(at, found);
+                if e.mem.u32(at) == 0 {
+                    let (id, name) = id_and_name(e, this);
+                    let raw = e.mem.u32(id_at);
+                    e.call(LOG_WARNING, &args![format, raw, index, name, id]);
+                }
+            }
+            for (callee, offset, format) in [
+                (SCRIPT_INIT_ITEM, RESULT_SCRIPT, FORMAT_SCRIPT_ERRORS),
+                (CONDITIONS_INIT_ITEM, CONDITIONS, FORMAT_CONDITION_ERRORS),
+            ] {
+                let before = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                );
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_b2b0,
+                    crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                        e,
+                        crate::word_as(1u32)
+                    )
+                );
+                typed_call!(FAMILY, 0x004f_ffe0, set_thread_word(e, 0));
+                crate::call_one_of!(e, callee, (item.wrapping_add(offset), this); (crate::scripts::FAMILY, 0x005a_b400, crate::scripts::tesscript::script_init_item), (crate::scripts::FAMILY, 0x0068_0a20, crate::scripts::condition::condition_init_item));
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_b2b0,
+                    crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                        e,
+                        crate::word_as(0u32)
+                    )
+                );
+                let errors = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                );
+                typed_call!(FAMILY, 0x004f_ffe0, set_thread_word(e, before));
+                if errors != 0 {
+                    let (id, name) = id_and_name(e, this);
+                    e.call(LOG_WARNING, &args![format, index, name, id]);
+                }
+            }
+            index = index.wrapping_add(1);
+        }
+    });
+    set_flag_8(e, this, true);
+}
+
+// Typed from 004fffe0
+/// Stores `value` in the calling thread's word at +0x2b8 of its TLS block (cdecl).
+pub fn set_thread_word(e: &mut Engine, value: u32) {
+    let block = e.tls();
+    e.mem.set_u32(block.wrapping_add(THREAD_WORD), value);
+}
+
+/// A chunk word read into the stack word at `at`, zeroed first.
+fn chunk_word(e: &mut Engine, file: u32, at: u32) -> u32 {
+    e.mem.set_u32(at, 0);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_27f0,
+        crate::forms::operations::tes_file_get_chunk_data(
+            e,
+            crate::word_as(file),
+            crate::word_as(at)
+        )
+    );
+    e.mem.u32(at)
+}
+
+/// The chunk's size.
+fn chunk_size(e: &mut Engine, file: u32) -> u32 {
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    )
+}
+
+/// `SCRO`/`SCRV`: a new referenced object (null when the allocation fails) kept at `object_at`,
+/// the chunk's word read into `value_at` (not zeroed first) and stored at its `field`, then the
+/// object's address appended to the result script's referenced objects.
+fn load_referenced_object(
+    e: &mut Engine,
+    file: u32,
+    item: u32,
+    object_at: u32,
+    value_at: u32,
+    field: u32,
+) {
+    let block = operator_new(e, REFERENCED_OBJECT_SIZE);
+    let object = if block != 0 {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_0910,
+            crate::forms::lifecycle::script_referenced_object_initialize(e, Ptr::new(block))
+        )
+        .addr()
+    } else {
+        0
+    };
+    e.mem.set_u32(object_at, object);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_27f0,
+        crate::forms::operations::tes_file_get_chunk_data(
+            e,
+            crate::word_as(file),
+            crate::word_as(value_at)
+        )
+    );
+    let value = e.mem.u32(value_at);
+    e.mem.set_u32(object.wrapping_add(field), value);
+    let list = item
+        .wrapping_add(RESULT_SCRIPT)
+        .wrapping_add(REFERENCED_OBJECTS);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_5820,
+        crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(object_at))
+    );
+}
+
+// Typed from 00500000
+/// The terminal's `Load` (`thiscall`, `RET 4`: the file): `TESForm::LoadForm`, flag 8 cleared,
+/// then each chunk until the tag is 0 or the next chunk fails. The terminal's: `EDID` (slot
+/// 0x134), `OBND` (slot 0xe0), `FULL`, `MODL`/`MODD`/`MOSD`/`MODT`, `MODS`, `SCRI` (the script and
+/// its `InitItem`), `DSTD`/`DEST`, `DESC`, `SNAM`, `PNAM` (the password) and `DNAM` (4 bytes at
+/// +0xa4); the component addresses are null for a null `this`. `ITXT` starts a menu item (its
+/// response text from the chunk, appended); the item's chunks after it: `RNAM`, `ANAM`, `INAM`,
+/// `TNAM` and `CTDA` (nothing without an item), `SCHR` (the script header, swapped when the file
+/// needs it), `SCDA` (the compile data from a zeroed buffer), `SCRO`/`SCRV` (referenced objects),
+/// and `SLSD`/`SCVR`: the current chunk's tag read again (`004726b0`); an `SLSD` makes a new script
+/// variable (kept in `011c83d4`, loaded, appended to the script's variables), an `SCVR` names the
+/// current variable, when there is one. Answers true.
+pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
+    typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
+    set_flag_8(e, this, false);
+    let mut item = 0u32;
+    e.with_stack(0x20, |e, frame| {
+        let word_at = frame.addr();
+        let scro_object_at = word_at.wrapping_add(4);
+        let scro_value_at = word_at.wrapping_add(8);
+        let scrv_object_at = word_at.wrapping_add(0xc);
+        let scrv_value_at = word_at.wrapping_add(0x10);
+        loop {
+            let chunk = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            );
+            if chunk == 0 {
+                break;
+            }
+            match chunk {
+                SIG_DNAM => {
+                    let at = this.wrapping_add(DIFFICULTY);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(at),
+                            crate::word_as(4u32)
+                        )
+                    );
+                }
+                SIG_SLSD | SIG_SCVR => {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_26b0,
+                        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+                    ) == SIG_SLSD
+                    {
+                        let block = operator_new(e, VARIABLE_SIZE);
+                        let variable = if block != 0 {
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005e_28b0,
+                                crate::forms::run_005e::construct_script_variable(
+                                    e,
+                                    crate::word_as(block)
+                                )
+                            )
+                            .addr()
+                        } else {
+                            0
+                        };
+                        e.mem.set_u32(CURRENT_VARIABLE, variable);
+                        let variable = e.mem.u32(CURRENT_VARIABLE);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005e_2a20,
+                            crate::scripts::run_manager::script_variable_load(
+                                e,
+                                crate::word_as(variable),
+                                crate::word_as(file)
+                            )
+                        );
+                        let list = e
+                            .call(VARIABLE_LIST, &args![item.wrapping_add(RESULT_SCRIPT)])
+                            .u32();
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::list_append(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(CURRENT_VARIABLE)
+                            )
+                        );
+                    } else if e.mem.u32(CURRENT_VARIABLE) != 0 {
+                        let size = chunk_size(e, file);
+                        e.with_stack(size, |e, buffer| {
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0047_2890,
+                                crate::forms::plugin_loading::read_sized_chunk(
+                                    e,
+                                    crate::word_as(file),
+                                    crate::word_as(buffer),
+                                    crate::word_as(NAME_MAX)
+                                )
+                            );
+                            let name = e.mem.u32(CURRENT_VARIABLE).wrapping_add(VARIABLE_NAME);
+                            engine_core::typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_37f0,
+                                crate::magic::effect_processing::bs_string_set(
+                                    e,
+                                    crate::word_as(name),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
+                        });
+                    }
+                }
+                SIG_MODD | SIG_MODL | SIG_MOSD | SIG_MODT => {
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_92d0,
+                        crate::forms::models::load_model(
+                            e,
+                            crate::word_as(component(this, MODEL)),
+                            crate::word_as(file)
+                        )
+                    );
+                }
+                SIG_SCDA => {
+                    let size = chunk_size(e, file);
+                    e.with_stack(size, |e, buffer| {
+                        typed_call!(
+                            crt::FAMILY,
+                            0x0040_3d30,
+                            crt::mem::memset_wrapper(e, buffer, 0, size)
+                        );
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
+                        let script = item.wrapping_add(RESULT_SCRIPT);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005a_ae70,
+                            crate::scripts::tesscript::script_set_compile_data(
+                                e,
+                                crate::word_as(script),
+                                crate::word_as(size),
+                                crate::word_as(buffer)
+                            )
+                        );
+                    });
+                }
+                SIG_CTDA => {
+                    if item != 0 {
+                        let conditions = item.wrapping_add(CONDITIONS);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x0068_0960,
+                            crate::scripts::condition::condition_load(
+                                e,
+                                crate::word_as(conditions),
+                                crate::word_as(file)
+                            )
+                        );
+                    }
+                }
+                SIG_DESC => {
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_2d50,
+                        crate::forms::methods::tes_description_load_description_data(
+                            e,
+                            crate::word_as(component(this, DESCRIPTION)),
+                            crate::word_as(file)
+                        )
+                    );
+                }
+                SIG_EDID => {
+                    let size = chunk_size(e, file);
+                    e.with_stack(size, |e, buffer| {
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(NAME_MAX)
+                            )
+                        );
+                        e.vcall(this, SLOT_SET_EDITOR_ID, &args![buffer]);
+                    });
+                }
+                SIG_OBND => {
+                    e.vcall(this, SLOT_LOAD_BOUND, &args![file]);
+                }
+                SIG_DSTD | SIG_DEST => {
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_81e0,
+                        crate::forms::impact_records::bgs_destructible_object_form_load_chunk(
+                            e,
+                            crate::word_as(component(this, DESTRUCTIBLE)),
+                            crate::word_as(file)
+                        )
+                    );
+                }
+                SIG_SCRI => {
+                    let script = chunk_word(e, file, word_at);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x006e_cd40,
+                        crate::ai::fields::write_u32_at_4(
+                            e,
+                            crate::word_as(this.wrapping_add(SCRIPT)),
+                            crate::word_as(script)
+                        )
+                    );
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_cd90,
+                        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                            e,
+                            crate::word_as(this.wrapping_add(SCRIPT)),
+                            crate::word_as(this)
+                        )
+                    );
+                }
+                SIG_FULL => {
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_7050,
+                        crate::forms::form_components::load_full_name(
+                            e,
+                            crate::word_as(component(this, FULL_NAME)),
+                            crate::word_as(file)
+                        )
+                    );
+                }
+                SIG_ANAM => {
+                    if item != 0 {
+                        let at = item.wrapping_add(ITEM_FLAGS);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(at),
+                                crate::word_as(1u32)
+                            )
+                        );
+                    }
+                }
+                SIG_SCHR => {
+                    let header = header_of(e, item.wrapping_add(RESULT_SCRIPT));
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(header),
+                            crate::word_as(0u32)
+                        )
+                    );
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0
+                    {
+                        let header = header_of(e, item.wrapping_add(RESULT_SCRIPT));
+                        typed_call!(
+                            extra_data::FAMILY,
+                            0x0041_4220,
+                            extra_data::records::swap_four_words(e, header)
+                        );
+                    }
+                }
+                SIG_PNAM => {
+                    let note = chunk_word(e, file, word_at);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_0a20,
+                        crate::forms::records::set_bgs_terminal_p_password(e, Ptr::new(this), note)
+                    );
+                }
+                SIG_INAM => {
+                    if item != 0 {
+                        let note = chunk_word(e, file, word_at);
+                        e.mem.set_u32(item.wrapping_add(DISPLAY_NOTE), note);
+                    }
+                }
+                SIG_TNAM => {
+                    if item != 0 {
+                        let submenu = chunk_word(e, file, word_at);
+                        e.mem.set_u32(item.wrapping_add(SUBMENU), submenu);
+                    }
+                }
+                SIG_RNAM => {
+                    if item != 0 {
+                        let size = chunk_size(e, file);
+                        e.with_stack(size, |e, buffer| {
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0047_2890,
+                                crate::forms::plugin_loading::read_sized_chunk(
+                                    e,
+                                    crate::word_as(file),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
+                            let text = item.wrapping_add(RESULT_TEXT);
+                            engine_core::typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_37f0,
+                                crate::magic::effect_processing::bs_string_set(
+                                    e,
+                                    crate::word_as(text),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
+                        });
+                    }
+                }
+                SIG_SNAM => {
+                    let sound = chunk_word(e, file, word_at);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_ebb0,
+                        crate::forms::fields::bgstalkingactivator_write_u32_at_74(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(sound)
+                        )
+                    );
+                }
+                SIG_SCRO => {
+                    load_referenced_object(
+                        e,
+                        file,
+                        item,
+                        scro_object_at,
+                        scro_value_at,
+                        REFERENCED_FORM,
+                    );
+                }
+                SIG_SCRV => {
+                    load_referenced_object(
+                        e,
+                        file,
+                        item,
+                        scrv_object_at,
+                        scrv_value_at,
+                        REFERENCED_VARIABLE,
+                    );
+                }
+                SIG_MODS => {
+                    let size = chunk_size(e, file);
+                    e.with_stack(size, |e, buffer| {
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(size)
+                            )
+                        );
+                        let swaps = typed_call!(
+                            magic::FAMILY,
+                            0x0040_3570,
+                            magic::alchemy_item::form_version(e, Ptr::new(file))
+                        );
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_a7b0,
+                            crate::forms::texture_swaps::unpack(
+                                e,
+                                crate::word_as(this.wrapping_add(MODEL)),
+                                crate::word_as(buffer),
+                                crate::word_as(size),
+                                crate::word_as(u32::from(swaps))
+                            )
+                        );
+                    });
+                }
+                SIG_ITXT => {
+                    let size = chunk_size(e, file);
+                    e.with_stack(size, |e, buffer| {
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
+                        let block = operator_new(e, ITEM_SIZE);
+                        let new_item = if block != 0 {
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x0050_0960,
+                                crate::forms::operations::terminal_menu_item_construct(
+                                    e,
+                                    Ptr::new(block)
+                                )
+                            )
+                            .addr()
+                        } else {
+                            0
+                        };
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37f0,
+                            crate::magic::effect_processing::bs_string_set(
+                                e,
+                                crate::word_as(new_item),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
+                        typed_call!(FAMILY, 0x0050_1170, add_item(e, this, new_item));
+                        item = new_item;
+                    });
+                }
+                _ => {}
+            }
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+            ))
+            .u8()
+                == 0
+            {
+                break;
+            }
+        }
+    });
+    true
+}
+
+/// One of a menu item's strings saved: its characters and their terminating zero when it has
+/// any, else a zero word.
+fn save_item_string(e: &mut Engine, string: u32, tag: u32) {
+    if chars(e, string) == 0 {
+        typed_call!(FAMILY, 0x0048_5910, tesform::add_chunk_word(e, tag, 0));
+        return;
+    }
+    let text = chars(e, string);
+    let length = typed_call!(FAMILY, 0x0044_a670, debug_string::text_length(e, text));
+    let text = chars(e, string);
+    typed_call!(
+        FAMILY,
+        0x0048_56f0,
+        tesform::add_chunk_array(e, tag, text, length.wrapping_add(1))
+    );
+}
+
+/// A form's id saved under `tag` when the form is set.
+fn save_form_id(e: &mut Engine, form: u32, tag: u32) {
+    if form != 0 {
+        let id = form_id(e, form);
+        typed_call!(FAMILY, 0x0048_5910, tesform::add_chunk_word(e, tag, id));
+    }
+}
+
+/// The `DNAM` block's swap (`00483710`, which does nothing on this platform).
+fn swap_difficulty(e: &mut Engine, this: u32) {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0048_3710,
+        dispatch::refs::nothing_1(e, this.wrapping_add(DIFFICULTY))
+    );
+}
+
+// Typed from 00500a40
+/// `BGSTerminal::Save` (Xbox PDB, `thiscall`): `StartForm`; the full name, the model (`MODL`,
+/// `MODT`, `MODS`), the script, the destructible data and the description; `SNAM` with the
+/// sound's id and `PNAM` with the password's (its getter read twice) when set; the 4 bytes of
+/// `DNAM` (swapped before and after when the writer swaps); per menu item `ITXT`, `RNAM`, `ANAM`
+/// (the flags byte), `INAM` and `TNAM` (the display note's and submenu's ids when set), the result
+/// script and the conditions. `CloseForm`.
+pub fn save(e: &mut Engine, this: u32) {
+    typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, this));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(this.wrapping_add(FULL_NAME)))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.wrapping_add(MODEL)),
+            crate::word_as(SIG_MODL),
+            crate::word_as(SIG_MODT),
+            crate::word_as(SIG_MODS)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(this.wrapping_add(SCRIPT)))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7f20,
+        crate::forms::impact_records::bgs_destructible_object_form_save(
+            e,
+            crate::word_as(this.wrapping_add(DESTRUCTIBLE))
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2cb0,
+        crate::forms::operations::tes_description_save(
+            e,
+            crate::word_as(this.wrapping_add(DESCRIPTION))
+        )
+    );
+    let sound = e.mem.u32(this.wrapping_add(SOUND));
+    save_form_id(e, sound, SIG_SNAM);
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+    ) != 0
+    {
+        let password = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+        );
+        save_form_id(e, password, SIG_PNAM);
+    }
+    if e.mem.u8(BIG_ENDIAN) != 0 {
+        swap_difficulty(e, this);
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_5990,
+        tesform::add_chunk_data(e, SIG_DNAM, this.wrapping_add(DIFFICULTY), 4)
+    );
+    if e.mem.u8(BIG_ENDIAN) != 0 {
+        swap_difficulty(e, this);
+    }
+    let mut node = menu_items(e, this);
+    while node != 0 && !node_empty(e, node) {
+        let item_at = node_item(node);
+        let item = e.mem.u32(item_at);
+        node = node_next(e, node);
+        save_item_string(e, item, SIG_ITXT);
+        save_item_string(e, item.wrapping_add(RESULT_TEXT), SIG_RNAM);
+        let flags = u32::from(e.mem.u8(item.wrapping_add(ITEM_FLAGS)));
+        typed_call!(
+            FAMILY,
+            0x0048_58f0,
+            tesform::add_chunk_byte(e, SIG_ANAM, flags)
+        );
+        let note = e.mem.u32(item.wrapping_add(DISPLAY_NOTE));
+        save_form_id(e, note, SIG_INAM);
+        let submenu = e.mem.u32(item.wrapping_add(SUBMENU));
+        save_form_id(e, submenu, SIG_TNAM);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_be00,
+            crate::scripts::tesscript::script_save_result_script(
+                e,
+                crate::word_as(item.wrapping_add(RESULT_SCRIPT))
+            )
+        );
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0910,
+            crate::scripts::condition::condition_save(
+                e,
+                crate::word_as(item.wrapping_add(CONDITIONS))
+            )
+        );
+    }
+    typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, this));
+}
+
+// Typed from 00500cb0
+/// The terminal's copy (`thiscall`, `RET 4`: the other form): nothing unless the other is a
+/// terminal. Else its password and its 4 `DNAM` bytes, this menu emptied, and for each of its menu
+/// items a new one (null when the allocation fails) with copies of the two strings, the display
+/// note, submenu and flags, the result script and the conditions, appended; then the activator
+/// part's copy.
+pub fn copy(e: &mut Engine, this: u32, other: u32) {
+    let source = cast(e, other, TYPE_TERMINAL);
+    if source == 0 {
+        return;
+    }
+    let password = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(source))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_0a20,
+        crate::forms::records::set_bgs_terminal_p_password(e, Ptr::new(this), password)
+    );
+    typed_call!(
+        crt::FAMILY,
+        0x0040_1460,
+        crt::mem::memcpy_wrapper(
+            e,
+            Ptr::new(this.wrapping_add(DIFFICULTY)),
+            Ptr::new(source.wrapping_add(DIFFICULTY)),
+            4
+        )
+    );
+    typed_call!(FAMILY, 0x0050_1050, clear_items(e, this));
+    let mut node = menu_items(e, source);
+    while node != 0 && !node_empty(e, node) {
+        let theirs_at = node_item(node);
+        let theirs = e.mem.u32(theirs_at);
+        node = node_next(e, node);
+        let block = operator_new(e, ITEM_SIZE);
+        let mine = if block != 0 {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_0960,
+                crate::forms::operations::terminal_menu_item_construct(e, Ptr::new(block))
+            )
+            .addr()
+        } else {
+            0
+        };
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c10,
+            crate::forms::lifecycle::query(e, crate::word_as(mine), crate::word_as(theirs))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c10,
+            crate::forms::lifecycle::query(
+                e,
+                crate::word_as(mine.wrapping_add(RESULT_TEXT)),
+                crate::word_as(theirs.wrapping_add(RESULT_TEXT))
+            )
+        );
+        let note = e.mem.u32(theirs.wrapping_add(DISPLAY_NOTE));
+        e.mem.set_u32(mine.wrapping_add(DISPLAY_NOTE), note);
+        let submenu = e.mem.u32(theirs.wrapping_add(SUBMENU));
+        e.mem.set_u32(mine.wrapping_add(SUBMENU), submenu);
+        let flags = e.mem.u8(theirs.wrapping_add(ITEM_FLAGS));
+        e.mem.set_u8(mine.wrapping_add(ITEM_FLAGS), flags);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_a420,
+            crate::scripts::tesscript::script_copy_result_script(
+                e,
+                crate::word_as(mine.wrapping_add(RESULT_SCRIPT)),
+                crate::word_as(theirs.wrapping_add(RESULT_SCRIPT))
+            )
+        );
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(mine.wrapping_add(CONDITIONS)),
+                crate::word_as(theirs.wrapping_add(CONDITIONS)),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(FAMILY, 0x0050_1170, add_item(e, this, mine));
+    }
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_1120,
+        crate::forms::file_records::tes_object_acti_invoke_form(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
+}
+
+// Typed from 00500e60
+/// The terminal's compare (`thiscall`, `RET 4`: the other form): true (they differ) when the other
+/// is not a terminal, the passwords or the `DNAM` bytes (`memcmp`) differ, the menus' counts
+/// differ, an item pair (walked together while both lists have one) differs in its strings, result
+/// script, conditions, display note, submenu or flags, or the activator parts differ.
+pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
+    let source = cast(e, other, TYPE_TERMINAL);
+    if source == 0 {
+        return true;
+    }
+    let mine = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+    );
+    if mine
+        != engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(source))
+        )
+    {
+        return true;
+    }
+    if typed_call!(
+        crt::FAMILY,
+        0x00ec_4835,
+        crt::mem::memcmp(
+            e,
+            this.wrapping_add(DIFFICULTY),
+            source.wrapping_add(DIFFICULTY),
+            4
+        )
+    ) != 0
+    {
+        return true;
+    }
+    let mut my_node = menu_items(e, this);
+    let mut their_node = menu_items(e, source);
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(my_node))
+    ))
+    .u32();
+    if my_count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(their_node))
+        ))
+        .u32()
+    {
+        return true;
+    }
+    while their_node != 0 && !node_empty(e, their_node) && my_node != 0 && !node_empty(e, my_node) {
+        let theirs_at = node_item(their_node);
+        let theirs = e.mem.u32(theirs_at);
+        let mine_at = node_item(my_node);
+        let mine = e.mem.u32(mine_at);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c30,
+            crate::forms::operations::text_differs(e, crate::word_as(mine), crate::word_as(theirs))
+        ))
+        .u8()
+            != 0
+        {
+            return true;
+        }
+        let (my_text, their_text) = (
+            mine.wrapping_add(RESULT_TEXT),
+            theirs.wrapping_add(RESULT_TEXT),
+        );
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c30,
+            crate::forms::operations::text_differs(
+                e,
+                crate::word_as(my_text),
+                crate::word_as(their_text)
+            )
+        ))
+        .u8()
+            != 0
+        {
+            return true;
+        }
+        let (my_script, their_script) = (
+            mine.wrapping_add(RESULT_SCRIPT),
+            theirs.wrapping_add(RESULT_SCRIPT),
+        );
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_b240,
+            crate::scripts::tesscript::script_compare_result_scripts(
+                e,
+                crate::word_as(my_script),
+                crate::word_as(their_script)
+            )
+        ))
+        .u8()
+            != 0
+        {
+            return true;
+        }
+        let (my_conditions, their_conditions) = (
+            mine.wrapping_add(CONDITIONS),
+            theirs.wrapping_add(CONDITIONS),
+        );
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0b70,
+            crate::scripts::condition::condition_lists_differ(
+                e,
+                crate::word_as(my_conditions),
+                crate::word_as(their_conditions)
+            )
+        ))
+        .u8()
+            != 0
+        {
+            return true;
+        }
+        for field in [DISPLAY_NOTE, SUBMENU] {
+            if e.mem.u32(mine.wrapping_add(field)) != e.mem.u32(theirs.wrapping_add(field)) {
+                return true;
+            }
+        }
+        if e.mem.u8(mine.wrapping_add(ITEM_FLAGS)) != e.mem.u8(theirs.wrapping_add(ITEM_FLAGS)) {
+            return true;
+        }
+        their_node = node_next(e, their_node);
+        my_node = node_next(e, my_node);
+    }
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_11e0,
+        crate::forms::run_005110e0::fn_005111e0(e, crate::word_as(this), crate::word_as(source))
+    ))
+    .u8()
+        != 0
+}
+
+// Typed from 00501050
+/// Empties the menu item list (`thiscall`): while its first node is not empty, its item taken,
+/// the node removed and the item deleted when set.
+pub fn clear_items(e: &mut Engine, this: u32) {
+    let list = this.wrapping_add(MENU_ITEMS);
+    while !node_empty(e, list) {
+        let item_at = node_item(list);
+        let item = e.mem.u32(item_at);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
+        if item != 0 {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_10c0,
+                crate::forms::destroy::bgsterminal_scalar_deleting_destructor(e, Ptr::new(item), 1)
+            )
+            .addr();
+        }
+    }
+}
+
+// Typed from 00501170
+/// Appends a menu item when it is set (`thiscall`, `RET 4`: the item, appended through the
+/// address of its stack word).
+pub fn add_item(e: &mut Engine, this: u32, item: u32) {
+    if item == 0 {
+        return;
+    }
+    e.with_stack(4, |e, item_at| {
+        e.mem.set_u32(item_at.addr(), item);
+        let list = this.wrapping_add(MENU_ITEMS);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(item_at))
+        );
+    });
+}
+
+// Typed from 005011a0
+/// `BGSTerminal::GetHackDifficultyLockLevel` (Xbox PDB, `thiscall`, `RET 4`: a reference): the raw
+/// difficulty; for a terminal with flag bit 0 it goes up by `fHackLevelMult` times a level (the
+/// reference's `GetCalcLevel(0)`, else the player's), the product truncated, its low word added;
+/// at most 4 (unsigned).
+pub fn hack_lock_level(e: &mut Engine, this: u32, reference: u32) -> u32 {
+    let raw = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1a30,
+        crate::forms::components::bgs_terminal_get_raw_difficulty(e, Ptr::new(this), reference)
+    );
+    let mut level = crt::unsigned(raw);
+    if !typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1250,
+        crate::forms::records::bgs_terminal_c_flags_bit_0_set(e, Ptr::new(this))
+    ) {
+        return level;
+    }
+    let actor_level = if reference != 0 {
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0056_7e10,
+            cell_refs::refr_ownership::calc_level(e, reference, 0)
+        )
+    } else {
+        let player = e.mem.u32(PLAYER);
+        u32::from(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0087_f9f0,
+                crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+            ))
+            .u16(),
+        )
+    };
+    let multiplier_at = setting_value(HACK_LEVEL_MULT);
+    let multiplier = x87_load32(e.mem.u32(multiplier_at));
+    let product = x87_mul(multiplier, f64::from(actor_level));
+    let whole = x87_fistp64_chop(X87Ext::from(product));
+    let raise = crt::low_word(u64::from_ne_bytes(whole.to_ne_bytes()));
+    level = raise.wrapping_add(level);
+    level.min(MAX_LOCK_LEVEL)
+}
+
+/// The skill message: a stack string formatted from the setting at `011c8394` with the name of
+/// actor value 0x28 and the minimum skill to hack (stored as a float, through `004bd510` with 1.0,
+/// truncated), shown with `icon`; `Activate` plays the pop-up sound before the string is
+/// destroyed.
+fn show_skill_message(e: &mut Engine, terminal: u32, reference: u32, icon: u32, sound: bool) {
+    e.with_stack(8, |e, text| {
+        let text = text.addr();
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
+        let one = x87_store32(1.0);
+        let minimum = typed_call!(
+            FAMILY,
+            0x0050_17a0,
+            min_skill_to_hack(e, terminal, reference)
+        );
+        let minimum = x87_store32(minimum);
+        let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d510,
+            crate::forms::inventory_stacks::round_to_multiple(
+                e,
+                crate::word_as(minimum),
+                crate::word_as(one)
+            )
+        ))
+        .f64();
+        let skill = truncate(e, rounded);
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0066_e950,
+            crate::forms::actorvalue::actor_value_get_actor_value_name(
+                e,
+                crate::word_as(ACTOR_VALUE_SCIENCE)
+            )
+        );
+        let format = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                crate::word_as(SKILL_MESSAGE_SETTING)
+            )
+        );
+        e.call(STRING_FORMAT, &args![text, format, name, skill]);
+        let value = x87_quiet_bits(e.mem.u32(MESSAGE_FLOAT));
+        let shown = chars(e, text);
+        e.call(SHOW_MESSAGE, &args![shown, 0u32, icon, 0u32, value, 0u32]);
+        if sound {
+            play_popup_sound(e);
+        }
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
+    });
+}
+
+/// `Activate`'s pop-up sound: a handle for `"UIPopUpMessageGeneral"` from the audio, played,
+/// released (`00483710`).
+fn play_popup_sound(e: &mut Engine) {
+    e.with_stack(0xc, |e, handle| {
+        let handle = handle.addr();
+        let audio = typed_call!(
+            game_update::FAMILY,
+            0x0045_3a70,
+            game_update::readers::audio(e)
+        );
+        let got = e
+            .call(
+                SOUND_HANDLE_BY_NAME,
+                &args![audio, handle, POPUP_SOUND, POPUP_SOUND_FLAGS],
+            )
+            .u32();
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(got), crate::word_as(0u32))
+        );
+        typed_call!(
+            dispatch::FAMILY,
+            0x0048_3710,
+            dispatch::refs::nothing_1(e, handle)
+        );
+    });
+}
+
+/// The reference's owner (`TESObjectREFR::GetOwner`).
+fn owner_of(e: &mut Engine, reference: u32) -> u32 {
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0056_7790,
+        cell_refs::refr_ownership::owner(e, reference)
+    )
+}
+
+// Typed from 00501310
+/// `BGSTerminal::Activate` (Xbox PDB, `thiscall`, `RET 0x14`: reference, activator and three words
+/// it never reads): false while the Pip-Boy is opening. An open reference goes to the open/close
+/// form's slot 0. The player with a terminal access of 4 gets the skill message (angry icon, the
+/// pop-up sound); the player at a terminal in use gets the in-use message, and false. Otherwise an
+/// owned reference whose owner the activator is not, on a terminal without flag bit 1, rewards
+/// the player's karma (the karma setting, truncated) when the owner is a faction whose flag 2 is
+/// clear, or another owner whose karma's alignment is neither evil nor very evil; then
+/// `BGSOpenCloseForm::HandleActivate`. True.
+pub fn activate(
+    e: &mut Engine,
+    this: u32,
+    reference: u32,
+    activator: u32,
+    _unused_3: u32,
+    _unused_4: u32,
+    _unused_5: u32,
+) -> bool {
+    if typed_call!(
+        interface::FAMILY,
+        0x0070_9bc0,
+        interface::interface_cpp_p3::interface_is_pipboy_opening(e)
+    ) {
+        return false;
+    }
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b250,
+        crate::forms::file_records::bgs_open_close_form_get_open_state(
+            e,
+            crate::word_as(reference)
+        )
+    ) == OPEN
+    {
+        e.vcall(
+            this.wrapping_add(OPEN_CLOSE),
+            0,
+            &args![reference, activator],
+        );
+        return true;
+    }
+    if activator == e.mem.u32(PLAYER) {
+        let player = e.mem.u32(PLAYER);
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6c60,
+            crate::ai::playercharacter_p3::player_character_get_terminal_access(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference)
+            )
+        ) == ACCESS_SKILL_TOO_LOW
+        {
+            show_skill_message(e, this, reference, ICON_ANGRY, true);
+            return true;
+        }
+    }
+    if activator == e.mem.u32(PLAYER)
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0050_12c0,
+            crate::forms::methods::bgs_terminal_is_terminal_ref_in_use(e, reference)
+        )
+    {
+        let value = x87_quiet_bits(e.mem.u32(MESSAGE_FLOAT));
+        let text = typed_call!(
+            game_update::FAMILY,
+            0x0040_3df0,
+            game_update::readers::setting_string(e, IN_USE_TEXT)
+        );
+        e.call(SHOW_MESSAGE, &args![text, 0u32, 0u32, 0u32, value, 0u32]);
+        return false;
+    }
+    if owner_of(e, reference) != 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(activator),
+                crate::word_as(1u32)
+            )
+        ))
+        .u8()
+            == 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0050_15d0,
+            crate::forms::records::bgs_terminal_c_flags_bit_1_set(e, Ptr::new(this))
+        )
+    {
+        let mut reward = false;
+        let owner = owner_of(e, reference);
+        if u32::from(e.mem.u8(owner.wrapping_add(FORM_TYPE))) == FORM_TYPE_FACTION {
+            if !typed_call!(
+                FAMILY,
+                0x0047_d7c0,
+                actor_base_data::faction_flag_2(e, owner)
+            ) {
+                reward = true;
+            }
+        } else if owner != 0 {
+            let values = owner.wrapping_add(OWNER_ACTOR_VALUES);
+            let karma = e
+                .vcall(values, SLOT_ACTOR_VALUE, &args![ACTOR_VALUE_KARMA])
+                .f64();
+            let karma = f32::from_bits(x87_store32(karma));
+            let alignment = typed_call!(
+                FAMILY,
+                0x0047_e040,
+                actor_base_data::alignment_for_karma(e, karma)
+            );
+            if alignment != ALIGNMENT_EVIL && alignment != ALIGNMENT_VERY_EVIL {
+                reward = true;
+            }
+        }
+        if reward {
+            let value_at = setting_value(KARMA_SETTING);
+            let value = x87_load32(e.mem.u32(value_at));
+            let amount = truncate(e, value);
+            let player = e.mem.u32(PLAYER);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_fd30,
+                crate::ai::player_character_p2::player_character_reward_karma(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(amount)
+                )
+            );
+        }
+    }
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a560,
+        crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(activator),
+            crate::word_as(0u32)
+        )
+    );
+    true
+}
+
+// Typed from 005015f0
+/// `BGSTerminal::HandleOpenFinish` (Xbox PDB, `thiscall` on the terminal's open/close form at
+/// +0x70, `RET 8`: reference, activator): for a reference the player opened, by the player's
+/// terminal access: 0 or 1 queue the computers menu, 2 or 3 the hacking menu, 4 shows the skill
+/// message (sad icon); then `BGSOpenCloseForm::HandleActivate`.
+pub fn handle_open_finish(e: &mut Engine, this: u32, reference: u32, activator: u32) {
+    if reference == 0 || activator != e.mem.u32(PLAYER) {
+        return;
+    }
+    let player = e.mem.u32(PLAYER);
+    let access = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6c60,
+        crate::ai::playercharacter_p3::player_character_get_terminal_access(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    );
+    let menu = match access {
+        0 | 1 => Some(MENU_COMPUTERS),
+        2 | 3 => Some(MENU_HACKING),
+        _ => None,
+    };
+    if let Some(menu) = menu {
+        typed_call!(
+            interface::FAMILY,
+            0x0070_9470,
+            interface::interface_cpp_p2::interface_queue_menu_create(e, menu, reference, 0, 0, 1);
+            words menu, reference, 0u32, 0u32, 1u32; unused 0u32
+        );
+    } else if access == ACCESS_SKILL_TOO_LOW {
+        let terminal = this.wrapping_sub(OPEN_CLOSE);
+        show_skill_message(e, terminal, reference, ICON_SAD, false);
+    }
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a560,
+        crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(activator),
+            crate::word_as(0u32)
+        )
+    );
+}
+
+// Typed from 00501760
+/// `BGSTerminal::IsHackEligible` (Xbox PDB, `thiscall`, `RET 8`: a reference, a skill): whether
+/// the skill is at least the minimum to hack (`FCOMPP`, so a NaN is not eligible).
+pub fn is_hack_eligible(e: &mut Engine, this: u32, reference: u32, skill: f32) -> bool {
+    let minimum = typed_call!(FAMILY, 0x0050_17a0, min_skill_to_hack(e, this, reference));
+    x87_load32(skill.to_bits()) >= minimum
+}
+
+// Typed from 005017a0
+/// `BGSTerminal::GetMinSkillRequiredToHack` (Xbox PDB, `thiscall`, `RET 4`: a reference): by the
+/// hacking lock level 0 to 4, the value of `fHackingMinSkillVeryEasy` to `VeryHard`; past them the
+/// float at `01016970`. Answered in `ST0`.
+pub fn min_skill_to_hack(e: &mut Engine, this: u32, reference: u32) -> f64 {
+    let level = typed_call!(FAMILY, 0x0050_11a0, hack_lock_level(e, this, reference));
+    match HACKING_MIN_SKILL.get(level as usize) {
+        Some(&setting) => {
+            let value_at = setting_value(setting);
+            x87_load32(e.mem.u32(value_at))
+        }
+        None => x87_load32(e.mem.u32(UNHACKABLE_MIN_SKILL)),
+    }
+}
+
+// Typed from 00501930
+/// `BGSTerminal::LockOut` (Xbox PDB, cdecl: a reference, a byte): its terminal state one up (a
+/// byte) or 0, then the reference marked changed.
+pub fn lock_out(e: &mut Engine, reference: u32, lock: u32) {
+    if reference == 0 {
+        return;
+    }
+    let state = terminal_state(e, reference);
+    let state = if crt::low_byte(lock) != 0 {
+        state.wrapping_add(1)
+    } else {
+        0
+    };
+    set_terminal_state(e, reference, state);
+}
+
+// Typed from 00501990
+/// `BGSTerminal::IsLockedOut` (Xbox PDB, cdecl: a reference): false without one; by its terminal
+/// state's lockout count: 0 false, 1 whether the hacking entry point (the player, a float from
+/// 0.0) gives the `double` at `01012060` (not for a NaN), more true.
+pub fn is_locked_out(e: &mut Engine, reference: u32) -> bool {
+    if reference == 0 {
+        return false;
+    }
+    match terminal_state(e, reference) & LOCKOUT_COUNT {
+        0 => false,
+        1 => e.with_stack(4, |e, value_at| {
+            let value_at = value_at.addr();
+            e.mem.set_u32(value_at, x87_store32(0.0));
+            let player = e.mem.u32(PLAYER);
+            e.call(
+                HANDLE_ENTRY_POINT,
+                &args![ENTRY_POINT_HACKING, player, value_at],
+            );
+            x87_load32(e.mem.u32(value_at)) == e.mem.f64(LOCKOUT_COMPARE)
+        }),
+        _ => true,
+    }
+}
+
+// Typed from 00501ae0
+/// `BGSTerminal::IsUnlocked` (Xbox PDB, `thiscall`, `RET 4`: a reference): flag bit 1, unless the
+/// reference's lock level says otherwise: -2 unlocked, -1 keeps the flag, any other locked.
+pub fn is_unlocked(e: &mut Engine, this: u32, reference: u32) -> bool {
+    let mut unlocked = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_15d0,
+        crate::forms::records::bgs_terminal_c_flags_bit_1_set(e, Ptr::new(this))
+    );
+    if reference != 0 {
+        let level = lock_level(e, reference);
+        if level == LOCK_UNLOCKED {
+            unlocked = true;
+        } else if level != LOCK_NONE {
+            unlocked = false;
+        }
+    }
+    unlocked
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
+    use engine_core::entry;
+    vec![
+        entry!(0x004f_fcb0, init_item(u32)),
+        entry!(0x004f_ffe0, set_thread_word(u32)),
+        entry!(0x0050_0000, load(u32, u32) -> bool),
+        entry!(0x0050_0a40, save(u32)),
+        entry!(0x0050_0cb0, copy(u32, u32)),
+        entry!(0x0050_0e60, compare(u32, u32) -> bool),
+        entry!(0x0050_1050, clear_items(u32)),
+        entry!(0x0050_1170, add_item(u32, u32)),
+        entry!(0x0050_11a0, hack_lock_level(u32, u32) -> u32),
+        entry!(0x0050_1310, activate(u32, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x0050_15f0, handle_open_finish(u32, u32, u32)),
+        entry!(0x0050_1760, is_hack_eligible(u32, u32, f32) -> bool),
+        entry!(0x0050_17a0, min_skill_to_hack(u32, u32) -> f64),
+        entry!(0x0050_1930, lock_out(u32, u32)),
+        entry!(0x0050_1990, is_locked_out(u32) -> bool),
+        entry!(0x0050_1ae0, is_unlocked(u32, u32) -> bool),
+    ]
+}

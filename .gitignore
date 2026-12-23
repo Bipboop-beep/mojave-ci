@@ -1,1 +1,41 @@
-/target
+# Build output, and the removed viewer's saves and reports (old checkouts)
+target/
+dist/
+userdata/
+reports/
+nv-rs-*.txt
+# Local game data, extracted assets and research databases are never published.
+*.esm
+*.esp
+*.bsa
+*.nif
+*.kf
+*.dds
+*.ogg
+*.mp3
+*.wav
+*.exe
+*.dll
+*.pdb
+*.sqlite
+*.sqlite3
+*.db
+*.log
+.env
+.env.*
+!/.env.example
+.DS_Store
+Thumbs.db
+# Local address-named decompiler output directories
+/00447330/
+/005b1ba0/
+/007050d0/
+
+# Python bytecode from research test helpers
+__pycache__/
+*.pyc
+# Claude Code local state
+.claude/settings.local.json
+.claude/worktrees/
+# The Direct3D 9 adapter capture (scripts/d3d9-capture): this machine's hardware, never commit
+d3d9_adapter.tsv

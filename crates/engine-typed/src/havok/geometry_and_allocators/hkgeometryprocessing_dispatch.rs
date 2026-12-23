@@ -1,0 +1,120 @@
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+
+const START_VECTOR: u32 = 0x0126_7e30;
+
+fn add4(a: Vec4, b: Vec4) -> Vec4 {
+    [0, 1, 2, 3].map(|i| a[i] + b[i])
+}
+
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
+
+fn mul4(a: Vec4, b: Vec4) -> Vec4 {
+    [0, 1, 2, 3].map(|i| a[i] * b[i])
+}
+
+use crate::havok::geometry_support::shared::store_vec4;
+
+fn sub4(a: Vec4, b: Vec4) -> Vec4 {
+    [0, 1, 2, 3].map(|i| a[i] - b[i])
+}
+
+type Vec4 = [f32; 4];
+
+// Typed from 00dedbb0
+pub fn sampling_keeps_points_the_shape_accepts(
+    e: &mut Engine,
+    shape: u32,
+    count: u32,
+    points: u32,
+    random: u32,
+) -> bool {
+    let mut remaining = count;
+    e.with_stack(0x20, |e, bounds| {
+        typed_call!(
+            FAMILY,
+            0x00e1_1530,
+            crate::havok::mesh_pools::vertex_bounds(e, Ptr::new(shape), bounds)
+        );
+        let min = load_vec4(e, bounds.addr());
+        let max = load_vec4(e, bounds.addr() + 0x10);
+        let extent = sub4(max, min);
+        let limit = count.wrapping_mul(8) as i32;
+        let mut tries = 0i32;
+        if remaining != 0 {
+            e.with_stack(0x10, |e, vector| {
+                let at = vector.addr();
+                e.with_stack(4, |e, flag| {
+                    e.with_stack(0x10, |e, result| loop {
+                        for lane in 0..4 {
+                            let word = e.mem.u32(START_VECTOR + 4 * lane);
+                            e.mem.set_u32(at + 4 * lane, word);
+                        }
+                        e.mem.set_u8(flag.addr(), 1);
+                        typed_call!(
+                            FAMILY,
+                            0x00d5_d660,
+                            crate::havok::constraint_context::initialize_two_pow_minus_32(
+                                e,
+                                Ptr::new(random),
+                                vector
+                            )
+                        );
+                        let sample = add4(mul4(load_vec4(e, at), extent), min);
+                        store_vec4(e, at, sample);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e1_3660,
+                            crate::havok::geometry_vectors::hkgpmesh_update_frame_bytes(
+                                e,
+                                crate::word_as(shape),
+                                crate::word_as(vector),
+                                crate::word_as(result),
+                                crate::word_as(flag)
+                            )
+                        );
+                        if e.mem.u8(flag.addr()) == 0 {
+                            tries += 1;
+                            if tries > limit {
+                                break;
+                            }
+                        } else {
+                            e.mem.set_f32(at + 0xc, 1.0);
+                            let router = typed_call!(
+                                FAMILY,
+                                0x00c8_5750,
+                                crate::havok::agents::memory_router(e)
+                            );
+                            let capacity = e.mem.u32(points + 8) & 0x3fff_ffff;
+                            if e.mem.u32(points + 4) == capacity {
+                                let allocator = e.mem.u32(router + 0x10);
+                                typed_call!(
+                                    FAMILY,
+                                    0x00c9_0940,
+                                    crate::havok::world::reserve_more(
+                                        e,
+                                        Ptr::new(allocator),
+                                        Ptr::new(points),
+                                        0x10u32 as i32
+                                    )
+                                );
+                            }
+                            let size = e.mem.u32(points + 4);
+                            let slot = (size << 4).wrapping_add(e.mem.u32(points));
+                            remaining -= 1;
+                            let accepted = load_vec4(e, at);
+                            store_vec4(e, slot, accepted);
+                            e.mem.set_u32(points + 4, size.wrapping_add(1));
+                            tries = 0;
+                        }
+                        if remaining == 0 {
+                            break;
+                        }
+                    });
+                });
+            });
+        }
+    });
+    remaining == 0
+}

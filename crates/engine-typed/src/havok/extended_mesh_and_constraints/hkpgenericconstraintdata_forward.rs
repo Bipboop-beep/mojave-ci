@@ -1,0 +1,259 @@
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+pub(in crate::havok) fn add_rows(e: &mut Engine, data: u32, by: u32) {
+    let rows = e.mem.u32(data + 0xb8).wrapping_add(by);
+    e.mem.set_u32(data + 0xb8, rows);
+}
+
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
+
+use crate::havok::agents::copy_float;
+
+pub(in crate::havok) fn next_operand(e: &mut Engine, cursor: u32) -> u32 {
+    let at = e.mem.u32(cursor).wrapping_add(4);
+    e.mem.set_u32(cursor, at);
+    e.mem.u32(at)
+}
+
+fn register(data: u32, index: u32) -> u32 {
+    slot(data, index, 2)
+}
+
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::slot;
+
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
+
+type Vec4 = [f32; 4];
+
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::store_vec;
+
+fn sub(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x - y)
+}
+
+use crate::havok::bv_tree_agent3::zip_with;
+
+const SIGN_MASK: u32 = 0x010c_44d0;
+
+const TABLE_A: u32 = 0x011b_5a90;
+
+const TABLE_B: u32 = 0x011b_5a94;
+
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::table_entry;
+
+const EPSILON: u32 = 0x0104_da4c;
+
+const HALF: u32 = 0x0101_6248;
+
+use crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::cross;
+
+fn mul(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x * y)
+}
+
+use crate::havok::capsule_shape::inverse_length;
+
+use crate::havok::maths::sum3;
+
+pub(in crate::havok) fn float_to_int(e: &mut Engine, value: f32) -> u32 {
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
+}
+
+// Typed from 00d505c0
+pub fn set_linear_friction_w(
+    e: &mut Engine,
+    cursor: Ptr,
+    floats: Ptr,
+    _schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let (data, floats) = (data.addr(), floats.addr());
+    let table = e.mem.u32(info.addr() + 0x64);
+    let index = next_operand(e, cursor.addr());
+    e.with_stack(0x30, |e, frame| {
+        let block = frame.addr();
+        copy_words(e, register(data, index), block + 0x10, 4);
+        let first = e.mem.u32(floats);
+        let difference = sub(load_vec(e, data), load_vec(e, data + 0x10));
+        store_vec(e, block, difference);
+        e.mem.set_u32(floats, first.wrapping_add(0x10));
+        copy_float(e, first, block + 0x20);
+        let rows = e.mem.u32(data + 0xb8);
+        e.mem
+            .set_u32(block + 0x24, table.wrapping_add(rows.wrapping_mul(8)));
+        typed_call!(FAMILY,0x00dc_f100, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_group::hk1d_linear_friction_build_jacobian(e, block, info.addr(), extra));
+    });
+    add_rows(e, data, 1);
+}
+
+// Typed from 00d50d00
+pub fn builds_the_pivots_and_register_block_1(
+    e: &mut Engine,
+    cursor: Ptr,
+    _floats: Ptr,
+    _schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let data = data.addr();
+    let index = next_operand(e, cursor.addr());
+    e.with_stack(0x30, |e, frame| {
+        let block = frame.addr();
+        copy_words(e, register(data, index), block + 0x20, 4);
+        copy_words(e, data, block, 8);
+        typed_call!(FAMILY,0x00dc_f280, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(e, block, info.addr(), extra));
+    });
+    add_rows(e, data, 1);
+}
+
+// Typed from 00d50d60
+pub fn builds_two_blocks_the_second_from_the_first_call_1(
+    e: &mut Engine,
+    cursor: Ptr,
+    _floats: Ptr,
+    _schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let data = data.addr();
+    let index = next_operand(e, cursor.addr());
+    let a = table_entry(e, TABLE_A, index);
+    let b = table_entry(e, TABLE_B, index);
+    e.with_stack(0x30, |e, frame| {
+        let block = frame.addr();
+        copy_words(e, slot(data, a, 5), block + 0x10, 4);
+        copy_words(e, slot(data, b, 5), block, 4);
+        copy_words(e, slot(data, index, 8), block + 0x20, 4);
+        typed_call!(FAMILY,0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e, block, info.addr(), extra));
+        for lane in 0..4 {
+            let second = e.mem.u32(block + 0x10 + 4 * lane);
+            let first = e.mem.u32(block + 4 * lane);
+            let sign = e.mem.u32(SIGN_MASK + 4 * lane);
+            e.mem.set_u32(block + 4 * lane, sign ^ second);
+            e.mem.set_u32(block + 0x10 + 4 * lane, first);
+        }
+        typed_call!(FAMILY,0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e, block, info.addr(), extra));
+    });
+    add_rows(e, data, 2);
+}
+
+// Typed from 00d50ec0
+pub fn scales_the_cross_product_and_adds_the_dot_1(
+    e: &mut Engine,
+    cursor: Ptr,
+    floats: Ptr,
+    _schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let data = data.addr();
+    let index = next_operand(e, cursor.addr());
+    let a = load_vec(e, slot(data, index, 5));
+    let b = load_vec(e, slot(data, index, 8));
+    let normal = cross(a, b);
+    let squared = sum3(mul(normal, normal));
+    if e.mem.f32(EPSILON) > squared {
+        return;
+    }
+    let dot = x87_add(
+        x87_add(
+            x87_mul(f64::from(a[1]), f64::from(b[1])),
+            x87_mul(f64::from(a[0]), f64::from(b[0])),
+        ),
+        x87_mul(f64::from(a[2]), f64::from(b[2])),
+    );
+    let scale = inverse_length(e, squared);
+    e.with_stack(0x20, |e, frame| {
+        let block = frame.addr();
+        store_vec(e, block, mul([scale; 4], normal));
+        let first = e.mem.u32(floats.addr());
+        copy_float(e, first, block + 0x10);
+        e.mem.set_u32(floats.addr(), first.wrapping_add(0x10));
+        copy_float(e, first.wrapping_add(4), block + 0x14);
+        e.mem.set_f32(block + 0x18, crate::native::to_float(dot));
+        copy_float(e, HALF, block + 0x1c);
+        typed_call!(FAMILY,0x00d6_cb30, crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::the_angular_record_scales_the_motor_terms(e, Ptr::new(block), info, Ptr::new(extra)));
+    });
+    add_rows(e, data, 1);
+}
+
+// Typed from 00d51100
+pub fn set_linear_limit_w(
+    e: &mut Engine,
+    cursor: Ptr,
+    floats: Ptr,
+    _schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let data = data.addr();
+    let index = next_operand(e, cursor.addr());
+    e.with_stack(0x40, |e, frame| {
+        let block = frame.addr();
+        copy_words(e, register(data, index), block + 0x20, 4);
+        copy_words(e, data, block, 8);
+        let first = e.mem.u32(floats.addr());
+        copy_float(e, first, block + 0x30);
+        e.mem.set_u32(floats.addr(), first.wrapping_add(0x10));
+        copy_float(e, first.wrapping_add(4), block + 0x34);
+        typed_call!(FAMILY,0x00dc_fa30, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_limit_build_jacobian(e, block, info.addr(), extra));
+    });
+    add_rows(e, data, 1);
+}
+
+// Typed from 00d51270
+pub fn set_linear_motor_w(
+    e: &mut Engine,
+    cursor: Ptr,
+    floats: Ptr,
+    schema: Ptr,
+    data: Ptr,
+    info: Ptr,
+    extra: u32,
+) {
+    let data = data.addr();
+    e.with_stack(0x80, |e, frame| {
+        let f = frame.addr();
+        let index = next_operand(e, cursor.addr());
+        let table = e.mem.u32(info.addr() + 0x64);
+        let first = e.mem.u32(floats.addr());
+        e.mem.set_u32(f + 0x14, table);
+        e.mem.set_u32(floats.addr(), first.wrapping_add(0x10));
+        let value = e.mem.f32(first);
+        let selector = float_to_int(e, value);
+        let motors = e.mem.u32(schema.addr() + 0x34);
+        let motor = e.mem.u32(motors.wrapping_add(selector.wrapping_mul(4)));
+        copy_words(e, register(data, index), f + 0x20, 4);
+        let difference = sub(load_vec(e, data), load_vec(e, data + 0x10));
+        let sum = sum3(mul(difference, load_vec(e, f + 0x20)));
+        e.mem.set_f32(f + 0x18, sum);
+        if motor != 0 {
+            let word = e.mem.u32(extra);
+            e.mem.set_u32(f + 0x38, 0);
+            e.mem.set_u32(f + 0x3c, 0);
+            e.mem.set_u32(f + 0x1c, word);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_0260, crate::havok::mopp_compilation::hkpmotorbuildjacobian_vector::hk1d_linear_velocity_motor_begin_jacobian(e,crate::word_as(Ptr::<()>::new(f + 0x20)),crate::word_as(Ptr::<()>::new(data + 0x10)),crate::word_as(info),crate::word_as(Ptr::<()>::new(word)),crate::word_as(Ptr::<()>::new(f + 0x30))));
+            let rows = e.mem.u32(data + 0xb8);
+            let entry = e.mem.u32(f + 0x14).wrapping_add(rows.wrapping_mul(8));
+            let low = e.mem.u32(entry);
+            let high = e.mem.u32(entry.wrapping_add(4));
+            e.mem.set_u32(f + 0x38, low);
+            e.mem.set_u32(f + 0x40, 0);
+            let negated = -e.mem.f32(f + 0x18);
+            e.mem.set_f32(f + 0x44, negated);
+            e.mem.set_u32(f + 0x3c, high);
+            e.mem.set_u32(f + 0x34, info.addr());
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(f + 0x30)),crate::word_as(Ptr::<()>::new(f + 0x48))));
+            let word = e.mem.u32(f + 0x1c);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_03c0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk1d_linear_velocity_motor_commit_jacobian(e,crate::word_as(Ptr::<()>::new(f + 0x48)),crate::word_as(info),crate::word_as(Ptr::<()>::new(word)),crate::word_as(Ptr::<()>::new(extra))));
+        }
+    });
+    add_rows(e, data, 1);
+}

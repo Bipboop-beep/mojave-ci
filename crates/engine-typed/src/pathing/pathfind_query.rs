@@ -1,0 +1,669 @@
+//! The pathfind unit's navmesh queries (`Pathfind`): `Pathing::FindClosestPointOnNavmesh`,
+//! `Pathing::FindPointOnNavMesh`, `Pathing::CheckLineOfSight` (both forms) and the triangle walk
+//! `Pathing::CheckLineOfSight_ov3` (`fn_006d74c0`).
+//!
+//! The walk keeps its locals on a stack frame at the same `EBP`-relative offsets the translation
+//! uses ([`with_frame`]). The one float chain (`FindPointOnNavMesh`'s circle offset,
+//! `radius * radius - x * x` stored to a `float`) is written once over [`Real`] and run at the
+//! running thread's precision.
+
+use super::layout::{MeshEdge, NavMesh, PathingLocation, Point2};
+use super::{float, real, FAMILY};
+use crate::culling::layout::NiPoint3;
+use crate::extra_data;
+use crate::native::{float_precision, Real};
+use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
+use engine_core::{args, typed_call, Engine};
+
+// ---------------------------------------------------------------------------
+// Callees and data (the ones already native are called with `typed_call!`)
+// ---------------------------------------------------------------------------
+
+/// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
+/// whether the location has navmesh info.
+const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
+/// `ECX` = navmesh, stack (point, radius, out): whether it finds a point near `point` and stores
+/// it in `out`.
+const NAVMESH_PROBE_A: u32 = 0x0069_7c10;
+/// `ECX` = navmesh, stack (point, 0): whether the point is acceptable.
+const NAVMESH_PROBE_B: u32 = 0x0069_7670;
+/// `cdecl (this, other)`: `fn_006d7a20` of the translated unit — whether the first words of two
+/// `NiPointer` holders differ (`00631820`).
+const HOLDERS_DIFFER: u32 = 0x006d_7a20;
+
+// ---------------------------------------------------------------------------
+// Frame and scope helpers
+// ---------------------------------------------------------------------------
+
+/// Runs `body` with a zeroed frame of the size the function reserves (`locals`) plus slack,
+/// passing the frame's `EBP`: the local at `EBP + offset` is `ebp.wrapping_add(offset as u32)`
+/// (the offsets are negative for locals), exactly as the translated `with_frame` does.
+fn with_frame<R>(e: &mut Engine, locals: u32, body: impl FnOnce(&mut Engine, u32) -> R) -> R {
+    e.with_stack(locals + 0x80, |e, block| {
+        body(e, block.addr() + locals + 0x40)
+    })
+}
+
+/// Copies `count` words from `source` to `destination`.
+fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
+    for i in 0..count {
+        let word = e.mem.u32(source + 4 * i);
+        e.mem.set_u32(destination + 4 * i, word);
+    }
+}
+
+/// The navmesh pointer held by the `NiPointer` at `holder`.
+#[inline(always)]
+fn holder_mesh(e: &mut Engine, holder: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder))
+}
+
+// Typed from 006d7110
+/// `Pathing::FindPointOnNavMesh` (Xbox PDB): a point of the navmesh within `radius` of `point` in
+/// a worldspace and cell, stored in `out`.
+///
+/// When the location built from the three has no navmesh info or no navmesh
+/// (`PathingLocation::GetNavMesh`), `out` is `point` plus a random planar offset: `x` in
+/// `[-radius, radius]`, `y` in `[-s, s]` with `s = sqrt(radius * radius - x * x)` (the square
+/// root wrapper `004019b0`), and always succeeds. Otherwise the navmesh is asked whether it has
+/// a point near `point` within `radius` (`00697c10`) and whether that point is acceptable
+/// (`00697670`, with 0); when either says no, the closest triangle for the point is used and
+/// `out` is its center; if there is none the function fails.
+pub fn pathing_find_point_on_nav_mesh(
+    e: &mut Engine,
+    worldspace: u32,
+    cell: u32,
+    point: Ptr,
+    radius: f32,
+    out: Ptr,
+) -> bool {
+    if float_precision() {
+        find_point_on_nav_mesh::<f32>(e, worldspace, cell, point, radius, out)
+    } else {
+        find_point_on_nav_mesh::<f64>(e, worldspace, cell, point, radius, out)
+    }
+}
+
+/// [`pathing_find_point_on_nav_mesh`] at the running thread's precision `R`: the random offset's
+/// `radius * radius - x * x` chain keeps the exe's order, each step at `R` and the store rounded
+/// to a `float`.
+fn find_point_on_nav_mesh<R: Real>(
+    e: &mut Engine,
+    worldspace: u32,
+    cell: u32,
+    point: Ptr,
+    radius: f32,
+    out: Ptr,
+) -> bool {
+    with_frame(e, 0x80, |e, ebp| {
+        let at = |off: i32| ebp.wrapping_add(off as u32);
+        let location = at(-0x38);
+        typed_call!(
+            FAMILY,
+            0x006d_cee0,
+            super::location::new_at(
+                e,
+                Ptr::<PathingLocation>::new(location),
+                point.addr(),
+                cell,
+                worldspace
+            )
+        );
+        let mut has_navmesh = true;
+        if !e
+            .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32])
+            .bool()
+        {
+            has_navmesh = false;
+        }
+        let holder = at(-0x3c);
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fb00,
+            extra_data::arrays::navmesh_ptr_null(e, holder)
+        );
+        if !typed_call!(
+            FAMILY,
+            0x006d_d610,
+            super::location::mesh(e, Ptr::<PathingLocation>::new(location), Ptr::new(holder))
+        ) {
+            has_navmesh = false;
+        }
+        if !has_navmesh {
+            let x = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-radius),
+                    crate::word_as(radius)
+                )
+            );
+            e.mem.set_f32(at(-0x40), x);
+            let remaining =
+                float(real::<R>(radius) * real::<R>(radius) - real::<R>(x) * real::<R>(x));
+            e.mem.set_f32(at(-0x7c), remaining);
+            let limit = typed_call!(FAMILY, 0x0040_19b0, super::point::root(e, remaining));
+            e.mem.set_f32(at(-0x44), limit);
+            let y = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-limit),
+                    crate::word_as(limit)
+                )
+            );
+            e.mem.set_f32(at(-0x44), y);
+            let offset = typed_call!(
+                leaf::FAMILY,
+                0x0041_6870,
+                leaf::point3_new(e, at(-0x58), x, y, 0.0f32)
+            );
+            let moved = typed_call!(
+                FAMILY,
+                0x0043_9e90,
+                super::point::add(
+                    e,
+                    point.cast(),
+                    Ptr::<NiPoint3>::new(at(-0x64)),
+                    Ptr::<NiPoint3>::new(offset)
+                )
+            )
+            .addr();
+            copy_words(e, out.addr(), moved, 3);
+            typed_call!(
+                extra_data::FAMILY,
+                0x0042_fa40,
+                extra_data::arrays::navmesh_ptr_drop(e, holder)
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
+            );
+            return true;
+        }
+        let navmesh = holder_mesh(e, holder);
+        let near = e
+            .call(NAVMESH_PROBE_A, &args![navmesh, point, radius, out])
+            .bool();
+        let mut settled = false;
+        if near {
+            let navmesh = holder_mesh(e, holder);
+            settled = e.call(NAVMESH_PROBE_B, &args![navmesh, out, 0u32]).bool();
+        }
+        if !settled {
+            let triangle = at(-0x48);
+            e.mem.set_u16(triangle, 0xffff);
+            let flag = at(-0x49);
+            e.mem.set_u8(flag, 0);
+            let navmesh = holder_mesh(e, holder);
+            if !typed_call!(
+                FAMILY,
+                0x0069_6cf0,
+                super::navmesh::closest_triangle(
+                    e,
+                    Ptr::<NavMesh>::new(navmesh),
+                    point.cast(),
+                    Ptr::new(triangle),
+                    Ptr::new(flag)
+                )
+            ) {
+                typed_call!(
+                    extra_data::FAMILY,
+                    0x0042_fa40,
+                    extra_data::arrays::navmesh_ptr_drop(e, holder)
+                );
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
+                );
+                return false;
+            }
+            let navmesh = holder_mesh(e, holder);
+            let center = typed_call!(
+                FAMILY,
+                0x0055_8220,
+                super::navmesh::center(
+                    e,
+                    Ptr::<NavMesh>::new(navmesh),
+                    Ptr::<NiPoint3>::new(at(-0x74)),
+                    e.mem.u16(triangle)
+                )
+            )
+            .addr();
+            copy_words(e, out.addr(), center, 3);
+        }
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fa40,
+            extra_data::arrays::navmesh_ptr_drop(e, holder)
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
+        );
+        true
+    })
+}
+
+// Typed from 006d74c0
+/// `Pathing::CheckLineOfSight_ov3` (Xbox PDB): walks the navmesh triangles from the location
+/// `start` along the segment to the position `end`.
+///
+/// A non-null `result` first receives a copy of `start`; it ends up at the last place reached.
+/// Without navmesh info for `start` the answer is whether `target_navmesh` is null. The walk
+/// keeps a 2D hit point and the current triangle: `00698060` gives the edge of the current
+/// triangle the segment leaves through (-1 when the end lies inside); `0068f3b0` finds the
+/// triangle across it (the navmesh may change; `fn_006d7a20` tells, and then the hit point is
+/// recomputed on the new edge with `006ba3d0`); the optional `filter` object (its virtual slot 0,
+/// called with copies of the two edge references) may refuse the crossing, as may an edge whose
+/// extra info is 1. A refused crossing fails and puts `result` at the current triangle, with the
+/// hit point and the triangle center's height. When the end is reached: without a target the
+/// answer is true and `result` is the end position in the current triangle; with a target
+/// navmesh and triangle the walk must have ended in exactly that one.
+#[allow(clippy::too_many_lines)]
+pub fn fn_006d74c0(
+    e: &mut Engine,
+    start: Ptr,
+    end: Ptr,
+    target_navmesh: u32,
+    target_triangle: u32,
+    result: Ptr,
+    filter: Ptr,
+) -> bool {
+    with_frame(e, 0x120, |e, ebp| {
+        let at = |off: i32| ebp.wrapping_add(off as u32);
+        if result.addr() != 0 {
+            typed_call!(
+                FAMILY,
+                0x006d_cce0,
+                super::location::assign(e, result.cast(), start.cast())
+            );
+        }
+        if !e
+            .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![start, 0u32])
+            .bool()
+        {
+            return target_navmesh == 0;
+        }
+        let start_holder = at(-0x38);
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fb00,
+            extra_data::arrays::navmesh_ptr_null(e, start_holder)
+        );
+        let start_triangle = at(-0x14);
+        if !typed_call!(
+            FAMILY,
+            0x006d_d640,
+            super::location::mesh_and_triangle(
+                e,
+                start.cast(),
+                Ptr::new(start_holder),
+                Ptr::new(start_triangle)
+            )
+        ) {
+            typed_call!(
+                extra_data::FAMILY,
+                0x0042_fa40,
+                extra_data::arrays::navmesh_ptr_drop(e, start_holder)
+            );
+            return false;
+        }
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(start),
+                Ptr::new(at(-0x94))
+            )
+        )
+        .addr();
+        let start_y = e.mem.f32(position + 4);
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(start),
+                Ptr::new(at(-0xa0))
+            )
+        )
+        .addr();
+        let start_x = e.mem.f32(position);
+        let start_2d = at(-0x30);
+        e.call(0x0045_2dc0, &args![start_2d, start_x, start_y]);
+        let end_y = e.mem.f32(end.addr() + 4);
+        let end_x = e.mem.f32(end.addr());
+        let end_2d = at(-0x28);
+        e.call(0x0045_2dc0, &args![end_2d, end_x, end_y]);
+        let hit = at(-0x1c);
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit));
+        let holder = at(-0x10);
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fa20,
+            extra_data::arrays::navmesh_ptr_copy_new(e, holder, start_holder)
+        );
+        let current_triangle = at(-0x20);
+        let triangle = e.mem.u16(start_triangle);
+        e.mem.set_u16(current_triangle, triangle);
+        let navmesh = holder_mesh(e, holder);
+        let mut edge = typed_call!(
+            FAMILY,
+            0x0069_8060,
+            super::navmesh::triangle_edge(
+                e,
+                Ptr::<NavMesh>::new(navmesh),
+                triangle,
+                -1,
+                Ptr::<Point2>::new(start_2d),
+                Ptr::<Point2>::new(end_2d),
+                Ptr::<Point2>::new(hit)
+            )
+        );
+        let next_holder = at(-0x48);
+        let next_triangle = at(-0x40);
+        let next_edge = at(-0x44);
+        while edge != -1 {
+            typed_call!(
+                extra_data::FAMILY,
+                0x0042_fb00,
+                extra_data::arrays::navmesh_ptr_null(e, next_holder)
+            );
+            let triangle = e.mem.u16(current_triangle);
+            let navmesh = holder_mesh(e, holder);
+            let mut crossed = typed_call!(
+                FAMILY,
+                0x0068_f3b0,
+                super::navmesh::matching_edge_held(
+                    e,
+                    Ptr::<NavMesh>::new(navmesh),
+                    triangle,
+                    edge,
+                    Ptr::new(next_holder),
+                    Ptr::new(next_triangle),
+                    Ptr::new(next_edge)
+                )
+            );
+            if crossed && filter.addr() != 0 {
+                let triangle = e.mem.u16(current_triangle);
+                let navmesh = holder_mesh(e, holder);
+                let from_edge = at(-0x54);
+                typed_call!(
+                    FAMILY,
+                    0x0069_a6c0,
+                    super::pov::mesh_edge_set(
+                        e,
+                        Ptr::<MeshEdge>::new(from_edge),
+                        navmesh,
+                        triangle,
+                        edge as u32
+                    )
+                );
+                let navmesh = holder_mesh(e, next_holder);
+                let to_edge = at(-0x60);
+                let next_triangle_value = e.mem.u16(next_triangle);
+                let next_edge_value = e.mem.u32(next_edge);
+                typed_call!(
+                    FAMILY,
+                    0x0069_a6c0,
+                    super::pov::mesh_edge_set(
+                        e,
+                        Ptr::<MeshEdge>::new(to_edge),
+                        navmesh,
+                        next_triangle_value,
+                        next_edge_value
+                    )
+                );
+                // The filter takes both references by value: copies of the references, the one
+                // for the source edge on top.
+                let to_copy = at(-0x110);
+                let from_copy = at(-0x11c);
+                typed_call!(
+                    FAMILY,
+                    0x006c_4350,
+                    super::pov::mesh_edge_new(
+                        e,
+                        Ptr::<MeshEdge>::new(to_copy),
+                        Ptr::<MeshEdge>::new(to_edge)
+                    )
+                );
+                typed_call!(
+                    FAMILY,
+                    0x006c_4350,
+                    super::pov::mesh_edge_new(
+                        e,
+                        Ptr::<MeshEdge>::new(from_copy),
+                        Ptr::<MeshEdge>::new(from_edge)
+                    )
+                );
+                let mut words = Vec::new();
+                for i in 0..3 {
+                    words.push(e.mem.u32(from_copy + 4 * i));
+                }
+                for i in 0..3 {
+                    words.push(e.mem.u32(to_copy + 4 * i));
+                }
+                crossed = e.vcall(filter.addr(), 0, &words).bool();
+            }
+            if crossed {
+                let triangle = e.mem.u16(current_triangle);
+                let navmesh = holder_mesh(e, holder);
+                let info = typed_call!(
+                    FAMILY,
+                    0x0068_f230,
+                    super::navmesh::edge_info(e, Ptr::<NavMesh>::new(navmesh), triangle, edge)
+                );
+                if info != 0 && e.mem.u32(info) == 1 {
+                    crossed = false;
+                }
+            }
+            if !crossed {
+                if result.addr() != 0 {
+                    let navmesh = holder_mesh(e, holder);
+                    let info = typed_call!(
+                        FAMILY,
+                        0x0068_efb0,
+                        super::navmesh::info(e, Ptr::<NavMesh>::new(navmesh))
+                    );
+                    engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d3e0,
+                        super::location::set_info(e, crate::word_as(result), crate::word_as(info))
+                    );
+                    let triangle = e.mem.u16(current_triangle) as u32;
+                    engine_core::typed_call!(FAMILY, 0x006d_d4d0, super::location::set_triangle(e, crate::word_as(result), crate::word_as(triangle)); words result, triangle);
+                    let triangle = e.mem.u16(current_triangle);
+                    let navmesh = holder_mesh(e, holder);
+                    let center = typed_call!(
+                        FAMILY,
+                        0x0055_8220,
+                        super::navmesh::center(
+                            e,
+                            Ptr::<NavMesh>::new(navmesh),
+                            Ptr::<NiPoint3>::new(at(-0xc8)),
+                            triangle
+                        )
+                    )
+                    .addr();
+                    let center_height = e.mem.f32(center + 8);
+                    let hit_y = e.mem.f32(hit + 4);
+                    let hit_x = e.mem.f32(hit);
+                    let place = typed_call!(
+                        leaf::FAMILY,
+                        0x0041_6870,
+                        leaf::point3_new(e, at(-0xbc), hit_x, hit_y, center_height)
+                    );
+                    engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d460,
+                        super::location::set_location(
+                            e,
+                            crate::word_as(result),
+                            crate::word_as(place)
+                        )
+                    );
+                }
+                typed_call!(
+                    extra_data::FAMILY,
+                    0x0042_fa40,
+                    extra_data::arrays::navmesh_ptr_drop(e, next_holder)
+                );
+                typed_call!(
+                    extra_data::FAMILY,
+                    0x0042_fa40,
+                    extra_data::arrays::navmesh_ptr_drop(e, holder)
+                );
+                typed_call!(
+                    extra_data::FAMILY,
+                    0x0042_fa40,
+                    extra_data::arrays::navmesh_ptr_drop(e, start_holder)
+                );
+                return false;
+            }
+            if e.call(HOLDERS_DIFFER, &args![next_holder, holder]).bool() {
+                let triangle = e.mem.u16(next_triangle);
+                let edge_value = e.mem.u32(next_edge);
+                let navmesh = holder_mesh(e, next_holder);
+                let vertices = at(-0x84);
+                typed_call!(
+                    FAMILY,
+                    0x0068_f040,
+                    super::navmesh::edge_vertices(
+                        e,
+                        Ptr::<NavMesh>::new(navmesh),
+                        Ptr::new(vertices),
+                        triangle,
+                        edge_value as i32
+                    )
+                );
+                let first = e.mem.u32(vertices);
+                let first_y = e.mem.f32(first + 4);
+                let first_x = e.mem.f32(first);
+                e.call(0x0045_2dc0, &args![at(-0x7c), first_x, first_y]);
+                let second = e.mem.u32(vertices + 4);
+                let second_y = e.mem.f32(second + 4);
+                let second_x = e.mem.f32(second);
+                e.call(0x0045_2dc0, &args![at(-0x74), second_x, second_y]);
+                let closest = typed_call!(
+                    FAMILY,
+                    0x006b_a3d0,
+                    super::navmeshmath::segment_line_2d(
+                        e,
+                        Ptr::<Point2>::new(at(-0xb0)),
+                        Ptr::<NiPoint3>::new(at(-0x7c)),
+                        Ptr::<NiPoint3>::new(at(-0x74)),
+                        Ptr::<NiPoint3>::new(hit),
+                        Ptr::<NiPoint3>::new(end_2d)
+                    )
+                )
+                .addr();
+                let closest_x = e.mem.u32(closest);
+                let closest_y = e.mem.u32(closest + 4);
+                e.mem.set_u32(hit, closest_x);
+                e.mem.set_u32(hit + 4, closest_y);
+            }
+            let next_triangle_value = e.mem.u16(next_triangle);
+            e.mem.set_u16(current_triangle, next_triangle_value);
+            typed_call!(
+                extra_data::FAMILY,
+                0x0042_f4c0,
+                extra_data::arrays::element_assign(e, holder, next_holder)
+            );
+            let new_hit = at(-0x6c);
+            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, new_hit));
+            let triangle = e.mem.u16(next_triangle);
+            let edge_value = e.mem.u32(next_edge);
+            let navmesh = holder_mesh(e, next_holder);
+            edge = typed_call!(
+                FAMILY,
+                0x0069_8060,
+                super::navmesh::triangle_edge(
+                    e,
+                    Ptr::<NavMesh>::new(navmesh),
+                    triangle,
+                    edge_value as i32,
+                    Ptr::<Point2>::new(hit),
+                    Ptr::<Point2>::new(end_2d),
+                    Ptr::<Point2>::new(new_hit)
+                )
+            );
+            let new_x = e.mem.u32(new_hit);
+            let new_y = e.mem.u32(new_hit + 4);
+            e.mem.set_u32(hit, new_x);
+            e.mem.set_u32(hit + 4, new_y);
+            typed_call!(
+                extra_data::FAMILY,
+                0x0042_fa40,
+                extra_data::arrays::navmesh_ptr_drop(e, next_holder)
+            );
+        }
+
+        let reached = if target_navmesh == 0 || (target_triangle & 0xffff) == 0xffff {
+            if result.addr() != 0 {
+                let navmesh = holder_mesh(e, holder);
+                let info = typed_call!(
+                    FAMILY,
+                    0x0068_efb0,
+                    super::navmesh::info(e, Ptr::<NavMesh>::new(navmesh))
+                );
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d3e0,
+                    super::location::set_info(e, crate::word_as(result), crate::word_as(info))
+                );
+                let triangle = e.mem.u16(current_triangle) as u32;
+                engine_core::typed_call!(FAMILY, 0x006d_d4d0, super::location::set_triangle(e, crate::word_as(result), crate::word_as(triangle)); words result, triangle);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d460,
+                    super::location::set_location(e, crate::word_as(result), crate::word_as(end))
+                );
+            }
+            true
+        } else if holder_mesh(e, holder) == target_navmesh
+            && e.mem.u16(current_triangle) as u32 == (target_triangle & 0xffff)
+        {
+            if result.addr() != 0 {
+                let info = typed_call!(
+                    FAMILY,
+                    0x0068_efb0,
+                    super::navmesh::info(e, Ptr::<NavMesh>::new(target_navmesh))
+                );
+                let place = at(-0xf4);
+                let built = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(place), crate::word_as(end), crate::word_as(info), crate::word_as(target_triangle & 0xffff)); words place, end, info, target_triangle & 0xffff).addr();
+                typed_call!(
+                    FAMILY,
+                    0x006d_cce0,
+                    super::location::assign(e, result.cast(), Ptr::<PathingLocation>::new(built))
+                );
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(place))
+                );
+            }
+            true
+        } else {
+            false
+        };
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fa40,
+            extra_data::arrays::navmesh_ptr_drop(e, holder)
+        );
+        typed_call!(
+            extra_data::FAMILY,
+            0x0042_fa40,
+            extra_data::arrays::navmesh_ptr_drop(e, start_holder)
+        );
+        reached
+    })
+}

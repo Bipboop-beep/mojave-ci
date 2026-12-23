@@ -1,0 +1,26 @@
+use crate::havok::rigid_body_serialization::bhkserializable_dispatch::create_cinfo;
+use engine_core::prelude::*;
+
+const VSLOT_CINFO_SIZE: u32 = 0xa8;
+
+const VSLOT_POST_INIT: u32 = 0xa4;
+
+// Typed from 00c87850
+pub fn bhk_serializable_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let (cinfo, flag) = create_cinfo(e, this.addr());
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
+    let size = e.vcall(this.addr(), VSLOT_CINFO_SIZE, &args![]).u32();
+    let file = e.mem.u32(stream.addr() + 0x250);
+    let write = e.mem.u32(file + 0xc);
+    let count = e.with_stack(4, |e, one| {
+        e.mem.set_u32(one.addr(), 1);
+        e.call(write, &args![file, cinfo, size, one, 1u32]).u32()
+    });
+    let total = e.mem.u32(file + 4);
+    e.mem.set_u32(file + 4, total.wrapping_add(count));
+    e.vcall(this.addr(), VSLOT_POST_INIT, &args![flag]);
+}

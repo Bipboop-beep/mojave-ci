@@ -5,7 +5,10 @@ Usage: scripts/check [BASE]
 
 Looks for whitespace errors in uncommitted changes and in every commit in
 BASE..HEAD (BASE defaults to origin/main). When BASE is unknown or the range
-is empty, checks HEAD alone. Then checks that each relative link in the
+is empty, checks HEAD alone. Of a merge, only the files that differ from every
+parent are checked: the rest is checked with the commits of the parent it
+comes from. When a merge joins an unrelated history, the commits it brings in
+are skipped. Then checks that each relative link in the
 tracked Markdown files leads to a tracked file and, with a #anchor, to one of
 its headings. Headings are the "#" style that this repository uses.
 """
@@ -30,16 +33,47 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True)
 
 
+def parents(commit):
+    return git("rev-parse", f"{commit}^@").stdout.split()
+
+
+def unrelated_parents(commit):
+    """The parents of a merge that have no history in common with its first parent."""
+    first, *others = parents(commit) or [None]
+    return [p for p in others if git("merge-base", first, p).returncode == 1]
+
+
+def imported_commits(base):
+    """The commits in BASE..HEAD that merges bring in from unrelated histories."""
+    imported = set()
+    # Newest first, so that the merges inside an imported history are skipped with it.
+    for merge in git("rev-list", "--topo-order", "--merges", f"{base}..HEAD").stdout.split():
+        if merge not in imported and (parents := unrelated_parents(merge)):
+            imported.update(git("rev-list", *parents, f"^{merge}^1", f"^{base}").stdout.split())
+    return imported
+
+
 def whitespace_errors(base):
     listed = git("rev-list", "--reverse", f"{base}..HEAD")
-    commits = listed.stdout.split()
     if listed.returncode:
         print(f"{base} is not a known commit, checking HEAD alone")
+    imported = imported_commits(base)
+    commits = [c for c in listed.stdout.split() if c not in imported]
     print(f"whitespace: uncommitted changes and {len(commits) or 1} commit(s)")
+    if imported:
+        print(f"whitespace: skipped {len(imported)} commit(s) of unrelated histories")
     checks = [("uncommitted changes", ["diff"]), ("staged changes", ["diff", "--cached"])]
     # A merge is compared with its first parent, git would otherwise skip it.
     tree = ["diff-tree", "--root", "-r", "--no-commit-id", "--diff-merges=first-parent"]
-    checks += [(f"commit {c}", [*tree, c]) for c in commits or ["HEAD"]]
+    for commit in commits or ["HEAD"]:
+        files = []
+        if len(parents(commit)) > 1:
+            # With -c, git lists the files that differ from every parent.
+            changed = git("diff-tree", "-r", "-c", "--name-only", "--no-commit-id", "-z", commit)
+            files = [f":(literal){f}" for f in changed.stdout.split("\0") if f]
+            if not files:
+                continue
+        checks.append((f"commit {commit}", [*tree, commit, "--", *files]))
     for name, (command, *args) in checks:
         result = git(command, "--check", *args)
         if result.returncode:

@@ -1,0 +1,37 @@
+//! The explored worlds of the functions in `engine_typed::pathing`: what each takes, which callees answer made-up words and
+//! the constants it reads.
+
+use super::explore::Arg::{Object, Of, Word};
+
+worlds! {
+    fn_006ca0e0: 0x006c_a0e0, [Object(0), Word, Word], floats: true,
+        answers: [0x006c_93a0, 0x006c_9fc0, 0x006c_a850, 0x006d_cc40, 0x006d_99a0, 0x006d_a420],
+        data: [(0x0101_7a10, 0x0000_0000), (0x0101_7a14, 0x40b0_0000)];
+    fn_006ca500: 0x006c_a500, [Object(0), Word], floats: false,
+        answers: [0x0084_54f0, 0x006c_f570, 0x006c_f520, 0x006c_f700, 0x006c_f4c0, 0x006d_e250, 0x006c_f610, 0x0071_9b20],
+        data: [];
+    fn_006ca850: 0x006c_a850, [Object(0), Word], floats: false,
+        answers: [0x006c_f780, 0x006c_a500, 0x006c_f840, 0x006c_b950, 0x006c_ec40],
+        data: [];
+    fn_006caa40: 0x006c_aa40, [Object(0), Word, Word, Word], floats: false,
+        answers: [0x006c_de50, 0x006c_f1b0, 0x006d_d6f0, 0x006d_4120, 0x006c_b050],
+        data: [(0x0101_6970, 0x7f7f_ffff)];
+    fn_006cac90: 0x006c_ac90, [Object(0), Word, Word, Word], floats: true,
+        answers: [0x006c_e2d0, 0x006d_cce0, 0x006c_f1b0, 0x006d_d6f0, 0x006d_4120, 0x006d_d010, 0x006c_b050],
+        data: [(0x0101_6970, 0x7f7f_ffff), (0x0104_ed58, 0x0000_0000), (0x0104_ed5c, 0x4066_8000), (0x0106_b9f0, 0x0000_0000), (0x0106_b9f4, 0xc050_0000)];
+    path_builder_build_path_to_valid_nav_mesh_triangle: 0x006c_b050, [Object(0), Word, Word, Of(&[0, 1, 0x6b00, 0x100]), Word], floats: false,
+        answers: [0x006d_4120, 0x006c_f1b0, 0x00b0_0a00, 0x0040_fc90, 0x0047_d0b0, 0x006e_bbf0, 0x006c_b3a0, 0x006d_cce0, 0x006c_f8a0, 0x006c_b480, 0x006e_61a0, 0x006e_6320, 0x006c_f940, 0x006c_b4a0, 0x006c_b410, 0x006d_cc40, 0x006c_db40],
+        data: [(0x0101_6970, 0x7f7f_ffff)];
+    fn_006cb950: 0x006c_b950, [Object(0), Word, Word], floats: true,
+        answers: [0x006c_f200, 0x006c_f180, 0x006c_aa40, 0x006c_ac90, 0x006a_bfc0, 0x006c_f230, 0x0058_9850, 0x006c_b4c0, 0x0069_f920, 0x006c_c560, 0x006c_b6a0, 0x006d_d010, 0x006c_f1b0, 0x006c_c5e0, 0x006d_7350],
+        data: [(0x0101_1590, 0x0000_0000), (0x0101_1594, 0x4000_0000), (0x0102_8338, 0x0000_0000), (0x0102_833c, 0x4080_0000)];
+    fn_006cc5e0: 0x006c_c5e0, [Object(0), Word, Word, Word, Word], floats: true,
+        answers: [0x006c_d1f0, 0x006c_f9a0, 0x0084_54f0, 0x0042_f9c0, 0x0042_fb00, 0x006d_d610, 0x0042_f850, 0x007c_b2e0, 0x0042_fa40, 0x0042_f800, 0x006d_91d0, 0x0071_9b20, 0x0042_f830, 0x006c_f9d0, 0x006d_cc40, 0x006c_d670, 0x006a_bdc0, 0x006a_bc30, 0x006d_d010, 0x0040_8840, 0x006d_cce0, 0x006c_d8a0, 0x006d_cf20, 0x0069_f920, 0x006c_9350],
+        data: [(0x0101_e33c, 0x42a0_0000), (0x0104_ed58, 0x0000_0000), (0x0104_ed5c, 0x4066_8000)];
+    fn_006cde50: 0x006c_de50, [Object(0), Word, Word, Word], floats: true,
+        answers: [0x006d_e250, 0x0042_fb00, 0x0069_ad00, 0x0042_fa40, 0x0045_7990, 0x0069_7010, 0x0068_f0c0, 0x0055_8220, 0x006d_d010, 0x006d_cce0, 0x006c_fb20, 0x0069_7590, 0x006c_fbc0],
+        data: [(0x0101_6970, 0x7f7f_ffff), (0x0101_e2bc, 0x3dcc_cccd), (0x0104_e2b8, 0x3ee6_6666), (0x0106_c948, 0x0000_0000), (0x0106_c94c, 0x4062_c000)];
+    fn_006ce2d0: 0x006c_e2d0, [Object(0), Word, Word, Word], floats: true,
+        answers: [0x006d_e250, 0x0042_fb00, 0x0069_ad00, 0x0042_fa40, 0x0045_7990, 0x0069_7010, 0x0068_f0c0, 0x0055_8220, 0x0045_cbc0, 0x006d_d010, 0x006d_cce0, 0x006c_fb20, 0x0069_7590, 0x006c_fbc0],
+        data: [(0x0101_6970, 0x7f7f_ffff), (0x0101_e2bc, 0x3dcc_cccd), (0x0104_e2b8, 0x3ee6_6666), (0x0104_f2f0, 0x0000_0000), (0x0104_f2f4, 0x4039_0000), (0x0106_c948, 0x0000_0000), (0x0106_c94c, 0x4062_c000)];
+}

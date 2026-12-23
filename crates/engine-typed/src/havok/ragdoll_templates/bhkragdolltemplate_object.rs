@@ -1,0 +1,297 @@
+use crate::havok::blend::transfer;
+use crate::havok::ragdoll_motion::release_reference as release;
+use crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::free_array_buffer;
+use engine_core::prelude::*;
+
+const VTABLE_BALL_AND_SOCKET_CINFO: u32 = 0x010c_8cc8;
+
+const VTABLE_RAGDOLL_CINFO: u32 = 0x010c_8ce4;
+
+const EXTRA_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
+
+const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+
+const VTABLE_HINGE_CINFO: u32 = 0x0108_ff98;
+
+const VTABLE_LIMITED_HINGE_CINFO: u32 = 0x010c_5dc0;
+
+const VTABLE_MALLEABLE_CINFO: u32 = 0x010c_8288;
+
+fn load_resize(e: &mut Engine, array: u32, count: u32) {
+    if count == 0 {
+        let buffer = e.mem.u32(array + ARRAY_BUFFER);
+        if buffer != 0 {
+            free_array_buffer(e, array, buffer);
+        }
+        return;
+    }
+    let reserved = e.mem.u32(array + ARRAY_RESERVED);
+    if count > reserved {
+        if reserved == 0 {
+            let buffer = e.vcall(array, 4, &args![count]).u32();
+            e.mem.set_u32(array + ARRAY_BUFFER, buffer);
+        } else {
+            let size = e.mem.u32(array + ARRAY_SIZE);
+            engine_core::typed_call!(
+                crate::scene_node::FAMILY,
+                0x00cb_9ce0,
+                crate::scene_node::lists::grow(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(count),
+                    crate::word_as(size)
+                )
+            );
+        }
+        e.mem.set_u32(array + ARRAY_SIZE, count);
+        e.mem.set_u32(array + ARRAY_RESERVED, count);
+    } else {
+        let size = e.mem.u32(array + ARRAY_SIZE);
+        e.mem.set_u32(array + ARRAY_SIZE, count);
+        if count < size && count <= reserved >> 2 {
+            engine_core::typed_call!(
+                crate::scene_node::FAMILY,
+                0x00cb_9ce0,
+                crate::scene_node::lists::grow(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(count),
+                    crate::word_as(count)
+                )
+            );
+            e.mem.set_u32(array + ARRAY_RESERVED, count);
+        }
+    }
+}
+
+fn new_cinfo_holder(e: &mut Engine, vtable: u32) -> u32 {
+    const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
+    let block = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x14u32])
+        .u32();
+    if block != 0 {
+        e.mem.set_u32(block + 4, 0);
+        e.mem.set_u32(block + 8, 1);
+        e.mem.set_u32(block + 0xc, 0);
+        e.mem.set_u32(block + 0x10, 0);
+        e.mem.set_u32(block, vtable);
+    }
+    block
+}
+
+const ARRAY_BUFFER: u32 = 4;
+
+const ARRAY_RESERVED: u32 = 0xc;
+
+const ARRAY_SIZE: u32 = 8;
+
+const MEMORY_MANAGER: u32 = 0x011f_6238;
+
+// Typed from 00cb9930
+pub fn moves_items_forwards_or_backwards_one_by_one(
+    e: &mut Engine,
+    _this: Ptr,
+    destination: u32,
+    source: u32,
+    count: u32,
+) {
+    if count == 0 {
+        return;
+    }
+    if destination < source {
+        let mut target = destination;
+        let mut left = count;
+        while left != 0 {
+            let from = source.wrapping_add(target.wrapping_sub(destination));
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7230,
+                crate::crt::mem::memmove(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(from),
+                    crate::word_as(4u32)
+                )
+            );
+            target = target.wrapping_add(4);
+            left -= 1;
+        }
+    } else if destination > source {
+        let mut index = count.wrapping_sub(1) as i32;
+        if index < 0 {
+            return;
+        }
+        let mut target = destination.wrapping_add((index as u32).wrapping_mul(4));
+        let delta = source.wrapping_sub(destination);
+        while index >= 0 {
+            let from = target.wrapping_add(delta);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7230,
+                crate::crt::mem::memmove(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(from),
+                    crate::word_as(4u32)
+                )
+            );
+            index -= 1;
+            target = target.wrapping_sub(4);
+        }
+    }
+}
+
+// Typed from 00cb9c70
+pub fn bhk_ragdoll_template_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u8 {
+    let registered = e
+        .call(EXTRA_DATA_REGISTER_STREAMABLES, &args![this, stream])
+        .u32();
+    if registered.to_le_bytes()[0] != 0 {
+        let count = e.mem.u32(this.addr() + 0x14);
+        let mut index = 0;
+        while index < count {
+            let item = e.mem.u32(e.mem.u32(this.addr() + 0x10) + 4 * index);
+            e.vcall(item, 0x54, &args![stream]);
+            index += 1;
+        }
+    }
+    registered.to_le_bytes()[0]
+}
+
+// Typed from 00cb9d80
+pub fn bhk_ragdoll_template_data_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let me = this.addr();
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
+    let count = e.mem.u32(me + 0x14);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(me + 8))
+    );
+    for offset in [0x2cu32, 0x30, 0x34, 0x38, 0x3c] {
+        transfer(e, stream.addr(), 0x250, 0xc, me + offset, 4);
+    }
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), count);
+        transfer(e, stream.addr(), 0x250, 0xc, local.addr(), 4);
+    });
+    let mut index = 0;
+    while index < count {
+        let value = e.mem.u32(e.mem.u32(me + 0x20) + 4 * index);
+        e.with_stack(4, |e, local| {
+            e.mem.set_u32(local.addr(), value);
+            transfer(e, stream.addr(), 0x250, 0xc, local.addr(), 4);
+        });
+        index += 1;
+    }
+    let mut index = 0;
+    while index < count {
+        let cinfo = e.mem.u32(e.mem.u32(me + 0x10) + 4 * index);
+        e.vcall(cinfo, 0xc, &args![stream]);
+        index += 1;
+    }
+}
+
+// Typed from 00cb9ee0
+pub fn bhk_ragdoll_template_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let me = this.addr();
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b3b0, crate::nimain::extra_data::link_object(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
+    if e.mem.u32(me + 0x14) == 0 {
+        return;
+    }
+    let mut index = 0;
+    loop {
+        let slot = e.mem.u32(me + 0x10).wrapping_add(4 * index);
+        let new = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
+        let old = e.mem.u32(slot);
+        if old != new {
+            if old != 0 {
+                release(e, old);
+            }
+            e.mem.set_u32(slot, new);
+            if new != 0 {
+                e.call(INTERLOCKED_INCREMENT, &args![new + 4]);
+            }
+        }
+        index += 1;
+        if index >= e.mem.u32(me + 0x14) {
+            break;
+        }
+    }
+}
+
+// Typed from 00cb9f60
+pub fn bhk_ragdoll_template_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let me = this.addr();
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b2c0, crate::nimain::extra_data::save_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
+    let count = e.mem.u32(me + 0x14);
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), count);
+        transfer(e, stream.addr(), 0x250, 0xc, local.addr(), 4);
+    });
+    let mut index = 0;
+    while index < count {
+        let item = e.mem.u32(e.mem.u32(me + 0x10) + 4 * index);
+        e.vcall(stream.addr(), 0x30, &args![item]);
+        index += 1;
+    }
+}
+
+// Typed from 00cba340
+pub fn bhk_ragdoll_template_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let me = this.addr();
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4df0,
+        crate::nimain::stream::load_fixed_string(e, stream.cast(), Ptr::new(me + 8))
+    );
+    for offset in [0x2cu32, 0x30, 0x34, 0x38, 0x3c] {
+        transfer(e, stream.addr(), 0x24c, 8, me + offset, 4);
+    }
+    let count = e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), 0);
+        transfer(e, stream.addr(), 0x24c, 8, local.addr(), 4);
+        e.mem.u32(local.addr())
+    });
+    load_resize(e, me + 0xc, count);
+    load_resize(e, me + 0x1c, count);
+    let mut index = 0;
+    while index < count {
+        let value = e.with_stack(4, |e, local| {
+            transfer(e, stream.addr(), 0x24c, 8, local.addr(), 4);
+            e.mem.u32(local.addr())
+        });
+        let types = e.mem.u32(me + 0x20);
+        e.mem.set_u32(types + 4 * index, value);
+        index += 1;
+    }
+    let mut index = 0;
+    while index < count {
+        let kind = e.mem.u32(e.mem.u32(me + 0x20) + 4 * index);
+        let vtable = match kind {
+            0 => Some(VTABLE_BALL_AND_SOCKET_CINFO),
+            1 => Some(VTABLE_HINGE_CINFO),
+            2 => Some(VTABLE_LIMITED_HINGE_CINFO),
+            7 => Some(VTABLE_RAGDOLL_CINFO),
+            13 => Some(VTABLE_MALLEABLE_CINFO),
+            _ => None,
+        };
+        if let Some(vtable) = vtable {
+            let cinfo = new_cinfo_holder(e, vtable);
+            let buffer = e.mem.u32(me + 0x10);
+            e.mem.set_u32(buffer + 4 * index, cinfo);
+        }
+        let cinfo = e.mem.u32(e.mem.u32(me + 0x10) + 4 * index);
+        e.vcall(cinfo, 8, &args![stream]);
+        index += 1;
+    }
+}

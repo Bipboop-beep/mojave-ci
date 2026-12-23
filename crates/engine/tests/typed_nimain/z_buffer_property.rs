@@ -1,0 +1,134 @@
+//! Differential tests for `NiZBufferProperty` (`00a5f480`..`00a5f640`).
+
+use super::math_world::{
+    all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings, object_world,
+    register_stream_doubles,
+};
+use engine_core::prelude::*;
+use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::MAIN_THREAD;
+use engine_typed::nimain::{z_buffer_property, NIMAIN};
+
+const PROPERTY_IS_EQUAL: u32 = 0x00a6_2140;
+const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
+const NI_NEW: u32 = 0x00aa_13e0;
+const FAKE_READ: u32 = 0x00ff_3310;
+const FAKE_WRITE: u32 = 0x00ff_3314;
+const FAKE_SAVE_LINK: u32 = 0x00ff_3318;
+
+#[test]
+fn z_buffer_property_all_functions() {
+    Diff::new(entry!(
+        0x00a5_f480,
+        z_buffer_property::is_equal(Ptr, Ptr) -> bool
+    ))
+    .family(&NIMAIN)
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        e.register_double(PROPERTY_IS_EQUAL, move |_, _| {
+            u32::from(mode != 0).into_ret()
+        });
+        let a = e.mem.alloc(0x1c);
+        let b = e.mem.alloc(0x1c);
+        e.mem.set_u16(a + 0x18, 0x000f);
+        e.mem.set_u16(
+            b + 0x18,
+            match mode {
+                1 => 0x000e, // z-test differs
+                2 => 0x000d, // z-write differs
+                3 => 0x0013, // test function differs
+                4 => 0xffcf, // upper bits differ, bits 0..5 match
+                _ => 0x000f,
+            },
+        );
+        vec![a, b]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_f510,
+        z_buffer_property::create_clone(Ptr, Ptr) -> Ptr
+    ))
+    .family(&NIMAIN)
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        object_world(e);
+        let mode = c.word(0);
+        if mode == 2 {
+            e.map(0, 0x20);
+        }
+        e.register_double(NI_NEW, move |e, a| {
+            if mode == 2 { 0 } else { e.mem.alloc(a[0]) }.into_ret()
+        });
+        e.register(PROPERTY_COPY_MEMBERS, |_, _| Ret::default());
+        let this = e.mem.alloc(0x1c);
+        e.mem
+            .set_u32(this + 0x0c, if mode == 0 { 0 } else { 0x1234 });
+        e.mem.set_u16(this + 0x18, 0x001b);
+        let cloning = e.mem.alloc(0x10);
+        let pmap = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, pmap);
+        e.mem.set_u32(cloning + 4, pmap);
+        vec![this, cloning]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_f580,
+        z_buffer_property::load_binary(Ptr, Ptr)
+    ))
+    .family(&NIMAIN)
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[Input::Of(&[
+        0x0401_0004,
+        0x0401_0005,
+        0x0a00_0102,
+        0x1401_0002,
+    ])])
+    .setup(|e, c| {
+        object_world(e);
+        register_stream_doubles(e);
+        e.register(0x00ff_331c, |_, _| Ret::default());
+        let vt = e.mem.alloc(0x90);
+        e.mem.set_u32(vt + 0x84, 0x00ff_331c);
+        e.register(FAKE_READ, |e, a| {
+            if a[2] == 2 {
+                e.mem.set_u16(a[1], 0x0011);
+            } else if a[2] == 4 {
+                e.mem.set_u32(a[1], 0x0007);
+            }
+            a[2].into_ret()
+        });
+        let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::absorb_net_reads(e, stream);
+        e.mem.set_u16(stream + 0x288, 0x00ff);
+        let this = e.mem.alloc(0x1c);
+        e.mem.set_u32(this, vt);
+        vec![this, stream]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_f640,
+        z_buffer_property::get_viewer_strings(Ptr, Ptr)
+    ))
+    .family(&NIMAIN)
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[Input::Of(&[0x0000, 0x000f, 0x001d, 0x0020, 0x0024, 0x003c])])
+    .setup(|e, c| {
+        object_world(e);
+        all_viewer_doubles(e);
+        let this = e.mem.alloc(0x1c);
+        e.mem.set_u16(this + 0x18, c.word(0) as u16);
+        let strings = make_viewer_strings(e, 1, 4);
+        vec![this, strings]
+    })
+    .run()
+    .assert_same();
+}

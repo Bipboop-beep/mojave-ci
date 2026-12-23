@@ -1,0 +1,190 @@
+use super::hkpconvexradiusbuilder_display_shapes::push_back_pointer;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+
+const LABEL_END: u32 = 0x010c_41f8;
+
+const LABEL_VIEWER: u32 = 0x010d_2080;
+
+const PROCESS_TAG: u32 = 0x0126_9010;
+
+const CAPACITY_MASK: u32 = 0x3fff_ffff;
+
+const EMPTY_CAPACITY: u32 = 0x8000_0000;
+
+const ERROR_FILE: u32 = 0x010d_2104;
+
+const ERROR_LINE: u32 = 0xa7;
+
+const ERROR_MESSAGE: u32 = 0x010d_196c;
+
+const ERROR_REPORTER: u32 = 0x0126_8360;
+
+// Typed from 00d68970
+pub fn hkp_convex_radius_viewer_post_simulation_callback(e: &mut Engine, this: Ptr, world: Ptr) {
+    let (this, world) = (this.addr(), world.addr());
+    profile_record(e, LABEL_VIEWER);
+    e.with_stack(0x40, |e, transform| {
+        let transform = transform.addr();
+        let mut island = 0;
+        while island < e.mem.i32(world + 0x2c) {
+            let islands = e.mem.u32(world + 0x28);
+            let entities = e.mem.u32(islands + island as u32 * 4) + 0x48;
+            let mut index = 0;
+            while index < e.mem.i32(entities + 4) {
+                let entity = e.mem.u32(e.mem.u32(entities) + index as u32 * 4);
+                let time = typed_call!(
+                    FAMILY,
+                    0x00c9_1020,
+                    crate::havok::hkpworld_a::current_time(e, Ptr::new(world))
+                );
+                let time = x87_quiet(time);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c8_6490,
+                    crate::havok::methods::hkp_motion_approx_transform_at(
+                        e,
+                        crate::word_as(entity + 0xe0),
+                        crate::word_as(time),
+                        crate::word_as(transform)
+                    )
+                );
+                let handler = e.mem.u32(this - 0x14);
+                let tag: u32 = e.global(PROCESS_TAG);
+                e.vcall(handler, 0x10, &args![transform, entity + 0x13, tag]);
+                index += 1;
+            }
+            island += 1;
+        }
+    });
+    profile_record(e, LABEL_END);
+}
+
+// Typed from 00d68c00
+pub fn hkp_convex_radius_viewer_entity_added_callback(e: &mut Engine, this: Ptr, entity: Ptr) {
+    let (this, entity) = (this.addr(), entity.addr());
+    let shape = e.mem.u32(entity + 0x10);
+    if shape == 0 {
+        return;
+    }
+    let key = e.mem.u32(entity + 8);
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_8a70, crate::havok::data_containers::hkpconvexradiusviewer_get_offset(e,crate::word_as(Ptr::<()>::new(this - 0x28)),crate::word_as(key)); registers Ptr::<()>::new(this - 0x28), key)
+        .i32();
+    if index < 0 {
+        return;
+    }
+    let entry = e.mem.u32(e.mem.u32(this + 8) + index as u32 * 4);
+    // The frame: the display array at +0x10, the setup record at +0x20, the message stream at
+    // +0x24, the builder at +0x30 and the message buffer at +0x40.
+    e.with_stack(0x240, |e, frame| {
+        let frame = frame.addr();
+        let displays = frame + 0x10;
+        let setup = frame + 0x20;
+        let stream = frame + 0x24;
+        let builder = frame + 0x30;
+        let buffer = frame + 0x40;
+        e.mem.set_u32(displays, 0);
+        e.mem.set_u32(displays + 4, 0);
+        e.mem.set_u32(displays + 8, EMPTY_CAPACITY);
+        typed_call!(
+            FAMILY,
+            0x00de_3050,
+            crate::havok::methods::hkp_convex_radius_builder_construct(e, Ptr::new(setup))
+        );
+        typed_call!(
+            FAMILY,
+            0x00de_3060,
+            crate::havok::lifecycle::hkp_convex_radius_builder_construct(
+                e,
+                Ptr::new(builder),
+                Ptr::new(setup)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_4420,
+            crate::havok::data_containers::hkp_convex_radius_builder_build_display_geometries(
+                e,
+                crate::word_as(builder),
+                crate::word_as(shape),
+                crate::word_as(displays)
+            )
+        );
+        let mut position = e.mem.i32(displays + 4) - 1;
+        while position >= 0 {
+            let display = e.mem.u32(e.mem.u32(displays) + position as u32 * 4);
+            if e.mem.u32(display + 0x50) == 6 && e.mem.u32(display + 8) == 0 {
+                typed_call!(
+                    FAMILY,
+                    0x00cb_1600,
+                    crate::havok::methods::hk_err_stream_construct(
+                        e,
+                        Ptr::new(stream),
+                        buffer,
+                        0x200u32
+                    )
+                );
+                typed_call!(
+                    FAMILY,
+                    0x00cc_01c0,
+                    crate::havok::operations::hkostream_query_offset(
+                        e,
+                        Ptr::new(stream),
+                        Ptr::new(ERROR_MESSAGE)
+                    )
+                );
+                let reporter = e.mem.u32(ERROR_REPORTER);
+                let arguments = args![0u32, -1i32, buffer, ERROR_FILE, ERROR_LINE];
+                e.vcall(reporter, 0xc, &arguments);
+                typed_call!(
+                    FAMILY,
+                    0x00cc_00e0,
+                    crate::havok::methods::hk_ostream_destruct(e, Ptr::new(stream))
+                );
+                let last = e.mem.i32(displays + 4) - 1;
+                e.mem.set_i32(displays + 4, last);
+                if last != position {
+                    let data = e.mem.u32(displays);
+                    let moved = e.mem.u32(data + last as u32 * 4);
+                    e.mem.set_u32(data + position as u32 * 4, moved);
+                }
+            }
+            position -= 1;
+        }
+        if e.mem.i32(displays + 4) > 0 {
+            let id = entity + 0x13;
+            push_back_pointer(e, entry + 4, id);
+            let handler = e.mem.u32(this - 0x10);
+            let tag: u32 = e.global(PROCESS_TAG);
+            e.vcall(handler, 4, &args![displays, entity + 0xf0, id, tag, 0u32]);
+            let handler = e.mem.u32(this - 0x10);
+            let colour = if e.mem.u8(entity + 0xe8) == 5 {
+                e.mem.u32(this + 0x14)
+            } else {
+                e.mem.u32(this + 0x18)
+            };
+            let tag: u32 = e.global(PROCESS_TAG);
+            e.vcall(handler, 0xc, &args![colour, id, tag]);
+        }
+        for position in 0..e.mem.i32(displays + 4) {
+            let display = e.mem.u32(e.mem.u32(displays) + position as u32 * 4);
+            if display != 0 {
+                e.vcall(display, 0, &args![1u32]);
+            }
+        }
+        let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
+        let allocator = e.mem.u32(router + 0x10);
+        let capacity = e.mem.u32(displays + 8);
+        e.mem.set_u32(displays + 4, 0);
+        if capacity & 0x8000_0000 == 0 {
+            let data = e.mem.u32(displays);
+            e.vcall(
+                allocator,
+                0x10,
+                &args![data, (capacity & CAPACITY_MASK) << 2],
+            );
+        }
+    });
+}

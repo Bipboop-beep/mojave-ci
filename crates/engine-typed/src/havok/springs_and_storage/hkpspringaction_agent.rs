@@ -1,0 +1,132 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+use engine_core::x87::x87_step;
+fn length_of(delta: Vec4) -> f32 {
+    sum3(mul(delta, delta)).sqrt()
+}
+
+fn sub(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x - y)
+}
+
+type Vec4 = [f32; 4];
+
+fn sum3(v: Vec4) -> f32 {
+    v[2] + (v[1] + v[0])
+}
+
+const MINIMUM_LENGTH: u32 = 0x0101_7d00;
+
+// Typed from 00d4d410
+pub fn hkp_spring_action_set_positions_in_body_space(
+    e: &mut Engine,
+    this: Ptr,
+    pivot_a: Ptr,
+    pivot_b: Ptr,
+) {
+    let base = this.addr();
+    let entity_b = e.mem.u32(base + 0x1c);
+    let entity_a = e.mem.u32(base + 0x18);
+    copy_vec(e, pivot_a.addr(), base + 0x30);
+    copy_vec(e, pivot_b.addr(), base + 0x40);
+    let length = e.with_stack(0x20, |e, frame| {
+        let frame = frame.addr();
+        typed_call!(
+            FAMILY,
+            0x00c7_f640,
+            crate::havok::maths::set_transformed_pos(
+                e,
+                Ptr::new(frame),
+                Ptr::new(entity_a + 0xf0),
+                pivot_a
+            )
+        );
+        typed_call!(
+            FAMILY,
+            0x00c7_f640,
+            crate::havok::maths::set_transformed_pos(
+                e,
+                Ptr::new(frame + 0x10),
+                Ptr::new(entity_b + 0xf0),
+                pivot_b
+            )
+        );
+        length_of(sub(load_vec(e, frame), load_vec(e, frame + 0x10)))
+    });
+    e.mem.set_f32(base + 0x50, x87_quiet(length));
+}
+
+// Typed from 00d4d530
+pub fn hkp_spring_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr) {
+    let base = this.addr();
+    let entity_b = e.mem.u32(base + 0x1c);
+    let entity_a = e.mem.u32(base + 0x18);
+    e.with_stack(0x40, |e, frame| {
+        let (world_a, world_b) = (frame.addr(), frame.addr() + 0x10);
+        let (velocity_a, velocity_b) = (frame.addr() + 0x20, frame.addr() + 0x30);
+        typed_call!(
+            FAMILY,
+            0x00c7_f640,
+            crate::havok::maths::set_transformed_pos(
+                e,
+                Ptr::new(world_a),
+                Ptr::new(entity_a + 0xf0),
+                Ptr::new(base + 0x30)
+            )
+        );
+        typed_call!(
+            FAMILY,
+            0x00c7_f640,
+            crate::havok::maths::set_transformed_pos(
+                e,
+                Ptr::new(world_b),
+                Ptr::new(entity_b + 0xf0),
+                Ptr::new(base + 0x40)
+            )
+        );
+        let delta = sub(load_vec(e, world_b), load_vec(e, world_a));
+        let length = x87_quiet(length_of(delta));
+        if length < x87_quiet(e.mem.f32(MINIMUM_LENGTH)) {
+            return;
+        }
+        let rest = x87_quiet(e.mem.f32(base + 0x50));
+        let inverse = crate::native::to_float(1.0 / f64::from(length));
+        let direction = mul([inverse; 4], delta);
+        if e.mem.u8(base + 0x5c) == 0 && rest > length {
+            return;
+        }
+        if e.mem.u8(base + 0x5d) == 0 && rest < length {
+            return;
+        }
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(entity_a),crate::word_as(world_a),crate::word_as(velocity_a)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(entity_b),crate::word_as(world_b),crate::word_as(velocity_b)));
+        let relative = sub(load_vec(e, velocity_b), load_vec(e, velocity_a));
+        let along = sum3(mul(relative, direction));
+        let strength = x87_quiet(e.mem.f32(base + 0x54));
+        let damping = x87_quiet(e.mem.f32(base + 0x58));
+        let magnitude = ((x87_step(f64::from(length)) - f64::from(rest)) * f64::from(strength) + x87_step(f64::from(damping)) * f64::from(along)).single();
+        let force = base + 0x20;
+        for (entity, point, scale) in [
+            (entity_b, world_b, -magnitude),
+            (entity_a, world_a, magnitude),
+        ] {
+            store_vec(e, force, mul([scale; 4], direction));
+            let step = x87_quiet(e.mem.f32(step_info.addr() + 8));
+            typed_call!(
+                FAMILY,
+                0x00c9_c1d0,
+                crate::havok::bodies::activate(e, Ptr::new(entity))
+            );
+            e.vcall(entity + 0xe0, 0x58, &args![step, force, point]);
+        }
+    });
+}
+
+fn mul(a: Vec4, b: Vec4) -> Vec4 {
+    zip_with(a, b, |x, y| x * y)
+}

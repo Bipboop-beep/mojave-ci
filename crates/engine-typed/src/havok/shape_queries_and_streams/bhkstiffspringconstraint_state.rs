@@ -1,0 +1,56 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::convex_transform_shape::mulps_lane;
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::allocate_sized;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+
+const DATA_SIZE: u32 = 0x50;
+
+// Typed from 00cc59c0
+pub fn hk_stiff_spring_constraint_cinfo_clone_data(
+    e: &mut Engine,
+    this: Ptr,
+    target: u32,
+    info: u32,
+) {
+    let (word, saved) = enter_scope(e);
+    let data = e.mem.u32(this.addr() + 4);
+    let mut target = target;
+    if target == 0 {
+        let block = allocate_sized(e, DATA_SIZE);
+        target = typed_call!(
+            FAMILY,
+            0x00d4_f0f0,
+            crate::havok::collision_agents::hkp_stiff_spring_constraint_data_construct(
+                e,
+                Ptr::new(block)
+            )
+        )
+        .addr();
+    }
+    for block in [0x20, 0x30] {
+        let bytes = e.mem.bytes(data + block, 0x10);
+        e.mem.write(target + block, &bytes);
+    }
+    let bits = x87_quiet_bits(e.mem.u32(data + 0x44));
+    e.mem.set_u32(target + 0x44, bits);
+    let scale = x87_quiet_bits(e.mem.u32(info + 0x10));
+    if f32::from_bits(scale) != 1.0 {
+        for offset in (0x20..0x40).step_by(4) {
+            let lane = e.mem.u32(target + offset);
+            e.mem.set_u32(target + offset, mulps_lane(scale, lane));
+        }
+    }
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a1b0,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_clone_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(target),
+            crate::word_as(info)
+        )
+    );
+    e.mem.set_u32(word, saved);
+}

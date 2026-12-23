@@ -1,0 +1,209 @@
+use engine_core::prelude::*;
+#[allow(unused_imports)]
+use engine_core::{args, entry, layout, typed_call, AbiFn};
+
+/// `FOPipboyManager`'s vtable (`010780ac`).
+const FO_PIPBOY_MANAGER_VTABLE: u32 = 0x0107_80ac;
+const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
+const NI_POINTER_ELEMENT_CONSTRUCT: u32 = 0x0066_94e0;
+/// `` `eh vector constructor iterator' `` (`00ec782f`) and `` `eh vector
+/// destructor iterator' `` (`00ec5fce`) (stdcall).
+const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
+/// The game time in milliseconds (`00825c00`, thiscall on `011f6394`).
+const TIME_GLOBALS: u32 = 0x011f_6394;
+
+/// The Pip-Boy's three button, glow and knob pointer arrays.
+const BUTTONS: u32 = 0xe8;
+const BUTTON_GLOWS: u32 = 0xf4;
+const KNOBS: u32 = 0x100;
+/// The knobs' positions, targets and rates (three floats each).
+const KNOB_POSITIONS: u32 = 0x10c;
+const KNOB_TARGETS: u32 = 0x118;
+const KNOB_RATES: u32 = 0x124;
+
+// Typed from 007f7a70
+/// The `FOPipboyManager` constructor.
+pub fn fn_007f7a70(e: &mut Engine, this: Ptr) -> Ptr {
+    let t = this.addr();
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_aa20,
+        crate::interface::run_007fa8d0::fn_007faa20(e, crate::word_as(this))
+    );
+    e.mem.set_u32(t, FO_PIPBOY_MANAGER_VTABLE);
+    for offset in [0xd8u32, 0xdc, 0xe0, 0xe4] {
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(t + offset),
+                crate::word_as(0u32)
+            )
+        );
+    }
+    for array in [BUTTONS, BUTTON_GLOWS, KNOBS] {
+        e.call(
+            VECTOR_CONSTRUCTOR_ITERATOR,
+            &args![
+                t + array,
+                4u32,
+                3u32,
+                NI_POINTER_ELEMENT_CONSTRUCT,
+                NI_POINTER_DESTRUCT
+            ],
+        );
+    }
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(e, crate::word_as(t + 0x154))
+    );
+    for offset in [0xd8u32, 0xdc, 0xe4] {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(t + offset),
+                crate::word_as(0u32)
+            )
+        );
+    }
+    for i in 0..3u32 {
+        for array in [BUTTONS, BUTTON_GLOWS, KNOBS] {
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(t + array + 4 * i),
+                    crate::word_as(0u32)
+                )
+            );
+        }
+        for array in [KNOB_POSITIONS, KNOB_TARGETS, KNOB_RATES] {
+            e.mem.set_f32(t + array + 4 * i, 0.0);
+        }
+    }
+    for offset in [0x144u32, 0x150, 0x160, 0x161] {
+        e.mem.set_u8(t + offset, 0);
+    }
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_7c90,
+        crate::interface::fields::write_u8_at_2a(e, crate::word_as(this), crate::word_as(1u8))
+    );
+    e.mem.set_u8(t + 0x162, 0);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(t + 0xe0), crate::word_as(0u32))
+    );
+    this
+}
+const ZERO_POINT_2: u32 = 0x011f_4980;
+
+/// The game time in milliseconds as a `float` (`FILD qword` of the zero-extended word,
+/// `FSTP dword`).
+fn milliseconds_as_float(e: &mut Engine) -> u32 {
+    let now = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(TIME_GLOBALS))
+    )
+    .into_ret()
+    .u32();
+    x87_store32(f64::from(now))
+}
+
+// Typed from 007f78f0
+/// Unnamed: marks the wave running.
+pub fn fn_007f78f0(e: &mut Engine, this: Ptr, durations: u32, amplitudes: u32, frequencies: u32) {
+    let base = this.addr();
+    e.mem.set_u8(base + 0x28, 1);
+    for (source, offset) in [
+        (durations, 0x30u32),
+        (amplitudes, 0x38),
+        (frequencies, 0x40),
+    ] {
+        let first = e.mem.u32(source);
+        let second = e.mem.u32(source + 4);
+        e.mem.set_u32(base + offset, first);
+        e.mem.set_u32(base + offset + 4, second);
+    }
+    let start = milliseconds_as_float(e);
+    e.mem.set_u32(base + 0x2c, start);
+    let first = e.global::<u32>(ZERO_POINT_2);
+    e.mem.set_u32(base + 0x48, first);
+    let second = e.global::<u32>(ZERO_POINT_2 + 4);
+    e.mem.set_u32(base + 0x4c, second);
+}
+
+// Typed from 007f7970
+/// Unnamed: the elapsed time since the start.
+pub fn fn_007f7970(e: &mut Engine, this: Ptr, now: f32) {
+    let base = this.addr();
+    let elapsed = x87_store32(x87_sub(
+        x87_load32(now.to_bits()),
+        x87_m32(e.mem.u32(base + 0x2c)),
+    ));
+    // FCOMPP of each duration against the elapsed time; TEST AH,5: done only when
+    // both are below it.
+    let done = x87_load32(e.mem.u32(base + 0x30)) < x87_load32(elapsed)
+        && x87_load32(e.mem.u32(base + 0x34)) < x87_load32(elapsed);
+    if done {
+        e.mem.set_u8(base + 0x28, 0);
+        let zero = x87_store32(0.0);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007f_7a50,
+            crate::interface::methods::initialize_offset_x(
+                e,
+                crate::word_as(f32::from_bits(zero)),
+                crate::word_as(f32::from_bits(zero))
+            )
+        );
+        return;
+    }
+    // The fractions left at `EBP - 0xc` and `EBP - 8`.
+    let left = |e: &Engine, duration: u32| {
+        let quotient = x87_div(x87_load32(elapsed), x87_m32(e.mem.u32(base + duration)));
+        x87_store32(x87_sub(1.0, quotient))
+    };
+    let first_left = left(e, 0x30);
+    let second_left = left(e, 0x34);
+    for (frequency, amplitude, fraction, output) in [
+        (0x40u32, 0x38u32, first_left, 0x48u32),
+        (0x44, 0x3c, second_left, 0x4c),
+    ] {
+        let phase = x87_store32(x87_mul(
+            x87_load32(elapsed),
+            x87_m32(e.mem.u32(base + frequency)),
+        ));
+        let wave = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_44d0,
+            crate::cell_refs::reference_updates::teswater_query_crt_sin(
+                e,
+                crate::word_as(x87_quiet_bits(phase))
+            )
+        )
+        .into_ret()
+        .f64();
+        let value = x87_mul(
+            x87_mul(wave, x87_m32(e.mem.u32(base + amplitude))),
+            x87_m32(fraction),
+        );
+        e.mem.set_u32(base + output, x87_store32(value));
+    }
+}
+
+/// This module's functions by address.
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x007f_78f0, fn_007f78f0(Ptr, u32, u32, u32)),
+        entry!(0x007f_7970, fn_007f7970(Ptr, f32)),
+        entry!(0x007f_7a70, fn_007f7a70(Ptr) -> Ptr),
+    ]
+}
