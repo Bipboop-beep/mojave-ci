@@ -5,6 +5,12 @@
   </picture>
 </h1>
 
+[![Download source ZIP](https://img.shields.io/badge/Download-source-brightgreen)](https://github.com/phase-1ne/mojave-ci/archive/refs/heads/main.zip)
+[![Rust 2021 edition](https://img.shields.io/badge/Rust-2021%20edition-orange)](Cargo.toml)
+[![Original code license: GPLv3 or later](https://img.shields.io/badge/License-GPLv3%2B-blue)](LEGAL.md#licence)
+[![Target platforms: Windows, Linux and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-purple)](.github/workflows/rust.yml "Target platforms")
+[![Join Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/c4G6PZBrdK)
+
 We're building a native 64-bit Rust engine for **Fallout: New Vegas**.
 The goal is to play the original PC game with your own files, saves and
 mods, without a required modpack.
@@ -12,7 +18,7 @@ mods, without a required modpack.
 **MCI has no playable release yet.** Our first priorities are reviewing the
 converted code, cleaning up dependencies and separating the engine into modules.
 
-[Website](https://mojaveconservationinitiative.org/) · [Discord](https://discord.gg/c4G6PZBrdK) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
+[Website](https://mojaveconservationinitiative.org/) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Project principles
 
