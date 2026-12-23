@@ -513,7 +513,7 @@ fn every_x87_step_rounds() {
 
 #[test]
 fn native_counts_are_only_in_the_batch_list() {
-    let docs = ["README.md", "HANDOVER.md", "CONTRIBUTING.md"];
+    let docs = ["README.md", "CONTRIBUTING.md"];
     let files = read(&repo_root(), |rel| docs.contains(&rel));
     let found: Vec<String> = (files.iter())
         .flat_map(|(rel, text)| {

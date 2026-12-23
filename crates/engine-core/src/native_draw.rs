@@ -3,7 +3,7 @@
 //!
 //! `NV_NATIVE_DRAW` (read once, [`wanted`]): off unless `1`, `on`, `true` or `yes` in any case
 //! ([`ON_WORDS`]; on by default from 2026-12-01, DESIGN F PR 1.3, until 2026-12-05: off again for
-//! the final release because its stutter was never settled, HANDOVER.md section 4;
+//! the final release because its stutter was never settled (section 4 of the fork's HANDOVER.md);
 //! `NV_NATIVE_DRAW=1` draws without Direct3D 9 wherever wgpu alone draws). Not part of any preset:
 //! the vanilla preset and the scripted, recorded and measured runs keep it, as they keep the
 //! renderer they name (only wgpu
