@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/game-folders", "crates/mod-archive", "crates/mod-install"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+rust-version = "1.75"

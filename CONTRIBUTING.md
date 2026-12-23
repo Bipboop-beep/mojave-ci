@@ -33,21 +33,32 @@ and take responsibility for the submitted work.
 
 ## Build and checks
 
-Git and Python 3 are enough for the current documentation tree. There is no
-Rust workspace to build yet. Check the changes you intend to submit.
+You need Git, Python 3 and [rustup](https://rustup.rs). The tested toolchain is
+pinned in [rust-toolchain.toml](rust-toolchain.toml). Check the changes you
+intend to submit.
 
 ```sh
 scripts/check
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
 ```
 
-It finds whitespace errors in uncommitted changes and in commits that are not
-on `origin/main` yet, and broken relative links and heading anchors in tracked
-Markdown files. CI runs the same script on pushes to `main` and on pull
-requests. Open changed external links and check headings and tables yourself.
+Compile for Windows and macOS as well. This needs no linker for those systems.
 
-When the Rust workspace lands, add the tested toolchain and exact build
-commands here in the same change. Use locked dependencies and run the same
-checks locally and in CI.
+```sh
+rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin
+cargo check --locked --workspace --all-targets --target x86_64-pc-windows-msvc
+cargo check --locked --workspace --all-targets --target aarch64-apple-darwin
+```
+
+`scripts/check` finds whitespace errors in uncommitted changes and in commits
+that are not on `origin/main` yet, and broken relative links and heading
+anchors in tracked Markdown files. CI runs the same script on pushes to `main`
+and on pull requests. Open changed external links and check headings and tables
+yourself.
+
+Use locked dependencies and run the same checks locally and in CI.
 
 ## Engineering rules
 
