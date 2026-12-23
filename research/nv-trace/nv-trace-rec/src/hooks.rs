@@ -26,6 +26,8 @@ pub struct Hook {
     pub recorded: AtomicU64,
     /// The frame the recording opened at (`frames=N`); `u64::MAX` before.
     pub open_frame: AtomicU64,
+    /// Calls entered with replaced words (`set=`).
+    pub replaced: AtomicU64,
 }
 
 pub struct Table {
@@ -132,6 +134,52 @@ fn enter_impl(id: u32, regs: &mut SavedRegs, ts: &mut ThreadState) {
     {
         crate::input::event(spec.addr);
     }
+    let entry_esp = (regs as *mut SavedRegs as u32).wrapping_add(FRAME_SIZE);
+    let n = spec.words.len();
+    let regs_words = [regs.ecx, regs.edx];
+    let mut words: Vec<u32> = (0..n)
+        .map(|k| {
+            if let Some(&w) = regs_words.get(k).filter(|_| k < spec.conv.reg_words()) {
+                w
+            } else {
+                let slot = (k - spec.conv.reg_words()) as u32;
+                read_u32(entry_esp.wrapping_add(4 + 4 * slot))
+            }
+        })
+        .collect();
+    // `when=`: only the calls that meet the conditions.
+    let meets = spec.when.is_empty() || {
+        let mut read = |a: u32| win::is_readable(a, 4).then(|| read_u32(a));
+        spec.when.iter().all(|c| c.holds(&words, &mut read))
+    };
+    // `set=`: a call that meets the conditions runs with these words, whether it is recorded
+    // or not (`after=`, `frames=` and `max=` below are about the record only).
+    if meets && !spec.sets.is_empty() {
+        let k = hook.replaced.fetch_add(1, Relaxed);
+        for set in &spec.sets {
+            let value = set.value(k);
+            // The first ones go to `rec.log` with the word they replace.
+            if k < 16 {
+                crate::log(&format!(
+                    "set: {:08x} call {} word {}: {:08x} replaced by {value:08x}",
+                    spec.addr,
+                    k + 1,
+                    set.word,
+                    words[set.word]
+                ));
+            }
+            match set.word.checked_sub(spec.conv.reg_words()) {
+                None if set.word == 0 => regs.ecx = value,
+                None => regs.edx = value,
+                Some(slot) => {
+                    let at = entry_esp.wrapping_add(4 + 4 * slot as u32);
+                    // SAFETY: a stack word of the call (the list's word count is the function's).
+                    unsafe { std::ptr::write_unaligned(at as usize as *mut u32, value) };
+                }
+            }
+            words[set.word] = value;
+        }
+    }
     // `after=ADDR:N`: nothing is recorded before the N-th call of ADDR was entered.
     if let Some((event, n)) = spec.after {
         let open = table()
@@ -152,25 +200,8 @@ fn enter_impl(id: u32, regs: &mut SavedRegs, ts: &mut ThreadState) {
             return;
         }
     }
-    let entry_esp = (regs as *mut SavedRegs as u32).wrapping_add(FRAME_SIZE);
-    let n = spec.words.len();
-    let regs_words = [regs.ecx, regs.edx];
-    let words: Vec<u32> = (0..n)
-        .map(|k| {
-            if let Some(&w) = regs_words.get(k).filter(|_| k < spec.conv.reg_words()) {
-                w
-            } else {
-                let slot = (k - spec.conv.reg_words()) as u32;
-                read_u32(entry_esp.wrapping_add(4 + 4 * slot))
-            }
-        })
-        .collect();
-    // `when=`: only the calls that meet the conditions.
-    if !spec.when.is_empty() {
-        let mut read = |a: u32| win::is_readable(a, 4).then(|| read_u32(a));
-        if !spec.when.iter().all(|c| c.holds(&words, &mut read)) {
-            return;
-        }
+    if !meets {
+        return;
     }
     // `max=N` counts the calls recorded.
     let n_rec = hook.recorded.fetch_add(1, Relaxed);
@@ -507,6 +538,7 @@ pub fn install(list: &[FnSpec], region: &mut Region) -> Vec<String> {
                     calls: AtomicU64::new(0),
                     recorded: AtomicU64::new(0),
                     open_frame: AtomicU64::new(u64::MAX),
+                    replaced: AtomicU64::new(0),
                 });
                 if let Target::DeviceSlot(slot) = target {
                     status.push(format!(

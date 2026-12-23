@@ -24,6 +24,7 @@
 //! After the return kind, `max=N` records only the first N calls (a hot function) and
 //! `after=ADDR:N` starts recording once the N-th call of `ADDR` (a listed function) has been
 //! entered (`after=ADDR` is `ADDR:1`), e.g. `after=007ac730` from `RaceSexMenu::Create` on.
+//! `set=wN:V1,V2,...` enters the call with word N replaced ([`crate::dump::SetSpec`]).
 //!
 //! `return` is `void` (nothing compared), `u8`/`bool` (`AL`), `u16`, `u32`/`i32`, `ptr`, `i64`
 //! (`EDX:EAX`), `f32`/`f64` (`ST0`). The convention `frame` marks the per-frame function the
@@ -107,6 +108,8 @@ pub struct FnSpec {
     pub frames: Option<(u64, u64)>,
     /// Record only the calls that meet these (`when=EXPR==N`, [`crate::dump::Cond`]).
     pub when: Vec<crate::dump::Cond>,
+    /// Words replaced at entry (`set=wN:V,...`, [`crate::dump::SetSpec`]; the real recorder only).
+    pub sets: Vec<crate::dump::SetSpec>,
 }
 
 impl FnSpec {
@@ -157,6 +160,7 @@ impl FnSpec {
             .when
             .iter()
             .map(|c| &c.text)
+            .chain(self.sets.iter().map(|s| &s.text))
             .chain(self.dumps.iter().map(|d| &d.text))
             .map(|t| format!("{t} "))
             .collect();
@@ -239,6 +243,7 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
     let mut dumps = Vec::new();
     let mut frames = None;
     let mut when = Vec::new();
+    let mut sets = Vec::new();
     let mut words_of_name = Vec::new();
     for p in parts {
         if p.starts_with("when=") {
@@ -246,6 +251,13 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
                 crate::dump::parse_when(p)
                     .ok_or_else(|| format!("bad {p:?} (when=EXPR==NUMBER or !=)"))?,
             );
+        } else if p.starts_with("set=") {
+            let set = crate::dump::parse_set(p)
+                .ok_or_else(|| format!("bad {p:?} (set=wN:VALUE or VALUE,VALUE,...)"))?;
+            if set.word >= words.len() {
+                return Err(format!("{p:?}: the call has {} words", words.len()));
+            }
+            sets.push(set);
         } else if let Some(n) = p.strip_prefix("max=") {
             max = Some(n.parse().map_err(|_| format!("bad {p:?}"))?);
         } else if let Some(n) = p.strip_prefix("frames=") {
@@ -274,6 +286,7 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
         dumps,
         frames,
         when,
+        sets,
     }))
 }
 
@@ -387,6 +400,20 @@ mod tests {
         assert_eq!(parse(&l[0].line()).unwrap()[0], l[0]);
         assert_eq!(parse(&l[1].line()).unwrap()[0], l[1]);
         assert!(parse("1 cdecl - void frames=4..4").is_err());
+    }
+
+    #[test]
+    fn replaced_words_are_read_and_printed() {
+        let l = parse("00aa51a0 thiscall pw void set=w1:0x0036ee80,3600017 seed").unwrap();
+        assert_eq!(l[0].sets[0].word, 1);
+        assert_eq!(l[0].sets[0].values, [0x0036_ee80, 3_600_017]);
+        assert_eq!(l[0].name, "seed");
+        assert_eq!(parse(&l[0].line()).unwrap()[0], l[0]);
+        // A word the call does not have.
+        assert!(parse("00aa51a0 thiscall pw void set=w2:1")
+            .unwrap_err()
+            .contains("2 words"));
+        assert!(parse("00aa51a0 thiscall pw void set=w1").is_err());
     }
 
     #[test]

@@ -7,6 +7,7 @@
 //! shader=EXPR        the Direct3D 9 shader bytecode at EXPR (to its end token): its hash,
 //!                    then the bytecode itself when it fits in a dump
 //! when=EXPR==NUMBER  record only the calls where the value of EXPR is NUMBER (also !=)
+//! set=wN:V[,V...]    enter the call with word N replaced (the real recorder only, [`SetSpec`])
 //!
 //! EXPR := BASE OFFSETS | '*(' EXPR ')' OFFSETS
 //! BASE := 'w'N (the call's word N) | 'this' (w0) | NUMBER (an absolute address)
@@ -288,6 +289,48 @@ impl Cond {
     }
 }
 
+/// A word of the call replaced at entry (`set=wN:V`, `set=wN:V1,V2,...`; `this` is `w0`): the
+/// k-th call that meets the line's `when=` conditions is entered with the k-th value in word N,
+/// every call after the last value with the last one. The record holds the word as replaced.
+///
+/// Only the real recorder does this. It gives the original an input the port's run had and no
+/// input device carries (a random seed the game takes from the clock), so that the two runs
+/// can be compared from that call on. The port's engine skips the token: the port under test
+/// runs as it is built.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SetSpec {
+    /// The token as written.
+    pub text: String,
+    pub word: usize,
+    pub values: Vec<u32>,
+}
+
+/// Parses a `set=` token; `None` when the token is not one or is malformed.
+pub fn parse_set(token: &str) -> Option<SetSpec> {
+    let (word, values) = token.strip_prefix("set=")?.split_once(':')?;
+    let word = match word {
+        "this" => 0,
+        _ => word.strip_prefix('w')?.parse().ok()?,
+    };
+    let values = values
+        .split(',')
+        .map(|v| number(v).and_then(|v| u32::try_from(v).ok()))
+        .collect::<Option<Vec<u32>>>()?;
+    Some(SetSpec {
+        text: token.to_string(),
+        word,
+        values,
+    })
+}
+
+impl SetSpec {
+    /// The value for the `k`-th call (from 0) that meets the line's conditions.
+    pub fn value(&self, k: u64) -> u32 {
+        let last = self.values.len() - 1;
+        self.values[usize::try_from(k).map_or(last, |k| k.min(last))]
+    }
+}
+
 /// One dump as recorded: the address (0 when it couldn't be computed) and the bytes (`None`
 /// when unreadable).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -373,5 +416,22 @@ mod tests {
         assert!(!c.holds(&[0, 0], &mut read));
         assert!(parse_when("when=w1").is_none());
         assert!(parse_when("when=w1==x").is_none());
+        let s = parse_set("set=w1:0x10,7,0xffffffff").unwrap();
+        assert_eq!((s.word, s.values.as_slice()), (1, &[0x10, 7, u32::MAX][..]));
+        assert_eq!(
+            [s.value(0), s.value(1), s.value(2), s.value(9)],
+            [0x10, 7, u32::MAX, u32::MAX]
+        );
+        assert_eq!(parse_set("set=this:1").unwrap().word, 0);
+        for bad in [
+            "set=w1",
+            "set=w1:",
+            "set=w1:1,",
+            "set=x:1",
+            "set=w1:0x100000000",
+            "set=w1:-1",
+        ] {
+            assert!(parse_set(bad).is_none(), "{bad}");
+        }
     }
 }

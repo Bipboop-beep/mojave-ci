@@ -1,0 +1,14 @@
+# The game's random numbers: every seeding and every draw.
+#
+# A `BSRandom` takes its seed from `GetTickCount` at its first draw (`00aa5230` calls `00aa51a0`),
+# so two runs draw different numbers unless the seeds are made equal. Record the port first, then
+# give the original the port's seeds in their order: add `set=w1:SEED,SEED,...` to the `00aa51a0`
+# line (the real recorder replaces the word; the port runs as it is built). `nv-trace dump
+# PORT.nvtrace --fn 00aa51a0` prints them.
+#
+# Word counts from the exe's `RET n`: `00aa51a0` and `00aa5230` `RET 4`, `srand` and `rand` cdecl.
+0086e650 frame    p   void Main::OnIdle
+00aa51a0 thiscall pw  void BSRandom seed (no map name)
+00aa5230 thiscall pw  u32  BSRandom::UnsignedInt
+00ecada6 cdecl    w   void srand
+00ecadb8 cdecl    -   u32  rand
