@@ -24,8 +24,9 @@ has gigabytes to spare. MCI runs in 64 bits, but much of the game still
 uses the old memory layout. We want to lift that limit while keeping
 the file formats that saves and mods rely on.
 
-We use the unmodded PC game as our reference. New mechanics, balance
-changes and extra content belong in mods. A team making a total
+We use the unmodded PC game as our reference. A normal start doesn’t
+match it yet: it still turns on fixes that change play. New mechanics,
+balance changes and extra content belong in mods. A team making a total
 conversion should be able to use the same engine fixes as everyone
 else, or take the source and build its own version.
 
@@ -55,8 +56,8 @@ Updated 2026-12-23
 | Milestone | Status | Tasks done | What we’re working toward |
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
-| Baseline | In progress | 10 of 12 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 5 of 28 | Check the converted code, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
+| Engine review | In progress | 5 of 36 | Check the converted code, remove unnecessary dependencies and move game data beyond the original memory limit. |
 | Game testing | Planned | 0 of 28 | Play through the game, load old saves, try real mod lists and check for stutter on the same hardware. |
 | Release | Planned | 0 of 7 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
 
@@ -78,14 +79,92 @@ cross into a new area. We want to compare the time each frame takes
 along the same route on the same machine. Faster rendering should leave
 movement, combat and script timing alone.
 
-**Mods.** Full compatibility is a goal. MCI includes parts of xNVSE,
-JIP LN NVSE and UI Organizer. The engine can’t load external 32-bit
-plugin DLLs directly. We need to check which mods work unchanged,
-including what happens when you save, quit and come back.
+**Mods.** Full compatibility is a goal. The first release will be the
+game alone, with the script extender as an optional install, as with
+the original. Mods that need JIP LN NVSE, JohnnyGuitar NVSE, UI
+Organizer or another plugin come after it. Today’s program still has
+parts of the script extender and of those three plugins built in. The
+engine can’t load external 32-bit plugin DLLs directly. We need to
+check which mods work unchanged, including what happens when you save,
+quit and come back.
 
 **Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
 engine in one application. We want to be able to change how the engine
 draws a scene without touching the rules that decide who’s in it.
+
+## What’s compared with the original?
+
+Updated 2026-12-23. The original is the game’s own program,
+`FalloutNV.exe` of the unmodded PC game, version `1.4.0.525`, running
+on Linux under Proton. Nothing here is compared with nv-rs or another
+port. MCI ran on the same x86-64 Linux machine with its fixes off
+(`NV_PRESET=vanilla`). A normal start turns most of them on. Some of
+them change play, such as JIP LN’s hit damage, and none of them is
+compared here. None of this runs automatically: a person with a copy of the game
+runs each comparison, and CI only checks that a record of the run is
+committed.
+
+**Before a change to the engine lands.** We run 5,637 of the game’s
+47,770 functions on their own: they only compute a result from their
+inputs. Each runs in the original program and in MCI with the same
+inputs, 241,792 in all, and the results are compared bit for bit. With
+the code translated from the original by machine alone, 108 inputs of
+4 functions differ. With the parts rewritten by hand that are on by
+default, 671 inputs of 61 functions differ. 565 of them differ only
+with those parts on, and 562 of those only in the bits of a result that
+isn’t a number. At the lower floating-point precision the game itself
+runs at, it’s 112 and 625. About 900 inputs give no comparison: the
+original calls Windows or doesn’t finish in time, both fail, or MCI
+stops at memory outside the game’s program that the original may have
+read. For 1,508 of the functions the original gave the same result for every
+input or only failed, so they show little. The differences are
+[listed](research/original-check/pure-default.tsv), and a change to the
+engine [mustn’t add to them](CONTRIBUTING.md#changes-to-the-games-behavior).
+
+**Once, by hand.** One save in Goodsprings, the same key presses in
+both games.
+
+- **Load, then save.** Leaving out the screenshot and every field that
+  also differs between two saves of the original, about 17,800 bytes,
+  1.5 million bytes of the two saves are compared. All but one match,
+  and the original saves that one without ever setting it.
+- **Console commands.** After 24 commands that change items, skills,
+  perks, karma, factions and quest stages, the saves, compared the same
+  way, differ only in the play time.
+- **72 seconds, frame by frame.** The run starts in the menu and loads
+  the save in frame 576 of 4,351. Both games get the same random
+  numbers. We watched the 201 functions around the random numbers. 58
+  were called, and 32 of those make the same calls in the same frames:
+  362,062 calls with the machine-translated code alone, which the
+  figures below are from, and 362,060 with the hand-written parts on.
+  They include the calls that move characters and
+  pick their animations, the sky and the weather. Equal calls aren’t
+  equal positions: arguments are compared, pointers only as null or
+  not. Eight more make the same calls in other frames. The other 18
+  differ in how often they’re called or with which values. MCI creates
+  508 sound buffers where the original creates 330, and the clock of
+  each particle effect is off by its own constant. Some of that we
+  can’t explain yet.
+- **The start of a fight.** In three runs the first attack came within
+  two frames of a run of the original. Two runs of the original can be
+  40 frames apart, so the start is as close as the original is to
+  itself. After the first few hits they drift apart even when
+  they started together, so there’s nothing to compare with yet.
+- **Pictures.** We count the pixels that differ by more than 8 of 255
+  steps. Indoors it’s about 3%, against 0.1% between two runs of the
+  original. Outdoors MCI differs from the original in 10 to 39%, and
+  two runs of the original differ in 8 to 16%. The widest gap is the
+  picture after saving: 21 and 39%, against 9% between the two
+  originals. Indoors and after saving, MCI is further from the original
+  than the original is from itself, so the pictures don’t meet
+  [our own standard](#project-principles) yet.
+
+**Not yet.** Fights after the first hit, quests and dialogue in play,
+physics, sound, play on several threads, the fixes a normal start
+turns on, the code around the engine (the window, input and the
+built-in script extender), mods, Windows, Apple silicon, and most of
+the other 42,000 functions. These checks show where we’ve looked. They
+don’t show that MCI plays like the original.
 
 ## Project principles
 
@@ -105,6 +184,17 @@ draws a scene without touching the rules that decide who’s in it.
   surface failures and justify each dependency. Keep documentation brief.
 - **Make comparisons repeatable.** For example, load the same save, take
   the same dialogue option and compare the quest stage in both engines.
+- **Prove what the original lets us prove.** The goal is a game that
+  behaves like the original. How we show it depends on the original
+  itself. Where it always gives the same result, MCI has to match it
+  exactly: functions that only compute a result, the parts of a save
+  that two saves of the original agree on, the state after a run with
+  the same keys and random numbers.
+  Where two runs of the original differ, as in a long fight, in
+  pictures and in timing, MCI has to be as close to the original as
+  those two runs are to each other. What we can’t test, we
+  [name as unchecked](#whats-compared-with-the-original) and never call
+  equal. That list should shrink, but it doesn’t have to become empty.
 
 ## Get involved
 
