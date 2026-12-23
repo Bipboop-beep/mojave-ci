@@ -289,6 +289,26 @@ cargo run --release -- check --limit 50 # the pilot
 cargo run --release -- check --only 00ec62c0,00a01a20
 ```
 
+On Linux the game's program runs under Proton (`research/proton/proton.sh` has the settings):
+
+```sh
+# once: build nv-call (32-bit, MinGW) and put nv-call.exe, nv_call_engine.dll and the
+# unpacked exe into one private folder
+cd research/nv-oracle
+cargo build --release --target i686-pc-windows-gnu
+
+export PROTON_DIR=<Proton's folder> RUNTIME_DIR=<the Steam Linux Runtime's folder>
+export PROTON_PREFIX=<a prefix folder of the tools' own>
+../proton/proton.sh cmd /c echo ready   # once: makes the prefix, which takes longer than a vector may
+export NV_CALL_DIR=<the private folder> NV_CALL=$PWD/../proton/nv-call.sh
+export NV_ORACLE_EXE=$NV_CALL_DIR/FalloutNV_unpacked.exe NV_ORACLE_OUT=$NV_CALL_DIR/out
+cd nv-pure
+cargo run --release -- check
+```
+
+The files nv-call is given (the exe, the vectors in the output folder) must lie in `NV_CALL_DIR`
+or in a folder named in `PROTON_RW`: the runtime shows the program nothing else.
+
 ## x87 precision
 
 The game's main thread runs at control word 0x007F (24-bit precision) after
@@ -322,5 +342,6 @@ cargo run --release -- check --fpcw 0x007F
 `research/nv-oracle/target/i686-pc-windows-msvc/release/nv-call.exe`),
 `NV_ORACLE_OUT` the output folder. Exit status 1 when any vector fails.
 
-The MSVC build of nv-call was run here on Windows 11 (i9-12900H) against the
-unpacked 1.4.0.525 exe.
+The MSVC build of nv-call was run on Windows 11 (i9-12900H) against the
+unpacked 1.4.0.525 exe, the MinGW build on Linux x86_64 under Proton Experimental 11.0
+(2026-12-23: `check`, `check --limit 50` and `x87`).

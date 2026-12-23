@@ -21,6 +21,7 @@ viewer.
 | `nv-call` | Maps the private unpacked exe into its own process at its preferred base and calls one function by address on the real CPU, with the FPU control word and MXCSR you choose. Writes registers, x87 and SSE results and memory buffers. | Golden vectors for pure or nearly pure functions: integer logic, SSE arithmetic, x87 math, and the cases software emulators get wrong (reciprocal square root estimates, x87 transcendentals, precision-control and rounding effects). |
 | `nv-probe` | A DLL that sits inside a running game. It patches the entry of functions you list and logs each call's arguments, memory it points at, and (optionally) the return value, as JSON lines. | Live state that cannot be derived offline: real arguments in the opening sequence, a struct's bytes before and after a call, post-INI values of global settings. |
 | `nv-inject` | Starts a program suspended and loads a DLL into it, or loads a DLL into a running process. | Putting `nv-probe` into the game on a private copy. |
+| `nv-pure` | Runs every pure translation through `nv-call` and in the engine crate with the same inputs and compares the results bit for bit ([nv-pure/README.md](nv-pure/README.md)). | A wrong translation of a pure function fails by itself, without a hand-written test. |
 | `nv-bink` | Decodes a Bink movie with the game's own `binkw32.dll` and records the SHA-256 of every frame's planes (and raw buffers of chosen frames). | Ground truth for the Rust Bink decoder (`crates/bink`): every frame of `FNVIntro.bik` must match bit for bit. |
 
 How they map to the milestone blockers: the Doc look-IK work in
@@ -90,6 +91,10 @@ cargo build --release --target i686-pc-windows-gnu
 ```
 
 `.cargo/config.toml` sets the MinGW linker for that target.
+
+Where the game is installed on Linux, the programs run under Proton:
+`research/proton/proton.sh PROGRAM ARGS...` (its head lists the settings; Steam is not
+started).
 
 `NV_CALL_RESERVE_MB` (build-time environment variable, default 24) sets how
 much address space `nv-call.exe` reserves at 0x00400000 (see below). The
@@ -527,7 +532,9 @@ from `tests/fixture/target.c` and `tests/fixture/threadfx.c` (original code
 written for the test; the second has a 4 MiB `.bss`, a TLS callback and
 functions that start threads), and runs 24 groups, most of them under Wine. `PROFILE=debug` runs the same tests on
 unoptimised builds with overflow checks. It needs `cargo`, `wine`, `python3`
-and the MinGW i686 tools, and writes only under `target/wine-tests`.
+and the MinGW i686 tools, and writes only under `wine-tests` in cargo's target folder.
+Under Proton: link `research/proton/proton.sh` as `wine` into a folder in front of `PATH`,
+set its variables, and name cargo's target folder in `PROTON_RW`.
 
 - the decoder cross-check: the length decoder is run over every instruction
   of the fixture and of a few large 32-bit programs and must agree with
@@ -591,6 +598,10 @@ synthetic program built from scratch, under Wine 9 on an Intel Xeon with the
 MinGW i686 target. The hardware results (SSE, x87 including transcendentals)
 are real CPU results because Wine runs the code natively; only the Windows
 loader, exception dispatch and API behaviour are Wine's.
+
+The same 24 groups pass on Linux x86_64 under Proton Experimental 11.0 in the Steam Linux
+Runtime 4 (2026-12-23), and `nv-call` maps and calls the real unpacked exe there
+(`nv-pure check`).
 
 Not tested, and to be checked on the maintainer's Windows machine with the
 real exe:

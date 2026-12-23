@@ -128,6 +128,24 @@ cargo test --manifest-path research/nv-trace/Cargo.toml -p nv-trace-core -p nv-t
 `target/i686-pc-windows-msvc/release/` then holds `nv-trace-launch.exe`, `nv_trace_rec.dll`
 (keep them together) and `nv-trace.exe`.
 
+On Linux (the game installed there, run under Proton): build the launcher and the recorder
+with `--target i686-pc-windows-gnu` (MinGW) and `nv-trace` itself for the host, and start the
+launcher through `research/proton/proton.sh` (its head lists the settings):
+
+```sh
+PROTON_APP=22380 PROTON_DISPLAY=1 PROTON_RO=<the game folder> PROTON_RW=<the scratch folder> \
+  research/proton/proton.sh nv-trace-launch.exe --list $T/lists/low-process-round-trip.txt \
+  --exe <the unpacked FalloutNV.exe> --game <the game folder, without mods> \
+  --scratch <the scratch folder> --name round-trip --seconds 600
+```
+
+The player's folders are then those of the prefix (`PROTON_PREFIX`, a folder of the tools'
+own): the settings files and saves the run starts from go into its
+`Documents/My Games/FalloutNV`. Steam is not started; the recorder answers the game's Steam
+calls, so the unpacked exe must start at the program's own entry (`00ecc4db`), not at the
+Steam wrapper's. Tested 2026-12-23 with Proton Experimental 11.0: `lists/low-process-round-trip.txt`,
+the start save loaded and saved again from the console, the port recorded with the same list.
+
 Record the real game (new game from the main menu, the port's `ng.sh` keys):
 
 ```sh
