@@ -6,6 +6,12 @@
 # line (the real recorder replaces the word; the port runs as it is built). `nv-trace dump
 # PORT.nvtrace --fn 00aa51a0` prints them.
 #
+# Equal seeds are not enough: the game also draws from other threads, in an order that differs
+# from run to run. `nv-trace replay PORT.nvtrace --fn 00aa5230 --out FILE` writes the port's
+# main-thread draws; with `replay=FILE` on the `00aa5230` line (the file next to this list) the
+# real recorder gives the original's main thread those answers. Add the functions that draw to
+# the list on both sides, and each keeps its own numbers in step (see `nv-trace-core/src/replay.rs`).
+#
 # Word counts from the exe's `RET n`: `00aa51a0` and `00aa5230` `RET 4`, `srand` and `rand` cdecl.
 0086e650 frame    p   void Main::OnIdle
 00aa51a0 thiscall pw  void BSRandom seed (no map name)

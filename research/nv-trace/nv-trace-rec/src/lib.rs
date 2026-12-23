@@ -88,6 +88,9 @@ pub(crate) fn finish_run(code: u32) {
         guard::REFUSED.load(Relaxed),
         ring::dropped()
     ));
+    for line in hooks::replay_summary() {
+        log(&line);
+    }
     ring::finish(true);
 }
 
@@ -319,8 +322,46 @@ fn start() {
         (Some(want), Some(have)) => want == have,
         (Some(_), None) => false,
     };
+    // `replay=FILE`: the answers, read now (a name relative to the list's folder).
+    let mut replays = Vec::new();
+    for spec in &specs {
+        let (Some(file), Some(list)) = (&spec.replay, &config.list) else {
+            continue;
+        };
+        let path = list.parent().unwrap_or(Path::new(".")).join(file);
+        let calls = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|t| nv_trace_core::replay::parse(&t));
+        match calls {
+            Ok(calls) => {
+                // A context is a function of the list: one that isn't there would never be met.
+                if let Some(c) = calls
+                    .keys()
+                    .flatten()
+                    .find(|&&c| !specs.iter().any(|s| s.addr == c))
+                {
+                    refuse(
+                        &dir,
+                        &format!(
+                            "replay file {}: its context {c:08x} is not in the list",
+                            path.display()
+                        ),
+                    );
+                }
+                log(&format!(
+                    "replay: {:08x} has {} answers in {} contexts from {}",
+                    spec.addr,
+                    calls.values().map(Vec::len).sum::<usize>(),
+                    calls.len(),
+                    path.display()
+                ));
+                replays.push((spec.addr, calls));
+            }
+            Err(e) => refuse(&dir, &format!("replay file {}: {e}", path.display())),
+        }
+    }
     let status = if hash_ok {
-        hooks::install(&specs, &mut region)
+        hooks::install(&specs, &replays, &mut region)
     } else {
         vec![format!(
             "hooks refused: exe SHA-256 {} is not the configured {}",

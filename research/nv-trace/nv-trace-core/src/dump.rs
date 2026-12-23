@@ -8,6 +8,8 @@
 //!                    then the bytecode itself when it fits in a dump
 //! when=EXPR==NUMBER  record only the calls where the value of EXPR is NUMBER (also !=)
 //! set=wN:V[,V...]    enter the call with word N replaced (the real recorder only, [`SetSpec`])
+//! replay=FILE        give the main thread's calls the answers of the other run (the real
+//!                    recorder only, [`crate::replay`])
 //!
 //! EXPR := BASE OFFSETS | '*(' EXPR ')' OFFSETS
 //! BASE := 'w'N (the call's word N) | 'this' (w0) | NUMBER (an absolute address)

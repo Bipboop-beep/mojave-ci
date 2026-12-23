@@ -280,6 +280,26 @@ Done so far:
   `dump=` and `after=`/`max=`.
   `lists/frustum-cull.txt` probes `ShadowSceneLight::TestFrustumCull`'s inputs and results in
   the race menu.
+- **The same random numbers on both sides**: the game seeds its generator from the clock and
+  draws from several threads, so two runs differ in every roll. `set=wN:V[,V...]` enters the
+  k-th call with word N replaced by the k-th value (the last value from then on): with the
+  port's seed on the seed function the original starts from the port's numbers. `replay=FILE`
+  gives the original's main thread the port's answers: `nv-trace replay PORT.nvtrace --fn ADDR
+  --out FILE` writes them, grouped by the recorded calls open around each (its context, the
+  call chain from the outermost in), and the recorder hands the k-th call of a context the
+  k-th answer of that context (`nv-trace-core/src/replay.rs`). A list that names the
+  functions that draw so keeps each one's numbers in step when another draws at another
+  moment (a timer on real time); both runs must use the same list. `rec.log` says where a
+  context's calls stop agreeing and, at the end, how many answers each took. Only the real
+  recorder reads the two tokens: the port runs as it is built. `lists/random.txt` lists the
+  generator.
+- **Compared by context**: `nv-trace contexts REAL PORT [--limit N]` compares the main
+  threads' calls of each function within their context, in its order, by their plain words
+  (pointers left out) and their numeric results (`nv-trace-core/src/context.rs`): a line for
+  each function with the calls of both runs and how many are equal from the start of their
+  context, then the contexts that differ with the first differing call. Where `diff` loses
+  its place after the first call made at another moment, this still compares the rest. Exit
+  status 1 when any call differs.
 
 ## Milestone 3: the Direct3D 9 diff (in progress)
 

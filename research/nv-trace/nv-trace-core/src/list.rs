@@ -24,7 +24,8 @@
 //! After the return kind, `max=N` records only the first N calls (a hot function) and
 //! `after=ADDR:N` starts recording once the N-th call of `ADDR` (a listed function) has been
 //! entered (`after=ADDR` is `ADDR:1`), e.g. `after=007ac730` from `RaceSexMenu::Create` on.
-//! `set=wN:V1,V2,...` enters the call with word N replaced ([`crate::dump::SetSpec`]).
+//! `set=wN:V1,V2,...` enters the call with word N replaced ([`crate::dump::SetSpec`]);
+//! `replay=FILE` gives the main thread's calls the answers of another run ([`crate::replay`]).
 //!
 //! `return` is `void` (nothing compared), `u8`/`bool` (`AL`), `u16`, `u32`/`i32`, `ptr`, `i64`
 //! (`EDX:EAX`), `f32`/`f64` (`ST0`). The convention `frame` marks the per-frame function the
@@ -110,6 +111,9 @@ pub struct FnSpec {
     pub when: Vec<crate::dump::Cond>,
     /// Words replaced at entry (`set=wN:V,...`, [`crate::dump::SetSpec`]; the real recorder only).
     pub sets: Vec<crate::dump::SetSpec>,
+    /// The file of answers for the main thread's calls (`replay=FILE`, [`crate::replay`]; the
+    /// real recorder only), as written: a name without spaces, relative to the list's folder.
+    pub replay: Option<String>,
 }
 
 impl FnSpec {
@@ -163,6 +167,7 @@ impl FnSpec {
             .chain(self.sets.iter().map(|s| &s.text))
             .chain(self.dumps.iter().map(|d| &d.text))
             .map(|t| format!("{t} "))
+            .chain(self.replay.iter().map(|f| format!("replay={f} ")))
             .collect();
         format!(
             "{:08x} {} {} {} {}{}{}{}{}",
@@ -244,6 +249,7 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
     let mut frames = None;
     let mut when = Vec::new();
     let mut sets = Vec::new();
+    let mut replay = None;
     let mut words_of_name = Vec::new();
     for p in parts {
         if p.starts_with("when=") {
@@ -258,6 +264,11 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
                 return Err(format!("{p:?}: the call has {} words", words.len()));
             }
             sets.push(set);
+        } else if let Some(file) = p.strip_prefix("replay=") {
+            if file.is_empty() || replay.is_some() {
+                return Err(format!("bad {p:?} (replay=FILE, once)"));
+            }
+            replay = Some(file.to_string());
         } else if let Some(n) = p.strip_prefix("max=") {
             max = Some(n.parse().map_err(|_| format!("bad {p:?}"))?);
         } else if let Some(n) = p.strip_prefix("frames=") {
@@ -287,6 +298,7 @@ fn parse_line(line: &str) -> Result<Option<FnSpec>, String> {
         frames,
         when,
         sets,
+        replay,
     }))
 }
 
@@ -414,6 +426,13 @@ mod tests {
             .unwrap_err()
             .contains("2 words"));
         assert!(parse("00aa51a0 thiscall pw void set=w1").is_err());
+        let l =
+            parse("00aa5230 thiscall pw u32 replay=port-draws.txt BSRandom::UnsignedInt").unwrap();
+        assert_eq!(l[0].replay.as_deref(), Some("port-draws.txt"));
+        assert_eq!(l[0].name, "BSRandom::UnsignedInt");
+        assert_eq!(parse(&l[0].line()).unwrap()[0], l[0]);
+        assert!(parse("00aa5230 thiscall pw u32 replay=").is_err());
+        assert!(parse("00aa5230 thiscall pw u32 replay=a replay=b").is_err());
     }
 
     #[test]

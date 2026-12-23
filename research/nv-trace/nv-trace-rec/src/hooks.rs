@@ -13,9 +13,11 @@ use nv_oracle_core::decode;
 use nv_oracle_core::x87::Ext80;
 use nv_trace_core::format::{DEPTH_UNKNOWN, ENTER, LEAVE, STACK, THREAD};
 use nv_trace_core::list::{Conv, FnSpec};
+use nv_trace_core::replay::{context_name, plain_words, Replay, ReplayCall};
 use nv_win as win;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering::*};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, AtomicU64, Ordering::*};
+use std::sync::Mutex;
 
 pub struct Hook {
     pub spec: FnSpec,
@@ -28,6 +30,21 @@ pub struct Hook {
     pub open_frame: AtomicU64,
     /// Calls entered with replaced words (`set=`).
     pub replaced: AtomicU64,
+    /// The answers for the main thread's calls (`replay=`), a queue for each context, and the
+    /// contexts the file has none for, as far as they were logged.
+    pub replay: Vec<Queue>,
+    pub unanswered: Mutex<Vec<Vec<u32>>>,
+}
+
+/// The answers of one context (`replay=`): the functions of the recorded calls open around the
+/// calls (the outermost first), the file's lines, the calls seen there, the answers given, and
+/// whether the replay has stopped there (a call's words differed, or the answers are used up).
+pub struct Queue {
+    pub context: Vec<u32>,
+    pub calls: Vec<ReplayCall>,
+    pub next: AtomicU64,
+    pub given: AtomicU64,
+    pub stopped: AtomicBool,
 }
 
 pub struct Table {
@@ -49,13 +66,18 @@ struct Shadow {
     orig_ret: u32,
     hook: u32,
     entry_esp: u32,
-    seq: u32,
+    /// The call's number in the record, when it is recorded.
+    seq: Option<u32>,
+    /// The answer the call returns instead of its own (`replay=`).
+    answer: Option<u32>,
     /// The call's words, kept for its return-time dumps (`rdump=`, `rhash=`).
     words: Vec<u32>,
 }
 
 struct ThreadState {
     ring: *mut Ring,
+    /// The thread that starts at the exe's entry point.
+    main: bool,
     shadow: Vec<Shadow>,
     busy: bool,
     record: Vec<u8>,
@@ -74,12 +96,14 @@ unsafe fn thread_state() -> *mut ThreadState {
     }
     let ring = ring::new_ring();
     // The thread record: its start routine, so the diff can pair threads by what they run.
+    let start = thread_start();
     let mut t = vec![THREAD, 0, 0, 0];
-    t.extend_from_slice(&thread_start().to_le_bytes());
+    t.extend_from_slice(&start.to_le_bytes());
     t.extend_from_slice(&0u32.to_le_bytes());
     ring::push(&*ring, &t);
     let b = Box::into_raw(Box::new(ThreadState {
         ring,
+        main: start == 0,
         shadow: Vec::with_capacity(64),
         busy: false,
         record: Vec::with_capacity(512),
@@ -180,32 +204,18 @@ fn enter_impl(id: u32, regs: &mut SavedRegs, ts: &mut ThreadState) {
             words[set.word] = value;
         }
     }
-    // `after=ADDR:N`: nothing is recorded before the N-th call of ADDR was entered.
-    if let Some((event, n)) = spec.after {
-        let open = table()
-            .and_then(|t| t.hooks.iter().find(|h| h.spec.addr == event))
-            .is_some_and(|h| h.calls.load(Relaxed) >= n);
-        if !open {
-            return;
+    // `replay=`: the main thread's k-th call in a context returns the k-th answer the file has
+    // for that context while its plain words are the file's, recorded or not.
+    let answer = if ts.main && !hook.replay.is_empty() {
+        replayed(hook, &context(ts, entry_esp), &words)
+    } else {
+        None
+    };
+    if !recorded(hook, meets) {
+        // Not in the record; its return is still caught when it has an answer to take.
+        if let Some(answer) = answer {
+            catch_return(hook, id, entry_esp, ts, None, Some(answer), Vec::new());
         }
-    }
-    // `frames=S..E`: only during frames S to E-1 counted from the first call let through.
-    if let Some((first, end)) = spec.frames {
-        let now = FRAMES.load(Relaxed);
-        let _ = hook
-            .open_frame
-            .compare_exchange(u64::MAX, now, Relaxed, Relaxed);
-        let rel = now.saturating_sub(hook.open_frame.load(Relaxed));
-        if rel < first || rel >= end {
-            return;
-        }
-    }
-    if !meets {
-        return;
-    }
-    // `max=N` counts the calls recorded.
-    let n_rec = hook.recorded.fetch_add(1, Relaxed);
-    if spec.max.is_some_and(|m| n_rec >= m) {
         return;
     }
     let seq = SEQ.fetch_add(1, Relaxed);
@@ -250,22 +260,148 @@ fn enter_impl(id: u32, regs: &mut SavedRegs, ts: &mut ThreadState) {
         ring::push(unsafe { &*ts.ring }, &out);
     }
     let keep_words = spec.dumps.iter().any(|d| d.at_return);
-    if hook.ret_stub != 0 {
-        while ts.shadow.last().is_some_and(|s| s.entry_esp < entry_esp) {
-            ts.shadow.pop();
+    let words = if keep_words { words } else { Vec::new() };
+    catch_return(hook, id, entry_esp, ts, Some(seq), answer, words);
+}
+
+/// The functions of the recorded calls open on the thread, the outermost first. A frame below
+/// `entry_esp` is gone (left without its return, by an exception).
+fn context(ts: &ThreadState, entry_esp: u32) -> Vec<u32> {
+    let hooks = table().map(|t| t.hooks.as_slice()).unwrap_or_default();
+    ts.shadow
+        .iter()
+        .filter(|s| s.entry_esp >= entry_esp && s.seq.is_some())
+        .filter_map(|s| hooks.get(s.hook as usize))
+        .map(|h| h.spec.addr)
+        .collect()
+}
+
+/// The answer `replay=` has for this call of the main thread, made in `context`.
+fn replayed(hook: &Hook, context: &[u32], words: &[u32]) -> Option<u32> {
+    let spec = &hook.spec;
+    let Some(queue) = hook.replay.iter().find(|q| q.context == context) else {
+        let mut seen = hook.unanswered.lock().unwrap_or_else(|e| e.into_inner());
+        if !seen.iter().any(|c| c == context) && seen.len() < 64 {
+            seen.push(context.to_vec());
+            crate::log(&format!(
+                "replay: {:08x} inside {}: the file has no answers",
+                spec.addr,
+                context_name(context)
+            ));
         }
-        // SAFETY: the slot is the function's own return address on its stack.
-        let orig = unsafe { std::ptr::read(entry_esp as usize as *const u32) };
-        ts.shadow.push(Shadow {
-            orig_ret: orig,
-            hook: id,
-            entry_esp,
-            seq,
-            words: if keep_words { words } else { Vec::new() },
-        });
-        // SAFETY: as above.
-        unsafe { std::ptr::write(entry_esp as usize as *mut u32, hook.ret_stub) };
+        return None;
+    };
+    if queue.stopped.load(Relaxed) {
+        return None;
     }
+    let k = queue.next.fetch_add(1, Relaxed);
+    let here = plain_words(spec, words);
+    match usize::try_from(k).ok().and_then(|k| queue.calls.get(k)) {
+        Some(line) if line.words == here => {
+            queue.given.fetch_add(1, Relaxed);
+            return Some(line.ret);
+        }
+        Some(line) => crate::log(&format!(
+            "replay: {:08x} inside {} stopped at call {}: words {here:08x?} here, {:08x?} in the file",
+            spec.addr,
+            context_name(context),
+            k + 1,
+            line.words
+        )),
+        None => crate::log(&format!(
+            "replay: {:08x} inside {} stopped at call {}: the file's answers are used up",
+            spec.addr,
+            context_name(context),
+            k + 1
+        )),
+    }
+    queue.stopped.store(true, Relaxed);
+    None
+}
+
+/// A line for each context of each `replay=` function: the answers given of the file's.
+pub fn replay_summary() -> Vec<String> {
+    let mut out = Vec::new();
+    for hook in table().into_iter().flat_map(|t| &t.hooks) {
+        for q in &hook.replay {
+            out.push(format!(
+                "replay: {:08x} inside {}: {} of {} answers given{}",
+                hook.spec.addr,
+                context_name(&q.context),
+                q.given.load(Relaxed),
+                q.calls.len(),
+                if q.stopped.load(Relaxed) {
+                    ", stopped"
+                } else {
+                    ""
+                }
+            ));
+        }
+    }
+    out
+}
+
+/// Whether the call goes into the record: the list's gates, in this order (`max=` counts
+/// only the calls the others let through).
+fn recorded(hook: &Hook, meets: bool) -> bool {
+    let spec = &hook.spec;
+    // `after=ADDR:N`: nothing is recorded before the N-th call of ADDR was entered.
+    if let Some((event, n)) = spec.after {
+        let open = table()
+            .and_then(|t| t.hooks.iter().find(|h| h.spec.addr == event))
+            .is_some_and(|h| h.calls.load(Relaxed) >= n);
+        if !open {
+            return false;
+        }
+    }
+    // `frames=S..E`: only during frames S to E-1 counted from the first call let through.
+    if let Some((first, end)) = spec.frames {
+        let now = FRAMES.load(Relaxed);
+        let _ = hook
+            .open_frame
+            .compare_exchange(u64::MAX, now, Relaxed, Relaxed);
+        let rel = now.saturating_sub(hook.open_frame.load(Relaxed));
+        if rel < first || rel >= end {
+            return false;
+        }
+    }
+    if !meets {
+        return false;
+    }
+    // `max=N` counts the calls recorded.
+    let n_rec = hook.recorded.fetch_add(1, Relaxed);
+    !spec.max.is_some_and(|m| n_rec >= m)
+}
+
+/// Makes the call return through the return stub: its return address goes to the thread's
+/// shadow stack with what [`leave`] needs.
+fn catch_return(
+    hook: &Hook,
+    id: u32,
+    entry_esp: u32,
+    ts: &mut ThreadState,
+    seq: Option<u32>,
+    answer: Option<u32>,
+    words: Vec<u32>,
+) {
+    if hook.ret_stub == 0 {
+        return;
+    }
+    while ts.shadow.last().is_some_and(|s| s.entry_esp < entry_esp) {
+        ts.shadow.pop();
+    }
+    // SAFETY: the slot is the function's own return address on its stack.
+    let orig = unsafe { std::ptr::read(entry_esp as usize as *const u32) };
+    ts.shadow.push(Shadow {
+        orig_ret: orig,
+        hook: id,
+        entry_esp,
+        seq,
+        answer,
+        words,
+    });
+    // SAFETY: as above.
+    unsafe { std::ptr::write(entry_esp as usize as *mut u32, hook.ret_stub) };
 }
 
 /// Called by the return stub. Always fills in the original return address.
@@ -305,8 +441,12 @@ pub unsafe extern "C" fn leave(id: u32, regs: *mut SavedRegs, fxsave: *const u8)
     ts.shadow.truncate(idx + 1);
     let entry = ts.shadow.pop().expect("entry found above");
     regs.ret_addr = entry.orig_ret;
+    // `replay=`: the caller gets the other run's answer, and the record shows it.
+    if let Some(answer) = entry.answer {
+        regs.eax = answer;
+    }
 
-    if !ts.busy {
+    if let (false, Some(seq)) = (ts.busy, entry.seq) {
         ts.busy = true;
         let image = std::slice::from_raw_parts(fxsave, fx::SIZE);
         let st0 = if hook.spec.ret.x87() {
@@ -324,7 +464,7 @@ pub unsafe extern "C" fn leave(id: u32, regs: *mut SavedRegs, fxsave: *const u8)
         r.clear();
         r.extend_from_slice(&[LEAVE, u8::from(st0.is_some()), 0, 0]);
         r.extend_from_slice(&hook.spec.addr.to_le_bytes());
-        r.extend_from_slice(&entry.seq.to_le_bytes());
+        r.extend_from_slice(&seq.to_le_bytes());
         r.extend_from_slice(&regs.eax.to_le_bytes());
         r.extend_from_slice(&regs.edx.to_le_bytes());
         r.extend_from_slice(&st0.unwrap_or(0).to_le_bytes());
@@ -333,11 +473,7 @@ pub unsafe extern "C" fn leave(id: u32, regs: *mut SavedRegs, fxsave: *const u8)
         if hook.spec.dumps.iter().any(|d| d.at_return) {
             let dumps = take_dumps(&hook.spec, &entry.words, true);
             let mut out = Vec::new();
-            nv_trace_core::format::Record::RDump {
-                seq: entry.seq,
-                dumps,
-            }
-            .encode(&mut out);
+            nv_trace_core::format::Record::RDump { seq, dumps }.encode(&mut out);
             ring::push(&*ts.ring, &out);
         }
         ts.busy = false;
@@ -490,9 +626,10 @@ fn entry_stub(region: &mut Region, id: u32, next: u32) -> Result<u32, String> {
     Ok(entry)
 }
 
-/// Builds and installs the hooks of `list`. Returns a status line per function. Device
-/// methods are installed later, by [`install_device`].
-pub fn install(list: &[FnSpec], region: &mut Region) -> Vec<String> {
+/// Builds and installs the hooks of `list`; `replays` holds the answers of the functions with
+/// `replay=`, by address, then by context. Returns a status line per function. Device methods are installed
+/// later, by [`install_device`].
+pub fn install(list: &[FnSpec], replays: &[(u32, Replay)], region: &mut Region) -> Vec<String> {
     // SAFETY: plain TLS allocation.
     let idx = unsafe { win::TlsAlloc() };
     if idx == u32::MAX {
@@ -539,6 +676,19 @@ pub fn install(list: &[FnSpec], region: &mut Region) -> Vec<String> {
                     recorded: AtomicU64::new(0),
                     open_frame: AtomicU64::new(u64::MAX),
                     replaced: AtomicU64::new(0),
+                    replay: replays
+                        .iter()
+                        .filter(|(addr, _)| *addr == spec.addr)
+                        .flat_map(|(_, replay)| replay)
+                        .map(|(context, calls)| Queue {
+                            context: context.clone(),
+                            calls: calls.clone(),
+                            next: AtomicU64::new(0),
+                            given: AtomicU64::new(0),
+                            stopped: AtomicBool::new(false),
+                        })
+                        .collect(),
+                    unanswered: Mutex::new(Vec::new()),
                 });
                 if let Target::DeviceSlot(slot) = target {
                     status.push(format!(

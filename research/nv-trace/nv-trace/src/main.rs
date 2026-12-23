@@ -8,6 +8,12 @@
 //! nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]   (draw-by-draw state)
 //! nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]   (one run's draws and state)
 //! nv-trace genlist --src <crates dir> [--max N] ADDR...   (list lines from the port's translations)
+//! nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--limit N] [--out FILE]   (the
+//!               main threads' calls compared by the list's functions open around each; exit
+//!               status 1 when any differ)
+//! nv-trace replay <file.nvtrace> --fn ADDR [--list FILE] [--out FILE]   (the main thread's answers
+//!               of one function, for the other run's `replay=FILE`; the calls are grouped by
+//!               the list's function open around each)
 //! ```
 //!
 //! The list defaults to the `fn=` lines of the real trace's header.
@@ -21,7 +27,7 @@ use std::process::ExitCode;
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  nv-trace diff <real.nvtrace> <port.nvtrace> [--list FILE] [--context N] [--pair REAL:PORT]... [--image LO-HI] [--out FILE]\n  nv-trace dump <file.nvtrace> [--list FILE] [--tid N] [--fn ADDR] [--limit N]\n  nv-trace stats <file.nvtrace>\n  nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]\n  nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]"
+        "usage:\n  nv-trace diff <real.nvtrace> <port.nvtrace> [--list FILE] [--context N] [--pair REAL:PORT]... [--image LO-HI] [--out FILE]\n  nv-trace dump <file.nvtrace> [--list FILE] [--tid N] [--fn ADDR] [--limit N]\n  nv-trace stats <file.nvtrace>\n  nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]\n  nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]\n  nv-trace genlist --src <crates dir> [--max N] ADDR...\n  nv-trace replay <file.nvtrace> --fn ADDR [--list FILE] [--out FILE]\n  nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--limit N] [--out FILE]"
     );
     ExitCode::from(2)
 }
@@ -200,6 +206,68 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
                         .map_or("", |s| s.name.as_str());
                     println!("  {addr:08x} {n:>8} {name}");
                 }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        ("contexts", [a, b]) => {
+            let ta = Trace::read(a)?;
+            let tb = Trace::read(b)?;
+            let list = load_list(list_path.as_ref(), &ta)?;
+            let functions = nv_trace_core::context::compare(&ta, &tb, &list);
+            let text = format!(
+                "real: {}\nport: {}\n{}",
+                a.display(),
+                b.display(),
+                nv_trace_core::context::report(
+                    &functions,
+                    &list,
+                    if limit == usize::MAX { 12 } else { limit }
+                )
+            );
+            match out_path {
+                Some(p) => {
+                    std::fs::write(&p, &text).map_err(|e| format!("{}: {e}", p.display()))?
+                }
+                None => print!("{text}"),
+            }
+            let equal = functions
+                .iter()
+                .flat_map(|f| &f.groups)
+                .all(|g| g.equal == g.real && g.equal == g.port);
+            Ok(if equal {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            })
+        }
+        ("replay", [f]) => {
+            let t = Trace::read(f)?;
+            let list = load_list(list_path.as_ref(), &t)?;
+            let addr = func.ok_or("replay needs --fn ADDR")?;
+            let spec = list
+                .iter()
+                .find(|s| s.addr == addr)
+                .ok_or(format!("{addr:08x} is not in the list"))?;
+            let replay = nv_trace_core::replay::from_trace(&t, &list, spec);
+            let text = nv_trace_core::replay::write(&replay);
+            match out_path {
+                Some(p) => {
+                    std::fs::write(&p, &text).map_err(|e| format!("{}: {e}", p.display()))?;
+                    eprintln!(
+                        "{} main-thread calls of {addr:08x} in {} contexts written to {}",
+                        replay.values().map(Vec::len).sum::<usize>(),
+                        replay.len(),
+                        p.display()
+                    );
+                    for (context, calls) in &replay {
+                        eprintln!(
+                            "  {:8} inside {}",
+                            calls.len(),
+                            nv_trace_core::replay::context_name(context)
+                        );
+                    }
+                }
+                None => print!("{text}"),
             }
             Ok(ExitCode::SUCCESS)
         }

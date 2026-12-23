@@ -347,6 +347,8 @@ pub struct Call {
     pub ret: Option<Returned>,
     /// How many recorded calls were open on the thread when this one was entered.
     pub depth: u32,
+    /// The innermost of them: its index in the thread's calls.
+    pub parent: Option<usize>,
     /// Which words are stack addresses (when the recorder said).
     pub stack: Vec<StackWord>,
     /// The memory dumped at entry (the list's `dump=`).
@@ -366,6 +368,7 @@ pub fn calls(trace: &Trace) -> BTreeMap<u32, Vec<Call>> {
         for r in recs {
             match r {
                 Record::Enter { addr, seq, words } => {
+                    let parent = open.last().copied();
                     open.push(list.len());
                     list.push(Call {
                         tid,
@@ -374,6 +377,7 @@ pub fn calls(trace: &Trace) -> BTreeMap<u32, Vec<Call>> {
                         words: words.clone(),
                         ret: None,
                         depth: open.len() as u32 - 1,
+                        parent,
                         stack: Vec::new(),
                         dumps: Vec::new(),
                         rdumps: Vec::new(),
