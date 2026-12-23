@@ -36,6 +36,71 @@ the issue, explain the change and include your test results. If you already
 submitted work to nv-rs, you don't need to submit it again. We review
 changes brought over from nv-rs in pull requests and preserve authorship.
 
+## Changes to the game's behavior
+
+The original game is the reference. A change to game code has to show
+that the game still behaves the same, as far as the original lets us
+show it. Game code is every file the game program is built from.
+
+How much you have to show depends on the original itself:
+
+- **Exactly equal** where the original always gives the same result:
+  functions that only compute a result, the parts of a save that two
+  saves of the original agree on, the state after a run with the same
+  keys and random numbers.
+- **Within the original's own spread** where two runs of the original
+  differ, as in a long fight, in pictures and in timing. MCI has to be
+  as close to the original as those two runs are to each other, so
+  measure both.
+- **Named as unchecked** where nothing can test it yet. Say so in the
+  pull request and don't call it equal. A maintainer decides whether
+  the change can land that way, and the README then
+  [names it](README.md#whats-compared-with-the-original).
+
+CI has no copy of the game, so it can't run the original. A person runs
+the comparisons and commits a record of the run, and `scripts/check`
+checks that the record names the code it's given. Maintainers rerun the
+comparisons before merging a pull request from outside.
+
+- **Rerun the comparisons when you change the engine.** The engine is
+  the `engine` crate with everything it's built from, and the
+  comparison's own tools and lists.
+  [`research/original-check/run.py`](research/original-check/run.py)
+  runs the 5,637 functions that only compute a result from their inputs
+  in the original program and in MCI, and compares the results bit for
+  bit. It needs your own copy of the game. On Linux it runs the original
+  under Proton. It fails when an input comes out differently from the
+  lists beside it, apart from up to 10 where the original itself varies.
+  When it passes, it writes the
+  [record](research/original-check/record.tsv). Merge the current `main`
+  into your branch first. `scripts/check` fails when the engine changes
+  and the record doesn't name the engine's new files. The script says
+  what belongs to the engine: a new crate does until the script lists
+  it among the crates around the engine. A change to the script itself
+  needs a record that names the current files.
+- **Cover what they don't reach.** Those functions are about one in
+  eight. The comparisons run none of the crates around the engine, such
+  as the viewer, the host and the built-in parts of xNVSE. Most game
+  logic depends on the game's state, and nothing checks it automatically
+  yet. Record the same route before and after your change with
+  [`nv-trace`](research/nv-trace/README.md) and compare the two call for
+  call, or compare with a recording of the original. Say in the pull
+  request what you ran and what it showed.
+- **Nothing reaches your change? Add that first.** Put the function on
+  nv-pure's list, which `run.py --accept` then takes into its lists, or
+  record a route that runs it, and show the result before your change.
+  A change to game logic waits for that wherever a comparison is
+  possible. Where none is, it's unchecked: say why in the pull request.
+- **Don't add to the lists.** They hold the inputs where MCI still
+  differs from the original or can't be compared. When your change fixes
+  one, run `run.py --accept`, check that the diff of the lists shows
+  only your fix, and commit it. A new line needs an issue and a
+  maintainer's decision.
+
+If you can't run the original, say so in the pull request, and a
+maintainer runs the comparisons. We don't merge a change to the engine
+without them.
+
 ## AI-assisted contributions
 
 We welcome AI-assisted and fully AI-generated contributions. For generated
@@ -91,7 +156,9 @@ cargo clippy --locked -p game-folders -p mod-archive -p mod-install --all-target
 cargo test --locked -p game-folders -p mod-archive -p mod-install
 cargo test --locked -p nvinspect
 sh scripts/test-package-licences.sh
+sh scripts/test-check.sh
 ```
 
 CI does not build or test the engine crates yet. For engine changes,
-describe what you built and tested in the pull request.
+describe what you built and tested in the pull request, and see
+[Changes to the game's behavior](#changes-to-the-games-behavior).

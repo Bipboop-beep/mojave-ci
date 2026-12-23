@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check whitespace and relative documentation links.
+"""Check whitespace, relative documentation links and the game code's comparison record.
 
 Usage: scripts/check [BASE]
+       scripts/check --game-code [engine|program]
 
 Looks for whitespace errors in uncommitted changes and in every commit in
 BASE..HEAD (BASE defaults to origin/main). When BASE is unknown or the range
@@ -11,13 +12,30 @@ comes from. When a merge joins an unrelated history, the commits it brings in
 are skipped. Then checks that each relative link in the
 tracked Markdown files leads to a tracked file and, with a #anchor, to one of
 its headings. Headings are the "#" style that this repository uses.
+
+Last, the comparisons with the original program. What a comparison ran on has
+a name, a hash of its files: `program` for what the game program is built
+from, `engine` for the part of it that the pure-function comparisons run,
+together with their own tools and lists. Each comparison that
+research/original-check/record.tsv marks `gate` must have run on HEAD's files
+when BASE..HEAD changes them or BASE is unknown: research/original-check/run.py
+reruns the comparisons and writes the record (CONTRIBUTING.md, "Changes to the
+game's behavior"). Commits may write such a line only for HEAD's files.
+--game-code prints both names for the files as they are in the working tree,
+or the files of one of them.
 """
 
+import sys
+
+# Only Python's own modules: a file beside this script must not stand in for one of them.
+if not sys.flags.isolated and not getattr(sys.flags, "safe_path", False):
+    del sys.path[0]
+
+import hashlib
 import os
 import posixpath
 import re
 import subprocess
-import sys
 from urllib.parse import unquote, urlsplit
 
 FENCE = re.compile(r"^[ \t>]*(`{3,}|~{3,})[^`\n]*\n.*?(?:^[ \t>]*\1[`~]*[ \t]*$|\Z)", re.M | re.S)
@@ -27,6 +45,55 @@ HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", re.M)
 LINK = re.compile(
     r"(?:\]\(\s*|^ {0,3}\[[^\]^][^\]]*\]:\s*)(?:<([^>\n]*)>|((?:[^()\s<]|\([^()\s]*\))+))", re.M
 )
+
+# What a comparison with the original program ran on has a name: a hash of the paths and
+# contents of the files in its scope.
+#   program  what the game program (nv-viewer) is built from: every crate but those of other
+#            programs, the viewer, the vendored crates, what picks the compiler and the
+#            dependencies, and the one file from elsewhere that its crates include
+#            (`cargo tree -p nv-viewer -e normal,build` names its crates, and the build's own
+#            record, nv-viewer.d, its files)
+#   engine   what the pure-function comparisons run: the program without the crates around
+#            the engine (`cargo tree -p engine -e normal,build` names the engine's) but with
+#            the one file of theirs that the engine's include, and the tools of the comparison
+#            with nv-pure's function list, the runner and its lists of known outcomes. run.py
+#            checks at every run that nv-pure is built from no other file of the repository.
+ROOTS = [
+    "crates", "viewer", "vendor", ".cargo", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+    "distribution/nv-rs-sections.ini",
+]  # fmt: skip
+OTHER_PROGRAMS = ("crates/bsa/", "crates/frame-model/", "crates/nvinspect/", "crates/nv-launcher/")
+AROUND_THE_ENGINE = (
+    "viewer/", "crates/host/", "crates/play-patch/", "crates/jip/", "crates/johnnyguitar/",
+    "crates/nvse/", "crates/uio/", "crates/fomod/", "crates/game-folders/", "crates/game-profile/",
+    "crates/mod-archive/", "crates/mod-chooser/", "crates/mod-install/", "distribution/",
+)  # fmt: skip
+INCLUDED_BY_THE_ENGINE = ("viewer/mci.ico",)
+COMPARISON = ("research/nv-oracle/", "research/original-check/")
+RECORD = "research/original-check/record.tsv"
+# This script says which files a scope holds.
+ITSELF = "scripts/check"
+# Before the content's name of a link: a link is not the file that holds its text.
+LINK_TO = "link:"
+# The comparisons that a change is held to, and the scope each runs on.
+GATES = {
+    "pure-translated": "engine",
+    "pure-default": "engine",
+    "pure-translated-24bit": "engine",
+    "pure-default-24bit": "engine",
+}
+# The play loop's patches replace functions of the engine in the game program alone, so no
+# comparison of the engine runs them.
+PATCHES = "crates/play-patch/src/lib.rs"
+NO_PATCHES = re.compile(r"pub fn funcs\(\) -> Vec<\(u32, AbiFn\)> \{\s*Vec::new\(\)\s*\}")
+# A package's own tests, benchmarks and examples are built into no program.
+BESIDE_THE_PROGRAM = re.compile(r"(?:viewer|(?:crates|vendor)/[^/]+)/(?:tests|benches|examples)/")
+# `mod name;` on a line of its own, `#[path = "file"]` on a line of its own, and any other way
+# a line declares a module or names a file to build.
+MODULE = re.compile(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;\s*(?://.*)?")
+MODULE_PATH = re.compile(r'\s*#\[path\s*=\s*"([^"]+)"\]\s*')
+ANY_MODULE = re.compile(r"\bmod\s+(\w+)\s*;")
+NAMED_FILE = re.compile(r'(?:\bpath\s*=\s*|\binclude!\s*\(\s*)"([^"]+)"')
 
 
 def git(*args):
@@ -120,12 +187,215 @@ def link_errors():
                 yield f"{document}: link to {link}: no heading #{anchor} in {target}"
 
 
+def files(commit):
+    """The files of both scopes with a name for each one's content: those of a commit, or
+    those of the working tree when `commit` is None. None when the commit is unknown."""
+    roots = [*ROOTS, *COMPARISON]
+    if commit:
+        listed = git("ls-tree", "-r", "-z", commit, "--", *roots)
+        if listed.returncode:
+            return None
+        # Each entry is "<mode> <type> <content id>\t<path>"; mode 120000 is a link.
+        entries = (entry.split("\t", 1) for entry in listed.stdout.split("\0") if entry)
+        return {path: LINK_TO * about.startswith("120000 ") + about.split()[2] for about, path in entries}
+    listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *roots)
+    paths = sorted({path for path in listed.stdout.split("\0") if path and os.path.lexists(path)})
+    plain = [path for path in paths if not os.path.islink(path)]
+    hashed = subprocess.run(
+        ["git", "hash-object", "--stdin-paths"], input="\n".join(plain), capture_output=True, text=True
+    )
+    ids = hashed.stdout.split()
+    if hashed.returncode or len(ids) != len(plain):
+        sys.exit(f"git hash-object: {hashed.stderr.strip()}")
+    contents = dict(zip(plain, ids))
+    for link in set(paths) - set(plain):
+        # A commit holds a link's text, not what it leads to.
+        hashed = subprocess.run(
+            ["git", "hash-object", "--stdin"], input=os.readlink(link), capture_output=True, text=True
+        )
+        contents[link] = LINK_TO + hashed.stdout.strip()
+    return contents
+
+
+def test_modules(commit, contents):
+    """The module files that are built only for tests: every line that leads to one is a
+    `mod name;` under #[cfg(test)], or is in a file that is itself built only for tests. A file
+    that a line builds in any way this does not follow counts as built."""
+    # What it prints must not depend on the user's settings.
+    search = ["git", "grep", "--no-color", "--no-column", "-z", "-F", "-n", "-B3"]
+    search += ["-e", "mod ", "-e", "include!", "-e", "path =", "-e", "path="]
+    sources = [f"{root.rstrip('/')}/*.rs" for root in (*ROOTS[:3], *COMPARISON)]
+    found = subprocess.run(
+        [*search, *([commit] if commit else ["--untracked"]), "--", *sources],
+        capture_output=True, encoding="utf-8", errors="replace",
+    )  # fmt: skip
+    lines = {}
+    for entry in found.stdout.split("\n"):
+        # "<path>\0<line number>\0<text>", after "<commit>:" when a commit is searched.
+        parts = entry.split("\0", 2)
+        if len(parts) == 3:
+            path = parts[0].split(":", 1)[1] if commit else parts[0]
+            lines.setdefault(path, {})[int(parts[1])] = parts[2]
+    declared = {}
+
+    def declare(target, source, for_tests):
+        if target in contents:
+            declared.setdefault(target, []).append((source, for_tests))
+
+    for source, texts in lines.items():
+        folder = posixpath.dirname(source)
+        beside = folder if posixpath.basename(source) in ("mod.rs", "lib.rs", "main.rs") else source[: -len(".rs")]
+        followed = set()
+        for number, text in texts.items():
+            module = ANY_MODULE.search(text)
+            if not module:
+                continue
+            for_tests, elsewhere, above = False, None, number - 1
+            while MODULE.fullmatch(text) and texts.get(above, "").lstrip().startswith("#["):
+                for_tests = for_tests or texts[above].strip() == "#[cfg(test)]"
+                path = MODULE_PATH.fullmatch(texts[above])
+                if path:
+                    elsewhere = path[1]
+                    followed.add(above)
+                above -= 1
+            if elsewhere:
+                declare(posixpath.normpath(posixpath.join(folder, elsewhere)), source, for_tests)
+            else:
+                declare(f"{beside}/{module[1]}.rs", source, for_tests)
+                declare(f"{beside}/{module[1]}/mod.rs", source, for_tests)
+        for number, text in texts.items():
+            if number not in followed:
+                for named in NAMED_FILE.findall(text):
+                    declare(posixpath.normpath(posixpath.join(folder, named)), source, False)
+    only_tests = set()
+    while True:
+        more = {
+            target
+            for target, by in declared.items()
+            if target not in only_tests and all(for_tests or source in only_tests for source, for_tests in by)
+        }
+        if not more:
+            return only_tests
+        only_tests |= more
+
+
+def scopes(commit=None):
+    """The files of the two scopes in a commit, or in the working tree without one, each with
+    a name for its content: {scope: [(path, content)]}. None when the commit is unknown.
+
+    Left out is what no program is built from: a package's tests, benchmarks and examples,
+    Markdown, and the module files that are built only for tests.
+    """
+    contents = files(commit)
+    if contents is None:
+        return None
+    only_tests = test_modules(commit, contents)
+    found = {"engine": [], "program": []}
+    for path in sorted(contents):
+        if path.endswith(".md") or path in only_tests:
+            continue
+        if path.startswith(COMPARISON):
+            if path != RECORD:
+                found["engine"].append((path, contents[path]))
+        elif not (path.startswith(OTHER_PROGRAMS) or BESIDE_THE_PROGRAM.match(path)):
+            found["program"].append((path, contents[path]))
+            if not path.startswith(AROUND_THE_ENGINE) or path in INCLUDED_BY_THE_ENGINE:
+                found["engine"].append((path, contents[path]))
+    return found
+
+
+def names(commit=None):
+    """The names of the two scopes: {scope: name}. None when the commit is unknown."""
+    found = scopes(commit)
+    return found and {
+        scope: hashlib.sha256("".join(f"{content} {path}\n" for path, content in listed).encode()).hexdigest()[:16]
+        for scope, listed in found.items()
+    }
+
+
+def game_code_errors(base):
+    now, before = names("HEAD"), names(base)
+    print("game code: " + ", ".join(f"{scope} {name}" for scope, name in now.items()))
+    patches = git("show", f"HEAD:{PATCHES}")
+    if not patches.returncode and not NO_PATCHES.search(patches.stdout):
+        yield f"{PATCHES}: funcs() is not empty. Move each patch to its home file: the comparisons run the engine without them."
+    record = git("show", f"HEAD:{RECORD}")
+    if record.returncode:
+        yield f"{RECORD}: not in HEAD"
+        return
+
+    def gates(text):
+        rows = [line.split("\t") for line in text.splitlines() if line.strip() and not line.startswith("#")]
+        return rows, [row for row in rows if len(row) == 6 and row[2] == "gate"]
+
+    # comparison, scope, gate or -, the scope's name, date, result
+    rows, marked = gates(record.stdout)
+    problems = [
+        f"{RECORD}: not a line of comparison, scope, gate or -, name, date and result: {row[0]}"
+        for row in rows
+        if len(row) != 6 or row[1] not in now or row[2] not in ("gate", "-")
+    ]
+    gating = {row[0]: row for row in marked}
+    problems += [
+        f"{RECORD}: more than one line of {comparison} marked gate"
+        for comparison in sorted(gating)
+        if sum(row[0] == comparison for row in marked) > 1
+    ]
+    for comparison in sorted(GATES.keys() | gating.keys()):
+        if comparison not in GATES:
+            problems.append(f"{RECORD}: {comparison} is marked gate, and scripts/check knows no such comparison")
+        elif comparison not in gating or gating[comparison][1] != GATES[comparison]:
+            problems.append(f"{RECORD}: no line of {comparison} on the {GATES[comparison]} marked gate")
+    if problems:
+        yield from problems
+        return
+    behind = sorted(comparison for comparison, row in gating.items() if row[3] != now[row[1]])
+    scopes = sorted({gating[comparison][1] for comparison in behind})
+    unchanged = before and all(before[scope] == now[scope] for scope in scopes)
+    # Both names are by HEAD's rules: commits that change the rules can take a changed file out
+    # of a scope, and the names would still be equal.
+    same_rules = not git("diff", "--quiet", base, "HEAD", "--", ITSELF).returncode
+    # A line that these commits write is of a run on HEAD's files, or it is no run's line.
+    earlier = {row[0]: row for row in gates(git("show", f"{base}:{RECORD}").stdout)[1]}
+    rewritten = [comparison for comparison in behind if earlier.get(comparison) != gating[comparison]]
+    if unchanged and rewritten:
+        yield (
+            f"{RECORD}: these commits write the line of {', '.join(rewritten)}, and it does not name "
+            f"the files of HEAD ({', '.join(f'{scope} is {now[scope]}' for scope in scopes)}). Only "
+            "research/original-check/run.py writes these lines, after a run on the files it names."
+        )
+    elif not behind:
+        print("game code: compared with the original, as recorded")
+    elif unchanged and same_rules:
+        print(f"game code: not changed by these commits; {', '.join(behind)} last ran on other files")
+    else:
+        what = (
+            f"these commits change {ITSELF}, which says what the game code is"
+            if unchanged
+            else f"changed ({', '.join(f'{scope} is now {now[scope]}' for scope in scopes)})"
+        )
+        yield (
+            f"game code: {what}, and "
+            f"{', '.join(behind)} in {RECORD} ran on other files. Rerun the comparisons with the "
+            "original on this state (research/original-check/run.py; for a pull request, first merge "
+            "the current main into your branch) or ask a maintainer to: CONTRIBUTING.md, "
+            "\"Changes to the game's behavior\"."
+        )
+
+
 def main():
-    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
+    game_code = sys.argv[1:2] == ["--game-code"]
+    if len(sys.argv) > 2 + game_code or sys.argv[1:2] in (["-h"], ["--help"]):
         sys.exit(__doc__)
     os.chdir(git("rev-parse", "--show-toplevel").stdout.rstrip("\n"))
+    if game_code and len(sys.argv) == 3:
+        print("\n".join(path for path, _ in scopes().get(sys.argv[2]) or sys.exit(__doc__)))
+        return
+    if game_code:
+        print("\n".join(f"{scope} {name}" for scope, name in names().items()))
+        return
     base = sys.argv[1] if len(sys.argv) == 2 else "origin/main"
-    errors = [*whitespace_errors(base), *link_errors()]
+    errors = [*whitespace_errors(base), *link_errors(), *game_code_errors(base)]
     print("\n".join(errors) if errors else "ok")
     sys.exit(bool(errors))
 
