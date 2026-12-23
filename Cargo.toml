@@ -6,3 +6,8 @@ members = ["crates/game-folders", "crates/mod-archive", "crates/mod-install"]
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.75"
+
+# mod-archive's tests write 7z archives with a 64 MiB file. With the LZMA library unoptimized they
+# take about 200 s, optimized about 17 s (Linux, 2026-12-23). Debug assertions stay on.
+[profile.dev.package.lzma-rust2]
+opt-level = 3
