@@ -58,7 +58,10 @@ anchors in tracked Markdown files. CI runs the same script on pushes to `main`
 and on pull requests. Open changed external links and check headings and tables
 yourself.
 
-Use locked dependencies and run the same checks locally and in CI.
+CI runs the cargo commands on Linux when a push to `main` or a pull request
+changes the crates, the Cargo files or the toolchain. Maintainers start the
+tests on Windows and macOS by hand. Use locked dependencies and run the same
+checks locally and in CI.
 
 ## Engineering rules
 
