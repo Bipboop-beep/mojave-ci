@@ -6,18 +6,27 @@
 # compiler (i686-w64-mingw32-gcc, -nm, -objdump, -strip), a 32-bit capable
 # Wine, and python3. Nothing from any game is used.
 #
-# Everything is written under research/nv-oracle/target/wine-tests, which is
-# ignored by git. Set WINEPREFIX to reuse a Wine prefix; otherwise a private
-# one is created there (the first run takes a while).
+# Everything is written under wine-tests in cargo's target folder (by default
+# research/nv-oracle/target, which is ignored by git). Set WINEPREFIX to reuse
+# a Wine prefix; otherwise a private one is created there (the first run takes
+# a while).
+#
+# Under Proton: put a `wine` first in PATH that runs its arguments in a Proton
+# prefix with the working folder and the target folder visible. The 2026-12-23
+# run on Linux x86_64 did that with Proton Experimental 11.0 in the Steam
+# Linux Runtime (`proton runinprefix`).
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
-OUT=$ROOT/target/wine-tests
+# Cargo's answer, not "$ROOT/target": the target folder may be set elsewhere.
+TARGET=$(cd "$ROOT" && cargo metadata --no-deps --format-version 1 |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])') || exit 2
+OUT=$TARGET/wine-tests
 # PROFILE=debug builds without optimisation and with overflow checks, to
 # catch arithmetic mistakes the release build would hide.
 PROFILE=${PROFILE:-release}
-REL=$ROOT/target/i686-pc-windows-gnu/$PROFILE
+REL=$TARGET/i686-pc-windows-gnu/$PROFILE
 BUILD_FLAGS=()
 [ "$PROFILE" = release ] && BUILD_FLAGS=(--release)
 PY="python3 $HERE/oracle_tests.py"
@@ -194,6 +203,9 @@ nv_call_snapshot_refusals() {
     local idata crt bss remnant
     idata=$(section_va "$W/nv-call.exe" .idata)
     crt=$(section_va "$W/nv-call.exe" .CRT)
+    # Newer MinGW linkers have no .CRT section (GCC 16.2: the startup tables are in .rdata, in
+    # front of the array); the TLS template is then the section behind the array to test.
+    [ -n "$crt" ] || crt=$(section_va "$W/nv-call.exe" .tls)
     bss=$(section_va "$W/nv-call.exe" .bss)
     [ -n "$idata" ] && [ -n "$crt" ] && [ -n "$bss" ] || { echo "cannot find the host's sections"; return 1; }
     refuse_at host_idata "$idata" || return 1
