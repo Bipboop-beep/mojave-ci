@@ -2,7 +2,9 @@
 
 Read the [project principles](README.md#project-principles) and the
 [target architecture](ARCHITECTURE.md). You can contribute entirely through
-GitHub. Linear is internal to maintainers.
+GitHub. Linear is internal to maintainers. `HANDOVER.md` and
+`NATIVE-BATCHES.md` come from the fork. Where they differ from this file, this
+file applies.
 
 ## Start with the problem
 

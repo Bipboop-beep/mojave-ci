@@ -42,10 +42,11 @@ plugin from an equivalent replacement. Record failures and untested cases
 explicitly. Loading alone is insufficient. Verify behavior after saving,
 exiting and reloading.
 
-Native xNVSE integration, individual community fixes and a compatibility
-layer for legacy 32-bit plugins remain open options. Evaluate what each
-provides, its origin and its effect on existing profiles. Providing an
-interface and changing default gameplay are separate decisions.
+The conversion has xNVSE, JIP LN NVSE and UI Organizer built in, and its
+"fixes" preset is the default beside a "vanilla" preset. A compatibility
+layer for legacy 32-bit plugins remains an open option. Evaluate what each
+integration and fix provides, its origin and its effect on existing profiles.
+Providing an interface and changing default gameplay are separate decisions.
 
 ## Architecture decisions
 
