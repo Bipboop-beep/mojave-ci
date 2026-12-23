@@ -162,6 +162,13 @@ pub struct Report {
     /// (address, vector id, engine panic) of every `OutOfImageRead`: listed
     /// in coverage.tsv, since they say nothing about the result.
     pub out_of_image: Vec<(u32, String, String)>,
+    /// (vector id, kind, the engine's whole outcome) of every vector that is not a
+    /// `Match`, for outcomes.tsv. The outcome is the registers, st0 in bits and
+    /// every buffer after the call, or the panic: more than the comparison looked
+    /// at, so that a later run shows any change of it. Empty where the engine did
+    /// not run or the exe gave nothing to compare it with (`ExeImport`,
+    /// `ExeTimeout`, `ExeSlow`, `ExeCrash`, a `DataFlowMiss` of the exe alone).
+    pub outcomes: Vec<(String, Kind, String)>,
 }
 
 fn expected_pop(p: &Pure) -> u32 {
@@ -518,6 +525,19 @@ pub fn run(list: &[Pure], o: &Options) -> Result<Report, String> {
     let rep = o.out_dir.join("failures.tsv");
     fs::write(&rep, tsv).map_err(|e| format!("{}: {e}", rep.display()))?;
 
+    // Every vector that is not a match, one line each: what a later run is held to
+    // (research/original-check/run.py).
+    let mut tsv = String::from("vector\tkind\trust\n");
+    for (id, k, rust) in &report.outcomes {
+        let one_line: String = rust
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect();
+        let _ = writeln!(tsv, "{id}\t{k:?}\t{one_line}");
+    }
+    let path = o.out_dir.join("outcomes.tsv");
+    fs::write(&path, tsv).map_err(|e| format!("{}: {e}", path.display()))?;
+
     // Coverage notes: which matches only show a constant, which f32 results
     // were wider than a float in ST0, and which vectors the exe didn't finish.
     let mut notes = String::from("address\tunit\tnote\n");
@@ -592,10 +612,15 @@ fn check_arena(header: &str) -> Result<(), String> {
     }
 }
 
+/// How long nv-call may take from its start to its header: under Wine, several
+/// started at once take longer than a vector may.
+const START: std::time::Duration = std::time::Duration::from_secs(120);
+
 /// Runs the vectors through nv-call, reading its output as it comes. A vector
 /// with no result line within `exe_timeout` is abandoned: nv-call is stopped and
 /// started again on the vectors after it. The same when nv-call's process ends
-/// on a vector. A vector that took longer than `slow` is noted.
+/// on a vector. A vector that took longer than `slow` is noted. The time before
+/// nv-call's header is its start, not the first vector's.
 fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result<ExeRun, String> {
     use std::io::{BufRead, BufReader};
     use std::process::Stdio;
@@ -641,7 +666,12 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
         let mut header = false;
         let mut last = Instant::now();
         loop {
-            match rx.recv_timeout(o.exe_timeout) {
+            let limit = if header {
+                o.exe_timeout
+            } else {
+                o.exe_timeout.max(START)
+            };
+            match rx.recv_timeout(limit) {
                 Ok(line) => {
                     if line.contains("\"type\":\"header\"") {
                         header = true;
@@ -671,6 +701,12 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
                 Err(RecvTimeoutError::Timeout) => {
                     let _ = child.kill();
                     let _ = child.wait();
+                    if !header {
+                        return Err(format!(
+                            "nv-call gave no header within {} s: setup failed",
+                            limit.as_secs()
+                        ));
+                    }
                     if next < items.len() {
                         run.timed_out.insert(items[next].0.clone());
                     }
@@ -727,6 +763,7 @@ fn engine_side(
         constant: Vec::new(),
         extended: BTreeMap::new(),
         out_of_image: Vec::new(),
+        outcomes: Vec::new(),
     };
     for (p, cs) in cases {
         let want_pop = expected_pop(p);
@@ -779,6 +816,9 @@ fn engine_side(
             if stuck && !p.bufs.is_empty() && only_buffers {
                 *report.counts.entry(Kind::DataFlowMiss).or_insert(0) += 1;
                 *report.failing_functions.entry(p.addr).or_insert(0) += 1;
+                report
+                    .outcomes
+                    .push((id.clone(), Kind::DataFlowMiss, String::new()));
                 report.failures.push((
                     p.addr,
                     p.unit.clone(),
@@ -797,13 +837,15 @@ fn engine_side(
                 continue;
             }
             if let Some(k) = unfinished {
-                *report.counts.entry(k).or_insert(0) += 1;
+                *report.counts.entry(k.clone()).or_insert(0) += 1;
+                report.outcomes.push((id, k, String::new()));
                 continue;
             }
             if overflowed {
                 // A scalar function that recurses without end on its inputs:
                 // nothing the engine side can be run against.
                 *report.counts.entry(Kind::ExeCrash).or_insert(0) += 1;
+                report.outcomes.push((id, Kind::ExeCrash, String::new()));
                 continue;
             }
             if let Ok(mut c) = current.lock() {
@@ -838,6 +880,18 @@ fn engine_side(
                 .zip(&p.bufs)
                 .map(|(a, b)| e.mem.bytes(*a, b.size))
                 .collect();
+            let mut whole = match &rust {
+                Ok(r) => format!(
+                    "eax=0x{:08x} edx=0x{:08x} st0=0x{:016x}",
+                    r.eax,
+                    r.edx,
+                    r.st0.to_bits()
+                ),
+                Err(m) => format!("panic: {m}"),
+            };
+            for (j, b) in rust_bufs.iter().enumerate() {
+                let _ = write!(whole, " b{j}={}", hex(b));
+            }
             if let Some(Outcome::Value {
                 eax,
                 edx,
@@ -886,6 +940,7 @@ fn engine_side(
             let Some(exe_out) = exe_results.get(&id) else {
                 *report.counts.entry(Kind::Mismatch).or_insert(0) += 1;
                 *report.failing_functions.entry(p.addr).or_insert(0) += 1;
+                report.outcomes.push((id.clone(), Kind::Mismatch, whole));
                 report.failures.push((
                     p.addr,
                     p.unit.clone(),
@@ -934,6 +989,15 @@ fn engine_side(
                 }
             }
             *report.counts.entry(kind.clone()).or_insert(0) += 1;
+            if kind != Kind::Match {
+                // The exe called an import: its result is no reference for the engine's.
+                let engine = if kind == Kind::ExeImport {
+                    String::new()
+                } else {
+                    whole
+                };
+                report.outcomes.push((id.clone(), kind.clone(), engine));
+            }
             if kind.is_failure() {
                 *report.failing_functions.entry(p.addr).or_insert(0) += 1;
                 report.failures.push((

@@ -166,6 +166,10 @@ The engine side runs every vector on a fresh engine (the exe's data sections
 mapped anew), as nv-call restores the image's writable memory before every
 vector, so no vector sees another's state.
 
+`outcomes.tsv` in the output folder lists every vector that is not a `Match`, with its
+kind and the engine's whole outcome (the registers, `st0` in bits and every buffer after the
+call, or the panic): what `research/original-check/run.py` holds a later run to.
+
 The summary also prints how many functions give **varying** exe results over
 their inputs. A function whose results are all the same value (no parameters, or
 a result that depends on globals the game fills at run time, zero in the file) is
@@ -308,6 +312,11 @@ cargo run --release -- check
 
 The files nv-call is given (the exe, the vectors in the output folder) must lie in `NV_CALL_DIR`
 or in a folder named in `PROTON_RW`: the runtime shows the program nothing else.
+
+`research/original-check/run.py` runs the check in the four forms that a change of the engine is
+held to (the translations alone and the default mix with hand-written code, each under both
+control words) and holds each to its list of the inputs that did not come out equal. With the
+settings above, give it `OUT=<a private folder>` instead of `NV_ORACLE_OUT`.
 
 ## x87 precision
 
