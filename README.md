@@ -11,26 +11,30 @@
 [![Target platforms: Windows, Linux and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-purple)](.github/workflows/rust.yml "Target platforms")
 [![Join Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/c4G6PZBrdK)
 
-We’re building a native 64-bit Rust engine for **Fallout: New Vegas**.
-We want the original game to run smoothly on modern PCs, whether you play
-vanilla or with a mod list you’ve spent years getting right.
+Our goal is **vanilla Fallout: New Vegas** as if its engine were written
+in Rust today. We’re building a native 64-bit engine that the community
+can maintain, mod and use for projects of its own.
 
 [Website](https://mojaveconservationinitiative.org/) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Why we’re doing this
 
-You should be able to finish a game of New Vegas on a PC that didn’t
-exist when you started it. That means more than getting an old save to
-load. The people you helped in Goodsprings should remember you. A quest
-you left halfway through should still have the same endings open to you.
-And if a mod depends on two scripts running in a particular order, the
-engine has to get that right too.
+You should be able to point MCI at a clean install of New Vegas and play
+the original game without first putting together a mod list to keep it
+running. We want to fix crashes, get past the 32-bit memory limit and
+make better use of modern CPUs while keeping your old saves and mods usable.
 
-That’s why we’re continuing [slaterain’s nv-rs](https://github.com/slaterain/nv-rs)
-conversion. Its contributors translated much of the original game’s program
-into Rust. MCI carries that work forward independently, starting from
+**Vanilla by default** also gives mod authors a common starting point.
+If we think a weapon needs rebalancing, we can make a mod like everyone
+else. Our job is to give you a solid base for anything from that one
+change to a total conversion. If your project needs a different engine,
+we want you to be able to fork MCI and take it in your own direction.
+
+MCI is independent of New Vegas Forever. We’re building on
+[slaterain’s nv-rs](https://github.com/slaterain/nv-rs) conversion of the
+original game’s program to Rust. We started from
 [the community fork](https://github.com/phase-1ne/nv-rs/commit/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050)
-with its development history.
+and kept its development history.
 
 ## Try it
 
