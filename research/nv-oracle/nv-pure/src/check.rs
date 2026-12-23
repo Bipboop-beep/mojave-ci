@@ -616,11 +616,20 @@ fn check_arena(header: &str) -> Result<(), String> {
 /// started at once take longer than a vector may.
 const START: std::time::Duration = std::time::Duration::from_secs(120);
 
+/// How many times in a row nv-call may end before its header. Under Wine a start
+/// can lose the server it reached: the programs of a prefix share one Wine server,
+/// and it ends with the program that started it, even while another uses it.
+const STARTS: u32 = 3;
+
+/// The wait before nv-call is started again after it ended before its header.
+const AGAIN: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Runs the vectors through nv-call, reading its output as it comes. A vector
 /// with no result line within `exe_timeout` is abandoned: nv-call is stopped and
 /// started again on the vectors after it. The same when nv-call's process ends
 /// on a vector. A vector that took longer than `slow` is noted. The time before
-/// nv-call's header is its start, not the first vector's.
+/// nv-call's header is its start, not the first vector's. An nv-call that ends
+/// before its header is started again on the same vectors, [`STARTS`] times at most.
 fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result<ExeRun, String> {
     use std::io::{BufRead, BufReader};
     use std::process::Stdio;
@@ -637,6 +646,7 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
     fs::write(&vec_path, all).map_err(|e| format!("{}: {e}", vec_path.display()))?;
     let part = o.out_dir.join("vectors.part.jsonl");
     let mut start = 0;
+    let mut starts = 0;
     while start < items.len() {
         let text: String = items[start..]
             .iter()
@@ -675,6 +685,7 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
                 Ok(line) => {
                     if line.contains("\"type\":\"header\"") {
                         header = true;
+                        starts = 0;
                         if buffers {
                             if let Err(e) = check_arena(&line) {
                                 let _ = child.kill();
@@ -716,8 +727,18 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
                 Err(RecvTimeoutError::Disconnected) => {
                     let status = child.wait().map_err(|e| format!("nv-call: {e}"))?;
                     if !header {
+                        starts += 1;
+                        if starts < STARTS {
+                            eprintln!(
+                                "nv-call stopped before its header (exit {:?}): starting it again",
+                                status.code()
+                            );
+                            std::thread::sleep(AGAIN);
+                            break;
+                        }
                         return Err(format!(
-                            "nv-call stopped before its header (exit {:?}): setup failed",
+                            "nv-call stopped before its header {STARTS} times in a row (exit {:?}): \
+                             setup failed",
                             status.code()
                         ));
                     }

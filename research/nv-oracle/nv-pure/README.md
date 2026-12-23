@@ -251,7 +251,8 @@ folder.
   | Fault | Result |
   | --- | --- |
   | nv-call crashes on one vector, hangs on another, is slow on two | `ExeCrash`, `ExeTimeout`, `ExeSlow` on exactly those vectors (the first two read as `DataFlowMiss` in pointer-tier functions); nv-call restarted twice; every other vector's verdict identical to a clean run |
-  | nv-call reports another arena base / exits before its header / exits 0 with vectors left | the check stops with that message |
+  | nv-call exits before its header twice, then starts | nv-call started again after 5 s each time; every vector's verdict identical to a clean run |
+  | nv-call reports another arena base / exits before its header three times in a row / exits 0 with vectors left | the check stops with that message |
   | a translation loops forever on one vector | the watchdog stops the check after `--rust-timeout`, naming the vector and its inputs |
   | a translation allocates 256 MB (heap top reaches the arena) | the heap guard stops the check |
   | the list misses a pointer walked in a loop (the listing from before the merge fix, for 005f65d0, 00a089c0, 00c8d0d0) | `DataFlowMiss` on all three (exe access violations and an exe timeout), where they had passed as inconclusive |
