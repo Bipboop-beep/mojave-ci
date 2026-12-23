@@ -24,8 +24,9 @@
 //! keys=1500:d0:1,...           the key script (optional)
 //! keys_fps=58                  the script's frames are times at this rate (optional)
 //! keys_delay_ms=30000           with keys_fps: every key this much later (optional)
-//! keys_after=007cb7d0:1470       with keys_fps: the clock starts at the first call of 007cb7d0
-//!                               (it must be in the list), which the port made at frame 1470
+//! keys_after=007cb7d0:1470       the script starts at the first call of 007cb7d0 (it must be in
+//!                               the list), which the port made at frame 1470: with keys_fps
+//!                               its clock, without its count of frames
 //! shot_every_ms=30000           a screenshot of the game window this often (optional)
 //! shot_full=1                  screenshots at the window's full size (default half)
 //! mouse_mute=always            the game's mouse reads nothing for the whole run (default: only

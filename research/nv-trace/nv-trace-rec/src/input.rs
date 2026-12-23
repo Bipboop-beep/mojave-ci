@@ -27,8 +27,12 @@ struct Script {
     last_frame: u64,
     /// Frames at which to take a screenshot (after each key press).
     shots: Vec<u64>,
-    /// The clock starts at the first call of this function (time mode); `None`: at frame 0.
+    /// The clock starts at the first call of this function; `None`: at frame 0.
     after: Option<u32>,
+    /// The port's frame of that call ([`KeyTiming::after`]).
+    base: u64,
+    /// By frame number: the frame counted here less the script's frame, from that call on.
+    offset: i64,
     /// Key changes still to send.
     active: bool,
 }
@@ -41,7 +45,10 @@ pub struct KeyTiming {
     /// Added to every time.
     pub delay_ms: u64,
     /// Start the clock at the first call of this function instead of frame 0, and count the
-    /// script's frames from this port frame (the port's frame of the same event).
+    /// script's frames from this port frame (the port's frame of the same event). By frame
+    /// number a key of port frame F then goes out F less this frame after the frame the
+    /// function was called in, and no key goes out before the call; the port frame is the
+    /// number of frame calls the port had entered at its call (0 before the first).
     pub after: Option<(u32, u64)>,
     /// A screenshot this often (0: none).
     pub shot_every_ms: u32,
@@ -123,6 +130,8 @@ pub fn set_script(slot: usize, presses: Vec<Press>, timing: KeyTiming) {
         last_frame: u64::MAX,
         shots: Vec::new(),
         after: after.map(|a| a.0),
+        base,
+        offset: 0,
     }));
 }
 
@@ -136,8 +145,12 @@ pub fn event(addr: u32) {
         // SAFETY: plain query.
         s.start_tick = unsafe { nv_win::GetTickCount() }.max(1);
         s.after = None;
+        // The frame the call is in: the frames counted so far, less one.
+        let frame = crate::hooks::FRAMES.load(Relaxed) as i64 - 1;
+        s.offset = frame - s.base as i64;
         crate::log(&format!(
-            "keys: clock started at the first call of {addr:08x}"
+            "keys: clock started at the first call of {addr:08x}, in frame {frame} (the port's {})",
+            s.base
         ));
     }
 }
@@ -273,10 +286,15 @@ fn tick_one(script: &Mutex<Script>, frame: u64, from_frame: bool) {
         crate::log(&format!("shot: frame {frame}: {ok}"));
     }
     if s.fps == 0 {
-        for (dik, down) in keys::changes_at(&s.presses, frame) {
+        // The script's frame of this frame; none while the event it counts from is awaited.
+        let at = (frame as i64).checked_sub(s.offset).filter(|&at| at >= 0);
+        let Some(at) = at.filter(|_| s.after.is_none()).map(|at| at as u64) else {
+            return;
+        };
+        for (dik, down) in keys::changes_at(&s.presses, at) {
             send(frame, dik, down);
         }
-        if s.presses.iter().all(|p| p.frame + p.hold < frame) {
+        if s.presses.iter().all(|p| p.frame + p.hold < at) {
             s.active = false;
         }
         return;

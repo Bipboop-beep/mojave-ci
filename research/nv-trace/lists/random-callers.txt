@@ -1,0 +1,219 @@
+# The functions that draw random numbers, for a run of the original that goes through the same
+# frames as a run of the port: the generator (see random.txt), the callers of its helper
+# functions and of the C `rand`, the frame's functions around them, and `StartMenu::Create`,
+# the event a key script counts its frames from.
+#
+#   1. Run the port with this list, a fixed time step (`NV_REPEATABLE`) and a key script
+#      (`NV_MOVE_KEYS`), `iFPSClamp=60` in `Fallout.ini`.
+#   2. `nv-trace replay PORT.nvtrace --fn 00aa5230 --out A` and `--fn 00ecadb8 --out B` write
+#      the port's answers; `nv-trace dump PORT.nvtrace --fn 00aa51a0` prints its seed.
+#   3. Run the original with the same `Fallout.ini` and a copy of this list that has
+#      `set=w1:SEED` on the `00aa51a0` line, `replay=A` on `00aa5230` and `replay=B` on
+#      `00ecadb8` (after the return kind; A and B next to the list), with the port's key script
+#      (`--keys`, and the keys that end the game after it) and `--keys-after 007cb7d0:0`.
+#   4. `nv-trace contexts REAL.nvtrace PORT.nvtrace --list THIS --frames N --by-frame`, N the
+#      port's frames.
+#
+# Words and results as `nv-trace genlist` reads them from the port's translations; a word that
+# holds a pointer is `p` here so that two runs compare it as null or not.
+0086e650 frame    p   void Main::OnIdle
+00aa51a0 thiscall pw  void BSRandom seed (no map name)
+00aa5230 thiscall pw  u32  BSRandom::UnsignedInt
+00ecada6 cdecl    w   void srand
+00ecadb8 cdecl    -   u32  rand
+00475a90 cdecl    p               u8   00475a90 (no label)
+00476b70 cdecl    ff              f32  RandomFloat
+00476b90 thiscall pff             f32  00476b90 (no label)
+00476be0 thiscall p               u32  BSRandom::UnsignedInt
+00487d00 thiscall phpppbw         void 00487d00 (no label)
+00487f50 cdecl    -               u32  00487f50 (no label)
+00487f70 thiscall phhpw           void TESContainer
+0048f450 thiscall pb              ptr  AnimSequenceMultiple::GetSequenceToPlay
+004a2d50 thiscall p               void BGSDecalEmitter
+004a4260 thiscall p               f32  004a4260 (no label)
+004df040 cdecl    wff             ptr  NiTriShape
+004dfea0 cdecl    -               f32  004dfea0 (no label)
+004dfec0 thiscall p               f32  004dfec0 (no label)
+004dff00 cdecl    f               u8   004dff00 (no label)
+004dff20 thiscall pf              u8   004dff20 (no label)
+004dff60 thiscall p               f32  004dff60 (no label)
+004e08a0 cdecl    w               u32  NiTriShape
+004f2ee0 cdecl    -               ptr  TESRegionDataLandscape::GetDefaultFullMaskTextureProp
+004fa6f0 thiscall pwwwf           void 004fa6f0 (no label)
+004fdf60 thiscall p               u8   004fdf60 (no label)
+00508a40 thiscall pwwwww          u8   TESFlora::Activate
+0050bd60 thiscall pwhwwb          void 0050bd60 (no label)
+0050de60 thiscall pwww            u8   0050de60 (no label)
+00512d40 thiscall pw              u32  00512d40 (no label)
+005195e0 thiscall pww             u32  TESObjectREFR::GetWorldSpace
+0051c360 thiscall p               u32  0051c360 (no label)
+00523150 thiscall pp              void NiPointer
+00524d70 thiscall p               void 00524d70 (no label)
+00547830 cdecl    ppp             u8   TESObjectCELL::CreateCanopyShadowMaskForCell
+005538e0 thiscall p               void TESObjectCELL::UpdateRefSounds
+0056a4a0 thiscall pw              void 0056a4a0 (no label)
+0056b2d0 thiscall pb              ptr  TESObjectREFR::Load3D
+00577e20 cdecl    w               u8   TESObjectREFR::AddAddonNodes
+005827d0 thiscall p               ptr  TESWeatherList::GetRandomWeather
+005a0040 cdecl    pwwp            u8   Script::GetRandomPercentConditionFunction
+005a00a0 cdecl    w               u32  BSRandom::UnsignedInt
+005bfe90 cdecl    p               u8   fn_005c02f0
+005c5420 cdecl    -               f32  005c5420 (no label)
+005e3630 cdecl    p               u8   BSGameSound::GetNameHash
+005e5d80 cdecl    wwbpp           void 005e5d80 (no label)
+005f0a30 thiscall pw              ptr  TESSound
+006131c0 thiscall pw              u8   TESRace
+0061a7d0 cdecl    ppppbpp         ptr  TESCondition::IsTrue
+0061af30 cdecl    ppwwbw          u32  random_only
+0062bfb0 cdecl    pp              ptr  TESHavokUtilities::GetLocalPointWithinCollision
+0062e910 cdecl    pf              f32  TESWindListener::GetRandom
+0063d5e0 thiscall p               void Sky
+006429e0 cdecl    ff              f32  006429e0 (no label)
+00643540 cdecl    wpp             void fn_006429e0
+006435c0 cdecl    ww              f32  006435c0 (no label)
+00644810 cdecl    pfbbb           u8   00644810 (no label)
+00644a70 cdecl    pbbffbbh        u16  mask_24
+00646400 cdecl    pw              u8   00646400 (no label)
+006465f0 cdecl    ff              f32  CombatFormulas::GetRandomBetween
+00646d80 cdecl    pp              f32  00646d80 (no label)
+00647ae0 cdecl    f               u32  00647ae0 (no label)
+00648f60 cdecl    w               f32  00648f60 (no label)
+0064bf90 thiscall pwppf           void BSFaceGenAnimationData::ModifyEyeHeadingAndPitchBasedOnExpression
+0066c160 thiscall pf              void BSTreeNode::UpdateBSTreeNode
+00697c10 thiscall ppfp            u8   00697c10 (no label)
+006a8b60 thiscall pwpww           u32  006a8b60 (no label)
+006d1620 thiscall p               f32  006d1620 (no label)
+006d33c0 cdecl    pp              void fn_006d34d0
+006d7110 cdecl    wwpfp           u8   Pathing::FindPointOnNavMesh
+006da7c0 cdecl    ppww            f32  Pathing::ProfilePathing
+0075e0b0 thiscall pww             u8   ContainerMenu::PickpocketCheck
+00766b80 thiscall pww             void HackingMenu::DoClick
+00768070 thiscall pw              void HackingMenu::Prepare
+00768aa0 thiscall p               void HackingMenu::MakePasswordFile
+0076a730 thiscall p               void 0076a730 (no label)
+0076b2e0 cdecl    -               u32  0076b2e0 (no label)
+0078adc0 thiscall pp              void LoadScreens
+00790330 thiscall pww             void LockPickMenu::DoClick
+007908f0 thiscall p               void LockPickMenu::RotateLockpick
+00791000 thiscall p               void LockPickMenu::CreateSweetSpot
+0079c0c0 thiscall p               void MapMenu
+007e9200 cdecl    -               u8   VATSMenu::Create
+007ebd50 cdecl    -               void VATSMenu::Close
+007ec810 thiscall p               void VATSMenu::DoIdle
+007fb100 thiscall p               void 007fb100 (no label)
+00822650 thiscall p               u32  00822650 (no label)
+00824e70 thiscall pw              u8   MagicTarget::CheckAddiction
+0082d7c0 cdecl    -               void FalloutAudio::UpdateRegionSounds
+00837cc0 cdecl    ww              void ImpactMixer::PlayFootstep
+00838780 cdecl    w               void ImpactMixer::PlayJump
+008391b0 cdecl    ww              void ImpactMixer::PlayJumpLand
+0083e590 cdecl    -               u32  MenuTopicManager
+0087d4a0 thiscall pb              ptr  Actor::Actor
+0087d890 thiscall pb              void Actor
+0088e8d0 thiscall pfp             void 0088e8d0 (no label)
+0088fb00 thiscall pfpp            void 0088fb00 (no label)
+008935f0 thiscall pw              u8   Actor::QueueAttack
+00893a40 thiscall pw              u8   Actor::StartAttack
+00895110 thiscall pff             void Actor::PickAnimations
+0089a760 thiscall ppb             void Actor::HitMe
+0089d900 thiscall ppf             void Actor::Kill
+008a3100 thiscall pf              void fn_008a3ed0
+008a62b0 thiscall pfpw            ptr  Actor::Move
+008ae660 thiscall pb              u8   power_attack
+008b43a0 thiscall pwww            void Actor::Dismember
+008c8430 thiscall p               void DetectionTaskData
+008cba30 thiscall pppp            void fn_008ccfb0
+008dddf0 thiscall pp              void HighProcess::ProcessFlee
+008e26e0 thiscall pp              void HighProcess::ProcessSleep
+008e3140 thiscall ppw             void HighProcess::ProcessEat
+008e51b0 thiscall pp              void 008e51b0 (no label)
+008f7730 thiscall pp              u8   HighProcess::ProcessUseWeapon
+008f9320 thiscall pp              u8   HighProcess::ProcessUseItemAt
+00904540 thiscall pp              void HighProcess::ProcessAvoidArea
+009177d0 thiscall pw              void MiddleHighProcess::ProcessSleep
+00944460 cdecl    ww              u32  BSRandom
+00944480 thiscall pww             u32  00944480 (no label)
+00948310 thiscall p               u8   fn_009466d0
+00965620 thiscall pwwppwff        void player_character_add_gun_wobble
+00968f90 thiscall p               u32  RemoveRockItAmmo
+0096c330 thiscall p               void TESObjectREFR::GetDistanceFromReference(player, 0, 0)
+009839b0 thiscall pwwwwbw         u8   CombatDialogueManager::StartDialogue
+0098add0 thiscall p               void CombatGroup
+009975c0 thiscall p               void CombatCoverSearchInfo
+00997cf0 thiscall p               void 00997cf0 (no label)
+00998a50 thiscall p               void 00998a50 (no label)
+00999260 thiscall p               void 00999260 (no label)
+0099e060 thiscall pwwwfw          u8   0099e060 (no label)
+009ab390 thiscall pf              void Projectile::CheckExplosion(time)
+009ad670 thiscall p               void Explosion::Init3D
+009ae6e0 thiscall p               void 009ae6e0 (no label)
+009b0920 thiscall pp              void 009b0920 (no label)
+009b7060 thiscall p               void HitData::CheckCriticalStrike
+009c20e0 thiscall pwppww          void 009c20e0 (no label)
+009c39e0 thiscall p               u8   Projectile::GetMineReactsToTarget
+009cbb70 thiscall p               void CombatProcedureAttackLow::Update
+009cc510 thiscall p               void 009cc510 (no label)
+009ccb20 thiscall pbffbbbpp       u32  SelectPowerAttack
+009cd150 thiscall p               void 009cd150 (no label)
+009cd5e0 thiscall p               void CombatProcedureAttackMelee::ManeuverDecision
+009cdb00 thiscall p               void CombatProcedureAttackMelee::HandleDodge
+009ce1d0 thiscall p               void 009ce1d0 (no label)
+009cf090 thiscall pff             void 009cf090 (no label)
+009d0a30 thiscall p               void CombatProcedureAttackRanged::Update
+009d32e0 thiscall w               f64  __thiscall
+009d3310 thiscall w               f64  009d3310 (no label)
+009d3340 thiscall w               f64  009d3340 (no label)
+009d3b80 thiscall p               void CombatProcedureEngageTarget::Update
+009f7d70 thiscall ppb             void Actor::StopMoving
+00adeff0 thiscall pb              void BSAudioManager::SetListenerUnderwater
+00ae9de0 thiscall p               u8   BSGameSound::Prepare
+00aec530 thiscall p               u8   IDirectSound8::CreateSoundBuffer
+00af7400 cdecl    www             u8   pick_file_in_directory
+00ba6cf0 thiscall pf              void ResetAlphaTimer
+0061b440 cdecl    pppp            u32  TESTopic::CreateConversation
+006397b0 cdecl    -               u32  006397b0 (no label)
+007faa20 thiscall p               ptr  FORenderedMenu
+007fb310 thiscall pf              void OnIdle
+007fc970 thiscall p               void FORenderedMenuRaceSex::Initialize
+007feb80 thiscall pw              void Setting
+007fec30 thiscall pw              void Setting
+007ffec0 thiscall p               ptr  FOVATSEffectManager::FOVATSEffectManager
+00800870 thiscall pw              void 00800870 (no label)
+00901c70 thiscall pww             void HighProcess::ProcessUseIdleMarker
+00929960 thiscall pwb             void fn_00929820
+009f4700 thiscall ppp             void ScanWorld
+00ac6220 cdecl    -               f64  00ac6220 (no label)
+00add1e0 thiscall pwww            ptr  GetFromCache
+00aed080 thiscall pw              u32  00aed080 (no label)
+00b14e90 cdecl    ff              f32  00b14e90 (no label)
+00b62bd0 cdecl    pwwpp           u32  SetAt
+00ba13d0 cdecl    ff              f32  00ba13d0 (no label)
+00ba20e0 thiscall p               void 00ba20e0 (no label)
+00ba71d0 thiscall pw              void 00ba71d0 (no label)
+00ba74a0 thiscall pw              void 00ba74a0 (no label)
+00ba7860 thiscall pw              void 00ba7860 (no label)
+00bc1cc0 thiscall pff             void 00bc1cc0 (no label)
+00c1bd30 thiscall ppp             void CreateClone
+00c1c0e0 thiscall pp              void NiPSysEmitterCtlr::LinkObject
+00c1cf50 thiscall pppp            void 00c1cf50 (no label)
+00c1d9e0 thiscall pppp            u8   _CIsqrt
+00c1dae0 thiscall pppp            u8   _CIsqrt
+00c1dec0 thiscall ppppp           u8   fn_00c1d230
+00c1e080 thiscall ppppp           u8   fn_00c1dec0
+00c1e4e0 thiscall ppppp           u8   fn_00c1dec0
+00c1eb20 thiscall pppp            u8   _CIsqrt
+00c1f5f0 thiscall ppp             void NiPSysMeshEmitter::ComputeInitialPositionAndVelocity
+00c206b0 thiscall pfp             void NiPSysRotationModifier::Update
+00c220c0 thiscall pfhp            void NiPSysEmitter::EmitParticles
+00c23db0 thiscall pwwwp           void NiPSysSpawnModifier::SpawnParticles
+00c23ee0 thiscall pwwwp           void NiPSysSpawnModifier::SpawnParticle
+00c273d0 thiscall pwp             void Update
+00c274c0 thiscall pwp             void NiPSysTurbulenceFieldModifier::UpateNoAttenuation
+00c277b0 thiscall pwp             void NiPSysTurbulenceFieldModifier::Update
+00c5d320 cdecl    f               f32  00c5d320 (no label)
+00c62390 thiscall pww             void BSPSysArrayEmitter::GetAPoint
+00c62470 thiscall pwww            void GetAPoint
+00c625f0 thiscall pwww            void GetAPoint
+00e90560 thiscall pw              ptr  run_00e8f190
+00b2af80 cdecl    f               void CTreeEngine::Compute
+007cb7d0 cdecl    bb              u8   StartMenu::Create

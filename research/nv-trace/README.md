@@ -239,8 +239,15 @@ Done so far:
 - **Key script started by a game event**: `--keys-after ADDR:PORT_FRAME` starts the script's
   clock at the first call of `ADDR` (it must be in the list; `007cb7d0` `StartMenu::Create` is
   in `lists/speech-render.txt`) and reads the script's frames from `PORT_FRAME`, the port's
-  frame of the same event. `--shot-every-s N` (default 30) saves a screenshot of the game's
-  client area every N seconds (`shots/t-NNNN.bmp`).
+  frame of the same event. Without `--keys-fps` the script counts frames from that call: a
+  key of port frame F goes out F - `PORT_FRAME` frames after the frame of the call, so both
+  runs get each key the same number of frames after the event. `PORT_FRAME` is then the
+  number of `frame` function calls the port had entered when it made the call: 0 for
+  `StartMenu::Create`, which comes before the first. With a fixed time step on both sides
+  (`iFPSClamp=60` in `Fallout.ini`, the port's `NV_REPEATABLE`) the two runs then go through
+  the same frames, and `nv-trace contexts --by-frame` compares them frame by frame.
+  `--shot-every-s N` (default 30) saves a screenshot of the game's client area every N
+  seconds (`shots/t-NNNN.bmp`).
 - **Lists from the port's translations**: `nv-trace genlist --src crates [--max N] ADDR...`
   prints a list line per address from the `// Translated from ADDR` function's signature
   (words with `this` first, return kind) and its doc comment (convention, name). Check each
@@ -293,13 +300,18 @@ Done so far:
   context's calls stop agreeing and, at the end, how many answers each took. Only the real
   recorder reads the two tokens: the port runs as it is built. `lists/random.txt` lists the
   generator.
-- **Compared by context**: `nv-trace contexts REAL PORT [--limit N]` compares the main
-  threads' calls of each function within their context, in its order, by their plain words
-  (pointers left out) and their numeric results (`nv-trace-core/src/context.rs`): a line for
-  each function with the calls of both runs and how many are equal from the start of their
-  context, then the contexts that differ with the first differing call. Where `diff` loses
-  its place after the first call made at another moment, this still compares the rest. Exit
-  status 1 when any call differs.
+- **Compared by context**: `nv-trace contexts REAL PORT [--frames N] [--by-frame] [--limit N]`
+  compares the main threads' calls of each function within their context, in its order, by
+  their plain words, by which pointers are null and by their results, a pointer result as
+  null or not (`nv-trace-core/src/context.rs`): a line for each function with the calls of
+  both runs, how many are equal from the start of their context and how many at the same
+  place in it, then the contexts that differ with the first differing call. Where `diff`
+  loses its place after the first call made at another moment, this still compares the rest.
+  With `--frames N` each run counts only up to the end of its frame N, for runs that end at
+  other frames. With `--by-frame` a call is equal only when it also comes in the same frame:
+  for two runs driven frame by frame with the same keys. Exit status 1 when any call differs.
+  `lists/random-callers.txt` lists the functions that draw random numbers and gives the steps
+  for such a pair of runs.
 
 ## Milestone 3: the Direct3D 9 diff (in progress)
 

@@ -8,9 +8,10 @@
 //! nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]   (draw-by-draw state)
 //! nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]   (one run's draws and state)
 //! nv-trace genlist --src <crates dir> [--max N] ADDR...   (list lines from the port's translations)
-//! nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--limit N] [--out FILE]   (the
-//!               main threads' calls compared by the list's functions open around each; exit
-//!               status 1 when any differ)
+//! nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--frames N] [--by-frame] [--limit N] [--out FILE]
+//!               (the main threads' calls compared by the list's functions open around each;
+//!               with --frames only up to the end of each run's frame N, with --by-frame a
+//!               call must also come in the same frame; exit status 1 when any differ)
 //! nv-trace replay <file.nvtrace> --fn ADDR [--list FILE] [--out FILE]   (the main thread's answers
 //!               of one function, for the other run's `replay=FILE`; the calls are grouped by
 //!               the list's function open around each)
@@ -27,7 +28,7 @@ use std::process::ExitCode;
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  nv-trace diff <real.nvtrace> <port.nvtrace> [--list FILE] [--context N] [--pair REAL:PORT]... [--image LO-HI] [--out FILE]\n  nv-trace dump <file.nvtrace> [--list FILE] [--tid N] [--fn ADDR] [--limit N]\n  nv-trace stats <file.nvtrace>\n  nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]\n  nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]\n  nv-trace genlist --src <crates dir> [--max N] ADDR...\n  nv-trace replay <file.nvtrace> --fn ADDR [--list FILE] [--out FILE]\n  nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--limit N] [--out FILE]"
+        "usage:\n  nv-trace diff <real.nvtrace> <port.nvtrace> [--list FILE] [--context N] [--pair REAL:PORT]... [--image LO-HI] [--out FILE]\n  nv-trace dump <file.nvtrace> [--list FILE] [--tid N] [--fn ADDR] [--limit N]\n  nv-trace stats <file.nvtrace>\n  nv-trace d3d <real.nvtrace> <port.nvtrace> [--limit N] [--out FILE]\n  nv-trace d3d-draws <file.nvtrace> [<names-from.nvtrace>] [--limit N] [--out FILE]\n  nv-trace genlist --src <crates dir> [--max N] ADDR...\n  nv-trace replay <file.nvtrace> --fn ADDR [--list FILE] [--out FILE]\n  nv-trace contexts <real.nvtrace> <port.nvtrace> [--list FILE] [--frames N] [--by-frame] [--limit N] [--out FILE]"
     );
     ExitCode::from(2)
 }
@@ -59,6 +60,7 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
     };
     let (mut tid, mut func, mut limit) = (None, None, usize::MAX);
     let (mut src, mut max): (Option<PathBuf>, Option<u64>) = (None, None);
+    let mut contexts = nv_trace_core::context::Options::default();
     let mut it = args[1..].iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or(format!("{a} needs a value"));
@@ -84,6 +86,8 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
             "--limit" => limit = val()?.parse().map_err(|_| "bad --limit")?,
             "--src" => src = Some(PathBuf::from(val()?)),
             "--max" => max = Some(val()?.parse().map_err(|_| "bad --max")?),
+            "--frames" => contexts.frames = Some(val()?.parse().map_err(|_| "bad --frames")?),
+            "--by-frame" => contexts.by_frame = true,
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),
             s => files.push(PathBuf::from(s)),
         }
@@ -213,11 +217,22 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
             let ta = Trace::read(a)?;
             let tb = Trace::read(b)?;
             let list = load_list(list_path.as_ref(), &ta)?;
-            let functions = nv_trace_core::context::compare(&ta, &tb, &list);
+            let functions = nv_trace_core::context::compare(&ta, &tb, &list, &contexts);
             let text = format!(
-                "real: {}\nport: {}\n{}",
+                "real: {}\nport: {}\n{}{}",
                 a.display(),
                 b.display(),
+                [
+                    contexts
+                        .frames
+                        .map(|n| format!("each run up to the end of its frame {n}\n")),
+                    contexts
+                        .by_frame
+                        .then(|| "a call is equal only in the same frame\n".to_string()),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<String>(),
                 nv_trace_core::context::report(
                     &functions,
                     &list,
