@@ -142,7 +142,7 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
         return 0;
     }
     let tls = e.tls();
-    // xNVSE 6.4.9, Hooks_Script.cpp (005AC530): always take the cache-miss path.
+    // xNVSE 6.4.9, `Hook_Script_Init` (005AC530): always take the cache-miss path.
     if !e.script_reference_cache_fix()
         && e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr()
         && e.mem.u32(tls + TLS_LAST_REF_INDEX) == index
