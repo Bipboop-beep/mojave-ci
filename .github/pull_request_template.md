@@ -1,0 +1,45 @@
+<!--
+Read https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md first.
+Keep the pull request to one change. These comments don't show up in the
+finished text, so you can leave them in.
+-->
+
+## Problem
+
+<!-- What is wrong or missing? Link the issue: "Fixes #123" or "Part of #123". -->
+
+## Change
+
+<!--
+What does this change, and how? If it affects gameplay, say how you know what
+the original does (PC version 1.4.0.525).
+If you bring over work from nv-rs, link it and keep its author on the commits.
+-->
+
+## Tested
+
+<!--
+List what you ran, on which system, and the results. The commands are under
+https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md#checks
+CI does not build or test the engine crates yet. For engine changes, say what
+you built and tested yourself. Also say what you did not test.
+
+For game code, show the same comparison with the original before and after your
+change, and name what nothing can check yet. If you can't run the original, say
+so and a maintainer runs the comparisons. The rules are under
+https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md#changes-to-the-games-behavior
+-->
+
+## AI disclosure
+
+<!--
+Name each model and version, and what it did, including reviews.
+Write "None" if you used no AI. CONTRIBUTING.md lists the models we accept for
+generated code.
+-->
+
+## Before you submit
+
+- [ ] I reviewed the whole change, resolved the issues I know of and believe it is ready to merge.
+- [ ] It contains no game files, saves, recordings, raw decompiler output, credentials or personal data.
+- [ ] Code translated from the game or taken from another project, and names or types from debug symbols, are marked in the source. Any third-party notice is included. [LEGAL.md](https://github.com/phase-1ne/mojave-ci/blob/main/LEGAL.md) shows how we record it.
