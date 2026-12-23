@@ -5,8 +5,8 @@
 #
 #   SH=dash sh scripts/test-package-licences.sh     (SH: the shell that runs the checks; default sh)
 #
-# Needs git and a POSIX shell; no Rust build. Run by the play.sh workflow on Linux (dash, bash,
-# BusyBox) and macOS (/bin/sh).
+# Needs git and a POSIX shell; no Rust build. CI runs it on Linux with the runner's sh
+# (.github/workflows/check.yml).
 set -eu
 SH=${SH:-sh}
 

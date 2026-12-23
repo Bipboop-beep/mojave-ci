@@ -66,6 +66,8 @@ scripts/check
 cargo fmt --all -- --check
 cargo clippy --locked -p game-folders -p mod-archive -p mod-install --all-targets -- -D warnings
 cargo test --locked -p game-folders -p mod-archive -p mod-install
+cargo test --locked -p nvinspect
+sh scripts/test-package-licences.sh
 ```
 
 Compile for Windows and macOS as well. This needs no linker for those systems.
@@ -83,7 +85,12 @@ differ from every parent. When a merge joins an unrelated history, it skips the
 commits brought in. CI runs the same script on pushes to `main` and on pull
 requests. Open changed external links and check headings and tables yourself.
 
-CI runs the cargo commands on Linux when a push to `main` or a pull request
+`nvinspect` holds the repository's own rules: no game files, package scripts
+that copy every listed notice, well-formed markers. CI runs it on every push
+to `main` and every pull request, together with the licence check for the
+Linux programs' crates ([check.yml](.github/workflows/check.yml) shows how).
+
+CI runs the other cargo commands on Linux when a push to `main` or a pull request
 changes a path listed in [rust.yml](.github/workflows/rust.yml). Maintainers
 start the tests on Windows and macOS by hand. Use locked dependencies and run the same
 checks locally and in CI.

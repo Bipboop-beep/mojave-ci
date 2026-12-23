@@ -21,3 +21,21 @@ jobs:
       - run: scripts/check "$BASE"
         env:
           BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+
+  # The repository's own rules, whatever a push changes: no game files, notices and markers
+  # (nvinspect, which has no dependencies), and every licence and notice file of the Linux
+  # programs' crates listed in distribution/notices.txt.
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Without a name, rustup installs what rust-toolchain.toml asks for.
+      - run: rustup toolchain install --no-self-update
+      - run: cargo test --locked -p nvinspect
+      - run: sh scripts/test-package-licences.sh
+      # Through a file, as the package script does: a failing cargo tree must stop the step.
+      - run: |
+          cargo tree --locked --target x86_64-unknown-linux-gnu -p nv-viewer -e normal --prefix none --format '{p}' > "$RUNNER_TEMP/crates.txt"
+          cargo tree --locked --target x86_64-unknown-linux-gnu -p nv-launcher -e normal --prefix none --format '{p}' >> "$RUNNER_TEMP/crates.txt"
+          sh scripts/package-licences.sh "$RUNNER_TEMP/crates.txt"
