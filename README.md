@@ -11,24 +11,23 @@
 [![Target platforms: Windows, Linux and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-purple)](.github/workflows/rust.yml "Target platforms")
 [![Join Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/c4G6PZBrdK)
 
-Our goal is **vanilla Fallout: New Vegas** as if its engine were written
-in Rust today. We’re building a native 64-bit engine that the community
-can maintain, mod and use for projects of its own.
+We’re building a native 64-bit Rust engine for **Fallout: New Vegas**. The
+aim is to run the original game smoothly on a clean install and keep it
+compatible with existing mods and saves.
 
 [Website](https://mojaveconservationinitiative.org/) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Why we’re doing this
 
-You should be able to point MCI at a clean install of New Vegas and play
-the original game without first putting together a mod list to keep it
-running. We want to fix crashes, get past the 32-bit memory limit and
-make better use of modern CPUs while keeping your old saves and mods usable.
+The original 32-bit engine can run out of memory while your PC still
+has gigabytes to spare. MCI runs in 64 bits, but much of the game still
+uses the old memory layout. We want to lift that limit while keeping
+the file formats that saves and mods rely on.
 
-**Vanilla by default** also gives mod authors a common starting point.
-If we think a weapon needs rebalancing, we can make a mod like everyone
-else. Our job is to give you a solid base for anything from that one
-change to a total conversion. If your project needs a different engine,
-we want you to be able to fork MCI and take it in your own direction.
+We use the unmodded PC game as our reference. New mechanics, balance
+changes and extra content belong in mods. A team making a total
+conversion should be able to use the same engine fixes as everyone
+else, or take the source and build its own version.
 
 MCI is independent of New Vegas Forever. We’re building on
 [slaterain’s nv-rs](https://github.com/slaterain/nv-rs) conversion of the
