@@ -1,12 +1,14 @@
 # Agent instructions
 
-- Read README.md, CONTRIBUTING.md and ARCHITECTURE.md before changing the project.
+- Before changes, read README.md, CONTRIBUTING.md and ARCHITECTURE.md.
+- Follow CONTRIBUTING.md for authority, privacy, checks and integration.
+- Before publishing or writing to any person, get authorization and review per CONTRIBUTING.md.
+- Leads: decide and clear blockers yourselves. Workers: escalate to your lead, never the owner.
+- While the owner is away, never ask or interrupt them.
+- Park in Linear only steps impossible without the owner, with reason and recommendation. Continue everything else.
+- Take important decisions immediately. Implement them reversibly.
+- Next morning, brief the owner once in your thread, assuming no context: each decision with reason, effect and undo for veto, then parked steps.
+- Never invent approval; silence and absence grant none.
+- Verify claims against evidence. Report untested behavior.
 - Protect concurrent work. Stage and commit only explicit paths.
-- Run the applicable checks in CONTRIBUTING.md.
-- Verify claims against evidence. Report untested behavior clearly.
-- Keep each fact in one place. Replace obsolete text only when documented behavior, interfaces, architecture or rules change.
-- Never create documentation files without explicit approval.
-- Never append session summaries, progress logs, handovers or implementation histories.
-- Prefer executable tests. Explain surprising constraints beside the code.
-- Follow CONTRIBUTING.md for roles, authority, evidence, work tracking and integration on `main`.
-- Before publishing a release, posting publicly or writing to any person, follow the authorization and review rules in CONTRIBUTING.md.
+- Never add session summaries, progress logs, handovers, implementation histories or unapproved documentation.
