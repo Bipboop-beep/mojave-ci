@@ -22,7 +22,7 @@ use windows::Win32::UI::HiDpi::{
 use windows::Win32::UI::Input::{
     GetRawInputData, RegisterRawInputDevices, HRAWINPUT, MOUSE_MOVE_ABSOLUTE,
     MOUSE_VIRTUAL_DESKTOP, RAWINPUT, RAWINPUTDEVICE, RAWINPUTDEVICE_FLAGS, RAWINPUTHEADER,
-    RID_INPUT, RIM_TYPEMOUSE,
+    RAWMOUSE, RID_INPUT, RIM_TYPEMOUSE,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -120,6 +120,7 @@ extern "system" fn window_procedure(
 fn release_input() {
     input::focus_lost();
     let_go_of_cursor();
+    forget_place(&ABSOLUTE_LAST);
 }
 
 /// Whether the game's window is the active one (`WM_ACTIVATE`): a move over it is kept for the
@@ -185,7 +186,7 @@ fn let_go_of_cursor() {
 }
 
 /// The centre of the held client area, in screen coordinates: the cursor is put back there after
-/// each raw mouse motion, so it never rests on the area's edge (where it showed, playtest
+/// each relative mouse motion, so it never rests on the area's edge (where it showed, playtest
 /// 2026-11-03). The motion the game reads comes from raw input, not the cursor's position.
 static CURSOR_CENTRE: [std::sync::atomic::AtomicI32; 2] = [
     std::sync::atomic::AtomicI32::new(0),
@@ -242,8 +243,10 @@ fn hold_cursor(window: HWND) {
                     ShowCursor(false);
                 }
                 SetCursor(None);
-                if let Err(why) = SetCursorPos(centre[0], centre[1]) {
-                    refused(Refused::SetCursorPos, &why.to_string());
+                if !absolute_pointer() {
+                    if let Err(why) = SetCursorPos(centre[0], centre[1]) {
+                        refused(Refused::SetCursorPos, &why.to_string());
+                    }
                 }
             }
             Err(why) => refused(Refused::ClipCursor, &why.to_string()),
@@ -338,6 +341,31 @@ static ABSOLUTE_LAST: [std::sync::atomic::AtomicI32; 2] = [
     std::sync::atomic::AtomicI32::new(i32::MIN),
 ];
 
+/// Whether the pointer reports absolute positions. It is never put back at the centre then: Remote
+/// Desktop moves the client's pointer with it, and the positions already on their way, or the next
+/// one after a click, would count as steps to or from the centre (the view spun, a playtest over
+/// Remote Desktop 2026-12-01). Kept while the focus is away; a mouse's relative motion ends it.
+static ABSOLUTE_POINTER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn absolute_pointer() -> bool {
+    ABSOLUTE_POINTER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The motion in pixels of a mouse's raw input. A relative packet with no motion, such as a button
+/// or wheel event, leaves an absolute pointer as it is.
+fn raw_motion(mouse: &RAWMOUSE) -> (i32, i32) {
+    if mouse.usFlags.0 & MOUSE_MOVE_ABSOLUTE.0 != 0 {
+        ABSOLUTE_POINTER.store(true, std::sync::atomic::Ordering::Relaxed);
+        let virtual_desktop = mouse.usFlags.0 & MOUSE_VIRTUAL_DESKTOP.0 != 0;
+        return absolute_step(mouse.lLastX, mouse.lLastY, virtual_desktop).unwrap_or_default();
+    }
+    if (mouse.lLastX, mouse.lLastY) != (0, 0) {
+        ABSOLUTE_POINTER.store(false, std::sync::atomic::Ordering::Relaxed);
+        forget_place(&ABSOLUTE_LAST);
+    }
+    (mouse.lLastX, mouse.lLastY)
+}
+
 /// An absolute raw position (0..=65535 over the primary monitor, or over the virtual desktop
 /// with `MOUSE_VIRTUAL_DESKTOP`) as the step in pixels from the previous one; none for the first.
 fn absolute_step(x: i32, y: i32, virtual_desktop: bool) -> Option<(i32, i32)> {
@@ -369,7 +397,15 @@ fn step_from(last: &[std::sync::atomic::AtomicI32; 2], now: (i32, i32)) -> Optio
     (last_x != i32::MIN).then(|| (now.0 - last_x, now.1 - last_y))
 }
 
-/// A raw input message: a mouse's relative motion is added to the frame's.
+/// Forgets the place kept in `last`. Raw input reaches only the active window, so after the focus
+/// was away the next position would count as a step from where the pointer was before.
+fn forget_place(last: &[std::sync::atomic::AtomicI32; 2]) {
+    for part in last {
+        part.store(i32::MIN, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// A raw input message: a mouse's motion, relative or absolute, is added to the frame's.
 fn raw_mouse(lparam: LPARAM) {
     let mut raw = RAWINPUT::default();
     let mut size = std::mem::size_of::<RAWINPUT>() as u32;
@@ -386,24 +422,12 @@ fn raw_mouse(lparam: LPARAM) {
         return;
     }
     let mouse = unsafe { raw.data.mouse };
-    let absolute = mouse.usFlags.0 & MOUSE_MOVE_ABSOLUTE.0 != 0;
-    let (dx, dy) = if absolute {
-        let virtual_desktop = mouse.usFlags.0 & MOUSE_VIRTUAL_DESKTOP.0 != 0;
-        match absolute_step(mouse.lLastX, mouse.lLastY, virtual_desktop) {
-            Some(step) => step,
-            None => return,
-        }
-    } else {
-        (mouse.lLastX, mouse.lLastY)
-    };
+    let (dx, dy) = raw_motion(&mouse);
     if let Ok(mut i) = input().lock() {
         i.motion[0] += dx;
         i.motion[1] += dy;
     }
-    // An absolute pointer is never put back: Remote Desktop moves the client's pointer with it,
-    // and the positions already on their way would each count again from the centre (the view
-    // spun, a playtest over Remote Desktop 2026-12-01). The step between positions is the motion.
-    if cursor_held() && !absolute {
+    if cursor_held() && !absolute_pointer() {
         let x = CURSOR_CENTRE[0].load(std::sync::atomic::Ordering::Relaxed);
         let y = CURSOR_CENTRE[1].load(std::sync::atomic::Ordering::Relaxed);
         let _ = unsafe { SetCursorPos(x, y) };
@@ -924,6 +948,7 @@ pub fn window_moved(e: &mut Engine, handle: u32, rect: [i32; 4], flags: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::UI::Input::MOUSE_STATE;
 
     /// A placement as the per-monitor aware window thread reads it (physical pixels, nothing more).
     fn aware(borderless: bool, window: [i32; 4], monitor: [i32; 4], primary: bool) -> Placement {
@@ -1146,6 +1171,7 @@ mod tests {
         for (message, wparam) in [(WM_ACTIVATE, 0usize), (WM_KILLFOCUS, 0)] {
             send(WM_KEYDOWN, 0x41, a);
             send(WM_XBUTTONDOWN, 2 << 16, 0);
+            raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 1000, 1000));
             assert!(held_keys()[0x1e]);
             assert!(input().lock().unwrap().buttons[4]);
             window_procedure(window, message, WPARAM(wparam), LPARAM(0));
@@ -1157,6 +1183,43 @@ mod tests {
                 input().lock().unwrap().buttons.iter().all(|b| !b),
                 "{message:#x}: focus lost, no button held"
             );
+            // Nor does an absolute pointer's move meanwhile turn the view.
+            assert_eq!(
+                raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 60000, 60000)),
+                (0, 0),
+                "{message:#x}"
+            );
+        }
+        // An absolute pointer is not put back at the centre, neither after a click nor for the
+        // click's own raw input, which is relative without motion.
+        assert!(absolute_pointer());
+        assert_eq!(raw_motion(&raw_mouse_at(0, 0, 0)), (0, 0));
+        assert!(absolute_pointer());
+        let (width, height) =
+            unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        let place = |x, y| absolute_pixels((x, y), (width, height));
+        assert_eq!(
+            raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 0, 0)),
+            (-place(60000, 0).0, -place(0, 60000).1),
+            "the place is kept over a click"
+        );
+        // A mouse's relative motion: put back again, and the absolute place is forgotten.
+        assert_eq!(raw_motion(&raw_mouse_at(0, 3, -4)), (3, -4));
+        assert!(!absolute_pointer());
+        assert_eq!(
+            raw_motion(&raw_mouse_at(MOUSE_MOVE_ABSOLUTE.0, 9000, 9000)),
+            (0, 0)
+        );
+        raw_motion(&raw_mouse_at(0, 1, 0));
+    }
+
+    /// A mouse's raw input with these flags and this motion or position.
+    fn raw_mouse_at(flags: u16, x: i32, y: i32) -> RAWMOUSE {
+        RAWMOUSE {
+            usFlags: MOUSE_STATE(flags),
+            lLastX: x,
+            lLastY: y,
+            ..Default::default()
         }
     }
 
@@ -1303,6 +1366,10 @@ mod tests {
         assert_eq!(step_from(&last, (960, 540)), None);
         assert_eq!(step_from(&last, (970, 535)), Some((10, -5)));
         assert_eq!(step_from(&last, (970, 535)), Some((0, 0)));
+        // The focus was away: the pointer's move meanwhile is no step.
+        forget_place(&last);
+        assert_eq!(step_from(&last, (100, 100)), None);
+        assert_eq!(step_from(&last, (101, 100)), Some((1, 0)));
     }
 
     /// A key message's `lParam` with this scan code (extended or not).
