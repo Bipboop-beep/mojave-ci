@@ -76,10 +76,10 @@ cargo check --locked -p game-folders -p mod-archive -p mod-install --all-targets
 
 `scripts/check` finds whitespace errors in uncommitted changes and in commits
 that are not on `origin/main` yet, and broken relative links and heading
-anchors in tracked Markdown files. When a merge joins an unrelated history, it
-skips the commits brought in and checks only the merge's files that differ from
-every parent. CI runs the same script on pushes to `main` and on pull requests.
-Open changed external links and check headings and tables yourself.
+anchors in tracked Markdown files. Of a merge it checks only the files that
+differ from every parent. When a merge joins an unrelated history, it skips the
+commits brought in. CI runs the same script on pushes to `main` and on pull
+requests. Open changed external links and check headings and tables yourself.
 
 CI runs the cargo commands on Linux when a push to `main` or a pull request
 changes the crates, the Cargo files or the toolchain. Maintainers start the
