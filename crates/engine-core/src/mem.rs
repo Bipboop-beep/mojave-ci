@@ -3381,6 +3381,12 @@ impl Mem {
             return self.with_shared(s, |m| m.alloc(size));
         }
         crate::hitch::heap(false);
+        // A request no range of the heap can hold stops here as a full heap does. The largest
+        // ones (the exe asks for 0xFFFFFFFF where a count times a size overflowed) would wrap
+        // to a block of no bytes when rounded up, handed out while it is still free.
+        if size > HEAP_END - HEAP_HIGH_BASE {
+            self.heap_exhausted(size);
+        }
         let asked = size;
         let guard = if self.check.is_some() { GUARD } else { 0 };
         let pool = heap::pool_size(size);
@@ -4398,6 +4404,22 @@ mod tests {
         m.free(keep);
         m.check_heap();
         assert!(m.take_block_reports().is_empty());
+    }
+
+    /// A request bigger than the heap's largest range stops as a full heap does, whatever its
+    /// size: up to 0xFFFFFFFF, which rounded up to 8 is no bytes at all.
+    #[test]
+    fn a_request_bigger_than_the_heap_stops_as_a_full_heap_does() {
+        for size in [HEAP_END - HEAP_HIGH_BASE + 1, 0xffff_fff0, u32::MAX] {
+            let mut m = Mem::new();
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.alloc(size)));
+            let why = r.unwrap_err();
+            let text = why.downcast_ref::<String>().cloned().unwrap_or_default();
+            assert!(
+                text.starts_with(&format!("heap exhausted allocating {size} bytes (live 0 ")),
+                "{size:#x}: {text}"
+            );
+        }
     }
 
     /// A full heap stops with its state: live and free bytes, the largest free block, the sizes
