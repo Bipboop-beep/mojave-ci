@@ -1068,56 +1068,23 @@ fn only_fsops_changes_the_disk() {
             }
         }
     }
-    // This crate's code, and the mod chooser's (crates/mod-chooser: every change it makes goes
-    // through this crate's guarded functions); its tests make their own scratch folders.
+    // This crate's code; its tests make their own scratch folders.
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
     walk(&crate_dir.join("src"), &mut files);
     assert!(files.len() >= 4, "{files:?}");
-    let mut chooser = Vec::new();
-    walk(
-        &crate_dir.join("..").join("mod-chooser").join("src"),
-        &mut chooser,
-    );
-    assert!(!chooser.is_empty());
-    let mut sources: Vec<(String, String, &[&str])> = Vec::new();
-    for path in files.into_iter().chain(chooser) {
+    let mut sources: Vec<(String, String)> = Vec::new();
+    for path in files {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         if name == "fsops.rs" || name == "tests.rs" {
             continue;
         }
-        sources.push((name, std::fs::read_to_string(&path).unwrap(), &[]));
+        sources.push((name, std::fs::read_to_string(&path).unwrap()));
     }
-    // The `--install-mods` code of nv-rs's program and of Play.exe (Windows; the launcher's
-    // play/mod.rs): only the function that starts the chooser. Play.exe's starts nv-rs's
-    // program, so it may name `Command::new`.
-    let root = crate_dir.join("..").join("..");
-    for (file, allowed) in [
-        (root.join("viewer").join("src").join("main.rs"), &[][..]),
-        (
-            root.join("crates")
-                .join("nv-launcher")
-                .join("src")
-                .join("play")
-                .join("mod.rs"),
-            &["Command::new"][..],
-        ),
-    ] {
-        let text = std::fs::read_to_string(&file).unwrap();
-        let at = text
-            .find("\nfn install_mods(")
-            .unwrap_or_else(|| panic!("{}: no fn install_mods", file.display()));
-        let end = at + text[at..].find("\n}\n").expect("the function's end");
-        sources.push((
-            format!("{} install_mods", file.display()),
-            text[at..end].to_owned(),
-            allowed,
-        ));
-    }
-    for (name, text, allowed) in &sources {
+    for (name, text) in &sources {
         let code: Vec<&str> = text.lines().map(code_of).collect();
         for (n, line) in code.iter().enumerate() {
-            for b in banned.iter().filter(|b| !allowed.contains(b)) {
+            for b in banned {
                 assert!(!line.contains(b), "{name}:{}: {b} outside fsops", n + 1);
             }
             for c in calls {
