@@ -20,10 +20,10 @@ built in.
 
 ## 2. Build, test and run
 
-- Build, run and the machine tables Windows needs: [Build and run](CONTRIBUTING.md#build-and-run).
-  Players: [Play it](README.md#play-it).
-- Checks before a push: [Checks](CONTRIBUTING.md#checks). Native work: step 8 of
-  [How to convert a file](CONTRIBUTING.md#how-to-convert-a-file), which includes the seven
+- Build, run and the machine tables Windows needs: [Build and run](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#build-and-run).
+  Players: [Play it](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/README.md#play-it).
+- Checks before a push: [Checks](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#checks). Native work: step 8 of
+  [How to convert a file](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#how-to-convert-a-file), which includes the seven
   family guards in `typed_interface`. Run them on every native batch: they check the native
   families as a whole (each address in one family, every family on at start, and no native code
   in the place of an address that an extender wraps, patches or overrides, or a fix replaces).
@@ -141,7 +141,7 @@ one by one" list shows them after the row. The code is in `crates/host/src/crash
 systems were planned as their own pull requests on this row; none is open yet. A new part:
 
 - traces its cause in the executable at named addresses, and is written from the executable only
-  (see [What can and can't be accepted](CONTRIBUTING.md#what-can-and-cant-be-accepted));
+  (see [What can and can't be accepted](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#what-can-and-cant-be-accepted));
 - registers nothing when it is off, so the game runs as the original;
 - registers its own functions at its addresses only, each listed in
   `crates/engine-core/data/overridable.tsv`; where the function is native, it turns on a guard in
@@ -286,9 +286,9 @@ small; none changes what a player sees.
 ## 7. How changes get reviewed and merged
 
 `main` changes only through pull requests, squash-merged after an independent review.
-[Reviewing pull requests](CONTRIBUTING.md#reviewing-pull-requests) is the checklist every review
-used; [Pull requests](CONTRIBUTING.md#pull-requests) and
-[Batches for native code](CONTRIBUTING.md#batches-for-native-code) say what a pull request must
+[Reviewing pull requests](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#reviewing-pull-requests) is the checklist every review
+used; [Pull requests](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#pull-requests) and
+[Batches for native code](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#batches-for-native-code) say what a pull request must
 bring. Lows and nits a review leaves at merge go into the author's next pull request; section 6
 lists the ones no one has picked up yet.
 
