@@ -3097,6 +3097,18 @@ mod tests {
         assert_eq!(t.expression_alt_buffer(), 0x7f10_0000);
     }
 
+    /// xNVSE's reference-cache fix: off until xNVSE switches it on, then on for a real thread's
+    /// engine too.
+    #[test]
+    fn the_script_reference_cache_fix_reaches_the_threads() {
+        let mut e = engine();
+        assert!(!e.script_reference_cache_fix());
+        e.enable_script_reference_cache_fix();
+        let mut t = engine();
+        t.extend = e.extend.for_thread();
+        assert!(t.script_reference_cache_fix());
+    }
+
     /// A caller mark: none without a user; with one, set until its guard drops (also on an
     /// unwinding panic, as a guest exception unwinds), per game thread and site; taken once.
     #[test]
