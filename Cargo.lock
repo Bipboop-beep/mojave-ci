@@ -1356,6 +1356,9 @@ dependencies = [
 [[package]]
 name = "mod-install"
 version = "0.1.0"
+dependencies = [
+ "game-folders",
+]
 
 [[package]]
 name = "mp3"

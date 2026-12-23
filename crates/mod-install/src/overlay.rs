@@ -150,7 +150,8 @@ pub struct Built {
     pub removed: u64,
     /// Mods' files copied because a hard link could not reach them.
     pub copied: u64,
-    /// A script extender's plugin folder or a DLL among the mods: not used.
+    /// A script extender plugin among the mods that nv-rs has not built in
+    /// ([`plugin_not_built_in`]): not used.
     pub extender_plugins: bool,
     /// Installed mods' plugins added after the loose folder's own `plugins.txt`, which did not
     /// name them.
@@ -364,6 +365,21 @@ fn source(entry: &std::fs::DirEntry, game: bool) -> std::io::Result<Option<Sourc
 /// A name's key: Unicode lower case (Windows compares names without case, beyond ASCII too).
 fn key_of(spelled: &str) -> String {
     spelled.to_lowercase()
+}
+
+/// Whether a mod's file (its name from the game's folder, such as `Data/NVSE/Plugins/x.dll`) is a
+/// script extender plugin nv-rs has not built in: a DLL right in `Data/NVSE/Plugins` (any case),
+/// where xNVSE loads its plugins from, other than [`game_folders::BUILT_IN_NVSE_PLUGINS`]. The
+/// rule of [`game_folders::nvse_plugins_not_built_in`], which reads a folder.
+pub(crate) fn plugin_not_built_in(spelled: &str) -> bool {
+    let lower = spelled.to_ascii_lowercase();
+    lower
+        .strip_prefix("data/nvse/plugins/")
+        .is_some_and(|name| {
+            !name.contains('/')
+                && Path::new(name).extension().is_some_and(|x| x == "dll")
+                && !game_folders::BUILT_IN_NVSE_PLUGINS.contains(&name)
+        })
 }
 
 /// The folder's wanted names: by [`key_of`], (own spelling, source); and its folders by key,
@@ -801,8 +817,7 @@ pub fn build_with(
     for (spelled, s) in wanted.files.values() {
         if !s.game {
             built.mod_files += 1;
-            let text = spelled.to_ascii_lowercase();
-            if text.contains("/nvse/") || text.ends_with(".dll") {
+            if plugin_not_built_in(spelled) {
                 built.extender_plugins = true;
             }
         }

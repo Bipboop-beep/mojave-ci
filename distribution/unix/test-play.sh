@@ -479,6 +479,8 @@ mkdir "$game29/Data/NVSE/Plugins/Backup.dll"
 echo x >"$game29/Data/NVSE/Plugins/kNVSE.dll"
 echo x >"$game29/Data/NVSE/Plugins/jip_nvse.dll"
 echo x >"$game29/Data/NVSE/Plugins/jip_nvse.ini"
+echo x >"$game29/Data/NVSE/Plugins/ui_organizer.dll"
+echo x >"$game29/Data/NVSE/Plugins/JohnnyGuitarNVSE.dll"
 echo x >"$game29/Data/NVSE/Plugins/Example.dll"
 echo x >"$game29/Data/NVSE/Plugins/example.DLL"
 echo x >"$game29/Data/NVSE/Plugins/.Hidden Plugin.dll"
@@ -497,7 +499,9 @@ check "29 no mods build" '! printf "%s" "$out" | grep -q "^built:" && [ ! -e "$o
 check "29 manager profile saves" 'printf "%s" "$out" | grep -qF "NV_SAVE_OUT=$own29/manager/Documents/My Games/FalloutNV/Saves"'
 check "29 a plugin that can't load, named once in the log" '[ "$(cat "$own29"/logs/game-*.log | grep -c "plugin kNVSE.dll can")" = 1 ]'
 check "29 a directory with a DLL suffix is ignored" '! cat "$own29"/logs/game-*.log | grep -q "Backup.dll"'
-check "29 a built-in plugin not named" '! cat "$own29"/logs/game-*.log | grep -q "jip_nvse"'
+check "29 a built-in plugin not named" '! cat "$own29"/logs/game-*.log | grep -q -e "jip_nvse" -e "ui_organizer"'
+check "29 JohnnyGuitar, not switched on in any preset, is named" '[ "$(grep -c "plugin JohnnyGuitarNVSE[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
+check "29 the line names what is built in" 'grep -qF "(xNVSE, JIP LN and UI Organizer are built in)" "$own29"/logs/game-*.log'
 check "29 case variants of one plugin produce one warning" '[ "$(grep -ic "plugin example[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
 check "29 a hidden plugin is also named once" '[ "$(grep -ic "plugin [.]hidden plugin[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
 check "29 a file named .dll has no extension" '! grep -qi "plugin [.]dll can" "$own29"/logs/game-*.log'
