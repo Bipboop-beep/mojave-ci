@@ -1,0 +1,33 @@
+# Round trip (a save loaded from the main menu and saved again at once, the console open):
+# what one actor's low process does from the load to the save. The reference here is
+# 00104c79 (GSChetRef), whose saved form list number (process +0x50, 16 bits) the original
+# writes as 0x0040 and the port as 0. Word counts checked against the exe's `RET n`.
+# The buffer words of the load and save functions are pointers (`p`), though the translations
+# take them as plain words.
+# The dumps are the process's +0x44..+0x5b: four form pointers, the form list number at +0x50.
+# An actor's process is the word at its +0x68; its form id is at +0xc.
+# Result (2026-12-23): the constructor 00906dc0 never writes +0x50 and the level copy 00907510
+# does not copy it, so a process made new between the load and the save keeps what the heap
+# block held before; the original saves that.
+0086e650 frame    p               void Main::OnIdle
+00906dc0 thiscall p               ptr  LowProcess constructor (no map name) dump=this+0x44:0x18 rdump=this+0x44:0x18
+00907510 thiscall pp              void LowProcess level copy (BaseProcess::Copy calls it) dump=w1+0x44:0x18 rdump=this+0x44:0x18
+008d0660 thiscall pp              void BaseProcess::Copy
+00931920 thiscall pb              u8   MobileObject::ChangeProcessLevel when=*(this+0xc)==0x00104c79
+0096d810 thiscall p               void ProcessLists::UpdateProcessLists
+009320e0 thiscall ppp             void MobileObject::LoadGame when=*(this+0xc)==0x00104c79 rdump=this+0x68:4 rdump=*(this+0x68)+0x44:0x18
+00932a00 thiscall pp              void MobileObject::LoadGame_ov2 when=*(this+0xc)==0x00104c79 rdump=this+0x68:4 rdump=*(this+0x68)+0x44:0x18
+00932490 thiscall ppp             void MobileObject::InitLoadGame when=*(this+0xc)==0x00104c79 dump=*(this+0x68)+0x44:0x18 rdump=*(this+0x68)+0x44:0x18
+00910630 thiscall pp              void LowProcess::LoadGame_ov2 rdump=this+0x44:0x18
+00910820 thiscall pp              void LowProcess::InitLoadGame_ov2 dump=this+0x44:0x18 rdump=this+0x44:0x18
+00910250 thiscall pwww            void LowProcess::InitLoadGame dump=this+0x44:0x18 rdump=this+0x44:0x18
+00913250 thiscall pp              void LowProcess::LoadPackageFromExtraData when=*(w1+0xc)==0x00104c79 dump=this+0x44:0x18 rdump=this+0x44:0x18
+0090ad40 thiscall pp              void LowProcess::Update when=*(w1+0xc)==0x00104c79 dump=this+0x44:0x18
+0090c360 thiscall ppf             void LowProcess::Update_ov2 when=*(w1+0xc)==0x00104c79
+0090c3e0 thiscall ppb             void LowProcess::UpdateMissedPackages when=*(w1+0xc)==0x00104c79
+009082d0 thiscall ppp             ptr  LowProcess::GetTargetForPackage when=*(w1+0xc)==0x00104c79 dump=this+0x44:0x18 rdump=this+0x44:0x18
+00908bf0 thiscall pp              u8   LowProcess::SetTargetForPackage when=*(w1+0xc)==0x00104c79
+008a6ce0 thiscall pbb             void Actor::EvaluatePackage when=*(this+0xc)==0x00104c79
+008aaf40 thiscall pp              void Actor::SaveGame when=*(this+0xc)==0x00104c79 dump=this+0x68:4 dump=*(this+0x68)+0x44:0x18
+00932880 thiscall pp              void MobileObject::SaveGame_ov2 when=*(this+0xc)==0x00104c79 dump=this+0x68:4 dump=*(this+0x68)+0x44:0x18
+00910450 thiscall pp              void LowProcess::SaveGame_ov2 dump=this+0x44:0x18
