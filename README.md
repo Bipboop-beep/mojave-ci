@@ -51,15 +51,16 @@ the nv-rs community fork. Neither project includes the game or its add-ons.
 
 ## Roadmap
 
-Updated 2026-12-23
+Updated 2026-12-24
 
 | Milestone | Status | Tasks done | What we’re working toward |
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 5 of 36 | Check the converted code, remove unnecessary dependencies and move game data beyond the original memory limit. |
-| Game testing | Planned | 0 of 28 | Play through the game, load old saves, try real mod lists and check for stutter on the same hardware. |
+| Engine review | In progress | 5 of 35 | Check the converted code, take the built-in script extender and its three plugins out, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Game testing | Planned | 0 of 30 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | Planned | 0 of 7 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
+| After the first release | Planned | 0 of 4 | Look into mods that need the script extender or other plugins, and into engine modules that players install separately. |
 
 Work can overlap. The counts track completed tasks, which vary in size
 and can change as we find problems. They don’t predict a release date.
@@ -80,13 +81,14 @@ along the same route on the same machine. Faster rendering should leave
 movement, combat and script timing alone.
 
 **Mods.** Full compatibility is a goal. The first release will be the
-game alone, with the script extender as an optional install, as with
-the original. Mods that need JIP LN NVSE, JohnnyGuitar NVSE, UI
-Organizer or another plugin come after it. Today’s program still has
-parts of the script extender and of those three plugins built in. The
-engine can’t load external 32-bit plugin DLLs directly. We need to
-check which mods work unchanged, including what happens when you save,
-quit and come back.
+game alone, without the script extender. Mods that need the script
+extender, or a plugin such as JIP LN NVSE, JohnnyGuitar NVSE or UI
+Organizer, aren’t part of it. Whether and how they’ll run later is
+still open. Today’s program still has parts of the script extender and
+of those three plugins built in. They come out of the code before the
+first release. The engine can’t load external 32-bit plugin DLLs
+directly. We need to check which mods work unchanged, including what
+happens when you save, quit and come back.
 
 **Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
 engine in one application. We want to be able to change how the engine
@@ -94,7 +96,7 @@ draws a scene without touching the rules that decide who’s in it.
 
 ## What’s compared with the original?
 
-Updated 2026-12-23. The original is the game’s own program,
+Updated 2026-12-24. The original is the game’s own program,
 `FalloutNV.exe` of the unmodded PC game, version `1.4.0.525`, running
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
@@ -152,19 +154,20 @@ both games.
   they started together, so there’s nothing to compare with yet.
 - **Pictures.** We count the pixels that differ by more than 8 of 255
   steps. Indoors it’s about 3%, against 0.1% between two runs of the
-  original. Outdoors MCI differs from the original in 10 to 39%, and
+  original. Outdoors MCI differs from the original in 10 to 41%, and
   two runs of the original differ in 8 to 16%. The widest gap is the
-  picture after saving: 21 and 39%, against 9% between the two
-  originals. Indoors and after saving, MCI is further from the original
-  than the original is from itself, so the pictures don’t meet
+  picture after saving: 21 to 41%, against 9% between the two
+  originals. In every picture of the world, MCI is further from the
+  original than the original is from itself, on the street only
+  slightly. So the pictures don’t meet
   [our own standard](#project-principles) yet.
 
 **Not yet.** Fights after the first hit, quests and dialogue in play,
-physics, sound, play on several threads, the fixes a normal start
-turns on, the code around the engine (the window, input and the
-built-in script extender), mods, Windows, Apple silicon, and most of
-the other 42,000 functions. These checks show where we’ve looked. They
-don’t show that MCI plays like the original.
+physics, sound, frame times, play on several threads, the fixes a
+normal start turns on, the code around the engine (the window, input
+and the built-in script extender), mods, Windows, Apple silicon, and
+most of the other 42,000 functions. These checks show where we’ve
+looked. They don’t show that MCI plays like the original.
 
 ## Project principles
 

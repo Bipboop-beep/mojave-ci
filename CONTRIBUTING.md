@@ -57,6 +57,12 @@ How much you have to show depends on the original itself:
   the change can land that way, and the README then
   [names it](README.md#whats-compared-with-the-original).
 
+MCI doesn't meet all of this yet, and the README
+[says where](README.md#whats-compared-with-the-original). Where it
+misses the standard today, your change must not take it further from
+the original. Run the same comparison before and after your change and
+show both results. If a picture changes, say why.
+
 CI has no copy of the game, so it can't run the original. A person runs
 the comparisons and commits a record of the run, and `scripts/check`
 checks that the record names the code it's given. Maintainers rerun the
@@ -89,8 +95,9 @@ comparisons before merging a pull request from outside.
 - **Nothing reaches your change? Add that first.** Put the function on
   nv-pure's list, which `run.py --accept` then takes into its lists, or
   record a route that runs it, and show the result before your change.
-  A change to game logic waits for that wherever a comparison is
-  possible. Where none is, it's unchecked: say why in the pull request.
+  A change to game logic waits for that wherever something can test
+  it. Where nothing can yet, it's unchecked: say why in the pull
+  request.
 - **Don't add to the lists.** They hold the inputs where MCI still
   differs from the original or can't be compared. When your change fixes
   one, run `run.py --accept`, check that the diff of the lists shows
