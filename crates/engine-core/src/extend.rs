@@ -2486,7 +2486,8 @@ impl Engine {
         self.extend.expression_alt_buffer = buffer;
     }
 
-    /// Whether xNVSE installed its stale reference fix (005AC530, `Hook_Script_Init`).
+    /// Whether xNVSE's stale reference fix is on (005AC530, `Hook_Script_Init`; the host's row
+    /// `NV_NVSE_REF_RELOAD`).
     /// The game's reference lookup reloads the form from the local even on repeated lookups.
     #[inline]
     pub fn script_reference_cache_fix(&self) -> bool {
@@ -3097,7 +3098,7 @@ mod tests {
         assert_eq!(t.expression_alt_buffer(), 0x7f10_0000);
     }
 
-    /// xNVSE's reference-cache fix: off until xNVSE switches it on, then on for a real thread's
+    /// xNVSE's reference-cache fix: off until its row switches it on, then on for a real thread's
     /// engine too.
     #[test]
     fn the_script_reference_cache_fix_reaches_the_threads() {

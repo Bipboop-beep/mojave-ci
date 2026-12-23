@@ -57,6 +57,7 @@ pub static FIXES: &[Fix] = &[
     SCRIPT_UI_SORT_PATHS,
     SCRIPT_LIST_GUARD,
     XNVSE_EXTRACT_ARGS,
+    SCRIPT_REFERENCE_RELOAD,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,
     LOAD_STEPS,
@@ -576,6 +577,22 @@ fn install_xnvse_extract_args(e: &mut Engine) {
     nvse::args::set_game_inline(e, true);
 }
 
+/// xNVSE's `kResolveRefVarPatchAddr` (`005ac530`, `Hook_Script_Init`): the game keeps the last
+/// reference a script looked up (script, index, locals) and answers it again without reading the
+/// variable, so a script that has assigned another form since gets the old one. xNVSE makes the
+/// lookup read the variable each time. It changes the game's own scripts too, so it is a row.
+pub const SCRIPT_REFERENCE_RELOAD: Fix = Fix {
+    name: "script references read again after an assignment",
+    env: "NV_NVSE_REF_RELOAD",
+    addresses: &[],
+    summary: "a script that assigns another form to a reference variable gets the new form at its next use, as with xNVSE; the game can answer the old one",
+    install: install_script_reference_reload,
+};
+
+fn install_script_reference_reload(e: &mut Engine) {
+    e.enable_script_reference_cache_fix();
+}
+
 pub const SCRIPT_UI_SORT_PATHS: Fix = Fix {
     name: "script UI list sort by nested paths",
     env: "NV_NVSE_UI_SORT_PATHS",
@@ -734,6 +751,7 @@ const NO_ADDRESS: &[&str] = &[
     SCRIPT_UI_SORT_PATHS.name,
     SCRIPT_LIST_GUARD.name,
     XNVSE_EXTRACT_ARGS.name,
+    SCRIPT_REFERENCE_RELOAD.name,
     SHADER_WARM.name,
     DEAD_LIGHTS.name,
     THREAD_HEAP.name,
@@ -2157,6 +2175,20 @@ mod tests {
         assert!(!nvse::args::game_inline(&mut e));
         (XNVSE_EXTRACT_ARGS.install)(&mut e);
         assert!(nvse::args::game_inline(&mut e));
+    }
+
+    /// Script references are read again in the fixes preset only. (That the built-in xNVSE, which is
+    /// in every preset, leaves the game's own lookup alone: `crates/nvse`'s compile_script_tests.)
+    #[test]
+    fn the_reference_reload_is_a_row_of_the_fixes_preset() {
+        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
+            .unwrap()
+            .is_on(&SCRIPT_REFERENCE_RELOAD));
+        assert!(!Choice::vanilla().is_on(&SCRIPT_REFERENCE_RELOAD));
+        let mut e = Engine::new();
+        assert!(!e.script_reference_cache_fix());
+        (SCRIPT_REFERENCE_RELOAD.install)(&mut e);
+        assert!(e.script_reference_cache_fix());
     }
 
     /// Freeze the three owners at their second lock. Try rather than block so the vanilla

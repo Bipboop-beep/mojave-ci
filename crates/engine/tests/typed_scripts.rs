@@ -1174,11 +1174,11 @@ fn scripts_referenced_object() {
 
 // A loop compares each form to its target through the same ref local, skipping
 // the first form. Vanilla sees its cached answer again. xNVSE's 005AC530
-// patch makes the second comparison see the second form.
+// patch (the host's row `NV_NVSE_REF_RELOAD`) makes the second comparison see the second form.
 #[test]
-fn script_iteration_reloads_reassigned_reference_with_xnvse() {
+fn script_iteration_reloads_reassigned_reference_with_xnvses_fix() {
     for typed in [false, true] {
-        for xnvse in [false, true] {
+        for reload in [false, true] {
             let mut e = Engine::new_untyped_for_test();
             if typed {
                 e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
@@ -1188,8 +1188,8 @@ fn script_iteration_reloads_reassigned_reference_with_xnvse() {
                 if typed { Mode::On } else { Mode::Off }
             );
             world(&mut e);
-            if xnvse {
-                nvse::compile_hooks::install(&mut e);
+            if reload {
+                e.enable_script_reference_cache_fix();
             }
             let first = form(&mut e, 0x3a, 0);
             let second = form(&mut e, 0x3a, 0);
@@ -1217,8 +1217,8 @@ fn script_iteration_reloads_reassigned_reference_with_xnvse() {
             });
             assert_eq!(
                 matched,
-                xnvse.then_some(second_id),
-                "typed={typed}, xNVSE={xnvse}",
+                reload.then_some(second_id),
+                "typed={typed}, reload={reload}",
             );
         }
     }

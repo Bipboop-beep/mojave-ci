@@ -235,6 +235,7 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bNVSEUISortPaths", "Mod menu list sorting fix", "Mods' menu lists sorted by something inside each item sort every item, not only the first."),
     ("bNVSEListGuard", "Script loops and long names fix", "Mod scripts that walk a list that loops back, scan too far, or pass a very long name no longer stop or hang the game."),
     ("bNVSEExtractArgs", "xNVSE expressions in scripts", "Mods' scripts written for xNVSE (expressions in the game's commands) run as with xNVSE; off, such a script can crash the game."),
+    ("bNVSERefReload", "Script variable reuse fix", "A mod's script that puts another object into a reference variable uses the new one, as with xNVSE; off, it can get the old one again, as in the original."),
     ("bHavokRefCounts", "No physics wait", "The game no longer waits for the physics step to end each time it takes up or lets go of a physics object, so frames stall less. Still being checked."),
 ];
 
