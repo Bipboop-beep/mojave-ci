@@ -62,16 +62,16 @@ intend to submit.
 ```sh
 scripts/check
 cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
+cargo clippy --locked -p game-folders -p mod-archive -p mod-install --all-targets -- -D warnings
+cargo test --locked -p game-folders -p mod-archive -p mod-install
 ```
 
 Compile for Windows and macOS as well. This needs no linker for those systems.
 
 ```sh
 rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin
-cargo check --locked --workspace --all-targets --target x86_64-pc-windows-msvc
-cargo check --locked --workspace --all-targets --target aarch64-apple-darwin
+cargo check --locked -p game-folders -p mod-archive -p mod-install --all-targets --target x86_64-pc-windows-msvc
+cargo check --locked -p game-folders -p mod-archive -p mod-install --all-targets --target aarch64-apple-darwin
 ```
 
 `scripts/check` finds whitespace errors in uncommitted changes and in commits
@@ -85,6 +85,11 @@ CI runs the cargo commands on Linux when a push to `main` or a pull request
 changes the crates, the Cargo files or the toolchain. Maintainers start the
 tests on Windows and macOS by hand. Use locked dependencies and run the same
 checks locally and in CI.
+
+CI builds and tests these three crates. The engine crates taken over from nv-rs
+are not built or tested by this repository's CI yet, because that needs more
+memory and time than its runners have. Until that exists, say in the commit
+message what you built and tested and where.
 
 ## Engineering rules
 
