@@ -1,10 +1,15 @@
-# Mojave Conservation Initiative (MCI)
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/mci-logo-dark.svg">
+    <img src="docs/mci-logo.svg" alt="Mojave Conservation Initiative (MCI)" width="420">
+  </picture>
+</h1>
 
 MCI aims to keep Fallout: New Vegas playable on current and future systems
 while preserving the original experience. It continues the nv-rs conversion into a
 modular, native 64-bit Rust engine.
 
-[Website](https://mojave-ci.pages.dev/) · [Discord](https://discord.gg/c4G6PZBrdK) ·
+[Website](https://mojaveconservationinitiative.org/) · [Discord](https://discord.gg/c4G6PZBrdK) ·
 [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 **Open for contributions.** There is no playable MCI release yet. Players

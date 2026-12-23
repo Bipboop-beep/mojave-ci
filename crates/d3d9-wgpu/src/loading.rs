@@ -2,12 +2,12 @@
 //! start's pipelines, [`crate::prepare`]), and over the game's start until its first picture
 //! ([`crate::device::Device`]'s start): a television test card in the style of the 1950s (our
 //! own, drawn here: sepia rings, crosshairs with tick marks, corner targets, a light film grain
-//! and a vignette), the nv-rs logo in its centre, a PLEASE STAND BY banner, a bar with the step's
+//! and a vignette), the MCI logo in its centre, a PLEASE STAND BY banner, a bar with the step's
 //! progress, the step's line and the last lines the run printed, scaled to the window. Whoever
 //! does the long step gives it a [`Progress`]; the same numbers go to the log, for a launcher to
 //! read.
 //!
-//! The logo is the 256 by 256 image in the port's icon (`viewer/nv-rs.ico`, the exe's icon: a PNG
+//! The logo is the 256 by 256 image in the port's icon (`viewer/mci.ico`, the exe's icon: a PNG
 //! there, read with the plugin reader's zlib decoder), else its 128 by 128 one, toned sepia and
 //! drawn at a whole multiple of its size (no blur). The text is drawn by Windows' GDI into a
 //! bitmap at the size it is shown, in fonts Windows has (Arial Black, Arial, Consolas); elsewhere
@@ -31,7 +31,7 @@ pub struct Progress {
 
 /// The icon's `size` by `size` 32-bit image: rows top first, B, G, R, A bytes.
 fn icon_image(size: u32) -> Option<(u32, u32, Vec<u8>)> {
-    const ICO: &[u8] = include_bytes!("../../../viewer/nv-rs.ico");
+    const ICO: &[u8] = include_bytes!("../../../viewer/mci.ico");
     let count = u16::from_le_bytes([*ICO.get(4)?, *ICO.get(5)?]) as usize;
     for i in 0..count {
         let e = ICO.get(6 + 16 * i..6 + 16 * i + 16)?;
@@ -137,17 +137,23 @@ fn png_bgra(png: &[u8], size: u32) -> Option<(u32, u32, Vec<u8>)> {
     Some((size, size, out))
 }
 
-/// The logo's images from the icon, largest first, toned to the card's sepia (its ink to its
-/// paper by brightness; the alpha kept).
+/// The logo's images from the icon, largest first, printed on the card in its ink: the icon's
+/// darkest colour is full ink, its lightest (the tile behind the logo) shows the card.
 fn logos() -> Vec<(u32, u32, Vec<u8>)> {
+    let light = |p: &[u8]| {
+        (0.114 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.299 * f32::from(p[2])) / 255.0
+    };
     let mut out: Vec<_> = [256, 128].into_iter().filter_map(icon_image).collect();
     for (_, _, px) in &mut out {
+        let (dark, pale) = px
+            .chunks_exact(4)
+            .filter(|p| p[3] == 255)
+            .map(light)
+            .fold((1.0f32, 0.0f32), |(d, l), v| (d.min(v), l.max(v)));
         for p in px.chunks_exact_mut(4) {
-            let l = (0.114 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.299 * f32::from(p[2]))
-                / 255.0;
-            for (c, (dark, light)) in p.iter_mut().zip([(0.12, 0.66), (0.16, 0.80), (0.20, 0.87)]) {
-                *c = (255.0 * (dark + (light - dark) * l)).round() as u8;
-            }
+            let ink = ((pale - light(p)) / (pale - dark).max(0.01)).clamp(0.0, 1.0);
+            let alpha = (f32::from(p[3]) * ink).round() as u8;
+            p.copy_from_slice(&[31, 41, 51, alpha]);
         }
     }
     out

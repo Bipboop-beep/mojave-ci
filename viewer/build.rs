@@ -1,4 +1,4 @@
-//! The exe's icon: `nv-rs.ico` (Vault Boy holding the nv-rs cartridge, 16 to 256 pixels)
+//! The exe's icon: `mci.ico` (the MCI logo, 16 to 256 pixels)
 //! becomes the viewer's icon resource on Windows with the MSVC linker.
 //!
 //! No resource compiler is needed. The build writes the `.res` file itself:
@@ -48,17 +48,17 @@ fn u32_at(b: &[u8], at: usize) -> u32 {
 }
 
 fn main() {
-    println!("cargo:rerun-if-changed=nv-rs.ico");
+    println!("cargo:rerun-if-changed=mci.ico");
     println!("cargo:rerun-if-changed=build.rs");
     let windows = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
     let msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     if !(windows && msvc) {
         return;
     }
-    let ico = fs::read("nv-rs.ico").expect("viewer/nv-rs.ico");
+    let ico = fs::read("mci.ico").expect("viewer/mci.ico");
     assert!(
         ico.len() >= 6 && u16_at(&ico, 0) == 0 && u16_at(&ico, 2) == 1,
-        "nv-rs.ico is not an icon file"
+        "mci.ico is not an icon file"
     );
     let count = usize::from(u16_at(&ico, 4));
     let mut res = Vec::new();
@@ -68,7 +68,7 @@ fn main() {
     group.extend_from_slice(&ico[0..6]);
     assert!(
         ico.len() >= 6 + 16 * count,
-        "nv-rs.ico's directory is cut short"
+        "mci.ico's directory is cut short"
     );
     for k in 0..count {
         let dir = 6 + 16 * k;
@@ -77,7 +77,7 @@ fn main() {
         let image = offset
             .checked_add(size)
             .and_then(|end| ico.get(offset..end))
-            .expect("nv-rs.ico: an image runs past the end of the file");
+            .expect("mci.ico: an image runs past the end of the file");
         let id = u16::try_from(k + 1).expect("fewer than 65535 images");
         entry(&mut res, RT_ICON, id, 0x1010, image);
         group.extend_from_slice(&ico[dir..dir + 12]);
