@@ -310,25 +310,49 @@ fn plain_words(why: &str, usual: String) -> String {
     usual
 }
 
-/// Writes `bytes` to the temporary file `temporary`. Off Windows a file (or a link) already there
-/// is removed first (a link, not where it leads) and the file is made new, so a link planted under
-/// the temporary name cannot be written through.
+/// Writes `bytes` to the temporary file `temporary` and waits until the system has them on the
+/// disk itself ([`on_disk`]), so the rename that follows never gives the save's name to bytes
+/// still only in memory: a power loss right after would leave an empty or cut-short save where
+/// a whole one was. Off Windows a file (or a link) already there is removed first (a link, not
+/// where it leads) and the file is made new, so a link planted under the temporary name cannot
+/// be written through.
 fn write_part(temporary: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
     #[cfg(not(windows))]
-    {
-        use std::io::Write;
+    let mut file = {
         match std::fs::remove_file(temporary) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
-        let mut file = std::fs::OpenOptions::new()
+        std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(temporary)?;
-        file.write_all(bytes)
-    }
+            .open(temporary)?
+    };
     #[cfg(windows)]
-    std::fs::write(temporary, bytes)
+    let mut file = std::fs::File::create(temporary)?;
+    file.write_all(bytes)?;
+    on_disk(&file)
+}
+
+/// `file`'s bytes on the disk itself, not only handed to the system (`sync_all`). It waits for
+/// the disk, which is why the copy-out's disk work has a thread of its own.
+fn on_disk(file: &std::fs::File) -> std::io::Result<()> {
+    #[cfg(test)]
+    if tests::SYNC_FAILS.get() {
+        return Err(std::io::Error::other("the test's disk refused the sync"));
+    }
+    file.sync_all()
+}
+
+/// Off Windows, after a rename in `folder`: the folder's entries on the disk too, so the new save
+/// is the one found after a power loss. The answer is not looked at: some file systems refuse to
+/// sync a folder, and the save is whole either way (the one before the rename, or the new one).
+#[cfg(not(windows))]
+fn folder_on_disk(folder: &Path) {
+    if let Ok(folder) = std::fs::File::open(folder) {
+        let _ = folder.sync_all();
+    }
 }
 
 /// A warning the player can't miss: a line in the log, and a message box (from its own thread,
@@ -748,6 +772,10 @@ fn run_checked(
                 .map_or(Ok(()), std::fs::create_dir_all)
                 .and_then(|()| write_part(temporary, bytes))
                 .and_then(|()| std::fs::rename(temporary, target));
+            #[cfg(not(windows))]
+            if let (Ok(()), Some(folder)) = (&written, target.parent()) {
+                folder_on_disk(folder);
+            }
             match (written, copied) {
                 (Ok(()), Some(name)) => Ok(Some(format!("NV_SAVE_OUT: copied {name}"))),
                 (Ok(()), None) => Ok(None),
@@ -974,6 +1002,50 @@ pub fn finish(e: &Engine) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// Set by a test on its own thread: [`on_disk`] answers with an error there.
+        pub(super) static SYNC_FAILS: std::cell::Cell<bool> =
+            const { std::cell::Cell::new(false) };
+    }
+
+    /// A save whose bytes the system could not put on the disk does not get the save's name: the
+    /// save already there stays as it was, and the failure is said. Once the disk takes the
+    /// bytes, the same job replaces it.
+    #[test]
+    fn a_save_not_on_the_disk_does_not_replace_the_one_there() {
+        let dir = std::env::temp_dir().join(format!("nv-save-sync-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("quick.fos"), b"the save before").unwrap();
+        let job = Job::Write {
+            key: b"quick.fos".to_vec(),
+            dir: Some(dir.clone()),
+            target: dir.join("quick.fos"),
+            temporary: dir.join("quick.fos.part"),
+            bytes: b"the new save".to_vec(),
+            copied: Some("quick.fos".into()),
+        };
+        SYNC_FAILS.set(true);
+        let refused = run_checked(&job, &|_| None);
+        SYNC_FAILS.set(false);
+        let line = refused.unwrap_err();
+        assert!(line.contains("quick.fos not copied"), "{line}");
+        assert_eq!(
+            std::fs::read(dir.join("quick.fos")).unwrap(),
+            b"the save before"
+        );
+        assert_eq!(
+            run_checked(&job, &|_| None),
+            Ok(Some("NV_SAVE_OUT: copied quick.fos".into()))
+        );
+        assert_eq!(
+            std::fs::read(dir.join("quick.fos")).unwrap(),
+            b"the new save"
+        );
+        assert!(!dir.join("quick.fos.part").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_players_folders_are_refused_and_scratch_folders_taken() {
