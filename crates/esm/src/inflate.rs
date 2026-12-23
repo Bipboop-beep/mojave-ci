@@ -1,3 +1,5 @@
+// The Huffman decoding is an altered version of zlib's contrib/puff/puff.c, Copyright (C)
+// 2002-2013 Mark Adler, zlib licence: see ../LICENSE-puff.
 //! A self-contained zlib (RFC 1950) / DEFLATE (RFC 1951) decoder.
 //!
 //! Compressed records in Fallout 3 / New Vegas plugins store their subrecords

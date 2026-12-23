@@ -1,3 +1,6 @@
+// Block decoding and set-up closely match FFmpeg's libavcodec/binkaudio.c, Copyright (c) 2007-2010
+// Peter Ross, Copyright (c) 2009 Daniel Verkamp, LGPL-2.1 or later, used under the GPL-3.0;
+// translated to Rust and changed 2026-10-06: see ../NOTICE.
 //! Bink audio, the DCT variant (the one the game's intro uses).
 //!
 //! Each frame's audio packet starts with the number of bytes of 16-bit PCM

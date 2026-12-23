@@ -1,3 +1,5 @@
+// The occlusion shader (AO) is adapted from XeGTAO, Copyright (C) 2016-2021, Intel Corporation,
+// MIT licence: see ../LICENSE-XeGTAO.
 //! New lighting (port-added, not in the original; off by default): ambient occlusion, one
 //! screen-space step on the finished 3D scene. Turned on by `[nv-rs Display] bAmbientOcclusion=1`
 //! in the run's `Fallout.ini` or `NV_AO=1` (`host::fixes::Choice::ambient_occlusion`); wgpu only,

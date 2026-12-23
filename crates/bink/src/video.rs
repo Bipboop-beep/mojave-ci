@@ -1,3 +1,6 @@
+// Follows FFmpeg's libavcodec/bink.c and binkdsp.c, Copyright (c) 2009 Konstantin Shishkov,
+// Copyright (C) 2011 Peter Ross, LGPL-2.1 or later, used under the GPL-3.0; translated to Rust and
+// changed 2026-10-06: see ../NOTICE.
 //! Bink 1 video frames.
 //!
 //! A frame holds up to four planes (alpha, luma, and two chroma planes at

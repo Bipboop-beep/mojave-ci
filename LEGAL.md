@@ -126,6 +126,17 @@ terms, whose notice must be kept:
 - `crates/johnnyguitar` builds JohnnyGuitar NVSE 5.28 (carxt and its contributors) in,
   piece by piece; JohnnyGuitar NVSE is under the LGPL-2.1, used here
   under the GPL-3.0 (this repository's LICENSE) as its section 3 allows; see [crates/johnnyguitar/NOTICE](crates/johnnyguitar/NOTICE).
+- `crates/bink`'s video decoder (`src/video.rs`) and the block decoding of its audio decoder
+  (`src/audio.rs`) follow FFmpeg's Bink decoders (Konstantin Shishkov, Peter Ross, Daniel Verkamp;
+  LGPL-2.1 or later), translated to Rust and changed. They are used here under the GPL-3.0 as
+  section 3 of that licence allows, and the MIT terms above do not cover them; see
+  [crates/bink/NOTICE](crates/bink/NOTICE).
+- The Huffman decoding in `crates/esm/src/inflate.rs` is an altered version of zlib's
+  `contrib/puff/puff.c` (Mark Adler, zlib licence); the notice is in
+  [crates/esm/LICENSE-puff](crates/esm/LICENSE-puff).
+- The ambient occlusion shader in `crates/d3d9-wgpu/src/scene_light.rs` is adapted from XeGTAO
+  (Intel Corporation, MIT licence); the notice is in
+  [crates/d3d9-wgpu/LICENSE-XeGTAO](crates/d3d9-wgpu/LICENSE-XeGTAO).
 - These notices, and those above, are in every package's licenses folder, Windows', Linux's and
   macOS' (distribution/notices.txt lists them, every package script copies that list, and the
   package is refused when one is missing).

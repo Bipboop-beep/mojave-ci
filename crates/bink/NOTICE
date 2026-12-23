@@ -1,0 +1,23 @@
+The video decoder of this crate (src/video.rs) follows FFmpeg's Bink video decoder
+(libavcodec/bink.c and libavcodec/binkdsp.c, https://github.com/FFmpeg/FFmpeg; compared with
+release n6.1), translated to Rust and changed on 2026-10-06 to give the output of the game's
+binkw32.dll. The block decoding and set-up of the audio decoder (src/audio.rs) closely match
+FFmpeg's Bink audio decoder (libavcodec/binkaudio.c; compared with branch release/0.6) and come
+under the same notice; translated to Rust and changed on 2026-10-06. No C is included.
+
+  Bink video decoder
+  Copyright (c) 2009 Konstantin Shishkov
+  Copyright (C) 2011 Peter Ross <pross@xvid.org>
+
+  Bink DSP routines
+  Copyright (c) 2009 Konstantin Shishkov
+
+  Bink Audio decoder
+  Copyright (c) 2007-2010 Peter Ross (pross@xvid.org)
+  Copyright (c) 2009 Daniel Verkamp (daniel@drv.nu)
+
+FFmpeg's files are licensed under the GNU Lesser General Public License, version 2.1 or later.
+They are used here under section 3 of that licence, which lets a work be distributed under the
+GNU General Public License instead: version 3, whose text is this repository's LICENSE. They
+come WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE.

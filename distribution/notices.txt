@@ -18,3 +18,6 @@ vendor/wgpu-hal/LICENSE.APACHE	LICENSE-wgpu-hal.APACHE
 vendor/wgpu-hal/LICENSE.MIT	LICENSE-wgpu-hal.MIT
 crates/johnnyguitar/NOTICE	NOTICE-johnnyguitar
 crates/engine-platform/data/LICENSE-SDL_GameControllerDB	LICENSE-SDL_GameControllerDB
+crates/bink/NOTICE	NOTICE-bink
+crates/esm/LICENSE-puff	LICENSE-puff
+crates/d3d9-wgpu/LICENSE-XeGTAO	LICENSE-XeGTAO

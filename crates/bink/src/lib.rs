@@ -10,8 +10,9 @@
 //! the install, and the aim is to produce exactly what that library
 //! produces. Its fixed tables (coefficient order, run patterns, Huffman
 //! codes and both dequantization tables) were read out of that DLL (see
-//! `tables`), and the transform follows the DLL's own code. The bitstream
-//! layout follows the public descriptions of the format.
+//! `tables`). The video decoding, its transform included, follows FFmpeg's
+//! Bink decoder, changed to give what the DLL gives; the audio block
+//! decoding follows FFmpeg's Bink audio decoder (see the crate's `NOTICE`).
 //!
 //! Checked against the library: `research/nv-oracle`'s `nv-bink` decodes a
 //! movie with the install's `binkw32.dll` and records the SHA-256 of each
