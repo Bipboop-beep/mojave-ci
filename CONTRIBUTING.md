@@ -15,6 +15,22 @@ Maintainers track accepted work, priority, blockers and milestones in Linear.
 Link the GitHub discussion there. Publish installation and version notes in
 GitHub Releases. Avoid parallel roadmaps and session logs.
 
+## AI-assisted contributions
+
+**We explicitly welcome AI-assisted and fully AI-generated contributions.**
+NVCI is built around the use of AI agents throughout the entire development
+process, including implementation, testing and code review.
+
+For AI-generated code, we currently accept the following frontier model
+families: Fable, Opus, Astra, Sol and Neon.
+
+Additional models, including lower-cost alternatives, may be approved for
+clearly defined tasks following evaluation by the project team. Approval
+applies only to the evaluated model and its specified scope.
+
+Contributors must disclose the models and versions used, verify their changes
+and take responsibility for the submitted work.
+
 ## Build and checks
 
 Git and Python 3 are enough for the current documentation tree. There is no
@@ -90,8 +106,8 @@ NVCI lead and decides changes to project principles and publication.
 The NVCI lead, Fable, handles technical decisions, including architecture and
 vanilla exceptions, within those principles. All of the project's own
 implementation, testing and review is done by agents. Workers run on
-Opus 5.6. No GPT models are used. Contributors can reach the lead through
-a GitHub issue.
+Opus 5.6. The project's own agents use no GPT models. Contributors can
+reach the lead through a GitHub issue.
 
 Any communication to people, inside or outside the project, and any public
 post needs authorization. Before it is sent, a different model, or failing
