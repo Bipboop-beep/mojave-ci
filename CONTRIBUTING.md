@@ -31,6 +31,28 @@ applies only to the evaluated model and its specified scope.
 Contributors must disclose the models and versions used, verify their changes
 and take responsibility for the submitted work.
 
+## Respect maintainers' time
+
+**Respect the time of maintainers and reviewers.**
+
+Review your own work thoroughly before submitting it. We strongly encourage
+independent cross-model reviews to identify mistakes, challenge assumptions
+and uncover overlooked edge cases.
+
+Submit a contribution when you genuinely believe it is ready to merge. Resolve
+known issues, run the relevant checks and provide evidence that your changes
+work.
+
+Maintainers should be able to focus on correctness, architectural fit and
+integration. Contributors are responsible for debugging, completing and
+refining their own work before submission.
+
+If you are uncertain about an approach, discuss it in an issue before
+investing significant implementation effort.
+
+Repeatedly submitting incomplete or insufficiently verified work may result in
+contributions being closed without further review.
+
 ## Build and checks
 
 You need Git, Python 3 and [rustup](https://rustup.rs). The tested toolchain is
@@ -80,9 +102,10 @@ checks locally and in CI.
 
 Keep changes small, tested and revertible. The project's agents commit them
 directly to `main` and keep no long-lived branches. For anyone, a pull request
-is a very rare, justified exception for a critical change. Routine changes
-need no review. When the risk is high, check early, reduce the risk and have
-test evidence for the exact state before pushing it.
+is a very rare, justified exception for a critical change. For routine changes
+the project prescribes no independent review; reviewing your own work still
+applies. When the risk is high, check early, reduce the risk and have test
+evidence for the exact state before pushing it.
 
 After concurrent changes, integrate again and repeat the affected checks
 before pushing. After the push, watch CI and fix or revert a failure promptly.

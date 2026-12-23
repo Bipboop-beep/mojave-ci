@@ -1,14 +1,19 @@
 # Agent instructions
 
-- Before changes, read README.md, CONTRIBUTING.md and ARCHITECTURE.md.
-- Follow CONTRIBUTING.md for authority, privacy, checks and integration.
-- Before publishing or writing to any person, get authorization and review per CONTRIBUTING.md.
-- Leads: decide and clear blockers yourselves. Workers: escalate to your lead, never the owner.
-- While the owner is away, never ask or interrupt them.
-- Park in Linear only steps impossible without the owner, with reason and recommendation. Continue everything else.
-- Take important decisions immediately. Implement them reversibly.
-- Next morning, brief the owner once in your thread, assuming no context: each decision with reason, effect and undo for veto, then parked steps.
-- Never invent approval; silence and absence grant none.
-- Verify claims against evidence. Report untested behavior.
-- Protect concurrent work. Stage and commit only explicit paths.
-- Never add session summaries, progress logs, handovers, implementation histories or unapproved documentation.
+AI-assisted and fully AI-generated contributions are explicitly welcome.
+
+- Before changes, read README.md, ARCHITECTURE.md and CONTRIBUTING.md. Follow CONTRIBUTING.md's model rules, authority and checks.
+- Before publishing or messaging anyone, get authorization and review per CONTRIBUTING.md.
+- Respect assignments and task scope. Protect concurrent work. Stage and commit only explicit paths.
+- Preserve vanilla behavior and module boundaries. Write idiomatic Rust. Keep documentation minimal.
+- Verify claims with builds and checks. Report untested behavior.
+- When importing material, verify provenance. Never commit game assets, credentials or private data.
+- NVCI's own agents must also follow the Linear project overview's internal instructions.
+
+## Respect maintainers' time
+
+- Review your own changes thoroughly before submitting.
+- Prefer an independent review by a different AI model.
+- Resolve known issues and verify the final revision.
+- Submit work you consider ready to merge.
+- Keep contributions focused and easy to review.
