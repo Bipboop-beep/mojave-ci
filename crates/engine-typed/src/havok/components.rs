@@ -600,39 +600,6 @@ fn component_heap_alloc(e: &mut Engine, bytes: u32) -> u32 {
     e.vcall(allocator, SLOT, &args![bytes]).u32()
 }
 
-fn component_array_push_2(e: &mut Engine, array: u32, item: u32) {
-    const FIELD_8: u32 = 8;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const FIELD_4: u32 = 4;
-    const FIELD_10: u32 = 0x10;
-    const ARGUMENT: u32 = 4;
-    const STRIDE: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let capacity = e.mem.u32(array + FIELD_8) & CAPACITY_MASK;
-    if e.mem.u32(array + FIELD_4) == capacity {
-        let allocator = e.mem.u32(router + FIELD_10);
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(ARGUMENT)
-            )
-        );
-    }
-    let size = e.mem.u32(array + FIELD_4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(STRIDE)), item);
-    e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
-}
-
 fn component_array_release(e: &mut Engine, array: u32) {
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
@@ -704,39 +671,6 @@ pub(super) fn component_move_small_array(
     e.mem.set_u16(array.addr() + FIELD_6, flags);
 }
 
-fn component_array_push_3(e: &mut Engine, array: u32, item: u32) {
-    const FIELD_8: u32 = 8;
-    const MASK: u32 = 0x3fff_ffff;
-    const FIELD_4: u32 = 4;
-    const FIELD_10: u32 = 0x10;
-    const ARGUMENT: u32 = 4;
-    const STRIDE: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let capacity = e.mem.u32(array + FIELD_8) & MASK;
-    if e.mem.u32(array + FIELD_4) == capacity {
-        let allocator = e.mem.u32(router + FIELD_10);
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(ARGUMENT)
-            )
-        );
-    }
-    let size = e.mem.u32(array + FIELD_4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(STRIDE)), item);
-    e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
-}
-
 fn component_report_pointer_array(e: &mut Engine, collector: u32, array: u32, name: u32) {
     const FIELD_8: u32 = 8;
     const FIELD_10: u32 = 0x10;
@@ -801,39 +735,6 @@ fn component_deleting_with_free(e: &mut Engine, this: Ptr, flags: u8, vtable: u3
         );
     }
     this
-}
-
-fn component_array_push_4(e: &mut Engine, array: u32, value: u32) {
-    const FIELD_8: u32 = 8;
-    const MASK: u32 = 0x3fff_ffff;
-    const FIELD_4: u32 = 4;
-    const FIELD_10: u32 = 0x10;
-    const ARGUMENT: u32 = 4;
-    const STRIDE: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let capacity = e.mem.u32(array + FIELD_8) & MASK;
-    if e.mem.u32(array + FIELD_4) == capacity {
-        let allocator = e.mem.u32(router + FIELD_10);
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(ARGUMENT)
-            )
-        );
-    }
-    let size = e.mem.u32(array + FIELD_4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(STRIDE)), value);
-    e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
 pub(super) fn component_empty_array_2(e: &mut Engine, array: u32, element_size: u32) {
@@ -3637,7 +3538,7 @@ pub fn physics_system_add_rigid_body(e: &mut Engine, this: Ptr, body: u32) {
     const BODIES: u32 = 8;
     if body != 0 {
         e.call(0x00c9_0510, &args![body]);
-        component_array_push_2(e, this.addr() + BODIES, body);
+        component_array_push(e, this.addr() + BODIES, body);
     }
 }
 
@@ -3646,7 +3547,7 @@ pub fn physics_system_add_phantom(e: &mut Engine, this: Ptr, phantom: u32) {
     const PHANTOMS: u32 = 0x2c;
     if phantom != 0 {
         e.call(0x00c9_0510, &args![phantom]);
-        component_array_push_2(e, this.addr() + PHANTOMS, phantom);
+        component_array_push(e, this.addr() + PHANTOMS, phantom);
     }
 }
 
@@ -3655,7 +3556,7 @@ pub fn physics_system_add_constraint(e: &mut Engine, this: Ptr, constraint: u32)
     const CONSTRAINTS: u32 = 0x14;
     if constraint != 0 {
         e.call(0x00c9_0510, &args![constraint]);
-        component_array_push_2(e, this.addr() + CONSTRAINTS, constraint);
+        component_array_push(e, this.addr() + CONSTRAINTS, constraint);
     }
 }
 
@@ -3664,7 +3565,7 @@ pub fn physics_system_add_action(e: &mut Engine, this: Ptr, action: u32) {
     const ACTIONS: u32 = 0x20;
     if action != 0 {
         e.call(0x00c9_0510, &args![action]);
-        component_array_push_2(e, this.addr() + ACTIONS, action);
+        component_array_push(e, this.addr() + ACTIONS, action);
     }
 }
 
@@ -3736,7 +3637,7 @@ pub fn hk_statistics_collector_add_normal_chunk(
 pub fn hkp_simulation_island_add_action(e: &mut Engine, this: Ptr, action: Ptr) {
     const FIELD_38: u32 = 0x38;
     const ACTION_ISLAND: u32 = 0xc;
-    component_array_push_3(e, this.addr() + FIELD_38, action.addr());
+    component_array_push(e, this.addr() + FIELD_38, action.addr());
     e.mem.set_u32(action.addr() + ACTION_ISLAND, this.addr());
 }
 
@@ -3877,7 +3778,7 @@ pub fn push_back_to_active_list(e: &mut Engine, this: Ptr, object: u32) {
         return;
     }
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8400, crate::havok::methods::hkp_world_object_set_tree_data(e, crate::word_as(object), crate::word_as(ARGUMENT)); words object, ARGUMENT);
-    component_array_push_4(e, this.addr() + FIELD_44, object);
+    component_array_push(e, this.addr() + FIELD_44, object);
 }
 
 // Typed from 00d0a130
