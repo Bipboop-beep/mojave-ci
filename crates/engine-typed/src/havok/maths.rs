@@ -7,6 +7,7 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
+use engine_core::sse::{addps, mulps};
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
@@ -209,13 +210,27 @@ pub fn rotation_from_quaternion(e: &mut Engine, this: Ptr, quaternion: Ptr) {
     store(e, this.addr().wrapping_add(0x20), column2);
 }
 
+/// The three products of `hkVector4`'s own functions (`00c7f640`, `00c7f700`, `00c7f750`): the
+/// vector's y, x and z, each in all four lanes, times the columns 1, 0 and 2. Each is a `MULPS`
+/// with the vector's lane as its destination, which decides the NaN that comes out of two: plain
+/// `*` and `+` would leave that to the compiler.
+fn products(v: Vec4, c0: Vec4, c1: Vec4, c2: Vec4) -> [Vec4; 3] {
+    [
+        mulps([v[1]; 4], c1),
+        mulps([v[0]; 4], c0),
+        mulps([v[2]; 4], c2),
+    ]
+}
+
 // Typed from 00c7f700
 /// `hkVector4::setRotatedDir` (Xbox PDB; `thiscall(this, &rotation, &vector)`): `this` the vector
-/// rotated by the rotation's three columns, `(y * c1 + x * c0) + z * c2`.
+/// rotated by the rotation's three columns, `(y * c1 + x * c0) + z * c2`, each sum an `ADDPS` onto
+/// the sum so far ([`products`]).
 pub fn set_rotated_dir(e: &mut Engine, this: Ptr, rotation: Ptr, vector: Ptr) {
     let v = load(e, vector.addr());
-    let rotated = rotate(v, &columns(e, rotation.addr()));
-    store(e, this.addr(), rotated);
+    let [c0, c1, c2] = columns(e, rotation.addr());
+    let [by_y, by_x, by_z] = products(v, c0, c1, c2);
+    store(e, this.addr(), addps(addps(by_y, by_x), by_z));
 }
 
 // Typed from 00c7f750
@@ -223,8 +238,9 @@ pub fn set_rotated_dir(e: &mut Engine, this: Ptr, rotation: Ptr, vector: Ptr) {
 /// [`set_rotated_dir`], the vector times the matrix's three columns.
 pub fn set_mul3(e: &mut Engine, this: Ptr, matrix: Ptr, vector: Ptr) {
     let v = load(e, vector.addr());
-    let product = rotate(v, &columns(e, matrix.addr()));
-    store(e, this.addr(), product);
+    let [c0, c1, c2] = columns(e, matrix.addr());
+    let [by_y, by_x, by_z] = products(v, c0, c1, c2);
+    store(e, this.addr(), addps(addps(by_y, by_x), by_z));
 }
 
 // Typed from 004b4ab0
@@ -336,10 +352,13 @@ pub fn quaternion_angle(e: &mut Engine, this: Ptr) -> f32 {
 // Typed from 00c7f640
 /// `hkVector4::setTransformedPos` (Xbox PDB; `thiscall(this, &transform, &vector)`): the transform's
 /// rotation columns weighted by the vector's x, y and z plus its translation: `(y * c1 + x * c0) +
-/// (z * c2 + t)`, lane by lane.
+/// (z * c2 + t)`, the translation added onto the third product and that sum onto the first
+/// ([`products`]).
 pub fn set_transformed_pos(e: &mut Engine, this: Ptr, transform: Ptr, vector: Ptr) {
     let v = load(e, vector.addr());
-    let moved = transformed_pos(&columns4(e, transform.addr()), v);
+    let [c0, c1, c2, translation] = columns4(e, transform.addr());
+    let [by_y, by_x, by_z] = products(v, c0, c1, c2);
+    let moved = addps(addps(by_y, by_x), addps(by_z, translation));
     store(e, this.addr(), moved);
 }
 

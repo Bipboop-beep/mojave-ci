@@ -2865,6 +2865,60 @@ fn havok_clear_count() {
         .assert_same();
 }
 
+/// NaNs with payloads of their own, quiet and signalling, infinities and numbers.
+const NAN_WORDS: [u32; 13] = [
+    0xffff_ffa9,
+    0xffff_ffaa,
+    0xffff_ffab,
+    0x7fff_ffff,
+    0x7fc0_0000,
+    0x7f80_0000,
+    0x3f80_0000,
+    0xbf80_0000,
+    0x7f80_0001,
+    0xffc0_0003,
+    0x0000_0000,
+    0x8000_0000,
+    0x3fc0_0000,
+];
+
+/// Where a block of [`NAN_WORDS`] starts in them.
+const NAN_TURNS: [u32; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/// `n` of [`NAN_WORDS`] from `turn` on, round and round.
+fn nan_words(turn: u32, n: usize) -> Vec<u32> {
+    (0..n)
+        .map(|k| NAN_WORDS[(turn as usize + k) % NAN_WORDS.len()])
+        .collect()
+}
+
+#[test]
+fn havok_vector_products_give_the_exe_nan() {
+    // Two NaNs meet in most of these products and sums, and the exe's destination operand decides
+    // which of them comes out. The payloads are what is tested, so they are not let through here.
+    for diff in [
+        Diff::new(entry!(0x00c7_f700, maths::set_rotated_dir(Ptr, Ptr, Ptr))),
+        Diff::new(entry!(0x00c7_f750, maths::set_mul3(Ptr, Ptr, Ptr))),
+        Diff::new(entry!(
+            0x00c7_f640,
+            maths::set_transformed_pos(Ptr, Ptr, Ptr)
+        )),
+    ] {
+        diff.family_with_doubles(&havok::HAVOK)
+            .max_calls(MAX_CALLS)
+            .inputs(&[Input::Of(&NAN_TURNS), Input::Of(&NAN_TURNS)])
+            .max_cases(169)
+            .setup(|e, c| {
+                world(e);
+                let matrix = block(e, 0x40, &nan_words(c.word(0), 16));
+                let vector = block(e, 0x10, &nan_words(c.word(1), 4));
+                vec![block(e, 0x10, &[0x7777_7777; 4]), matrix, vector]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
 #[test]
 fn havok_empty_loop() {
     Diff::new(entry!(0x0062_6790, bodies::empty_loop(u32, i32)))
