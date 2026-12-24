@@ -39,7 +39,8 @@ inputs that came out otherwise by the original alone keep their line, so that a 
 only with the engine; more than 10 are taken from the run, as on another machine. It needs a run
 of every function, and it refuses a run in which the original finished clearly fewer inputs in
 time. A function that is new or has other inputs is taken from the run as it came out, and the
-lines of one that is no longer run go: neither has an earlier run to be held to.
+lines of one that is no longer run go: neither has an earlier run to be held to. Of such inputs
+the original has to finish all but one in a hundred of the comparison's inputs in time.
 
 After a pass, each comparison's line in record.tsv gets the name of the files it ran on (the
 engine's name of scripts/check --game-code), which scripts/check requires of a change to them.
@@ -58,7 +59,8 @@ Needs your own copy of the game:
   JOBS           how many comparisons run at a time (default 1; more load means more inputs the
                  original does not finish in time). With more than one, each comparison under
                  Proton gets a prefix of its own, PROTON_PREFIX-<comparison>: make each once as
-                 nv-pure's README says of the one.
+                 nv-pure's README says of the one. The run does not start while the folder of one is
+                 missing.
 """
 
 import concurrent.futures
@@ -93,7 +95,8 @@ NO_DIFFERENCE = {"BothFailed", "OutOfImageRead", "ExeImport", "ExeTimeout", "Exe
 NOT_IN_TIME = {"ExeTimeout", "ExeSlow"}
 OUTSIDE_READ = {"BothFailed", "OutOfImageRead"}
 LIMIT = 10
-# The share of its inputs that a comparison without a list yet may not finish in time.
+# The share of its inputs that a comparison may not finish in time where no earlier run holds
+# them: without a list yet, and in functions that are new or have other inputs.
 FIRST_LIST_LIMIT = 0.01
 # The outcome of an input that no list holds: equal, and so no outcome of the engine is kept.
 EQUAL = ("Match", "-")
@@ -178,12 +181,16 @@ def unnamed_sources(program):
         source = os.path.realpath(os.path.join(PURE, source.replace("\\ ", " ")))
         if os.path.isfile(source) and source.startswith(top + os.sep):
             used.add(os.path.relpath(source, top).replace(os.sep, "/"))
-    unnamed = sorted(used - set(check("engine")))
-    # What git ignores is the build's own output.
+    # The build's own output lies in the folder cargo builds in, <folder>/<profile>/nv-pure, and
+    # git ignores it. Any other file counts: one that git ignores elsewhere, and one in that
+    # folder that git does not ignore.
+    output = os.path.dirname(os.path.dirname(os.path.realpath(program))) + os.sep
+    unnamed = used - set(check("engine"))
+    built = sorted(source for source in unnamed if os.path.join(top, source).startswith(output))
     ignored = subprocess.run(
-        ["git", "check-ignore", "--stdin"], cwd=top, input="\n".join(unnamed), capture_output=True, text=True
+        ["git", "check-ignore", "-z", "--stdin"], cwd=top, input="\0".join(built), capture_output=True, text=True
     )
-    return sorted(set(unnamed) - set(ignored.stdout.splitlines()))
+    return sorted(unnamed - set(ignored.stdout.split("\0")))
 
 
 def inputs_of(folder):
@@ -198,6 +205,19 @@ def inputs_of(folder):
     return {function: (counts[function], hashes[function].hexdigest()[:8]) for function in counts}
 
 
+def prefix(name):
+    """The Proton prefix a comparison runs in, as a full path (nv-call.sh starts in another
+    folder): its own, PROTON_PREFIX-<comparison>, where comparisons run at a time, else the one
+    of PROTON_PREFIX. None without PROTON_PREFIX (not under Proton). Under Proton in the Steam
+    Linux Runtime the Wine server of a prefix ended with the program that started it, even while
+    another program of the prefix used it: comparisons that run at a time must not share one."""
+    given = os.environ.get("PROTON_PREFIX")
+    if not given:
+        return None
+    given = os.path.abspath(given)
+    return given + "-" + name if JOBS > 1 else given
+
+
 def compare(program, name, typed, arguments, out, only):
     """Runs one comparison. Returns its numbers (functions run and skipped, inputs), every
     input that did not come out equal: {input: (kind, hash of the engine's outcome)}, and the
@@ -210,16 +230,17 @@ def compare(program, name, typed, arguments, out, only):
     # Under Proton the original program may write only the folders named here.
     writable = ":".join(filter(None, [out, os.environ.get("PROTON_RW")]))
     env = {**os.environ, "NV_TYPED": typed, "NV_ORACLE_OUT": folder, "PROTON_RW": writable}
-    # A Wine server ends with the program that started it, even while another program of its
-    # prefix uses it: comparisons that run at a time must not share one.
-    if JOBS > 1 and os.environ.get("PROTON_PREFIX"):
-        env["PROTON_PREFIX"] = os.environ["PROTON_PREFIX"].rstrip("/") + "-" + name
+    if prefix(name):
+        env["PROTON_PREFIX"] = prefix(name)
     command = [program, "check", *arguments, *(["--only", only] if only else [])]
     log = os.path.join(folder, "check.log")
     with open(log, "w", encoding="utf-8") as file:
         status = subprocess.run(command, cwd=PURE, env=env, stdout=file, stderr=subprocess.STDOUT).returncode
     with open(log, encoding="utf-8", errors="replace") as file:
         text = file.read()
+    again = text.count("starting it again")
+    if again:
+        print(f"{name}: starts of nv-call that ended before its header and were tried again: {again}, see {log}")
     totals = re.search(r"^functions run (\d+), skipped (\d+), vectors (\d+)$", text, re.M)
     outcomes = os.path.join(folder, "outcomes.tsv")
     if status not in (0, 1) or not totals or not os.path.exists(outcomes):
@@ -277,7 +298,10 @@ def read_functions(lists):
     numbers = (len(functions), sum(count for count, _ in functions.values()))
     for had in filter(None, lists):
         if had[0] != numbers or any(item.split("_")[0] not in functions for item in had[1]):
-            sys.exit(f"{FUNCTIONS}: is not of the run that the lists are from: write them anew with --accept")
+            sys.exit(
+                f"{FUNCTIONS}: is not of the run that the lists are from. Bring back the files of one run, or "
+                "remove the lists and write them anew with --accept"
+            )
     return functions
 
 
@@ -318,6 +342,14 @@ def main():
         sys.exit("--only: addresses of functions, as in 00404010,0x00404020")
     named = {address.zfill(8) for address in named}
     out = os.path.abspath(os.environ.get("OUT") or sys.exit("OUT: a folder for the outputs"))
+    # Wine would make a missing prefix while nv-call starts, and four made at a time are untried.
+    own = [prefix(name) for name, *_ in COMPARISONS] if JOBS > 1 else []
+    missing = [folder for folder in own if folder and not os.path.isdir(folder)]
+    if missing:
+        sys.exit(
+            "no Proton prefix " + ", ".join(missing) + ": make each once as nv-pure's README says of the one, "
+            "or run one comparison at a time (JOBS=1)"
+        )
     original_program = original()
     # Read before the run, which takes an hour: a list that cannot be read fails at once.
     had_lists = [read_list(os.path.join(HERE, f"{name}.tsv")) for name, *_ in COMPARISONS]
@@ -378,6 +410,9 @@ def main():
             listed = {item: outcome for item, outcome in listed.items() if item.startswith(of_named)}
         moved = sorted(item for item in listed.keys() | found.keys() if listed.get(item) != found.get(item))
         varies = unfinished = 0
+        # Inputs of functions that are new or have other inputs, which the original did not
+        # finish in time.
+        of_new = sum(not_in_time(now) for item, now in found.items() if had and item.split("_")[0] in new)
         # What --accept writes: the run's outcomes, a few that the original alone moved as listed.
         written = dict(found)
         for item in moved:
@@ -406,6 +441,9 @@ def main():
         elif unfinished > (LIMIT if had else FIRST_LIST_LIMIT * inputs):
             print(f"  the original did not finish {unfinished} more inputs in time: not accepted")
             passed = False
+        elif of_new > FIRST_LIST_LIMIT * inputs:
+            print(f"  the original did not finish {of_new} inputs of new functions in time: not accepted")
+            passed = False
         elif had and varies > LIMIT:
             print(f"  {varies} inputs came out otherwise by the original alone, more than {LIMIT}: taken from this run")
         lists.append(written if had and varies <= LIMIT else found)
@@ -421,10 +459,19 @@ def main():
         write_functions(ran)
         # The lists are among the files the comparisons run on.
         ran_on = engine_name()
-    kept = []
+    kept, before = [], set()
     if os.path.exists(RECORD):
         with open(RECORD, encoding="utf-8") as file:
-            kept = [line for line in file if line.split("\t")[0] not in {name for name, *_ in COMPARISONS}]
+            for line in file:
+                if line.split("\t")[0] in {name for name, *_ in COMPARISONS}:
+                    before.update(re.findall(r"the original's file: sha256 ([0-9a-f]{16})$", line.strip()))
+                else:
+                    kept.append(line if line.endswith("\n") else line + "\n")
+    if before - {original_program}:
+        print(
+            f"note: the original's file is another than in the record before (sha256 {original_program}, "
+            f"was {', '.join(sorted(before))}): say in your change which copy of the game it is"
+        )
     today = datetime.date.today().isoformat()
     with open(RECORD, "w", encoding="utf-8") as file:
         file.writelines(

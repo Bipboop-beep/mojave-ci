@@ -616,20 +616,35 @@ fn check_arena(header: &str) -> Result<(), String> {
 /// started at once take longer than a vector may.
 const START: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// How many times in a row nv-call may end before its header. Under Wine a start
-/// can lose the server it reached: the programs of a prefix share one Wine server,
-/// and it ends with the program that started it, even while another uses it.
+/// After how many starts in a row of nv-call that ended before its header the check
+/// stops. A start can lose
+/// the Wine server it reached: the programs of a prefix share one, and under Proton
+/// in the Steam Linux Runtime it ended with the program that started it, even while
+/// another used it.
 const STARTS: u32 = 3;
 
 /// The wait before nv-call is started again after it ended before its header.
 const AGAIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The last lines of what a start of nv-call wrote beside its results, indented.
+fn last_lines(path: &Path, count: usize) -> String {
+    let text = fs::read(path)
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .unwrap_or_default();
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(count)..]
+        .iter()
+        .map(|l| format!("  {l}\n"))
+        .collect()
+}
 
 /// Runs the vectors through nv-call, reading its output as it comes. A vector
 /// with no result line within `exe_timeout` is abandoned: nv-call is stopped and
 /// started again on the vectors after it. The same when nv-call's process ends
 /// on a vector. A vector that took longer than `slow` is noted. The time before
 /// nv-call's header is its start, not the first vector's. An nv-call that ends
-/// before its header is started again on the same vectors, [`STARTS`] times at most.
+/// before its header is started again on the same vectors, until [`STARTS`] starts
+/// in a row ended so.
 fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result<ExeRun, String> {
     use std::io::{BufRead, BufReader};
     use std::process::Stdio;
@@ -645,6 +660,7 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
     let vec_path = o.out_dir.join("vectors.jsonl");
     fs::write(&vec_path, all).map_err(|e| format!("{}: {e}", vec_path.display()))?;
     let part = o.out_dir.join("vectors.part.jsonl");
+    let errors_path = o.out_dir.join("nv-call.err");
     let mut start = 0;
     let mut starts = 0;
     while start < items.len() {
@@ -658,9 +674,13 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
         if let Some(word) = o.fpcw {
             command.arg("--fpcw").arg(format!("0x{word:04x}"));
         }
+        // What this start of nv-call wrote beside its results: of a start that fails,
+        // the only word on why.
+        let errors = fs::File::create(&errors_path)
+            .map_err(|e| format!("{}: {e}", errors_path.display()))?;
         let mut child = command
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(errors)
             .spawn()
             .map_err(|e| format!("running {}: {e}", o.nv_call.display()))?;
         let out = child.stdout.take().ok_or("nv-call has no stdout")?;
@@ -714,8 +734,9 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
                     let _ = child.wait();
                     if !header {
                         return Err(format!(
-                            "nv-call gave no header within {} s: setup failed",
-                            limit.as_secs()
+                            "nv-call gave no header within {} s: setup failed, see {}",
+                            limit.as_secs(),
+                            errors_path.display()
                         ));
                     }
                     if next < items.len() {
@@ -733,13 +754,16 @@ fn run_nv_call(o: &Options, items: &[(String, String)], buffers: bool) -> Result
                                 "nv-call stopped before its header (exit {:?}): starting it again",
                                 status.code()
                             );
+                            // The next start writes the file anew.
+                            eprint!("{}", last_lines(&errors_path, 5));
                             std::thread::sleep(AGAIN);
                             break;
                         }
                         return Err(format!(
                             "nv-call stopped before its header {STARTS} times in a row (exit {:?}): \
-                             setup failed",
-                            status.code()
+                             setup failed, see {}",
+                            status.code(),
+                            errors_path.display()
                         ));
                     }
                     if next < items.len() {

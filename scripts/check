@@ -389,7 +389,12 @@ def main():
         sys.exit(__doc__)
     os.chdir(git("rev-parse", "--show-toplevel").stdout.rstrip("\n"))
     if game_code and len(sys.argv) == 3:
-        print("\n".join(path for path, _ in scopes().get(sys.argv[2]) or sys.exit(__doc__)))
+        paths = "\n".join(path for path, _ in scopes().get(sys.argv[2]) or sys.exit(__doc__))
+        try:
+            print(paths, flush=True)
+        except BrokenPipeError:
+            # The reader had enough, as `grep -q` has at its first match: nothing more to write.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return
     if game_code:
         print("\n".join(f"{scope} {name}" for scope, name in names().items()))

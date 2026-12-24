@@ -169,6 +169,9 @@ vector, so no vector sees another's state.
 `outcomes.tsv` in the output folder lists every vector that is not a `Match`, with its
 kind and the engine's whole outcome (the registers, `st0` in bits and every buffer after the
 call, or the panic): what `research/original-check/run.py` holds a later run to.
+`nv-call.err` there holds what the last start of nv-call wrote beside its results, its own
+errors and under Proton also Wine's. Of a start that ended before its header, the check prints
+the last lines before it starts nv-call again.
 
 The summary also prints how many functions give **varying** exe results over
 their inputs. A function whose results are all the same value (no parameters, or
@@ -251,8 +254,8 @@ folder.
   | Fault | Result |
   | --- | --- |
   | nv-call crashes on one vector, hangs on another, is slow on two | `ExeCrash`, `ExeTimeout`, `ExeSlow` on exactly those vectors (the first two read as `DataFlowMiss` in pointer-tier functions); nv-call restarted twice; every other vector's verdict identical to a clean run |
-  | nv-call exits before its header twice, then starts | nv-call started again after 5 s each time; every vector's verdict identical to a clean run |
-  | nv-call reports another arena base / exits before its header three times in a row / exits 0 with vectors left | the check stops with that message |
+  | nv-call exits before its header twice, then starts | nv-call started again after 5 s each time, with the last lines it wrote on why; every vector's verdict identical to a clean run |
+  | nv-call reports another arena base / exits before its header three times in a row / exits 0 with vectors left | the check stops with that message; for the second it names `nv-call.err` |
   | a translation loops forever on one vector | the watchdog stops the check after `--rust-timeout`, naming the vector and its inputs |
   | a translation allocates 256 MB (heap top reaches the arena) | the heap guard stops the check |
   | the list misses a pointer walked in a loop (the listing from before the merge fix, for 005f65d0, 00a089c0, 00c8d0d0) | `DataFlowMiss` on all three (exe access violations and an exe timeout), where they had passed as inconclusive |

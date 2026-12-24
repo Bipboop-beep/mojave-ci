@@ -155,6 +155,8 @@ first=$(name engine)
 printf 'pub fn f2() -> u32 { 2 }\n' >>"$engine/src/lib.rs"
 changed=$(name engine)
 that 'an uncommitted change gives the engine another name' "$changed" != "$first"
+(cd -- "$repo" && python3 scripts/check --game-code engine | :) 2>"$tmp/early"
+that 'a reader of the list of files that stops early is no error' "$(wc -c <"$tmp/early")" -eq 0
 printf 'pub fn n() {}\n' >"$engine/src/new.rs"
 that 'so does a file that is not yet tracked' "$(name engine)" != "$changed"
 rm -- "$engine/src/new.rs"
@@ -316,33 +318,57 @@ back
 # run.py, with a cargo that builds nothing and an nv-pure that gives what `gives` wrote.
 fake=$tmp/fake
 mkdir -- "$fake" "$tmp/out"
-cat >"$tmp/cargo" <<EOF
+cat >"$tmp/cargo" <<'EOF'
 #!/bin/sh
-printf '{"reason":"compiler-artifact","executable":"%s"}\n' "$tmp/nv-pure"
+printf '{"reason":"compiler-artifact","executable":"%s"}\n' "$(cat -- "$FAKE/program")"
 EOF
-cat >"$tmp/nv-pure" <<'EOF'
+# cargo builds in a folder of its own: <folder>/<profile>/nv-pure.
+program=$tmp/build/release/nv-pure
+mkdir -p -- "$tmp/build/release"
+printf '%s\n' "$program" >"$fake/program"
+cat >"$program" <<'EOF'
 #!/bin/sh
 printf '%s %s\n' "$NV_TYPED" "$*" >>"$FAKE/calls"
 [ -z "${PROTON_PREFIX:-}" ] || printf '%s\n' "$PROTON_PREFIX" >>"$FAKE/prefixes"
+# With $FAKE/meet, it waits up to 5 s for another nv-pure that runs at the same time, and
+# writes $FAKE/met when it saw one.
+if [ -f "$FAKE/meet" ]; then
+    mkdir -p -- "$FAKE/at"
+    : >"$FAKE/at/$$"
+    tries=0
+    while [ ! -f "$FAKE/met" ] && [ "$tries" -lt 5 ]; do
+        if [ "$(ls -- "$FAKE/at" | wc -l)" -gt 1 ]; then
+            : >"$FAKE/met"
+        else
+            sleep 1
+            tries=$((tries + 1))
+        fi
+    done
+    rm -f -- "$FAKE/at/$$"
+fi
 [ ! -f "$FAKE/outcomes.tsv" ] || cp -- "$FAKE/outcomes.tsv" "$NV_ORACLE_OUT/outcomes.tsv"
 cp -- "$FAKE/vectors.jsonl" "$NV_ORACLE_OUT/vectors.jsonl"
 [ ! -f "$FAKE/change" ] || printf '// more\n' >>"$(cat -- "$FAKE/change")"
 cat -- "$FAKE/log"
 exit "$(cat -- "$FAKE/status")"
 EOF
-chmod +x "$tmp/cargo" "$tmp/nv-pure"
+chmod +x "$tmp/cargo" "$program"
 # An original program is a file that holds its version: 1.4.0.525, and 1.4.0.524.
 exe=$tmp/FalloutNV.exe
 printf '\275\004\357\376\000\000\001\000\004\000\001\000\015\002\000\000' >"$exe"
 printf '\275\004\357\376\000\000\001\000\004\000\001\000\014\002\000\000' >"$tmp/older.exe"
 # What cargo says nv-pure is built from: files of the engine, a folder, a file outside the
-# repository and one that git ignores.
+# repository and one that the build itself wrote.
 built_from() {
-    printf '%s:' "$tmp/nv-pure" >"$tmp/nv-pure.d"
-    for file; do printf ' %s' "$file" >>"$tmp/nv-pure.d"; done
-    printf '\n' >>"$tmp/nv-pure.d"
+    built=$(cat -- "$fake/program")
+    printf '%s:' "$built" >"$built.d"
+    for file; do printf ' %s' "$file" >>"$built.d"; done
+    printf '\n' >>"$built.d"
 }
-sources="$engine/src/lib.rs $engine/src/part/../../data/table.tsv $engine/src $tmp/cargo $engine/ignored/new.rs"
+mkdir -p -- "$tmp/build/release/build/engine/out"
+printf 'pub fn made() {}\n' >"$tmp/build/release/build/engine/out/made.rs"
+sources="$engine/src/lib.rs $engine/src/part/../../data/table.tsv $engine/src $tmp/cargo"
+sources="$sources $tmp/build/release/build/engine/out/made.rs"
 built_from $sources
 # gives FUNCTIONS SKIPPED INPUTS STATUS: what nv-pure prints and ends with in the next runs. On
 # standard input the inputs that are not equal, as "input kind [the engine's outcome]" lines.
@@ -437,13 +463,28 @@ runs 0 'passed; wrote' 'the listed outcomes pass'
 # Under Proton, comparisons that run at a time get a prefix each; one at a time, they share one.
 JOBS=2 PROTON_PREFIX=$tmp/prefix
 export JOBS PROTON_PREFIX
+mkdir -- "$tmp/prefix-pure-translated" "$tmp/prefix-pure-default" "$tmp/prefix-pure-translated-24bit"
+runs 1 "no Proton prefix $tmp/prefix-pure-default-24bit: make each once" \
+    'two at a time need the prefix of each to be there'
+that 'and nothing runs without one' "$(cat -- "$fake/calls" 2>/dev/null | wc -l)" = 0
+mkdir -- "$tmp/prefix-pure-default-24bit"
+: >"$fake/meet"
 runs 0 'passed; wrote' 'two comparisons at a time pass as well'
 that 'each in a prefix of its own' "$(sort "$fake/prefixes" | tr '\n' ';')" = \
     "$tmp/prefix-pure-default;$tmp/prefix-pure-default-24bit;$tmp/prefix-pure-translated;$tmp/prefix-pure-translated-24bit;"
+that 'and two of them ran at a time' "$(ls -- "$fake" | grep -c '^met$')" = 1
+rm -f -- "$fake/meet" "$fake/met"
 unset JOBS
 runs 0 'passed; wrote' 'and one at a time'
 that 'in the one prefix' "$(sort -u "$fake/prefixes" | tr '\n' ';')" = "$tmp/prefix;"
+# nv-call.sh starts in another folder than run.py.
+PROTON_PREFIX=some/prefix
+runs 0 'passed; wrote' 'a prefix named from the folder of the run passes'
+that 'and is handed on as a full path' "$(sort -u "$fake/prefixes" | tr '\n' ';')" = "$(cd -- "$repo" && pwd -P)/some/prefix;"
 unset PROTON_PREFIX
+printf 'nv-call stopped before its header (exit Some(1)): starting it again\n' >>"$fake/log"
+runs 0 'pure-default: starts of nv-call that ended before its header and were tried again: 1' \
+    'a start of nv-call that was tried again is named'
 
 printf '%s\n00000003_0 Mismatch eax=5\n' "$known" | gives 3 0 1000 1
 runs 1 'not as listed: 00000003_0 was Match, is Mismatch' 'a new difference fails'
@@ -546,29 +587,28 @@ that 'functions.tsv names it' "$(grep -c "^00000004${tab}3$tab" "$repo/research/
 runs 0 'passed; wrote' 'the next run holds it to them'
 without 'the original varies' 'and takes none of them for a change of the original'
 printf '00000005\te\n' >>"$repo/research/nv-oracle/nv-pure/pure.tsv"
-inputs="$all_inputs 00000004:3 00000005:11"
-{
+inputs="$all_inputs 00000004:3 00000005:111"
+# slow N: the outcomes with N inputs of the new function that the original does not finish.
+slow() {
     printf '%s\n%s\n' "$known" "$new"
     i=0
-    while [ "$i" -lt 11 ]; do
+    while [ "$i" -lt "$1" ]; do
         printf '00000005_%s ExeSlow\n' "$i"
         i=$((i + 1))
     done
-} | gives 5 0 1014 1
+}
+slow 12 | gives 5 0 1114 1
+runs 1 'the original did not finish 12 inputs of new functions in time: not accepted' \
+    '--accept refuses new functions with more unfinished inputs than one in a hundred of all' --accept
+that 'and writes none of them' "$(lists '^00000005_')" = 0
+slow 11 | gives 5 0 1114 1
 runs 0 'of a new function or of new inputs: 00000005_10 is ExeSlow' \
     '--accept takes a new function with eleven inputs that the original does not finish in time' --accept
 that 'and lists them' "$(lists "^00000005_[0-9]*${tab}ExeSlow")" = 44
 grep -v '^00000002' "$repo/research/nv-oracle/nv-pure/pure.tsv" >"$tmp/fewer.tsv"
 cp -- "$tmp/fewer.tsv" "$repo/research/nv-oracle/nv-pure/pure.tsv"
-inputs='00000001:4 00000003:992 00000004:3 00000005:11'
-{
-    printf '%s\n%s\n' "$known" "$new" | grep -v '^00000002'
-    i=0
-    while [ "$i" -lt 11 ]; do
-        printf '00000005_%s ExeSlow\n' "$i"
-        i=$((i + 1))
-    done
-} | gives 4 0 1010 1
+inputs='00000001:4 00000003:992 00000004:3 00000005:111'
+slow 11 | grep -v '^00000002' | gives 4 0 1110 1
 runs 1 '0 functions are new or have other inputs than in the run of the lists, 1 are no longer run: 00000002' \
     'a function that is no longer run fails'
 runs 0 'no longer run: 00000002_0 was ExeTimeout' '--accept names its lines' --accept
@@ -602,6 +642,10 @@ git -C "$repo" checkout -q -- research/original-check
 grep -v '^00000003' "$repo/research/original-check/functions.tsv" >"$tmp/functions.tsv"
 cp -- "$tmp/functions.tsv" "$repo/research/original-check/functions.tsv"
 runs 1 'is not of the run that the lists are from' 'so does a functions.tsv of another run'
+runs 1 'remove the lists and write them anew with --accept' 'and --accept alone does not help' --accept
+rm -- "$repo"/research/original-check/pure-*.tsv
+runs 0 'passed; wrote' 'without the lists it writes them anew' --accept
+unchanged 'as they were'
 git -C "$repo" checkout -q -- research/original-check
 runs 1 '--only: addresses of functions' '--only without an address is refused' --only ''
 runs 1 '--only: addresses of functions' 'so is one with what is no address' --only 00000001,main
@@ -628,11 +672,35 @@ inputs=$all_inputs
 printf '%s\n' "$known" | gives 3 0 1000 1
 built_from $sources "$repo/crates/host/src/lib.rs"
 runs 1 "the engine's name leaves out (scripts/check): crates/host/src/lib.rs" 'an nv-pure built from a file outside the name of the engine fails'
+built_from $sources "$engine/ignored/new.rs"
+runs 1 "the engine's name leaves out (scripts/check): crates/engine/ignored/new.rs" 'so does one built from a file that git ignores'
+# A build folder inside the repository, which git ignores: what the build wrote there is its own.
+mkdir -p -- "$repo/ignored/release/build/engine/out"
+cp -- "$program" "$repo/ignored/release/nv-pure"
+printf 'pub fn made() {}\n' >"$repo/ignored/release/build/engine/out/made.rs"
+printf '%s\n' "$repo/ignored/release/nv-pure" >"$fake/program"
+built_from "$engine/src/lib.rs" "$repo/ignored/release/build/engine/out/made.rs"
+runs 0 'passed; wrote' 'what a build folder inside the repository holds is the build'"'"'s own'
+# Only what git ignores there: a file of the repository in the build folder counts as any other.
+printf 'pub fn kept() {}\n' >"$repo/ignored/release/kept.rs"
+git -C "$repo" add -f -- ignored/release/kept.rs
+built_from "$engine/src/lib.rs" "$repo/ignored/release/kept.rs"
+runs 1 "the engine's name leaves out (scripts/check): ignored/release/kept.rs" 'a file of the repository in the build folder is not'
+git -C "$repo" rm -q --cached -- ignored/release/kept.rs
+printf '%s\n' "$program" >"$fake/program"
 built_from $sources
 printf '%s\n' "$engine/src/lib.rs" >"$fake/change"
 runs 1 'changed during the run' 'a change of the engine during the run fails'
 rm -- "$fake/change"
 runs 0 'passed; wrote' 'a pass on the changed engine writes its name'
+printf '# a note' >>"$repo/$record"
+runs 0 'passed; wrote' 'a pass writes the record again'
+without "the original's file is another" 'and names no other file of the original'
+that 'a last line of the record without its end stays a line of its own' "$(grep -c '^# a note$' "$repo/$record")" = 1
+printf '\275\004\357\376\000\000\001\000\004\000\001\000\015\002\000\000 patched' >"$tmp/patched.exe"
+exe=$tmp/patched.exe
+runs 0 "note: the original's file is another than in the record before" 'a run on another file of the same version says so'
+exe=$tmp/FalloutNV.exe
 commit 'a change with the comparisons'
 expect 0 'compared with the original, as recorded' 'and scripts/check takes the change'
 
