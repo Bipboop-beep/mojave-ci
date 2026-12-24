@@ -2,7 +2,7 @@
 //!
 //! Differential coverage for every forms-016 registration.
 //! Each test names only the leaf family, so every other `typed_call!` goes by address over
-//! a stand-in; `e.call`/`e.vcall` callees (the warning printer `005b5e40`, the overridable
+//! a stand-in; `e.call`/`e.vcall` callees (the warning printer `005b5e40`,
 //! `00474cb0`, vtable slots) are stubbed with `register_double`.
 //! The batch functions are re-exported from `engine_typed::forms::forms_016`.
 

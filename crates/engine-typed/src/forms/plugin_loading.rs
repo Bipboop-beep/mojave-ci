@@ -375,8 +375,6 @@ struct DefaultForm {
 }
 struct GlobalValueForm {
     id: u32,
-
-    site: u32,
     editor_id: u32,
     value: GameValue,
     global: u32,
@@ -970,42 +968,36 @@ const GAME_MONTH_VALUE: u32 = 0x0101_8f98;
 const GAME_VALUE_FORMS: [GlobalValueForm; 6] = [
     GlobalValueForm {
         id: 0x35,
-        site: 0x0046_ca2b,
         editor_id: 0x0101_8fac,
         value: GameValue::Memory(GAME_YEAR_VALUE),
         global: 0,
     },
     GlobalValueForm {
         id: 0x36,
-        site: 0x0046_cb0d,
         editor_id: 0x0101_8f9c,
         value: GameValue::Memory(GAME_MONTH_VALUE),
         global: 0,
     },
     GlobalValueForm {
         id: 0x37,
-        site: 0x0046_cbef,
         editor_id: 0x0101_8f90,
         value: GameValue::Memory(GAME_DAY_VALUE),
         global: 0,
     },
     GlobalValueForm {
         id: 0x38,
-        site: 0x0046_ccd1,
         editor_id: 0x0101_8f80,
         value: GameValue::Memory(GAME_HOUR_VALUE),
         global: 0,
     },
     GlobalValueForm {
         id: 0x39,
-        site: 0x0046_cdaf,
         editor_id: 0x0101_8f6c,
         value: GameValue::One,
         global: 0,
     },
     GlobalValueForm {
         id: 0x3a,
-        site: 0x0046_ce91,
         editor_id: 0x0101_8f60,
         value: GameValue::Memory(TIME_SCALE_VALUE),
         global: 0,
@@ -4092,19 +4084,17 @@ fn make_global_value_form(e: &mut Engine, this: Ptr<TESDataHandler>, spec: &Glob
     );
     add_form_to_list(e, this, GLOBAL_LIST_ACCESSOR, form, spec.global);
 
-    if e.site(spec.site, &[]).is_none() {
-        let editor_ids = e.global::<u32>(EDITOR_ID_MAP);
-        engine_core::typed_call!(
-            crate::scene::FAMILY,
-            0x0047_0200,
-            crate::scene::string_maps::set_at(
-                e,
-                crate::word_as(editor_ids),
-                crate::word_as(spec.editor_id),
-                crate::word_as(form)
-            )
-        );
-    }
+    let editor_ids = e.global::<u32>(EDITOR_ID_MAP);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0200,
+        crate::scene::string_maps::set_at(
+            e,
+            crate::word_as(editor_ids),
+            crate::word_as(spec.editor_id),
+            crate::word_as(form)
+        )
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4794,9 +4784,6 @@ fn register_loaded_form(e: &mut Engine, file: Ptr) {
             );
         }
     } else {
-        if e.site(0x0046_79f8, &[]).is_some() {
-            return;
-        }
         let id = engine_core::typed_call!(
             crate::ai::FAMILY,
             0x008d_8ac0,
@@ -7194,7 +7181,6 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
         this,
         &GlobalValueForm {
             id: 0x63,
-            site: 0x0046_dc77,
             editor_id: 0x0101_8cb0,
             value: GameValue::Zero,
             global: PLAY_CREDITS_GLOBAL,

@@ -1,4 +1,0 @@
-# UI Organizer's keys in Fallout.ini's [nv-rs Fixes], read only by a build with the feature
-# `uio` (crates/host/src/extenders): rows as in ../game_ini.tsv. The generated
-# sections and Play.exe do not have them.
-nv-rs Fixes	bUIO	NV_UIO	1	UI Organizer built in (on in the fixes preset): UI mods' HUD and menu additions (the lists they put in the uio folder) are put into the menus, as with the UIO plugin.

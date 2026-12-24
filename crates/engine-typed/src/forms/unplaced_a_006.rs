@@ -935,7 +935,7 @@ pub fn topic_index_infos(e: &mut Engine, array: Ptr) {
 }
 
 // Typed from 0061a040
-/// Populates missing default `TESTopic` entries across all 8 kind tables, honoring JohnnyGuitar seam `0061a243`.
+/// Populates missing default `TESTopic` entries across all 8 kind tables.
 pub fn create_default_topics(e: &mut Engine) {
     e.with_stack(4, |e, timer| {
         typed_call!(
@@ -1008,17 +1008,15 @@ pub fn create_default_topics(e: &mut Engine) {
                         )
                     );
 
-                    if e.site(0x0061_a243, &[]).is_none() {
-                        let entry = default_topic_entry(e, kind, index as u32);
-                        let topic = e.mem.u32(entry);
-                        let name = e.mem.u32(entry + 8);
-                        let map = e.mem.u32(EDITOR_ID_MAP_GLOBAL);
-                        typed_call!(
-                            scene::FAMILY,
-                            0x0047_0200,
-                            scene::string_maps::set_at(e, Ptr::new(map), name, topic)
-                        );
-                    }
+                    let entry = default_topic_entry(e, kind, index as u32);
+                    let topic = e.mem.u32(entry);
+                    let name = e.mem.u32(entry + 8);
+                    let map = e.mem.u32(EDITOR_ID_MAP_GLOBAL);
+                    typed_call!(
+                        scene::FAMILY,
+                        0x0047_0200,
+                        scene::string_maps::set_at(e, Ptr::new(map), name, topic)
+                    );
                 }
                 index += 1;
             }

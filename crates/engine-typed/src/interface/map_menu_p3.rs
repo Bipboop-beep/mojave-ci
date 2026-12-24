@@ -2686,11 +2686,7 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
             0x0043_8f30,
             crate::forms::methods::get_offset(e, crate::word_as(data))
         );
-        // Seam (JohnnyGuitar's `ExtraMarkerIcons`, its call at `0x79D332` over the icon read at
-        // `0x79D330`): words: the marker, the icon kind; an answer is the icon path.
-        let icon = e
-            .site(0x0079_d330, &[marker, kind])
-            .unwrap_or_else(|| e.mem.u32(MARKER_ICONS.wrapping_add(kind.wrapping_mul(4))));
+        let icon = e.mem.u32(MARKER_ICONS.wrapping_add(kind.wrapping_mul(4)));
         set_string(e, tile, 0xfcc, icon);
     } else {
         set_string(e, tile, 0xfcc, UNDISCOVERED_ICON_PATH);

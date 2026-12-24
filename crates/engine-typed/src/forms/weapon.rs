@@ -1960,11 +1960,6 @@ fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Opti
     )
     .into_ret()
     .f32();
-    // Seam (JohnnyGuitar's NPCAccuracy, its call detour at `0x524019`): words: the actor, the mode
-    // (2), the stat the call answered (`f32` bits); an answer is the stat to use.
-    let stat = e
-        .site(0x0052_4019, &[shot.actor.addr(), 2, stat.to_bits()])
-        .map_or(stat, f32::from_bits);
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

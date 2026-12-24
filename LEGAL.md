@@ -142,7 +142,9 @@ terms, whose notice must be kept:
   [crates/nvse/LICENSE-algohol](crates/nvse/LICENSE-algohol)), and the MT19937 generator in
   `src/mt19937.rs` from Makoto Matsumoto's and Takuji Nishimura's reference code (BSD 3-clause
   licence: [crates/nvse/LICENSE-mt19937](crates/nvse/LICENSE-mt19937)).
-- `crates/jip` translates parts of JIP LN NVSE 57.30 (jazzisparis; GPL-3.0); see
+- `crates/jip` translates parts of JIP LN NVSE 57.30 (jazzisparis; GPL-3.0) and, in
+  `src/cosave.rs`, JohnnyGuitar NVSE's corrections of JIP's co-save (carxt and its contributors;
+  LGPL-2.1, used here under the GPL-3.0 as its section 3 allows); see
   [crates/jip/NOTICE](crates/jip/NOTICE). Where a fix of JIP's changes one of the engine's own
   functions it is written into that function and marked there: two null pointer checks, in
   `crates/engine-bs/src/units/bsshader/bsshaderlightingproperty.rs`,
@@ -155,15 +157,6 @@ terms, whose notice must be kept:
   that DLL does (Microsoft Corporation, Apache-2.0 WITH LLVM-exception). The copyright line,
   licence and changes are in [crates/jip/LICENSE-msvc-stl](crates/jip/LICENSE-msvc-stl), and
   the module says so in its first lines.
-- `crates/uio` translates UI Organizer 2.30 (Copyright (c) 2020 Jef, MIT licence); the notice is
-  in [crates/uio/NOTICE](crates/uio/NOTICE).
-- `crates/johnnyguitar` builds JohnnyGuitar NVSE 5.28 (carxt and its contributors) in,
-  piece by piece; JohnnyGuitar NVSE is under the LGPL-2.1, used here
-  under the GPL-3.0 (this repository's LICENSE) as its section 3 allows; see [crates/johnnyguitar/NOTICE](crates/johnnyguitar/NOTICE).
-  Four functions translated from its `EditorIDRestoration.cpp` (`hk_SetFormEditorID`,
-  `AddToGameMap`, `IsIgnored` and `LogEDIDConflict`) are in `crates/engine-core/src/editor_ids.rs`,
-  and its full offset range for archives is written into the engine's own functions in
-  `crates/engine-bs/src/units/bssystem/archive.rs` and `bsmain/queuedfiles.rs`, which say so.
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

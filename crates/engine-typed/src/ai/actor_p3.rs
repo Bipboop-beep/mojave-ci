@@ -23,10 +23,10 @@
 //! `0088e8d0`, `008a73e0`) are called by address too.
 //! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is called by address. Every
 //! `e.site`, `e.jip_patches` and `e.hook_users` check of the translation stays at its point: the
-//! seams of JIP LN NVSE and JohnnyGuitar NVSE in `Actor::HitMe` (`0089abdc`, `0089b455`,
-//! `0089d2ff`), `Actor::Kill` (`0089dc0e`, `0089e790`, `0089f351`, `0089f4a4`), the control flag
-//! test (`008a04b2`), the full restore (`008a0963`), the detection level (`008a0dab`, `008a1291`,
-//! `008a131d`, `008a147c`, `008a152d`) and the life state (`008a19cf`).
+//! seams of JIP LN NVSE in `Actor::HitMe` (`0089abdc`, `0089b455`, `0089d2ff`), `Actor::Kill`
+//! (`0089dc0e`, `0089e790`, `0089f351`), the control flag test (`008a04b2`), the full restore
+//! (`008a0963`), the detection level (`008a0dab`, `008a1291`, `008a131d`, `008a147c`, `008a152d`)
+//! and the life state (`008a19cf`).
 //!
 //! **Threads and floats.** The combat, detection and animation code runs on main and on the AI
 //! threads, so the family's row says both. Every computed float is the translation's, which
@@ -12148,14 +12148,6 @@ fn apply_knocked_impulse(e: &mut Engine, ebp: u32, this: Ptr<Actor>, node: u32) 
 
 // Typed from 0089d900
 pub fn actor_kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
-    kill(e, this, attacker, damage);
-    if e.jg_events() {
-        e.site(0x0089_f4a4, &[this.addr()]);
-    }
-}
-
-/// [`actor_kill`]'s body, up to the epilogue.
-fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
     let mut attacker = attacker;
     if e.vcall(this.addr(), ACTOR_SLOT_22C, &args![0u32]).bool() {
         return;

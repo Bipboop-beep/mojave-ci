@@ -139,7 +139,7 @@ fn race_texture_checks_bounds_and_falls_back_across_sexes() {
         .assert_same();
 }
 
-fn reputation_case(e: &mut Engine, mode: u32, hook: u32) -> u32 {
+fn reputation_case(e: &mut Engine, mode: u32) -> u32 {
     let form = e.mem.alloc(0x50);
     let mut slots = [0u32; 19];
     slots[18] = 0x0f00_1000;
@@ -185,28 +185,16 @@ fn reputation_case(e: &mut Engine, mode: u32, hook: u32) -> u32 {
     e.set_global::<f64>(0x0101_2060, 0.0);
     e.mem.set_u32(0x0101_62c0, 0x7f80_1234);
     e.mem.set_u32(0x011d_ea3c, 0x4400);
-    if hook != 0 {
-        e.on_site_for_test(hook, |_, args| Some(args[1] ^ 0x5500));
-    }
     form
 }
 
 #[test]
-fn reputation_limits_notices_and_icon_sites() {
+fn reputation_limits_and_notices() {
     use engine_typed::forms::reputation;
     const POINTS: &[u32] = &[1f32.to_bits(), 20f32.to_bits(), 0x7f80_4321, 0x8000_0000];
     const LEVELS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, u32::MAX];
-    let setup = |sites: [u32; 2]| {
-        move |e: &mut Engine, c: &engine_core::typed::diff::Case| {
-            let which = c.word(0);
-            let mode = c.word(2);
-            let site = if mode == 0 {
-                0
-            } else {
-                sites[usize::from(which == 1)]
-            };
-            vec![reputation_case(e, mode, site), which, c.word(1)]
-        }
+    let setup = |e: &mut Engine, c: &engine_core::typed::diff::Case| {
+        vec![reputation_case(e, c.word(2)), c.word(0), c.word(1)]
     };
     Diff::new(entry!(0x0061_5730, reputation::raise_points(Ptr, i32, f32)))
         .inputs(&[
@@ -214,7 +202,7 @@ fn reputation_limits_notices_and_icon_sites() {
             Input::Of(POINTS),
             Input::Of(&[0, 1, 2, 3]),
         ])
-        .setup(setup([0x0061_594c, 0x0061_5855]))
+        .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_5a00, reputation::lower_points(Ptr, i32, f32)))
@@ -223,7 +211,7 @@ fn reputation_limits_notices_and_icon_sites() {
             Input::Of(POINTS),
             Input::Of(&[0, 1, 2, 3]),
         ])
-        .setup(setup([0x0061_5c04, 0x0061_5b19]))
+        .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -235,7 +223,7 @@ fn reputation_limits_notices_and_icon_sites() {
         Input::Of(LEVELS),
         Input::Of(&[0, 1, 2, 3]),
     ])
-    .setup(setup([0x0061_5f0b, 0x0061_5e06]))
+    .setup(setup)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -247,7 +235,7 @@ fn reputation_limits_notices_and_icon_sites() {
         Input::Of(LEVELS),
         Input::Of(&[0, 1, 2, 3]),
     ])
-    .setup(setup([0x0061_6203, 0x0061_610a]))
+    .setup(setup)
     .run()
     .assert_same();
 }

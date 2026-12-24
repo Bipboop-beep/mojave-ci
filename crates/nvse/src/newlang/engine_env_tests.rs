@@ -127,7 +127,7 @@ fn commands() {
     assert_eq!(env.command(b"NoSuchCommand"), None);
 }
 
-/// A built-in with no opcode base (UI Organizer's) registered no command: an opcode of the first
+/// A built-in with no opcode base (as the plugin UI Organizer) registered no command: an opcode of the first
 /// plugin range has no parent plugin while it is the only built-in (`GetInfoFromBase` (xNVSE)
 /// refuses base 0).
 #[test]

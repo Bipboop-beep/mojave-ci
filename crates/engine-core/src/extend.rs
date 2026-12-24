@@ -116,34 +116,22 @@ pub enum Owner {
     Nvse,
     /// JIP LN NVSE built in (`crates/jip`); it runs after xNVSE, as JIP is xNVSE's plugin.
     Jip,
-    /// JohnnyGuitar NVSE built in (`crates/johnnyguitar`): xNVSE loads its plugins by DLL name, so
-    /// `johnnyguitarnvse.dll` after `jip_nvse.dll`.
-    JohnnyGuitar,
-    /// UI Organizer built in (`crates/uio`): xNVSE loads its plugins by DLL name, so
-    /// `ui_organizer.dll` after `jip_nvse.dll`.
-    Uio,
 }
 
 impl Owner {
-    /// Its place in the order: rows, then `nvse`, then `jip`, `johnnyguitar` and `uio`
-    /// (the plugins' DLL names in order).
+    /// Its place in the order: rows, then `nvse`, then `jip`.
     const fn rank(self) -> u8 {
         match self {
             Owner::Row(_) => 0,
             Owner::Nvse => 1,
             Owner::Jip => 2,
-            Owner::JohnnyGuitar => 3,
-            Owner::Uio => 4,
         }
     }
 
     const fn same(self, other: Owner) -> bool {
         match (self, other) {
             (Owner::Row(a), Owner::Row(b)) => same_str(a, b),
-            (Owner::Nvse, Owner::Nvse)
-            | (Owner::Jip, Owner::Jip)
-            | (Owner::JohnnyGuitar, Owner::JohnnyGuitar)
-            | (Owner::Uio, Owner::Uio) => true,
+            (Owner::Nvse, Owner::Nvse) | (Owner::Jip, Owner::Jip) => true,
             _ => false,
         }
     }
@@ -176,7 +164,6 @@ pub struct Entry {
 const NVSE: &[Owner] = &[Owner::Nvse];
 const JIP: &[Owner] = &[Owner::Jip];
 const NVSE_JIP: &[Owner] = &[Owner::Nvse, Owner::Jip];
-const UIO: &[Owner] = &[Owner::Uio];
 /// The fix row of LOD Fixes and Improvements' every shape of an object LOD block
 /// (`crates/host/src/lod_fixes.rs`), by its variable.
 const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
@@ -645,13 +632,6 @@ pub const SITES: &[Entry] = &[
         owners: LOD_FIXES,
         step: "LOD Fixes",
     },
-    // InterfaceManager::Initialize 00709fd0, the new manager stored: UI Organizer's UIOLoad (its
-    // lists read and the menus they name patched, once, before the first menu loads).
-    Entry {
-        addr: 0x0070_a049,
-        owners: UIO,
-        step: "UIO-1",
-    },
     // InterfaceManager::Idle 0070c4a0, the pointer's tile changed: JIP LN NVSE's MenuHandleMouseover.
     Entry {
         addr: 0x0070_d642,
@@ -693,33 +673,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x0076_74b0,
         owners: NVSE,
         step: "I-9",
-    },
-    // HUDMainMenu::Create 0076bfe0, the five hardcore texts' zoom: UI Organizer's short jumps over
-    // each SetFloat(zoom).
-    Entry {
-        addr: 0x0076_f688,
-        owners: UIO,
-        step: "UIO-3",
-    },
-    Entry {
-        addr: 0x0076_f742,
-        owners: UIO,
-        step: "UIO-3",
-    },
-    Entry {
-        addr: 0x0076_f824,
-        owners: UIO,
-        step: "UIO-3",
-    },
-    Entry {
-        addr: 0x0076_f92d,
-        owners: UIO,
-        step: "UIO-3",
-    },
-    Entry {
-        addr: 0x0076_fa5e,
-        owners: UIO,
-        step: "UIO-3",
     },
     // HUDMainMenu::SetInfoForRef 00775a00: JIP LN NVSE's InteractionDisabled (SetRolloverTextHook).
     // This hook has TWO sites in JIP: the activation half is 0x943279 (PlayerCharacter::Update
@@ -1043,27 +996,6 @@ pub const SITES: &[Entry] = &[
         owners: JIP,
         step: "3.5b",
     },
-    // Tile::ReadFile 00a01b00, its call of Tile::ParseFile: UI Organizer's ResolveXMLFileHook (the
-    // file read through UIO's reader, its patched menus and its include expansion).
-    Entry {
-        addr: 0x00a0_1b87,
-        owners: UIO,
-        step: "UIO-1",
-    },
-    // Tile::FinalPostParse 00a037e0, a text tile's trait test: UI Organizer's rewrite (the zoom
-    // also rebuilds the text).
-    Entry {
-        addr: 0x00a0_3923,
-        owners: UIO,
-        step: "UIO-3",
-    },
-    // Tile::Value::CalculateValue 00a09410, the operation's dispatch: UI Organizer's jump table
-    // (its own operators, 17 new ones among them).
-    Entry {
-        addr: 0x00a0_968c,
-        owners: UIO,
-        step: "UIO-3",
-    },
     // Menu::~Menu 00a1c520 and TileMenu::PostParse 00a1f160, a menu's shown byte: JIP LN NVSE's MenuState.
     Entry {
         addr: 0x00a1_c573,
@@ -1075,13 +1007,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x00a1_f2f9,
         owners: JIP,
         step: "3.5a",
-    },
-    // TileText::MakeNode 00a21af0, the call of Font::CreateText: UI Organizer's
-    // TileTextApplyScaleHook (the text's zoom).
-    Entry {
-        addr: 0x00a2_21f8,
-        owners: UIO,
-        step: "UIO-3",
     },
     // bhkCharacterController::SetVelocityModifier 00c6d4d0, its entry: JIP LN NVSE's
     // ApplyActorVelocity.
@@ -1172,9 +1097,8 @@ const fn check_areas(main: &[Entry], areas: &[&[Entry]]) {
         while i < area.len() {
             let row = area[i];
             assert!(
-                row.owners.len() == 1
-                    && (row.owners[0].same(Owner::Jip) || row.owners[0].same(Owner::JohnnyGuitar)),
-                "an area row has one owner (JIP or JohnnyGuitar); a seam shared with another owner is a main row"
+                row.owners.len() == 1 && row.owners[0].same(Owner::Jip),
+                "an area row has one owner (JIP); a seam shared with another owner is a main row"
             );
             let mut j = 0;
             while j < main.len() {
@@ -1546,12 +1470,6 @@ pub(crate) struct ExtendState {
     pub(crate) script_reference_cache_fix: bool,
     /// xNVSE's numeric variable cache fix (005A9168); set before thread engines are copied.
     pub(crate) script_variable_cache_fix: bool,
-    /// UI Organizer built in and switched on ([`Engine::uio`]). Set before the threads start,
-    /// copied to each thread's engine.
-    pub(crate) uio: bool,
-    /// JohnnyGuitar NVSE's event seams installed ([`Engine::jg_events`]). Set before the threads
-    /// start, copied to each thread's engine.
-    pub(crate) jg_events: bool,
     /// Keep a repair menu's current item alive across inventory rebuilds.
     repair_target_guard: bool,
 }
@@ -1870,8 +1788,6 @@ impl ExtendState {
             expression_alt_buffer: 0,
             script_reference_cache_fix: false,
             script_variable_cache_fix: false,
-            uio: false,
-            jg_events: false,
             repair_target_guard: false,
         }
     }
@@ -1905,8 +1821,6 @@ impl ExtendState {
             expression_alt_buffer: self.expression_alt_buffer,
             script_reference_cache_fix: self.script_reference_cache_fix,
             script_variable_cache_fix: self.script_variable_cache_fix,
-            uio: self.uio,
-            jg_events: self.jg_events,
             repair_target_guard: self.repair_target_guard,
         }
     }
@@ -2516,19 +2430,6 @@ impl Engine {
         self.extend.script_variable_cache_fix = true;
     }
 
-    /// Whether UI Organizer is built in and switched on (`crates/uio`, its row): its seams (the
-    /// `SITES` rows owned by `Owner::Uio`) read this first, one load, and with false run the
-    /// exe's path untouched.
-    #[inline]
-    pub fn uio(&self) -> bool {
-        self.extend.uio
-    }
-
-    /// Sets [`Engine::uio`] (UI Organizer's install, before the threads start).
-    pub fn set_uio(&mut self, on: bool) {
-        self.extend.uio = on;
-    }
-
     /// Enables the repair target crash fix for this run, before the game threads start.
     pub fn set_repair_target_guard(&mut self, on: bool) {
         self.extend.repair_target_guard = on;
@@ -2563,19 +2464,6 @@ impl Engine {
                 self.mem.set_u32(item + 4, 0);
             }
         }
-    }
-
-    /// Whether JohnnyGuitar NVSE's event seams are in (`crates/johnnyguitar`, while it answers
-    /// "installed"): the translations read this before each of its event seams, one load, and with
-    /// false run the exe's path untouched.
-    #[inline]
-    pub fn jg_events(&self) -> bool {
-        self.extend.jg_events
-    }
-
-    /// Sets [`Engine::jg_events`] (JohnnyGuitar's install, before the threads start).
-    pub fn set_jg_events(&mut self, on: bool) {
-        self.extend.jg_events = on;
     }
 
     /// The owners with a handler at the seam `addr`, in the order they run.
@@ -3252,30 +3140,13 @@ mod tests {
         ] {
             assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
         }
-        assert_eq!(SITES.len(), 130);
+        assert_eq!(SITES.len(), 120);
         // LOD Fixes and Improvements' every shape of an object LOD block, its fix row's alone.
         for a in [0x006f_67d7, 0x006f_eeea] {
             assert!(
                 find(SITES, Owner::Row("NV_LOD_FIXES_INSTALLED"), a).is_some(),
                 "{a:08x}"
             );
-        }
-        // UI Organizer's ten (UIOLoad's place, ResolveXMLFileHook's, the five hardcore zooms,
-        // FinalPostParse, the operators' dispatch, the text scale), its alone.
-        for a in [
-            0x0070_a049,
-            0x0076_f688,
-            0x0076_f742,
-            0x0076_f824,
-            0x0076_f92d,
-            0x0076_fa5e,
-            0x00a0_1b87,
-            0x00a0_3923,
-            0x00a0_968c,
-            0x00a2_21f8,
-        ] {
-            assert!(find(SITES, Owner::Uio, a).is_some(), "{a:08x}");
-            assert!(find(SITES, Owner::Jip, a).is_none(), "{a:08x}");
         }
         // The run-time compiler's (I-14), xNVSE's.
         for a in [
@@ -3574,15 +3445,5 @@ mod tests {
         assert_eq!(b.ext_get::<Counter>().map(|c| c.0), Some(5));
         assert_eq!(a.ext_get::<Other>().map(|o| o.0), Some(9));
         assert!(b.ext_get::<Other>().is_none());
-    }
-
-    #[test]
-    fn the_uio_word_is_off_until_set_and_reaches_threads() {
-        let mut e = Engine::new();
-        assert!(!e.uio());
-        assert!(!e.extend.for_thread().uio);
-        e.set_uio(true);
-        assert!(e.uio());
-        assert!(e.extend.for_thread().uio);
     }
 }

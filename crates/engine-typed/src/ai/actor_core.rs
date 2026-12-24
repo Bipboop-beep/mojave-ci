@@ -21,8 +21,8 @@
 //! dispel, the process lists' forget passes, the shader accumulator, the scene's flag and matrix,
 //! the C runtime's `operator new`, the extra data list's constructor, the form's script, the
 //! pathing location's world space). Every slot is called through the slot and every other callee
-//! by address, as the exe calls it; `00474cb0`, `005b5e40`, `005702e0` and `008a06c0` stay calls
-//! by address, as a fix or a plugin can override them. As in the translation, the exception
+//! by address, as the exe calls it; `005b5e40`, `005702e0` and `008a06c0` stay calls by address, as
+//! a fix or a plugin can override them. As in the translation, the exception
 //! frames' unwind (which destroys the parts built so far when a callee throws) and the ragdoll
 //! set-up's stack cookie are behaviour only, and the destructor's sound handle and the ragdoll
 //! set-up's locals are a block of the engine's memory, as the translation keeps them.

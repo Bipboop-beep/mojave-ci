@@ -76,22 +76,13 @@ pub fn fn_006155f0(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .u32();
-        // Seam (JohnnyGuitar's `ExtraReputationIcons`, its call detours at `0x6156A2` and
-        // `0x6156FB`): words: the reputation; an answer is the icon path.
-        let icon = if first {
-            e.site(0x0061_56a2, &[this.addr()])
-        } else {
-            e.site(0x0061_56fb, &[this.addr()])
-        };
-        let image = icon.unwrap_or_else(|| {
-            typed_call!(
-                crate::forms::FAMILY,
-                0x0061_67d0,
-                crate::forms::reputation::picture(e, crate::word_as(this))
-            )
-            .into_ret()
-            .u32()
-        });
+        let image = typed_call!(
+            crate::forms::FAMILY,
+            0x0061_67d0,
+            crate::forms::reputation::picture(e, crate::word_as(this))
+        )
+        .into_ret()
+        .u32();
         e.call(
             0x0070_3f10,
             &args![

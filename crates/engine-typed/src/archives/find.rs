@@ -19,8 +19,8 @@ const LAST_DIRECTORY: u32 = 0x194;
 const LAST_FILE: u32 = 0x198;
 /// The byte that turns on the hash collision checks (`011f8154`).
 const COLLISION_CHECKS: u32 = 0x011f_8154;
-/// `00afb2a0` (whether a file entry has data) and `00afb190` (whether it is on disk instead):
-/// overridable, so called by address.
+/// `00afb2a0` (whether a file entry has data) and `00afb190` (whether it is on disk instead),
+/// called by address.
 const HAS_DATA: u32 = 0x00af_b2a0;
 const ON_DISK: u32 = 0x00af_b190;
 /// The CRT calls of the collision checks and the warning they print.

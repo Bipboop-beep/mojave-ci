@@ -1,9 +1,7 @@
 //! Direct file access (`NV_DIRECT_FILES`), a row of the `fixes` preset ([`crate::fixes`],
 //! docs/FIXES.md, "Direct file access"): the file layer of Mod Limit Fix 7 and Cell Offset
-//! Generator 1.08 (WallSoGB, GPL-3.0), their hook set built here from the exe, and JohnnyGuitar
-//! NVSE's full archive offset range (LGPL-2.1; its `bFullOffsetRange`, on by default, which needs
-//! Mod Limit Fix's 64-bit seeks), its patch sites built the same way; no code is taken from them.
-//! In the `vanilla` preset nothing here runs.
+//! Generator 1.08 (WallSoGB, GPL-3.0), their hook set built here from the exe; no code is taken
+//! from them. In the `vanilla` preset nothing here runs.
 //!
 //! **The original.** The game reads its plugins, archives and loose files through `NiFile` (its
 //! open `00aa14d0` and the functions after it) and `NiFile`'s subclass `BSFile` (`BSFile::Open`
@@ -17,11 +15,7 @@
 //!   plugins fill the table (Mod Limit Fix's author);
 //! - every read, on any thread, waits for that one thread: two wake-ups a read, one at a time;
 //! - `fseek`'s offset is a signed 32-bit number and `ftell` refuses a position past 2 GB, so a
-//!   file larger than 2 GB is not read past that point and its size reads 0;
-//! - an archive's file entry keeps the file's offset in the low 31 bits of its word +0xc and a
-//!   mark in bit 31 (unused on PC: the check that a file has data compares it with the archive's
-//!   headers-only bit, `00afb2a0`), so a file stored at 2 GB or more in an archive (TTW's and
-//!   VNV's generated LOD archives grow past 2 GB) has no data.
+//!   file larger than 2 GB is not read past that point and its size reads 0.
 //!
 //! **The row.**
 //! - `NiFile`'s open and `BSFile::Open` (its binary modes) open the file with the platform's
@@ -39,17 +33,13 @@
 //!   one (its low 32 bits: the game's fields are 32-bit). A relative seek by 2 GB or more lands
 //!   where the game's own 32-bit sum puts it (`seek_relative`): an archive's reads (`00afb7a0`)
 //!   move by the difference of two 32-bit positions, so they reach every position of an archive
-//!   of up to 4 GB, as JohnnyGuitar NVSE's stepped seeks at `00afb99b` do (with Mod Limit Fix's
-//!   seek, which reads the word as signed, it splits the move instead). `NiFile`'s size
+//!   of up to 4 GB. `NiFile`'s size
 //!   (`00aa15f0`) and `BSFile`'s (`00b004e0`) come from `GetFileSizeEx`; `fclose` (`00ec9907`)
 //!   closes a tagged handle with `CloseHandle`.
-//! - The archive functions that read a file entry's offset word take all 32 bits of it, at
-//!   JohnnyGuitar NVSE's sites: the check that a file has data (`00afb2a0`: the word nonzero), the
-//!   getters of a file's object (`00afa550`, `00afa750`), the invalidations of a file that is
-//!   loose on disk (`00afb190`, `00afac20`, `00afac90`, `00afad00`: the whole word cleared, since 0
-//!   is what marks a file with no data), and the readers for a log line, a queued file's
-//!   description and its queue key (`0043c3b0`, `00c3d0e0`, `00c3d440`). The variants live beside
-//!   the translations (`engine-bs`, `engine-fallout-cell`), whose callers reach them by address.
+//! - An archive's file entries are read as the original reads them: the file's offset is the low
+//!   31 bits of the entry's word +0xc and bit 31 a mark (the check that a file has data,
+//!   `00afb2a0`), so a file stored at 2 GB or more in an archive has no data, with the row as
+//!   without it. A file that starts below 2 GB is read to its end, also across that mark.
 //!
 //! The platform's calls go through the exe's import slots, as the C runtime's own file layer
 //! makes them, so with real threads they run under the kernel lock as before; each thread now
@@ -72,9 +62,7 @@
 //! - a relative seek of 2 GB or more lands at the game's 32-bit sum (`seek_relative`), where the
 //!   original's went the other way or was refused; one before the start of a file under 2 GB is
 //!   refused as before (its sum is past the end), and in a file of 2 GB or more it lands at the
-//!   sum even past the end, so an archive's bad entry reads nothing and the archive stays good;
-//! - an archive's files stored at 2 GB or more have data and are read; bit 31 of an entry's
-//!   offset word is no longer a mark (on PC no archive under 2 GB sets it);
+//!   sum even past the end;
 //! - the C runtime's 4 KB buffer between `NiFile`'s own buffer and the file is gone: the same bytes
 //!   reach the file and the reads, `NiFile`'s writes reach the platform at each of its flushes
 //!   instead of every 4 KB;
@@ -86,10 +74,8 @@
 use crate::fixes::Fix;
 use engine::prelude::*;
 use engine::units::bscore::oei_io_thread::{self, IO_THREAD};
-use engine::units::bssystem::archive;
 use engine::units::bssystem::bsfile::{self, BSFile};
 use engine::units::crt;
-use engine::units::fallout_shared::modelloader;
 use engine::units::nisystem::run_00aa1380::{self as ni_file, NiFile};
 
 /// `NiFile`'s open (its constructor with a path), size and seek (`NiSystem/run_00aa1380`).
@@ -108,22 +94,6 @@ pub const FCLOSE: u32 = 0x00ec_9907;
 /// `BSFile::Open` and `BSFile`'s size (its vtable's +0x20 and +0x28).
 pub const BS_FILE_OPEN: u32 = 0x00af_f300;
 pub const BS_FILE_SIZE: u32 = 0x00b0_04e0;
-/// The functions JohnnyGuitar NVSE's full offset range patches, which read an archive file
-/// entry's offset word (+0xc) or clear it (`engine-bs`'s `bssystem::archive` and
-/// `bsmain::queuedfiles`, `engine-fallout-cell`'s model loader): the check that a file has data,
-/// the getters of a file object by its indices and by its entry, the three invalidations by name
-/// (on disk, by hashes, in a directory) and the one at an archive's open, the offset's getter, a
-/// queued file's description and its queue key.
-pub const ARCHIVE_VALID_FILE: u32 = 0x00af_b2a0;
-pub const ARCHIVE_FILE_BY_INDICES: u32 = 0x00af_a550;
-pub const ARCHIVE_FILE_BY_ENTRY: u32 = 0x00af_a750;
-pub const ARCHIVE_INVALIDATE_ON_DISK: u32 = 0x00af_b190;
-pub const ARCHIVE_INVALIDATE_BY_HASHES: u32 = 0x00af_ac20;
-pub const ARCHIVE_INVALIDATE_IN_DIRECTORY: u32 = 0x00af_ac90;
-pub const ARCHIVE_INVALIDATE_AT_OPEN: u32 = 0x00af_ad00;
-pub const FILE_ENTRY_OFFSET: u32 = 0x0043_c3b0;
-pub const QUEUED_ENTRY_DESCRIPTION: u32 = 0x00c3_d0e0;
-pub const QUEUED_ENTRY_KEY: u32 = 0x00c3_d440;
 
 /// The row in [`crate::fixes::FIXES`].
 pub const FIX: Fix = Fix {
@@ -141,24 +111,14 @@ pub const FIX: Fix = Fix {
         FCLOSE,
         BS_FILE_OPEN,
         BS_FILE_SIZE,
-        ARCHIVE_VALID_FILE,
-        ARCHIVE_FILE_BY_INDICES,
-        ARCHIVE_FILE_BY_ENTRY,
-        ARCHIVE_INVALIDATE_ON_DISK,
-        ARCHIVE_INVALIDATE_BY_HASHES,
-        ARCHIVE_INVALIDATE_IN_DIRECTORY,
-        ARCHIVE_INVALIDATE_AT_OPEN,
-        FILE_ENTRY_OFFSET,
-        QUEUED_ENTRY_DESCRIPTION,
-        QUEUED_ENTRY_KEY,
     ],
     summary: "the game's files are opened, read and written by the thread that asks, without the \
               file thread, the limit of 512 open files (about 140 plugins) or the 2 GB limit on a \
-              file or an archive",
+              file",
     install,
 };
 
-/// Registers the row's twenty-one functions.
+/// Registers the row's eleven functions.
 pub fn install(e: &mut Engine) {
     let entries = [
         engine::entry!(
@@ -178,14 +138,8 @@ pub fn install(e: &mut Engine) {
             bs_file_open_direct(Ptr<BSFile>, u32, bool) -> bool
         ),
         engine::entry!(0x00b0_04e0, bs_file_size_direct(Ptr<BSFile>) -> u32),
-        engine::entry!(
-            0x0043_c3b0,
-            modelloader::fn_0043c3b0_full_offsets(Ptr) -> u32
-        ),
     ];
-    // The full offset range's other nine: engine-bs's list, which its tests register and call at
-    // each address.
-    for (at, f) in entries.into_iter().chain(archive::full_offset_range()) {
+    for (at, f) in entries {
         e.register(at, f);
     }
 }
@@ -657,6 +611,7 @@ mod tests {
     /// files' buffer size (a global its constructor reads); the platform's interlocked calls the
     /// archive's references make.
     const ARCHIVE_READ: u32 = 0x00af_b7a0;
+    const ARCHIVE_FILE_BY_INDICES: u32 = 0x00af_a550;
     const ARCHIVE_FILE_BUFFER_SIZE: u32 = 0x011f_8164;
     const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -1389,13 +1344,13 @@ mod tests {
     }
 
     /// A 2.5 GB sparse archive (as TTW's and VNV's generated LOD archives grow) with a file near
-    /// its start, one across the 2 GB mark and one past it, each made by the game's lookup by
-    /// indices (`00afa550`) and read by the archive's read (`00afb7a0`). The original makes no
-    /// file object for the one past 2 GB (bit 31 of its offset word). The row makes all three and
-    /// reads each in an order that moves the archive's file back and on by more than 2 GB (the
-    /// relative seeks of `00afb7a0`, the difference of two 32-bit positions).
+    /// its start, one across the 2 GB mark and one past it, each asked for by the game's lookup by
+    /// indices (`00afa550`) and read by the archive's read (`00afb7a0`). The one past 2 GB has no
+    /// file object, in the original and with the row (bit 31 of its offset word is a mark). The
+    /// row reads the other two in an order that moves the archive's file back by more than 2 GB
+    /// (the relative seeks of `00afb7a0`, the difference of two 32-bit positions).
     #[test]
-    fn archive_files_past_2_gb_are_read() {
+    fn an_archive_file_across_2_gb_is_read() {
         use std::io::{Seek, SeekFrom, Write};
         const SIZE: u64 = 0xa000_0000;
         let near: &[u8] = b"near the start!!";
@@ -1447,21 +1402,8 @@ mod tests {
                 .u32()
             })
             .collect();
-        assert!(made.iter().all(|&file| file != 0));
-        assert_eq!(e.mem.u32(made[2] + 0x15c), 0x9000_0000);
-        let entries = e.mem.u32(e.get(archive, Archive::pDirectories) + 0xc);
-        let far_entry = entries + 0x20;
-        let by_entry = e
-            .call(
-                ARCHIVE_FILE_BY_ENTRY,
-                &args![archive, far_entry, 0u32, path_text],
-            )
-            .u32();
-        assert_eq!(e.mem.u32(by_entry + 0x15c), 0x9000_0000);
-        assert_eq!(
-            e.call(FILE_ENTRY_OFFSET, &args![far_entry]).u32(),
-            0x9000_0000
-        );
+        assert!(made[0] != 0 && made[1] != 0);
+        assert_eq!(made[2], 0, "the file past 2 GB");
         let buffer = e.mem.alloc(0x40);
         let read = |e: &mut Engine, index: usize| {
             let count = files[index].1;
@@ -1470,79 +1412,18 @@ mod tests {
                 .u32();
             e.mem.bytes(buffer, got)
         };
-        // Across the mark to its end (the archive's file then past 2 GB), back to the start (a
-        // word that read as signed moves past 4 GB), on past 2 GB (one that read as signed moves
-        // before the start), and round again.
+        // Across the mark to its end (the archive's file then past 2 GB), back to the start,
+        // and round again.
         for (index, bytes, at) in [
             (1usize, across, 0x8000_0010u32),
             (0, near, 0x1010),
-            (2, far, 0x9000_0010),
-            (0, near, 0x1010),
             (1, across, 0x8000_0010),
-            (2, far, 0x9000_0010),
+            (0, near, 0x1010),
         ] {
             assert_eq!(read(&mut e, index), bytes, "file {index}");
             assert_eq!(e.get(own, NiFile::m_uiCurrentFilePos), at);
             assert_eq!(e.get(own, NiFile::m_bGood), 1);
         }
-    }
-
-    /// A 2.5 GB sparse archive with an entry past its end (a bad entry). Read after the file near
-    /// its start, it moves the archive's file on by more than 2 GB to past the end: nothing is
-    /// read there, and the archive's file, which all of its files read through, stays good, so the
-    /// good file reads its own bytes again after it.
-    #[test]
-    fn an_entry_past_a_big_archives_end_reads_nothing_and_the_archive_stays_good() {
-        use std::io::{Seek, SeekFrom, Write};
-        const SIZE: u64 = 0xa000_0000;
-        let near: &[u8] = b"near the start!!";
-        let files = [(0x1000u32, 16u32), (0xb000_0000, 16)];
-        let path = std::env::temp_dir().join(format!(
-            "nv-direct-files-{}-past-end.bsa",
-            std::process::id()
-        ));
-        let _gone = Remove(path.clone());
-        {
-            let mut file = std::fs::File::create(&path).unwrap();
-            sparse(&file);
-            file.set_len(SIZE).unwrap();
-            file.seek(SeekFrom::Start(0x1000)).unwrap();
-            file.write_all(near).unwrap();
-        }
-        let name = path.to_string_lossy().into_owned();
-        let mut e = engine(20, 3);
-        install(&mut e);
-        let archive = archive_on(&mut e, &name, &files);
-        let own: Ptr<NiFile> = archive.cast();
-        // Its size, as the archive's open asks it (the reads are checked against it).
-        assert_eq!(e.vcall(archive.addr(), 0x28, &args![]).u32(), SIZE as u32);
-        let path_text = c_string(&mut e, "textures\\lod\\x.dds");
-        let make = |e: &mut Engine, index: u32| {
-            let file = e
-                .call(
-                    ARCHIVE_FILE_BY_INDICES,
-                    &args![archive, 0u32, index, 0u32, path_text],
-                )
-                .u32();
-            assert_ne!(file, 0, "file {index}");
-            file
-        };
-        let buffer = e.mem.alloc(0x40);
-        let read = |e: &mut Engine, file: u32| {
-            let got = e
-                .call(ARCHIVE_READ, &args![file, buffer, 16u32, 0u32])
-                .u32();
-            e.mem.bytes(buffer, got)
-        };
-        let good = make(&mut e, 0);
-        assert_eq!(read(&mut e, good), near);
-        assert_eq!(e.get(own, NiFile::m_bGood), 1, "after the good file");
-        let bad = make(&mut e, 1);
-        assert_eq!(e.get(own, NiFile::m_bGood), 1, "after making the bad one");
-        assert_eq!(read(&mut e, bad), b"", "the entry past the end");
-        assert_eq!(e.get(own, NiFile::m_bGood), 1, "after reading the bad one");
-        assert_eq!(read(&mut e, good), near);
-        assert_eq!(e.get(own, NiFile::m_bGood), 1);
     }
 
     /// The IO thread is not started and its stop does nothing; the wrappers answer at once, a C

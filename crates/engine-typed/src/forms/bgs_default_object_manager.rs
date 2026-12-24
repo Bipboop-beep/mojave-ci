@@ -28,7 +28,6 @@ const OBJECT_TABLE: u32 = 0x0118_c360;
 /// `004f15a0` (`ECX`, one stack word: the form type); JIP LN may replace it.
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const EDITOR_ID: u32 = 0x0103_2da4;
-const JG_SEAM: u32 = 0x0058_d7bc;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.
 /// The `DATA` chunk code.
 const CHUNK_DATA: u32 = 0x4154_4144;
@@ -72,7 +71,7 @@ pub fn dispose(e: &mut Engine) {
 
 // Typed from 0058d760
 /// `BGSDefaultObjectManager::BGSDefaultObjectManager`: the form base, the vtable, form type
-/// 0x64, form id 0x31, the editor id `"DefaultObjectManager"` (through JohnnyGuitar NVSE's seam)
+/// 0x64, form id 0x31, the editor id `"DefaultObjectManager"`
 /// and the cleared data. Answers `this`.
 pub fn constructor(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, this.addr()));
@@ -83,17 +82,15 @@ pub fn constructor(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_5c10,
         tesform::set_form_id(e, this.addr(), 0x31, true)
     );
-    if e.site(JG_SEAM, &[this.addr(), EDITOR_ID]).is_none() {
-        typed_call!(
-            crate::ai::FAMILY,
-            0x0040_1290,
-            crate::ai::fields::detailedactorpathhandler_return_true(
-                e,
-                crate::word_as(this),
-                crate::word_as(EDITOR_ID)
-            )
-        );
-    }
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0040_1290,
+        crate::ai::fields::detailedactorpathhandler_return_true(
+            e,
+            crate::word_as(this),
+            crate::word_as(EDITOR_ID)
+        )
+    );
     typed_call!(FAMILY, 0x0058_d840, clear(e, this));
     this
 }

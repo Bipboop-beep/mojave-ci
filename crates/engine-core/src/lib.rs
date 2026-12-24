@@ -69,7 +69,6 @@ pub mod cxx_exception;
 pub mod d3dx_direct;
 pub mod draw_items;
 pub mod draw_thread;
-pub mod editor_ids;
 mod engine;
 pub mod estimate;
 pub mod exe;

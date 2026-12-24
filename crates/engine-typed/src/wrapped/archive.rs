@@ -65,8 +65,7 @@ const ARCHIVE_PATH: u32 = 0x011f_8050;
 const TEXT_DATA_CAPITAL: u32 = 0x010a_4588;
 
 /// `00afb2a0`, `00afb190`, `00afa550`, `00afa750` and `00afad00` (this file; `00afac20` is
-/// `ARCHIVE_PER_FILE`), called by their addresses: the direct file access row (`crates/host`)
-/// replaces them with their full-offset forms.
+/// `ARCHIVE_PER_FILE`), called by their addresses.
 const VALID_FILE: u32 = 0x00af_b2a0;
 
 // Typed from 00afb2a0

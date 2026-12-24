@@ -6326,9 +6326,6 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
                 }
             }
         }
-        if e.jg_events() {
-            e.site(0x0087_0244, &[me, 0, 0, 0]);
-        }
         e.call(0x0087_06b0, &args![me, 0u32, 0u32, 0u32]);
     } else {
         let rendered = u8::from(typed_call!(
@@ -6421,9 +6418,6 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
                 0x0070_79b0,
                 crate::interface::interface_cpp_p2::interface_is_in_rendered_menu(e)
             )));
-            if e.jg_events() {
-                e.site(0x0087_02a9, &[me, 0, rendered, 0]);
-            }
             e.call(0x0087_06b0, &args![me, 0u32, rendered, 0u32]);
         }
     }

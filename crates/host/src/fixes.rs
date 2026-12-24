@@ -50,12 +50,6 @@ pub static FIXES: &[Fix] = &[
     crate::extenders::jip_ln::JIP_VANILLA_COMMANDS,
     #[cfg(feature = "jip")]
     crate::extenders::jip_ln::JIP_GAME_PATCHES,
-    #[cfg(feature = "johnnyguitar")]
-    crate::extenders::johnny_guitar::JG_EDITOR_IDS,
-    #[cfg(feature = "johnnyguitar")]
-    crate::extenders::johnny_guitar::JG_INSTALLED,
-    #[cfg(feature = "uio")]
-    crate::extenders::ui_organizer::UIO,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::SCRIPT_ERROR_GUARD,
     #[cfg(feature = "nvse")]
@@ -137,9 +131,8 @@ fn install_io_wait(e: &mut Engine) {
 /// worker waits for main: the workers wait only on each other's stage events (`008c7a70`) and on
 /// the semaphore at `011dfafc`, which main releases at the end of its drawing (`008c80e0(0)` in
 /// `0086ff70`, before `008705d0`), and main holds no lock at the wait. Only the frame's object
-/// and quest scripts wait: mod code main runs earlier in the frame, after the kick (JohnnyGuitar
-/// NVSE's render events, `e.site(0x0087_0244)` in `0086ff70`), still runs beside the workers.
-/// Vanilla runs the scripts while the workers run.
+/// and quest scripts wait: what main runs earlier in the frame, after the kick, still runs beside
+/// the workers. Vanilla runs the scripts while the workers run.
 pub const SCRIPTS_AFTER_AI_TASKS: Fix = Fix {
     name: "scripts after the AI tasks",
     env: "NV_SCRIPTS_AFTER_AI_TASKS",
@@ -501,8 +494,6 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     DRAW_THREAD.env,
     HAVOK_REF_COUNTS.env,
     GRID_STEPS.env,
-    #[cfg(feature = "johnnyguitar")]
-    crate::extenders::johnny_guitar::JG_INSTALLED.env,
     crate::lod_fixes::FIX.env,
 ];
 
@@ -521,13 +512,7 @@ const NO_ADDRESS: &[&str] = &[
     crate::extenders::jip_ln::JIP_VANILLA_COMMANDS.name,
     #[cfg(feature = "jip")]
     crate::extenders::jip_ln::JIP_GAME_PATCHES.name,
-    #[cfg(feature = "johnnyguitar")]
-    crate::extenders::johnny_guitar::JG_EDITOR_IDS.name,
-    #[cfg(feature = "johnnyguitar")]
-    crate::extenders::johnny_guitar::JG_INSTALLED.name,
     crate::lod_fixes::FIX.name,
-    #[cfg(feature = "uio")]
-    crate::extenders::ui_organizer::UIO.name,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::SCRIPT_ERROR_GUARD.name,
     #[cfg(feature = "nvse")]
@@ -1286,8 +1271,9 @@ pub fn is_play_run(env: impl Fn(&str) -> Option<String>) -> bool {
 /// (`crate::full_screen`). A fix's variable is set for play by its `[nv-rs Fixes]` line instead; a
 /// test's variable has no line and is unset for play. `None` for any other run, and for a run only
 /// its command line marks as a test (the viewer's `--movement-missing` and `--movement-probe`),
-/// which is no play. (2026-11-16: `NV_UIO=1` handed over from the play folder's settings.ini did
-/// this, and the framed window, sized in scaled pixels, spilled onto the next monitor.)
+/// which is no play. (2026-11-16: one fix's variable handed over from the play folder's
+/// settings.ini did this, and the framed window, sized in scaled pixels, spilled onto the next
+/// monitor.)
 pub fn play_run_taken_as_test(
     choice: &Choice,
     env: impl Fn(&str) -> Option<String>,
@@ -2191,8 +2177,8 @@ pub(crate) mod tests {
     }
 
     /// A launcher's play run that a test's or a fix's variable makes a test says so at start-up
-    /// (2026-11-16: `NV_UIO=1` from the play folder took play's preset, threads and borderless
-    /// window away, and that line would have named it), saying what this run got, from its own
+    /// (2026-11-16: one fix's variable from the play folder took play's preset, threads and
+    /// borderless window away, and that line would have named it), saying what this run got, from its own
     /// choice: Play.exe passes the file's choices on as variables for a test, and those still
     /// decide. A fix's variable is pointed at its `[nv-rs Fixes]` line, a test's at being unset.
     /// The line is there exactly when the run did not read `Fallout.ini` (`PLAYER_INI`'s frame

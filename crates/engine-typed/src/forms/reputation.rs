@@ -1,4 +1,4 @@
-//! Fame and infamy changes and JohnnyGuitar's reputation icon hooks.
+//! Fame and infamy changes.
 use super::{component_queries, fields, FAMILY};
 use crate::forms::perk::setting as setting_text;
 use crate::{ai, cell_refs, game_update, interface};
@@ -111,7 +111,6 @@ fn notify_player(e: &mut Engine, form: Ptr) {
 struct Notice {
     line: u32,
     icon: u32,
-    site: u32,
 }
 
 fn change(e: &mut Engine, form: Ptr, which: i32, amount: Amount, raising: bool, spec: Notice) {
@@ -134,9 +133,7 @@ fn change(e: &mut Engine, form: Ptr, which: i32, amount: Amount, raising: bool, 
             e.mem
                 .set_u32(form.addr() + 0x4c, u32::from(fame == raising));
         }
-        let icon = e
-            .site(spec.site, &[form.addr(), spec.icon])
-            .unwrap_or_else(|| setting_text(e, spec.icon));
+        let icon = setting_text(e, spec.icon);
         let duration = x87_quiet_bits(e.global::<u32>(0x0101_62c0));
         e.call(0x0070_52f0, &args![buf, 0u32, icon, 0u32, duration, 0u32]);
         if changed {
@@ -152,13 +149,11 @@ pub fn raise_points(e: &mut Engine, form: Ptr, which: i32, points: f32) {
         Notice {
             line: 0x011c_bac0,
             icon: 0x011c_bd5c,
-            site: 0x0061_5855,
         }
     } else {
         Notice {
             line: 0x011c_ba58,
             icon: 0x011c_bad0,
-            site: 0x0061_594c,
         }
     };
     change(e, form, which, Amount::Points(points), true, notice);
@@ -170,13 +165,11 @@ pub fn lower_points(e: &mut Engine, form: Ptr, which: i32, points: f32) {
         Notice {
             line: 0x011c_bb98,
             icon: 0x011c_bc34,
-            site: 0x0061_5b19,
         }
     } else {
         Notice {
             line: 0x011c_ba94,
             icon: 0x011c_ba00,
-            site: 0x0061_5c04,
         }
     };
     change(e, form, which, Amount::Points(points), false, notice);
@@ -191,13 +184,11 @@ pub fn raise_by_level(e: &mut Engine, form: Ptr, which: i32, level: i32) {
         Notice {
             line: 0x011c_bac0,
             icon: 0x011c_bd5c,
-            site: 0x0061_5e06,
         }
     } else {
         Notice {
             line: 0x011c_ba58,
             icon: 0x011c_bad0,
-            site: 0x0061_5f0b,
         }
     };
     change(e, form, which, amount, true, notice);
@@ -213,13 +204,11 @@ pub fn lower_by_level(e: &mut Engine, form: Ptr, which: i32, level: i32) {
         Notice {
             line: 0x011c_bb98,
             icon: 0x011c_bc34,
-            site: 0x0061_610a,
         }
     } else {
         Notice {
             line: 0x011c_ba94,
             icon: 0x011c_bad0,
-            site: 0x0061_6203,
         }
     };
     change(e, form, which, amount, false, notice);

@@ -94,10 +94,6 @@ const PRINT_ERROR: u32 = 0x005b_5e40;
 
 const TILE_EXTRA_DATA_KEY: u32 = 0x011f_34cc;
 
-pub const UIO_READ_FILE_SITE: u32 = 0x00a0_1b87;
-
-pub const UIO_FINAL_POST_PARSE_SITE: u32 = 0x00a0_3923;
-
 const TEXT_TABLE: u32 = 0x011f_32f4;
 
 const TEXT_TABLE_BUCKET_COUNT: u32 = 0x011f_32f8;
@@ -3699,19 +3695,7 @@ pub fn read_file(e: &mut Engine, this: Ptr<Tile>, path: Ptr) -> Ptr<Tile> {
     e.mem.set_u32(line_word, 0xd);
     e.set_global(XML_ERROR_FLAG, 0u8);
 
-    let (uio, keep) = if e.uio() {
-        e.with_stack(4, |e, keep| {
-            e.mem.set_u8(keep.addr(), 0);
-            let storage = e.site(UIO_READ_FILE_SITE, &[path.addr(), keep.addr()]);
-            (storage, storage.is_some() && e.mem.u8(keep.addr()) != 0)
-        })
-    } else {
-        (None, false)
-    };
-    let storage = match uio {
-        Some(storage) => Ptr::new(storage),
-        None => typed_call!(FAMILY, 0x00a0_1e20, parse_file(e, path, Ptr::NULL, 0)),
-    };
+    let storage = typed_call!(FAMILY, 0x00a0_1e20, parse_file(e, path, Ptr::NULL, 0));
     let failed = |e: &mut Engine| {
         let failed = e.global::<u8>(XML_ERROR_FLAG) != 0;
         if failed {
@@ -3751,8 +3735,10 @@ pub fn read_file(e: &mut Engine, this: Ptr<Tile>, path: Ptr) -> Ptr<Tile> {
                 )
             );
 
-            e.mem.set_u8(menu.addr() + 0x1d, u8::from(!keep));
-            e.set(storage, BuildStorage::bDeleteTemplates, keep);
+            // The exe takes both from its byte `[ebp-0x11]`, which it clears at 00a01b7b and
+            // never sets: `bDeleteTemplates` of the menu is set, the storage's own flag cleared.
+            e.mem.set_u8(menu.addr() + 0x1d, 1);
+            e.set(storage, BuildStorage::bDeleteTemplates, false);
             if failed(e) {
                 return Ptr::NULL;
             }
@@ -3760,7 +3746,7 @@ pub fn read_file(e: &mut Engine, this: Ptr<Tile>, path: Ptr) -> Ptr<Tile> {
         }
     }
 
-    if !keep && !storage.is_null() {
+    if !storage.is_null() {
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_ad40,
@@ -4260,7 +4246,7 @@ pub fn final_post_parse(
 
     let kind = tile_type(e, this);
     if kind == TYPE_TEXT
-        && (matches!(
+        && matches!(
             trait_id,
             TRAIT_WRAP_WIDTH
                 | TRAIT_WRAP_LIMIT
@@ -4270,12 +4256,7 @@ pub fn final_post_parse(
                 | TRAIT_IS_HTML
                 | TRAIT_FONT
                 | TRAIT_JUSTIFY
-        ) || (e.uio()
-            && e.site(
-                UIO_FINAL_POST_PARSE_SITE,
-                &[u32::from_ne_bytes(trait_id.to_ne_bytes())],
-            )
-            .is_some()))
+        )
     {
         queue(e, UPDATE_CREATE);
         return this;

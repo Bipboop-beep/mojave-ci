@@ -64,7 +64,7 @@ const DATA_PREFIX_UPPER: u32 = 0x010a_4820;
 const DATA_PREFIX_LOWER: u32 = 0x010a_4828;
 const HASH_PATH: u32 = 0x00af_d270;
 /// Below the archive manager: whether a file entry has data (`00afb2a0`), whether it is on disk
-/// instead (`00afb190`), and the file object made for found indices (`00afa550`). All overridable.
+/// instead (`00afb190`), and the file object made for found indices (`00afa550`). All called by address.
 const HAS_DATA: u32 = 0x00af_b2a0;
 const ON_DISK: u32 = 0x00af_b190;
 const FILE_BY_INDICES: u32 = 0x00af_a550;

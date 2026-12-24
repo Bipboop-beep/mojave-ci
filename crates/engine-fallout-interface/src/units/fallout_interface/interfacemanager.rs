@@ -40,9 +40,6 @@ pub(crate) const MENU_3D_ROOT_NAME: u32 = 0x0106_ef40;
 const CURSOR_NAME: u32 = 0x0106_f010;
 /// `"Data\Menus\globals.xml"`.
 const GLOBALS_XML_PATH: u32 = 0x0106_eff8;
-/// UI Organizer's patch in [`interface_manager_initialize`] (`0070A049`: the new manager stored,
-/// then `UIOLoad`): a seam of `crates/uio`, read only while [`Engine::uio`] is on.
-pub const UIO_LOAD_SITE: u32 = 0x0070_a049;
 /// `"_background_fill_alpha"` and `"_Has360Controller"`.
 const BACKGROUND_FILL_ALPHA_NAME: u32 = 0x0106_efe0;
 const HAS_360_CONTROLLER_NAME: u32 = 0x0106_efcc;
@@ -1349,10 +1346,6 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
                 .cast()
         });
         e.set_global(MANAGER_SINGLETON, manager.addr());
-        // UI Organizer's UIOLoad, which its patch at 0070a049 runs right after the store.
-        if e.uio() {
-            e.site(UIO_LOAD_SITE, &[manager.addr()]);
-        }
     }
     let manager: Ptr<InterfaceManager> = Ptr::new(e.global(MANAGER_SINGLETON));
     if phase == 1 {
@@ -4665,12 +4658,7 @@ pub fn interface_manager_display_current_pick_ref(e: &mut Engine, this: Ptr<Inte
             e.call(SET_PICK_REF_DISPLAY, &args![this, pick]);
             e.set(this, InterfaceManager::pPickRef, pick);
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, pick));
-            // JohnnyGuitar NVSE's seam at the call `0x710BFC` (the editor id for a reference with
-            // no name, while its row is on).
-            let name = match e.site(0x0071_0bfc, &[pick]) {
-                Some(name) => name,
-                None => e.call(REFR_NAME, &args![pick]).u32(),
-            };
+            let name = e.call(REFR_NAME, &args![pick]).u32();
             e.call(
                 FORMAT_INTO_STRING,
                 &args![text, FORMAT_NAME_AND_ID, name, form_id],
@@ -7260,10 +7248,6 @@ pub fn fn_00715c60(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
 /// without the mouse, the cursor node is shown and its trait `0xfa3`
 /// cleared. `bMouseInMotion` is cleared. With nothing found the focus is
 /// cleared.
-///
-/// The seam at the found tile's focus change (`0x715CD5`, JohnnyGuitar's
-/// `InputSwitchHook<0x715CD5>`, which replaces the call): words the call's (the manager, the tile, `0xfc3`,
-/// 1); an answer means it made the call itself. Asked only while JG's events are in.
 pub fn interface_manager_get_default_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let found = e.with_stack(4, |e, best| {
         e.mem.set_u32(best.addr(), 0x8000_0000);
@@ -7273,12 +7257,7 @@ pub fn interface_manager_get_default_focus(e: &mut Engine, this: Ptr<InterfaceMa
         e.call(0x0071_5860, &args![this, 0u32, 0xfc3u32, 1u8]);
         return;
     }
-    if !(e.jg_events()
-        && e.site(0x0071_5cd5, &[this.addr(), found, 0xfc3, 1])
-            .is_some())
-    {
-        e.call(0x0071_5860, &args![this, found, 0xfc3u32, 1u8]);
-    }
+    e.call(0x0071_5860, &args![this, found, 0xfc3u32, 1u8]);
     if !e.call(HAS_360_CONTROLLER_GETTER, &args![]).bool()
         || e.get(this, InterfaceManager::bShowMouse) != 0
     {
@@ -8780,45 +8759,6 @@ mod tests {
         assert_ne!(m, 0);
         assert_eq!(calls(&e, OPERATOR_NEW)[0], vec![0x580]);
         assert_eq!(e.mem.u32(m + 0xc), 1, "constructed: cMenuMode is 1");
-    }
-
-    thread_local! {
-        /// What UI Organizer's handler saw: its word and the singleton then, per call.
-        static UIO_SEEN: RefCell<Vec<(u32, u32)>> = const { RefCell::new(Vec::new()) };
-    }
-
-    fn uio_load(e: &mut Engine, a: &[u32]) -> Option<u32> {
-        let singleton = e.global::<u32>(MANAGER_SINGLETON);
-        UIO_SEEN.with(|s| s.borrow_mut().push((a[0], singleton)));
-        None
-    }
-
-    #[test]
-    fn uio_loads_once_after_the_new_manager_is_stored_and_only_while_on() {
-        use engine_core::extend::{Owner, SiteSlot};
-        const AT: SiteSlot = SiteSlot::new(Owner::Uio, UIO_LOAD_SITE);
-        let build = |on: bool| {
-            let mut e = world();
-            allocator(&mut e, OPERATOR_NEW);
-            allocator(&mut e, NI_ALLOC);
-            echo(&mut e, NI_POINT3_CONSTRUCT);
-            e.on_site(AT, uio_load);
-            e.set_uio(on);
-            UIO_SEEN.with(|s| s.borrow_mut().clear());
-            interface_manager_initialize(&mut e, 3, 0);
-            e
-        };
-        // Off: never asked.
-        build(false);
-        assert!(UIO_SEEN.with(|s| s.borrow().is_empty()));
-        // On: once, with the new manager, already stored.
-        let mut e = build(true);
-        let m = e.global::<u32>(MANAGER_SINGLETON);
-        assert_ne!(m, 0);
-        assert_eq!(UIO_SEEN.with(|s| s.borrow().clone()), vec![(m, m)]);
-        // A manager there already: not again.
-        interface_manager_initialize(&mut e, 3, 0);
-        assert_eq!(UIO_SEEN.with(|s| s.borrow().len()), 1);
     }
 
     #[test]
@@ -10816,24 +10756,6 @@ mod tests {
         assert_eq!(printed(&e), vec![(0xd0d0, 100)]);
         assert_eq!(calls(&e, STRING_CONSTRUCT).len(), 1);
         assert_eq!(calls(&e, STRING_DESTROY).len(), 1);
-    }
-
-    /// JohnnyGuitar NVSE's seam at the call `0x710BFC`: the picked reference's name is the seam's
-    /// answer (its full name or editor id), the reference given; `REFR_NAME` is not asked.
-    #[test]
-    fn the_picked_references_name_comes_from_the_jg_seam() {
-        use engine_core::extend::{Owner, SiteSlot};
-        let (mut e, m) = debug_text_world();
-        e.mem.set_u32(m.addr() + 0x70, 0x9000);
-        returns(&mut e, FORM_ID_GETTER, 0x1234);
-        returns(&mut e, REFR_NAME, 0x5555);
-        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0071_0bfc), |_, a| {
-            (a == [0x9000]).then_some(0x6666)
-        });
-        interface_manager_display_current_pick_ref(&mut e, m);
-        let format = calls(&e, FORMAT_INTO_STRING);
-        assert_eq!(format[0][1..], [FORMAT_NAME_AND_ID, 0x6666, 0x1234]);
-        assert!(calls(&e, REFR_NAME).is_empty());
     }
 
     /// A picked reference object (virtual: slot 0x100 is the actor test)
@@ -13482,55 +13404,6 @@ mod tests {
         assert_eq!(e2.get(m2, InterfaceManager::pMouseOverTarget), 0);
         assert_eq!(e2.get(m2, InterfaceManager::bMouseInMotion), 1);
         assert!(calls(&e2, NODE_SET_FLAG).is_empty());
-    }
-
-    thread_local! {
-        static JG_FOCUS: std::cell::RefCell<(Option<u32>, Vec<Vec<u32>>)> =
-            const { std::cell::RefCell::new((None, Vec::new())) };
-    }
-
-    /// JohnnyGuitar's selection-change seam (0x715CD5) at the found tile's focus change: asked
-    /// with the call's words only while JG's events are in; an answer stands for the call (the
-    /// focus is left to it), none leaves the call to the exe's code.
-    #[test]
-    fn the_default_focus_asks_the_jg_selection_seam() {
-        use engine_core::extend::{Owner, SiteSlot};
-        for (on, answer) in [(false, Some(0)), (true, Some(0)), (true, None)] {
-            let mut e = world_with(&[SCAN_FOR_MAX_FOCUS, SET_CURRENT_FOCUS_TARGET]);
-            let m = manager(&mut e);
-            e.set(m, InterfaceManager::pCursor, 0xc0);
-            let (root, _) = virtual_object(&mut e, &[(0xc, 0x00aa_0020)], 0x111);
-            returns(&mut e, MENU_MANAGER_INSTANCE, 0x42);
-            returns(&mut e, GET_FRONTMOST_MENU, 0xa000);
-            returns(&mut e, GET_FIELD_AT_4, root);
-            returns(&mut e, TILE_IS_TRUE, 1);
-            let entry = e.mem.alloc(16);
-            returns(&mut e, TILE_GET_TRAIT_ENTRY, entry);
-            returns_st0(&mut e, TRAIT_ENTRY_VALUE, 5.0);
-            returns(&mut e, FTOL, 5);
-            returns(&mut e, TILE_IMAGE_NODE, 0x4000);
-            returns(&mut e, HAS_360_CONTROLLER_GETTER, 0);
-            e.set_jg_events(on);
-            JG_FOCUS.with(|f| *f.borrow_mut() = (answer, Vec::new()));
-            e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0071_5cd5), |_, a| {
-                JG_FOCUS.with(|f| {
-                    let mut f = f.borrow_mut();
-                    f.1.push(a.to_vec());
-                    f.0
-                })
-            });
-            interface_manager_get_default_focus(&mut e, m);
-            let asked = JG_FOCUS.with(|f| std::mem::take(&mut f.borrow_mut().1));
-            let focus = e.get(m, InterfaceManager::pMouseOverTarget);
-            if on {
-                assert_eq!(asked, vec![vec![m.addr(), root, 0xfc3, 1]]);
-            } else {
-                assert!(asked.is_empty());
-            }
-            let made = !on || answer.is_none();
-            assert_eq!(focus == root, made, "on {on}, answer {answer:?}");
-            assert_eq!(calls(&e, NODE_SET_FLAG), vec![vec![0x4000, 1]]);
-        }
     }
 
     #[test]

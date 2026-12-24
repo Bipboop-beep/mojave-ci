@@ -11,9 +11,7 @@ publish = false
 # None by default: the game as it is released has none of them.
 [features]
 nvse = ["host/nvse"]
-uio = ["host/uio"]
 jip = ["host/jip"]
-johnnyguitar = ["host/johnnyguitar"]
 
 [dependencies]
 # The game's own translated code (crates/engine), started on the player's FalloutNV.exe.

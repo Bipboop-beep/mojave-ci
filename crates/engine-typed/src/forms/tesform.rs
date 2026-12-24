@@ -77,7 +77,7 @@ const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
 const FORM_ENUM_NAME: u32 = 4;
-/// The form's name key (JohnnyGuitar NVSE may replace it).
+/// The form's name key.
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
@@ -671,8 +671,6 @@ pub fn goes_before_group(e: &mut Engine, this: u32, group: u32) -> bool {
 /// then the temporary flag (0x4000).
 pub fn set_temporary(e: &mut Engine, this: u32) {
     typed_call!(FAMILY, 0x0048_3c70, remove_from_data_structures(e, this));
-    // JohnnyGuitar NVSE's seam after that call: its names of the form leave its map.
-    e.site(0x0048_449a, &[this]);
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if save_load != 0 {
         typed_call!(crate::forms::FAMILY, 0x0085_6c70, crate::forms::operations::tes_save_load_game_remove_changes(e, crate::word_as(save_load), crate::word_as(this), 0u8); words save_load, this, 0u32);
@@ -2237,11 +2235,7 @@ pub fn form_type_from_string(e: &mut Engine, packed: u32) -> u32 {
 /// empty name `01011584`)
 pub fn detailed_string(e: &mut Engine, this: u32, buffer: u32) {
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    // JohnnyGuitar NVSE's seam at the name's call answers the name.
-    let name = match e.site(0x0048_6903, &[this]) {
-        Some(name) => name,
-        None => DEFAULT_NAME,
-    };
+    let name = DEFAULT_NAME;
     let type_name = form_type_name(e, this);
     engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![buffer, DETAILED_STRING_FORMAT, type_name, name, id]); words buffer, DETAILED_STRING_FORMAT, type_name, name, id);
 }

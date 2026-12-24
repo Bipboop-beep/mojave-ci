@@ -17,8 +17,8 @@
 //! bodies `TESForm`'s functions do in place are done in place here too: the file's chunk size and
 //! byte-swap byte (`00401660`, `00401680`), the record writer's big-endian byte (`00401500`), and
 //! the list's node word and empty test (`006815c0`, `008256d0`).
-//! Called by address: what has no native body and the overridable addresses (`005b5e40`,
-//! `00474cb0`, `004f15a0`). Virtual calls stay virtual. The seam JIP LN NVSE's G12 fix holds in
+//! Called by address: what has no native body, the overridable addresses (`005b5e40`,
+//! `004f15a0`) and `00474cb0`. Virtual calls stay virtual. The seam JIP LN NVSE's G12 fix holds in
 //! [`apply_ranks`] (`0x5EB79B`) keeps its `e.site`.
 //!
 //! **Which thread.** The loaders' threads (`Load`, `InitItem`) and main (the rest). Floats: a

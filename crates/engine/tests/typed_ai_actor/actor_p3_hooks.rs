@@ -21,7 +21,6 @@ const ITEM: u32 = SPARE[3];
 const CHALLENGE: u32 = 0x0089_dc0e;
 const STORE_KILLER: u32 = 0x0089_e790;
 const KEEP_KILLER: u32 = 0x0089_f351;
-const ON_KILL: u32 = 0x0089_f4a4;
 const AMMO_IMPACT: u32 = 0x0089_abdc;
 const ATTACKER_WEAPON: u32 = 0x0089_b455;
 const ARMOR_DAMAGE: u32 = 0x0089_d2ff;
@@ -78,12 +77,10 @@ fn install(e: &mut Engine, mode: u32) {
         e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::NPC_PERKS);
         e.set_hook_users(Hook::NoHealthReset, 1);
         e.set_hook_users(Hook::GetDetectionValue, 1);
-        e.set_jg_events(true);
     }
     e.on_site_for_test(CHALLENGE, record::<CHALLENGE>);
     e.on_site_for_test(STORE_KILLER, record::<STORE_KILLER>);
     e.on_site_for_test(KEEP_KILLER, record::<KEEP_KILLER>);
-    e.on_site_for_test(ON_KILL, record::<ON_KILL>);
     e.on_site_for_test(AMMO_IMPACT, record::<AMMO_IMPACT>);
     e.on_site_for_test(ATTACKER_WEAPON, record::<ATTACKER_WEAPON>);
     e.on_site_for_test(ARMOR_DAMAGE, record::<ARMOR_DAMAGE>);
@@ -157,8 +154,8 @@ fn kill() -> (u32, AbiFn) {
 }
 
 #[test]
-fn kill_event_on_early_return() {
-    compare_sites(kill(), &[ON_KILL], |e| {
+fn kill_on_its_early_return() {
+    compare_sites(kill(), &[], |e| {
         answer_slot(e, ACTOR, 0x22c, eax(1));
         vec![ACTOR, OTHER, 1.0_f32.to_bits()]
     });
@@ -166,7 +163,7 @@ fn kill_event_on_early_return() {
 
 #[test]
 fn kill_challenge_for_player_attacker() {
-    compare_sites(kill(), &[CHALLENGE, LIFE_STATE, LIFE_STATE, ON_KILL], |e| {
+    compare_sites(kill(), &[CHALLENGE, LIFE_STATE, LIFE_STATE], |e| {
         e.mem.set_u32(PLAYER, OTHER);
         answer_slot(e, OTHER, ACTOR_KIND, eax(1));
         vec![ACTOR, OTHER, 1.0_f32.to_bits()]
@@ -178,7 +175,7 @@ fn player_killer_survives_progress_export() {
     const EXPORT_PROGRESS: u32 = 0x0045_4af0;
     compare_sites(
         kill(),
-        &[STORE_KILLER, LIFE_STATE, LIFE_STATE, KEEP_KILLER, ON_KILL],
+        &[STORE_KILLER, LIFE_STATE, LIFE_STATE, KEEP_KILLER],
         |e| {
             e.mem.set_u32(PLAYER, ACTOR);
             answer(e, EXPORT_PROGRESS, eax(1));

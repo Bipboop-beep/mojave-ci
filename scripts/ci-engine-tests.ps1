@@ -60,7 +60,7 @@ $Seconds = @{
     typed_script_params = 6; typed_script_run = 6; typed_speedtree_rt1 = 6; typed_speedtree_runs = 6
     typed_leaves = 5; typed_after_draw = 4; typed_ai_queries = 4; typed_facegen_head = 4; save_maps = 3
     typed_navmesh_edges = 3; typed_speedtree_00b23f10 = 3; typed_speedtree_rt2 = 3; par_render = 2
-    capture_run_mode = 1; compact_culling = 1; havok_bodies = 1; jg_editor_ids_compile = 1; menu_mouse_move = 1
+    capture_run_mode = 1; compact_culling = 1; havok_bodies = 1; menu_mouse_move = 1
     par_bones = 1; par_manager = 1; par_tasks = 1; real_scda = 1; recursive_lock_publication = 1
     scrap_heap_publication = 1; typed_archives = 1; typed_facegen_sizes = 1; water_clip_plane = 1; xinput_pad = 1
     xnvse_inline_arguments = 1; xnvse_line_reader = 1

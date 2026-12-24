@@ -6724,10 +6724,7 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
         } else {
             let world_space = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ddd0, crate::cell_refs::cell_members::world_space(e, crate::word_as(cell)));
 
-            let name_pointer = match e.site(0x0055_8796, &[cell]) {
-                Some(name) => name,
-                None => engine_core::typed_call!(crate::ai::FAMILY, 0x0040_1280, crate::ai::base_process::empty_name(e, crate::word_as(cell))),
-            };
+            let name_pointer = engine_core::typed_call!(crate::ai::FAMILY, 0x0040_1280, crate::ai::base_process::empty_name(e, crate::word_as(cell)));
             if e.mem.u8(name_pointer) != 0 {
                 let cell_name = e.vcall(cell, NAME_SLOT, &[]).u32();
                 let y = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::game_update::FAMILY, 0x0054_4c60, crate::game_update::frame::cell_grid_y(e, crate::word_as(cell)))).u32();

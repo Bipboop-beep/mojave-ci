@@ -1,6 +1,5 @@
 //! Differential tests for `unplaced-a-006`'s 48 form, topic, array and matrix helpers.
 
-use engine_core::extend::{Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -961,12 +960,13 @@ fn topic_index_infos_writes_low_indices_and_skips_nulls() {
 }
 
 #[test]
-fn create_default_topics_populates_tables_and_honors_jg_seam() {
+fn create_default_topics_populates_tables() {
     Diff::new(entry!(0x0061_a040, unplaced_a_006::create_default_topics()))
         .family_with_doubles(&FORMS)
         .family_with_doubles(&CRT)
         .family_with_doubles(&SCENE)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        // The scenarios: 0 plain, 3 the allocation fails, 4 the kind-zero array moves.
+        .inputs(&[Input::Of(&[0, 3, 4])])
         .expect_stops(|case| case.word(0) == 3)
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -1073,13 +1073,6 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
                 Ret::default()
             });
 
-            if scenario == 1 {
-                e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0061_a243), |_, _| {
-                    Some(1)
-                });
-            } else if scenario == 2 {
-                e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0061_a243), |_, _| None);
-            }
             vec![]
         })
         .run()

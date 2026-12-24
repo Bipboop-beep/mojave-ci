@@ -4573,11 +4573,6 @@ pub fn hud_main_menu_set_info_for_ref(
     {
         return clear_info_target_tiles(e);
     }
-    // Seam (JohnnyGuitar's `HandleCrosshairEvent`, `WriteRelCall(0x776010, ..)` over the target
-    // type): words the reference (0 for none); no answer read. Asked only while JG's events are in.
-    if e.jg_events() {
-        e.site(0x0077_6010, &[reference.addr()]);
-    }
     let target_type = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_9280,

@@ -126,25 +126,13 @@ fn make_node() {
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
     .with(check)
-    .inputs(&[Input::Flag])
-    .setup(|e, c| {
-        use engine_core::extend::{Owner, SiteSlot};
-        const AT: SiteSlot = SiteSlot::new(Owner::Uio, tile_text::UIO_TEXT_SCALE_SITE);
+    .setup(|e, _| {
         let (this, _) = make_node_engine(e, 0.0, false, 2.0);
         e.register_double(FONT_CREATE_TEXT, |e, a| {
             let shape = e.mem.alloc(0x70);
             e.mem.set_u32(a[9], shape);
             Ret::default()
         });
-        e.on_site(AT, |e, a| {
-            e.mem.set_i32(a[3], 256);
-            e.call(
-                FONT_CREATE_TEXT,
-                &args![a[1], a[2], a[3], a[4], 0u32, a[5], a[6], 10u32, a[7], a[8], a[9]],
-            );
-            Some(1)
-        });
-        e.set_uio(c.word(0) != 0);
         args![this].to_vec()
     })
     .run()

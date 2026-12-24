@@ -4,7 +4,7 @@
 //! memory (archives filled with 0x6b6b6b6b, then their reference counts, type bits, flags and
 //! directory tables) and stands in for what does work outside the family: the memory manager (a
 //! bump allocator logging each size), the imports (each logging its word), the CRT string calls
-//! and `_splitpath_s`, the overridable `00afac20` and `00afb2a0`, the list's add, `BSRandom`, and
+//! and `_splitpath_s`, `00afac20` and `00afb2a0` (called by address), the list's add, `BSRandom`, and
 //! under `BSFile`'s constructor and buffer size (run natively) `NiFile`'s constructor, seek and
 //! flush, `_access`, the overridable `BSFile::Open` and the file's read. The trim and the hashes
 //! run natively too: the archives' file entries are the hashes of their names and their

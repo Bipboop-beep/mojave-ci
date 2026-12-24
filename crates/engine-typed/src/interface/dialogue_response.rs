@@ -39,9 +39,6 @@ layout! {
 
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
-/// The constructor's `RET 0x14` (`0x83D413`, JohnnyGuitar's `DialogueResponseOverride` jump): a
-/// seam on both paths with the response and the five arguments.
-const RESPONSE_BUILT_SITE: u32 = 0x0083_d413;
 /// `TESTopic::GetOwnerTopic` (engine map, `0061a310`, `cdecl`, one word).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
 /// The save/load singleton holder (`011de45c`) and its `thiscall` write (`008579b0`) and read
@@ -287,7 +284,7 @@ pub fn dialogue_response_constructor(
     e: &mut Engine,
     this: Ptr<DialogueResponse>,
     quest: u32,
-    topic: u32,
+    _topic: u32,
     info: u32,
     speaker: u32,
     record: u32,
@@ -304,10 +301,6 @@ pub fn dialogue_response_constructor(
         e.set(this, DialogueResponse::pVoiceSound, 0);
         e.set(this, DialogueResponse::bUseEmotion, 1);
         e.set(this, DialogueResponse::nResponseID, 0);
-        e.site(
-            RESPONSE_BUILT_SITE,
-            &[this.addr(), quest, topic, info, speaker, record],
-        );
         return this;
     }
     e.with_stack(0x10, |e, locals| {
@@ -394,10 +387,6 @@ pub fn dialogue_response_constructor(
             crate::magic::lifecycle::destruct(e, crate::word_as(raw))
         );
     });
-    e.site(
-        RESPONSE_BUILT_SITE,
-        &[this.addr(), quest, topic, info, speaker, record],
-    );
     this
 }
 

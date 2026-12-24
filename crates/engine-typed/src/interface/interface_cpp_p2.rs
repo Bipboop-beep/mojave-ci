@@ -1630,7 +1630,7 @@ pub fn interface_find_text_replacement_string(
         found = true;
     }
     if !found {
-        // `00483a00` (the form by editor id) is overridable: by address.
+        // `00483a00` (the form by editor id), by address.
         let form = e.call(0x0048_3a00, &args![name]).u32();
         if form != 0 && form_type(e, form) == 6 {
             // `00529ea0` and `00526ac0`: the global's kind byte (`+0x20`) and value (`+0x24`).

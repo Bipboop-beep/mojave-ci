@@ -1,4 +1,4 @@
-//! Font and hypertext geometry with the UI Organizer scale hook.
+//! Font and hypertext geometry.
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSStringT};
 
@@ -60,7 +60,6 @@ crate::image! {
     }
 }
 
-pub const UIO_TEXT_SCALE_SITE: u32 = 0x00a2_21f8;
 const FONT_MANAGER: u32 = 0x011f_33f8;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const FULL: u32 = 0x0102_3cd8;
@@ -460,24 +459,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
                 )
             );
 
-            let uio = e.uio() && {
-                let at = [
-                    this.addr(),
-                    font_object.addr(),
-                    text,
-                    width_at,
-                    limit_at,
-                    u32::from_ne_bytes(wrap_lines.to_ne_bytes()),
-                    u32::from_ne_bytes(justify.to_ne_bytes()),
-                    color_at,
-                    shape_at,
-                    icons_at,
-                ];
-                e.site(UIO_TEXT_SCALE_SITE, &at).is_some()
-            };
-            if !uio {
-                engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2880, crate::dispatch::text_layout::create_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(width_at), crate::word_as(limit_at), crate::word_as(0u32), crate::word_as(wrap_lines), crate::word_as(justify), crate::word_as(LINE_SEPARATOR), crate::word_as(color_at), crate::word_as(shape_at), crate::word_as(icons_at)); words font_object, text, width_at, limit_at, 0u32, wrap_lines, justify, LINE_SEPARATOR, color_at, shape_at, icons_at);
-            }
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2880, crate::dispatch::text_layout::create_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(width_at), crate::word_as(limit_at), crate::word_as(0u32), crate::word_as(wrap_lines), crate::word_as(justify), crate::word_as(LINE_SEPARATOR), crate::word_as(color_at), crate::word_as(shape_at), crate::word_as(icons_at)); words font_object, text, width_at, limit_at, 0u32, wrap_lines, justify, LINE_SEPARATOR, color_at, shape_at, icons_at);
             let shape = e.mem.u32(shape_at);
             for i in 0..3 {
                 let word = e.mem.u32(shape + 0x58 + 4 * i);

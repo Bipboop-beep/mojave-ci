@@ -421,15 +421,10 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(FORM_ENUM_TABLE + 12 * t + 4, 0x0101_0000 | t);
     }
     e.mem.set_u32(GROUP_TAG, GROUP_TAG_VALUE);
-    // The seams the destructor (the script extender's, `00483669`) and `SetTemporary` (JohnnyGuitar
-    // NVSE's, `0048449a`) keep: each handler notes the form it is given, so a seam not reached, or
-    // given another word, shows in memory.
+    // The seam the destructor keeps (the script extender's, `00483669`): its handler notes the
+    // form it is given, so a seam not reached, or given another word, shows in memory.
     e.on_site_for_test(0x0048_3669, |e, a| {
         e.mem.set_u32(SEAMS_SEEN, a[0]);
-        None
-    });
-    e.on_site_for_test(0x0048_449a, |e, a| {
-        e.mem.set_u32(SEAMS_SEEN + 4, a[0]);
         None
     });
     for address in [
@@ -2648,14 +2643,8 @@ fn form_type_from_string() {
 fn detailed_string() {
     Diff::new(entry!(0x0048_68f0, tesform::detailed_string(u32, u32)))
         .forms()
-        // JohnnyGuitar NVSE's seam at the name's call: no handler (the exe's empty name), or one that
-        // answers a name.
-        .inputs(&[Input::Flag])
-        .setup(|e, case| {
+        .setup(|e, _| {
             world(e);
-            if case.word(0) != 0 {
-                e.on_site_for_test(0x0048_6903, |_, _| Some(0x0101_2345));
-            }
             let buffer = e.mem.alloc(0x40);
             vec![form(e, 0x28, 0, 0x0100_0abc), buffer]
         })
@@ -15071,51 +15060,37 @@ fn av_modified_callback() {
 }
 
 #[test]
-fn av_change_event_can_install_or_remove_the_callback() {
-    use engine_core::extend::{Owner, SiteSlot};
-    const CHANGE_EVENT: u32 = 0x0066_ee50;
+fn av_modified_callback_gets_the_old_value_quieted() {
+    // The callback's words as the game passes them: the old value, a signalling NaN, has gone
+    // through the x87 stack and comes out quiet; the delta (-0.0) and the last word as given.
     const INDEX: u32 = 6;
     const CALLBACK: u32 = 0x00ab_0054;
     const OWNER: u32 = 1;
     const OLD: u32 = 0x7f80_1234;
     const DELTA: u32 = 0x8000_0000;
     const EXTRA: u32 = 9;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static CALLS: AtomicU32 = AtomicU32::new(0);
     Diff::new(entry!(
         0x0066_ee50,
         actorvalue::fn_0066ee50(u32, u32, f32, f32, u32)
     ))
     .forms()
-    .inputs(&[Input::Flag, Input::Flag, Input::Flag])
-    .setup(|e, case| {
+    .setup(|e, _| {
         world(e);
         av_lookup(e);
-        e.map(SEAM_SEEN, 0x1000);
         let info = av_info(e, INDEX, AV_SIZE);
-        e.mem.set_u32(
-            info + AV_CALLBACK,
-            if case.word(1) != 0 { CALLBACK } else { 0 },
-        );
-        const REPLACE: u32 = SEAM_SEEN + 4;
-        e.mem
-            .set_u32(REPLACE, if case.word(2) != 0 { CALLBACK } else { 0 });
-        e.set_jg_events(case.word(0) != 0);
+        e.mem.set_u32(info + AV_CALLBACK, CALLBACK);
         e.register(CALLBACK, |_, a| {
             assert_eq!(a, &[OWNER, INDEX, OLD | 0x0040_0000, DELTA, EXTRA]);
+            CALLS.fetch_add(1, Ordering::Relaxed);
             Ret::default()
-        });
-        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, CHANGE_EVENT), |e, a| {
-            let info = e.mem.u32(AV_INFOS + 4 * INDEX);
-            let current = e.mem.u32(info + AV_CALLBACK);
-            assert_eq!(a, &[OWNER, INDEX, OLD, DELTA, current]);
-            e.mem.set_u32(SEAM_SEEN, 1);
-            let replacement = e.mem.u32(REPLACE);
-            e.mem.set_u32(info + AV_CALLBACK, replacement);
-            Some(1)
         });
         vec![OWNER, INDEX, OLD, DELTA, EXTRA]
     })
     .run()
     .assert_same();
+    assert!(CALLS.load(Ordering::Relaxed) > 0, "the callback ran");
 }
 
 #[test]
@@ -15415,31 +15390,20 @@ fn av_form_id() {
 
 #[test]
 fn av_info_construct() {
-    // The actor value index: none (-1) or one; the name: none or a string; whether
-    // JohnnyGuitar NVSE's seam answers.
+    // The actor value index: none (-1) or one; the name: none or a string.
     Diff::new(entry!(
         0x0066_fe40,
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
     .forms()
-    .inputs(&[
-        Input::Of(&[0xffff_ffff, 7]),
-        Input::Of(&[0, 0x2000_0000]),
-        Input::Flag,
-    ])
+    .inputs(&[Input::Of(&[0xffff_ffff, 7]), Input::Of(&[0, 0x2000_0000])])
     .setup(|e, case| {
-        use engine_core::extend::{Owner, SiteSlot};
         world(e);
         av_callees(e);
         if case.word(1) != 0 {
             let name = case.word(1);
             e.map(name, 0x1000);
             e.mem.write(name, b"SpeedMult\0");
-        }
-        if case.word(2) != 0 {
-            e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0066_ff57), |_, _| {
-                Some(0)
-            });
         }
         let this = e.mem.alloc(AV_SIZE);
         e.mem.write(this, &[0xcd; AV_SIZE as usize]);

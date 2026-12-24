@@ -5846,38 +5846,12 @@ fn prepare_a_null_failure_record_forgets_the_last_cell(e: &mut Engine) -> Vec<u3
     args![0u32].to_vec()
 }
 
-fn prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_0(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot};
-    let with_seam = [true, false][0];
-
+fn prepare_an_exterior_cell_with_an_empty_name(e: &mut Engine) -> Vec<u32> {
     loaded_engine(e);
     let (record, cell, _) = failure_setup(e, false, b"Goodsprings");
     let empty = e.mem.alloc(4);
     e.mem.set_u8(empty, 0);
     e.mem.set_u32(cell + 0x38, empty);
-    if with_seam {
-        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0055_8796), |e, a| {
-            Some(e.mem.u32(a[0] + 0x3c))
-        });
-    }
-    start_log(e);
-    args![record].to_vec()
-}
-
-fn prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_1(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot};
-    let with_seam = [true, false][1];
-
-    loaded_engine(e);
-    let (record, cell, _) = failure_setup(e, false, b"Goodsprings");
-    let empty = e.mem.alloc(4);
-    e.mem.set_u8(empty, 0);
-    e.mem.set_u32(cell + 0x38, empty);
-    if with_seam {
-        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0055_8796), |e, a| {
-            Some(e.mem.u32(a[0] + 0x3c))
-        });
-    }
     start_log(e);
     args![record].to_vec()
 }
@@ -7307,7 +7281,7 @@ fn state_tes_object_cell_save_render_failure_data() {
         cell_state::tes_object_cell_save_render_failure_data(Ptr)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_the_first_failure_of_an_interior_cell_creates_the_file_with_a_header(e),
@@ -7319,8 +7293,7 @@ fn state_tes_object_cell_save_render_failure_data() {
             e, 1,
         ),
         4 => prepare_a_null_failure_record_forgets_the_last_cell(e),
-        5 => prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_0(e),
-        6 => prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_1(e),
+        5 => prepare_an_exterior_cell_with_an_empty_name(e),
         _ => unreachable!(),
     })
     .run()

@@ -16,10 +16,11 @@
 # - THIRD-PARTY-NOTICES.txt has an entry `NAME VERSION` for each crates.io package of Cargo.lock;
 # - every crates.io crate of the program has its folder distribution/licenses/NAME-VERSION;
 # - none of the program's crates is the script extender (nvse) or one of its plugins (jip,
-#   johnnyguitar, uio): a package is the game alone, and they are built in only with a feature of
-#   host and nv-viewer that no package has on. A crate is one of them by its name, and a path
-#   crate also by a name that starts with one of those four and "-" or "_" (nvse-core), or by a
-#   folder on its path inside the repository that is named so (crates/nvse, crates/nvse/core,
+#   johnnyguitar, uio): a package is the game alone. nvse and jip are built in only with a
+#   feature of host and nv-viewer that no package has on; johnnyguitar and uio are gone from the
+#   repository and stay refused. A crate is one of them by its name, and a path crate also by a
+#   name that starts with one of those four and "-" or "_" (nvse-core), or by a folder on its
+#   path inside the repository that is named so (crates/nvse, crates/nvse/core,
 #   crates/nvse-core), under any name;
 # - every path crate's folder is inside the repository, and each of its LICENSE*, NOTICE* and
 #   COPYING* files Git tracks is listed in distribution/notices.txt (which the package copies).

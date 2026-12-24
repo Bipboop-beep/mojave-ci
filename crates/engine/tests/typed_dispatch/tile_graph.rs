@@ -92,8 +92,6 @@ const TILE_EXTRA_DATA_KEY: u32 = 0x011f_34cc;
 
 const MENU_GET_XML: u32 = 0x00a1_c9b0;
 
-pub const UIO_READ_FILE_SITE: u32 = 0x00a0_1b87;
-
 const MENU_GET_MAX_DEPTH: u32 = 0x00a1_dfb0;
 
 const MENU_ADD_TEMPLATE: u32 = 0x00a1_dd80;
@@ -1442,18 +1440,6 @@ fn read_setup(e: &mut Engine, xml_text: &'static str) -> ReadSetup {
     });
     let path = cstring(e, "menu.xml");
     ReadSetup { parent, path }
-}
-
-fn uio_storage(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    assert_eq!(e.mem.bytes(a[0], 9), b"menu.xml\0");
-    let block = e.mem.alloc(0x14);
-    Some(e.call(BUILD_STORAGE_CONSTRUCT, &args![block]).u32())
-}
-
-fn uio_kept(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    assert_eq!(e.mem.u8(a[1]), 0, "the byte starts cleared");
-    e.mem.set_u8(a[1], 1);
-    uio_storage(e, a)
 }
 
 fn provide_constants(e: &mut Engine) {
@@ -2923,23 +2909,6 @@ fn read_file() {
     ))
     .with(check)
     .setup(|e, _| {
-        use engine_core::extend::{Owner, SiteSlot};
-        const AT: SiteSlot = SiteSlot::new(Owner::Uio, UIO_READ_FILE_SITE);
-        tile_engine(e, 0x00a0_1b00);
-        let setup = read_setup(e, "");
-        e.on_site(AT, uio_kept);
-        e.set_uio(true);
-
-        args![setup.parent, Ptr::<()>::new(setup.path)].to_vec()
-    })
-    .run()
-    .assert_same();
-    Diff::new(entry!(
-        0x00a0_1b00,
-        tile_graph::read_file(Ptr<Tile>, Ptr) -> Ptr<Tile>
-    ))
-    .with(check)
-    .setup(|e, _| {
         tile_engine(e, 0x00a0_1b00);
         let setup = read_setup(e, "<>");
         let line_word = e.tls() + TLS_CURRENT_LINE;
@@ -3288,17 +3257,11 @@ fn final_post_parse() {
             .with(check)
             .inputs(&[Input::Flag])
             .setup(move |e, c| {
-                use engine_core::extend::{Owner, SiteSlot};
                 tile_engine(e, 0x00a0_37e0);
                 install_value_array_doubles(e);
                 let tile = typed_tile(e, kind);
-                let enabled = c.word(0) != 0;
-                e.on_site(
-                    SiteSlot::new(Owner::Uio, tile_graph::UIO_FINAL_POST_PARSE_SITE),
-                    |_, a| (a[0] == TRAIT_ZOOM as u32).then_some(1),
-                );
-                e.set_uio(enabled);
-                if enabled {
+                let filled = c.word(0) != 0;
+                if filled {
                     give_trait(e, tile, TRAIT_CLIP_WINDOW, 1.0);
                     if id == TRAIT_FILENAME {
                         give_string(e, tile, TRAIT_FILENAME, "panel");

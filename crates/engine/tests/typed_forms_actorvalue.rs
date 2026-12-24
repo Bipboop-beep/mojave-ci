@@ -735,21 +735,13 @@ fn av_0066fe40_construct_actor_value_info() {
         0x0066_fe40,
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
-    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .local_at(0x0040_6d00, 0, 0x64)
     .local_at(0x0040_1290, 1, 0x64)
     .setup(|e, case| {
         world(e);
         let this = e.mem.alloc(0xc4);
         e.mem.write(this, &[0xcd; 0xc4]);
-        e.mem.set_u32(SCRATCH, case.word(2));
-        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0066_ff57), |e, a| {
-            if e.mem.u32(SCRATCH) != 0 {
-                Some(a[1])
-            } else {
-                None
-            }
-        });
         for address in [0x0048_3370, 0x0048_5c10] {
             e.register(address, |_, _| Ret::default());
         }

@@ -7,15 +7,12 @@
 # preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
 00418b10	0	JIP
 0041af70	0	YUP,xNVSE
-0043c3b0	0	JG,nv-rs direct file access
 00446b50	1	nv-rs cell entry waits for its own cell
 00448cc0	0	nv-rs loads finished in small steps
 004512a0	0	xNVSE
 00455490	0	script or frame function
 0045dfe0	1	nv-rs dialogue topic index
-00474cb0	0	JG
 00482090	0	JIP
-00483a00	0	JG
 00493800	0	kNVSE
 004a0370	0	NVTF
 004a03c0	0	NVTF
@@ -43,7 +40,6 @@
 0058e9d0	0	JIP
 00593870	0	script or frame function
 00595560	0	JIP
-005a5e70	0	JG
 005aa1a0	0	xNVSE
 005ac1e0	0	script or frame function
 005ac750	0	script or frame function
@@ -147,9 +143,9 @@
 00a39960	0	kNVSE
 00a3fdb0	0	kNVSE
 00a41110	0	kNVSE
-00a5b460	0	JG,JIP
-00a5b630	0	JG,JIP
-00a5b690	0	JG,JIP
+00a5b460	0	JIP
+00a5b630	0	JIP
+00a5b690	0	JIP
 00a5fe30	1	nv-rs texture files read before the renderer's lock
 00a61890	0	nv-rs crash and leak fixes
 00a61a60	0	nv-rs crash and leak fixes
@@ -185,13 +181,6 @@
 00ad8b60	0	ITR
 00ae5a50	0	ITR
 00aea4d0	1	nv-rs audio thread stopped at quit
-00afa550	0	JG,nv-rs direct file access
-00afa750	0	JG,nv-rs direct file access
-00afac20	0	JG,nv-rs direct file access
-00afac90	0	JG,nv-rs direct file access
-00afad00	0	JG,nv-rs direct file access
-00afb190	0	JG,nv-rs direct file access
-00afb2a0	0	JG,nv-rs direct file access
 00aff300	1	ModLimitFix,nv-rs direct file access
 00b004e0	1	ModLimitFix,nv-rs direct file access
 00b54090	0	DepthResolve
@@ -200,8 +189,6 @@
 00be0fe0	0	ShaderLoader
 00be1750	0	ShaderLoader
 00c058f0	1	nv-rs dead lights in a light list
-00c3d0e0	0	JG,nv-rs direct file access
-00c3d440	0	JG,nv-rs direct file access
 00c3dbf0	0	nv-rs loads finished in small steps
 00c3dfa0	0	nv-rs IO wait ends on completion
 00c43e90	0	nv-rs full screen written as read

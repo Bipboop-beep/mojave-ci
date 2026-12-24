@@ -1510,16 +1510,11 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, object));
-    // JohnnyGuitar NVSE's seam at the call `0x71B748` (the editor id for a reference with no
-    // name, while its row is on).
-    let name = match e.site(0x0071_b748, &[object]) {
-        Some(name) => name,
-        None => engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0055_d520,
-            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(object))
-        ),
-    };
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(object))
+    );
     e.call(STRING_FORMAT, &args![text, TAG_FORMAT, name, form_id]);
     let model = e.vcall(object, 0x1d0, &args![]).u32();
     let mut found = typed_call!(

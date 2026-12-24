@@ -15,9 +15,9 @@
 //! makes them: the table's lookup (`0066e920`), the components' text (`00408da0`), the string
 //! length (`0044a670` is this family's), the flag test (`00406d70`), the float min and max
 //! (`0040ebd0`, `00404010`), `_ftol2` (`00ec62c0`), and the constructor's, destructor's, loader's
-//! and writer's helpers. The two seams inside the unit run where they do: JohnnyGuitar NVSE's
-//! after the name format (`0066ff57`) and JIP LN's DamageActorValue before the modified callback
-//! (`0066ee72`), the callback called with the words as the hook leaves them.
+//! and writer's helpers. The seam inside the unit runs where it does: JIP LN's DamageActorValue
+//! before the modified callback (`0066ee72`), the callback called with the words as the hook
+//! leaves them.
 //!
 //! Threads: [`Threads::Both`](engine_core::typed::Threads): the loading threads run these too,
 //! so the float maths is the exe's x87 maths (`x87::*`), each result stored as the `f32` the
@@ -312,19 +312,11 @@ pub fn fn_0066ee10(e: &mut Engine, index: u32) -> bool {
 }
 
 // Typed from 0066ee50
-/// JohnnyGuitar can change the callback even if the actor value initially has none.
 /// JIP receives the original float words before the normal path quiets signaling NaNs.
 pub fn fn_0066ee50(e: &mut Engine, owner: u32, index: u32, old: f32, delta: f32, extra: u32) {
     let info = info_of(e, index);
     if info == 0 {
         return;
-    }
-    if e.jg_events() {
-        let callback = e.mem.u32(at(info, MODIFIED_CALLBACK));
-        e.site(
-            0x0066_ee50,
-            &[owner, index, old.to_bits(), delta.to_bits(), callback],
-        );
     }
     if e.mem.u32(at(info, MODIFIED_CALLBACK)) == 0 {
         return;
@@ -1038,8 +1030,7 @@ pub fn fn_0066fdf0(e: &mut Engine, index: u32) -> u32 {
 /// Constructor of `ActorValueInfo` (form type 0x59, 0xc4 bytes; `id` the actor value index,
 /// `name` the name string pointer): the base and component constructors by address, the four
 /// vtable pointers, the form type, the form ID from `id` (unless -1), the name (and with one,
-/// the formatted `"AV%s"` name given to `00401290` unless JohnnyGuitar NVSE's seam at
-/// `0066ff57` answers), the abbreviation string set empty, then the flags, the dependent
+/// the formatted `"AV%s"` name given to `00401290`), the abbreviation string set empty, then the flags, the dependent
 /// words (0x4d each), the enum count and the enum names cleared. Returns `this`.
 pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
     let base = this;
@@ -1081,17 +1072,15 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
     if name != 0 {
         e.with_stack(0x64, |e, buffer| {
             e.call(0x0040_6d00, &args![buffer, 0x64u32, 0x0106_79d0u32, name]);
-            if e.site(0x0066_ff57, &[this, buffer.addr()]).is_none() {
-                typed_call!(
-                    crate::ai::FAMILY,
-                    0x0040_1290,
-                    crate::ai::fields::detailedactorpathhandler_return_true(
-                        e,
-                        crate::word_as(this),
-                        crate::word_as(buffer)
-                    )
-                );
-            }
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0040_1290,
+                crate::ai::fields::detailedactorpathhandler_return_true(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(buffer)
+                )
+            );
         });
     }
     typed_call!(

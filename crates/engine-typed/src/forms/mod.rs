@@ -2,7 +2,7 @@
 //! built on it (`engine-fallout-forms`), file by file.
 //!
 //! - [`tesform`]: every function of `TESForm`'s own unit (the Xbox PDB's `tesform` source
-//!   unit) but `GetFormByEditorID` (`00483a00`, which JohnnyGuitar NVSE replaces) and the empty
+//!   unit) but `GetFormByEditorID` (`00483a00`, which stays a call by address) and the empty
 //!   base destructor `00483710` (the dispatch family's; the typed callers leave its call out): the
 //!   constructor and destructors, the flag setters, the form registries and their maps, the source
 //!   file list (`GetFile`, `GetOwnerMaster`, `SetFile`), the save-change calls, the form's save and
@@ -122,18 +122,17 @@
 //! What stays as the exe has it: every call that does real work outside the typed families is a
 //! call by address (the form map's removal and the form array's operations, the save/load game's
 //! change tables, the files' list operations, the allocator, the logger that YUP and xNVSE may
-//! replace, the one-byte components' setter that JIP LN may replace, the name key JohnnyGuitar NVSE
-//! may replace); every virtual call is made through its slot, since the form classes override them.
+//! replace, the one-byte components' setter that JIP LN may replace, the name key); every virtual
+//! call is made through its slot, since the form classes override them.
 //! The seams inside the unit run where they do, with the words the translation gives them: the
-//! script extender's in the destructor (`00483669`), JohnnyGuitar NVSE's after `SetTemporary`'s
-//! removal (`0048449a`) and at `GetFormDetailedString`'s name (`00486903`), JIP LN's G45 mask in the
+//! script extender's in the destructor (`00483669`), JIP LN's G45 mask in the
 //! flags' load (`00484e03`, under its fix bit) and its clone of a model with lights of its own in
 //! `Clone3D` (`0050ef46`, while JIP LN is installed), JIP LN's H16 combat controller size
 //! in `CreatePackage` (`00670c30`, while JIP LN is installed), and JIP LN's G83 icon path in a form's
 //! texture path (`0048e761`, under its fix bit). A seam is a check inside the
 //! function, not a registration over it, so it costs the family nothing; no extender or fix row
-//! registers over any of this family's addresses (`GetFormByEditorID`, which JohnnyGuitar NVSE
-//! replaces, and `TESObject::IsMarker`, which JIP LN rewrites, stay out), so the family's calls
+//! registers over any of this family's addresses (`TESObject::IsMarker`, which JIP LN rewrites,
+//! stays out, and so does `GetFormByEditorID`), so the family's calls
 //! stay direct in play.
 //! Plugins' load order and form ids are untouched: the ids, the files' order in a form's list and
 //! the compile index are computed exactly as the translation computes them.
@@ -1754,9 +1753,7 @@ mod tests {
         }
         for seam in [
             0x0048_3669,
-            0x0048_449a,
             0x0048_4e03,
-            0x0048_6903,
             0x0050_ef46,
             0x0067_0c30,
             0x0048_e761,

@@ -5097,36 +5097,6 @@ fn prepare_file_loader_registers_the_editor_id_of_a_loaded_form(
     args![this, reader.file, 0u32].to_vec()
 }
 
-fn prepare_file_loader_leaves_the_editor_id_to_the_jg_seam(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot};
-    let (this, reader) = reader_setup(
-        e,
-        &[
-            (FORM_TYPE_DEFAULT_OBJECTS, 0),
-            (FORM_TYPE_TOFT, 0xffff_ffff),
-        ],
-    );
-    let manager = probe_form(e, &[]);
-    let manager_object = manager.object;
-    e.register_double(DEFAULT_OBJECT_MANAGER_INSTANCE, move |_, _| {
-        handler_ret(manager_object)
-    });
-    let editor_id = c_string(e, "MyForm");
-    let form = probe_form(e, &[(0x130, editor_id)]);
-    let form_object = form.object;
-    e.register_double(FORM_BY_ID, move |_, _| handler_ret(form_object));
-    e.register_double(FORM_GET_TYPE, |_, _| handler_ret(FORM_TYPE_DEFAULT_OBJECTS));
-    do_nothing(e, &[FORM_STEP_483870, FORM_STEP_483720]);
-    e.set_global(EDITOR_ID_MAP, 0x5500u32);
-    e.register_double(EDITOR_ID_MAP_ADD, |_, _| {
-        panic!("JG's seam skips the insertion")
-    });
-    e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0046_79f8), |_, a| {
-        a.is_empty().then_some(0)
-    });
-    args![this, reader.file, 0u32].to_vec()
-}
-
 fn prepare_file_loader_tells_the_save_game_about_the_forms_it_loads(e: &mut Engine) -> Vec<u32> {
     let (this, reader) = reader_setup(
         e,
@@ -6229,9 +6199,7 @@ fn record_load_file_records() {
     ))
     .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
-    ])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_file_loader_reads_the_records_and_reports_the_progress(e),
@@ -6247,8 +6215,7 @@ fn record_load_file_records() {
         10 => prepare_file_loader_toft_record_without_anything_loaded_does_nothing(e),
         11 => prepare_file_loader_registers_the_editor_id_of_a_loaded_form(e, 0),
         12 => prepare_file_loader_registers_the_editor_id_of_a_loaded_form(e, 1),
-        13 => prepare_file_loader_leaves_the_editor_id_to_the_jg_seam(e),
-        14 => prepare_file_loader_tells_the_save_game_about_the_forms_it_loads(e),
+        13 => prepare_file_loader_tells_the_save_game_about_the_forms_it_loads(e),
         _ => unreachable!(),
     })
     .run()

@@ -40,7 +40,7 @@ pub(super) fn construct_hash(e: &mut Engine, this: u32, path: u32, mode: u32) ->
 
 /// `00afa550` (thiscall on an `Archive`: directory index, file index, passed word, path) and
 /// `00afa750` (thiscall on an `Archive`: entry, passed word, path): the file object. Both
-/// overridable.
+/// are called by address.
 const FILE_BY_INDICES: u32 = 0x00af_a550;
 const FILE_BY_ENTRY: u32 = 0x00af_a750;
 /// The type mask that means "the path's extension's type" here and "any archive" to `00af6910`.

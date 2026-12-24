@@ -40,8 +40,8 @@
 //! the exe makes again (the string length) is made again; a word read again after one is read
 //! again.
 //!
-//! **Extenders.** None of these addresses is wrapped, hooked or patched by xNVSE, JIP LN NVSE, UIO
-//! or JohnnyGuitar; they call none of them by address either.
+//! **Extenders.** None of these addresses is wrapped, hooked or patched by xNVSE or JIP LN
+//! NVSE; they call none of them by address either.
 
 use super::buffered::add_head;
 use super::classes::extra_with_vtable;

@@ -3,8 +3,8 @@
 //! `Archive` in guest memory (filled with 0x6b6b6b6b, then its header, directory entries, file
 //! entries and name tables) and stands in for what does work outside the family: the memory
 //! manager (a bump allocator logging each block), the stream's seek and read (reading from a
-//! name table in guest memory), the CRT string calls, the warning, the overridable `00afb2a0`
-//! and `00afb190`, and under `BSFile`'s destructor (run natively)
+//! name table in guest memory), the CRT string calls, the warning, `00afb2a0` and `00afb190`
+//! (called by address), and under `BSFile`'s destructor (run natively)
 //! `NiFile`'s flush and destructor body and `fclose`.
 
 use engine as _;

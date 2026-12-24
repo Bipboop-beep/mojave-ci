@@ -4549,11 +4549,6 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 crate::word_as(value)
             )
         );
-        // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
-        // dialogue test): no words, no answer read. Asked only while JG's events are in.
-        if e.jg_events() {
-            e.site(0x0094_3748, &[]);
-        }
         if !(typed_call!(
             interface::FAMILY,
             0x0070_50d0,

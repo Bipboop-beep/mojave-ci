@@ -5,9 +5,10 @@
 //! and JIP can intercept the muzzle-flash lookup. Callers dispatch by address so
 //! installing one of these hooks leaves the other families' direct calls intact.
 //!
-//! The submodules hold the functions of `overridable.tsv` (a fix of the host or a built-in extender
-//! may register over each), one module per unit. No `typed_call!` names a member: each is called by
-//! address, so whatever is registered there runs.
+//! The submodules hold functions of `overridable.tsv` (a fix of the host or a built-in extender
+//! may register over each), one module per unit, and the functions that were in that table
+//! until nothing registered over them any more. No `typed_call!` names a member: each is called
+//! by address, so whatever is registered there runs.
 
 mod actor;
 mod actor_magic;

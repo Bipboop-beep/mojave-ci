@@ -74,9 +74,8 @@
 //! and the reference pointer setter's persistence test (`0x41C833`), with its fixes on. JIP wraps
 //! `GetCanNotWear` (`00418b10`), the wrapped family's, and xNVSE `0041af70` (the script lines
 //! family's): both stay out of this family and are called by address, as a wrapped member would
-//! send the whole family by address. No other extender replaces or patches these functions; xNVSE,
-//! JIP and JohnnyGuitar call the getters, the setters and `AddExtraCopy` by address, which reaches
-//! them here.
+//! send the whole family by address. No other extender replaces or patches these functions; xNVSE
+//! and JIP call the getters, the setters and `AddExtraCopy` by address, which reaches them here.
 //!
 //! **Which thread.** Every thread that touches a list (main, the loaders, the AI threads), under
 //! the extra data lock as the exe takes it: [`Threads::Both`]. The floats are moved, not computed

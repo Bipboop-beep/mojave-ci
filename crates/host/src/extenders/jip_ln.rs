@@ -4,7 +4,7 @@
 use crate::fixes::Fix;
 use engine::prelude::*;
 
-/// JIP LN NVSE answers "installed" (step 3.10's switch; on in the fixes preset with [`super::ui_organizer::UIO`] and
+/// JIP LN NVSE answers "installed" (step 3.10's switch; on in the fixes preset with
 /// [`super::xnvse::KEEP_COSAVE_PLUGINS`], off in vanilla): its identity, its place in xNVSE's list of
 /// plugins, its built commands' names and handlers, its hooks and its own always-on patches;
 /// the JIP rows ([`JIP_VANILLA_COMMANDS`], [`JIP_GAME_PATCHES`], [`JIP_COSAVE_FIXES`]) then follow
@@ -101,19 +101,18 @@ pub(crate) fn start_lines(engine: &mut Engine) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::ui_organizer::UIO;
     use super::super::xnvse::KEEP_COSAVE_PLUGINS;
     use super::*;
     use crate::fixes::tests::{env_of, no_env, with_ini};
     use crate::fixes::{install, Choice, Preset, OFF_IN_EVERY_PRESET, PLAY_THREADS};
 
-    /// Step 3.10's switch (JIP LN NVSE answering "installed") follows the preset with UI Organizer
-    /// and the co-save keep row: on in `fixes`, off in vanilla, however the preset is
-    /// chosen: the default, the settings file, `NV_PRESET`, Fallout.ini's `sPreset`.
+    /// Step 3.10's switch (JIP LN NVSE answering "installed") follows the preset with the co-save
+    /// keep row: on in `fixes`, off in vanilla, however the preset is chosen: the default, the
+    /// settings file, `NV_PRESET`, Fallout.ini's `sPreset`.
     #[test]
-    fn jip_and_uio_follow_the_preset() {
+    fn jip_follows_the_preset() {
         assert_eq!(JIP_INSTALLED.env, "NV_JIP_INSTALLED");
-        for row in [&JIP_INSTALLED, &UIO, &KEEP_COSAVE_PLUGINS] {
+        for row in [&JIP_INSTALLED, &KEEP_COSAVE_PLUGINS] {
             assert!(!OFF_IN_EVERY_PRESET.contains(&row.env), "{}", row.name);
         }
         let choices = [
@@ -128,7 +127,7 @@ mod tests {
         ];
         for choice in &choices {
             let fixes = choice.preset == Preset::Fixes;
-            for row in [&JIP_INSTALLED, &UIO, &KEEP_COSAVE_PLUGINS] {
+            for row in [&JIP_INSTALLED, &KEEP_COSAVE_PLUGINS] {
                 assert_eq!(choice.is_on(row), fixes, "{} {choice:?}", row.name);
             }
         }
@@ -162,7 +161,6 @@ mod tests {
         assert!(fixes.is_on(&JIP_GAME_PATCHES));
         assert!(fixes.is_on(&JIP_VANILLA_COMMANDS));
         assert!(fixes.is_on(&JIP_COSAVE_FIXES));
-        assert!(fixes.is_on(&UIO), "UIO with the fixes preset");
         assert_eq!(fixes.threads, "stepped");
         assert!(fixes.describe().contains(JIP_INSTALLED.name));
         let off = Choice::from_parts(
@@ -187,12 +185,6 @@ mod tests {
         let off = with_ini(None, "[nv-rs Fixes]\nbJIPInstalled=0\n", &[]);
         assert!(!off.is_on(&JIP_INSTALLED));
         assert_eq!(off.preset, Preset::Fixes);
-        assert!(off.is_on(&UIO), "its own switch");
-        // UI Organizer turns off by its own key; JIP and the preset stay.
-        let c = with_ini(None, "[nv-rs Fixes]\nbUIO=0\n", &[]);
-        assert!(!c.is_on(&UIO));
-        assert!(c.is_on(&JIP_INSTALLED));
-        assert_eq!(c.preset, Preset::Fixes);
         for text in [
             "[nv-rs Fixes]\n;bJIPInstalled=0\n",
             "[nv-rs Fixes]\nbJIPInstall=1\n",

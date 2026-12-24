@@ -779,28 +779,24 @@ fn create_ddt_and_hardcore(e: &mut Engine, hud: HudLayout, icon_size: f32) {
     hud.child(e, 0x164, 0x160, 0x0106_75c0);
     create_trait(e, 0x164, 0xfa1, 0);
     create_trait(e, 0x164, 0xfa2, 0);
-    // UI Organizer's short jumps (0076f688 here, then one per tile below) skip the zooms.
-    if !uio_skips_zoom(e, 0x0076_f688, 0x164) {
-        create_float(e, 0x164, 0xfb8, x87_quiet(icon_size));
-    }
+    create_float(e, 0x164, 0xfb8, x87_quiet(icon_size));
     create_trait(e, 0x164, 0xfa9, 0);
     let first = (0x16c, 0x0106_75b8);
-    hardcore_text(e, hud, 0x0076_f742, first, &[0x164], icon_size);
+    hardcore_text(e, hud, first, &[0x164], icon_size);
     let second = (0x168, 0x0106_37d4);
-    hardcore_text(e, hud, 0x0076_f824, second, &[0x16c, 0x164], icon_size);
+    hardcore_text(e, hud, second, &[0x16c, 0x164], icon_size);
     let third = (0x178, 0x0105_afd0);
     let before = [0x16c, 0x164, 0x168];
-    hardcore_text(e, hud, 0x0076_f92d, third, &before, icon_size);
+    hardcore_text(e, hud, third, &before, icon_size);
     let fourth = (0x17c, 0x0107_2ee4);
     let before = [0x16c, 0x164, 0x168, 0x178];
-    hardcore_text(e, hud, 0x0076_fa5e, fourth, &before, icon_size);
+    hardcore_text(e, hud, fourth, &before, icon_size);
 }
 
 /// One of the hardcore texts, right of those in `predecessors`.
 fn hardcore_text(
     e: &mut Engine,
     hud: HudLayout,
-    site: u32,
     (offset, name): (u32, u32),
     predecessors: &[u32],
     icon_size: f32,
@@ -812,15 +808,8 @@ fn hardcore_text(
     }
     create_float(e, offset, 0xfa1, x.single());
     create_trait(e, offset, 0xfa2, 0);
-    if !uio_skips_zoom(e, site, offset) {
-        create_float(e, offset, 0xfb8, x87_quiet(icon_size));
-    }
+    create_float(e, offset, 0xfb8, x87_quiet(icon_size));
     create_trait(e, offset, 0xfa9, 0);
-}
-
-/// Whether UI Organizer's jump at `site` skips the zoom of the hardcore text at the menu's `offset`.
-fn uio_skips_zoom(e: &mut Engine, site: u32, offset: u32) -> bool {
-    e.uio() && e.site(site, &[offset]).is_some()
 }
 
 fn create_scene(e: &mut Engine, menu: u32) {

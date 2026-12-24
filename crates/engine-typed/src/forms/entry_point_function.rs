@@ -9,8 +9,8 @@
 //! **Native.** The exe's order of reads, stores and calls stays, and so do its stack buffers.
 //! Natives are called with `typed_call!`, the folded getters the unit borrows from other classes
 //! too (`006b9130`, `00488d50`, `00413f40`, `00500940`) and `std::abs` (`00408840`). Called by
-//! address: what has no native body and the overridable addresses (`005b5e40`, `00474cb0`,
-//! `005ac1e0`). Virtual calls stay virtual. The one-line bodies are done in place: the file's chunk
+//! address: what has no native body, the overridable addresses (`005b5e40`, `005ac1e0`) and
+//! `00474cb0`. Virtual calls stay virtual. The one-line bodies are done in place: the file's chunk
 //! size and byte-swap byte (`00401660`, `00401680`), the record writer's big-endian byte
 //! (`00401500`) and a script's referenced objects and variables (`005d43c0`, `005d43e0`).
 //!
@@ -106,8 +106,7 @@ const VARIABLE_NAME: u32 = 0x18;
 const CURRENT_VARIABLE: u32 = 0x011c_b0fc;
 /// A variable's name reads at most this many bytes.
 const NAME_MAX: u32 = 0x200;
-/// Whether the owner has an editor id (JohnnyGuitar NVSE may replace it), and its slot +0x130 (the
-/// editor id).
+/// Whether the owner has an editor id, and its slot +0x130 (the editor id).
 const HAS_EDITOR_ID: u32 = 0x0047_4cb0;
 const SLOT_EDITOR_ID: u32 = 0x130;
 /// `"MASTERFILE: Unable to find leveled list (%08X) on owner object \"%s\"."`, the same with the

@@ -7,8 +7,8 @@
 //! Natives are called with `typed_call!`. Called by address: what has no native body and the
 //! overridable addresses (`0061a310`, `00619820`, `004f15a0`, `005ac1e0`, `005b5e40`); `sprintf`
 //! (varargs). Virtual calls stay virtual. The seams stay where the translation has them:
-//! `0061cd16`, `0061ceee`, `0061d041` and `0061e086` (JIP LN's fixes), `0061f184` (its
-//! `RunResultScript` hook) and `0061da92` (JohnnyGuitar's editor id).
+//! `0061cd16`, `0061ceee`, `0061d041` and `0061e086` (JIP LN's fixes) and `0061f184` (its
+//! `RunResultScript` hook).
 //!
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 
@@ -2075,14 +2075,11 @@ pub fn detailed_string(e: &mut Engine, this: u32, string: u32) {
             e.call(SPRINTF, &args![text_part, FORMAT_TEXT, text]);
         }
         let id = form_id(e, this);
-        let editor = match e.site(0x0061_da92, &[this]) {
-            Some(name) => name,
-            None => typed_call!(
-                ai::FAMILY,
-                0x0040_1280,
-                ai::base_process::empty_name(e, Ptr::new(this))
-            ),
-        };
+        let editor = typed_call!(
+            ai::FAMILY,
+            0x0040_1280,
+            ai::base_process::empty_name(e, Ptr::new(this))
+        );
         let kind = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_0e30,

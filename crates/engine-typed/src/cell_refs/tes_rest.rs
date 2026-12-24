@@ -2386,11 +2386,6 @@ pub fn tes_load_grid_cell(
 // Typed from 00451cb0
 /// Calls `00401280` on the cell and returns its result.
 pub fn fn_00451cb0(e: &mut Engine, cell: Ptr) -> u32 {
-    // JohnnyGuitar NVSE's getter seam at the call `0x451CBA` (its editor id in place of
-    // `00401280`'s empty text, while its row is on).
-    if let Some(name) = e.site(0x0045_1cba, &[cell.addr()]) {
-        return name;
-    }
     typed_call!(
         crate::ai::FAMILY,
         0x0040_1280,

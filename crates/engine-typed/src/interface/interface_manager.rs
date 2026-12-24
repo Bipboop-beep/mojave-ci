@@ -239,9 +239,6 @@ pub(crate) const MENU_3D_ROOT_NAME: u32 = 0x0106_ef40;
 const CURSOR_NAME: u32 = 0x0106_f010;
 /// `"Data/Menus/globals.xml"`.
 const GLOBALS_XML_PATH: u32 = 0x0106_eff8;
-/// UI Organizer's patch in [`interface_manager_initialize`] (`0070A049`: the new manager stored,
-/// then `UIOLoad`): a seam of `crates/uio`, read only while [`Engine::uio`] is on.
-pub const UIO_LOAD_SITE: u32 = 0x0070_a049;
 /// `"_background_fill_alpha"` and `"_Has360Controller"`.
 const BACKGROUND_FILL_ALPHA_NAME: u32 = 0x0106_efe0;
 const HAS_360_CONTROLLER_NAME: u32 = 0x0106_efcc;
@@ -528,10 +525,6 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
             .cast()
         });
         e.set_global(MANAGER_SINGLETON, manager.addr());
-        // UI Organizer's UIOLoad, which its patch at 0070a049 runs right after the store.
-        if e.uio() {
-            e.site(UIO_LOAD_SITE, &[manager.addr()]);
-        }
     }
     let manager: Ptr<InterfaceManager> = Ptr::new(e.global(MANAGER_SINGLETON));
     if phase == 1 {
@@ -7146,18 +7139,13 @@ pub fn interface_manager_display_current_pick_ref(e: &mut Engine, this: Ptr<Inte
             );
             e.set(this, InterfaceManager::pPickRef, pick);
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, pick));
-            // JohnnyGuitar NVSE's seam at the call `0x710BFC` (the editor id for a reference with
-            // no name, while its row is on).
-            let name = match e.site(0x0071_0bfc, &[pick]) {
-                Some(name) => name,
-                None => typed_call!(
-                    crate::cell_refs::FAMILY,
-                    0x0055_d520,
-                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(pick))
-                )
-                .into_ret()
-                .u32(),
-            };
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(pick))
+            )
+            .into_ret()
+            .u32();
             e.call(
                 FORMAT_INTO_STRING,
                 &args![text, FORMAT_NAME_AND_ID, name, form_id],
@@ -11367,22 +11355,17 @@ pub fn interface_manager_get_default_focus(e: &mut Engine, this: Ptr<InterfaceMa
         );
         return;
     }
-    if !(e.jg_events()
-        && e.site(0x0071_5cd5, &[this.addr(), found, 0xfc3, 1])
-            .is_some())
-    {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0071_5860,
-            crate::interface::interface_manager::interface_manager_set_current_focus_target(
-                e,
-                crate::word_as(this),
-                crate::word_as(found),
-                crate::word_as(0xfc3),
-                crate::word_as(1)
-            )
-        );
-    }
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5860,
+        crate::interface::interface_manager::interface_manager_set_current_focus_target(
+            e,
+            crate::word_as(this),
+            crate::word_as(found),
+            crate::word_as(0xfc3),
+            crate::word_as(1)
+        )
+    );
     if !typed_call!(
         crate::game_update::FAMILY,
         0x004b_71d0,

@@ -563,9 +563,7 @@ pub fn interface_manager_do_gamepad(
                 let tile = e.vcall(handler, 0x08, &args![button]).u32();
                 if tile != 0 {
                     let words = args![this, tile, 0xfc3u32, 1u32];
-                    if !(e.jg_events() && e.site(0x0071_8059, &words).is_some()) {
-                        engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5860, crate::interface::interface_manager::interface_manager_set_current_focus_target(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3])));
-                    }
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5860, crate::interface::interface_manager::interface_manager_set_current_focus_target(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3])));
                     e.vcall(handler, 0x10, &args![]);
                     return true;
                 }

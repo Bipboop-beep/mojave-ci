@@ -3,8 +3,8 @@
 //! postfix, the tokenizer, `Eval` and its two stacks), the number tests its operands take, and the
 //! operand reader (`005ac7a0`) with the two lookups it makes for each variable and referenced
 //! object (`Script::GetReferencedObject`, `ScriptLocals::GetVariable`). Every mod's scripts run
-//! through these, every frame: a HUD mod, the mod configuration menu and the UI organizer add
-//! thousands of evaluated lines a frame.
+//! through these, every frame: a HUD mod or a mod configuration menu adds thousands of evaluated
+//! lines a frame.
 //!
 //! - [`expression`]: `CExpression`, `00593490` to `00594d40`;
 //! - [`numbers`]: the text tests of an operand (`IsAnInteger`, `IsAFloat`);
