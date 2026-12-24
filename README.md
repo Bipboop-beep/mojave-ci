@@ -57,7 +57,7 @@ Updated 2026-12-24
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 8 of 51 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Engine review | In progress | 8 of 52 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
 | Game testing | Planned | 0 of 31 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | Planned | 0 of 9 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
 | After the first release | Planned | 0 of 6 | Look into mods that need the script extender or other plugins, and into engine modules that players install separately. |
