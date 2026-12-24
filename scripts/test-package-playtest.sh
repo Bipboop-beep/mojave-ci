@@ -15,6 +15,11 @@
 # list with CRLF line ends and no line end after its last needle (a local clone of this checkout,
 # committed there, never pushed). With --checker, the real package-check is also run with those
 # needles over a file holding a Windows user folder in UTF-16, which it must refuse.
+#
+# The same for the switches of the script extender and its plugins (the third column of
+# crates/host/data/extenders/*.tsv): each must reach package-check after a --program-needle, a
+# checkout whose rows are gone is refused, and with --checker the real package-check must refuse a
+# program holding any one of them.
 set -eu
 
 system=${1-}
@@ -55,6 +60,9 @@ check() { # NAME, then a command that must succeed
 # The needles the list holds, as package-check must get them.
 tr -d '\r' <"$here/scripts/package-needles.txt" | grep -v -e '^#' -e '^$' >"$tmp/needles"
 check "the shared list holds needles" [ -s "$tmp/needles" ]
+# The switches of the script extender and its plugins, as package-check must get them.
+cat "$here"/crates/host/data/extenders/*.tsv | tr -d '\r' | awk -F '\t' '!/^#/ && NF >= 3 { print $3 }' >"$tmp/switches"
+check "the plugins' rows name switches" [ -s "$tmp/switches" ]
 
 # package-playtest.sh in the checkout REPO (its output in OUT), then the archive and the needles.
 package() {
@@ -100,6 +108,11 @@ package() {
         while IFS= read -r needle; do
             check "$label: package-check got the needle $needle" grep -qxF -e "$needle" "$tmp/given"
         done <"$tmp/needles"
+        # Every switch of a plugin after a --program-needle.
+        awk 'previous == "--program-needle" { print } { previous = $0 }' "$recorded" >"$tmp/given"
+        while IFS= read -r switch; do
+            check "$label: package-check got the plugin switch $switch for the programs" grep -qxF -e "$switch" "$tmp/given"
+        done <"$tmp/switches"
     else
         check "$label: package-check was run" false
     fi
@@ -115,6 +128,15 @@ git -C "$tmp/crlf" -c user.name=test -c user.email=test@example.invalid commit -
 check "crlf: the list has CRLF line ends" grep -q "$(printf '\r')" "$tmp/crlf/scripts/package-needles.txt"
 check "crlf: the list has no line end after its last needle" sh -c '[ "$(tail -c 1 "$1" | od -An -c | tr -d " ")" != "\n" ]' x "$tmp/crlf/scripts/package-needles.txt"
 package "$tmp/crlf" crlf
+# And without the plugins' rows no package: the check of the programs must not go away unseen.
+git -C "$tmp/crlf" rm -q -- 'crates/host/data/extenders/*.tsv'
+git -C "$tmp/crlf" -c user.name=test -c user.email=test@example.invalid commit -q -m "No rows of the plugins (test only)"
+status=0
+sh "$tmp/crlf/scripts/package-playtest.sh" --version selftest --system "$system" --test-build --use-built \
+    --target "$tmp/target" --out "$tmp/out-norows" >"$tmp/log" 2>&1 || status=$?
+check "no rows: package-playtest.sh refuses (status $status)" [ "$status" != 0 ]
+check "no rows: it says why" grep -qF -e "name no switch of the script extender and its plugins" "$tmp/log"
+check "no rows: it made no archive" sh -c '! ls "$1"/*.tar.gz >/dev/null 2>&1' x "$tmp/out-norows"
 
 # A release package made where the game is not (--game-check-later, as the package workflow makes
 # it), by this checkout's script on another checkout (--source): a clone whose origin is a local
@@ -188,6 +210,22 @@ if [ -n "$checker" ]; then
     cat "$tmp/real"
     check "package-check refuses C:\Users\ in UTF-16 (status $status)" [ "$status" = 1 ]
     check "package-check names what it found" grep -q 'FOUND' "$tmp/real"
+    # And a program holding a switch of the script extender or of one of its plugins, whichever it
+    # is; the same program without one passes.
+    set --
+    while IFS= read -r switch; do set -- "$@" --program-needle "$switch"; done <"$tmp/switches"
+    mkdir -p -- "$tmp/plain/app" "$tmp/built-in/app"
+    printf '\177ELF a stand-in program, the game alone\n' >"$tmp/plain/app/nv-viewer"
+    status=0
+    "$checker" "$tmp/plain" "$@" >"$tmp/real" 2>&1 || status=$?
+    check "package-check passes a program without a plugin's switch (status $status)" [ "$status" = 0 ]
+    while IFS= read -r switch; do
+        printf '\177ELF a stand-in program with %s in it\n' "$switch" >"$tmp/built-in/app/nv-viewer"
+        status=0
+        "$checker" "$tmp/built-in" "$@" >"$tmp/real" 2>&1 || status=$?
+        check "package-check refuses a program holding $switch (status $status)" [ "$status" = 1 ]
+        check "package-check names $switch" grep -qF -e "$switch" "$tmp/real"
+    done <"$tmp/switches"
 fi
 [ "$failed" = 0 ] && echo "test-package-playtest.sh: passed" || echo "test-package-playtest.sh: FAILED"
 [ "$failed" = 0 ]

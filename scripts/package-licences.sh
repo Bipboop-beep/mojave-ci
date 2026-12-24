@@ -15,6 +15,10 @@
 #   a crate from Git or another source, so such a crate is refused;
 # - THIRD-PARTY-NOTICES.txt has an entry `NAME VERSION` for each crates.io package of Cargo.lock;
 # - every crates.io crate of the program has its folder distribution/licenses/NAME-VERSION;
+# - none of the program's crates is the script extender (nvse) or one of its plugins (jip,
+#   johnnyguitar, uio), by its name or by its folder (crates/nvse and the three others, under any
+#   name): a package is the game alone, and they are built in only with a feature of host and
+#   nv-viewer that no package has on;
 # - every path crate's folder is inside the repository, and each of its LICENSE*, NOTICE* and
 #   COPYING* files Git tracks is listed in distribution/notices.txt (which the package copies).
 #
@@ -84,6 +88,19 @@ missing=$(crates_of "$list" | while IFS= read -r crate; do
     [ -d "distribution/licenses/$crate" ] || printf '%s ' "$crate"
 done)
 [ -z "$missing" ] || problem "no licence folder in distribution/licenses for: $missing"
+
+# By name, and by folder under any name (a crate renamed in its Cargo.toml keeps its folder).
+extenders=$(plain "$list" | ROOT=$root awk '
+    BEGIN { split("nvse jip johnnyguitar uio", names, " ") }
+    {
+        for (i in names) {
+            if ($1 == names[i] || index($0, " (" ENVIRON["ROOT"] "/crates/" names[i] ")")) {
+                print $1
+                break
+            }
+        }
+    }' | sort -u | tr '\n' ' ')
+[ -z "$extenders" ] || problem "the program is built with the script extender or a plugin of it, and a package is the game alone (a feature of host or nv-viewer is on): $extenders"
 
 tab=$(printf '\t')
 outside=''

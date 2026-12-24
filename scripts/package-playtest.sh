@@ -304,6 +304,21 @@ done
 for needle in FUN_ DAT_ LAB_; do
     set -- "$@" --program-needle-exact "$needle"
 done
+# No switch of the script extender or of one of its plugins in the programs: a package is the game
+# alone, and --use-built packs whatever the target folder holds. The switches' names are the third
+# column of crates/host/data/extenders/*.tsv, which only a build with one of their features holds.
+plugin_switches=$(cat crates/host/data/extenders/*.tsv 2>/dev/null | tr -d '\r' |
+    awk -F '\t' '!/^#/ && NF { print (NF >= 3 ? $3 : "a row without a third column") }') || plugin_switches=''
+[ -n "$plugin_switches" ] || fail "crates/host/data/extenders/*.tsv name no switch of the script extender and its plugins"
+while IFS= read -r needle; do
+    case $needle in
+    NV_ | NV_*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) fail "crates/host/data/extenders/*.tsv: no switch's name: $needle" ;;
+    NV_*) set -- "$@" --program-needle "$needle" ;;
+    *) fail "crates/host/data/extenders/*.tsv: no switch's name: $needle" ;;
+    esac
+done <<SWITCHES
+$plugin_switches
+SWITCHES
 if [ -n "$game" ]; then
     set -- "$@" --game "$game" --max-run 4096
 fi

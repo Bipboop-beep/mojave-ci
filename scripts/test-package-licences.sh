@@ -147,6 +147,26 @@ make_repo
 printf 'far v0.1.0 (%s/elsewhere/far)\n' "$tmp" >>"$repo/crates.txt"
 expect_fail "a path crate outside the repository fails" "path crates outside the repository"
 
+for extender in nvse jip johnnyguitar uio; do
+    make_repo
+    printf '%s v0.1.0 (%s/crates/%s)\n' "$extender" "$repo" "$extender" >>"$repo/crates.txt"
+    mkdir -p -- "$repo/crates/$extender"
+    expect_fail "a program built with $extender fails" "a package is the game alone (a feature of host or nv-viewer is on): $extender "
+done
+# Another name hides none of them: a crate in an extender's folder is refused under any name.
+for extender in nvse jip johnnyguitar uio; do
+    make_repo
+    printf 'renamed-%s v0.1.0 (%s/crates/%s) (*)\n' "$extender" "$repo" "$extender" >>"$repo/crates.txt"
+    mkdir -p -- "$repo/crates/$extender"
+    expect_fail "a crate in the folder of $extender under another name fails" "a package is the game alone (a feature of host or nv-viewer is on): renamed-$extender "
+done
+# A crate whose name or folder only starts like one of them is no extender.
+make_repo
+printf 'uio-sys v1.0\nnvse-like v0.1.0 (%s/crates/own)\njip-tools v0.1.0 (%s/crates/jip-tools)\n' "$repo" "$repo" >>"$repo/crates.txt"
+mkdir -p -- "$repo/distribution/licenses/uio-sys-1.0" "$repo/crates/jip-tools"
+run
+if [ "$status" = 0 ] && [ ! -s "$tmp/err" ]; then ok "crates named like an extender pass"; else bad "crates named like an extender: status $status; $(cat "$tmp/err")"; fi
+
 make_repo
 : >"$repo/crates.txt"
 expect_fail "an empty list of crates fails" "the list of the program's crates is empty or missing"

@@ -188,6 +188,18 @@ try {
     $needles += $shared
     # FUN_, DAT_ and LAB_ are the names a disassembler gives code and data nobody has named.
     $programNeedles = @('fnv_decomp', '\target\release', "\target\$CargoProfile", 'FUN_', 'DAT_', 'LAB_') | Select-Object -Unique
+    # No switch of the script extender or of one of its plugins in the programs: a package is the
+    # game alone, and -UseBuilt packs whatever the target folder holds. The switches' names are the
+    # third column of crates/host/data/extenders/*.tsv, which only a build with one of their
+    # features holds.
+    $pluginSwitches = @(Get-ChildItem -LiteralPath (Join-Path $root 'crates/host/data/extenders') -Filter *.tsv |
+        ForEach-Object { Get-Content -LiteralPath $_.FullName } |
+        ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_ -and -not $_.StartsWith('#') } |
+        ForEach-Object { @($_ -split "`t")[2] })
+    if ($pluginSwitches.Count -eq 0) { throw 'crates/host/data/extenders/*.tsv name no switch of the script extender and its plugins.' }
+    $notSwitches = @($pluginSwitches | Where-Object { $_ -cnotmatch '^NV_[A-Z0-9_]+$' })
+    if ($notSwitches.Count -gt 0) { throw "crates/host/data/extenders/*.tsv: no switch's name: $($notSwitches -join ', ')" }
+    $programNeedles = @($programNeedles) + $pluginSwitches | Select-Object -Unique
     $checkArguments = @($stage) + ($needles | ForEach-Object { '--needle'; $_ }) + ($programNeedles | ForEach-Object { '--program-needle'; $_ })
     # No run of the game's bytes longer than the C runtime's own tables (the longest seen is about
     # 2 KB) in any program: here with the game, else (-GameCheckLater) before the ZIP is published.
