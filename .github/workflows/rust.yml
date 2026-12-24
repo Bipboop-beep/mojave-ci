@@ -32,23 +32,46 @@ permissions:
   contents: read
 
 jobs:
+  # Three jobs side by side, so the workflow takes as long as the longest of them, not their
+  # sum. None depends on another's result.
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Without a name, rustup installs what rust-toolchain.toml asks for.
+      - run: rustup toolchain install --no-self-update
+      # cargo fmt --all -- --check, one rustfmt per core: over two minutes on one core.
+      - run: scripts/check-format
+
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Without a name, rustup installs what rust-toolchain.toml asks for.
       - run: rustup toolchain install --no-self-update
       - run: rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin
-      # cargo fmt --all -- --check, one rustfmt per core: over two minutes on one core.
-      - run: scripts/check-format
-      # The script's own tests on a made-up workspace, most of them against cargo fmt.
-      - run: sh scripts/test-check-format.sh
+      # The dependencies' builds, kept between runs (keyed on Cargo.lock and the compiler). Only
+      # main saves it: a pull request reads main's, and its own would push main's out.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --locked -p game-folders -p mod-archive -p mod-install --all-targets -- -D warnings
       - run: cargo check --locked -p game-folders -p mod-archive -p mod-install --all-targets --target x86_64-pc-windows-msvc
       - run: cargo check --locked -p game-folders -p mod-archive -p mod-install --all-targets --target aarch64-apple-darwin
       - run: cargo test --locked -p game-folders -p mod-archive -p mod-install
-      # play.sh's own tests, under the runner's sh (dash) and under bash.
+      # check-format's own tests on a made-up workspace, most against cargo fmt.
+      - run: sh scripts/test-check-format.sh
+
+  # play.sh's own tests, under the runner's sh (dash) and under bash. They need nothing but
+  # distribution/unix: a sparse checkout of it.
+  play-sh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: distribution/unix
       - run: sh distribution/unix/test-play.sh
       - run: SH=bash sh distribution/unix/test-play.sh
 
