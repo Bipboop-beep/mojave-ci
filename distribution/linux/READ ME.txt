@@ -144,8 +144,10 @@ saves go with it).
 What doesn't work yet
 ---------------------
 - Everything in "What this build can do today".
-- What the Windows preview's READ ME lists (mods with plugins, controllers), and
-  anything Linux-only nobody has seen yet.
+- Script extenders: nv-rs has none. Mods that need xNVSE or one of its plugins (.dll files, such
+  as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those files are not used.
+- What the Windows preview's READ ME lists (some game pads), and anything Linux-only nobody has
+  seen yet.
 - Only x86_64 builds: no ARM Linux build yet.
 
 

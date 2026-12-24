@@ -57,7 +57,7 @@ Updated 2026-12-24
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 5 of 35 | Check the converted code, take the built-in script extender and its three plugins out, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Engine review | In progress | 6 of 50 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
 | Game testing | Planned | 0 of 30 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | Planned | 0 of 7 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
 | After the first release | Planned | 0 of 4 | Look into mods that need the script extender or other plugins, and into engine modules that players install separately. |
@@ -84,11 +84,14 @@ movement, combat and script timing alone.
 game alone, without the script extender. Mods that need the script
 extender, or a plugin such as JIP LN NVSE, JohnnyGuitar NVSE or UI
 Organizer, aren’t part of it. Whether and how they’ll run later is
-still open. Today’s program still has parts of the script extender and
-of those three plugins built in. They come out of the code before the
-first release. The engine can’t load external 32-bit plugin DLLs
-directly. We need to check which mods work unchanged, including what
-happens when you save, quit and come back.
+still open. MCI’s program is built without the script extender and
+those three plugins; the nv-rs playtest above has the script
+extender, JIP LN NVSE and UI Organizer built in. The code of all four
+is still in MCI’s repository, and the engine still holds parts taken
+from them. Both come out before the first release. The engine can’t
+load external 32-bit plugin DLLs directly. We need to check which
+mods work unchanged, including what happens when you save, quit and
+come back.
 
 **Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
 engine in one application. We want to be able to change how the engine
@@ -101,10 +104,10 @@ Updated 2026-12-24. The original is the game’s own program,
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
 (`NV_PRESET=vanilla`). A normal start turns most of them on. Some of
-them change play, such as JIP LN’s hit damage, and none of them is
-compared here. None of this runs automatically: a person with a copy of the game
-runs each comparison, and CI only checks that a record of the run is
-committed.
+them change play, such as the uncapped frame rate, and none of them is
+compared here. None of this runs automatically: a person with a copy
+of the game runs each comparison, and CI only checks that a record of
+the run is committed.
 
 **Before a change to the engine lands.** We run 5,637 of the game’s
 47,770 functions on their own: they only compute a result from their
@@ -164,10 +167,10 @@ both games.
 
 **Not yet.** Fights after the first hit, quests and dialogue in play,
 physics, sound, frame times, play on several threads, the fixes a
-normal start turns on, the code around the engine (the window, input
-and the built-in script extender), mods, Windows, Apple silicon, and
-most of the other 42,000 functions. These checks show where we’ve
-looked. They don’t show that MCI plays like the original.
+normal start turns on, the code around the engine (the window and
+input), mods, Windows, Apple silicon, and most of the other 42,000
+functions. These checks show where we’ve looked. They don’t show that
+MCI plays like the original.
 
 ## Project principles
 

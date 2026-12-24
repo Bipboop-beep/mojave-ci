@@ -26,6 +26,6 @@ put a plugins.txt here (one file name per line, like the game's own plugins.txt)
 Saves made with mods stay apart from your other nv-rs saves. To copy saves from Steam's Proton
 folder into them: ./play.sh --mods --import-saves
 
-Regular .esp and .esm mods work. xNVSE, JIP LN NVSE and UI Organizer are built in (JIP and UIO
-with the bug fixes on), so mods that need only these work. Other plugins (.dll files, such as
-MCM's plugin, JohnnyGuitar NVSE and ShowOff) don't work yet: those files are not used.
+Regular .esp and .esm mods work. nv-rs has no script extender: mods that need xNVSE or one of
+its plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work, and
+those files are not used.

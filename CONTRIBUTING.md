@@ -86,9 +86,9 @@ comparisons before merging a pull request from outside.
   needs a record that names the current files.
 - **Cover what they don't reach.** Those functions are about one in
   eight. The comparisons run none of the crates around the engine, such
-  as the viewer, the host and the built-in parts of xNVSE. Most game
-  logic depends on the game's state, and nothing checks it automatically
-  yet. Record the same route before and after your change with
+  as the viewer and the host. Most game logic depends on the game's
+  state, and nothing checks it automatically yet. Record the same route
+  before and after your change with
   [`nv-trace`](research/nv-trace/README.md) and compare the two call for
   call, or compare with a recording of the original. Say in the pull
   request what you ran and what it showed.

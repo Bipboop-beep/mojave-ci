@@ -148,8 +148,10 @@ saves go with it).
 What doesn't work yet
 ---------------------
 - Tried with the game on one Mac only: a stop may be new; report it with the log.
-- Also: what the Windows preview's READ ME lists (mods with plugins, controllers), and anything
-  Mac-only nobody has seen yet.
+- Script extenders: nv-rs has none. Mods that need xNVSE or one of its plugins (.dll files, such
+  as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those files are not used.
+- Also: what the Windows preview's READ ME lists (some game pads), and anything Mac-only nobody
+  has seen yet.
 
 
 Reporting a problem
