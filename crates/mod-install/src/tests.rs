@@ -183,9 +183,9 @@ fn the_game_folder_is_never_written() {
         b"game's"
     );
     write(&mods.join("plugins.txt"), b"Own order.esp\r\n");
-    // JIP LN's own plugin and a script it runs: built in, so nothing to say.
+    // A script and a settings file in the plugins' folder are no plugin: nothing to say.
     let nvse = mods.join("nvse").join("plugins");
-    write(&nvse.join("jip_nvse.dll"), b"x");
+    write(&nvse.join("jip_nvse.ini"), b"x");
     write(&nvse.join("scripts").join("gr_a.txt"), b"x");
     let built = build(&game, std::slice::from_ref(&mods), &target, &plugins).unwrap();
     assert!(!built.extender_plugins);
@@ -195,21 +195,21 @@ fn the_game_folder_is_never_written() {
     assert_eq!(std::fs::read(&plugins).unwrap(), b"Own order.esp\r\n");
 }
 
-/// Only a DLL right in Data/NVSE/Plugins that nv-rs has not built in is a plugin that is not used:
-/// JIP LN's and UI Organizer's are built in, and the extenders' other files are no plugins.
+/// Only a DLL right in Data/NVSE/Plugins is a plugin that is not used: the extenders' other files
+/// are no plugins.
 #[test]
-fn only_plugins_not_built_in_are_not_used() {
+fn only_extender_plugin_dlls_are_not_used() {
     for name in [
         "Data/NVSE/Plugins/kNVSE.dll",
         "Data/nvse/plugins/ShowOffNVSE.DLL",
         "Data/NVSE/Plugins/JohnnyGuitarNVSE.dll",
-        "Data/NVSE/Plugins/.Hidden Plugin.dll",
-    ] {
-        assert!(plugin_not_built_in(name), "{name}");
-    }
-    for name in [
         "Data/NVSE/Plugins/JIP_NVSE.dll",
         "Data/nvse/plugins/ui_organizer.dll",
+        "Data/NVSE/Plugins/.Hidden Plugin.dll",
+    ] {
+        assert!(extender_plugin_dll(name), "{name}");
+    }
+    for name in [
         "Data/NVSE/Plugins/jip_nvse.ini",
         "Data/NVSE/Plugins/scripts/gr_start.txt",
         "Data/NVSE/Plugins/ShowOff/ShowOff.dll",
@@ -219,7 +219,7 @@ fn only_plugins_not_built_in_are_not_used() {
         "Data/Mine.esp",
         "FalloutNV.exe",
     ] {
-        assert!(!plugin_not_built_in(name), "{name}");
+        assert!(!extender_plugin_dll(name), "{name}");
     }
 }
 

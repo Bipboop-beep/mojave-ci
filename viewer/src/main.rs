@@ -109,12 +109,13 @@ fn install_mods(raw: &[OsString]) {
     let [game, installs, loose] = [1, 2, 3].map(|i| raw.get(i).map(PathBuf::from));
     let places = match (game, installs, loose) {
         (Some(game), Some(installs), Some(loose)) => {
-            let (major, minor, beta) = nvse::VERSION;
             Ok(mod_chooser::Places {
                 game,
                 installs,
                 loose,
-                extenders: vec![("nvse".to_owned(), format!("{major}.{minor}.{beta}"))],
+                // What an installer that asks for a script extender is told: the ones this
+                // build has, none in the game as it is released.
+                extenders: host::extenders::provided(),
                 play_with_mods: if cfg!(windows) {
                     "choose \"Play with mods\"".to_owned()
                 } else {

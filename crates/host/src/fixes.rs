@@ -40,23 +40,40 @@ pub static FIXES: &[Fix] = &[
     crate::mod_fit_worn::FIX,
     crate::fader_cover::FIX,
     crate::topic_index::FIX,
-    KEEP_COSAVE_PLUGINS,
-    JIP_INSTALLED,
-    JIP_COSAVE_FIXES,
-    JIP_VANILLA_COMMANDS,
-    JIP_GAME_PATCHES,
-    JG_EDITOR_IDS,
-    JG_INSTALLED,
-    UIO,
-    SCRIPT_ERROR_GUARD,
-    IMOD_EVENT_FORM_CHECK,
-    INVENTORY_REFERENCE_CHECKS,
-    SCRIPT_SIZE_CAPS,
-    SCRIPT_NULL_GUARD,
-    SCRIPT_CYCLE_GUARD,
-    SCRIPT_UI_SORT_PATHS,
-    SCRIPT_LIST_GUARD,
-    XNVSE_EXTRACT_ARGS,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_INSTALLED,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_COSAVE_FIXES,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_VANILLA_COMMANDS,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_GAME_PATCHES,
+    #[cfg(feature = "johnnyguitar")]
+    crate::extenders::johnny_guitar::JG_EDITOR_IDS,
+    #[cfg(feature = "johnnyguitar")]
+    crate::extenders::johnny_guitar::JG_INSTALLED,
+    #[cfg(feature = "uio")]
+    crate::extenders::ui_organizer::UIO,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_ERROR_GUARD,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_SIZE_CAPS,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_NULL_GUARD,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_LIST_GUARD,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS,
     SCRIPT_REFERENCE_RELOAD,
     SCRIPT_VARIABLE_SEARCH,
     SHADER_WARM,
@@ -365,92 +382,6 @@ fn install_facial_hair_by_race_folder(e: &mut Engine) {
     e.register(at, f);
 }
 
-/// The built-in script extender's rows (docs/FIXES.md, "The script extender"): each sets a flag
-/// `crates/nvse` reads, at no exe address of its own.
-pub const KEEP_COSAVE_PLUGINS: Fix = Fix {
-    name: "co-save keeps other plugins",
-    env: "NV_COSAVE_KEEP",
-    addresses: &[],
-    summary:
-        "a co-save's sections of plugins not built in (JohnnyGuitar NVSE's, ShowOff's, ...) are written back while the same files are loaded",
-    install: install_keep_cosave_plugins,
-};
-
-fn install_keep_cosave_plugins(e: &mut Engine) {
-    nvse::saveload::set_keep_other_plugins(e, true);
-}
-
-/// JIP LN NVSE answers "installed" (step 3.10's switch; on in the fixes preset with [`UIO`] and
-/// [`KEEP_COSAVE_PLUGINS`], off in vanilla): its identity, its place in xNVSE's list of
-/// plugins, its built commands' names and handlers, its hooks and its own always-on patches;
-/// the JIP rows ([`JIP_VANILLA_COMMANDS`], [`JIP_GAME_PATCHES`], [`JIP_COSAVE_FIXES`]) then follow
-/// their own switches. The row sets a flag; `jip::install` (after xNVSE, in
-/// [`crate::install_rows_and_extenders`]) reads it. Off, JIP answers "not installed", as on main before the
-/// row: the same records, the same registrations.
-pub const JIP_INSTALLED: Fix = Fix {
-    name: "JIP LN NVSE built in",
-    env: "NV_JIP_INSTALLED",
-    addresses: &[],
-    summary: "JIP LN NVSE answers \"installed\" to mods (MCM, oHUD and others that need it), with all its commands, its hooks and the game patches built so far (the README gives the counts)",
-    install: install_jip_installed,
-};
-
-fn install_jip_installed(e: &mut Engine) {
-    jip::set_answers_installed(e, true);
-}
-
-/// JohnnyGuitar NVSE's corrections of JIP LN NVSE's co-save (`SerializationFixes`), a flag
-/// `crates/jip` reads: JIP's extra data written with the right sizes as version 2, JIP's own
-/// version 1 not read, an unloaded owner's script variables skipped whole.
-pub const JIP_COSAVE_FIXES: Fix = Fix {
-    name: "JIP co-save fixes",
-    env: "NV_JIP_COSAVE_FIX",
-    addresses: &[],
-    summary:
-        "JIP LN NVSE's co-save as JohnnyGuitar NVSE corrects it: extra data with the right sizes (version 2), the damaged version 1 not read",
-    install: install_jip_cosave_fixes,
-};
-
-fn install_jip_cosave_fixes(e: &mut Engine) {
-    jip::cosave::set_johnny_guitar_fixes(e, true);
-}
-
-/// JIP LN NVSE's versions of seven of the game's own commands (`InitCmdPatches`: `MenuMode`,
-/// `GetItemCount`, `GetContainer`, `IsInList`, `GetHitLocation`, `HasPerk`, `GetNVSEVersionFull` at
-/// `0x127D`), a flag `crates/jip` reads: they change vanilla commands, so they are a row (ADR-0016
-/// §5). They take effect only once JIP answers "installed" (the row [`JIP_INSTALLED`], on in
-/// the fixes preset).
-pub const JIP_VANILLA_COMMANDS: Fix = Fix {
-    name: "JIP vanilla commands",
-    env: "NV_JIP_VANILLA_CMDS",
-    addresses: &[],
-    summary:
-        "JIP LN NVSE's versions of seven of the game's commands (MenuMode, GetItemCount, IsInList, HasPerk for followers, ...), once JIP is built in",
-    install: install_jip_vanilla_commands,
-};
-
-fn install_jip_vanilla_commands(e: &mut Engine) {
-    jip::overrides::set_vanilla_commands(e, true);
-}
-
-/// JIP LN NVSE's game patches (its changes to the game's own code: `InitGamePatches`, the
-/// `[GamePatches]` switches of the player's `jip_nvse.ini`, step 3.9), a flag `crates/jip` reads:
-/// they change the game for every player, so they are a row (ADR-0016 §5). They take effect only
-/// once JIP answers "installed" (the row [`JIP_INSTALLED`], on in the fixes preset); JIP's own
-/// wraps then go over the rows installed here (the dialogue topic index at `0061a310`).
-pub const JIP_GAME_PATCHES: Fix = Fix {
-    name: "JIP game patches",
-    env: "NV_JIP_GAME_PATCHES",
-    addresses: &[],
-    summary:
-        "JIP LN NVSE's changes to the game's own code, on with JIP; some change play for every player (JIP's hit damage, the V.A.T.S. damage multiplier on the player, vendors' repair up to 100%, 2-second corner messages, Ctrl/Shift quantity keys)",
-    install: install_jip_game_patches,
-};
-
-fn install_jip_game_patches(e: &mut Engine) {
-    jip::game_patches::set_row(e, true);
-}
-
 /// The driver compiles a Direct3D 9 shader at its first draw: the first shot's frame took 25-46 ms
 /// (7 shaders the game made at start-up, first drawn with at the shot), and the NVIDIA driver
 /// compiles a pixel shader again for a multisampled target. With the row the real backend draws
@@ -469,113 +400,6 @@ pub const SHADER_WARM: Fix = Fix {
 
 fn install_shader_warm(e: &mut Engine) {
     engine_platform::d3d9real::want_shader_warm(e, true);
-}
-
-pub const SCRIPT_ERROR_GUARD: Fix = Fix {
-    name: "script error loop guard",
-    env: "NV_NVSE_ERROR_GUARD",
-    addresses: &[],
-    summary: "an error inside a RuntimeScriptError handler is not sent to the handlers again; a JIP batch script or snippet running itself stops 64 deep",
-    install: install_script_error_guard,
-};
-
-fn install_script_error_guard(e: &mut Engine) {
-    nvse::events::set_error_guard(e, true);
-}
-
-pub const IMOD_EVENT_FORM_CHECK: Fix = Fix {
-    name: "image-space event form check",
-    env: "NV_NVSE_IMOD_CHECK",
-    addresses: &[],
-    summary:
-        "OnRemoveIMOD only for a modifier form's instance that ran out (not depth of field or blur)",
-    install: install_imod_event_form_check,
-};
-
-fn install_imod_event_form_check(e: &mut Engine) {
-    nvse::call_sites::set_imod_form_check(e, true);
-}
-
-pub const INVENTORY_REFERENCE_CHECKS: Fix = Fix {
-    name: "script reference checks",
-    env: "NV_NVSE_INVREF_CHECK",
-    addresses: &[],
-    summary: "a reference handed to a script with parts missing no longer stops the game: an inventory reference with no base form or cell, or a door whose teleport or lock data or linked door is missing, answers 0 in the door, key and cell owner commands (GetLinkedDoor, GetDoorTeleportX..Rot, SetDoorTeleport, SetOpenKey, GetParentCellOwner, GetParentCellOwningFactionRequiredRank); and the inventory references' own slips: a removed stack leaves the container's entry before its data is freed, a sale ends with its event, a container entry without a form is passed over; HasOwnership and IsOwned on a reference with no cell or base form answer 0, the cell scans pass over a reference with no base form, and GetNextRef on a scan that ended in the console or was never built answers as its first call did (the error, 0); GetDoorSound on a door without that sound answers 0 (and on no form prints nothing in the console), GetLevCreatureRefs and GetLevCharacterRefs pass over a leveled entry without a form, GenericCheckForm passes over an empty node of the list, and IsRefInList finds nothing in a reference's missing base form",
-    install: install_inventory_reference_checks,
-};
-
-fn install_inventory_reference_checks(e: &mut Engine) {
-    nvse::invref::set_checks(e, true);
-}
-
-pub const SCRIPT_SIZE_CAPS: Fix = Fix {
-    name: "script array and string size caps",
-    env: "NV_NVSE_SIZE_CAPS",
-    addresses: &[],
-    summary:
-        "arrays the script commands make or grow stop at 8,388,608 elements; an empty text replaced a given number of times stops at 64 MiB; a format string the C runtime refuses or has no memory for is made safely instead of ending the game",
-    install: install_script_size_caps,
-};
-
-fn install_script_size_caps(e: &mut Engine) {
-    nvse::commands::array::set_fix(e, nvse::commands::array::SIZE_CAPS, true);
-}
-
-pub const SCRIPT_NULL_GUARD: Fix = Fix {
-    name: "script missing array guard",
-    env: "NV_NVSE_NULL_GUARD",
-    addresses: &[],
-    summary:
-        "ar_Count and ar_GetNth on a missing array answer 0, and a format string's string outside the game's memory ends the text, instead of stopping the game",
-    install: install_script_null_guard,
-};
-
-fn install_script_null_guard(e: &mut Engine) {
-    nvse::commands::array::set_fix(e, nvse::commands::array::NULL_GUARD, true);
-}
-
-pub const SCRIPT_CYCLE_GUARD: Fix = Fix {
-    name: "script array cycle guard",
-    env: "NV_NVSE_CYCLE_GUARD",
-    addresses: &[],
-    summary:
-        "a deep copy, deep compare or dump of an array that holds itself ends where it meets itself again, instead of running out of stack",
-    install: install_script_cycle_guard,
-};
-
-fn install_script_cycle_guard(e: &mut Engine) {
-    nvse::commands::array::set_fix(e, nvse::commands::array::CYCLE_GUARD, true);
-}
-
-pub const SCRIPT_LIST_GUARD: Fix = Fix {
-    name: "script list and scan guard",
-    env: "NV_NVSE_LIST_GUARD",
-    addresses: &[],
-    summary:
-        "an inventory list or a form list the script commands walk that runs back into itself, GetPaired asking for the same stack again, or a cell scan (GetFirstRef, GetNumRefs, GetRefs and the rest) whose depth takes it past the cell grid's 8-bit positions ends the walk; a name xNVSE copies into a 256- or 512-byte buffer (GetAgeClass's race name, AddAnimation's and DelAnimation's name, the setting and file names GetNumericGameSetting, IsModLoaded and the rest take) is read whole when it is longer; the list SetHotkeyItem gives a stack gets the game's vtable; the token commands (GetTokenValue, SetTokenValue and the rest) answer for an item only in the base container (the Pip-Boy, for one); OutputLocalMapPicturesOverride draws the whole grid square; none of these stops or hangs the game",
-    install: install_script_list_guard,
-};
-
-fn install_script_list_guard(e: &mut Engine) {
-    nvse::commands::array::set_fix(e, nvse::commands::array::LIST_GUARD, true);
-}
-
-/// xNVSE's argument reader for the game's own commands where they carry an inline expression
-/// (ADR-0016 §5's `xnvse.extract_args`; `nvse::args::set_game_inline`): a line of a game command
-/// with `0xFFFF` (the new script language's arguments, a parenthesised argument compiled at run
-/// time or by xNVSE's GECK) is read by xNVSE's reader, as xNVSE's entry jump reads every line;
-/// a line without one is the exe's read. Off, the exe reads such a line as the game without
-/// xNVSE does: a string argument's length read as -1, a copy of 4 GB, the game's own crash.
-pub const XNVSE_EXTRACT_ARGS: Fix = Fix {
-    name: "game commands read xNVSE's argument expressions",
-    env: "NV_NVSE_EXTRACT_ARGS",
-    addresses: &[],
-    summary: "a game command's argument written as an xNVSE expression (in parentheses, or any argument in the new script language, and in mods compiled with xNVSE's GECK) is compiled and read as xNVSE reads it, inside set and if too; other lines are read by the game's own reader as before; off, such an argument is read by the game's reader, which can crash the game on a string, as without xNVSE",
-    install: install_xnvse_extract_args,
-};
-
-fn install_xnvse_extract_args(e: &mut Engine) {
-    nvse::args::set_game_inline(e, true);
 }
 
 /// xNVSE's `kResolveRefVarPatchAddr` (`005ac530`, `Hook_Script_Init`): the game keeps the last
@@ -608,19 +432,6 @@ pub const SCRIPT_VARIABLE_SEARCH: Fix = Fix {
 
 fn install_script_variable_search(e: &mut Engine) {
     e.enable_script_variable_cache_fix();
-}
-
-pub const SCRIPT_UI_SORT_PATHS: Fix = Fix {
-    name: "script UI list sort by nested paths",
-    env: "NV_NVSE_UI_SORT_PATHS",
-    addresses: &[],
-    summary:
-        "SortUIListBox with a key, destination or increment path through a child tile finds it on every item; xNVSE finds it only on the first and the list does not sort",
-    install: install_script_ui_sort_paths,
-};
-
-fn install_script_ui_sort_paths(e: &mut Engine) {
-    nvse::commands::array::set_fix(e, nvse::commands::array::UI_SORT_PATHS, true);
 }
 
 /// The world's draw on a thread of its own (step 2; EXPERIMENTAL, off in every preset, [`OFF_IN_EVERY_PRESET`]):
@@ -681,57 +492,6 @@ fn install_grid_steps(e: &mut Engine) {
     engine::units::fallout_shared::tes::grid_steps_turn_on(e);
 }
 
-/// UI Organizer built in (`crates/uio`, parts 1 and 2): its lists (`Data\uio\supported.txt` and
-/// `Data\uio\public\*.txt`) put UI mods' additions into the menus, in memory, and every menu file
-/// is read through UIO's reader and parsed by its own XML parser. It changes how every menu file
-/// is read, so it is a row; on in `fixes` (with JIP, which UI mods need), off in vanilla. The row
-/// sets a flag; `uio::install` (after JIP, in [`crate::Host::start_with`]) puts its seams in.
-pub const UIO: Fix = Fix {
-    name: "UI Organizer built in",
-    env: "NV_UIO",
-    addresses: &[],
-    summary: "UI Organizer built in: UI mods' HUD and menu additions (their Data\\uio lists) are put into the menus, as with the UIO plugin",
-    install: install_uio,
-};
-
-fn install_uio(e: &mut Engine) {
-    uio::set_on(e, true);
-}
-
-/// JohnnyGuitar NVSE's editor-id restoration built in (`crates/johnnyguitar`), a flag the crate
-/// reads at its install: every loaded form keeps the editor id its record gives it, so text
-/// compiled while the game runs (the console, script runner files, `CompileScript`, lambdas from
-/// text) finds `PlayerRef` or `Caps001` by name, as with JohnnyGuitar installed (VNV installs it).
-/// Off (vanilla): the game's own few names, as without JohnnyGuitar.
-pub const JG_EDITOR_IDS: Fix = Fix {
-    name: "JohnnyGuitar's editor ids",
-    env: "NV_JG_EDITOR_IDS",
-    addresses: &[],
-    summary: "JohnnyGuitar NVSE's editor ids built in: every form keeps its editor id, so the console, script runner files and scripts compiled from text find forms such as PlayerRef by name, as on a VNV setup",
-    install: install_jg_editor_ids,
-};
-
-fn install_jg_editor_ids(e: &mut Engine) {
-    johnnyguitar::set_on(e, true);
-}
-
-/// JohnnyGuitar NVSE answers "installed" (off in every preset, [`OFF_IN_EVERY_PRESET`], until mods that need
-/// it are proven in the game): in xNVSE's list of plugins (version 5.28), its 375 command slots in the table
-/// with the built commands named and answering, its version line at the start, the camera copy
-/// `WorldToScreen` uses. Its editor ids come with it, as with the real plugin. The row sets a flag
-/// `johnnyguitar::install` reads.
-pub const JG_INSTALLED: Fix = Fix {
-    name: "JohnnyGuitar NVSE built in (for testing)",
-    env: "NV_JG_INSTALLED",
-    addresses: &[],
-    summary: "for testing, off in every preset: JohnnyGuitar NVSE answers \"installed\" to mods (ISControl and others that need it), with the commands built so far and its editor ids",
-    install: install_jg_installed,
-};
-
-fn install_jg_installed(e: &mut Engine) {
-    johnnyguitar::set_answers_installed(e, true);
-}
-
 /// A row whose binding [`install`] makes itself, with the choice.
 fn install_nothing(_: &mut Engine) {}
 
@@ -741,33 +501,51 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     DRAW_THREAD.env,
     HAVOK_REF_COUNTS.env,
     GRID_STEPS.env,
-    JG_INSTALLED.env,
+    #[cfg(feature = "johnnyguitar")]
+    crate::extenders::johnny_guitar::JG_INSTALLED.env,
     crate::lod_fixes::FIX.env,
 ];
 
 /// The rows that register nothing at an exe address: the menu limit paces the uncapped step;
-/// the extender's rows set flags `crates/nvse` reads.
+/// a plugin's rows set flags its crate reads.
 #[cfg(test)]
 const NO_ADDRESS: &[&str] = &[
     crate::uncap::MENU_FIX.name,
-    KEEP_COSAVE_PLUGINS.name,
-    JIP_INSTALLED.name,
-    JIP_COSAVE_FIXES.name,
-    JIP_VANILLA_COMMANDS.name,
-    JIP_GAME_PATCHES.name,
-    JG_EDITOR_IDS.name,
-    JG_INSTALLED.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS.name,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_INSTALLED.name,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_COSAVE_FIXES.name,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_VANILLA_COMMANDS.name,
+    #[cfg(feature = "jip")]
+    crate::extenders::jip_ln::JIP_GAME_PATCHES.name,
+    #[cfg(feature = "johnnyguitar")]
+    crate::extenders::johnny_guitar::JG_EDITOR_IDS.name,
+    #[cfg(feature = "johnnyguitar")]
+    crate::extenders::johnny_guitar::JG_INSTALLED.name,
     crate::lod_fixes::FIX.name,
-    UIO.name,
-    SCRIPT_ERROR_GUARD.name,
-    IMOD_EVENT_FORM_CHECK.name,
-    INVENTORY_REFERENCE_CHECKS.name,
-    SCRIPT_SIZE_CAPS.name,
-    SCRIPT_NULL_GUARD.name,
-    SCRIPT_CYCLE_GUARD.name,
-    SCRIPT_UI_SORT_PATHS.name,
-    SCRIPT_LIST_GUARD.name,
-    XNVSE_EXTRACT_ARGS.name,
+    #[cfg(feature = "uio")]
+    crate::extenders::ui_organizer::UIO.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_ERROR_GUARD.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_SIZE_CAPS.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_NULL_GUARD.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::SCRIPT_LIST_GUARD.name,
+    #[cfg(feature = "nvse")]
+    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS.name,
     SCRIPT_REFERENCE_RELOAD.name,
     SCRIPT_VARIABLE_SEARCH.name,
     SHADER_WARM.name,
@@ -1682,10 +1460,10 @@ fn candidates(beside: &Path) -> Vec<PathBuf> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn no_env(_: &str) -> Option<String> {
+    pub(crate) fn no_env(_: &str) -> Option<String> {
         None
     }
 
@@ -1707,7 +1485,9 @@ mod tests {
         assert_eq!(LOAD_STEPS_MS, 1);
     }
 
-    fn env_of(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+    pub(crate) fn env_of(
+        pairs: &'static [(&'static str, &'static str)],
+    ) -> impl Fn(&str) -> Option<String> {
         move |name| {
             pairs
                 .iter()
@@ -2186,17 +1966,8 @@ mod tests {
         );
     }
 
-    /// The row `xnvse.extract_args` sets the flag `crates/nvse` reads (off until it runs).
-    #[test]
-    fn the_extract_args_row_turns_on_xnvses_reader_for_game_lines() {
-        let mut e = Engine::new();
-        assert!(!nvse::args::game_inline(&mut e));
-        (XNVSE_EXTRACT_ARGS.install)(&mut e);
-        assert!(nvse::args::game_inline(&mut e));
-    }
-
-    /// Script references are read again in the fixes preset only. (That the built-in xNVSE, which is
-    /// in every preset, leaves the game's own lookup alone: `crates/nvse`'s compile_script_tests.)
+    /// Script references are read again in the fixes preset only. (That xNVSE, in a build that has
+    /// it, leaves the game's own lookup alone in every preset: `crates/nvse`'s compile_script_tests.)
     #[test]
     fn the_reference_reload_is_a_row_of_the_fixes_preset() {
         assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
@@ -2366,7 +2137,7 @@ mod tests {
         [nv-rs Threads]\nbSteppedThreads=1\nbRenderThread=0\n";
 
     /// A launcher's play run (its `NV_SETTINGS`) with these variables too.
-    fn with_ini(
+    pub(crate) fn with_ini(
         settings: Option<&str>,
         ini: &str,
         pairs: &'static [(&'static str, &'static str)],
@@ -2434,19 +2205,19 @@ mod tests {
             (play_run_taken_as_test(&choice, env_of(pairs)), choice)
         };
         let note = |pairs: &'static [(&'static str, &'static str)]| run(pairs).0;
-        // Tonight's run: the play folder's script, NV_UIO=1 and nothing else.
-        let uio = note(&[("NV_SETTINGS", "x"), ("NV_UIO", "1")]).unwrap();
+        // That night's run: the play folder's script, one fix's variable and nothing else.
+        let one = note(&[("NV_SETTINGS", "x"), ("NV_QUIT_AUDIO_STOP", "1")]).unwrap();
         assert_eq!(
-            uio,
-            "A launcher's play run that runs as a test because of NV_UIO: Fallout.ini's [nv-rs ...] keys are not read. \
+            one,
+            "A launcher's play run that runs as a test because of NV_QUIT_AUDIO_STOP: Fallout.ini's [nv-rs ...] keys are not read. \
              This run: preset vanilla, threads stepped, render thread off, the window as the game makes it \
-             (borderless only if the game asks for full screen). For play, set bUIO=1 in Fallout.ini's \
+             (borderless only if the game asks for full screen). For play, set bQuitAudioStop=1 in Fallout.ini's \
              [nv-rs Fixes] instead of the variable."
         );
         // Play.exe's test run: the file's choices passed on as variables decide, and the line says so.
         let passed = note(&[
             ("NV_SETTINGS", "x"),
-            ("NV_UIO", "1"),
+            ("NV_QUIT_AUDIO_STOP", "1"),
             ("NV_BORDERLESS", "1"),
             ("NV_THREADS", "real"),
             ("NV_RENDER_THREAD", "1"),
@@ -2462,7 +2233,7 @@ mod tests {
         assert!(!passed.contains("stepped") && !passed.contains("as the game makes it"));
         let off = note(&[
             ("NV_SETTINGS", "x"),
-            ("NV_UIO", "1"),
+            ("NV_QUIT_AUDIO_STOP", "1"),
             ("NV_BORDERLESS", "0"),
         ])
         .unwrap();
@@ -2519,7 +2290,7 @@ mod tests {
             ]),
             None
         );
-        assert_eq!(note(&[("NV_UIO", "1")]), None);
+        assert_eq!(note(&[("NV_QUIT_AUDIO_STOP", "1")]), None);
         assert_eq!(note(&[]), None);
     }
 
@@ -3261,43 +3032,6 @@ bSunShadowsCharacters=0
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// Step 3.10's switch (JIP LN NVSE answering "installed") follows the preset with UI Organizer
-    /// and the co-save keep row: on in `fixes`, off in vanilla, however the preset is
-    /// chosen: the default, the settings file, `NV_PRESET`, Fallout.ini's `sPreset`.
-    #[test]
-    fn jip_and_uio_follow_the_preset() {
-        assert_eq!(JIP_INSTALLED.env, "NV_JIP_INSTALLED");
-        for row in [&JIP_INSTALLED, &UIO, &KEEP_COSAVE_PLUGINS] {
-            assert!(!OFF_IN_EVERY_PRESET.contains(&row.env), "{}", row.name);
-        }
-        let choices = [
-            Choice::vanilla(),
-            Choice::from_parts(None, no_env).unwrap(),
-            Choice::from_parts(Some("Preset=fixes\n"), no_env).unwrap(),
-            Choice::from_parts(Some("Preset=vanilla\n"), no_env).unwrap(),
-            Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")])).unwrap(),
-            Choice::from_parts(None, env_of(&[("NV_PRESET", "vanilla")])).unwrap(),
-            with_ini(None, "[nv-rs General]\nsPreset=fixes\n", &[]),
-            with_ini(None, "[nv-rs General]\nsPreset=vanilla\n", &[]),
-        ];
-        for choice in &choices {
-            let fixes = choice.preset == Preset::Fixes;
-            for row in [&JIP_INSTALLED, &UIO, &KEEP_COSAVE_PLUGINS] {
-                assert_eq!(choice.is_on(row), fixes, "{} {choice:?}", row.name);
-            }
-        }
-        assert_eq!(
-            choices
-                .iter()
-                .map(|c| c.preset == Preset::Fixes)
-                .collect::<Vec<_>>(),
-            [false, true, true, false, true, false, true, false]
-        );
-        // The other JIP rows still follow the preset.
-        assert!(choices[1].is_on(&JIP_GAME_PATCHES));
-        assert!(!choices[0].is_on(&JIP_GAME_PATCHES));
-    }
-
     /// The thread heap: on in the fixes preset, off in vanilla, `bThreadHeap` or `NV_THREAD_HEAP` over
     /// both; on, the install turns the memory's thread heap on.
     #[test]
@@ -3328,52 +3062,6 @@ bThreadHeap=0
         }
     }
 
-    /// JohnnyGuitar's editor ids: on in the fixes preset, off in vanilla, its own key or variable over
-    /// both; installed, the built-in is on exactly when the row is.
-    #[test]
-    fn jg_editor_ids_follow_the_preset() {
-        assert!(!Choice::vanilla().is_on(&JG_EDITOR_IDS));
-        assert!(Choice::from_parts(None, no_env)
-            .unwrap()
-            .is_on(&JG_EDITOR_IDS));
-        let off = with_ini(
-            None,
-            "[nv-rs Fixes]
-bJGEditorIDs=0
-",
-            &[],
-        );
-        assert!(!off.is_on(&JG_EDITOR_IDS));
-        let on = Choice::from_parts(
-            None,
-            env_of(&[("NV_JG_EDITOR_IDS", "1"), ("NV_PRESET", "vanilla")]),
-        )
-        .unwrap();
-        assert!(on.is_on(&JG_EDITOR_IDS));
-        for choice in [
-            Choice::from_parts(None, no_env).unwrap(),
-            off,
-            Choice::vanilla(),
-        ] {
-            let mut e = Engine::new();
-            install(&mut e, &choice);
-            johnnyguitar::install(&mut e);
-            assert_eq!(johnnyguitar::on(&e), choice.is_on(&JG_EDITOR_IDS));
-        }
-    }
-
-    /// JohnnyGuitar answering "installed": off in every preset, on only by its own variable (or
-    /// `Fallout.ini` line), and then its editor ids are on too.
-    #[test]
-    fn jg_installed_is_off_in_every_preset() {
-        assert!(OFF_IN_EVERY_PRESET.contains(&JG_INSTALLED.env));
-        assert!(!Choice::vanilla().is_on(&JG_INSTALLED));
-        let fixes = Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")])).unwrap();
-        assert!(!fixes.is_on(&JG_INSTALLED));
-        let on = Choice::from_parts(None, env_of(&[("NV_JG_INSTALLED", "1")])).unwrap();
-        assert!(on.is_on(&JG_INSTALLED));
-    }
-
     /// LOD Fixes and Improvements built in: off in every preset, on only by its own variable or
     /// `Fallout.ini` line, in either preset.
     #[test]
@@ -3397,116 +3085,6 @@ bLODFixesInstalled=1
         }
         let off = Choice::from_parts(None, env_of(&[("NV_LOD_FIXES_INSTALLED", "0")])).unwrap();
         assert!(!off.is_on(row));
-    }
-
-    /// The switch from its variable: `1` on, `0` off, anything else a stop. Alone it makes the run
-    /// a test (vanilla, so the other JIP rows are off); with `NV_PRESET=fixes` the fixes preset's
-    /// JIP rows are on with it, and the threads stepped, as a test's are.
-    #[test]
-    fn jip_installed_from_its_variable() {
-        let alone = Choice::from_parts(None, env_of(&[("NV_JIP_INSTALLED", "1")])).unwrap();
-        assert!(alone.is_on(&JIP_INSTALLED));
-        assert_eq!(alone.preset, Preset::Vanilla);
-        assert!(!alone.is_on(&JIP_GAME_PATCHES));
-        let fixes = Choice::from_parts(
-            None,
-            env_of(&[("NV_JIP_INSTALLED", " 1 "), ("NV_PRESET", "fixes")]),
-        )
-        .unwrap();
-        assert!(fixes.is_on(&JIP_INSTALLED));
-        assert!(fixes.is_on(&JIP_GAME_PATCHES));
-        assert!(fixes.is_on(&JIP_VANILLA_COMMANDS));
-        assert!(fixes.is_on(&JIP_COSAVE_FIXES));
-        assert!(fixes.is_on(&UIO), "UIO with the fixes preset");
-        assert_eq!(fixes.threads, "stepped");
-        assert!(fixes.describe().contains(JIP_INSTALLED.name));
-        let off = Choice::from_parts(
-            None,
-            env_of(&[("NV_JIP_INSTALLED", "0"), ("NV_PRESET", "fixes")]),
-        )
-        .unwrap();
-        assert!(!off.is_on(&JIP_INSTALLED));
-        assert!(!off.describe().contains(JIP_INSTALLED.name));
-        assert!(Choice::from_parts(None, env_of(&[("NV_JIP_INSTALLED", "yes")])).is_err());
-    }
-
-    /// The switch from Fallout.ini (a launcher's play run): `[nv-rs Fixes] bJIPInstalled=0` off;
-    /// `1`, commented out or misspelt on (the fixes preset decides); the run stays a play run (fixes
-    /// preset, its threads); the variable makes a test run instead.
-    #[test]
-    fn jip_installed_from_fallout_ini() {
-        let on = with_ini(None, "[nv-rs Fixes]\nbJIPInstalled=1\n", &[]);
-        assert!(on.is_on(&JIP_INSTALLED));
-        assert_eq!(on.preset, Preset::Fixes, "a player's line is not a test");
-        assert!(on.is_on(&JIP_GAME_PATCHES));
-        let off = with_ini(None, "[nv-rs Fixes]\nbJIPInstalled=0\n", &[]);
-        assert!(!off.is_on(&JIP_INSTALLED));
-        assert_eq!(off.preset, Preset::Fixes);
-        assert!(off.is_on(&UIO), "its own switch");
-        // UI Organizer turns off by its own key; JIP and the preset stay.
-        let c = with_ini(None, "[nv-rs Fixes]\nbUIO=0\n", &[]);
-        assert!(!c.is_on(&UIO));
-        assert!(c.is_on(&JIP_INSTALLED));
-        assert_eq!(c.preset, Preset::Fixes);
-        for text in [
-            "[nv-rs Fixes]\n;bJIPInstalled=0\n",
-            "[nv-rs Fixes]\nbJIPInstall=1\n",
-            "[nv-rs Fixes]\nbJIP=1\n",
-            "[nv-rs Display]\nbJIPInstalled=1\n",
-        ] {
-            assert!(with_ini(None, text, &[]).is_on(&JIP_INSTALLED), "{text}");
-        }
-        // A play run keeps its threads: real unless the file asks for stepped ones.
-        assert_eq!(on.threads, PLAY_THREADS);
-        let stepped = with_ini(
-            None,
-            "[nv-rs Fixes]\nbJIPInstalled=1\n[nv-rs Threads]\nbSteppedThreads=1\n",
-            &[],
-        );
-        assert!(stepped.is_on(&JIP_INSTALLED));
-        assert_eq!(stepped.threads, "stepped");
-        // The variable in a launcher's run makes it a test, which never reads the file: on, in
-        // vanilla, with stepped threads, whatever the file says.
-        let variable = with_ini(
-            None,
-            "[nv-rs Fixes]\nbJIPInstalled=0\n",
-            &[("NV_JIP_INSTALLED", "1")],
-        );
-        assert!(variable.is_on(&JIP_INSTALLED));
-        assert_eq!(variable.preset, Preset::Vanilla);
-        assert_eq!(variable.threads, "stepped");
-        assert!(!variable.is_on(&KEEP_COSAVE_PLUGINS));
-        let row = crate::game_ini::rows()
-            .into_iter()
-            .find(|r| r.switch == JIP_INSTALLED.env)
-            .expect("the row's Fallout.ini key");
-        assert_eq!((row.key, row.default), ("bJIPInstalled", "1"));
-    }
-
-    /// The row reaches JIP before it installs: off in vanilla, on in the fixes preset and with its
-    /// variable.
-    #[test]
-    fn the_row_switches_jip_before_it_installs() {
-        let row_on = |choice: &Choice| {
-            let mut e = Engine::new();
-            install(&mut e, choice);
-            e.ext::<jip::Jip>().row_on
-        };
-        assert!(!row_on(&Choice::vanilla()));
-        assert!(row_on(&Choice::from_parts(None, no_env).unwrap()));
-        assert!(!row_on(
-            &Choice::from_parts(None, env_of(&[("NV_JIP_INSTALLED", "0")])).unwrap()
-        ));
-        assert!(row_on(
-            &Choice::from_parts(
-                None,
-                env_of(&[("NV_JIP_INSTALLED", "1"), ("NV_PRESET", "fixes")])
-            )
-            .unwrap()
-        ));
-        assert!(row_on(
-            &Choice::from_parts(None, env_of(&[("NV_JIP_INSTALLED", "1")])).unwrap()
-        ));
     }
 
     #[test]

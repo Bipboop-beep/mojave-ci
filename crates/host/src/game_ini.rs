@@ -39,9 +39,19 @@ pub struct Row {
     pub comment: &'static str,
 }
 
-/// The rows of [`TABLE`], in order. `#` lines and empty lines are not rows.
+/// The keys this build reads: the rows of [`TABLE`], in order, then those of the plugins it has
+/// ([`crate::extenders::INI_TABLES`]; none in the game as it is released).
 pub fn rows() -> Vec<Row> {
-    TABLE
+    let mut rows = rows_of(TABLE);
+    for table in crate::extenders::INI_TABLES {
+        rows.extend(rows_of(table));
+    }
+    rows
+}
+
+/// The rows of a table, in order. `#` lines and empty lines are not rows.
+pub fn rows_of(table: &'static str) -> Vec<Row> {
+    table
         .lines()
         .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
         .map(|line| {
@@ -426,7 +436,8 @@ mod tests {
 
     /// The generated sections (`distribution/nv-rs-sections.ini`, written by
     /// `scripts/game-ini-sections.sh`) hold exactly the table: each key once, with its comment
-    /// on the line above it, the fix rows commented out, nothing else.
+    /// on the line above it, the fix rows commented out, nothing else. The table alone: the keys
+    /// of a plugin a build has are not in the file.
     #[test]
     fn the_generated_sections_are_the_table() {
         let text = generated();
@@ -445,7 +456,7 @@ mod tests {
             let Some((key, value)) = line.trim_start_matches(';').split_once('=') else {
                 continue;
             };
-            let row = rows()
+            let row = rows_of(TABLE)
                 .into_iter()
                 .find(|r| r.key == key)
                 .unwrap_or_else(|| panic!("line {}: {line} is not in the table", i + 1));
@@ -463,7 +474,10 @@ mod tests {
             );
             keys.push(key);
         }
-        assert_eq!(keys, rows().iter().map(|r| r.key).collect::<Vec<_>>());
+        assert_eq!(
+            keys,
+            rows_of(TABLE).iter().map(|r| r.key).collect::<Vec<_>>()
+        );
     }
 
     fn generated() -> String {

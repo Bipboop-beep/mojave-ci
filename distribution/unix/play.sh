@@ -123,9 +123,9 @@ has_game() {
 }
 
 # The script extender plugin DLLs in the Data folder of FOLDER (the game's folder or its Data) in
-# NVSE/Plugins (any case) that nv-rs has not built in (game-folders' BUILT_IN_NVSE_PLUGINS: those
-# of JIP LN and UI Organizer; xNVSE itself is built in): each named, a line.
-nvse_not_built_in() {
+# NVSE/Plugins (any case): nv-rs has no script extender, so none of them can load (game-folders'
+# nvse_plugin_dlls). Each named, a line.
+nvse_plugin_dlls() {
     if has_master "$1"; then
         nv_data=$1
     else
@@ -144,13 +144,13 @@ nvse_not_built_in() {
             ls -1A -- "$nv_plugins" 2>/dev/null | while IFS= read -r nv_name; do
                 [ -f "$nv_plugins/$nv_name" ] || continue
                 case $(lower "$nv_name") in
-                (.dll | jip_nvse.dll | ui_organizer.dll) ;;
+                (.dll) ;;
                 (*.dll) printf '%s\n' "$nv_name" ;;
                 esac
             done
         done
     done | LC_ALL=C sort -fu | while IFS= read -r nv_name; do
-        say "nv-rs: the script extender plugin $nv_name can't load in nv-rs (xNVSE, JIP LN and UI Organizer are built in): mods that need it may not work"
+        say "nv-rs: the script extender plugin $nv_name can't load in nv-rs (it has no script extender): mods that need it may not work"
     done
 }
 
@@ -712,7 +712,7 @@ status_file=$own/logs/.status
 rm -f -- "$status_file"
 {
     # The mod manager's game: each script extender plugin that can't load, named once, in the log.
-    [ "$opt_manager" = 0 ] || nvse_not_built_in "$game"
+    [ "$opt_manager" = 0 ] || nvse_plugin_dlls "$game"
     "$program" "$game" 2>&1
     printf '%s\n' "$?" >"$status_file"
 } | tee -- "$log"

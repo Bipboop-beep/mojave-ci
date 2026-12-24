@@ -4,7 +4,7 @@
 //! Everything here is a plain function over a [`Home`] (the home folder and the XDG variables), so
 //! the tests run on made-up folder trees on any system. Nothing here writes anything: the stores'
 //! files and the game's folders are only read. On Windows the launcher (`crates/nv-launcher`, `play/`
-//! `find.rs`) finds the game through the registry instead; only [`nvse_plugins_not_built_in`] is used
+//! `find.rs`) finds the game through the registry instead; only [`nvse_plugin_dlls`] is used
 //! there.
 //!
 //! Where a Linux player's game is (docs: the Linux/macOS census, "Run-time matters"):
@@ -721,20 +721,14 @@ pub fn prefix_local_appdata(prefix: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// The script extender plugins nv-rs has built in (lower case), JIP LN's and UI Organizer's: every
-/// other DLL in `Data/NVSE/Plugins` can't load in nv-rs. JohnnyGuitar NVSE's is not among them:
-/// it answers "not installed" in every preset (the host's row `NV_JG_INSTALLED`).
-pub const BUILT_IN_NVSE_PLUGINS: [&str; 2] = ["jip_nvse.dll", "ui_organizer.dll"];
-
 /// The names of the script extender plugin DLLs in the game's `data` folder (`NVSE/Plugins/*.dll`,
-/// any case) that nv-rs has not built in ([`BUILT_IN_NVSE_PLUGINS`]): sorted without case, each
+/// any case): nv-rs has no script extender, so none of them can load. Sorted without case, each
 /// once. Only read.
-pub fn nvse_plugins_not_built_in(data: &Path) -> Vec<String> {
+pub fn nvse_plugin_dlls(data: &Path) -> Vec<String> {
     let mut names: Vec<String> = resolve_all(data, &["NVSE", "Plugins"])
         .iter()
         .flat_map(|dir| files_in(dir, "dll"))
         .filter_map(|f| f.file_name().map(|n| n.to_string_lossy().into_owned()))
-        .filter(|n| !BUILT_IN_NVSE_PLUGINS.contains(&n.to_ascii_lowercase().as_str()))
         .collect();
     names.sort_by_key(|n| n.to_ascii_lowercase());
     names.dedup_by(|a, b| a.eq_ignore_ascii_case(b));

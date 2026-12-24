@@ -6,6 +6,14 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+# The four plugins that can be built into the game program (src/extenders). None by default: the
+# game as it is released has none of them. A plugin's feature turns on the ones it needs.
+[features]
+nvse = ["dep:nvse"]
+uio = ["dep:uio", "nvse"]
+jip = ["dep:jip", "nvse", "uio"]
+johnnyguitar = ["dep:johnnyguitar", "nvse"]
+
 [dependencies]
 # The profile files' sections and lines (first_profile.rs; Play.exe's own code), on every system for
 # its tests; only Linux and macOS write with it.
@@ -23,14 +31,16 @@ d3d9-wgpu = { path = "../d3d9-wgpu" }
 # The play loop's patched functions, registered over the engine's own at start-up
 # (crates/play-patch; empty on main).
 play-patch = { path = "../play-patch" }
-# xNVSE built in (ADR-0016): its commands and what they run on, installed after the fix rows.
-nvse = { path = "../nvse" }
-# JIP LN NVSE built in (ADR-0016), xNVSE's plugin: installed right after it.
-jip = { path = "../jip" }
-# JohnnyGuitar NVSE built in, its editor ids when their row is on: after JIP
-# (crates/johnnyguitar).
-johnnyguitar = { path = "../johnnyguitar" }
-uio = { path = "../uio" }
+# xNVSE (ADR-0016), with the feature `nvse`: its commands and what they run on, installed
+# after the fix rows.
+nvse = { path = "../nvse", optional = true }
+# JIP LN NVSE (ADR-0016), xNVSE's plugin, with the feature `jip`: installed right after it.
+jip = { path = "../jip", optional = true }
+# JohnnyGuitar NVSE, with the feature `johnnyguitar`: its editor ids when their row is on, after
+# JIP (crates/johnnyguitar).
+johnnyguitar = { path = "../johnnyguitar", optional = true }
+# UI Organizer, with the feature `uio`.
+uio = { path = "../uio", optional = true }
 # The load order the game's forms are read from (`player_move`).
 esm = { path = "../esm" }
 # zlib's inflate on the host for the game's compressed archives and records (`native_inflate`).

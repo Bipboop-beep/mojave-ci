@@ -219,22 +219,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
     ("bLODFixesInstalled", "Full distant LOD", "Distant buildings and objects made with LOD generators draw whole, not only the first part of each block, as with LOD Fixes and Improvements."),
     ("bDirectFiles", "More mods and larger files", "The game reads its files directly, without its limits of about 140 plugins and 2 GB for a file or an archive."),
-    ("bCosaveKeep", "Other plugins' save data kept", "Save data of plugins not built in (JohnnyGuitar's, ShowOff's and others) is written back while the same files are loaded."),
-    ("bJIPInstalled", "JIP LN NVSE built in", "Mods that need JIP LN NVSE (MCM, oHUD and others) find it built in, with its commands and game patches. Off turns JIP LN off: mods that need it then say so."),
-    ("bJIPCosaveFix", "JIP save data fixes", "JIP LN's save data is written with the right sizes, as VNV's saves have it, and JIP's own damaged version is not read."),
-    ("bJIPVanillaCmds", "JIP's versions of game commands", "Seven of the game's own script commands work as JIP LN changes them (for one, perk checks on followers)."),
-    ("bJIPGamePatches", "JIP's changes to the game", "Some change play for everyone: JIP's hit damage, V.A.T.S. damage on you, vendors repairing to 100%, 2-second corner messages, Ctrl or Shift to take one or all."),
-    ("bJGEditorIDs", "Forms keep their editor names", "Every form keeps its editor name, so the console and scripts made from text find things by name, as with JohnnyGuitar NVSE."),
-    ("bUIO", "UI Organizer built in", "UI mods' HUD and menu additions (the lists in their uio folder) are put into the menus, as with the UIO plugin."),
-    ("bNVSEErrorGuard", "Script error loop fix", "An error inside a mod script's own error handling is not sent back to it again, so it cannot go round forever."),
-    ("bNVSEImodCheck", "Screen effect end check", "Mods hear that a screen effect ended only when it really ran out, not for depth of field or blur."),
-    ("bNVSEInvRefCheck", "Script item and door checks", "A mod script asking about an item, door or container with parts missing gets 0 instead of stopping the game."),
-    ("bNVSESizeCaps", "Script size limits", "Lists and texts a mod script makes stop at a safe size, and a bad text format no longer ends the game."),
-    ("bNVSENullGuard", "Script missing list fix", "A mod script reading a list that does not exist, or a bad text, no longer stops the game."),
-    ("bNVSECycleGuard", "Script list loop fix", "Copying, comparing or printing a script list that holds itself stops where it meets itself, instead of crashing."),
-    ("bNVSEUISortPaths", "Mod menu list sorting fix", "Mods' menu lists sorted by something inside each item sort every item, not only the first."),
-    ("bNVSEListGuard", "Script loops and long names fix", "Mod scripts that walk a list that loops back, scan too far, or pass a very long name no longer stop or hang the game."),
-    ("bNVSEExtractArgs", "xNVSE expressions in scripts", "Mods' scripts written for xNVSE (expressions in the game's commands) run as with xNVSE; off, such a script can crash the game."),
     ("bNVSERefReload", "Script variable reuse fix", "A mod's script that puts another object into a reference variable uses the new one, as with xNVSE; off, it can get the old one again, as in the original."),
     ("bNVSEVarSearch", "Script number variable fix", "A script that reads a number variable always looks it up, as with xNVSE; off, it can read an old one the game remembers, as in the original."),
     ("bHavokRefCounts", "No physics wait", "The game no longer waits for the physics step to end each time it takes up or lets go of a physics object, so frames stall less. Still being checked."),
@@ -322,8 +306,8 @@ fn plain_of(note: &str) -> String {
     }
 }
 
-/// The name a note starts with (`Uncapped frame rate: ...`), without a part in brackets (`JIP LN
-/// NVSE built in (on in the fixes preset, ...): ...`); none for a note that says what a value
+/// The name a note starts with (`Uncapped frame rate: ...`), without a part in brackets (`Cell
+/// borders in steps (off in every preset until checked): ...`); none for a note that says what a value
 /// does (`1 = ...`) or has no name.
 fn name_in(note: &str) -> Option<&str> {
     let (name, _) = note.split_once(':')?;
@@ -348,7 +332,7 @@ fn words_of(key: &str, max: usize) -> String {
     }
     let mut out = String::new();
     for (i, w) in words.iter().enumerate() {
-        // A word in capitals (JIP, NVSE) stays as it is; the others in small letters after the first.
+        // A word in capitals (NVSE, LOD) stays as it is; the others in small letters after the first.
         let caps = w.chars().filter(char::is_ascii_uppercase).count() > 1;
         let w = if i == 0 || caps {
             w.clone()
@@ -410,18 +394,15 @@ fn labels() -> &'static [String] {
 /// Rows that do something only while another row has one value: the row's key, the other row's
 /// key (one of the twelve's, or a table row's) and the value it must show. The frame rate limits
 /// and the menus' limit are read only by the uncapped step (host `fixes::Choice::frame_limit`,
-/// `uncap::MENU_FIX`); JIP's commands and game patches take effect only once JIP is built in
-/// (host `fixes::JIP_VANILLA_COMMANDS`, `JIP_GAME_PATCHES`); the new lighting is drawn by the
+/// `uncap::MENU_FIX`); the new lighting is drawn by the
 /// game's own renderer only, its strength and the sun rows used only with their switch on (host
 /// `fixes::Choice`); the shaders are made ready by the real Direct3D 9 renderer only.
-const NEEDS: [(&str, &str, &str); 15] = [
+const NEEDS: [(&str, &str, &str); 13] = [
     ("iFrameLimit", "bUncap", "On"),
     ("iMenuFrameLimit", "bUncap", "On"),
     ("iMenuFrameLimit", "bMenuCap", "On"),
     ("bMenuCap", "bUncap", "On"),
     ("bShaderWarm", "sRenderer", DIRECT3D_9),
-    ("bJIPVanillaCmds", "bJIPInstalled", "On"),
-    ("bJIPGamePatches", "bJIPInstalled", "On"),
     ("bAmbientOcclusion", "sRenderer", OWN_RENDERER),
     ("fAmbientOcclusionStrength", "sRenderer", OWN_RENDERER),
     ("fAmbientOcclusionStrength", "bAmbientOcclusion", "On"),
@@ -1520,7 +1501,7 @@ mod tests {
 
     /// A row that works only with another says so on its first line while that one does not
     /// have its value: the frame rate limits and the menus' own without the uncapped frame rate,
-    /// JIP's commands and patches without JIP, the new lighting with Direct3D 9 (on Windows), the
+    /// the new lighting with Direct3D 9 (on Windows), the
     /// shaders made ready with Vulkan; with the other row's value, nothing is said.
     #[test]
     fn a_row_that_needs_another_says_so() {
@@ -1541,17 +1522,6 @@ mod tests {
             Row::MenuFrameLimit.idle_in(&no_menu_cap).as_deref(),
             Some("Does nothing while Menus use their own limit is Off.")
         );
-        let jip_off = row("bJIPInstalled").apply(&fixes, "Off");
-        for key in ["bJIPVanillaCmds", "bJIPGamePatches"] {
-            assert_eq!(
-                row(key).idle_in(&jip_off).as_deref(),
-                Some("Does nothing while JIP LN NVSE built in is Off."),
-                "{key}"
-            );
-            assert_eq!(row(key).idle_in(&fixes), None, "{key}");
-        }
-        // JIP's co-save fixes act on its save data with JIP off too.
-        assert_eq!(row("bJIPCosaveFix").idle_in(&jip_off), None);
         let strength = row("fAmbientOcclusionStrength");
         assert_eq!(
             strength.idle_in(&fixes).as_deref(),
@@ -1649,8 +1619,8 @@ mod tests {
             Some("Uncapped frame rate")
         );
         assert_eq!(
-            name_in("JIP LN NVSE built in (on in the fixes preset): mods"),
-            Some("JIP LN NVSE built in")
+            name_in("Cell borders in steps (off in every preset until checked): at"),
+            Some("Cell borders in steps")
         );
         assert_eq!(name_in("1 = new lighting: ambient occlusion"), None);
         assert_eq!(
@@ -1658,7 +1628,7 @@ mod tests {
             None
         );
         assert_eq!(words_of("bCellEntryWait", LABEL_MAX), "Cell entry wait");
-        assert_eq!(words_of("bNVSEListGuard", LABEL_MAX), "NVSE list guard");
+        assert_eq!(words_of("bNVSERefReload", LABEL_MAX), "NVSE ref reload");
         assert_eq!(
             words_of("bTheVeryLongKeyNameThatGoesOnAndOnPastTheRow", LABEL_MAX),
             "The very long key name that"
@@ -1694,9 +1664,9 @@ mod tests {
             ]
         );
         assert!(is_jargon("bUncap") && is_jargon("iMenuFrameLimit,") && is_jargon("NV_UNCAP"));
-        assert!(is_jargon("x=1") && !is_jargon("bodies") && !is_jargon("JIP's"));
+        assert!(is_jargon("x=1") && !is_jargon("bodies") && !is_jargon("VNV's"));
         assert_eq!(row("bUncap").label(), "Uncapped frame rate");
-        assert_eq!(row("bJIPInstalled").label(), "JIP LN NVSE built in");
+        assert_eq!(row("bGrabPush").label(), "Dragging at high frame rates");
         // Ambient occlusion by the name players know; with the mark it would not fit its row, so
         // the list's note says the new lighting is still being tried.
         assert_eq!(row("bAmbientOcclusion").label(), "Ambient occlusion");
@@ -1719,9 +1689,9 @@ mod tests {
             row("bHavokRefCounts").label(),
             "No physics wait (experimental)"
         );
-        assert!(row("bJIPInstalled")
+        assert!(row("bQuitAudioStop")
             .about()
-            .is_some_and(|t| t.contains("Off turns JIP LN off")));
+            .is_some_and(|t| t.contains("Quitting no longer hangs")));
         assert_eq!(Row::FrameLimit.about(), None);
         for &(key, label, text) in PLAIN {
             for word in label.split_whitespace().chain(text.split_whitespace()) {

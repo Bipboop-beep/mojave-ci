@@ -7,13 +7,19 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
+# The plugins that can be built into the game program: crates/host's features of the same names.
+# None by default: the game as it is released has none of them.
+[features]
+nvse = ["host/nvse"]
+uio = ["host/uio"]
+jip = ["host/jip"]
+johnnyguitar = ["host/johnnyguitar"]
+
 [dependencies]
 # The game's own translated code (crates/engine), started on the player's FalloutNV.exe.
 host = { path = "../crates/host" }
-# --install-mods: the mod installer's text front end (Install mods.cmd, play.sh --install-mods), and
-# the built-in xNVSE's version for installers that ask for it.
+# --install-mods: the mod installer's text front end (Install mods.cmd, play.sh --install-mods).
 mod-chooser = { path = "../crates/mod-chooser" }
-nvse = { path = "../crates/nvse" }
 
 # Linux and macOS: `--find`, the game and saves folders `play.sh` offers.
 [target.'cfg(not(windows))'.dependencies]

@@ -1,0 +1,5 @@
+# JohnnyGuitar NVSE's keys in Fallout.ini's [nv-rs Fixes], read only by a build with the feature
+# `johnnyguitar` (crates/host/src/extenders): rows as in ../game_ini.tsv. The generated
+# sections and Play.exe do not have them.
+nv-rs Fixes	bJGEditorIDs	NV_JG_EDITOR_IDS	1	JohnnyGuitar's editor ids (JohnnyGuitar NVSE's, which VNV installs): every form keeps the editor id its record gives it, so the console, script runner files and scripts compiled from text find forms such as PlayerRef or Caps001 by name.
+nv-rs Fixes	bJGInstalled	NV_JG_INSTALLED	0	JohnnyGuitar NVSE built in, for testing (OFF in every preset until mods that need it are proven in the game): mods that check for JohnnyGuitar (ISControl and others) find version 5.28, with the commands built so far; its editor ids come with it.

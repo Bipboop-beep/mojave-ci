@@ -471,8 +471,9 @@ check "28 nothing written in the game's folder" '[ "$(cd "$game28" && find . | s
 
 # 29. --mod-manager (Amethyst): the manager profile; the game's own folder as the manager deployed
 # it (no modgame build); the program told the first appdata record (the manager's plugin list in
-# the game's Proton prefix, Amethyst's plain lines); the script extender plugins not built in named
-# once in the log, the built-in ones not; nothing written in the game's folder or the prefix.
+# the game's Proton prefix, Amethyst's plain lines); each script extender plugin DLL named once in
+# the log, JIP LN's and the others once built in too; nothing written in the game's folder or the
+# prefix.
 # --mods with it is refused; with no plugin list found, a plain stop before the game; plain play
 # is as before.
 own29="$T/own29"
@@ -505,9 +506,10 @@ check "29 no mods build" '! printf "%s" "$out" | grep -q "^built:" && [ ! -e "$o
 check "29 manager profile saves" 'printf "%s" "$out" | grep -qF "NV_SAVE_OUT=$own29/manager/Documents/My Games/FalloutNV/Saves"'
 check "29 a plugin that can't load, named once in the log" '[ "$(cat "$own29"/logs/game-*.log | grep -c "plugin kNVSE.dll can")" = 1 ]'
 check "29 a directory with a DLL suffix is ignored" '! cat "$own29"/logs/game-*.log | grep -q "Backup.dll"'
-check "29 a built-in plugin not named" '! cat "$own29"/logs/game-*.log | grep -q -e "jip_nvse" -e "ui_organizer"'
-check "29 JohnnyGuitar, not switched on in any preset, is named" '[ "$(grep -c "plugin JohnnyGuitarNVSE[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
-check "29 the line names what is built in" 'grep -qF "(xNVSE, JIP LN and UI Organizer are built in)" "$own29"/logs/game-*.log'
+check "29 JIP LN's and UI Organizer's plugins are named like any other" '[ "$(grep -c "plugin jip_nvse[.]dll can" "$own29"/logs/game-*.log)" = 1 ] && [ "$(grep -c "plugin ui_organizer[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
+check "29 a plugin's settings file is no plugin" '! cat "$own29"/logs/game-*.log | grep -q "jip_nvse[.]ini"'
+check "29 JohnnyGuitar's plugin is named" '[ "$(grep -c "plugin JohnnyGuitarNVSE[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
+check "29 the line says why" 'grep -qF "(it has no script extender)" "$own29"/logs/game-*.log'
 check "29 case variants of one plugin produce one warning" '[ "$(grep -ic "plugin example[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
 check "29 a hidden plugin is also named once" '[ "$(grep -ic "plugin [.]hidden plugin[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
 check "29 a file named .dll has no extension" '! grep -qi "plugin [.]dll can" "$own29"/logs/game-*.log'
@@ -575,7 +577,7 @@ if command -v localedef >/dev/null 2>&1 &&
     localedef -i tr_TR -f ISO-8859-9 "$T/locales/tr_TR.ISO-8859-9" 2>/dev/null; then
     echo x >"$game29/Data/NVSE/Plugins/JIP_NVSE.DLL"
     out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
-    check "29 ASCII matching skips JIP in Turkish" '[ $st = 0 ] && ! printf "%s" "$out" | grep -q "plugin JIP_NVSE[.]DLL can"'
+    check "29 ASCII matching names one plugin in two cases once in Turkish" '[ $st = 0 ] && [ "$(printf "%s" "$out" | grep -ic "plugin jip_nvse[.]dll can")" = 1 ]'
     mv "$game29/Data/NVSE/Plugins" "$game29/Data/NVSE/locale-plugins"
     mv "$game29/Data/NVSE/locale-plugins" "$game29/Data/NVSE/PLUGINS"
     out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?

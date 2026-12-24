@@ -1206,17 +1206,17 @@ fn import_saves(package: &Package, profile: &Profile, from: Option<&Path>) -> Re
 }
 
 /// The log lines of a start the mod manager's way: where the plugin list is read from, and each
-/// script extender plugin DLL in the game's `data` that can't load in nv-rs (only xNVSE, JIP LN
-/// and UI Organizer are built in), by name.
+/// script extender plugin DLL in the game's `data`, which can't load in nv-rs (it has no script
+/// extender), by name.
 fn manager_lines(data: &Path, local: &Path) -> Vec<String> {
     let mut lines = vec![format!(
         "mod manager: the plugin list is read from {} (only read)",
         local.join("FalloutNV\\plugins.txt").display()
     )];
     lines.extend(
-        game_folders::nvse_plugins_not_built_in(data)
+        game_folders::nvse_plugin_dlls(data)
             .into_iter()
-            .map(|name| format!("mod manager: the script extender plugin {name} can't load in nv-rs (xNVSE, JIP LN and UI Organizer are built in): mods that need it may not work")),
+            .map(|name| format!("mod manager: the script extender plugin {name} can't load in nv-rs (it has no script extender): mods that need it may not work")),
     );
     lines
 }
@@ -1366,7 +1366,7 @@ fn play(
             ));
         }
         if built.extender_plugins {
-            ui::warning("Some of your mods include plugins for xNVSE or other script extenders. Those plugins are not used yet, and mods that need them may not work or may stop the game.");
+            ui::warning("Some of your mods include plugins for xNVSE or other script extenders. Those plugins are not used, and mods that need them may not work or may stop the game.");
         }
         game = Game {
             data: install.join("Data"),
@@ -2124,8 +2124,9 @@ mod tests {
         assert_eq!(top, ["Documents", "Local", "game", "nv-rs"]);
     }
 
-    /// The log names where the plugin list is read from and each script extender plugin DLL that
-    /// can't load, once a start; the built-in ones are not named.
+    /// The log names where the plugin list is read from and each script extender plugin DLL, once
+    /// a start and sorted without case: none of them can load, JIP LN's as little as any other.
+    /// A plugin's other files are not named.
     #[test]
     fn the_nvse_plugins_that_cant_load_are_named_once() {
         let dir = scratch("manager-nvse");
@@ -2135,11 +2136,12 @@ mod tests {
             std::fs::write(plugins.join(name), b"x").unwrap();
         }
         let lines = manager_lines(&dir.join("Data"), Path::new("C:\\Local"));
-        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines[0].contains("C:\\Local\\FalloutNV\\plugins.txt"));
-        assert!(lines[1].contains("plugin kNVSE.dll can't load"));
-        assert!(lines[2].contains("plugin ShowOff.dll can't load"));
-        assert!(!lines.iter().any(|l| l.contains("jip_nvse")));
+        assert!(lines[1].contains("plugin jip_nvse.dll can't load"));
+        assert!(lines[2].contains("plugin kNVSE.dll can't load"));
+        assert!(lines[3].contains("plugin ShowOff.dll can't load"));
+        assert!(!lines.iter().any(|l| l.contains("ShowOff.ini")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

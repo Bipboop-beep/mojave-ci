@@ -3956,8 +3956,7 @@ mod tests {
         // The fixes list: every fix row with the value the game plays it with.
         let fixes = settings_entries(settings::List::Fixes, &shown, true, Consent::Ask);
         assert_eq!(fixes[0], "Uncapped frame rate: On");
-        assert!(fixes.contains(&"JIP LN NVSE built in: On".to_string()));
-        assert!(fixes.contains(&"UI Organizer built in: On".to_string()));
+        assert!(fixes.contains(&"Quitting with threaded audio: On".to_string()));
         let more = settings_entries(settings::List::More, &shown, true, Consent::Ask);
         assert_eq!(more[0], "Ambient occlusion: Off");
         assert!(more.contains(&"Ambient occlusion strength: 0.7".to_string()));
@@ -4508,7 +4507,7 @@ mod tests {
         }
         let mut checked = 0;
         let parents_off = |f: &settings::Files| {
-            ["bUncap", "bJIPInstalled", "bMenuCap"]
+            ["bUncap", "bMenuCap"]
                 .into_iter()
                 .fold(f.clone(), |f, key| {
                     settings::Row::of(key).unwrap().apply(&f, "Off")

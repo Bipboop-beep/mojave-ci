@@ -21,6 +21,7 @@ pub mod cell_offsets;
 pub mod crash_fixes;
 pub mod direct_files;
 pub mod draw_thread;
+pub mod extenders;
 pub mod fader_cover;
 pub mod first_profile;
 pub mod fixes;
@@ -90,9 +91,10 @@ impl Drop for Host {
     }
 }
 
-/// The rows and the built-in extenders, in their order (`start_up_tests` pins it): the rows first,
-/// since a row may set a flag an extender reads as it installs (`NV_JIP_INSTALLED` for JIP), and the
-/// extenders' wraps go over what the rows registered.
+/// The rows and the plugins a build has ([`extenders`]; none in the game as it is released), in
+/// their order (`start_up_tests` pins it): the rows first, since a row may set a flag a plugin
+/// reads as it installs (`NV_JIP_INSTALLED` for JIP), and the plugins' wraps go over what the
+/// rows registered.
 pub(crate) fn install_rows_and_extenders(engine: &mut Engine, choice: &fixes::Choice) {
     // What differs from the exe in this run, registered over the translations (docs/FIXES.md).
     fixes::install(engine, choice);
@@ -108,39 +110,8 @@ pub(crate) fn install_rows_and_extenders(engine: &mut Engine, choice: &fixes::Ch
     // names it, in every preset: nv-rs starts no launcher, and `main` stopped its workers for
     // good before asking for one ([`launcher`], issue #935).
     launcher::install(engine);
-    // xNVSE built in, in every preset (ADR-0016): after the rows, so its wraps wrap what is
-    // registered. Vanilla content calls no extender opcode, and every change it makes to
-    // vanilla commands is a row.
-    nvse::install(engine);
-    // JIP LN NVSE, xNVSE's plugin, right after it: its command slots, answering "not
-    // installed" unless the row `NV_JIP_INSTALLED` (on in the fixes preset, set by
-    // `fixes::install` above) switched it on (`crates/jip`).
-    jip::install(engine);
-    // JohnnyGuitar NVSE's editor ids, when their row is on (the fixes preset): xNVSE loads
-    // johnnyguitarnvse.dll after jip_nvse.dll (`crates/johnnyguitar`); after JIP, so its light
-    // slots stay JIP's.
-    johnnyguitar::install(engine);
-    // UI Organizer, when its row is on: after JIP, as xNVSE loads ui_organizer.dll after
-    // jip_nvse.dll (`crates/uio`).
-    uio::install(engine);
-}
-
-/// The start-up log's lines on JIP's state, after it installed (`row_on`: its row asked for it;
-/// `answers_installed`: it does): none when it is off as asked or on as asked. (With real threads
-/// JIP's own data no longer makes a thread wait: its aux variables and item data have their own
-/// locks, and xNVSE's string variables (which `AuxVarGetFltCond` reads its name from) theirs. A
-/// mod's event script run from another thread (JIP's actor, world and UI event hooks) still takes
-/// xNVSE's shared state and waits for the main thread a moment; docs/FIXES.md and the INI row say
-/// so, the log does not.)
-pub(crate) fn jip_start_lines(row_on: bool, answers_installed: bool) -> Vec<String> {
-    let mut lines = Vec::new();
-    if row_on && !answers_installed {
-        lines.push(
-            "JIP LN NVSE: its row is on but JIP installed before reading it: it answers \"not installed\""
-                .to_string(),
-        );
-    }
-    lines
+    // The plugins this build has, after the rows.
+    extenders::install(engine);
 }
 
 impl Host {
@@ -195,11 +166,7 @@ impl Host {
         }
         install_rows_and_extenders(&mut engine, choice);
         eprintln!("{}", choice.describe());
-        let jip_state = {
-            let jip = engine.ext::<jip::Jip>();
-            (jip.row_on, jip.answers_installed)
-        };
-        for line in jip_start_lines(jip_state.0, jip_state.1) {
+        for line in extenders::start_lines(&mut engine) {
             eprintln!("{line}");
         }
         if let Some(note) = &choice.ini_note {

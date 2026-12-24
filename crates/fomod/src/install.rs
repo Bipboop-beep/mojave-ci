@@ -53,13 +53,13 @@ pub const MAX_COPIES: usize = crate::layout::MAX_ENTRIES;
 #[derive(Debug, Clone, Default)]
 pub struct Facts {
     /// Files the player has under Data, with their state, compared as [`fold`] compares them:
-    /// plugins Active or Inactive by the load order; any other file there (a DLL, a loose file,
-    /// the built-in extenders' plugins the port provides) Active. One not listed is Missing.
+    /// plugins Active or Inactive by the load order; any other file there (a DLL, a loose file)
+    /// Active. One not listed is Missing.
     pub plugins: Vec<(String, FileState)>,
     /// The game's version (`1.4.0.525`); `None` lets every game version condition hold.
     pub game_version: Option<String>,
-    /// Script extenders the port provides, by name (`nvse`) and version. One not listed fails
-    /// its conditions.
+    /// Script extenders the game program has built in, by name (`nvse`) and version: none in the
+    /// game as it is released. One not listed fails its conditions.
     pub extenders: Vec<(String, String)>,
 }
 

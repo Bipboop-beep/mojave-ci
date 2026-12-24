@@ -58,7 +58,8 @@ pub struct Places {
     pub installs: PathBuf,
     /// The loose `mods` folder the player drops archives into.
     pub loose: PathBuf,
-    /// Script extenders the port provides, by name and version (`nvse`, `6.4.9`).
+    /// Script extenders the game program has built in, by name and version (`nvse`, `6.4.9`):
+    /// none in the game as it is released.
     pub extenders: Vec<(String, String)>,
     /// How the player plays with mods on this system, to end "the mods are used the next time
     /// you ...": `choose "Play with mods"` on Windows, `start nv-rs with ./play.sh --mods` on Linux
