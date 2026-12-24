@@ -11,6 +11,11 @@ tests and commits.
 
 ## Where to start
 
+We’re working on [Project Purity](README.md#roadmap), the plan for
+MCI 1.0. Fixes that bring MCI closer to vanilla New Vegas are welcome,
+as are cleanups that split the code into smaller, clearer modules.
+NVSE and plugin features come after MCI 1.0.
+
 If you play or make mods, a comparison with the original game is useful
 even if you’ve never built MCI. Tell us how to get to the same point in
 the game and what to look for. For a mod, include its version, dependencies

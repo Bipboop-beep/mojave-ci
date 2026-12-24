@@ -6,7 +6,7 @@ body:
       value: |
         To work on something that already has an [open issue](https://github.com/phase-1ne/mojave-ci/issues), check the replies and comment there to claim it.
 
-        MCI aims to preserve the original gameplay. New mechanics, balance changes and extra content belong in mods. The [project principles](https://github.com/phase-1ne/mojave-ci/blob/main/README.md#project-principles) say more.
+        MCI aims to preserve the original gameplay. New mechanics, balance changes and extra content belong in mods. Script extender and plugin features come after MCI 1.0. The [project principles](https://github.com/phase-1ne/mojave-ci/blob/main/README.md#project-principles) say more.
   - type: textarea
     id: problem
     attributes:

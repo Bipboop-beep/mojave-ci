@@ -11,9 +11,11 @@
 [![Target platforms: Windows, Linux and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-purple)](.github/workflows/rust.yml "Target platforms")
 [![Join Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/c4G6PZBrdK)
 
-We’re building a native 64-bit Rust engine for **Fallout: New Vegas**. The
-aim is to run the original game smoothly on a clean install and keep it
-compatible with existing mods and saves.
+We’re building a native 64-bit Rust engine for **Fallout: New Vegas**
+that anyone in the community can read and build on. Vanilla New Vegas
+comes first. Our goal for MCI 1.0 is to run it smoothly on a clean
+install and load your old saves. Dedicated mod and NVSE support comes
+after MCI 1.0.
 
 [Website](https://mojaveconservationinitiative.org/) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
@@ -26,9 +28,12 @@ the file formats that saves and mods rely on.
 
 We use the unmodded PC game as our reference. A normal start doesn’t
 match it yet: it still turns on fixes that change play. New mechanics,
-balance changes and extra content belong in mods. A team making a total
-conversion should be able to use the same engine fixes as everyone
-else, or take the source and build its own version.
+balance changes and extra content belong in mods.
+
+Whether you’re fixing one bug or making a total conversion, you can
+use our original code, change it, fork it or build your own version.
+The [GPLv3+ licence](LEGAL.md#licence) covers our original work. It
+grants no rights to the game or anything translated from it.
 
 MCI is independent of New Vegas Forever. We’re building on
 [slaterain’s nv-rs](https://github.com/slaterain/nv-rs) conversion of the
@@ -53,14 +58,35 @@ the nv-rs community fork. Neither project includes the game or its add-ons.
 
 Updated 2026-12-24
 
+### Project Purity: MCI 1.0
+
+Project Purity is our plan to get vanilla New Vegas right, down to
+which dialogue options you get when you load an old save. MCI 1.0
+leaves out the script extender and three of its plugins (JIP LN NVSE,
+JohnnyGuitar NVSE and UI Organizer).
+
+Cleaning up the Rust code is part of the release too. We want small
+modules that other people can read, maintain and build on. The
+milestones from Foundations through Release lead to MCI 1.0.
+
 | Milestone | Status | Tasks done | What we’re working toward |
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 9 of 52 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Engine review | In progress | 9 of 52 | Review the converted code and split it into readable modules. Remove the script extender, its three plugins and unnecessary dependencies. Move game data beyond the original memory limit. |
 | Game testing | Planned | 0 of 31 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
-| Release | Planned | 0 of 9 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
-| After the first release | Planned | 0 of 6 | Look into mods that need the script extender or other plugins, and into engine modules that players install separately. |
+| Release | Planned | 0 of 9 | Test installation and recovery, check credits and licenses, then verify the MCI 1.0 downloads against the build we tested. |
+| After the first release | Planned | 0 of 6 | Add dedicated mod and NVSE support. How it will work is still open. Explore engine modules that players can install separately. |
+
+### After MCI 1.0: mods and NVSE
+
+Once MCI 1.0 is finished, we’ll use it as the vanilla reference for
+dedicated mod and NVSE support. How that support will work is still
+open.
+
+For MCI 1.0 we plan to playtest mods that need no script extender.
+Our [automated load order tests](crates/esm/tests/mods.rs) use small
+plugins made for the tests.
 
 Work can overlap. The counts track completed tasks, which vary in size
 and can change as we find problems. They don’t predict a release date.
@@ -80,22 +106,23 @@ cross into a new area. We want to compare the time each frame takes
 along the same route on the same machine. Faster rendering should leave
 movement, combat and script timing alone.
 
-**Mods.** Full compatibility is a goal. The first release will be the
-game alone, without the script extender. Mods that need the script
-extender, or a plugin such as JIP LN NVSE, JohnnyGuitar NVSE or UI
-Organizer, aren’t part of it. Whether and how they’ll run later is
-still open. MCI’s program is built without the script extender and
-those three plugins; the nv-rs playtest above has the script
-extender, JIP LN NVSE and UI Organizer built in. The code of the
-script extender is still in MCI’s repository, and the engine still
-holds parts taken from it and from JIP LN NVSE. Both come out before
-the first release. The engine can’t load external 32-bit plugin DLLs
-directly. We need to check which mods work unchanged, including what
-happens when you save, quit and come back.
+**Mods.** Full compatibility is a goal. For Project Purity we need to
+check which mods work without a script extender, including what happens
+when you save, quit and come back. Support for mods that need NVSE or
+its plugins comes after MCI 1.0. How they’ll run is still open.
 
-**Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
-engine in one application. We want to be able to change how the engine
-draws a scene without touching the rules that decide who’s in it.
+MCI’s default build leaves out the script extender and all three
+plugins. The script extender’s code is still in the repository, and
+the engine still contains parts taken from it and from JIP LN NVSE.
+We’ll remove that code before MCI 1.0. The nv-rs playtest above has
+the script extender, JIP LN NVSE and UI Organizer built in. MCI can’t
+load external 32-bit plugin DLLs directly.
+
+**Maintenance.** As part of Project Purity we’re cleaning up the code
+and splitting it into modules so it stays easy to read, maintain and
+build on. Our [target architecture](ARCHITECTURE.md) keeps the engine
+in one application. We want to be able to change how the engine draws
+a scene without touching the rules that decide who’s in it.
 
 ## What’s compared with the original?
 
@@ -176,20 +203,26 @@ MCI plays like the original.
 
 ## Project principles
 
+- **Build for reuse.** Write code someone else can use, change or fork
+  for their own project. See [LEGAL.md](LEGAL.md#licence) for what
+  the licence covers.
 - **Continuity.** Improve the existing nv-rs conversion in small, tested steps.
 - **Preserve gameplay.** Match PC version 1.4.0.525, down to quest outcomes,
   odds and quirks. Fix crashes, save corruption and technical limits. If a
   fix affects gameplay, explain the problem and compare outcomes. When in
   doubt, keep the original behavior. Leave balance changes and new content to optional mods.
 - **Protect saves and mods.** Keep installations, saves and companion files
-  safe across upgrades. Aim for full mod compatibility. Report which
-  versions actually work together.
+  safe across upgrades. Aim for full mod compatibility. Support for mods
+  that need the script extender comes after MCI 1.0. Report which versions
+  actually work together.
 - **Go 64-bit and measure performance.** Move live game data beyond 32-bit limits. Match
   or improve frame times on the same hardware in the same scene. Use
   multiple cores where they help without changing simulation timing.
 - **Keep modules small.** Give each subsystem a clear owner, a narrow
-  interface and its own tests. Write idiomatic Rust, remove duplication,
-  surface failures and justify each dependency. Keep documentation brief.
+  interface and its own tests so future maintainers can change one part
+  without having to understand the whole engine. Write idiomatic Rust,
+  remove duplication, surface failures and justify each dependency.
+  Keep documentation brief.
 - **Make comparisons repeatable.** For example, load the same save, take
   the same dialogue option and compare the quest stage in both engines.
 - **Prove what the original lets us prove.** The goal is a game that

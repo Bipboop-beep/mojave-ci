@@ -37,7 +37,7 @@ body:
     id: mods
     attributes:
       label: Mods and changed settings
-      description: Relevant mods with their versions, dependencies and load order, and any settings you changed. Write "none" if there are none.
+      description: List relevant mods, versions, dependencies, load order and changed settings. Say if a mod needs xNVSE or an NVSE plugin. Those reports are useful for reference too. Write "none" if there are no mods or changed settings.
     validations:
       required: true
   - type: textarea
