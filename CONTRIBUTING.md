@@ -163,12 +163,13 @@ alone writes saves to disk but doesn’t change where the game looks for them.
 
 ```sh
 scripts/check
-cargo fmt --all -- --check
+scripts/check-format   # cargo fmt --all -- --check, on every core
 cargo clippy --locked -p game-folders -p mod-archive -p mod-install --all-targets -- -D warnings
 cargo test --locked -p game-folders -p mod-archive -p mod-install
 cargo test --locked -p nvinspect
 sh scripts/test-package-licences.sh
 sh scripts/test-check.sh
+sh scripts/test-check-format.sh
 ```
 
 CI does not build or test the engine crates yet. For engine changes,

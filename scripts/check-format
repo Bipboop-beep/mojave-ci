@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Check that the workspace's Rust files are formatted: `cargo fmt --all -- --check`, on every core.
+
+Usage: scripts/check-format
+
+cargo fmt --all runs rustfmt once, on the root file of every target of every workspace member
+(the library, binaries, tests, examples, benches and build script), and rustfmt works through
+each target's modules one after another: on the workspace's over 9,000 files that takes over two
+minutes on one core. This script runs the same rustfmt on the same root files with the same
+editions (each target's own), one target to a rustfmt and one rustfmt per core, the largest
+targets first. rustfmt finds each target's modules itself, as it does for cargo fmt.
+
+cargo fmt --all also formats the members' path dependencies outside the workspace. There are
+none; if one is added this script refuses, and cargo fmt --all -- --check is the check.
+"""
+
+import sys
+
+# Only Python's own modules: a file beside this script must not stand in for one of them.
+if not sys.flags.isolated and not getattr(sys.flags, "safe_path", False):
+    del sys.path[0]
+
+import json
+import os
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+
+
+def targets(root):
+    """(root file, edition) of every target of every workspace member, as cargo fmt takes them:
+    each target's own edition, and a root file shared by two targets with the first one's."""
+    run = subprocess.run(
+        ["cargo", "metadata", "--no-deps", "--format-version", "1", "--offline"],
+        cwd=root, capture_output=True,
+    )
+    if run.returncode != 0:
+        sys.exit(run.stderr.decode(errors="replace").strip() or "cargo metadata failed")
+    metadata = json.loads(run.stdout)
+    folders = {os.path.dirname(p["manifest_path"]) for p in metadata["packages"]}
+    outside = sorted({
+        d["path"] for p in metadata["packages"] for d in p["dependencies"]
+        if d.get("path") and d["path"] not in folders
+    })
+    if outside:
+        sys.exit("Path dependencies outside the workspace, which cargo fmt --all formats too: "
+                 + ", ".join(outside) + ". Use cargo fmt --all -- --check.")
+    found = {}
+    for package in metadata["packages"]:
+        for target in package["targets"]:
+            edition = target.get("edition") or package["edition"]
+            found.setdefault(os.path.realpath(target["src_path"]), (target["src_path"], edition))
+    return sorted(found.values())
+
+
+def size(path):
+    """How much a target has to format, roughly: the Rust files in its root file's folder."""
+    total = 0
+    for folder, _, files in os.walk(os.path.dirname(path)):
+        for name in files:
+            if name.endswith(".rs"):
+                try:
+                    total += os.path.getsize(os.path.join(folder, name))
+                except OSError:
+                    pass  # A link to nothing, say: the size only orders the work.
+    return total
+
+
+def check(rustfmt, root, path, edition):
+    run = subprocess.run(
+        [rustfmt, "--check", "--edition", edition, "--", path], cwd=root, capture_output=True
+    )
+    if run.returncode == 0:
+        return None
+    report = (run.stdout + run.stderr).decode(errors="replace").strip()
+    return report or f"rustfmt stopped with status {run.returncode} on {path}"
+
+
+def main():
+    root = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    # The rustfmt cargo fmt runs: $RUSTFMT, or else rustup's, which picks the compiler from
+    # rust-toolchain.toml at each start, so ask it once where the real one is.
+    rustfmt = os.environ.get("RUSTFMT")
+    if not rustfmt:
+        which = subprocess.run(
+            ["rustup", "which", "rustfmt"], cwd=root, capture_output=True, text=True
+        )
+        rustfmt = which.stdout.strip() if which.returncode == 0 else "rustfmt"
+
+    found = targets(root)
+    # The largest first, so that the last to finish are small.
+    sizes = {}
+    for path, _ in found:
+        folder = os.path.dirname(path)
+        if folder not in sizes:
+            sizes[folder] = size(path)
+    found.sort(key=lambda t: -sizes[os.path.dirname(t[0])])
+
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    with ThreadPoolExecutor(max_workers=cores or 2) as pool:
+        failures = [r for r in pool.map(lambda t: check(rustfmt, root, *t), found) if r]
+    for failure in failures:
+        print(failure)
+    if failures:
+        sys.exit("Some files are not formatted or do not parse: run cargo fmt --all")
+    print(f"{len(found)} targets formatted ({cores} cores)")
+
+
+if __name__ == "__main__":
+    main()
