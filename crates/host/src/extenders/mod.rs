@@ -12,9 +12,9 @@
 //! mods' own files (`crate::mod_files`), which only JIP LN's commands write to (on Windows the
 //! game pads' database reads the player's lines from it). Taking the plugins out of the game
 //! program is removing this module, those lines, `data/extenders` and the features. The check
-//! of the packed program reads `data/extenders` (`scripts/package-playtest.sh`, which
-//! `scripts/test-package-playtest.sh` tests, and `scripts/package-playtest.ps1`) and needs its
-//! names from elsewhere then.
+//! of the packed program (`scripts/package-playtest.sh`, which `scripts/test-package-playtest.sh`
+//! tests, and `scripts/package-playtest.ps1`) takes its names from
+//! `scripts/package-program-needles.txt`, and from `data/extenders` only while it is there.
 
 use engine::prelude::*;
 

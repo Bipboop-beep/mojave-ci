@@ -48,3 +48,6 @@ jobs:
           cargo tree --locked --target x86_64-unknown-linux-gnu -p nv-viewer -e normal --prefix none --format '{p}' > "$RUNNER_TEMP/crates.txt"
           cargo tree --locked --target x86_64-unknown-linux-gnu -p nv-launcher -e normal --prefix none --format '{p}' >> "$RUNNER_TEMP/crates.txt"
           sh scripts/package-licences.sh "$RUNNER_TEMP/crates.txt"
+      # The Linux and macOS package script whole, with stand-ins for the programs (nothing is
+      # built): what it packs, and that it gives the check of the packed programs its needles.
+      - run: sh scripts/test-package-playtest.sh linux-x86_64

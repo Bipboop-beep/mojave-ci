@@ -304,21 +304,42 @@ done
 for needle in FUN_ DAT_ LAB_; do
     set -- "$@" --program-needle-exact "$needle"
 done
-# No switch of the script extender or of one of its plugins in the programs: a package is the game
-# alone, and --use-built packs whatever the target folder holds. The switches' names are the third
-# column of crates/host/data/extenders/*.tsv, which only a build with one of their features holds.
-plugin_switches=$(cat crates/host/data/extenders/*.tsv 2>/dev/null | tr -d '\r' |
-    awk -F '\t' '!/^#/ && NF { print (NF >= 3 ? $3 : "a row without a third column") }') || plugin_switches=''
-[ -n "$plugin_switches" ] || fail "crates/host/data/extenders/*.tsv name no switch of the script extender and its plugins"
-while IFS= read -r needle; do
+# Nothing of the script extender or of one of its plugins in the programs: a package is the game
+# alone, and --use-built packs whatever the target folder holds. Their crates' source paths, which
+# a program built with one of them holds: scripts/package-program-needles.txt, which the Windows
+# script reads too.
+[ -f scripts/package-program-needles.txt ] || fail "scripts/package-program-needles.txt is missing"
+listed=0
+while IFS= read -r needle || [ -n "$needle" ]; do
+    needle=$(printf '%s' "$needle" | tr -d '\r')
     case $needle in
-    NV_ | NV_*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) fail "crates/host/data/extenders/*.tsv: no switch's name: $needle" ;;
-    NV_*) set -- "$@" --program-needle "$needle" ;;
-    *) fail "crates/host/data/extenders/*.tsv: no switch's name: $needle" ;;
+    '' | '#'*) continue ;;
     esac
-done <<SWITCHES
+    set -- "$@" --program-needle "$needle"
+    listed=$((listed + 1))
+done <scripts/package-program-needles.txt
+[ "$listed" -gt 0 ] || fail "scripts/package-program-needles.txt lists no needle"
+# And their switches' names, while the game program still has tables of them: the third column of
+# crates/host/data/extenders/*.tsv, which only a build with one of their features holds. The
+# tables go when the plugins' code does; the list above stays. A table that is there must be read:
+# one that cannot be, or a row without a name, stops the package.
+for table in crates/host/data/extenders/*.tsv; do
+    # (No table: the pattern itself.)
+    [ -e "$table" ] || continue
+    plugin_switches=$(awk -F '\t' '{ gsub(/\r/, "") }
+        !/^#/ && NF { print (NF >= 3 && $3 != "" ? $3 : "a row without a third column") }' "$table") ||
+        fail "$table cannot be read"
+    [ -n "$plugin_switches" ] || continue
+    while IFS= read -r needle; do
+        case $needle in
+        NV_ | NV_*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) fail "$table: no switch's name: $needle" ;;
+        NV_*) set -- "$@" --program-needle "$needle" ;;
+        *) fail "$table: no switch's name: $needle" ;;
+        esac
+    done <<SWITCHES
 $plugin_switches
 SWITCHES
+done
 if [ -n "$game" ]; then
     set -- "$@" --game "$game" --max-run 4096
 fi

@@ -1,0 +1,21 @@
+# What must not be in a packed program: the source paths of the script extender and of its three
+# plugins. A program built with one of them holds the paths of that crate's files (the places its
+# panics name), with the path separator of the system that built it. The engine and the game
+# program are built without them (FRO-236); a package is the game alone.
+#
+# The paths are those of the four crates' folders today. A crate of theirs in another folder
+# (crates/nvse-core, say) needs its own two lines here: scripts/package-licences.sh refuses such a
+# crate in the list of the program's crates, but the Windows script reads no such list, and
+# --use-built packs a program that the list need not be of.
+#
+# One needle per line. scripts/package-playtest.sh and scripts/package-playtest.ps1 give each to
+# package-check with --program-needle: searched in the programs only, in any ASCII case, as bytes
+# and as UTF-16. Lines that start with # and empty lines don't count.
+crates/nvse/
+crates\nvse\
+crates/jip/
+crates\jip\
+crates/johnnyguitar/
+crates\johnnyguitar\
+crates/uio/
+crates\uio\

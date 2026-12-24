@@ -16,9 +16,11 @@
 # - THIRD-PARTY-NOTICES.txt has an entry `NAME VERSION` for each crates.io package of Cargo.lock;
 # - every crates.io crate of the program has its folder distribution/licenses/NAME-VERSION;
 # - none of the program's crates is the script extender (nvse) or one of its plugins (jip,
-#   johnnyguitar, uio), by its name or by its folder (crates/nvse and the three others, under any
-#   name): a package is the game alone, and they are built in only with a feature of host and
-#   nv-viewer that no package has on;
+#   johnnyguitar, uio): a package is the game alone, and they are built in only with a feature of
+#   host and nv-viewer that no package has on. A crate is one of them by its name, and a path
+#   crate also by a name that starts with one of those four and "-" or "_" (nvse-core), or by a
+#   folder on its path inside the repository that is named so (crates/nvse, crates/nvse/core,
+#   crates/nvse-core), under any name;
 # - every path crate's folder is inside the repository, and each of its LICENSE*, NOTICE* and
 #   COPYING* files Git tracks is listed in distribution/notices.txt (which the package copies).
 #
@@ -89,18 +91,31 @@ missing=$(crates_of "$list" | while IFS= read -r crate; do
 done)
 [ -z "$missing" ] || problem "no licence folder in distribution/licenses for: $missing"
 
-# By name, and by folder under any name (a crate renamed in its Cargo.toml keeps its folder).
+# By name, and a path crate also by a name that starts like one of them or by a folder on its path
+# that is named like one (a crate renamed in its Cargo.toml keeps its folder; one split off keeps
+# the name's start or lies below). A crates.io crate only by its whole name: uio-sys is not ours.
 extenders=$(plain "$list" | ROOT=$root awk '
+    function like(word, name) {
+        return word == name || index(word, name "-") == 1 || index(word, name "_") == 1
+    }
     BEGIN { split("nvse jip johnnyguitar uio", names, " ") }
     {
-        for (i in names) {
-            if ($1 == names[i] || index($0, " (" ENVIRON["ROOT"] "/crates/" names[i] ")")) {
-                print $1
-                break
-            }
+        crate = tolower($1)
+        folder = ""
+        if (match($0, / \(.*\)$/)) {
+            folder = tolower(substr($0, RSTART + 2, RLENGTH - 3))
+            root = tolower(ENVIRON["ROOT"]) "/"
+            if (index(folder, root) == 1) folder = substr(folder, length(root) + 1)
         }
+        parts = split(folder, part, "/")
+        found = 0
+        for (i in names) {
+            if (crate == names[i] || (folder != "" && like(crate, names[i]))) found = 1
+            for (p = 1; p <= parts; p++) if (like(part[p], names[i])) found = 1
+        }
+        if (found) print $1
     }' | sort -u | tr '\n' ' ')
-[ -z "$extenders" ] || problem "the program is built with the script extender or a plugin of it, and a package is the game alone (a feature of host or nv-viewer is on): $extenders"
+[ -z "$extenders" ] || problem "the program is built with the script extender, a plugin of it or a crate named like one, and a package is the game alone (is a feature of host or nv-viewer on?): $extenders"
 
 tab=$(printf '\t')
 outside=''
