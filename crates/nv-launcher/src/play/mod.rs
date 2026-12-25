@@ -875,7 +875,7 @@ fn prepare_profile(
     if lines.is_empty() {
         return Ok(prepared);
     }
-    let old: Vec<u8> = std::fs::read(&profile.prefs).unwrap_or_default();
+    let old = std::fs::read(&profile.prefs)?;
     let new = settings::apply_to_prefs(&text_of(&old), &lines);
     let bytes = bytes_of(&new);
     if bytes != old {
@@ -946,8 +946,8 @@ fn prepare_files(
                 return stop(
                     STOP_LOCATION,
                     format!(
-                        "MCI could not write the game's settings ({e}):\n{}",
-                        profile.fallout_ini().display()
+                        "MCI could not prepare Fallout.ini or FalloutPrefs.ini ({e}) in:\n{}",
+                        profile.prefs.parent().unwrap().display()
                     ),
                 )
             }
@@ -2509,6 +2509,26 @@ mod tests {
         }
         out.push_str(eol);
         out.into_bytes()
+    }
+
+    #[test]
+    fn unreadable_preferences_are_not_replaced() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let files = Files::new("locked-prefs", None);
+        files.start().unwrap();
+        let [game, _] = files.profiles();
+        let before = files.prefs(0);
+        std::fs::write(&files.package.settings, "Resolution=1600x900\n").unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(4) // Allow replacement, deny reads.
+            .open(&game.prefs)
+            .unwrap();
+        let why = files.start().unwrap_err();
+        drop(held);
+        assert!(why.message.contains("FalloutPrefs.ini"), "{}", why.message);
+        assert!(files.package.settings.is_file());
+        assert_eq!(files.prefs(0), before);
     }
 
     #[test]
