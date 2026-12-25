@@ -344,17 +344,17 @@ pub fn full_path(e: &Engine, name: &[u8]) -> Vec<u8> {
 }
 
 /// The host path of a path as the game's ANSI calls carry it, its text as [`chosen_text`] reads
-/// it. Each part between separators that reads as UTF-8 is taken as it is (the install folder's
-/// name, which the host gives as UTF-8, and every ASCII name), and any other part as bytes of the
-/// ANSI code page, turned to Unicode as Windows' `...A` calls turn it ([`code_page::to_wide`],
+/// it. Each part between separators outside ASCII is read as bytes of the ANSI code page, turned
+/// to Unicode as Windows' `...A` calls turn it ([`code_page::to_wide`],
 /// `MultiByteToWideChar(CP_ACP)`: a name `FindFirstFileA` answered in that code page, such as
 /// `E9 74 E9 2E 74 78 74` for `été.txt`, opens; measured,
-/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part outside ASCII that reads as UTF-8
-/// is read as code page bytes when the path up to it is there under that reading: a name a
-/// listing gave in the code page whose bytes also read as UTF-8 (`CafÃ©.esp`, listed as
-/// `43 61 66 C3 A9 2E ...`, which as UTF-8 is `Café.esp`) opens, even beside a `Café.esp`. The
-/// separators are found character by character ([`separators`]), so a double-byte character
-/// whose second byte is `0x5C` stays one character.
+/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part whose bytes also read as UTF-8 is
+/// read so too when the path up to it is there under the code page's reading: a name a listing
+/// gave in the code page (`CafÃ©.esp`, listed as `43 61 66 C3 A9 2E ...`, which as UTF-8 is
+/// `Café.esp`) opens, even beside a `Café.esp`. Only such a part that is not there under the
+/// code page's reading is taken as UTF-8 (the install folder's name, which the host gives as
+/// UTF-8). An ASCII part is itself. The separators are found character by character
+/// ([`separators`]), so a double-byte character whose second byte is `0x5C` stays one character.
 #[cfg(windows)]
 fn real_path(path: &[u8]) -> std::path::PathBuf {
     std::path::PathBuf::from(chosen_text(path, &|text| {
