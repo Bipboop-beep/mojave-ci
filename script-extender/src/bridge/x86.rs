@@ -1,0 +1,1688 @@
+//! Runs original 32-bit DLLs (xNVSE, its plugins, a C runtime) over the engine's guest memory.
+//! Only two kinds of code run here as x86: the DLLs, and whole game functions a DLL has written
+//! into. Every other game
+//! function, and every Windows call the engine has, is the engine's own native code.
+//!
+//! Not made for threads that run side by side: what is known is held in one place, changed without
+//! locks.
+use super::jit::{self, jit, Ctx, CTX};
+use super::listing::Lister;
+use engine_core::prelude::*;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::string::String;
+
+pub const TEXT: std::ops::Range<u32> = 0x0040_0000..0x00fd_f000;
+const THREADS: u32 = 128;
+const STACKS: u32 = 0x0800_0000; // 256 KB for each game thread
+const TEBS: u32 = 0x0a00_0000; // 8 KB for each: the thread block, then its TLS array
+const DATA: u32 = 0x0780_0000;
+pub const STUBS: u32 = 0x07b0_0000; // stubs of eight `hlt`s
+const DLLS: std::ops::Range<u32> = 0x0380_0000..0x0780_0000;
+// what may hold code: small allocations
+const PAGES: std::ops::Range<u32> = 0x0140_0000..0x0380_0000;
+// the DLLs' heaps and other large allocations
+const BIG: std::ops::Range<u32> = 0x0c00_0000..0x1000_0000;
+
+pub type HostFn = fn(&mut Engine, &Call) -> u32;
+#[derive(Clone, Copy)]
+pub enum Do {
+    Host(HostFn),
+    Engine(AbiFn, u32),
+    Zero,
+    Missing,
+}
+#[derive(Clone)]
+pub struct Stub {
+    pub name: String,
+    pub pop: u32,
+    pub what: Do,
+}
+pub struct Call {
+    pub name: String,
+    pub esp: u32,
+}
+impl Call {
+    pub fn arg(&self, e: &Engine, i: u32) -> u32 {
+        e.mem.u32(self.esp + 4 + 4 * i)
+    }
+}
+#[derive(Clone, Copy, Debug)]
+pub struct Conv {
+    pub this: bool,
+    pub words: u32,
+    pub pops: u32,
+    pub float: Option<bool>,
+    pub edx: bool,
+}
+#[derive(Clone, Debug)]
+pub struct Module {
+    pub name: String,
+    pub file: Option<String>,
+    pub base: u32,
+    pub end: u32,
+    pub entry: u32,
+    pub exports: HashMap<String, u32>,
+    pub code: Vec<std::ops::Range<u32>>,
+}
+
+pub struct Cpu {
+    pub seen: Vec<u8>,
+    original: Vec<u8>,
+    stubs: Vec<Stub>,
+    by_name: HashMap<String, u32>,
+    slots: HashMap<u32, (String, (u32, u32))>,
+    tebs: BTreeSet<usize>,
+    data_top: u32,
+    page_top: u32,
+    big_top: u32,
+    dll_top: u32,
+    pub modules: Vec<Module>,
+    tls: Vec<(u32, Vec<u8>, u32)>,
+    convs: HashMap<u32, Conv>,
+    starts: BTreeSet<u32>,
+    pub names: HashMap<u32, String>,
+    floats: HashMap<u32, bool>,
+    /// Game functions registered to run as x86, and the ones only x86 code runs as x86.
+    pub routed: BTreeSet<u32>,
+    inner: BTreeSet<u32>,
+    pub notes: BTreeSet<String>,
+    kept: HashMap<(u32, Option<u32>), Conv>,
+    lister: Lister,
+    base: *mut u8,
+    sites: Vec<Box<Site>>,
+    entries: Vec<Entry>,
+}
+static mut CPU: *mut Cpu = std::ptr::null_mut();
+static mut RUNS: Vec<u8> = Vec::new(); // a mark for each byte of game code that may run here
+pub fn cpu() -> &'static mut Cpu {
+    unsafe { &mut *CPU }
+}
+pub fn started() -> bool {
+    unsafe { !CPU.is_null() }
+}
+#[allow(static_mut_refs)]
+#[inline(always)]
+fn allowed(a: u32) -> bool {
+    unsafe { RUNS.get((a - TEXT.start) as usize).is_some_and(|m| *m != 0) }
+}
+/// Said once each in the log, 400 at most.
+pub fn note(s: String) {
+    let n = &mut cpu().notes;
+    if n.len() < 400 && !n.contains(&s) {
+        eprintln!("script extender: {s}");
+        n.insert(s);
+    }
+}
+
+/// `code`: the exe's code as it lies in memory from [`TEXT`]'s start.
+pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
+    e.map(STACKS, 0x4_0000 * THREADS);
+    e.map(TEBS, 0x2000 * THREADS);
+    e.map(DATA, 0x10_0000);
+    e.map(STUBS, 0x2_0000);
+    e.map(DLLS.start, DLLS.end - DLLS.start);
+    e.map(PAGES.start, PAGES.end - PAGES.start);
+    e.map(BIG.start, BIG.end - BIG.start);
+    e.mem.write(STUBS, &vec![0xf4; 0x2_0000]);
+    let host = e.mem.atomic_u32(STUBS).expect("mapped") as *const _ as usize - STUBS as usize;
+    let base = host as *mut u8;
+    jit::start(base);
+    unsafe {
+        std::ptr::copy_nonoverlapping(code.as_ptr(), base.add(TEXT.start as usize), code.len());
+    }
+    let seen = code.clone();
+    let (mut starts, mut names, mut convs) = (BTreeSet::new(), HashMap::new(), HashMap::new());
+    // Address, `this`, words, words popped, float result, marks: I __fastcall, F a plain function
+    // (never `this`), V takes nothing, E takes "...".
+    for l in table!("conv").lines().filter(|l| !l.starts_with('#')) {
+        let v: Vec<&str> = l.splitn(6, ' ').collect();
+        let a = u32::from_str_radix(v[0], 16).unwrap();
+        starts.insert(a);
+        if v.len() > 5 {
+            names.insert(a, v[5].to_string());
+        }
+        if v[1] != "?" && !v.get(5).is_some_and(|n| n.contains('I')) {
+            let n = |i: usize| v[i].parse().unwrap();
+            convs.insert(
+                a,
+                Conv {
+                    this: v[1] == "1",
+                    words: n(2),
+                    pops: n(3),
+                    float: Some(v[4] == "1"),
+                    edx: false,
+                },
+            );
+        }
+    }
+    // The game's own `ret N` and the engine's own declarations correct what the names say.
+    for l in table!("code_pops").lines() {
+        let (a, n) = l.split_once(' ').unwrap();
+        let (a, n): (u32, u32) = (u32::from_str_radix(a, 16).unwrap(), n.parse().unwrap());
+        if let Some(c) = convs.get_mut(&a).filter(|_| n < 16) {
+            c.pops = n;
+            c.words = c.words.max(n);
+            if let Some((w, _)) = native_words(a) {
+                if !c.this && n > 0 && w == c.words + 1 {
+                    c.this = true;
+                }
+                if w > c.words + c.this as u32 {
+                    c.words = w - c.this as u32;
+                }
+            }
+            if let Some((w, _)) = native_words(a) {
+                if c.this && w == c.words && n == c.words {
+                    c.this = false;
+                }
+            }
+        }
+    }
+    for l in table!("takes_this").lines() {
+        if let Some(c) = convs.get_mut(&u32::from_str_radix(l, 16).unwrap()) {
+            c.this = true;
+            c.words -= (c.words > 0
+                && native_words(u32::from_str_radix(l, 16).unwrap())
+                    .is_some_and(|n| n.0 == c.words)) as u32;
+        }
+    }
+    // No words by its name, one by the engine's own declaration: that one is `this`.
+    for (a, c) in convs.iter_mut() {
+        if !c.this
+            && c.words <= 1
+            && c.pops == 0
+            && names.get(a).is_some_and(|n: &String| n.contains('V'))
+            && native_words(*a).is_some_and(|n| n.0 == 1)
+        {
+            c.this = true;
+            c.words = 0;
+        }
+    }
+    // The engine takes more words than the row says: the row is wrong. A method pops all its words,
+    // so its row can be put right.
+    // Any other row goes: without it `conv` reads the code and takes the engine's count.
+    convs.retain(|a, c| {
+        let Some((w, _)) = native_words(*a).filter(|n| n.0 > c.words + c.this as u32) else {
+            return true;
+        };
+        let method = c.this && c.pops > 0 && c.pops == c.words;
+        if method {
+            c.words = w - 1;
+            c.pops = w - 1;
+        }
+        method
+    });
+    for l in table!("native_words").lines() {
+        starts.insert(u32::from_str_radix(&l[..8], 16).unwrap());
+    }
+    let pops = |n: &str| pop_of(n).unwrap_or(0);
+    let slots = engine_core::exe::imports(exe)
+        .unwrap()
+        .into_iter()
+        .map(|i| {
+            let p = slot_pops(&i.dll, &i.name).unwrap_or_else(|| {
+                let p = pops(&i.name);
+                (p, p / 4)
+            });
+            (i.slot, (i.name, p))
+        })
+        .collect();
+    for s in &starts {
+        let i = (*s - TEXT.start) as usize;
+        if code.get(i..i + 2) == Some(&[0xff, 0x25]) {
+            convs.remove(s);
+        }
+    }
+    let c = Cpu {
+        seen,
+        original: code,
+        stubs: vec![],
+        by_name: HashMap::new(),
+        slots,
+        tebs: BTreeSet::new(),
+        data_top: DATA + 0x1000,
+        page_top: PAGES.start,
+        big_top: BIG.start,
+        dll_top: DLLS.start,
+        modules: vec![],
+        tls: vec![],
+        convs,
+        starts,
+        names,
+        floats: HashMap::new(),
+        routed: BTreeSet::new(),
+        inner: BTreeSet::new(),
+        notes: BTreeSet::new(),
+        kept: read_kept(&kept_file(&lister)),
+        lister,
+        base,
+        sites: vec![],
+        entries: vec![Entry::none()],
+    };
+    unsafe {
+        CPU = Box::into_raw(Box::new(c));
+        INDEX = jit::zeroed(4usize << 32).cast();
+    }
+    for p in TEXT.start >> 12..TEXT.end >> 12 {
+        jit::protect(p);
+    }
+    let mut b = vec![0xdd, 0x05];
+    b.extend((DATA + 16).to_le_bytes());
+    b.extend([0xff, 0x25]);
+    b.extend((DATA + 24).to_le_bytes());
+    e.mem.write(DATA, &b);
+    stub("<return>", 0, Do::Zero);
+}
+/// Imports by number, and the C ones (nothing popped): bytes popped, words read.
+fn slot_pops(dll: &str, name: &str) -> Option<(u32, u32)> {
+    let d = dll.to_ascii_lowercase();
+    if d.starts_with("wsock32") {
+        let n = name.strip_prefix('#')?.parse::<u32>().ok()?;
+        let p = match n {
+            1 | 2 | 4 | 10 | 23 => 12,
+            3 | 9 | 11 | 12 | 15 | 52 => 4,
+            13 | 57 | 115 | 151 => 8,
+            16 | 19 | 101 => 16,
+            18 | 21 => 20,
+            _ => 0,
+        };
+        return Some((p, p / 4));
+    }
+    if d.starts_with("xinput") {
+        return Some((8, 2));
+    }
+    if d.starts_with("dsound") {
+        return Some((12, 3));
+    }
+    if d.starts_with("steam") || d.starts_with("libvorbis") {
+        return Some((
+            0,
+            match name {
+                "SteamAPI_RegisterCallback" | "ov_info" | "ov_pcm_total" => 2,
+                "SteamAPI_UnregisterCallback" | "ov_clear" | "ov_seekable" => 1,
+                "ov_open_callbacks" => 8,
+                "ov_read" => 7,
+                _ => 0,
+            },
+        ));
+    }
+    None
+}
+const POPS: &str = table!("pops");
+pub fn pop_of(name: &str) -> Option<u32> {
+    static T: std::sync::OnceLock<HashMap<&'static str, u32>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        POPS.lines()
+            .filter_map(|l| {
+                let (n, p) = l.split_once(' ')?;
+                Some((n, p.trim().parse().ok()?))
+            })
+            .collect()
+    })
+    .get(name)
+    .copied()
+}
+pub fn stub(name: &str, pop: u32, what: Do) -> u32 {
+    let c = cpu();
+    if let Some(&at) = c.by_name.get(name) {
+        return at;
+    }
+    let at = STUBS + 8 * c.stubs.len() as u32;
+    assert!(at < LEAF_BACK);
+    c.stubs.push(Stub {
+        name: name.into(),
+        pop,
+        what,
+    });
+    c.by_name.insert(name.into(), at);
+    at
+}
+pub fn put(e: &mut Engine, b: &[u8]) -> u32 {
+    let at = cpu().data_top;
+    cpu().data_top += (b.len() as u32 + 7) & !3;
+    assert!(cpu().data_top < DATA + 0x10_0000);
+    e.mem.write(at, b);
+    at
+}
+/// New zeroed pages, 0 when there is no room for them (as Windows answers).
+pub fn pages(n: u32) -> u32 {
+    let Some(n) = n.checked_add(0xffff).map(|n| n & !0xffff) else {
+        return 0;
+    };
+    let c = cpu();
+    let mut take = |big: bool| {
+        let (top, end) = if big {
+            (&mut c.big_top, BIG.end)
+        } else {
+            (&mut c.page_top, PAGES.end)
+        };
+        let at = *top;
+        if n > end - at {
+            return 0;
+        }
+        *top += n;
+        at
+    };
+    let big = n >= 0x10_0000;
+    let at = take(big);
+    if at != 0 {
+        return at;
+    }
+    let at = take(!big);
+    if at == 0 {
+        note(format!("no room for {n:#x} bytes"));
+    }
+    at
+}
+pub fn text(e: &Engine, at: u32) -> String {
+    if at == 0 {
+        return "(null)".into();
+    }
+    e.mem.cstr(at).iter().map(|&b| b as char).collect()
+}
+pub fn bytes(at: u32, n: usize) -> &'static [u8] {
+    unsafe { std::slice::from_raw_parts(cpu().base.add(at as usize), n) }
+}
+pub fn is_code(v: u32) -> bool {
+    cpu()
+        .modules
+        .iter()
+        .any(|m| m.code.iter().any(|r| r.contains(&v)))
+        || TEXT.contains(&v)
+}
+pub fn guest(e: &Engine, at: u32, n: u32) -> Vec<u8> {
+    if TEXT.contains(&at) {
+        let i = (at - TEXT.start) as usize;
+        bytes(at, (n as usize).min((TEXT.end - TEXT.start) as usize - i)).to_vec()
+    } else {
+        e.mem.bytes(at, n)
+    }
+}
+
+/// Loads a PE32 DLL (`f`: its file's bytes, `file`: where it lies, none for one that Windows would
+/// have): sections, relocations, imports, exports, thread storage. Every address of its own code
+/// that it holds
+/// (each is a relocation) is registered with the engine, so native code can call back into it.
+pub fn load(
+    e: &mut Engine,
+    name: &str,
+    file: Option<&Path>,
+    f: &[u8],
+    resolve: fn(&mut Engine, &str, &str) -> u32,
+) -> Result<Module, String> {
+    if !is_pe32(f) {
+        return Err("not a 32-bit x86 PE".into());
+    }
+    let r32 = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
+    let r16 = |o: usize| u16::from_le_bytes(f[o..o + 2].try_into().unwrap());
+    let pe = r32(0x3c) as usize;
+    let opt = pe + 24;
+    let (want, size, entry) = (r32(opt + 28), r32(opt + 56), r32(opt + 16));
+    let base = cpu().dll_top;
+    let len = (size + 0xffff) & !0xffff;
+    if base + len > DLLS.end {
+        return Err("no room for DLLs".into());
+    }
+    cpu().dll_top += len;
+    e.mem
+        .write(base, &f[..(r32(opt + 60) as usize).min(f.len())]);
+    let mut code = vec![];
+    for i in 0..r16(pe + 6) as usize {
+        let s = opt + r16(pe + 20) as usize + 40 * i;
+        let (vs, va, rs, rp) = (r32(s + 8), r32(s + 12), r32(s + 16), r32(s + 20) as usize);
+        let n = rs.min(vs.max(1)) as usize;
+        if va.checked_add(n as u32).is_none_or(|end| end > len) {
+            return Err("a section lies outside the file's own room".into());
+        }
+        if n > 0 && rp > 0 {
+            e.mem.write(base + va, &f[rp..(rp + n).min(f.len())]);
+        }
+        if r32(s + 36) & 0x2000_0000 != 0 {
+            code.push(base + va..base + va + vs);
+        }
+    }
+    let dir = |i: usize| (r32(opt + 96 + 8 * i), r32(opt + 100 + 8 * i));
+    let (mut at, end) = (dir(5).0, dir(5).0 + dir(5).1);
+    let mut held = BTreeSet::new();
+    while at < end {
+        let (page, n) = (e.mem.u32(base + at), e.mem.u32(base + at + 4));
+        if n == 0 {
+            break;
+        }
+        for i in 0..(n - 8) / 2 {
+            let w = e.mem.u16(base + at + 8 + 2 * i) as u32;
+            if w >> 12 == 3 {
+                let p = base + page + (w & 0xfff);
+                let v = e.mem.u32(p).wrapping_sub(want).wrapping_add(base);
+                e.mem.set_u32(p, v);
+                if code.iter().any(|r| r.contains(&v)) {
+                    held.insert(v);
+                }
+            }
+        }
+        at += n;
+    }
+    let mut exports = HashMap::new();
+    let (x, xn) = dir(0);
+    if x != 0 {
+        let (ord0, funcs) = (e.mem.u32(base + x + 16), e.mem.u32(base + x + 28));
+        let get = |e: &mut Engine, i: u32| {
+            let v = e.mem.u32(base + funcs + 4 * i);
+            if (x..x + xn).contains(&v) {
+                let t = text(e, base + v);
+                let (d, n) = t.split_once('.').unwrap();
+                resolve(e, &format!("{}.dll", d.to_ascii_lowercase()), n)
+            } else {
+                base + v
+            }
+        };
+        for i in 0..e.mem.u32(base + x + 20) {
+            if e.mem.u32(base + funcs + 4 * i) != 0 {
+                let v = get(e, i);
+                exports.insert(format!("#{}", ord0 + i), v);
+            }
+        }
+        for i in 0..e.mem.u32(base + x + 24) {
+            let name = text(e, base + e.mem.u32(base + e.mem.u32(base + x + 32) + 4 * i));
+            let o = e.mem.u16(base + e.mem.u32(base + x + 36) + 2 * i) as u32;
+            if let Some(&v) = exports.get(&format!("#{}", ord0 + o)) {
+                exports.insert(name, v);
+            }
+        }
+    }
+    let mut d = dir(1).0;
+    while d != 0 && e.mem.u32(base + d + 12) != 0 {
+        let dll = text(e, base + e.mem.u32(base + d + 12)).to_ascii_lowercase();
+        let (names, slots) = (e.mem.u32(base + d), e.mem.u32(base + d + 16));
+        let names = if names == 0 { slots } else { names };
+        for i in 0.. {
+            let n = e.mem.u32(base + names + 4 * i);
+            if n == 0 {
+                break;
+            }
+            let name = if n >> 31 != 0 {
+                format!("#{}", n & 0xffff)
+            } else {
+                text(e, base + n + 2)
+            };
+            let v = resolve(e, &dll, &name);
+            e.mem.set_u32(base + slots + 4 * i, v);
+        }
+        d += 20;
+    }
+    let t = dir(9).0;
+    if t != 0 {
+        let w: Vec<u32> = (0..6).map(|i| e.mem.u32(base + t + 4 * i)).collect();
+        let i = 1 + cpu().tls.len() as u32;
+        let b = e.mem.bytes(w[0], w[1] - w[0]);
+        e.mem.set_u32(w[2], i);
+        cpu().tls.push((i, b, w[4]));
+        for k in cpu().tebs.clone() {
+            thread_storage(e, k, cpu().tls.len() - 1);
+        }
+    }
+    for v in held {
+        e.register(v, entry_any);
+    }
+    for v in exports.values() {
+        if code.iter().any(|r| r.contains(v)) {
+            e.register(*v, entry_any);
+        }
+    }
+    let m = Module {
+        name: name.to_ascii_lowercase(),
+        file: file.map(|p| p.to_string_lossy().into()),
+        base,
+        end: base + len,
+        entry: if entry == 0 { 0 } else { base + entry },
+        exports,
+        code,
+    };
+    cpu().modules.push(m.clone());
+    Ok(m)
+}
+/// Whether these bytes start as a 32-bit x86 program or DLL does.
+pub fn is_pe32(f: &[u8]) -> bool {
+    let Some(pe) = f
+        .get(0x3c..0x40)
+        .map(|b| u32::from_le_bytes(b.try_into().unwrap()) as usize)
+    else {
+        return false;
+    };
+    f.get(pe..pe.saturating_add(6)) == Some(b"PE\0\0\x4c\x01")
+        && f.get(pe.saturating_add(24)..pe.saturating_add(26)) == Some(b"\x0b\x01")
+        && f.len() >= pe + 0x400
+}
+fn thread_storage(e: &mut Engine, k: usize, i: usize) {
+    let (idx, b, zeros) = cpu().tls[i].clone();
+    let at = pages(b.len() as u32 + zeros + 16);
+    assert!(at != 0, "no room for a plugin's thread storage");
+    e.mem.write(at, &b);
+    e.mem
+        .set_u32(TEBS + 0x2000 * k as u32 + 0x1000 + 4 * idx, at);
+}
+fn teb(e: &mut Engine, k: usize) -> u32 {
+    let at = TEBS + 0x2000 * k as u32;
+    if cpu().tebs.insert(k) {
+        let top = STACKS + 0x4_0000 * (k as u32 + 1);
+        for (o, v) in [
+            (0, u32::MAX),
+            (4, top),
+            (8, top - 0x4_0000),
+            (0x18, at),
+            (0x24, k as u32),
+            (0x2c, at + 0x1000),
+            (0x30, at + 0xe00),
+            (0xe10, at + 0xf00),
+        ] {
+            e.mem.set_u32(at + o, v);
+        }
+        e.mem.set_u32(at + 0xe08, 0x0040_0000);
+        e.mem.set_u32(at + 0xe18, 0x1234);
+        let g = DATA + 0x100 + 8 * (1 + k as u32);
+        e.mem.set_u32(g, at << 16 | 0x1fff);
+        e.mem.set_u32(
+            g + 4,
+            at & 0xff00_0000 | 0x0040_0000 | 0xf300 | at >> 16 & 0xff,
+        );
+        for i in 0..cpu().tls.len() {
+            thread_storage(e, k, i);
+        }
+    }
+    let (i, t) = (e.mem.u32(0x0126_fd98), e.tls());
+    e.mem.set_u32(at + 0x1000 + 4 * i, t);
+    at
+}
+/// The DLLs that lie in a `Plugins` folder.
+pub fn plugins() -> usize {
+    cpu()
+        .modules
+        .iter()
+        .filter(|m| {
+            m.file.as_ref().is_some_and(|f| {
+                Path::new(f)
+                    .parent()
+                    .is_some_and(|d| d.ends_with("Plugins") || d.ends_with("plugins"))
+            })
+        })
+        .count()
+}
+pub fn module_at(at: u32) -> Option<&'static Module> {
+    cpu().modules.iter().find(|m| (m.base..m.end).contains(&at))
+}
+pub fn place(at: u32) -> String {
+    if let Some(m) = module_at(at) {
+        return format!("{}+{:#x}", m.name, at - m.base);
+    }
+    if TEXT.contains(&at) {
+        let s = start_of(at);
+        return format!(
+            "{at:08x} (in {s:08x} {})",
+            cpu().names.get(&s).map_or("", |n| n)
+        );
+    }
+    if (STUBS..STUBS + 0x2_0000).contains(&at) {
+        return cpu()
+            .stubs
+            .get(((at - STUBS) / 8) as usize)
+            .map_or(String::new(), |s| s.name.clone());
+    }
+    format!("{at:08x}")
+}
+fn start_of(at: u32) -> u32 {
+    cpu().starts.range(..=at).next_back().copied().unwrap_or(at)
+}
+fn end_of(at: u32) -> u32 {
+    cpu()
+        .starts
+        .range(at + 1..)
+        .next()
+        .copied()
+        .unwrap_or(TEXT.end)
+}
+
+// ---- how a function takes its words ----
+/// objdump's lines of the code from here on. Nothing to go on is the end of the run: a guessed
+/// count of words would corrupt the game.
+fn listing(e: &Engine, from: u32, len: u32) -> Vec<String> {
+    let b = if TEXT.contains(&from) {
+        let i = (from - TEXT.start) as usize;
+        cpu().original[i..(i + len as usize).min(cpu().original.len())].to_vec()
+    } else {
+        e.mem.bytes(from, len.min(0xf000_0000 - from))
+    };
+    cpu()
+        .lister
+        .list(&b, from)
+        .unwrap_or_else(|why| panic!("the code at {} could not be read: {why}", place(from)))
+}
+/// Whether `reg` (its byte name `low`) is read before it is written, before the first call.
+fn reads(l: &[String], reg: &str, low: &str) -> Option<bool> {
+    for i in l {
+        if i.starts_with("call") || i.starts_with("ret") || i.starts_with("jmp") {
+            break;
+        }
+        let has =
+            i.contains(reg) || i.contains(&format!(",{low}")) || i.contains(&format!(" {low},"));
+        if !has {
+            continue;
+        }
+        if ["mov", "setne", "sete"]
+            .iter()
+            .any(|m| i.starts_with(&format!("{m} {low},")) || i == &format!("{m} {low}"))
+            && !i.contains(reg)
+        {
+            return Some(false);
+        }
+        if *i == format!("push {reg}") {
+            continue;
+        }
+        // Filler between loops, and ways to set a register that name it twice: neither reads it
+        // (strpbrk, strrchr).
+        if *i == format!("lea {reg},[{reg}+0x0]") {
+            continue;
+        }
+        if [
+            format!("or {reg},0xffffffff"),
+            format!("and {reg},0x0"),
+            format!("sub {reg},{reg}"),
+        ]
+        .contains(i)
+        {
+            return Some(false);
+        }
+        let write = ["mov", "lea", "movzx", "movsx", "pop"]
+            .iter()
+            .any(|m| i.starts_with(&format!("{m} {reg}")))
+            && !i.get(m_len(i, reg)..).unwrap_or("").contains(reg)
+            || *i == format!("xor {reg},{reg}");
+        return Some(!write);
+    }
+    None
+}
+fn m_len(i: &str, reg: &str) -> usize {
+    i.find(reg).unwrap_or(0) + reg.len()
+}
+pub fn conv(e: &Engine, at: u32, given: Option<u32>) -> Conv {
+    if let Some(c) = cpu().convs.get(&at) {
+        return *c;
+    }
+    if let Some(&c) = cpu().kept.get(&(at, given)) {
+        cpu().convs.insert(at, c);
+        return c;
+    }
+    let l = listing(e, at, 0x4000);
+    if let Some(to) = l.first().and_then(|i| i.strip_prefix("jmp 0x")) {
+        let to = u32::from_str_radix(to, 16).unwrap();
+        if !(STUBS..STUBS + 0x2_0000).contains(&to) {
+            let c = conv(e, to, given);
+            cpu().convs.insert(at, c);
+            return c;
+        }
+    }
+    // A hook that ends in a jump through a pointer to what it replaced takes its words the same
+    // way.
+    if !TEXT.contains(&at) {
+        if let Some(j) = l
+            .iter()
+            .position(|i| i.starts_with("ret") || i.starts_with("jmp DWORD PTR ds:0x"))
+        {
+            if let Some(p) = l[j]
+                .strip_prefix("jmp DWORD PTR ds:0x")
+                .and_then(|x| u32::from_str_radix(x, 16).ok())
+            {
+                let to = if e.mem.is_mapped(p) { e.mem.u32(p) } else { 0 };
+                if TEXT.contains(&to)
+                    && l[..j].iter().filter(|i| i.starts_with("push")).count()
+                        == l[..j]
+                            .iter()
+                            .filter(|i| i.starts_with("pop") || i.starts_with("leave"))
+                            .count()
+                {
+                    let c = conv(e, to, given);
+                    cpu().convs.insert(at, c);
+                    return c;
+                }
+            }
+        }
+    }
+    // A jump straight into one of the exe's imports: the import's own words.
+    if TEXT.contains(&at) {
+        if let Some(s) = l
+            .first()
+            .and_then(|i| i.strip_prefix("jmp DWORD PTR ds:0x"))
+            .and_then(|x| u32::from_str_radix(x, 16).ok())
+        {
+            if let Some((_, (pop, words))) = cpu().slots.get(&s).cloned() {
+                let w = native_words(at).map_or(words, |n| n.0);
+                let c = Conv {
+                    this: false,
+                    words: w,
+                    pops: pop / 4,
+                    float: Some(false),
+                    edx: false,
+                };
+                note(format!(
+                    "import thunk {}: {w} words, {} popped",
+                    place(at),
+                    c.pops
+                ));
+                cpu().convs.insert(at, c);
+                return c;
+            }
+        }
+    }
+    let end = l
+        .iter()
+        .position(|i| i.starts_with("ret"))
+        .unwrap_or(l.len() - 1);
+    let pops = l[end]
+        .strip_prefix("ret 0x")
+        .map_or(0, |n| u32::from_str_radix(n, 16).unwrap_or(0) / 4);
+    let deepest = l[..=end]
+        .iter()
+        .filter_map(|i| {
+            let s = i.split("[ebp+0x").nth(1)?;
+            u32::from_str_radix(s.split(']').next()?, 16).ok()
+        })
+        .filter(|&n| (8..0x80).contains(&n))
+        .max()
+        .map_or(0, |n| (n - 8) / 4 + 1);
+    let this = reads(&l[..=end], "ecx", "cl").unwrap_or_else(|| {
+        // Never touched (a hook that hands it on) or only pushed: the caller's count of words
+        // tells.
+        let kept = l[..=end]
+            .iter()
+            .take_while(|i| !i.starts_with("call"))
+            .any(|i| i == "push ecx");
+        let stack = l[..=end]
+            .iter()
+            .any(|i| i.contains("[esp+0x") && !(kept && i.contains("[esp+0x4]")));
+        given
+            .or_else(|| native_words(at).map(|n| n.0))
+            .is_some_and(|g| {
+                if pops > 0 {
+                    g == pops + 1
+                } else {
+                    !stack && kept && deepest == 0 && g > 0
+                }
+            })
+    });
+    // The engine's own count settles it where the code pops its words.
+    let this = match native_words(at) {
+        Some((n, _)) if TEXT.contains(&at) && pops > 0 && (n == pops || n == pops + 1) => {
+            n == pops + 1
+        }
+        _ => this,
+    };
+    // A name that says cdecl or stdcall settles it: no `this`.
+    let this = this && !cpu().names.get(&at).is_some_and(|n| n.contains('F'));
+    let edx = this && reads(&l[..=end], "edx", "dl") == Some(true);
+    let words = if pops > 0 {
+        pops
+    } else {
+        native_words(at).map_or(deepest, |n| n.0.saturating_sub(this as u32))
+    };
+    let c = Conv {
+        this,
+        words,
+        pops,
+        float: native_words(at).map(|n| n.1),
+        edx,
+    };
+    cpu().convs.insert(at, c);
+    if TEXT.contains(&at) {
+        use std::io::Write;
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(kept_file(&cpu().lister))
+            .and_then(|mut f| {
+                f.write_all(
+                    format!(
+                        "{at:x} {} {} {} {} {} {}\n",
+                        given.map_or(-1, |g| g as i32),
+                        c.this as u8,
+                        c.words,
+                        c.pops,
+                        c.float.map_or(2, |f| f as u8),
+                        c.edx as u8
+                    )
+                    .as_bytes(),
+                )
+            });
+    }
+    c
+}
+/// What earlier runs of the same build worked out ([`conv`]): a build with other tables or other
+/// code has a file of its own.
+fn kept_file(lister: &Lister) -> PathBuf {
+    lister.folder.join(concat!(
+        "conventions-",
+        env!("SCRIPT_EXTENDER_BUILD"),
+        ".txt"
+    ))
+}
+/// Its rows; a line that is not whole is left out.
+fn read_kept(file: &Path) -> HashMap<(u32, Option<u32>), Conv> {
+    std::fs::read_to_string(file)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| {
+            let v: Vec<&str> = l.split(' ').collect();
+            if v.len() != 7 {
+                return None;
+            }
+            let n = |i: usize| v[i].parse::<i32>().ok();
+            let float = match n(5)? {
+                0 => Some(false),
+                1 => Some(true),
+                2 => None,
+                _ => return None,
+            };
+            Some((
+                (
+                    u32::from_str_radix(v[0], 16).ok()?,
+                    u32::try_from(n(1)?).ok(),
+                ),
+                Conv {
+                    this: n(2)? == 1,
+                    words: n(3)?.try_into().ok()?,
+                    pops: n(4)?.try_into().ok()?,
+                    float,
+                    edx: n(6)? == 1,
+                },
+            ))
+        })
+        .collect()
+}
+fn native_words(at: u32) -> Option<(u32, bool)> {
+    static T: std::sync::OnceLock<HashMap<u32, (u32, bool)>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        table!("native_words")
+            .lines()
+            .map(|l| {
+                let v: Vec<&str> = l.split(' ').collect();
+                (
+                    u32::from_str_radix(v[0], 16).unwrap(),
+                    (v[1].parse().unwrap(), v[2] == "1"),
+                )
+            })
+            .collect()
+    })
+    .get(&at)
+    .copied()
+}
+/// Direct3D, DirectInput and DirectSound methods of the engine: words (with `this`) and name.
+fn device_method(at: u32) -> Option<(u32, &'static str)> {
+    static T: std::sync::OnceLock<HashMap<u32, (u32, &'static str)>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        table!("com")
+            .lines()
+            .map(|l| {
+                let v: Vec<&str> = l.splitn(4, ' ').collect();
+                (
+                    u32::from_str_radix(v[0], 16).unwrap(),
+                    (v[1].parse().unwrap(), v[3]),
+                )
+            })
+            .collect()
+    })
+    .get(&at)
+    .copied()
+}
+fn takes_float(back: u32) -> bool {
+    if let Some(&f) = cpu().floats.get(&back) {
+        return f;
+    }
+    let mut d = iced_x86::Decoder::with_ip(32, bytes(back, 32), back as u64, 0);
+    let f = loop {
+        let i = d.decode();
+        if i.mnemonic() == iced_x86::Mnemonic::Add && i.op0_register() == iced_x86::Register::ESP {
+            continue;
+        }
+        break format!("{:?}", i.mnemonic()).starts_with('F');
+    };
+    cpu().floats.insert(back, f);
+    f
+}
+
+// ---- game functions as x86 ----
+#[allow(static_mut_refs)]
+fn allow(at: u32, end: u32) {
+    unsafe {
+        if RUNS.is_empty() {
+            RUNS.resize((TEXT.end - TEXT.start) as usize, 0);
+        }
+        RUNS[(at - TEXT.start) as usize..(end - TEXT.start) as usize].fill(1);
+    }
+    jit().forget(at, end);
+}
+/// Lets x86 code run this function's original code.
+pub fn original(s: u32) {
+    if !allowed(s) {
+        let end = end_of(s);
+        cpu().inner.insert(s);
+        allow(s, end);
+    }
+}
+/// Every game function written into since the last look runs as x86 from now on, for native callers
+/// too.
+#[inline(always)]
+pub fn take_patches(e: &mut Engine) {
+    if jit::DIRTY.load(std::sync::atomic::Ordering::Relaxed) {
+        take_now(e);
+    }
+}
+#[cold]
+#[inline(never)]
+fn take_now(e: &mut Engine) {
+    let pages = jit::written();
+    let mut w = vec![];
+    for p in pages {
+        let a = p << 12;
+        if !TEXT.contains(&a) {
+            continue;
+        }
+        let i = (a - TEXT.start) as usize;
+        let now = bytes(a, 4096);
+        let c = cpu();
+        for k in 0..4096 {
+            if now[k] != c.seen[i + k] {
+                c.seen[i + k] = now[k];
+                w.push(a + k as u32);
+            }
+        }
+        jit::protect(p);
+    }
+    if w.is_empty() {
+        return;
+    }
+    for x in &mut cpu().entries {
+        x.ready = false;
+    }
+    for at in w {
+        let i = (at - TEXT.start) as usize;
+        let s = start_of(at);
+        if cpu().routed.contains(&s) || cpu().seen[i] == cpu().original[i] {
+            continue;
+        }
+        let end = end_of(s);
+        if at < s || at >= end {
+            note(format!("patch at {at:08x}: in no function"));
+            continue;
+        }
+        if !e.is_registered(s) {
+            note(format!(
+                "patch at {at:08x}: {} is not a function of its own in the engine",
+                place(s)
+            ));
+        }
+        cpu().routed.insert(s);
+        allow(s, end);
+        e.register(s, entry_any);
+    }
+}
+/// What is known of a function the engine calls here.
+pub struct Entry {
+    ready: bool,
+    leaf: bool,
+    fp: bool,
+    quick: u8,
+    off: u32,
+    raw: bool,
+    k: Conv,
+    words: u32,
+}
+impl Entry {
+    fn none() -> Entry {
+        Entry {
+            ready: false,
+            leaf: false,
+            fp: false,
+            quick: 0,
+            off: 0,
+            raw: false,
+            k: Conv {
+                this: false,
+                words: 0,
+                pops: 0,
+                float: None,
+                edx: false,
+            },
+            words: u32::MAX,
+        }
+    }
+}
+static mut HAVE: [bool; 256] = [false; 256];
+static mut INDEX: *mut u32 = std::ptr::null_mut();
+#[inline(always)]
+fn entry(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
+    let i = unsafe { *INDEX.add(at as usize) } as usize;
+    let x = &mut cpu().entries[i];
+    if x.ready && x.words == n {
+        return x;
+    }
+    entry_new(e, at, n)
+}
+#[cold]
+#[inline(never)]
+fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
+    let mut i = unsafe { *INDEX.add(at as usize) } as usize;
+    if i == 0 {
+        i = cpu().entries.len();
+        cpu().entries.push(Entry::none());
+        unsafe {
+            *INDEX.add(at as usize) = i as u32;
+        }
+    }
+    let (mut quick, mut off) = (0, 0);
+    if TEXT.contains(&at) {
+        let b = bytes(at, 28);
+        if n == 1 {
+            if b[..9] == [0x8b, 0xc1, 0x85, 0xc0, 0x74, 2, 0x8b, 0, 0xc3] {
+                quick = 1;
+            } else if b[..2] == [0x8b, 0x41] && b[3] == 0xc3 {
+                quick = 2;
+                off = b[2] as i8 as u32;
+            } else if b[..6] == [0x8b, 0x81, 0x40, 2, 0, 0]
+                && b[6..28]
+                    == [
+                        0x3b, 5, 0x20, 0x70, 0x18, 1, 0x74, 10, 0xf7, 0x81, 0x48, 2, 0, 0, 0, 0, 4,
+                        0, 0x0f, 0x95, 0xc0, 0xc3,
+                    ]
+            {
+                quick = 3;
+            } else if b[..3] == [0x89, 0xc8, 0xc3] {
+                quick = 4;
+            }
+        }
+        if n == 2
+            && b[..16]
+                == [
+                    0x8b, 0x44, 0x24, 4, 0x8d, 0x14, 0x40, 0x8b, 0x41, 4, 0x8d, 4, 0x90, 0xc2, 4, 0,
+                ]
+        {
+            quick = 5;
+        }
+        if n == 3
+            && b[..14]
+                == [
+                    0x8b, 0x4c, 0x24, 4, 0x3b, 0x4c, 0x24, 8, 0x0f, 0x94, 0xc0, 0xc2, 8, 0,
+                ]
+        {
+            quick = 6;
+        }
+        if n == 2
+            && b[..19]
+                == [
+                    0x81, 0xc1, 0x9c, 0, 0, 0, 0x8b, 0x49, 4, 0x8b, 0x44, 0x24, 4, 0x8b, 4, 0x81,
+                    0xc2, 4, 0,
+                ]
+        {
+            quick = 7;
+        }
+        if n == 2
+            && b[..19]
+                == [
+                    0x8b, 0xc1, 0x8b, 0x4c, 0x24, 4, 0x89, 8, 0x85, 0xc9, 0x74, 4, 0xf0, 0xff,
+                    0x41, 4, 0xc2, 4, 0,
+                ]
+        {
+            quick = 8;
+        }
+        if n <= 2 && b[..3] == [0x8b, 0xc1, 0xc3] {
+            quick = 4;
+        }
+        if n == 2 && b[..9] == [0x8b, 0xc1, 0x85, 0xc0, 0x74, 2, 0x8b, 0, 0xc3] {
+            quick = 1;
+        }
+    }
+    let r = n == 2 && at >= 0x00ec_4000 && TEXT.contains(&at) && raw(at);
+    let k = if quick == 0 && !r {
+        conv(e, at, Some(n))
+    } else {
+        Entry::none().k
+    };
+    let leaf = quick == 0 && !r && jit::is_leaf(at, false);
+    let fp = !leaf && quick == 0 && !r && jit::is_leaf(at, true);
+    let x = &mut cpu().entries[i];
+    *x = Entry {
+        ready: true,
+        leaf: leaf || fp,
+        fp,
+        quick,
+        off,
+        raw: r,
+        k,
+        words: n,
+    };
+    x
+}
+/// Not small, but busy: the original asks the device only when a state changes, or calls mostly
+/// what a mod has replaced.
+const OWN_MORE: [u32; 18] = [
+    0x00e9_10a0,
+    0x00e8_8930,
+    0x0069_aee0,
+    0x0069_af10,
+    0x0045_3470,
+    0x00e8_9250,
+    0x00e8_92d0,
+    0x00e8_79e0,
+    0x00a7_fd90,
+    0x00e8_8780,
+    0x00e8_9410,
+    0x00b9_8540,
+    0x00e7_2c20,
+    0x00b9_9a90,
+    0x006c_23c0,
+    0x006c_24d0,
+    0x006c_2550,
+    0x006c_62d0,
+];
+fn own_more(a: u32) -> bool {
+    OWN_MORE.contains(&a)
+}
+const LEAF_FP_BACK: u32 = STUBS + 0x1_7fe0;
+const LEAF_BACK: u32 = STUBS + 0x1_7ff0; // where a leaf's return goes
+pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
+    let at = *e.call_stack.last().expect("called by address");
+    take_patches(e);
+    jit::own_gs();
+    let x = entry(e, at, words.len() as u32);
+    match x.quick {
+        0 => {}
+        1 => {
+            return Ret {
+                eax: if words[0] == 0 {
+                    0
+                } else {
+                    e.mem.u32(words[0])
+                },
+                ..Ret::default()
+            }
+        }
+        2 => {
+            return Ret {
+                eax: e.mem.u32(words[0].wrapping_add(x.off)),
+                ..Ret::default()
+            }
+        }
+        3 => {
+            let v = e.mem.u32(words[0] + 0x240);
+            let set = v != e.mem.u32(0x0118_7020) && e.mem.u32(words[0] + 0x248) & 0x4_0000 != 0;
+            return Ret {
+                eax: v & !0xff | set as u32,
+                ..Ret::default()
+            };
+        }
+        4 => {
+            return Ret {
+                eax: words[0],
+                ..Ret::default()
+            }
+        }
+        6 => {
+            return Ret {
+                eax: words[0] & !0xff | (words[1] == words[2]) as u32,
+                ..Ret::default()
+            }
+        }
+        7 => {
+            return Ret {
+                eax: e.mem.u32(
+                    e.mem
+                        .u32(words[0].wrapping_add(0xa0))
+                        .wrapping_add(words[1].wrapping_mul(4)),
+                ),
+                ..Ret::default()
+            }
+        }
+        8 => {
+            e.mem.set_u32(words[0], words[1]);
+            if words[1] != 0 {
+                unsafe {
+                    (*cpu()
+                        .base
+                        .add(words[1] as usize + 4)
+                        .cast::<std::sync::atomic::AtomicU32>())
+                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                }
+            }
+            return Ret {
+                eax: words[0],
+                ..Ret::default()
+            };
+        }
+        _ => {
+            return Ret {
+                eax: e
+                    .mem
+                    .u32(words[0] + 4)
+                    .wrapping_add(words[1].wrapping_mul(12)),
+                ..Ret::default()
+            }
+        }
+    }
+    // A replaced helper of the C runtime that takes its number in the FPU's register.
+    if x.raw {
+        let t = DATA + 0x40;
+        if e.mem.u8(t) != 0xdd {
+            e.mem.write(t, &[0xdd, 5]);
+            e.mem.set_u32(t + 2, DATA + 0x50);
+            e.mem.write(t + 6, &[0xff, 0x25]);
+            e.mem.set_u32(t + 8, DATA + 0x58);
+        }
+        e.mem.set_u32(DATA + 0x50, words[0]);
+        e.mem.set_u32(DATA + 0x54, words[1]);
+        e.mem.set_u32(DATA + 0x58, at);
+        return run(e, t, &[], 0, 0)
+            .unwrap_or_else(|why| panic!("x86 code {} stopped: {why}", place(at)));
+    }
+    let k = x.k;
+    let (mut ecx, mut edx, mut rest) = (0, 0, words);
+    if k.this && !rest.is_empty() {
+        ecx = rest[0];
+        rest = &rest[1..];
+    }
+    if k.edx && rest.len() as u32 > k.pops && !rest.is_empty() {
+        edx = rest[0];
+        rest = &rest[1..];
+    }
+    if x.leaf {
+        let t = e.thread_index();
+        let c = unsafe { &mut *ctx(t) };
+        if c.cache != 0 {
+            let old = (c.esp, c.engine);
+            c.engine = e;
+            let mut sp = (c.esp - 0x40) & !0xf;
+            let b = cpu().base;
+            for &a in rest.iter().rev() {
+                sp -= 4;
+                unsafe {
+                    b.add(sp as usize).cast::<u32>().write(a);
+                }
+            }
+            sp -= 4;
+            unsafe {
+                b.add(sp as usize)
+                    .cast::<u32>()
+                    .write(if x.fp { LEAF_FP_BACK } else { LEAF_BACK });
+            }
+            if x.fp {
+                let r = jit::leaf_fp(TEBS + 0x2000 * t as u32, at, sp, ecx, edx);
+                (c.esp, c.engine) = old;
+                return Ret {
+                    eax: r as u32,
+                    edx: (r >> 32) as u32,
+                    st0: if c.had != 0 { c.st0 } else { 0.0 },
+                };
+            }
+            let r = jit::leaf(TEBS + 0x2000 * t as u32, at, sp, ecx, edx);
+            (c.esp, c.engine) = old;
+            return Ret {
+                eax: r as u32,
+                edx: (r >> 32) as u32,
+                ..Ret::default()
+            };
+        }
+    }
+    run(e, at, rest, ecx, edx).unwrap_or_else(|why| panic!("x86 code {} stopped: {why}", place(at)))
+}
+
+fn ctx(k: usize) -> *mut Ctx {
+    unsafe {
+        cpu()
+            .base
+            .add((TEBS + 0x2000 * k as u32 + CTX) as usize)
+            .cast()
+    }
+}
+/// Runs x86 code at `at` until it returns.
+pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<Ret, String> {
+    jit::own_gs();
+    let k = e.thread_index();
+    assert!((k as u32) < THREADS, "a stack for thread {k}");
+    let fs = if unsafe { HAVE[k] } {
+        let at = TEBS + 0x2000 * k as u32;
+        let t = e.tls();
+        let b = cpu().base;
+        unsafe {
+            b.add((at + 0x1000 + 4 * b.add(0x0126_fd98).cast::<u32>().read()) as usize)
+                .cast::<u32>()
+                .write(t);
+        }
+        at
+    } else {
+        unsafe {
+            HAVE[k] = true;
+        }
+        teb(e, k)
+    };
+    let x = unsafe { &mut *ctx(k) };
+    if x.cache == 0 {
+        x.cache = jit().cache_at();
+        x.esp = STACKS + 0x4_0000 * (k as u32 + 1) - 0x100;
+        x.k = k as u32;
+    }
+    let (old_sp, old_e) = (x.esp, x.engine);
+    if old_sp < STACKS + 0x4_0000 * k as u32 + 0x4000 {
+        return Err("x86 stack used up".into());
+    }
+    let seh = e.mem.u32(fs);
+    let mut sp = (old_sp - 0x40) & !0xf;
+    let b = cpu().base;
+    for &a in args.iter().rev() {
+        sp -= 4;
+        unsafe {
+            b.add(sp as usize).cast::<u32>().write(a);
+        }
+    }
+    sp -= 4;
+    unsafe {
+        b.add(sp as usize).cast::<u32>().write(STUBS);
+    }
+    x.esp = sp;
+    x.ecx = ecx;
+    // A mod's shorter constructor may leave EAX alone: in the game it still holds the object there,
+    // as the original answers.
+    x.eax = ecx;
+    x.edx = edx;
+    x.eip = at;
+    x.engine = e;
+    let threw = jit::enter(fs);
+    let r = Ret {
+        eax: x.eax,
+        edx: x.edx,
+        st0: if x.had != 0 { x.st0 } else { 0.0 },
+    };
+    x.esp = old_sp;
+    x.engine = old_e;
+    if threw {
+        e.mem.set_u32(fs, seh);
+        let b = unsafe {
+            Box::from_raw(std::mem::take(&mut x.thrown) as *mut Box<dyn std::any::Any + Send>)
+        };
+        std::panic::resume_unwind(*b);
+    }
+    if e.mem.u32(fs) != seh {
+        note(format!("{}: left its exception frame", place(at)));
+        e.mem.set_u32(fs, seh);
+    }
+    take_patches(e);
+    Ok(r)
+}
+/// What stands at a guest address that x86 code calls and the host answers.
+pub struct Site {
+    at: u32,
+    what: What,
+    known: bool,
+}
+#[derive(Clone, Copy)]
+enum What {
+    Engine(Conv, u32),
+    Stub(u32),
+    Slot(u32, u32),
+    Device(u32),
+}
+fn threw(x: &mut Ctx, b: Box<dyn std::any::Any + Send>) -> u32 {
+    x.thrown = Box::into_raw(Box::new(b)) as u64;
+    2
+}
+
+/// x86 code called something of the host's. 0: go on at `eip`, 1: with a number on the FPU's stack,
+/// 2: something was thrown.
+pub unsafe extern "sysv64" fn cross(x: *mut Ctx, s: *mut Site) -> u32 {
+    let (x, s) = unsafe { (&mut *x, &mut *s) };
+    let e = unsafe { &mut *x.engine };
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cross_in(e, x, s))) {
+        Ok(f) => f as u32,
+        Err(b) => threw(x, b),
+    }
+}
+#[inline(always)]
+fn cross_in(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
+    take_patches(e);
+    if let What::Stub(i) = s.what {
+        cross_stub(e, x, s, i);
+        false
+    } else {
+        cross_engine(e, x, s)
+    }
+}
+/// A Windows call.
+fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
+    let esp = x.esp;
+    let back = e.mem.u32(esp);
+    let t = &cpu().stubs[i as usize];
+    let (what, pop) = (t.what, t.pop);
+    let ret = match what {
+        Do::Host(f) => {
+            let name = t.name.clone();
+            Ret {
+                eax: f(e, &Call { name, esp }),
+                ..Ret::default()
+            }
+        }
+        Do::Engine(f, words) => {
+            let w: Vec<u32> = (0..words).map(|i| e.mem.u32(esp + 4 + 4 * i)).collect();
+            f(e, &w)
+        }
+        Do::Zero => {
+            note(format!("Windows call answered with 0: {}", t.name));
+            Ret::default()
+        }
+        Do::Missing => panic!(
+            "Windows call not provided: {} (from {})",
+            t.name,
+            place(back)
+        ),
+    };
+    if s.known {
+        know(x, ret.eax);
+    }
+    x.esp = esp + 4 + pop;
+    x.eax = ret.eax;
+    x.edx = ret.edx;
+    x.eip = back;
+}
+/// The thread's id, for [`jit::Jit::known_thread`].
+#[cold]
+fn know(x: &mut Ctx, v: u32) {
+    unsafe {
+        (x as *mut Ctx)
+            .cast::<u8>()
+            .sub(CTX as usize)
+            .add(jit::KNOWN_THREAD as usize)
+            .cast::<u32>()
+            .write(v);
+    }
+}
+/// One of the engine's functions, by far the most frequent: the words read straight from the stack
+/// and nothing cleared first.
+#[inline(always)]
+fn cross_engine(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
+    let (esp, eip) = (x.esp, s.at);
+    let sp = unsafe { cpu().base.add(esp as usize).cast::<u32>() };
+    let back = unsafe { sp.read_unaligned() };
+    let (this, words, pop, float) = match s.what {
+        What::Engine(k, more) => (k.this as usize, k.words + more, k.pops * 4, k.float),
+        What::Slot(pop, words) => (0, words, pop, Some(false)),
+        What::Device(words) => (0, words, 4 * words, Some(false)),
+        What::Stub(_) => unreachable!(),
+    };
+    let float = float.unwrap_or_else(|| takes_float(back));
+    let words = words as usize;
+    assert!(words < 40);
+    let mut w = std::mem::MaybeUninit::<[u32; 41]>::uninit();
+    let p = w.as_mut_ptr().cast::<u32>();
+    let r = unsafe {
+        if this != 0 {
+            p.write(x.ecx);
+        }
+        for i in 0..words {
+            p.add(this + i).write(sp.add(1 + i).read_unaligned());
+        }
+        e.call(eip, std::slice::from_raw_parts(p, this + words))
+    };
+    if s.known {
+        know(x, r.eax);
+    }
+    x.esp = esp + 4 + pop;
+    x.eax = r.eax;
+    x.edx = r.edx;
+    x.eip = back;
+    if float {
+        x.st0 = r.st0;
+    }
+    float
+}
+/// Nothing stands at `eip` yet: a translation or a crossing is put there.
+pub unsafe extern "sysv64" fn miss(x: *mut Ctx) -> u32 {
+    let x = unsafe { &mut *x };
+    let e = unsafe { &mut *x.engine };
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        take_patches(e);
+        settle(e, x.eip, x);
+    })) {
+        Ok(()) => 0,
+        Err(b) => threw(x, b),
+    }
+}
+fn site(at: u32, what: What, known: bool) -> u64 {
+    let s = Box::new(Site { at, what, known });
+    let p = &*s as *const Site as u64;
+    cpu().sites.push(s);
+    p
+}
+fn cross_at(at: u32, what: What) {
+    let s = site(at, what, false);
+    jit().crossing(at, s);
+}
+fn range_of(eip: u32) -> std::ops::Range<u32> {
+    let s = start_of(eip);
+    s..end_of(s)
+}
+fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
+    let j = jit();
+    if j.at(eip) != 0 {
+        return;
+    }
+    let c = cpu();
+    let back = if x.esp > 0x1000 && e.mem.is_mapped(x.esp) {
+        e.mem.u32(x.esp)
+    } else {
+        0
+    };
+    if eip == LEAF_BACK || eip == LEAF_FP_BACK {
+        return j.leaf_leaving(eip, eip == LEAF_FP_BACK);
+    }
+    if (STUBS..STUBS + 0x2_0000).contains(&eip) {
+        let i = (eip - STUBS) / 8;
+        if i == 0 {
+            j.leaving(eip);
+        } else if c.stubs.get(i as usize).is_some_and(|s| s.name == "hTid") {
+            j.known_thread(eip, site(eip, What::Stub(i), true));
+        } else {
+            cross_at(eip, What::Stub(i));
+        }
+        return;
+    }
+    if TEXT.contains(&eip) {
+        if allowed(eip) {
+            return j.translate(eip, range_of(eip));
+        }
+        let s = start_of(eip);
+        let k = if eip == s && e.is_registered(eip) {
+            Some(conv(e, eip, None))
+        } else {
+            None
+        };
+        match k {
+            // A small function that calls nothing: its original runs here, without a crossing.
+            Some(_) if !raw(eip) && (jit::is_leaf(eip, true) || own_more(eip)) => {
+                let end = end_of(s);
+                c.inner.insert(s);
+                allow(s, end);
+                j.translate(eip, s..end);
+            }
+            Some(k) if !k.edx && !raw(eip) => {
+                let more = if c.names.get(&eip).is_some_and(|n| n.contains('E')) {
+                    12
+                } else {
+                    0
+                };
+                cross_at(eip, What::Engine(k, more));
+            }
+            // Not a function the engine has (a jump into the middle of one, a register convention):
+            // the original code runs.
+            _ => {
+                let end = end_of(s);
+                if eip >= end || c.inner.contains(&s) {
+                    panic!("no code at {} from {}", place(eip), place(back));
+                }
+                note(format!(
+                    "original code of {} runs for {}",
+                    place(eip),
+                    place(back)
+                ));
+                c.inner.insert(s);
+                allow(s, end);
+                j.translate(eip, s..end);
+            }
+        }
+        return;
+    }
+    if let Some((name, (pop, words))) = c.slots.get(&eip).cloned() {
+        if !e.is_registered(eip) {
+            panic!("the exe's import {name}: not in the engine");
+        }
+        if name == "GetCurrentThreadId" {
+            return j.known_thread(eip, site(eip, What::Slot(pop, words), true));
+        }
+        return cross_at(eip, What::Slot(pop, words));
+    }
+    if eip >= 0x7e00_0000 && e.is_registered(eip) {
+        let Some((n, _)) = device_method(eip) else {
+            panic!(
+                "call of the engine's device function {eip:08x} from {}",
+                place(back)
+            )
+        };
+        return cross_at(eip, What::Device(n));
+    }
+    if let Some(m) = module_at(eip) {
+        return j.translate(eip, m.base..m.end);
+    }
+    if e.mem.is_mapped(eip) && bytes(eip, 4) != [0; 4] {
+        return j.translate(eip, eip.saturating_sub(0x1000)..eip + 0x1000);
+    }
+    panic!(
+        "jump to {} (ecx {:x} eax {:x} esi {:x}), stack: {}",
+        place(eip),
+        x.ecx,
+        x.eax,
+        x.esi,
+        (0..200)
+            .map(|i| x.esp + 4 * i)
+            .filter(|&a| e.mem.is_mapped(a))
+            .map(|a| e.mem.u32(a))
+            .filter(|&v| is_code(v))
+            .take(10)
+            .map(place)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+}
+/// Runtime helpers that take the FPU's registers or EAX: their original code runs.
+fn raw(at: u32) -> bool {
+    static T: std::sync::OnceLock<std::collections::HashSet<u32>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        table!("raw")
+            .lines()
+            .map(|l| u32::from_str_radix(l, 16).unwrap())
+            .collect()
+    })
+    .contains(&at)
+}

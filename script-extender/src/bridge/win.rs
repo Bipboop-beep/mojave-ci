@@ -1,0 +1,1012 @@
+//! Where a DLL's import comes from: the small 32-bit helper (nt.dll), the handlers here, the
+//! engine's own
+//! Windows functions, Wine's 32-bit C runtime (its folder: [`set_runtime`]); else a stub that
+//! answers 0 and says so.
+use super::waits::WAITS;
+use super::x86::{self, cpu, note, pages, pop_of, put, run, stub, text, Call, Do, HostFn, TEXT};
+use engine_core::prelude::*;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::string::String;
+
+type Table = HashMap<&'static str, AbiFn>;
+/// The engine's Windows functions as they are.
+pub fn engine_functions() -> Table {
+    engine_platform::imports()
+        .into_iter()
+        .chain(engine_core::units::platform::imports())
+        .map(|(_, name, f)| (name, f))
+        .collect()
+}
+/// The Windows functions the DLLs get from the engine: its own, but for the main thread's waits.
+fn engine_table() -> &'static Table {
+    static T: std::sync::OnceLock<Table> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let mut t = engine_functions();
+        t.extend(WAITS.map(|(name, _, f)| (name, f)));
+        t
+    })
+}
+static RUNTIME: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+/// The folder of Wine's 32-bit DLLs.
+pub fn set_runtime(folder: PathBuf) {
+    let _ = RUNTIME.set(folder);
+}
+/// Loads one of the C runtime's DLLs.
+fn attach_runtime(e: &mut Engine, dll: &str) -> Result<x86::Module, String> {
+    let bytes = std::fs::read(
+        RUNTIME
+            .get()
+            .ok_or("no folder for the C runtime")?
+            .join(dll),
+    )
+    .map_err(|w| w.to_string())?;
+    attach(e, dll, None, &bytes)
+}
+fn runtime(dll: &str) -> Option<&'static str> {
+    if dll.starts_with("api-ms-win-crt") || dll.starts_with("ucrtbase") {
+        return Some("ucrtbase.dll");
+    }
+    [
+        "msvcp140_atomic_wait.dll",
+        "msvcp140.dll",
+        "vcruntime140.dll",
+        "msvcp140_1.dll",
+        "msvcp140_2.dll",
+        "msvcp140_codecvt_ids.dll",
+        "concrt140.dll",
+        "msvcp_win.dll",
+        "msvcr100.dll",
+        "msvcp100.dll",
+        "msvcr120.dll",
+        "msvcp120.dll",
+        "msvcr90.dll",
+    ]
+    .into_iter()
+    .find(|d| *d == dll)
+}
+pub fn resolve(e: &mut Engine, dll: &str, name: &str) -> u32 {
+    if let Some(d) = runtime(dll) {
+        let m = match find(d) {
+            Some(m) => m,
+            None => attach_runtime(e, d).unwrap_or_else(|w| panic!("{d}: {w}")),
+        };
+        return m.exports.get(name).copied().unwrap_or_else(|| {
+            note(format!("{d} has no {name}"));
+            stub(name, 0, Do::Missing)
+        });
+    }
+    if let Some(m) = find("nt.dll") {
+        if let Some(&v) = m.exports.get(name) {
+            if handler(name).is_none() {
+                return v;
+            }
+        }
+    }
+    windows(name)
+}
+fn windows(name: &str) -> u32 {
+    let pop = pop_of(name);
+    if let Some(f) = handler(name) {
+        return stub(name, pop.unwrap_or(0), Do::Host(f));
+    }
+    let Some(pop) = pop else {
+        return stub(name, 0, Do::Missing);
+    };
+    if let Some(&f) = engine_table().get(name) {
+        return stub(name, pop, Do::Engine(f, pop / 4));
+    }
+    stub(name, pop, Do::Zero)
+}
+fn find(name: &str) -> Option<x86::Module> {
+    let n = name
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap()
+        .to_ascii_lowercase();
+    cpu()
+        .modules
+        .iter()
+        .find(|m| m.name == n || m.name.strip_suffix(".dll") == Some(&n))
+        .cloned()
+}
+/// Loads a DLL and runs its `DllMain` (attach).
+pub fn attach(
+    e: &mut Engine,
+    name: &str,
+    file: Option<&Path>,
+    bytes: &[u8],
+) -> Result<x86::Module, String> {
+    // A damaged file must not end the game: what is wrong with it shows as an index out of range.
+    let m = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        x86::load(e, name, file, bytes, resolve)
+    }))
+    .unwrap_or_else(|_| Err("the file is damaged or needs something that is missing".into()))?;
+    if m.entry != 0 {
+        let r = run(e, m.entry, &[m.base, 1, 0], 0, 0).map_err(|w| format!("DllMain: {w}"))?;
+        if r.eax == 0 {
+            return Err("DllMain answered FALSE".into());
+        }
+    }
+    Ok(m)
+}
+pub fn wide(e: &Engine, at: u32) -> String {
+    let mut s = Vec::new();
+    let mut p = at;
+    while e.mem.u16(p) != 0 {
+        s.push(e.mem.u16(p));
+        p += 2;
+    }
+    String::from_utf16_lossy(&s)
+}
+fn set_wide(e: &mut Engine, to: u32, room: u32, t: &str) -> u32 {
+    let v: Vec<u8> = t
+        .encode_utf16()
+        .chain([0])
+        .flat_map(|u| u.to_le_bytes())
+        .collect();
+    let n = v.len() as u32 / 2;
+    if n > room {
+        return n;
+    }
+    e.mem.write(to, &v);
+    n - 1
+}
+fn set_text(e: &mut Engine, to: u32, room: u32, t: &str) -> u32 {
+    let n = t.len() as u32 + 1;
+    if n > room {
+        return n;
+    }
+    e.mem.write(to, t.as_bytes());
+    e.mem.set_u8(to + n - 1, 0);
+    n - 1
+}
+/// A call of one of the engine's own Windows functions.
+fn eng(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
+    let f = engine_table()
+        .get(name)
+        .copied()
+        .unwrap_or_else(|| panic!("the engine has no {name}"));
+    f(e, words).eax
+}
+/// The words of a `W` call with the path at argument `i` turned to the engine's code page, given to
+/// the `A` function.
+fn as_a(e: &mut Engine, name: &str, mut w: Vec<u32>, at: &[usize]) -> u32 {
+    let t: Vec<Vec<u8>> = at
+        .iter()
+        .map(|&i| {
+            if w[i] == 0 {
+                vec![0; 520]
+            } else {
+                let mut b: Vec<u8> = wide(e, w[i])
+                    .chars()
+                    .map(|c| if (c as u32) < 256 { c as u8 } else { b'?' })
+                    .collect();
+                b.push(0);
+                b
+            }
+        })
+        .collect();
+    e.with_stack(1100, |e, p| {
+        let mut q = p.addr();
+        for (k, &i) in at.iter().enumerate() {
+            if w[i] != 0 {
+                e.mem.write(q, &t[k]);
+                w[i] = q;
+                q += t[k].len() as u32;
+            }
+        }
+        eng(e, name, &w)
+    })
+}
+fn args(e: &Engine, c: &Call, n: u32) -> Vec<u32> {
+    (0..n).map(|i| c.arg(e, i)).collect()
+}
+pub fn error(e: &mut Engine, n: u32) {
+    let f = find("nt.dll").unwrap().exports["SetLastError"];
+    let _ = run(e, f, &[n], 0, 0);
+}
+/// The engine's file functions leave their error in its own kernel; the DLLs ask nt.dll's.
+fn file(e: &mut Engine, name: &str, w: &[u32]) -> u32 {
+    let r = eng(e, name, w);
+    let n = e.kernel.last_error;
+    error(e, n);
+    r
+}
+fn folder(e: &Engine) -> String {
+    String::from_utf8_lossy(&e.kernel.current_directory).into_owned()
+}
+pub fn host_path(e: &Engine, p: &str) -> PathBuf {
+    let p = p.strip_prefix("\\\\?\\").unwrap_or(p);
+    let full = if p.as_bytes().get(1) == Some(&b':') {
+        p.to_string()
+    } else {
+        format!("{}\\{}", folder(e), p.trim_start_matches(".\\"))
+    };
+    engine_platform::files::host_path(full.as_bytes())
+}
+/// Changes a `find` record of the A kind (0x140 bytes) to the W kind.
+fn find_w(e: &mut Engine, from: u32, to: u32) {
+    let b = e.mem.bytes(from, 44);
+    e.mem.write(to, &b);
+    let n = text(e, from + 44);
+    set_wide(e, to + 44, 260, &n);
+    e.mem.set_u16(to + 44 + 520, 0);
+}
+fn attributes(e: &mut Engine, a: u32, to: u32) -> u32 {
+    let v = eng(e, "GetFileAttributesA", &[a]);
+    if v == u32::MAX {
+        error(e, 2);
+        return 0;
+    }
+    let p = {
+        let t = text(e, a);
+        host_path(e, &t)
+    };
+    let n = std::fs::metadata(p).map_or(0, |m| m.len());
+    e.mem.write(to, &[0; 36]);
+    for (o, x) in [
+        (0, v),
+        (4, 0xd000_0000),
+        (8, 0x01d9_0000),
+        (12, 0xd000_0000),
+        (16, 0x01d9_0000),
+        (20, 0xd000_0000),
+        (24, 0x01d9_0000),
+        (28, (n >> 32) as u32),
+        (32, n as u32),
+    ] {
+        e.mem.set_u32(to + o, x);
+    }
+    1
+}
+fn module(e: &Engine, name: &str) -> u32 {
+    let n = name
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap()
+        .to_ascii_lowercase();
+    let _ = e;
+    if n.is_empty() || n.starts_with("falloutnv") {
+        return 0x0040_0000;
+    }
+    if let Some(d) = runtime(&n) {
+        return find(d).map_or(0, |m| m.base);
+    }
+    if let Some(m) = find(&n) {
+        return m.base;
+    }
+    if [
+        "kernel32",
+        "kernelbase",
+        "ntdll",
+        "user32",
+        "api-ms-win-core",
+        "advapi32",
+        "gdi32",
+        "shell32",
+    ]
+    .iter()
+    .any(|d| n.starts_with(d))
+    {
+        return find("nt.dll").unwrap().base;
+    }
+    note(format!("no module {name}"));
+    0
+}
+fn library(e: &mut Engine, name: &str) -> u32 {
+    if let Some(m) = Some(name)
+        .filter(|n| n.contains(['\\', '/']) || find(n).is_some())
+        .and_then(find)
+    {
+        return m.base;
+    }
+    if let Some(d) = runtime(&name.to_ascii_lowercase()) {
+        return find(d)
+            .or_else(|| attach_runtime(e, d).ok())
+            .map_or(0, |m| m.base);
+    }
+    let p = host_path(e, name);
+    if !p.is_file() {
+        let m = module(e, name);
+        if m == 0 {
+            error(e, 126);
+        }
+        return m;
+    }
+    let name = p.file_name().unwrap().to_string_lossy().into_owned();
+    match std::fs::read(&p)
+        .map_err(|w| w.to_string())
+        .and_then(|b| attach(e, &name, Some(&p), &b))
+    {
+        Ok(m) => {
+            eprintln!("script extender: {name} is loaded");
+            m.base
+        }
+        Err(w) => {
+            eprintln!("script extender: {name} could not be loaded: {w}");
+            error(e, 1114);
+            0
+        }
+    }
+}
+fn proc_address(e: &mut Engine, m: u32, n: u32) -> u32 {
+    let name = if n < 0x1_0000 {
+        format!("#{n}")
+    } else {
+        text(e, n)
+    };
+    if let Some(x) = cpu()
+        .modules
+        .iter()
+        .find(|x| x.base == m && x.name != "nt.dll")
+    {
+        return match x.exports.get(&name) {
+            Some(&v) => v,
+            None => {
+                let s = x.name.clone();
+                if !name.starts_with("NVSE") {
+                    note(format!("GetProcAddress: no {name} in {s}"));
+                }
+                error(e, 127);
+                0
+            }
+        };
+    }
+    if let Some(&v) = find("nt.dll").unwrap().exports.get(&name) {
+        return v;
+    }
+    if handler(&name).is_some()
+        || engine_table().contains_key(name.as_str()) && pop_of(&name).is_some()
+    {
+        return windows(&name);
+    }
+    note(format!("GetProcAddress: none for {name}"));
+    error(e, 127);
+    0
+}
+const GAME_PROC: u32 = 0x0086_a0a0;
+fn wndproc() -> &'static mut (u32,) {
+    static mut P: (u32,) = (GAME_PROC,);
+    #[allow(static_mut_refs)]
+    unsafe {
+        &mut P
+    }
+}
+/// The game's window procedure, once a DLL has put its own in front.
+fn window_message(e: &mut Engine, w: &[u32]) -> Ret {
+    let p = wndproc().0;
+    if p == GAME_PROC {
+        x86::original(p);
+    }
+    run(e, p, w, 0, 0).unwrap_or_else(|m| panic!("window procedure: {m}"))
+}
+fn maps() -> &'static mut HashMap<u32, u32> {
+    static mut M: Option<HashMap<u32, u32>> = None;
+    #[allow(static_mut_refs)]
+    unsafe {
+        M.get_or_insert_with(HashMap::new)
+    }
+}
+fn section(e: &mut Engine, path: &str, key: Option<&str>) -> Option<Vec<String>> {
+    let t = std::fs::read(host_path(e, path)).ok()?;
+    let t: String = t.iter().map(|&b| b as char).collect();
+    let names = |l: &str| {
+        l.trim()
+            .strip_prefix('[')
+            .and_then(|l| l.split(']').next())
+            .map(|s| s.trim().to_string())
+    };
+    match key {
+        None => Some(t.lines().filter_map(names).collect()),
+        Some(k) => {
+            let mut on = false;
+            let mut v = vec![];
+            for l in t.lines() {
+                if let Some(n) = names(l) {
+                    on = n.eq_ignore_ascii_case(k);
+                    continue;
+                }
+                let l = l.trim();
+                if on && !l.is_empty() && !l.starts_with(';') {
+                    v.push(l.to_string());
+                }
+            }
+            Some(v)
+        }
+    }
+}
+fn list(e: &mut Engine, v: Vec<String>, to: u32, room: u32) -> u32 {
+    let mut b: Vec<u8> = v
+        .iter()
+        .flat_map(|s| s.chars().map(|c| c as u8).chain([0]))
+        .collect();
+    if b.len() + 1 > room as usize {
+        b.truncate(room as usize - 2);
+        b.push(0);
+    }
+    let n = b.len() as u32;
+    b.push(0);
+    if n == 0 {
+        b.push(0);
+    }
+    e.mem.write(to, &b);
+    n
+}
+
+/// The engine's function `name` on the critical section that nt.dll asks about.
+fn section_call(e: &mut Engine, c: &Call, name: &str) -> u32 {
+    let section = c.arg(e, 0);
+    eng(e, name, &[section])
+}
+
+fn handler(name: &str) -> Option<HostFn> {
+    Some(match name {
+        // --- nt.dll's own questions ---
+        "hSleep" => |e, c| {
+            let n = c.arg(e, 0);
+            eng(e, "Sleep", &[n])
+        },
+        "hTid" => |e, _| eng(e, "GetCurrentThreadId", &[]),
+        "hSlot" => |e, _| e.thread_index() as u32,
+        // The engine keeps who holds a section beside the game's memory: a lock of a plugin's own
+        // making would not keep the game out.
+        "hInitSection" => |e, c| section_call(e, c, "InitializeCriticalSection"),
+        "hDeleteSection" => |e, c| section_call(e, c, "DeleteCriticalSection"),
+        "hEnterSection" => |e, c| section_call(e, c, "EnterCriticalSection"),
+        "hTrySection" => |e, c| section_call(e, c, "TryEnterCriticalSection"),
+        "hLeaveSection" => |e, c| section_call(e, c, "LeaveCriticalSection"),
+        "hNow" => |e, c| {
+            let w = args(e, c, 1);
+            eng(e, "GetSystemTimeAsFileTime", &w)
+        },
+        "hPages" => |e, c| pages(c.arg(e, 0)),
+        "hNote" => |e, c| {
+            note(format!("nt.dll: {}", text(e, c.arg(e, 0))));
+            0
+        },
+        "hUnhandled" => |e, c| {
+            let r = c.arg(e, 0);
+            let w = args(
+                e,
+                &Call {
+                    name: String::new(),
+                    esp: r.wrapping_sub(4),
+                },
+                10,
+            );
+            let mut st = vec![];
+            let mut p = c.esp;
+            while st.len() < 24 && e.mem.is_mapped(p) && p < c.esp + 0x3000 {
+                let v = e.mem.u32(p);
+                if x86::module_at(v).is_some_and(|m| m.code.iter().any(|r| r.contains(&v)))
+                    || TEXT.contains(&v)
+                {
+                    st.push(x86::place(v));
+                }
+                p += 4;
+            }
+            panic!(
+                "unhandled exception {:08x} at {} info {:x?}; stack: {}",
+                w[0],
+                x86::place(w[3]),
+                &w[5..],
+                st.join(", ")
+            )
+        },
+        // --- modules ---
+        "GetModuleHandleA" => |e, c| {
+            let n = c.arg(e, 0);
+            let t = if n == 0 { String::new() } else { text(e, n) };
+            module(e, &t)
+        },
+        "GetModuleHandleW" => |e, c| {
+            let n = c.arg(e, 0);
+            let t = if n == 0 { String::new() } else { wide(e, n) };
+            module(e, &t)
+        },
+        "GetModuleHandleExW" | "GetModuleHandleExA" => |e, c| {
+            let (f, n, to) = (c.arg(e, 0), c.arg(e, 1), c.arg(e, 2));
+            let m = if f & 4 != 0 {
+                x86::module_at(n).map_or(0x0040_0000, |m| m.base)
+            } else {
+                let t = if n == 0 {
+                    String::new()
+                } else if c.name.ends_with('W') {
+                    wide(e, n)
+                } else {
+                    text(e, n)
+                };
+                module(e, &t)
+            };
+            e.mem.set_u32(to, m);
+            (m != 0) as u32
+        },
+        "LoadLibraryA" | "LoadLibraryExA" => |e, c| {
+            let n = c.arg(e, 0);
+            let t = text(e, n);
+            library(e, &t)
+        },
+        "LoadLibraryW" | "LoadLibraryExW" => |e, c| {
+            let n = c.arg(e, 0);
+            let t = wide(e, n);
+            library(e, &t)
+        },
+        "FreeLibrary" => |_, _| 1,
+        "GetProcAddress" => |e, c| {
+            let (m, n) = (c.arg(e, 0), c.arg(e, 1));
+            proc_address(e, m, n)
+        },
+        "GetModuleFileNameA" | "GetModuleFileNameW" => |e, c| {
+            let (m, to, room) = (c.arg(e, 0), c.arg(e, 1), c.arg(e, 2));
+            let t = match cpu().modules.iter().find(|x| x.base == m) {
+                Some(x86::Module {
+                    file: Some(file), ..
+                }) => engine_core::exe::game_view(file),
+                Some(x) => format!("C:\\Windows\\SysWOW64\\{}", x.name),
+                None => format!("{}\\FalloutNV.exe", folder(e)),
+            };
+            if c.name.ends_with('W') {
+                set_wide(e, to, room, &t)
+            } else {
+                set_text(e, to, room, &t)
+            }
+        },
+        "GetSystemDirectoryA" | "GetWindowsDirectoryA" => |e, c| {
+            let (to, n) = (c.arg(e, 0), c.arg(e, 1));
+            set_text(e, to, n, "C:\\Windows\\SysWOW64")
+        },
+        "GetSystemDirectoryW" => |e, c| {
+            let (to, n) = (c.arg(e, 0), c.arg(e, 1));
+            set_wide(e, to, n, "C:\\Windows\\SysWOW64")
+        },
+        "GetCurrentDirectoryW" => |e, c| {
+            let t = folder(e);
+            let (n, to) = (c.arg(e, 0), c.arg(e, 1));
+            set_wide(e, to, n, &t)
+        },
+        "GetCurrentDirectoryA" => |e, c| {
+            let t = folder(e);
+            let (n, to) = (c.arg(e, 0), c.arg(e, 1));
+            set_text(e, to, n, &t)
+        },
+        "VirtualProtect" => |e, c| {
+            x86::take_patches(e);
+            let old = c.arg(e, 3);
+            if old != 0 {
+                e.mem.set_u32(old, 0x40);
+            }
+            1
+        },
+        "VirtualProtectEx" => |e, c| {
+            x86::take_patches(e);
+            let old = c.arg(e, 4);
+            if old != 0 {
+                e.mem.set_u32(old, 0x40);
+            }
+            1
+        },
+        "VirtualQuery" => |e, c| {
+            let (at, to) = (c.arg(e, 0), c.arg(e, 1));
+            let p = at & !0xfff;
+            let on = TEXT.contains(&at) || e.mem.is_mapped(at);
+            let m = x86::module_at(at)
+                .map_or(if at < 0x0127_4000 { 0x0040_0000 } else { p }, |m| m.base);
+            for (i, v) in [
+                p,
+                m,
+                0x40,
+                0x1000,
+                if on { 0x1000 } else { 0x1_0000 },
+                if on { 0x40 } else { 1 },
+                0x2_0000,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                e.mem.set_u32(to + 4 * i as u32, v);
+            }
+            28
+        },
+        "WriteProcessMemory" => |e, c| {
+            let (to, from, n) = (c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));
+            let f = find("vcruntime140.dll").unwrap().exports["memcpy"];
+            let _ = run(e, f, &[to, from, n], 0, 0);
+            1
+        },
+        "ReadProcessMemory" => |e, c| {
+            let (from, to, n) = (c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));
+            let b = x86::guest(e, from, n);
+            e.mem.write(to, &b);
+            1
+        },
+        "OutputDebugStringA" | "OutputDebugStringW" => |_, _| 0,
+        "MessageBoxA" => |e, c| {
+            eprintln!(
+                "MCI: a mod says: {}: {}",
+                text(e, c.arg(e, 2)),
+                text(e, c.arg(e, 1))
+            );
+            1
+        },
+        "MessageBoxW" => |e, c| {
+            let said = |e: &Engine, at: u32| match at {
+                0 => String::new(),
+                _ => wide(e, at),
+            };
+            let (title, body) = (c.arg(e, 2), c.arg(e, 1));
+            eprintln!("MCI: a mod says: {}: {}", said(e, title), said(e, body));
+            1
+        },
+        // In the words the host knows as an end the game asked for, not a stop.
+        "ExitProcess" | "TerminateProcess" => |e, c| {
+            let code = c.arg(e, u32::from(c.name == "TerminateProcess"));
+            let from = x86::place(e.mem.u32(c.esp));
+            panic!("ExitProcess({code}): the game ended its process ({from} asked for it)")
+        },
+        // --- files: the engine's own functions, which keep every write out of the game's folder
+        // ---
+        "CreateFileA" => |e, c| {
+            let w = args(e, c, 7);
+            file(e, "CreateFileA", &w)
+        },
+        "CreateFileW" => |e, c| {
+            let w = args(e, c, 7);
+            let r = as_a(e, "CreateFileA", w, &[0]);
+            let n = e.kernel.last_error;
+            error(e, n);
+            r
+        },
+        "CreateFile2" => |e, c| {
+            let w = args(e, c, 5);
+            let r = as_a(
+                e,
+                "CreateFileA",
+                vec![w[0], w[1], w[2], 0, w[3], 0x80, 0],
+                &[0],
+            );
+            let n = e.kernel.last_error;
+            error(e, n);
+            r
+        },
+        "ReadFile" | "WriteFile" => |e, c| {
+            let w = args(e, c, 5);
+            file(
+                e,
+                if c.name == "ReadFile" {
+                    "ReadFile"
+                } else {
+                    "WriteFile"
+                },
+                &w,
+            )
+        },
+        "SetFilePointer" => |e, c| {
+            let w = args(e, c, 4);
+            error(e, 0);
+            eng(e, "SetFilePointer", &w)
+        },
+        "SetFilePointerEx" => |e, c| {
+            let w = args(e, c, 5);
+            e.with_stack(8, |e, p| {
+                let p = p.addr();
+                e.mem.set_u32(p, w[2]);
+                let lo = eng(e, "SetFilePointer", &[w[0], w[1], p, w[4]]);
+                if w[3] != 0 {
+                    let hi = e.mem.u32(p);
+                    e.mem.set_u32(w[3], lo);
+                    e.mem.set_u32(w[3] + 4, hi);
+                }
+                1
+            })
+        },
+        "GetFileSize" => |e, c| {
+            let w = args(e, c, 2);
+            e.with_stack(8, |e, p| {
+                let p = p.addr();
+                if eng(e, "GetFileSizeEx", &[w[0], p]) == 0 {
+                    return u32::MAX;
+                }
+                if w[1] != 0 {
+                    let h = e.mem.u32(p + 4);
+                    e.mem.set_u32(w[1], h);
+                }
+                e.mem.u32(p)
+            })
+        },
+        "GetFileInformationByHandleEx" => |e, c| {
+            let w = args(e, c, 4);
+            e.mem.write(w[2], &vec![0; w[3] as usize]);
+            if w[1] == 1 {
+                eng(e, "GetFileSizeEx", &[w[0], w[2]]);
+                let (l, h) = (e.mem.u32(w[2]), e.mem.u32(w[2] + 4));
+                e.mem.set_u32(w[2] + 8, l);
+                e.mem.set_u32(w[2] + 12, h);
+                e.mem.set_u32(w[2] + 16, 1);
+            }
+            1
+        },
+        "GetFileAttributesA" => |e, c| {
+            let w = args(e, c, 1);
+            file(e, "GetFileAttributesA", &w)
+        },
+        "GetFileAttributesW" => |e, c| {
+            let w = args(e, c, 1);
+            let r = as_a(e, "GetFileAttributesA", w, &[0]);
+            if r == u32::MAX {
+                error(e, 2);
+            }
+            r
+        },
+        "GetFileAttributesExA" => |e, c| {
+            let w = args(e, c, 3);
+            attributes(e, w[0], w[2])
+        },
+        "GetFileAttributesExW" => |e, c| {
+            let w = args(e, c, 3);
+            let mut b: Vec<u8> = wide(e, w[0]).chars().map(|c| c as u8).collect();
+            b.push(0);
+            e.with_stack(b.len() as u32, |e, p| {
+                e.mem.write(p.addr(), &b);
+                attributes(e, p.addr(), w[2])
+            })
+        },
+        "PathIsDirectoryA" | "PathFileExistsA" => |e, c| {
+            let w = args(e, c, 1);
+            let r = eng(e, "GetFileAttributesA", &w);
+            (r != u32::MAX && (c.name == "PathFileExistsA" || r & 0x10 != 0)) as u32
+        },
+        "FindFirstFileA" => |e, c| {
+            let w = args(e, c, 2);
+            file(e, "FindFirstFileA", &w)
+        },
+        "FindFirstFileExA" => |e, c| {
+            let w = args(e, c, 3);
+            file(e, "FindFirstFileA", &[w[0], w[2]])
+        },
+        "FindFirstFileW" | "FindFirstFileExW" => |e, c| {
+            let (n, to) = (
+                c.arg(e, 0),
+                c.arg(e, if c.name == "FindFirstFileW" { 1 } else { 2 }),
+            );
+            e.with_stack(0x140, |e, p| {
+                let p = p.addr();
+                let h = as_a(e, "FindFirstFileA", vec![n, p], &[0]);
+                let n = e.kernel.last_error;
+                error(e, n);
+                if h != u32::MAX {
+                    find_w(e, p, to);
+                }
+                h
+            })
+        },
+        "FindNextFileA" => |e, c| {
+            let w = args(e, c, 2);
+            file(e, "FindNextFileA", &w)
+        },
+        "FindNextFileW" => |e, c| {
+            let w = args(e, c, 2);
+            e.with_stack(0x140, |e, p| {
+                let p = p.addr();
+                let h = file(e, "FindNextFileA", &[w[0], p]);
+                if h != 0 {
+                    find_w(e, p, w[1]);
+                }
+                h
+            })
+        },
+        "CreateDirectoryW" | "DeleteFileW" => |e, c| {
+            let w = args(e, c, 2);
+            let n = if c.name == "DeleteFileW" { 1 } else { 2 };
+            let a = if n == 1 {
+                "DeleteFileA"
+            } else {
+                "CreateDirectoryA"
+            };
+            as_a(e, a, w[..n].to_vec(), &[0])
+        },
+        "MoveFileExA" => |e, c| {
+            let w = args(e, c, 2);
+            if w[1] == 0 {
+                eng(e, "DeleteFileA", &w[..1])
+            } else {
+                eng(e, "DeleteFileA", &w[1..]);
+                file(e, "MoveFileA", &w)
+            }
+        },
+        "MoveFileExW" => |e, c| {
+            let w = args(e, c, 2);
+            as_a(e, "DeleteFileA", vec![w[1]], &[0]);
+            as_a(e, "MoveFileA", w, &[0, 1])
+        },
+        "GetFullPathNameW" => |e, c| {
+            let (n, room, to, part) = (c.arg(e, 0), c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));
+            let t = wide(e, n).replace('/', "\\");
+            let t = if t.as_bytes().get(1) == Some(&b':') {
+                t
+            } else {
+                format!("{}\\{}", folder(e), t.trim_start_matches(".\\"))
+            };
+            let k = t.rfind('\\').map_or(0, |i| i + 1);
+            if part != 0 {
+                e.mem.set_u32(part, to + 2 * k as u32);
+            }
+            set_wide(e, to, room, &t)
+        },
+        "SetEndOfFile" | "FlushFileBuffers" => |_, _| 1,
+        "GetTempPathA" => |e, c| {
+            let (n, to) = (c.arg(e, 0), c.arg(e, 1));
+            set_text(e, to, n, "C:\\Temp\\")
+        },
+        // A mapping is the file read into memory; a write to it does not go back.
+        "CreateFileMappingA" | "CreateFileMappingW" => |e, c| {
+            let (h, n) = (c.arg(e, 0), c.arg(e, 4));
+            e.with_stack(16, |e, p| {
+                let p = p.addr();
+                let size = if h == u32::MAX {
+                    n
+                } else {
+                    eng(e, "GetFileSizeEx", &[h, p]);
+                    e.mem.u32(p)
+                };
+                if size == 0 {
+                    return 0;
+                }
+                let at = pages(size + 16);
+                if at == 0 {
+                    return 0;
+                }
+                if h != u32::MAX {
+                    eng(e, "SetFilePointer", &[h, 0, 0, 0]);
+                    eng(e, "ReadFile", &[h, at, size, p, 0]);
+                }
+                let id = 0x5a00_0000 + 4 * maps().len() as u32;
+                maps().insert(id, at);
+                id
+            })
+        },
+        "MapViewOfFile" => |e, c| maps().get(&c.arg(e, 0)).map_or(0, |a| a + c.arg(e, 3)),
+        "UnmapViewOfFile" => |_, _| 1,
+        "CloseHandle" => |e, c| {
+            let h = c.arg(e, 0);
+            if h & 0xff00_0000 == 0x5a00_0000 {
+                return 1;
+            }
+            eng(e, "CloseHandle", &[h])
+        },
+        "MapAndLoad" => |e, c| {
+            let (n, to) = (c.arg(e, 0), c.arg(e, 2));
+            let mut t = text(e, n);
+            let d = c.arg(e, 1);
+            if d != 0 && !t.contains('\\') {
+                t = format!("{}\\{t}", text(e, d).trim_end_matches('\\'));
+            }
+            let Ok(b) = std::fs::read(host_path(e, &t)) else {
+                note(format!("MapAndLoad: no {t}"));
+                return 0;
+            };
+            let at = pages(b.len() as u32 + 16);
+            if at == 0 {
+                return 0;
+            }
+            e.mem.write(at, &b);
+            let nt = at + e.mem.u32(at + 60);
+            let sec = nt + 24 + e.mem.u16(nt + 20) as u32;
+            for (i, v) in [
+                n,
+                u32::MAX,
+                at,
+                nt,
+                sec,
+                e.mem.u16(nt + 6) as u32,
+                sec,
+                e.mem.u16(nt + 22) as u32,
+                0,
+                0,
+                0,
+                b.len() as u32,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                e.mem.set_u32(to + 4 * i as u32, v);
+            }
+            1
+        },
+        "UnMapAndLoad" => |_, _| 1,
+        // --- INI files ---
+        "GetPrivateProfileSectionNamesA" => |e, c| {
+            let w = args(e, c, 3);
+            let p = text(e, w[2]);
+            let v = section(e, &p, None).unwrap_or_default();
+            list(e, v, w[0], w[1])
+        },
+        "GetPrivateProfileSectionA" => |e, c| {
+            let w = args(e, c, 4);
+            let (k, p) = (text(e, w[0]), text(e, w[3]));
+            let v = section(e, &p, Some(&k)).unwrap_or_default();
+            list(e, v, w[1], w[2])
+        },
+        // --- clocks and threads not in the engine's table ---
+        "GetTickCount64" => |e, _| eng(e, "GetTickCount", &[]),
+        "GetSystemTimePreciseAsFileTime" => |e, c| {
+            let w = args(e, c, 1);
+            eng(e, "GetSystemTimeAsFileTime", &w)
+        },
+        "QueryPerformanceCounter" | "QueryPerformanceFrequency" => |e, c| {
+            let w = args(e, c, 1);
+            eng(
+                e,
+                if c.name.ends_with('r') {
+                    "QueryPerformanceCounter"
+                } else {
+                    "QueryPerformanceFrequency"
+                },
+                &w,
+            )
+        },
+        "WaitForSingleObjectEx" => |e, c| {
+            let w = args(e, c, 2);
+            eng(e, "WaitForSingleObject", &w)
+        },
+        "CreateEventW" => |e, c| {
+            let w = args(e, c, 3);
+            eng(e, "CreateEventA", &[w[0], w[1], w[2], 0])
+        },
+        "CreateEventExW" => |e, c| {
+            let f = c.arg(e, 2);
+            eng(e, "CreateEventA", &[0, f & 1, f >> 1 & 1, 0])
+        },
+        "CreateToolhelp32Snapshot" => |_, _| u32::MAX,
+        "GetKeyboardState" => |e, c| {
+            let p = c.arg(e, 0);
+            e.mem.write(p, &[0; 256]);
+            1
+        },
+        "GetKeyboardLayout" => |_, _| 0x0409_0409,
+        "GetWindowLongA" => |e, c| {
+            let w = args(e, c, 2);
+            if w[1] as i32 == -4 {
+                return wndproc().0;
+            }
+            eng(e, "GetWindowLongA", &w)
+        },
+        "SetWindowLongA" => |e, c| {
+            let w = args(e, c, 3);
+            if w[1] as i32 != -4 {
+                note(format!("SetWindowLongA({}) ignored", w[1] as i32));
+                return 0;
+            }
+            let old = wndproc().0;
+            wndproc().0 = w[2];
+            e.register(GAME_PROC, window_message);
+            old
+        },
+        "CallWindowProcA" => |e, c| {
+            let w = args(e, c, 5);
+            if w[0] == GAME_PROC {
+                x86::original(GAME_PROC);
+            }
+            run(e, w[0], &w[1..], 0, 0).map_or_else(|m| panic!("window procedure: {m}"), |r| r.eax)
+        },
+        "GetForegroundWindow" => |e, _| e.mem.u32(0x011d_ea0c).max(1),
+        "FormatMessageA" => |e, c| {
+            let (f, to, n) = (c.arg(e, 0), c.arg(e, 4), c.arg(e, 5));
+            let t = format!("error {}", c.arg(e, 2));
+            if f & 0x100 != 0 {
+                let p = put(e, format!("{t}\0").as_bytes());
+                e.mem.set_u32(to, p);
+                t.len() as u32
+            } else {
+                set_text(e, to, n, &t)
+            }
+        },
+        "GetComputerNameA" => |e, c| {
+            let (to, n) = (c.arg(e, 0), c.arg(e, 1));
+            e.mem.set_u32(n, 2);
+            set_text(e, to, 3, "PC");
+            1
+        },
+        _ => return None,
+    })
+}

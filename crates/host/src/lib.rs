@@ -356,6 +356,9 @@ impl Host {
         load_adapter_table(&mut engine, data)?;
         start_cinit_float(&mut engine, &mut movement);
         let static_init = engine::static_init::run(&mut engine, &STAND_INS);
+        if let Some(call) = AFTER_STATIC_INIT.get() {
+            call(&mut engine)?;
+        }
         // A skipped initializer leaves its global (a setting among them) unbuilt, silently
         // null for the code that reads it later: a strict run names each one on stderr.
         if !movement.probe {
@@ -711,6 +714,17 @@ pub fn texture_cache_path() -> Option<PathBuf> {
             std::env::var_os("LOCALAPPDATA")
                 .map(|d| PathBuf::from(d).join("mojave-ci").join("d3dx-cache"))
         })
+}
+
+/// See [`set_after_static_init`].
+static AFTER_STATIC_INIT: std::sync::OnceLock<fn(&mut Engine) -> Result<(), String>> =
+    std::sync::OnceLock::new();
+
+/// Has [`Host::start_with`] call `call` once the game's static initializers have run and before
+/// its `main` does: where the original game loads a script extender (`script-extender/`).
+/// An error stops the start with its text. The first call counts; without one nothing changes.
+pub fn set_after_static_init(call: fn(&mut Engine) -> Result<(), String>) {
+    let _ = AFTER_STATIC_INIT.set(call);
 }
 
 /// Runs what the platform layer runs before it ends the process itself (`engine_platform::on_exit`:
