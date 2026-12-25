@@ -42,7 +42,6 @@ pub static FIXES: &[Fix] = &[
     DEAD_LIGHTS,
     THREAD_HEAP,
     crate::half_loaded_move::FIX,
-    crate::player_high_process::FIX,
     crate::grid_shift_wait::FIX,
     TEXTURE_READ_FIRST,
     PART_LOCK_BEFORE_FACE_GEN,

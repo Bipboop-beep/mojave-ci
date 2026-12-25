@@ -38,7 +38,6 @@ pub mod mod_fit_worn;
 pub mod native_inflate;
 pub mod patch_data;
 pub mod pause_backdrop_covers;
-pub mod player_high_process;
 pub mod player_move;
 pub mod quit_audio_stop;
 pub mod report_place;

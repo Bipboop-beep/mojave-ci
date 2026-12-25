@@ -3250,7 +3250,6 @@ const FIX_ROWS: &[(&str, bool)] = &[
     ("NV_MOD_WORN", true),
     ("NV_PART_LOCK_FACE_GEN", true),
     ("NV_PAUSE_BACKDROP_COVERS_SCREEN", true),
-    ("NV_PLAYER_HIGH_PROCESS", true),
     ("NV_QUIT_AUDIO_STOP", true),
     ("NV_SCRIPTS_AFTER_AI_TASKS", true),
     ("NV_SHADER_WARM", true),
