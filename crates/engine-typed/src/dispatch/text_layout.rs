@@ -2077,8 +2077,6 @@ pub fn load(e: &mut Engine, this: Ptr<Font>) {
         let data = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x3928u32]).u32();
         e.set(this, Font::pFontData, data);
         let size = e.vcall(file, 0x28, &args![]).u32();
-
-        let size = e.site(0x00a1_54dd, &[size]).unwrap_or(size);
         let data = e.get(this, Font::pFontData);
         file_read(e, file, data, size);
         super::menu_archive::delete_file(e, file);
@@ -3615,14 +3613,7 @@ pub fn manager_calculate_string_dimensions(
     start: i32,
 ) -> Ptr {
     let out = result.addr();
-
-    let last = e
-        .site(
-            0x00a1_b032,
-            &[u32::from_ne_bytes(font.to_ne_bytes()), this.addr()],
-        )
-        .map_or(8, |n| i32::from_ne_bytes(n.to_ne_bytes()));
-    if !(1..=last).contains(&font) || text == 0 {
+    if !(1..=8).contains(&font) || text == 0 {
         for k in 0..3 {
             let v: u32 = e.global(DIMENSIONS_START + 4 * k);
             e.mem.set_u32(out + 4 * k, v);

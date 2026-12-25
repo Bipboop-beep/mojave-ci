@@ -12,9 +12,10 @@
 //! dismemberment record and form, the settings, the C runtime's cast, `memset` and `atol`), and
 //! so are `Actor::ReloadTargets` (`008b0b00`, [`super::actor_reactions`]) and the body part's model
 //! (`008b3fe0`, [`super::actor_dismember`]). Every slot is called through the slot, and every other
-//! callee by address, as the exe calls it, the impact data lookup (`0058e9d0`) and the message
-//! (`005b5e40`), which an extender can override. The compiler's exception frames are not modelled;
-//! the locals the callees get pointers to sit at the translation's offsets in a frame of its size.
+//! callee by address, as the exe calls it, the impact data lookup (`0058e9d0`, the wrapped
+//! family's) and the message (`005b5e40`, which an extender can override) among them. The
+//! compiler's exception frames are not modelled; the locals the callees get pointers to sit at the
+//! translation's offsets in a frame of its size.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Most floats are moved: a float the exe passes with `FLD`/`FSTP` is quieted as `FLD` quiets it.
@@ -877,7 +878,7 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
 
 /// [`limb_piece`]'s impact effects: the body part's impact data set (the explosion's +0xa4 with
 /// `explode`, the dismemberment's +0xa0 otherwise) asked for the base form's impact data
-/// (`0058e9d0`, by address: an extender can override it); with a model there and the actor's
+/// (`0058e9d0`, by address: it is the wrapped family's); with a model there and the actor's
 /// critical stage 0, a particle effect (`00689210`) per enabled target (the parent, then the clone
 /// with the inverse rotation), each with decals when the impact data has a texture set (+0x48).
 fn impact_effects(

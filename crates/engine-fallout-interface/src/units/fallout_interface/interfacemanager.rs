@@ -1899,11 +1899,7 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
 /// creates the HUD main menu and marks the manager initialized.
 pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>) {
     with_scope_guard(e, 0x29b, |e| {
-        // JIP's seam at the font manager's start (`0x70B285`; no words): answered, its own start
-        // ran in place of the game's.
-        if e.site(0x0070_b285, &[]).is_none() {
-            e.call(FONT_MANAGER_INIT, &args![]);
-        }
+        e.call(FONT_MANAGER_INIT, &args![]);
         let cursor = construct_new(e, OPERATOR_NEW, 0x48, |e, block| {
             e.call(0x0070_b5d0, &engine_core::args![block.cast::<()>()])
                 .ptr::<()>()
@@ -3358,23 +3354,12 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
             console_wanted = true;
         }
     }
-    // JIP LN NVSE's G58 at `0x0070E5FE` (group GA's row and handler, a fix row: the call
-    // becomes ToggleConsoleHook): the seam with the call's three words answers the query in
-    // its place. One load while JIP's fixes are not in.
-    let jip_key = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0070_e5fe, &[state.controls, 0x1d, 1])
-    } else {
-        None
-    };
-    let key = match jip_key {
-        Some(answer) => answer,
-        None => e
-            .call(
-                CONTROLS_QUERY_00A24660,
-                &args![state.controls, 0x1du32, 1u32],
-            )
-            .u32(),
-    };
+    let key = e
+        .call(
+            CONTROLS_QUERY_00A24660,
+            &args![state.controls, 0x1du32, 1u32],
+        )
+        .u32();
     if key != 0 || console_wanted {
         state.console = e.call(MENU_CONSOLE_INSTANCE, &args![1u32]).u32();
         e.call(CLEAR_KEYSTROKES, &args![state.controls]);
@@ -9111,36 +9096,6 @@ mod tests {
         assert_eq!(e.get(m, InterfaceManager::bFirstInit), 1);
     }
 
-    /// JIP's seam at the font manager's start (`0x70B285`): answered, the game's start is not
-    /// called; not answered, it is, once.
-    #[test]
-    fn init_second_font_manager_seam() {
-        for answered in [false, true] {
-            let (mut e, m) = init_world();
-            e.put_vtable(TILE_IMAGE_VTABLE, &[0, 0x0900_0020]);
-            recorder(&mut e, 0x0900_0020, 0);
-            echo(&mut e, TILE_CONSTRUCT);
-            let (cursor_root, _) = virtual_object(&mut e, &[(0xdc, 0x0900_0021)], 0);
-            e.set(m, InterfaceManager::pCursorRoot, cursor_root);
-            returns(&mut e, TILE_IMAGE_NODE, 0x5555);
-            returns(&mut e, HUD_MAIN_MENU_CREATE, 0x8888);
-            returns(&mut e, STRING_HOLDER_GET, 0x6666);
-            returns(&mut e, NI_POINTER_GET, 0x4040);
-            if answered {
-                e.on_site_for_test(0x0070_b285, |_, w| {
-                    assert!(w.is_empty());
-                    Some(1)
-                });
-            }
-            interface_manager_init_second(&mut e, m);
-            assert_eq!(
-                calls(&e, FONT_MANAGER_INIT).len(),
-                usize::from(!answered),
-                "answered: {answered}"
-            );
-        }
-    }
-
     #[test]
     fn init_second_creates_the_cursor_the_shadow_nodes_and_the_hud() {
         let (mut e, m) = init_world();
@@ -9192,6 +9147,8 @@ mod tests {
             calls(&e, SHADER_ACCUMULATOR_SET_194),
             vec![vec![0x4040, shadow], vec![0x4040, shadow]]
         );
+        // The font manager is started, once.
+        assert_eq!(calls(&e, FONT_MANAGER_INIT).len(), 1);
         // The HUD menu is shown and the manager is initialized.
         assert!(calls(&e, TILE_SET_INT).contains(&vec![0x8888, 0xfa3, 0]));
         assert_eq!(calls(&e, HUD_MAIN_MENU_SET_MENU_MODE), vec![vec![4]]);
@@ -13138,96 +13095,58 @@ mod tests {
         assert_eq!(calls(&e, CLEAR_MOUSE_OVER_TARGET), vec![vec![m.addr()]]);
     }
 
-    thread_local! {
-        static G58_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-        static G58_ANSWER: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-    }
-
-    fn g58_never(_: &mut Engine, _: &[u32]) -> Option<u32> {
-        panic!("G58's seam asked without FIXES");
-    }
-
-    fn g58_answer(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G58_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(G58_ANSWER.with(std::cell::Cell::get))
-    }
-
-    /// JIP LN NVSE's G58 seam (`0x0070E5FE`, group GA's row, a fix row) in `Idle`'s console
-    /// part (the menus' loop ends it early here): the exe's query of key 0x1D answers 1 (the key
-    /// held). With the word 0 or `INSTALLED` alone the seam is not asked and the console
-    /// toggles; with `FIXES` and no handler, the same; with a handler it is asked once with
-    /// exactly the controls, 0x1D and 1, the exe's query of 0x1D is not made, and its answer
-    /// decides the toggle (0: no toggle; 1: toggle); the start menu key query (0x1C) after it
-    /// still runs.
+    /// `Idle`'s console part (the menus' loop ends it early here): the console toggles while key
+    /// 0x1D answers, or while it was asked for through its flag; the start menu key query (0x1C)
+    /// runs after it either way.
     #[test]
-    fn idle_console_key_jip_seam() {
-        use engine_core::extend::jip_patches;
-        let run =
-            |word: u32, handler: Option<engine_core::extend::SiteFn>, answer: u32, wanted: bool| {
-                let (mut e, m) = focus_world();
-                returns(&mut e, CONSOLE_KEY_FLAG_GET, u32::from(wanted));
-                returns(&mut e, CONSOLE_KEY_FLAG_SET, 0);
-                returns(&mut e, CONSOLE_PRIMARY_DOWN, 0);
-                e.register_double(CONTROLS_QUERY_00A24660, |_, a| Ret {
-                    eax: u32::from(a[1] == 0x1d),
+    fn idle_console_key_and_flag_toggle_the_console() {
+        for (key, wanted, toggles) in [
+            (true, false, 1),
+            (false, false, 0),
+            (false, true, 1),
+            (true, true, 1),
+        ] {
+            let (mut e, m) = focus_world();
+            returns(&mut e, CONSOLE_KEY_FLAG_GET, u32::from(wanted));
+            returns(&mut e, CONSOLE_KEY_FLAG_SET, 0);
+            returns(&mut e, CONSOLE_PRIMARY_DOWN, 0);
+            e.register_double(CONTROLS_QUERY_00A24660, move |_, a| Ret {
+                eax: u32::from(key && a[1] == 0x1d),
+                ..Ret::default()
+            });
+            returns(&mut e, MENU_CONSOLE_INSTANCE, 0x6600);
+            returns(&mut e, CLEAR_KEYSTROKES, 0);
+            returns(&mut e, MENU_CONSOLE_TOGGLE_VISIBLE, 1);
+            returns(&mut e, ADD_TO_ENTER_STACK, 0);
+            returns(&mut e, DEBUG_TEXT_UPDATE, 0);
+            returns(&mut e, 0x0055_9450, 1);
+            let element = e.mem.alloc(4);
+            e.register_double(LIST_NEXT_ELEMENT, move |e, a| {
+                e.mem.set_u32(a[1], 0);
+                e.mem.set_u8(MENU_LOOP_ABORT, 1);
+                Ret {
+                    eax: element,
                     ..Ret::default()
-                });
-                returns(&mut e, MENU_CONSOLE_INSTANCE, 0x6600);
-                returns(&mut e, CLEAR_KEYSTROKES, 0);
-                returns(&mut e, MENU_CONSOLE_TOGGLE_VISIBLE, 1);
-                returns(&mut e, ADD_TO_ENTER_STACK, 0);
-                returns(&mut e, DEBUG_TEXT_UPDATE, 0);
-                returns(&mut e, 0x0055_9450, 1);
-                let element = e.mem.alloc(4);
-                e.register_double(LIST_NEXT_ELEMENT, move |e, a| {
-                    e.mem.set_u32(a[1], 0);
-                    e.mem.set_u8(MENU_LOOP_ABORT, 1);
-                    Ret {
-                        eax: element,
-                        ..Ret::default()
-                    }
-                });
-                if let Some(handler) = handler {
-                    e.on_site_for_test(0x0070_e5fe, handler);
                 }
-                e.set_jip_patches(word);
-                G58_SEEN.with(|s| s.borrow_mut().clear());
-                G58_ANSWER.with(|a| a.set(answer));
-                let mut state = IdleState {
-                    controls: 0x7700,
-                    ..IdleState::default()
-                };
-                e.call_log = Some(vec![]);
-                idle_console_and_hot_keys(&mut e, m, &mut state);
-                let queries: Vec<u32> = calls(&e, CONTROLS_QUERY_00A24660)
-                    .iter()
-                    .map(|q| q[1])
-                    .collect();
-                let toggles = calls(&e, MENU_CONSOLE_TOGGLE_VISIBLE).len();
-                assert_eq!(calls(&e, CONSOLE_KEY_FLAG_SET).len(), usize::from(wanted));
-                (queries, toggles, G58_SEEN.with(|s| s.take()))
+            });
+            let mut state = IdleState {
+                controls: 0x7700,
+                ..IdleState::default()
             };
-        for word in [0, jip_patches::INSTALLED] {
+            e.call_log = Some(vec![]);
+            idle_console_and_hot_keys(&mut e, m, &mut state);
+            let queries: Vec<u32> = calls(&e, CONTROLS_QUERY_00A24660)
+                .iter()
+                .map(|q| q[1])
+                .collect();
+            assert_eq!(queries, [0x1d, 0x1c]);
+            assert_eq!(calls(&e, CONSOLE_KEY_FLAG_SET).len(), usize::from(wanted));
             assert_eq!(
-                run(word, Some(g58_never), 0, false),
-                (vec![0x1d, 0x1c], 1, vec![])
+                calls(&e, MENU_CONSOLE_TOGGLE_VISIBLE).len(),
+                toggles,
+                "key: {key}, wanted: {wanted}"
             );
         }
-        let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
-        assert_eq!(run(fixes, None, 0, false), (vec![0x1d, 0x1c], 1, vec![]));
-        assert_eq!(
-            run(fixes, Some(g58_answer), 0, false),
-            (vec![0x1c], 0, vec![vec![0x7700, 0x1d, 1]])
-        );
-        assert_eq!(
-            run(fixes, Some(g58_answer), 1, false),
-            (vec![0x1c], 1, vec![vec![0x7700, 0x1d, 1]])
-        );
-        // The console asked for through its flag (not the key): JIP's 0 does not stop the toggle.
-        assert_eq!(
-            run(fixes, Some(g58_answer), 0, true),
-            (vec![0x1c], 1, vec![vec![0x7700, 0x1d, 1]])
-        );
     }
 
     #[test]

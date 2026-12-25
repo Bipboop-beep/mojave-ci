@@ -535,17 +535,7 @@ pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             crate::word_as(1u32)
         )
     );
-    // JIP LN NVSE's G11 at `0x007E6F04` (group GA's row and handler, a fix row: the frame
-    // `0x7E6EA6`, the size `0x7E6F04` and the two buffer addresses `0x7E6F09`, `0x7E6F2B`): the
-    // seam answers the description buffer's size (0x400 with JIP; JIP's buffer address bytes
-    // put it below its frame, here it is the frame's own block). One load while JIP's fixes are
-    // not in.
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x007e_6f04, &[0x200]).unwrap_or(0x200)
-    } else {
-        0x200
-    };
-    e.with_stack(size, |e, buffer| {
+    e.with_stack(0x200, |e, buffer| {
         let perk = typed_call!(
             crate::interface::FAMILY,
             0x007e_1110,
@@ -564,7 +554,7 @@ pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 e,
                 crate::word_as(perk),
                 crate::word_as(buffer),
-                crate::word_as(size)
+                crate::word_as(0x200u32)
             )
         );
         let text_tile = tile_at(e, base, 3);

@@ -1500,15 +1500,11 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
 /// `InterfaceManager::InitSecond`: second initialization.
 pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>) {
     with_scope_guard(e, 0x29b, |e| {
-        // JIP's seam at the font manager's start (`0x70B285`; no words): answered, its own start
-        // ran in place of the game's.
-        if e.site(0x0070_b285, &[]).is_none() {
-            typed_call!(
-                crate::dispatch::FAMILY,
-                0x00a1_67c0,
-                crate::dispatch::font::init_manager(e)
-            );
-        }
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_67c0,
+            crate::dispatch::font::init_manager(e)
+        );
         let cursor = construct_new(e, OPERATOR_NEW, 0x48, |e, block| {
             typed_call!(
                 crate::interface::FAMILY,
@@ -4166,29 +4162,18 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
             console_wanted = true;
         }
     }
-    // JIP LN NVSE's G58 at `0x0070E5FE` (group GA's row and handler, a fix row: the call
-    // becomes ToggleConsoleHook): the seam with the call's three words answers the query in
-    // its place. One load while JIP's fixes are not in.
-    let jip_key = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0070_e5fe, &[state.controls, 0x1d, 1])
-    } else {
-        None
-    };
-    let key = match jip_key {
-        Some(answer) => answer,
-        None => typed_call!(
-            crate::game_update::FAMILY,
-            0x00a2_4660,
-            crate::game_update::controls::control_state(
-                e,
-                crate::word_as(state.controls),
-                crate::word_as(0x1du32),
-                crate::word_as(1u32)
-            )
+    let key = typed_call!(
+        crate::game_update::FAMILY,
+        0x00a2_4660,
+        crate::game_update::controls::control_state(
+            e,
+            crate::word_as(state.controls),
+            crate::word_as(0x1du32),
+            crate::word_as(1u32)
         )
-        .into_ret()
-        .u32(),
-    };
+    )
+    .into_ret()
+    .u32();
     if key != 0 || console_wanted {
         state.console = typed_call!(
             crate::interface::FAMILY,

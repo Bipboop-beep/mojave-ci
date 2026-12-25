@@ -5,8 +5,8 @@
 //! changed in its menus).
 //!
 //! Files the game writes stay in engine memory (`engine_platform::files::Disk`); nothing
-//! reaches the disk unless this is asked for. Only files whose name ends in `.fos` (saves) or
-//! `.nvse` (the script extender's co-saves) are copied,
+//! reaches the disk unless this is asked for. Only files whose name ends in `.fos` (saves),
+//! `.nvse` (the script extender's co-saves) or `.fos.txt` (a save's report) are copied,
 //! each under its own name (as its directory entry has it). A file is written to a temporary
 //! name first and then renamed, so a reader never sees half of it. A copy is made again whenever
 //! the game's bytes change.
@@ -100,9 +100,9 @@ fn warn_refused(line: &str, why: &'static str, usual: String) {
     warn_visibly(line, &plain_words(why, usual));
 }
 
-/// The copy-out's temporary files (`<save>.fos.part`, `<save>.nvse.part`) an earlier run left in
-/// `dir` when it was killed part-way through a copy, removed (the save itself, renamed only once
-/// complete, is untouched): their names.
+/// The copy-out's temporary files (`<save>.fos.part`, `<save>.nvse.part`, `<save>.fos.txt.part`)
+/// an earlier run left in `dir` when it was killed part-way through a copy, removed (the save
+/// itself, renamed only once complete, is untouched): their names.
 pub fn clean_parts(dir: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return vec![];
@@ -111,7 +111,9 @@ pub fn clean_parts(dir: &Path) -> Vec<String> {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let lower = name.to_ascii_lowercase();
-        let part = lower.ends_with(".fos.part") || lower.ends_with(".nvse.part");
+        let part = lower.ends_with(".fos.part")
+            || lower.ends_with(".nvse.part")
+            || lower.ends_with(".fos.txt.part");
         if part && entry.path().is_file() && std::fs::remove_file(entry.path()).is_ok() {
             removed.push(name);
         }
@@ -553,9 +555,11 @@ fn prefs_file() -> Option<&'static Path> {
     .as_deref()
 }
 
-/// A save or its script extender co-save (`.fos`, `.nvse`, ADR-0016 §10).
+/// A save, its script extender co-save (`.fos`, `.nvse`, ADR-0016 §10) or its report (`.fos.txt`:
+/// `save NAME 1` writes it beside the save, `00853a30`, and the game's delete of the save,
+/// `00850360`, leaves it, so a deleted report is only one the game wrote again).
 fn is_save(key: &[u8]) -> bool {
-    key.ends_with(b".fos") || key.ends_with(b".nvse")
+    key.ends_with(b".fos") || key.ends_with(b".nvse") || key.ends_with(b".fos.txt")
 }
 
 /// The game's `FalloutPrefs.ini` (what `NV_PREFS_OUT` copies).

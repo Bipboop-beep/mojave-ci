@@ -1213,17 +1213,6 @@ fn entry_point_run_function() {
     .assert_same();
 }
 
-thread_local! {
-    static ENTRY_SITE_ASKED: std::cell::RefCell<Vec<Vec<u32>>> =
-        const { std::cell::RefCell::new(Vec::new()) };
-    static ENTRY_SITE_ANSWER: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
-}
-
-fn entry_site_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-    ENTRY_SITE_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-    ENTRY_SITE_ANSWER.with(std::cell::Cell::get)
-}
-
 #[test]
 fn entry_point_handle_entry_point() {
     use engine_core::abi::AbiFn;
@@ -1244,19 +1233,12 @@ fn entry_point_handle_entry_point() {
         });
         match case.word(0) {
             3 | 4 => {
-                // A teammate: the actor test passes. Case 4 has JIP's switch on with an
-                // answer, so the teammate's own entries are asked; case 3 has no answer.
+                // A teammate: the actor test passes, and the player's entries are asked.
                 e.register(0x0056_6950, |_, _| true.into_ret());
                 let player = e.mem.alloc(4);
                 let vtable = e.mem.u32(actor);
                 e.mem.set_u32(player, vtable);
                 e.set_global(0x011d_ea3c, player);
-                if case.word(0) == 4 {
-                    e.on_site_for_test(0x005e_592f, entry_site_handler);
-                    ENTRY_SITE_ASKED.with(|s| s.borrow_mut().clear());
-                    ENTRY_SITE_ANSWER.with(|c| c.set(Some(1)));
-                    e.set_jip_patches(engine_core::extend::jip_patches::NPC_PERKS);
-                }
             }
             _ => {}
         }

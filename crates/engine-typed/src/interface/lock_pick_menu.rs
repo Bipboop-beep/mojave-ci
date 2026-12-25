@@ -2236,13 +2236,7 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
             0x0040_8820,
             crate::animation::bone::abs_of(e, crate::word_as(x87_store32(f64::from(axis))))
         ));
-        // JIP LN NVSE's D04 seam (step 3.9): the operand's double.
-        let dead_zone = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x0079_0966, &[]).unwrap_or(DEAD_ZONE_718F0)
-        } else {
-            DEAD_ZONE_718F0
-        };
-        if magnitude <= e.global::<f64>(dead_zone) {
+        if magnitude <= e.global::<f64>(DEAD_ZONE_718F0) {
             axis = 0;
         }
         let ratio = x87_store32(x87_div(f64::from(axis), x87_m32(scale)));

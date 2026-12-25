@@ -81,15 +81,9 @@ const SHOWS_HEALTH: u32 = 0x0049_3bb0;
 const LIST_EMPTY: u32 = 0x0076_b610;
 const FREE: u32 = 0x0040_1030;
 
-/// JIP LN NVSE's places in the update: H21 at the HUD tiles' update (`0x7704AE`, a fix row), O14
-/// at the sneak test (`0x770B0E`, `bSneakBoundingBoxFix`) and G10 at the corner message's display
-/// time (`0x7714DA`, the longer message text).
-const JIP_ORPHANED_TILES: u32 = 0x0077_04ae;
-const JIP_SNEAK_TEST: u32 = 0x0077_0b0e;
-const JIP_MESSAGE_TIME: u32 = 0x0077_14da;
-/// The exe's corner message text buffer (0x104 bytes); its display time is 0x208 bytes after the
-/// buffer's end (the icon and sound buffers between).
-const MESSAGE_TEXT: u32 = 0x104;
+/// A corner message record's display time in seconds (a float), after its text, icon path and
+/// sound name (0x104 bytes each).
+const MESSAGE_TIME: u32 = 0x30c;
 
 fn player(e: &Engine) -> u32 {
     e.mem.u32(PLAYER)
@@ -193,22 +187,6 @@ fn truncate_low(value: f64) -> u32 {
     u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
 }
 
-/// The HUD tiles' update (`0x7704AE`): JIP's H21 seam first while JIP's fixes are in (its answer
-/// not read), then the exe's call.
-fn hud_tiles_update(e: &mut Engine, this: u32) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(JIP_ORPHANED_TILES, &[this]);
-    }
-    engine_core::typed_call!(
-        crate::interface::FAMILY,
-        0x0077_da60,
-        crate::interface::hud_main_menu::hud_main_menu_update_hotkeys_wheel(
-            e,
-            crate::word_as(this)
-        )
-    );
-}
-
 // Typed from 00770430
 /// `HUDMainMenu::DoIdle` (Xbox PDB; `thiscall`): nothing without the player or its process; the
 /// compass and the per-frame sub-updates; then, at most every 200 ms by the HUD's clock, the rest.
@@ -231,7 +209,14 @@ pub fn do_idle(e: &mut Engine, this: Ptr) {
         UPDATE_COMPASS,
         &args![scene, landmarks, objectives, ticks_pool],
     );
-    hud_tiles_update(e, this);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_da60,
+        crate::interface::hud_main_menu::hud_main_menu_update_hotkeys_wheel(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0077_21c0,
@@ -477,18 +462,7 @@ fn fades(e: &mut Engine) {
         }
     }
     let me = player(e);
-    // JIP LN NVSE's O14 at `0x770B0E` (`bSneakBoundingBoxFix`): the seam with the player answers in
-    // its low byte in place of the exe's call, while that switch is on.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::SNEAK_BOUNDING_BOX_FIX != 0 {
-        e.site(JIP_SNEAK_TEST, &[me])
-    } else {
-        None
-    };
-    let sneaking = match jip {
-        Some(answer) => answer & 0xff != 0,
-        None => e.call(SNEAKING, &args![me]).u8() != 0,
-    };
-    if sneaking {
+    if e.call(SNEAKING, &args![me]).bool() {
         let menu = hud(e);
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -911,15 +885,7 @@ fn messages(e: &mut Engine, this: u32) {
         }
         let now = ticks(e, this + 0x224);
         let elapsed = now.wrapping_sub(e.mem.u32(this + 0x194));
-        // JIP LN NVSE's G10 at `0x7714DA` (a fix row): the text buffer's size, so the display
-        // time's place. One load while JIP's fixes are not in.
-        let text = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            e.site(JIP_MESSAGE_TIME, &[MESSAGE_TEXT])
-                .unwrap_or(MESSAGE_TEXT)
-        } else {
-            MESSAGE_TEXT
-        };
-        let duration = seconds_to_ms(e, e.mem.f32(message + text + 0x208));
+        let duration = seconds_to_ms(e, e.mem.f32(message + MESSAGE_TIME));
         if duration <= f64::from(elapsed) {
             engine_core::typed_call!(
                 crate::interface::FAMILY,

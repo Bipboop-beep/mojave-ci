@@ -2442,29 +2442,6 @@ const MANY_ADDED_FORMAT: u32 = 0x0101_c178;
 const TWO_STRINGS_FORMAT: u32 = 0x0101_2058;
 const GIFT_ICON_TEXT: u32 = 0x0101_c140;
 
-/// The fix row's bit (JIP LN NVSE's game patches, step 3.9 GB-3).
-fn jip_fixes(e: &Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-}
-
-/// `CALL 0x4C0BF0` on the crafted weapon (`0x72880D`): JIP LN NVSE's `IsDisposableWeaponHook`
-/// (G100) answers there with the fix row on (the weapon's type above 9); otherwise, or with no
-/// answer, the exe's call. One load while off.
-fn jip_disposable_weapon(e: &mut Engine, weapon: u32) -> bool {
-    if jip_fixes(e) {
-        if let Some(answer) = e.site(0x0072_880d, &[weapon]) {
-            return answer != 0;
-        }
-    }
-    typed_call!(
-        crate::forms::FAMILY,
-        0x004c_0bf0,
-        crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
-    )
-    .into_ret()
-    .bool()
-}
-
 /// After using up the ammunition of the crafter's weapon as an ingredient (`0x728718`): the
 /// crafter's equipped ammunition entry (its process's slot 0x14c) gets its count cleared
 /// (`006ecd40` with 0).
@@ -2676,7 +2653,16 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
             .into_ret()
             .u32();
             let through_container = if kind == 0x28 {
-                !jip_disposable_weapon(e, chosen)
+                !typed_call!(
+                    crate::forms::FAMILY,
+                    0x004c_0bf0,
+                    crate::forms::operations::inventorychanges_test_in_order(
+                        e,
+                        crate::word_as(chosen)
+                    )
+                )
+                .into_ret()
+                .bool()
             } else {
                 typed_call!(
                     crate::dispatch::FAMILY,
@@ -3162,19 +3148,13 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     )
     .into_ret()
     .i32();
-    // `0x728E10` (JIP LN NVSE's G13, an 8-byte NOP over `FSTP [esp]; CALL 0x647C00` with the fix
-    // row on): the `FILD` of the value is stored as it is. One load while off.
-    let value = if jip_fixes(e) && e.site(0x0072_8e10, &[]).is_some() {
-        x87_store32(f64::from(price))
-    } else {
-        let value = e
-            .call(
-                CALC_ITEM_PRICE,
-                &args![x87_store32(f64::from(price)), 1.0f32.to_bits()],
-            )
-            .f64();
-        x87_store32(value)
-    };
+    let value = e
+        .call(
+            CALC_ITEM_PRICE,
+            &args![x87_store32(f64::from(price)), 1.0f32.to_bits()],
+        )
+        .f64();
+    let value = x87_store32(value);
     let player = e.global::<u32>(PLAYER);
     let flag = typed_call!(
         crate::game_update::FAMILY,
@@ -3357,35 +3337,18 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
             };
         }
     }
-    // `0x7294DC` (JIP LN NVSE's `RecipeMenuAmmoEffectsHook`, G68, with the fix row on): for
-    // ammunition the text is built from the ammo (`00503a70`, `thiscall`, the buffer and 0x100),
-    // whatever the effect list holds; anything else takes the exe's test. One load while off.
-    let ammo = jip_fixes(e) && e.site(0x0072_94dc, &[form]).is_some();
-    if ammo || (effects != 0 && node_item(e, effects + 4) != 0) {
+    if effects != 0 && node_item(e, effects + 4) != 0 {
         e.with_stack(0x100, |e, buffer| {
-            if ammo {
-                typed_call!(
-                    crate::forms::FAMILY,
-                    0x0050_3a70,
-                    crate::forms::record_values::tes_ammo_build_menu_string(
-                        e,
-                        crate::word_as(form),
-                        crate::word_as(buffer),
-                        crate::word_as(0x100u32)
-                    )
-                );
-            } else {
-                typed_call!(
-                    crate::magic::FAMILY,
-                    0x0040_6620,
-                    crate::magic::effect_item_list::build_menu_string(
-                        e,
-                        crate::word_as(effects),
-                        crate::word_as(buffer),
-                        crate::word_as(0x100u32)
-                    )
-                );
-            }
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_6620,
+                crate::magic::effect_item_list::build_menu_string(
+                    e,
+                    crate::word_as(effects),
+                    crate::word_as(buffer),
+                    crate::word_as(0x100u32)
+                )
+            );
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
@@ -3414,13 +3377,6 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     } else {
         flags &= !0x40;
     }
-    // `0x729616`, the weight's `"%.1f"` operand (JIP LN NVSE's G13 writes `"%.2f"` there, with the
-    // fix row on: the seam answers the format). One load while off.
-    let weight_format = if jip_fixes(e) {
-        e.site(0x0072_9616, &[]).unwrap_or(ONE_DECIMAL_FORMAT)
-    } else {
-        ONE_DECIMAL_FORMAT
-    };
     e.with_stack(0x10, |e, buffer| {
         show_amount(
             e,
@@ -3429,7 +3385,13 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
             tiles[3],
             value_trait,
         );
-        show_amount(e, buffer, (weight, weight_format), tiles[2], value_trait);
+        show_amount(
+            e,
+            buffer,
+            (weight, ONE_DECIMAL_FORMAT),
+            tiles[2],
+            value_trait,
+        );
     });
     for (tile, setting) in ITEM_TITLE_SETTINGS {
         let text = typed_call!(

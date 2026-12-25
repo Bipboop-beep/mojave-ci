@@ -11,9 +11,9 @@
 //! import calls). Typed calls: the head and tail removals and `RemoveTriGeom` (this family's), the
 //! property's light removal, the list's add at the head, the item free and the lists' `RemoveAll`
 //! (the scene node family's), the shadow map's return (the shader family's). What stays by
-//! address: the allocation, `NiTriShape`'s constructor, the pooled string and the name setter
-//! (`00a5b690` is overridable), the sized free, the memory manager's `Deallocate` (overridable),
-//! and the arrays' frees through their vtables.
+//! address: the allocation, `NiTriShape`'s constructor, the pooled string (`00a5b690`) and the
+//! name setter, the sized free, the memory manager's `Deallocate` (overridable), and the arrays'
+//! frees through their vtables.
 //!
 //! **Floats.** Only the shadow fade's target (`00b9bb10`, from the shadow preparation on the main
 //! thread): plain `f32`, each step and store the exe's in its order (the main thread's 24-bit
@@ -58,7 +58,7 @@ const NODES_ARRAY_VTABLE: u32 = 0x0101_a8e8;
 const NODES_ARRAY_FREE_SLOT: u32 = 0x0101_a8f0;
 const REF_OBJECT_COUNT: u32 = 0x011f_4400;
 /// By address: the allocation (`00aa13e0`, `cdecl(size)`), `NiTriShape`'s constructor (`00a74480`,
-/// `thiscall(this, data)`), the pooled string (`00a5b690`, `cdecl(text)`, overridable), the name
+/// `thiscall(this, data)`), the pooled string (`00a5b690`, `cdecl(text)`), the name
 /// setter (`00a5b950`, `thiscall(object, &name)`), the sized free (`00aa1460`, `cdecl(block,
 /// size)`) and the memory manager (`011f6238`) with its `Deallocate` (`00aa4060`, overridable).
 /// The renderer (`011f91a8`), whose shadow map release is the shader family's (`00b6d4c0`).

@@ -467,6 +467,51 @@ fn with_the_thread_gone_a_copy_is_made_on_the_callers_thread() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Issue #37: the report `save NAME 1` writes beside the save is copied out with it and stays
+/// when the game deletes the save, as the original leaves it in the Saves folder; the save is
+/// copied and deleted as before.
+#[test]
+fn a_saves_report_is_copied_and_outlives_the_save() {
+    let dir = std::env::temp_dir().join(format!("nv-save-report-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut e = Engine::new();
+    let saves = br"c:\scratch\my games\falloutnv\saves\";
+    let key = |name: &str| [saves.as_slice(), name.as_bytes()].concat();
+    put(&mut e, &key("two-words.fos"), b"FO3SAVEGAME");
+    put(&mut e, &key("two-words.fos.txt"), b"MISC\n");
+    let mut watch = Watch::default();
+    let mut lines = look(&e, &mut watch, Some(&dir), None);
+    lines.sort();
+    assert_eq!(
+        lines,
+        [
+            "NV_SAVE_OUT: copied two-words.fos",
+            "NV_SAVE_OUT: copied two-words.fos.txt"
+        ]
+    );
+    assert_eq!(
+        std::fs::read(dir.join("two-words.fos")).unwrap(),
+        b"FO3SAVEGAME"
+    );
+    assert_eq!(
+        std::fs::read(dir.join("two-words.fos.txt")).unwrap(),
+        b"MISC\n"
+    );
+    {
+        let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+        disk.files.remove(&key("two-words.fos"));
+        disk.deleted.insert(key("two-words.fos"));
+        disk.gone(&key("two-words.fos"));
+    }
+    assert_eq!(
+        look(&e, &mut watch, Some(&dir), None),
+        ["NV_SAVE_OUT: copied two-words.fos (deleted)"]
+    );
+    assert!(!dir.join("two-words.fos").exists());
+    assert!(dir.join("two-words.fos.txt").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A copy an earlier run's kill cut short leaves `<save>.part`: removed at the next start,
 /// the saves and other files left.
 #[test]
@@ -474,15 +519,19 @@ fn copies_cut_short_by_an_earlier_kill_are_removed() {
     let dir = std::env::temp_dir().join(format!("nv-save-part-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for name in ["a.fos", "a.fos.part", "b.NVSE.part", "notes.part", "c.fos"] {
+    for name in [
+        "a.fos",
+        "a.fos.part",
+        "b.NVSE.part",
+        "notes.part",
+        "c.fos",
+        "c.fos.txt.part",
+    ] {
         std::fs::write(dir.join(name), b"x").unwrap();
     }
     let mut removed = clean_parts(&dir);
     removed.sort();
-    assert_eq!(
-        removed,
-        vec!["a.fos.part".to_string(), "b.NVSE.part".to_string()]
-    );
+    assert_eq!(removed, ["a.fos.part", "b.NVSE.part", "c.fos.txt.part"]);
     for kept in ["a.fos", "notes.part", "c.fos"] {
         assert!(dir.join(kept).exists(), "{kept}");
     }

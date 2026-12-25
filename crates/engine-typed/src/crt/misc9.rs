@@ -3,9 +3,9 @@
 //! The wide `__tsopen_nolock` of the same file is [`super::lowio`]'s, beside the narrow one whose
 //! instructions it shares.
 //!
-//! `__tmainCRTStartup` leaves JIP's G112 to `main` so host and CRT startup each run it once.
-//! As in the translation, the guest SEH frame and exception handlers are not modelled. `___initmbctable`, the heap's
-//! `_malloc_crt` and `free` (overridable) and the imports are called by address.
+//! As in the translation, the guest SEH frame and exception handlers are not modelled.
+//! `___initmbctable`, the heap's `_malloc_crt` and `free` (overridable) and the imports are called
+//! by address.
 //!
 //! No floats.
 

@@ -20,11 +20,7 @@
 //! typed calls, this unit's own functions and the AI family's other members are typed calls of
 //! the family, every slot is called through the slot and every other callee by address, as the exe
 //! calls it.
-//! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is called by address. Every
-//! `e.site` and `e.jip_patches` check of the translation stays at its point: the
-//! seams of JIP LN NVSE in `Actor::HitMe` (`0089abdc`, `0089b455`, `0089d2ff`), `Actor::Kill`
-//! (`0089dc0e`, `0089e790`, `0089f351`), the control flag test (`008a04b2`), the detection level
-//! (`008a0dab`, `008a1291`, `008a131d`, `008a147c`) and the life state (`008a19cf`).
+//! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is called by address.
 //!
 //! **Threads and floats.** The combat, detection and animation code runs on main and on the AI
 //! threads, so the family's row says both. Every computed float is the translation's, which
@@ -8684,26 +8680,6 @@ pub fn fn_008a0360(e: &mut Engine, this: Ptr<Actor>) -> u32 {
     }
 }
 
-/// The player's control flag test in [`fn_008a03a0`] (`005a03f0` with flag 1, called at
-/// `0x8A04B2`: `+0x680` bit 0). JIP LN NVSE's G126 (`GetControlFlagHook`, JIP's own) replaces
-/// the call: the seam is asked with the player and its answer's low byte is the test's result
-/// (the call not made). With the word's `INSTALLED` bit clear: one load, then the exe's call.
-#[inline]
-fn player_controls_test(e: &mut Engine, player: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        if let Some(answer) = e.site(0x008a_04b2, &[player]) {
-            return answer & 0xff != 0;
-        }
-    }
-    typed_call!(
-        game_update::FAMILY,
-        0x005a_03f0,
-        game_update::readers::controls_disabled(e, player, 1u32)
-    )
-    .into_ret()
-    .bool()
-}
-
 // Typed from 008a03a0
 pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
     let fader = e.global::<u32>(FADER_MANAGER);
@@ -8780,7 +8756,15 @@ pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
         return;
     }
     let player_address = e.global::<u32>(PLAYER_CHARACTER);
-    if target == player_address && player_controls_test(e, player_address) {
+    if target == player_address
+        && typed_call!(
+            game_update::FAMILY,
+            0x005a_03f0,
+            game_update::readers::controls_disabled(e, player_address, 1u32)
+        )
+        .into_ret()
+        .bool()
+    {
         return;
     }
     if target != 0 {
@@ -11127,7 +11111,14 @@ fn record_kill_statistics(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>
         )
         .wrapping_add(1)
     };
-    if !kill_challenge_teammate(e, this) {
+    if !typed_call!(
+        FAMILY,
+        0x0056_6950,
+        super::movement::is_player_teammate(e, word_as(this))
+    )
+    .into_ret()
+    .bool()
+    {
         for (first, second) in [(1u32, 1u32), (0, 1)] {
             let number = weapon_number(e, weapon_form);
             let slot = weapon_slot(e, weapon_form);
@@ -12310,9 +12301,7 @@ pub fn actor_kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage
         if export && this.addr() == player_address {
             e.set(this, Actor::pMyKiller, attacker.cast());
             engine_core::typed_call!(crate::ai::FAMILY, 0x0094_ed40, crate::ai::player_character_p2::player_character_export_progress_data(e, crate::word_as(player_address), crate::word_as(1u32)));
-            if !player_killer_patched(e, 0x0089_f351, this) {
-                e.set(this, Actor::pMyKiller, Ptr::NULL);
-            }
+            e.set(this, Actor::pMyKiller, Ptr::NULL);
         }
         update_kill_counts(e, ebp, this, attacker, player_address);
         if typed_call!(
@@ -12610,8 +12599,6 @@ fn kill_actor(
             actor_core::add_default_inventory(e, this.cast())
         );
         e.set(this, Actor::pMyKiller, attacker.cast());
-    } else if player_killer_patched(e, 0x0089_e790, this) {
-        e.set(this, Actor::pMyKiller, attacker.cast());
     }
     let group = typed_call!(
         FAMILY,
@@ -12670,27 +12657,6 @@ fn kill_actor(
         );
         e.call(PRINT_DEBUG_LINE, &args![IS_DEAD_FORMAT, name]);
     }
-}
-
-/// The killed actor's teammate test before the kill challenges in [`record_kill_statistics`]
-/// (`0056_6950` called at `0x89DC0E` in `Actor::Kill`). JIP LN NVSE's G98 (`KillChallengeFixHook`,
-/// a fix, the row `NV_JIP_GAME_PATCHES`) replaces the call: the seam is asked with the actor and
-/// its answer's low byte is the test's result. With the word's `FIXES` bit clear: one load, then the
-/// exe's call.
-#[inline]
-fn kill_challenge_teammate(e: &mut Engine, this: Ptr<Actor>) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(skip) = e.site(0x0089_dc0e, &[this.addr()]) {
-            return skip & 0xff != 0;
-        }
-    }
-    typed_call!(
-        FAMILY,
-        0x0056_6950,
-        super::movement::is_player_teammate(e, word_as(this))
-    )
-    .into_ret()
-    .bool()
 }
 
 // Typed from 008a06c0
@@ -13070,68 +13036,6 @@ const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
 /// perception.
 const ACTOR_VALUE_PERCEPTION: u32 = 6;
 
-/// JIP LN NVSE's G33 (JIP's own, `INSTALLED`; `GetKiller` reads it) in `Actor::Kill`: at `0x89E790`
-/// the player's killer is stored too (the jump lands on the store, past `0087eef0`), at `0x89F351`
-/// it is not cleared after the progress export. True when the seam `site` answers. With the word's
-/// `INSTALLED` bit clear: one load, false (the exe's jumps).
-#[inline]
-fn player_killer_patched(e: &mut Engine, site: u32, this: Ptr<Actor>) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(site, &[this.addr()]).is_some()
-}
-
-/// The mark [`actor_set_life_state`] gives a change of state (slot `0x48`, its `push 0x400` at
-/// `0x8A19CE`). JIP LN NVSE's G18 (a fix) writes `0x404` (the state saved with the actor): the
-/// seam at `0x8A19CF` answers the word. With the word's `FIXES` bit clear: one load, then `0x400`.
-#[inline]
-fn life_state_mark(e: &mut Engine, this: Ptr<Actor>) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(mark) = e.site(0x008a_19cf, &[this.addr()]) {
-            return mark;
-        }
-    }
-    0x400
-}
-
-/// The detected actor's teammate test in [`detection_level_against_actor`] (`0056_6950`, the
-/// byte `+0x18D`), called at `0x8A0DAB`, `0x8A1291` and `0x8A131D`. JIP LN NVSE's
-/// `DetectionTeammateHook` (its patch G53, part of JIP once it answers "installed") replaces the
-/// three calls: the seam is asked with the actor and its answer's low byte is the test's result
-/// (the call not made). With the word's `INSTALLED` bit clear: one load, then the exe's call.
-#[inline]
-fn detection_teammate(e: &mut Engine, site: u32, actor: Ptr<Actor>) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        if let Some(teammate) = e.site(site, &[actor.addr()]) {
-            return teammate & 0xff != 0;
-        }
-    }
-    typed_call!(
-        FAMILY,
-        0x0056_6950,
-        super::movement::is_player_teammate(e, word_as(actor))
-    )
-    .into_ret()
-    .bool()
-}
-
-/// The detected actor's level word in [`detection_level_against_actor`]: its actor value owner's
-/// (`+0xA4`) virtual `+0x28`, called at `0x8A147C`. JIP LN NVSE's `DetectionGetLevelHook` (G53)
-/// replaces that call: the seam is asked with the actor and an answer is the owner the function
-/// read from the actor's own table is called on instead (JIP: the player's, for an actor with its
-/// detection fix flag). With the word's `INSTALLED` bit clear: one load, then the exe's call.
-#[inline]
-fn detection_level_source(e: &mut Engine, actor: Ptr<Actor>) -> u32 {
-    let owner = actor.addr() + 0xa4;
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        if let Some(source) = e.site(0x008a_147c, &[actor.addr()]) {
-            let vtable = e.mem.u32(owner);
-            let function = e.mem.u32(vtable.wrapping_add(0x28));
-            return e.call(function, &[source]).u32();
-        }
-    }
-    e.vcall(owner, 0x28, &args![]).u32()
-}
-
 // Typed from 008a0d10
 /// Slot 0x504 can supply a noticed byte before the target loses its node (008a0e39–008a0e46).
 #[allow(clippy::too_many_arguments)]
@@ -13216,7 +13120,13 @@ fn detection_level_against_actor(
     if second >= limit {
         return -100;
     }
-    if detection_teammate(e, 0x008a_0dab, other)
+    if typed_call!(
+        FAMILY,
+        0x0056_6950,
+        super::movement::is_player_teammate(e, word_as(other))
+    )
+    .into_ret()
+    .bool()
         && !typed_call!(
             ai_queries::FAMILY,
             0x0049_3bb0,
@@ -13578,7 +13488,14 @@ fn detection_level_against_actor(
     )
     .into_ret()
     .i32();
-    if detection_teammate(e, 0x008a_1291, other) {
+    if typed_call!(
+        FAMILY,
+        0x0056_6950,
+        super::movement::is_player_teammate(e, word_as(other))
+    )
+    .into_ret()
+    .bool()
+    {
         let player_stealth = e
             .call(
                 GET_CLAMPED_ACTOR_FLOAT_VALUE,
@@ -13601,7 +13518,14 @@ fn detection_level_against_actor(
     if value > zero || e.vcall(other.addr() + 0xa4, 0x08, &args![0x31u32]).i32() > 0 {
         stealth_flag = 1;
     }
-    if detection_teammate(e, 0x008a_131d, other) {
+    if typed_call!(
+        FAMILY,
+        0x0056_6950,
+        super::movement::is_player_teammate(e, word_as(other))
+    )
+    .into_ret()
+    .bool()
+    {
         let value = e.vcall(player_addr + 0xa4, 0x0c, &args![0x30u32]).f64();
         if value > zero || e.vcall(player_addr + 0xa4, 0x08, &args![0x31u32]).i32() > 0 {
             stealth_flag = 1;
@@ -13673,7 +13597,7 @@ fn detection_level_against_actor(
         byte_4938e0 = 0;
     }
     let this_word = e.vcall(this.addr() + 0xa4, 0x28, &args![]).u32() & 0xffff;
-    let other_word = detection_level_source(e, other) & 0xffff;
+    let other_word = e.vcall(other.addr() + 0xa4, 0x28, &args![]).u32() & 0xffff;
     let entry_result = e.mem.f32(scratch);
     let mut line_flag = line;
     if (entry_result as f64) > zero {
@@ -14048,8 +13972,7 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
         );
     }
     if e.get(this, Actor::eLifeState) != state {
-        let mark = life_state_mark(e, this);
-        e.vcall(this.addr(), ACTOR_SLOT_48, &args![mark]);
+        e.vcall(this.addr(), ACTOR_SLOT_48, &args![0x400u32]);
     }
     let old = e.get(this, Actor::eLifeState);
     e.set(this, Actor::eLifeState, state);
@@ -17730,34 +17653,10 @@ fn limb_word(e: &Engine, hit: Ptr<HitData>) -> u32 {
     )
 }
 
-/// The ammo's script effect in [`hit_me_report_attack`] (`0x89ABDC` to `0x89AC5B`: the weapon's
-/// current ammo, its script, `005ac340`). JIP LN NVSE's G119 (`RunAmmoImpactScriptHook`, a fix)
-/// replaces that span: the seam is asked with the hit and the actor hit, and an answer means it
-/// ran JIP's (the projectile's own ammo's script). With the word's `FIXES` bit clear: one load,
-/// false (the exe's calls).
-#[inline]
-fn ammo_impact_script_seam(e: &mut Engine, hit: Ptr<HitData>, this: Ptr<Actor>) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0089_abdc, &[hit.addr(), this.addr()]).is_some()
-}
-
-/// The worn armour's damage in [`actor_hit_me`] (`0x89D2FF` to `0x89D362`: the actor's virtual
-/// `0x3C8` with the item and the hit's armour damage, then the item's entry deleted). JIP LN
-/// NVSE's G99 (`DoHitArmorDamageHook`, JIP's own) replaces that span: the seam is asked with the
-/// actor, the item and the hit, and an answer means JIP's ran (the damage capped by
-/// `SetDamageToArmorMaxPercent`, the entry deleted). With the word's `INSTALLED` bit clear: one
-/// load, false (the exe's calls).
-#[inline]
-fn armor_damage_seam(e: &mut Engine, this: Ptr<Actor>, item: u32, hit: Ptr<HitData>) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0089_d2ff, &[this.addr(), item, hit.addr()])
-            .is_some()
-}
-
 /// `0089d26f`..`0089d362`: the worn armour's damage. For an actor not protected (virtual `0x22C`
 /// with 0) whose hit does armour damage (more than 0) and that passes virtual `0x360`, a random
 /// worn armour (the head's first for limbs 1 and 2) takes the hit's armour damage (virtual
-/// `0x3C8`) and its entry is deleted; [`armor_damage_seam`] may do that part instead.
+/// `0x3C8`) and its entry is deleted.
 fn hit_me_armor_damage(e: &mut Engine, this: Ptr<Actor>, hit: Ptr<HitData>, zero: f64) {
     if !e.vcall(this.addr(), ACTOR_SLOT_22C, &args![0u32]).bool()
         && e.get(hit, HitData::fArmorDamage) as f64 > zero
@@ -17777,9 +17676,9 @@ fn hit_me_armor_damage(e: &mut Engine, this: Ptr<Actor>, hit: Ptr<HitData>, zero
 }
 
 /// `0089d2f6`..`0089d362`: with an armour entry, it takes the hit's armour damage (virtual
-/// `0x3C8`) and the entry is deleted, unless [`armor_damage_seam`] did that (JIP's G99).
+/// `0x3C8`) and the entry is deleted.
 fn damage_worn_armor(e: &mut Engine, this: Ptr<Actor>, item: u32, hit: Ptr<HitData>) {
-    if item != 0 && !armor_damage_seam(e, this, item, hit) {
+    if item != 0 {
         let damage = e.get(hit, HitData::fArmorDamage);
         e.vcall(
             this.addr(),
@@ -17842,13 +17741,10 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
                 }
             }
         }
-        let ammo = if ammo_impact_script_seam(e, hit, this) {
-            0
-        } else {
-            e.call(WEAPON_GET_CURRENT_AMMO, &args![weapon, aggressor])
-                .u32()
-        };
-        if ammo != 0 {
+        if e.call(WEAPON_GET_CURRENT_AMMO, &args![weapon, aggressor])
+            .u32()
+            != 0
+        {
             let ammo = e
                 .call(WEAPON_GET_CURRENT_AMMO, &args![weapon, aggressor])
                 .u32();
@@ -18371,8 +18267,7 @@ fn hit_me_critical_effect(e: &mut Engine, s: &mut HitMe) {
 }
 
 /// `0089b43f`..`0089b6d0`: a kill of the player's bound weapon 0x22 can
-/// fire a projectile-like reference back at the target (the attacker's
-/// weapon with JIP LN's `uNPCPerks`, seam `0x89B455`).
+/// fire a projectile-like reference back at the target.
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the translation: unordered takes the early return.
 fn hit_me_kill_effect(e: &mut Engine, s: &mut HitMe) {
     let this = s.this;
@@ -18380,15 +18275,8 @@ fn hit_me_kill_effect(e: &mut Engine, s: &mut HitMe) {
     if aggressor == 0 {
         return;
     }
-    // JIP LN's O18 (`uNPCPerks`: `SAFE_WRITE_BUF(0x89B455, ...)`, 32 bytes): the answer is the
-    // attacker's current weapon in place of the player's. Words: the attacker.
-    let jip_weapon = if e.jip_patches() & engine_core::extend::jip_patches::NPC_PERKS != 0 {
-        e.site(0x0089_b455, &[aggressor])
-    } else {
-        None
-    };
-    let mut entry_form = jip_weapon.unwrap_or(0);
-    if jip_weapon.is_none() && s.player != 0 {
+    let mut entry_form = 0;
+    if s.player != 0 {
         let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, s.player));
         if acquire != 0 {
             let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, s.player));

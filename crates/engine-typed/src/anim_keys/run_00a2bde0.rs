@@ -60,7 +60,7 @@ const LIST_COUNT: u32 = 0x011f_3e80;
 
 const LOADERS_REGISTERED: u32 = 0x011f_369d;
 const START_UP_COUNT: u32 = 0x011f_36a0;
-/// `00a5b690` (`cdecl`, C string): returns the pooled `NiFixedString` handle (overridable by JIP).
+/// `00a5b690` (`cdecl`, C string): returns the pooled `NiFixedString` handle.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
 /// Static fixed-string slots initialized by `00a421c0` and cleared by `00a42230`.
 const STATIC_STRINGS: [(u32, u32); 2] = [(0x011f_3ec0, 0x0109_77f4), (0x011f_3ec4, 0x0109_77ec)];

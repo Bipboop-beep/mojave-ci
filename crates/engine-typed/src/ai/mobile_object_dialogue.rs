@@ -16,8 +16,7 @@
 //! exe calls it; the script line's action flag (`005ac750`) stays a call by address, as a script
 //! function can override it. The unit's play by sound id (`00933150`) and `IsinDialogue`
 //! (`009336c0`) are typed calls into [`super::mobile_object`]. The dialogue sound's start
-//! (`009344d0`) stays translated: JIP LN NVSE's voice modulation fix is a seam inside it
-//! (`00934ac8`).
+//! (`009344d0`) is in [`super::mobile_object_updates`].
 //!
 //! **Threads and floats.** These run on main and on the AI threads. The radius test's band and
 //! margin sums, the said-once expiry's sums and differences, the face action's share, the

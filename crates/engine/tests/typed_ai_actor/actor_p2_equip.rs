@@ -9,10 +9,10 @@
 //! no AI member is a stand-in answering its word; the speed flags' clear (`00884f80`), the AI
 //! family's members (but [`SIBLING_STAND_INS`] in the tests that leave the family unnamed), the
 //! form type, the leaves and the trivial bodies run as the translations on both sides. A case with
-//! [`SEAMS`] puts a handler at each of the four seams (JIP's fixes bit on): with [`TAKES`] each
-//! answers [`SEAM_WORD`]'s word, else passes.
+//! [`SEAMS`] puts a handler at each of `EquipObject`'s three seams: with [`TAKES`] each answers
+//! [`SEAM_WORD`]'s word, else passes.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
+use engine_core::extend::{Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -504,12 +504,10 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
     set_slot(e, process, 0x28c, controller);
     // The seams.
     if case & SEAMS != 0 {
-        e.set_jip_patches(jip_patches::FIXES);
         for slot in [
             SiteSlot::new(Owner::Nvse, 0x0088_caeb),
             SiteSlot::new(Owner::Nvse, 0x0088_cb97),
             SiteSlot::new(Owner::Nvse, 0x0088_cd11),
-            SiteSlot::new(Owner::Jip, 0x0088_dcdc),
         ] {
             e.on_site(slot, seam);
         }
@@ -729,16 +727,15 @@ const UN_EQUIP: [u32; 10] = [
 ];
 /// The removal's cases: with container changes and an enchantment, without either, no item.
 const REMOVE: [u32; 3] = [0x18 | EXTRA, 0x18 | A_NONE, NO_ITEM];
-/// `AddWornItem`'s cases: an occupant taken off (the player's with JIP's G14 seam off, passing
-/// and answering), blocked; the weapon replacing a held one (with its mods), blocked, none held
+/// `AddWornItem`'s cases: an occupant taken off, blocked, the player's (the use tests refusing
+/// and passing); the weapon replacing a held one (with its mods), blocked, none held
 /// for the player, the same one held; the ammo; the NPC's worn object with the refraction; no
 /// biped model.
-const ADD_WORN: [u32; 12] = [
+const ADD_WORN: [u32; 11] = [
     0x18 | A_SLOTS,
     0x18 | A_SLOTS | A_BLOCK,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS | TAKES,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS | TAKES | A_USE,
+    0x18 | A_SLOTS | IS_PLAYER,
+    0x18 | A_SLOTS | IS_PLAYER | A_USE,
     0x28 | A_HELD | EXTRA | A_USE | A_POISON,
     0x28 | A_HELD | A_BLOCK,
     0x28 | IS_PLAYER,

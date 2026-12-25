@@ -4,7 +4,7 @@
 //!
 //! - The base form's tests and getters: the component's slot 0x44 test (`0087f200`), the random
 //!   idle test (`0087f260`), the creature flag tests (`0087f390`, `0087f3b0`), `Actor::GetEssential`
-//!   (`0087f3d0`, with JIP LN's teammate seam at `0087f427`) and its flag test (`0087f480`), the
+//!   (`0087f3d0`) and its flag test (`0087f480`), the
 //!   respawn flag (`0087f4a0`), the sex (`0087f4c0`), the base form's slot 0x144 (`0087f4e0`), the
 //!   extra data's byte or the component's (`0087f510`), the byte at +0x90 (`0087f990`), actor value
 //!   0x15 as a number (`0087f9c0`) and the calculated level (`0087f9f0`).
@@ -262,8 +262,7 @@ pub fn base_flags_allow(e: &mut Engine, this: Ptr) -> bool {
 /// `Actor::GetEssential` (Xbox PDB; `AL`): the leveled creature's original base (`004216f0` on the
 /// extra data list, asked twice) or the base form; false without one. True while there is a player,
 /// the actor is a teammate of the player (`00566950`, its byte +0x18d) and hardcore mode
-/// (`004d1360`, the player's +0x7bc) is off (JIP LN NVSE's teammate seam at `0087f427` answers that
-/// test when it is installed and answers); otherwise the base's component (+0x30) flag test
+/// (`004d1360`, the player's +0x7bc) is off; otherwise the base's component (+0x30) flag test
 /// ([`flag_2_set`]) or `008c1b30`.
 pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
     let actor = this.addr();
@@ -280,20 +279,11 @@ pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
         && typed_call!(FAMILY, 0x0056_6950, movement::is_player_teammate(e, this)) != 0
     {
         let player = e.mem.u32(PLAYER);
-        let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x0087_f427, &[actor])
-        } else {
-            None
-        };
-        let tested = match jip {
-            Some(answer) => answer != 0,
-            None => typed_call!(
-                game_update::FAMILY,
-                0x004d_1360,
-                game_update::readers::is_hardcore(e, player)
-            ),
-        };
-        if !tested {
+        if !typed_call!(
+            game_update::FAMILY,
+            0x004d_1360,
+            game_update::readers::is_hardcore(e, player)
+        ) {
             return true;
         }
     }

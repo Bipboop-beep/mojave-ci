@@ -1757,17 +1757,11 @@ pub fn roulette_menu_do_idle(e: &mut Engine, this: Ptr) {
                 8u32
             )
         );
-        let at = dead_zone(e, 0x007b_d47d);
-        let zone_x: f64 = e.global(at);
-        let stick_x = stick_dead_zone(e, stick_x, zone_x);
-        let at = dead_zone(e, 0x007b_d4a0);
-        let zone_other: f64 = e.global(at);
-        other = stick_dead_zone(e, other, zone_other);
+        let stick_x = stick_dead_zone(e, stick_x);
+        other = stick_dead_zone(e, other);
         let scale: f64 = e.global(STICK_SCALE);
         let x = x87_store32(x87_div(f64::from(stick_x.wrapping_neg()), scale));
-        let at = dead_zone(e, 0x007b_d4dd);
-        let zone_y: f64 = e.global(at);
-        let stick_y = stick_dead_zone(e, stick_y, zone_y);
+        let stick_y = stick_dead_zone(e, stick_y);
         let scale: f64 = e.global(STICK_SCALE);
         let y = x87_store32(x87_div(f64::from(stick_y.wrapping_neg()), scale));
         (x, y)
@@ -1792,27 +1786,17 @@ pub fn roulette_menu_do_idle(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// The dead zone a stick test compares with: the `double` at `010718f0`, or with JIP LN NVSE
-/// installed what the seam at `site` answers.
-fn dead_zone(e: &mut Engine, site: u32) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]).unwrap_or(STICK_DEAD_ZONE)
-    } else {
-        STICK_DEAD_ZONE
-    }
-}
-
 /// The magnitude test of the stick values: `00408820` of the value as a `float` compared
 /// with the dead zone (`FCOMP; TEST AH,0x41; JP`): kept when above it (or unordered),
 /// cleared otherwise.
-fn stick_dead_zone(e: &mut Engine, value: i32, dead_zone: f64) -> i32 {
+fn stick_dead_zone(e: &mut Engine, value: i32) -> i32 {
     let magnitude = x87_store32(f64::from(value));
     let magnitude = f64::from(typed_call!(
         crate::animation::FAMILY,
         0x0040_8820,
         crate::animation::bone::abs_of(e, crate::word_as(magnitude))
     ));
-    if magnitude <= dead_zone {
+    if magnitude <= e.global::<f64>(STICK_DEAD_ZONE) {
         0
     } else {
         value

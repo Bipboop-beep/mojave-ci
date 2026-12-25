@@ -1949,9 +1949,7 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
         let magnitude = e
             .call(FLOAT_ABS, &args![x87_store32(f64::from(axis))])
             .f64();
-        // JIP LN NVSE's D04 seam (step 3.9): the operand's double.
-        let dead_zone = super::caravanmenu::left_stick_dead_zone(e, 0x0079_0966, DEAD_ZONE_718F0);
-        if magnitude <= e.global::<f64>(dead_zone) {
+        if magnitude <= e.global::<f64>(DEAD_ZONE_718F0) {
             axis = 0;
         }
         let ratio = x87_store32(x87_div(f64::from(axis), x87_m32(scale)));
@@ -3578,23 +3576,19 @@ mod tests {
         assert!(sounds(&e).is_empty());
     }
 
-    /// JIP's D04 seam (`0x790966`) on the pad's turn, asked only with JIP installed; with the
-    /// answered double (1e9) the stick's 20000 is inside the dead zone: the turn formula gets
-    /// 0 / 1 (with the exe's 7849 it gets 20000 / 1).
+    /// The pad's turn: a stick of 20000 (above the dead zone's 7849) gives the turn formula
+    /// 20000 / 1, one of 7000 is inside the dead zone and gives 0 / 1.
     #[test]
-    fn rotate_lockpick_asks_jips_dead_zone_seam() {
-        use crate::units::fallout_interface::caravanmenu::d04_test::{handlers, seen};
-        use engine_core::extend::jip_patches::INSTALLED;
-        for (word, expected, ratio) in [
-            (0, &[][..], 20000.0f32),
-            (INSTALLED, &[0x0079_0966][..], 0.0),
-        ] {
+    fn rotate_lockpick_clears_a_stick_in_the_dead_zone() {
+        for (stick, ratio) in [(20000u32, 20000.0f32), (7000, 0.0)] {
             let mut e = world();
             let this = menu(&mut e);
-            handlers(&mut e, word, &[0x0079_0966]);
+            e.set_global(DEAD_ZONE_718F0, 7849.0f64);
             e.set_global(CONTROLLER_SCALE, 1.0f32);
             e.register(USING_GAMEPAD, |_, _| ret(1));
-            e.register(CONTROL_AXIS, |_, a| ret(if a[2] == 7 { 20000 } else { 0 }));
+            e.register_double(CONTROL_AXIS, move |_, a| {
+                ret(if a[2] == 7 { stick } else { 0 })
+            });
             e.register(TILE_GET_FLOAT, |_, a| {
                 float(if a[0] == 0x90e0 { 100.0 } else { 0.0 })
             });
@@ -3609,11 +3603,10 @@ mod tests {
             e.set_global(OUTSIDE_SCALE, 90.0f64);
             e.call_log = Some(vec![]);
             e.call(0x0079_08f0, &args![this]);
-            assert_eq!(seen(), expected, "word {word:x}");
             assert_eq!(
                 calls(&e, TURN_FORMULA)[0][0],
                 ratio.to_bits(),
-                "word {word:x}"
+                "stick {stick}"
             );
         }
     }

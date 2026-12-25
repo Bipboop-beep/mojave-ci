@@ -16,7 +16,8 @@
 //! ([`post_mouse_move`]: its menus follow the cursor then), with `DefWindowProcA` for it, and
 //! `WM_ACTIVATE` when the real window becomes active again after it was not ([`post_activate`]:
 //! the game makes its mouse exclusive again); message boxes (the game shows
-//! one only to stop: the run stops with its text); `ExitProcess`; `ShellExecuteA`.
+//! one only to stop: the run stops with its text); `ExitProcess`; `ShellExecuteA`, but for the
+//! game's launcher and a save's report ([`shell_execute_a`]).
 
 use super::KernelObject;
 use crate::{Engine, Ptr};
@@ -126,27 +127,44 @@ pub fn exit_process(_e: &mut Engine, code: u32) {
     panic!("ExitProcess({code}): the game ended its process (not provided)")
 }
 
+/// What `ShellExecuteA` answers for a file it opened: any value above 32 is a success.
+const SHELL_EXECUTE_OPENED: u32 = 42;
+
 // Platform: replaces SHELL32.DLL ShellExecuteA (import)
-/// `ShellExecuteA`: starting another program is not provided, but for the game's launcher, which
-/// `main` starts when the graphics card isn't the one in `sD3DDevice` (`004da570`). There it answers
-/// that nothing started. In play `main` never asks for it: the host answers the check by naming
-/// the card (`crates/host/src/launcher.rs`), since `main` has stopped its tasklet workers for good
-/// before it asks, and a game going on from here waits for them at its first cell (issue #935).
+/// `ShellExecuteA`: starting another program is not provided, but for two files the game opens.
+/// - Its launcher, which `main` starts when the graphics card isn't the one in `sD3DDevice`
+///   (`004da570`). There it answers that nothing started. In play `main` never asks for it: the
+///   host answers the check by naming the card (`crates/host/src/launcher.rs`), since `main` has
+///   stopped its tasklet workers for good before it asks, and a game going on from here waits for
+///   them at its first cell (issue #935).
+/// - The report of a save (`save NAME 1`, `load NAME 1`): `00853a30` writes `NAME.fos.txt` beside
+///   the save and opens it with the verb `open` (issue #37). It is answered as opened, with nothing
+///   opened on the player's desktop; the game reads no answer (`00853b56`). Only that verb and a
+///   `.fos.txt` the game made in this run ([`super::files::made_in_this_run`]) are answered so.
 pub fn shell_execute_a(
     e: &mut Engine,
     _w: u32,
-    _op: u32,
+    op: Ptr,
     file: Ptr,
     _p: u32,
     _d: u32,
     _s: u32,
 ) -> u32 {
-    let file = String::from_utf8_lossy(&e.mem.cstr(file.addr())).into_owned();
+    let name = e.mem.cstr(file.addr());
+    let file = String::from_utf8_lossy(&name).into_owned();
     if file.to_ascii_lowercase().ends_with("falloutnvlauncher.exe") {
         eprintln!(
             "The game asked for its launcher (a new graphics card or no settings): not started"
         );
         return 0;
+    }
+    let opens = !op.is_null() && e.mem.cstr(op.addr()) == b"open";
+    if opens
+        && name.to_ascii_lowercase().ends_with(b".fos.txt")
+        && super::files::made_in_this_run(e, &name)
+    {
+        eprintln!("The game opened its save report {file}: written, not opened");
+        return SHELL_EXECUTE_OPENED;
     }
     panic!("ShellExecuteA({file:?}) is not provided")
 }
@@ -1105,7 +1123,62 @@ mod tests {
         let mut e = Engine::new();
         e.mem.map(0x1000, 0x1000);
         e.mem.write(0x1000, b"FalloutNVLauncher.exe\0");
-        assert_eq!(shell_execute_a(&mut e, 0, 0, Ptr::new(0x1000), 0, 0, 1), 0);
+        assert_eq!(
+            shell_execute_a(&mut e, 0, Ptr::new(0), Ptr::new(0x1000), 0, 0, 1),
+            0
+        );
+    }
+
+    /// An engine with the verb `open` at 0x1000 and the file name `file` at 0x1100, and
+    /// `c:\saves\two-words.fos.txt` among the files the game made in this run.
+    fn report_engine(file: &[u8]) -> Engine {
+        let mut e = Engine::new();
+        e.mem.map(0x1000, 0x1000);
+        e.mem.write(0x1000, b"open\0");
+        e.mem.write(0x1100, &[file, b"\0"].concat());
+        crate::state_mut(&mut e.kernel.platform)
+            .disk
+            .files
+            .insert(br"c:\saves\two-words.fos.txt".to_vec(), b"MISC\n".to_vec());
+        e
+    }
+
+    /// `save NAME 1` (issue #37): the report the game wrote is answered as opened (above 32),
+    /// whatever the case of its name, and the run goes on.
+    #[test]
+    fn a_save_report_the_game_wrote_answers_as_opened() {
+        let mut e = report_engine(br"C:\Saves\two-words.fos.txt");
+        let answer = shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
+        assert!(answer > 32, "{answer}");
+    }
+
+    /// A `.fos.txt` the game did not make in this run is someone else's file: the run stops.
+    #[test]
+    #[should_panic(expected = "is not provided")]
+    fn a_report_the_game_did_not_write_still_stops() {
+        let mut e = report_engine(br"C:\Saves\other.fos.txt");
+        shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
+    }
+
+    /// Only the verb `open` is answered: the save's report with another verb stops the run.
+    #[test]
+    #[should_panic(expected = "is not provided")]
+    fn a_save_report_with_another_verb_still_stops() {
+        let mut e = report_engine(br"C:\Saves\two-words.fos.txt");
+        e.mem.write(0x1000, b"print\0");
+        shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
+    }
+
+    /// Another program still stops the run, even in the save folder.
+    #[test]
+    #[should_panic(expected = "is not provided")]
+    fn another_program_still_stops() {
+        let mut e = report_engine(br"C:\Saves\tool.exe");
+        crate::state_mut(&mut e.kernel.platform)
+            .disk
+            .files
+            .insert(br"c:\saves\tool.exe".to_vec(), vec![]);
+        shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
     }
 
     /// Windows' `USERNAME` first; Linux and macOS set only `USER`, which then answers (it was

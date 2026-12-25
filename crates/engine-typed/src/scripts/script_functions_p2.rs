@@ -5007,10 +5007,7 @@ pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
                         f32::from_bits(z)
                     ],
                 );
-                let object = match jip_sound_node(e, this) {
-                    Some(node) => node,
-                    None => e.vcall(this, 0x1d0, &args![]).u32(),
-                };
+                let object = e.vcall(this, 0x1d0, &args![]).u32();
                 typed_call!(
                     crate::bs_audio::FAMILY,
                     0x00ad_8f20,
@@ -5036,16 +5033,6 @@ pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     e.mem.free(handle);
     result
-}
-
-/// JIP LN NVSE's G34 (`SAFE_WRITE_BUF(0x5C240D, ...)`, step 3.9): the object the sound follows is read
-/// as the reference's root node where the exe asks slot `0x1D0`. The fixes' bit is tested first; then
-/// JIP's handler at `0x5C240D` gets the reference and answers the node (`None`: the exe's call).
-fn jip_sound_node(e: &mut Engine, this: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0 {
-        return None;
-    }
-    e.site(0x005c_240d, &[this])
 }
 
 // Typed from 005c2460

@@ -4,8 +4,8 @@
 //! the rate of fire and the shots a second, the damage figure for the combat rating, the
 //! knock-down and knock-back, the arrow gravity and the death force, the limb and arm conditions,
 //! the gun spread, the dismemberment roll, the V.A.T.S. chance to hit, the jam settings, the
-//! strength and skill penalties and the explosion power. Three are the wrapped family's, as JIP LN NVSE
-//! replaces them (`overridable.tsv`): the damage to the weapon (`00646260`), `CalcArmorRating`
+//! strength and skill penalties and the explosion power. Three are the wrapped family's (they
+//! were in `overridable.tsv`): the damage to the weapon (`00646260`), `CalcArmorRating`
 //! (`00646360`) and the weapon condition's damage factor (`00646d00`); those are called by
 //! address. `006450c0`, the melee test, is the game update family's (`readers::is_melee`).
 //!

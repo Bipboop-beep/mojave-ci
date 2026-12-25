@@ -20,16 +20,14 @@
 //!   (`0088d640`).
 //!
 //! **Seams.** Each extender test the translation makes stays at its point: xNVSE's three
-//! `AddWornItem` calls (`0x88CAEB`, `0x88CB97`, `0x88CD11`); JIP's G14 word for a worn item's
-//! removal (`0x88DCDC`), behind the fixes bit. `SetActionFlag` (`005ac750`, overridable) is called
-//! by address.
+//! `AddWornItem` calls (`0x88CAEB`, `0x88CB97`, `0x88CD11`). `SetActionFlag`
+//! (`005ac750`, overridable) is called by address.
 //!
 //! **Native.** Between these and the AI family's other functions the calls are typed calls; the
 //! other families' typed functions are typed calls too (the leaves, the extra data's lists and
 //! sound handles, the inventory count, the extra data lookup, the C runtime's dynamic cast, the
 //! magic target's dispel and update, the potions' tests, the matrix and point maths, the player's
-//! readers and animation, the animation group's type). Every other callee is called by address
-//! (the two equip steps that hold an extender's seam, `008c1940` and `008c17c0`, among them),
+//! readers and animation, the animation group's type). Every other callee is called by address,
 //! every slot through the slot, as the exe calls them.
 //!
 //! **Threads and floats.** These run on main and on the AI threads. Their floats are moved or
@@ -46,7 +44,6 @@ use super::{
 use crate::culling::layout::{NiMatrix3, NiPoint3};
 use crate::magic::{self, alchemy_item, effect_item_list, magic_target};
 use crate::{animation, crt, dispatch, draw, extra_data, game_update, pathing};
-use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
@@ -1624,7 +1621,6 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                     worn_extra = worn_entry_word(e, worn);
                 }
                 if !blocked {
-                    let notice = worn_take_off_word(e);
                     typed_call!(
                         FAMILY,
                         0x0088_d7d0,
@@ -1636,7 +1632,7 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                             Ptr::new(worn_extra),
                             0,
                             0,
-                            notice
+                            1
                         )
                     );
                     for removed_slot in 0..BIPED_SLOTS {
@@ -1814,20 +1810,6 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
         );
         let value = x87_quiet_bits(e.mem.u32(property.wrapping_add(0xc)));
         e.vcall(actor, 0x384, &args![1u32, value]);
-    }
-    1
-}
-
-/// The last word of `UnEquipObject` for a worn item [`add_worn_item`] takes off (its `push 1` at
-/// `0x88DCDB`). JIP LN NVSE's G14 (a fix, the row `NV_JIP_GAME_PATCHES`) writes 0 there (no
-/// un-equip notice): the seam at `0x88DCDC` answers the word. With the word's fixes bit clear: one
-/// load, then 1.
-#[inline]
-fn worn_take_off_word(e: &mut Engine) -> u8 {
-    if e.jip_patches() & jip_patches::FIXES != 0 {
-        if let Some(word) = e.site(0x0088_dcdc, &[]) {
-            return low_byte(word);
-        }
     }
     1
 }

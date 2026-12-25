@@ -252,26 +252,6 @@ fn add_ones_to_result(e: &mut Engine, result: Ptr, times: u32) {
     }
 }
 
-/// JIP LN NVSE's G70: JIP's answer for `BGSTerminal::IsUnlocked(terminal, reference)`. The
-/// fixes' bit is tested first; then JIP's handler at `0x59D0B3` gets the terminal and the
-/// reference (`None`: the exe's call).
-fn jip_terminal_unlocked(e: &mut Engine, terminal: u32, reference: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0 {
-        return None;
-    }
-    e.site(0x0059_d0b3, &[terminal, reference])
-}
-
-/// JIP LN NVSE's G71: the actor's process tested for null before its furniture slot is called.
-/// The fixes' bit is tested first; then JIP's handler at `0x59E034` gets the process and answers
-/// the furniture (0) for a null one (`None`: the exe's call).
-fn jip_furniture_process(e: &mut Engine, process: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0 {
-        return None;
-    }
-    e.site(0x0059_e034, &[process])
-}
-
 // ---- The condition functions -----------------------------------------------------------
 
 // Typed from 0059bfa0
@@ -1307,19 +1287,16 @@ pub fn script_get_locked_condition_function(
                 } else {
                     let terminal =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    // BGSTerminal::IsUnlocked, or JIP's answer (G70)
-                    let unlocked = match jip_terminal_unlocked(e, terminal, reference.addr()) {
-                        Some(unlocked) => unlocked != 0,
-                        None => engine_core::typed_call!(
-                            crate::forms::FAMILY,
-                            0x0050_1ae0,
-                            crate::forms::terminal::is_unlocked(
-                                e,
-                                crate::word_as(terminal),
-                                crate::word_as(reference)
-                            )
-                        ),
-                    };
+                    // BGSTerminal::IsUnlocked
+                    let unlocked = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_1ae0,
+                        crate::forms::terminal::is_unlocked(
+                            e,
+                            crate::word_as(terminal),
+                            crate::word_as(reference)
+                        )
+                    );
                     if !unlocked {
                         set_result(e, result, 1.0);
                     }
@@ -2169,12 +2146,9 @@ pub fn script_is_current_furniture_obj_condition_function(
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
             .into_ret()
             .ptr::<()>();
-        let furniture = match jip_furniture_process(e, process.addr()) {
-            Some(none) => Ptr::new(none),
-            None => e
-                .vcall(process.addr(), VSLOT_PROCESS_FURNITURE_REFERENCE, &args![])
-                .ptr::<()>(),
-        };
+        let furniture = e
+            .vcall(process.addr(), VSLOT_PROCESS_FURNITURE_REFERENCE, &args![])
+            .ptr::<()>();
         if !furniture.is_null() {
             if u32::from(typed_call!(
                 crate::dispatch::FAMILY,

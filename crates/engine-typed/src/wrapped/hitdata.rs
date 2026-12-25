@@ -67,17 +67,6 @@ fn apply_ammo_effects(e: &mut Engine, kind: u32, effects: u32, value: u32) -> u3
     )
 }
 
-/// The minimum damage store in [`hit_data_reduce_damage`] (`0x9B6335`). JIP LN NVSE's G77 (JIP's own:
-/// in whenever JIP is installed) does the same compare and store in SSE and marks the hit
-/// armour-penetrated (`uiFlags` bit 31): the seam is asked with the hit where the store happens.
-/// With the word's `INSTALLED` bit clear: one load, nothing asked.
-#[inline]
-fn armor_penetrated_seam(e: &mut Engine, this: Ptr<HitData>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x009b_6335, &[this.addr()]);
-    }
-}
-
 // Typed from 009b5a30
 /// `HitData::ReduceDamage`: takes block, armour, threshold, ammunition and perks off a hit on an actor.
 pub fn hit_data_reduce_damage(e: &mut Engine, this: Ptr<HitData>, ignore_block: u32) {
@@ -577,7 +566,6 @@ fn reduce_damage_finish(
     }
     let damage = e.get(this, HitData::fHealthDamage);
     if fpu_compare(x87_load32(minimum), x87_load32(damage)) & 0x41 == 0 {
-        armor_penetrated_seam(e, this);
         e.set(this, HitData::fHealthDamage, x87_quiet_bits(minimum));
         reduce_damage_marker(e, this, marker);
         let aggressor = e.get(this, HitData::pAggressor);

@@ -1016,9 +1016,6 @@ pub(crate) struct ExtendState {
     /// Which of JIP LN NVSE's game patches are on ([`jip_patches`], [`Engine::jip_patches`]), one word
     /// for the whole game, shared like [`ExtendState::controls_alt`].
     pub(crate) jip_patches: std::sync::Arc<std::sync::atomic::AtomicU32>,
-    /// The caller marks set around the calls whose seams read their return address
-    /// ([`Engine::mark_plugin_ui_message`]), shared like the word of the game patches.
-    pub(crate) marks: std::sync::Arc<CallerMarks>,
     /// xNVSE's fixes of the game's own `set`/`if` expression code (`Hook_Script_Init`): the guest
     /// address of its token buffer (`s_ExpressionParserAltBuffer`, 0x500 bytes) once installed,
     /// 0 without it ([`Engine::expression_alt_buffer`]). Set before the threads start, copied to
@@ -1030,75 +1027,6 @@ pub(crate) struct ExtendState {
     pub(crate) script_variable_cache_fix: bool,
     /// Keep a repair menu's current item alive across inventory rebuilds.
     repair_target_guard: bool,
-}
-
-impl Engine {
-    /// Marks a built-in plugin's call of the game's `QueueUIMessage` (`007052f0`) on this game
-    /// thread, while JIP's fixes are in: JIP's G09 (`QueueUIMessageHook` at `0x70535C`) gives
-    /// the default message time to the game's own callers (return addresses up to `0x96A262`,
-    /// the game's last caller) and lets a plugin's call (an address in its DLL) keep its time;
-    /// the port's plugins call the function as the game's code does, so each marks its call
-    /// with this one line, and the seam reads [`Engine::caller_marked`] at
-    /// [`PLUGIN_UI_MESSAGE`]. Without the fixes: one load, nothing marked.
-    #[must_use]
-    #[inline]
-    pub fn mark_plugin_ui_message(&self) -> CallerMark {
-        if self.jip_patches() & jip_patches::FIXES == 0 {
-            return CallerMark(None);
-        }
-        self.mark_caller_now(PLUGIN_UI_MESSAGE)
-    }
-
-    /// This game thread's mark at `site` put in ([`Engine::mark_plugin_ui_message`]).
-    #[cold]
-    #[inline(never)]
-    fn mark_caller_now(&self, site: u32) -> CallerMark {
-        let key = (crate::thread_host::current_id(self), site);
-        self.extend.marks.lock().insert(key);
-        CallerMark(Some((self.extend.marks.clone(), key)))
-    }
-
-    /// Whether this game thread's call is marked at `site`.
-    pub fn caller_marked(&self, site: u32) -> bool {
-        let key = (crate::thread_host::current_id(self), site);
-        self.extend.marks.lock().contains(&key)
-    }
-}
-
-/// The caller marks: (game thread, call site) pairs.
-#[derive(Debug, Default)]
-pub(crate) struct CallerMarks(std::sync::Mutex<std::collections::HashSet<(u32, u32)>>);
-
-impl CallerMarks {
-    fn lock(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<(u32, u32)>> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
-
-/// The mark key of a built-in plugin's `QueueUIMessage` call ([`Engine::mark_plugin_ui_message`]):
-/// JIP's G09 site in it, `0x70535C`.
-pub const PLUGIN_UI_MESSAGE: u32 = 0x0070_535c;
-
-/// A caller mark's guard ([`Engine::mark_plugin_ui_message`]): drops the mark, if it is still there.
-#[derive(Debug)]
-pub struct CallerMark(Option<(std::sync::Arc<CallerMarks>, (u32, u32))>);
-
-impl Drop for CallerMark {
-    /// Inlined: an empty guard's drop is the test of its pointer; a mark is dropped out of line.
-    #[inline]
-    fn drop(&mut self) {
-        if let Some((marks, key)) = self.0.take() {
-            drop_mark(marks, key);
-        }
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn drop_mark(marks: std::sync::Arc<CallerMarks>, key: (u32, u32)) {
-    marks.lock().remove(&key);
 }
 
 impl Default for ExtendState {
@@ -1119,7 +1047,6 @@ impl ExtendState {
             tables: ScriptTables::default(),
             controls_alt: Default::default(),
             jip_patches: Default::default(),
-            marks: Default::default(),
             expression_alt_buffer: 0,
             script_reference_cache_fix: false,
             script_variable_cache_fix: false,
@@ -1149,7 +1076,6 @@ impl ExtendState {
             tables: self.tables,
             controls_alt: self.controls_alt.clone(),
             jip_patches: self.jip_patches.clone(),
-            marks: self.marks.clone(),
             expression_alt_buffer: self.expression_alt_buffer,
             script_reference_cache_fix: self.script_reference_cache_fix,
             script_variable_cache_fix: self.script_variable_cache_fix,
@@ -2298,36 +2224,6 @@ mod tests {
         assert!(t.script_variable_cache_fix());
     }
 
-    /// A plugin's `QueueUIMessage` mark (JIP's G09): none without JIP's fixes (the word 0 or
-    /// `INSTALLED` alone); with them, set at `0x70535C` until its guard drops, also on an
-    /// unwinding panic.
-    #[test]
-    fn plugin_ui_message_marks_only_with_the_fixes() {
-        let e = engine();
-        for word in [0, jip_patches::INSTALLED] {
-            e.set_jip_patches(word);
-            let guard = e.mark_plugin_ui_message();
-            assert!(!e.caller_marked(PLUGIN_UI_MESSAGE), "{word:#x}");
-            drop(guard);
-        }
-        e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
-        let guard = e.mark_plugin_ui_message();
-        assert_eq!(PLUGIN_UI_MESSAGE, 0x0070_535c);
-        assert!(e.caller_marked(PLUGIN_UI_MESSAGE));
-        drop(guard);
-        assert!(!e.caller_marked(PLUGIN_UI_MESSAGE), "gone with the guard");
-        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = e.mark_plugin_ui_message();
-            assert!(e.caller_marked(PLUGIN_UI_MESSAGE));
-            panic!("a guest exception");
-        }));
-        assert!(caught.is_err());
-        assert!(
-            !e.caller_marked(PLUGIN_UI_MESSAGE),
-            "gone with the unwinding"
-        );
-    }
-
     /// The real seam table names the sites of ADR-0016 §12 for `nvse`.
     #[test]
     fn the_seam_table_lists_the_extender_core_sites() {
@@ -2405,12 +2301,12 @@ mod tests {
     /// an area row with another owner, an address a main row has, and an address in two areas.
     #[test]
     fn the_area_checks_find_slots_and_refuse_overlaps() {
-        const LOAD: SiteSlot = SiteSlot::new(Owner::Jip, 0x0061_e086);
-        assert_eq!((LOAD.addr(), LOAD.owner()), (0x0061_e086, Owner::Jip));
-        const OWNER_TOPIC: WrapSlot = WrapSlot::new(Owner::Jip, 0x0061_a310);
-        assert_eq!(OWNER_TOPIC.addr(), 0x0061_a310);
-        assert!(all_sites().any(|s| s.addr == 0x0061_e086));
-        assert!(all_wraps().any(|s| s.addr == 0x0061_a310));
+        const SITE: SiteSlot = SiteSlot::new(Owner::Jip, 0x005d_bcfd);
+        assert_eq!((SITE.addr(), SITE.owner()), (0x005d_bcfd, Owner::Jip));
+        const WRAP: WrapSlot = WrapSlot::new(Owner::Jip, 0x004f_15a0);
+        assert_eq!(WRAP.addr(), 0x004f_15a0);
+        assert!(all_sites().any(|s| s.addr == 0x005d_bcfd));
+        assert!(all_wraps().any(|s| s.addr == 0x004f_15a0));
         assert!(
             all_sites().any(|s| s.addr == 0x0086_b386),
             "the main rows too"

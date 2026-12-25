@@ -1,5 +1,4 @@
 use engine_core::abi::{Arg, RetVal};
-use engine_core::extend::jip_patches;
 use engine_core::typed::diff::{Case, Diff, Input};
 
 use engine_core::{args, entry, Engine, Ptr, Ret};
@@ -1111,17 +1110,6 @@ fn world_set_echo(e: &mut Engine, on: bool) {
 fn f64_words(value: f64) -> [u32; 2] {
     let bits = value.to_bits();
     [bits as u32, (bits >> 32) as u32]
-}
-
-fn jip_fixes_on(e: &mut Engine) {
-    e.register_double(0x00fd_f088, |_, _| Ret {
-        eax: 0xffff_ffff,
-        ..Ret::default()
-    });
-    e.register_double(0x0061_a310, |_, _| Ret::default());
-    e.set_jip_patches(jip_patches::FIXES | jip_patches::INSTALLED);
-    e.on_site_for_test(0x005d_3b69, |_, _| Some(1));
-    assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
 }
 
 fn words(a: ScriptArgs) -> Vec<u32> {
@@ -2990,19 +2978,6 @@ fn prepare_add_achievement_unlocks_unless_disabled(e: &mut Engine, stage: u32) -
     world_assert_parsed(e, this_obj);
 
     e.set_global(AWARDS_DISABLED, 1u8);
-    world_start_log(e);
-    args![a].to_vec()
-}
-
-fn prepare_unlock_with_active_patch(e: &mut Engine) -> Vec<u32> {
-    world_engine(e);
-    let this_obj = world_object(e);
-    let a = world_command(e, this_obj);
-    e.register_double(AWARDS_QUERY_INSTANCE, |_, _| 0x6000u32.into_ret());
-    e.register_double(AWARDS_UNLOCK, |_, _| Ret::default());
-    world_parse_gives(e, true, &[12]);
-    e.set_global(AWARDS_DISABLED, 1u8);
-    jip_fixes_on(e);
     world_start_log(e);
     args![a].to_vec()
 }
@@ -7748,12 +7723,11 @@ fn execute_script_add_note_function() {
 #[test]
 fn execute_script_add_achievement() {
     Diff::new(entry!(0x005d_3b20, quest_commands::script_add_achievement(ScriptArgs) -> bool))
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_add_achievement_unlocks_unless_disabled(e, 0),
             1 => prepare_add_achievement_unlocks_unless_disabled(e, 1),
-            2 => prepare_unlock_with_active_patch(e),
             _ => unreachable!(),
         })
         .run()

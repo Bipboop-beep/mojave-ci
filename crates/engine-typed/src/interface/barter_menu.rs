@@ -1334,12 +1334,6 @@ fn finish_barter_create(
         words me, 0u32
     );
     let me = barter_menu(e);
-    // `0x72D661` (JIP LN NVSE's `InitBarterMenuHook`, G56, with the fix row on): JIP titles the
-    // vendor's tab (`SetFilterModeTitle(pTiles[8])`) before the fill; the answer is not used.
-    // One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0072_d661, &[me.addr()]);
-    }
     typed_call!(super::FAMILY, 0x0072_dc30, fn_0072dc30(e, me, 0));
     root
 }
@@ -1552,14 +1546,6 @@ pub fn barter_menu_do_click(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                 } else {
                     e.call(CONSOLE_PRINT, &args![NO_ORIGINAL_REFERENCE_TEXT]);
                 }
-            } else if let Some(chosen) = jip_quantity_keys(e, remaining) {
-                // `0x72D8B4` (JIP LN NVSE's `QttSelectBarterHook`, O9): Ctrl takes one, Shift all
-                // not yet bartered, straight to the callback.
-                typed_call!(
-                    super::FAMILY,
-                    0x0072_f6f0,
-                    barter_menu_item_select_callback(e, super::low_dword_signed(i64::from(chosen)))
-                );
             } else {
                 let limit = setting_value_address(e, 0x011d_2418);
                 if remaining > e.mem.i32(limit) {
@@ -1595,16 +1581,6 @@ pub fn barter_menu_do_click(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
         }
         _ => {}
     }
-}
-
-/// JIP LN NVSE's quantity short keys (O9, `bQttSelectShortKeys`, step 3.9 GB-4) at `0x72D8B4` with
-/// the count not yet bartered: the count to take without the quantity menu, `None` for the exe's
-/// test (and with the switch's bit clear, the only load).
-fn jip_quantity_keys(e: &mut Engine, count: i32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS == 0 {
-        return None;
-    }
-    e.site(0x0072_d8b4, &[count as u32])
 }
 
 // Typed from 0072db40
@@ -2084,7 +2060,7 @@ pub fn barter_menu_do_enter(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                 let vendor_side = typed_call!(
                     super::FAMILY,
                     0x0072_42f0,
-                    fn_007242f0(e, this.cast(), tile)
+                    fn_007242f0(e, Ptr::new(base + 0xd8), tile)
                 );
                 e.vcall(base, 0x10, &args![u32::from(vendor_side), 0u32]);
             }
@@ -2795,12 +2771,7 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     // The frame below `EBP`: the buffer is at `EBP - 0x88`.
     e.with_stack(0x80, |e, buffer| {
         let buffer = buffer.addr();
-        // `0x72F33D` (JIP LN NVSE's `ConstructItemEntryNameHook`, G82, with the fix row on; JIP's
-        // bytes at `0x72F337` load the count shown first): JIP names the entry ("Name+ (count)")
-        // and the exe's block is skipped. One load while off.
-        let named = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-            && e.site(0x0072_f33d, &[tile, item, count as u32]).is_some();
-        if !named && count > 1 {
+        if count > 1 {
             let name = typed_call!(
                 crate::forms::FAMILY,
                 0x004b_e2d0,
@@ -3574,12 +3545,6 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
                 let vendor_caps = e.get(this, BarterMenu::iVendorCaps);
                 let bounded = super::bits(smaller(super::bits(whole), super::bits(vendor_caps)));
                 let handler = e.global::<u32>(DATA_HANDLER);
-                // `0x73005C` (JIP LN NVSE's `BarterSellFixHook`, G64, with the fix row on): JIP's
-                // `FixVendorCaps(handler, inventory)` runs before the call (a buyer's caps over
-                // 32,767 split into stacks); the answer is not used. One load while off.
-                if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                    e.site(0x0073_005c, &[handler, inventory]);
-                }
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(change), crate::word_as(bounded), crate::word_as(vendor)); registers handler, change, bounded, vendor);
             }
             play_transaction_sound(e, CAPS_UP_SOUND);

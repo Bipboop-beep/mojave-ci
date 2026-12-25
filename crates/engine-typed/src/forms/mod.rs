@@ -127,8 +127,7 @@
 //! The seams inside the unit run where they do, with the words the translation gives them: the
 //! script extender's in the destructor (`00483669`), JIP LN's G45 mask in the
 //! flags' load (`00484e03`, under its fix bit) and its clone of a model with lights of its own in
-//! `Clone3D` (`0050ef46`, while JIP LN is installed), JIP LN's H16 combat controller size
-//! in `CreatePackage` (`00670c30`, while JIP LN is installed), and JIP LN's G83 icon path in a form's
+//! `Clone3D` (`0050ef46`, while JIP LN is installed), and JIP LN's G83 icon path in a form's
 //! texture path (`0048e761`, under its fix bit). A seam is a check inside the
 //! function, not a registration over it, so it costs the family nothing; no extender or fix row
 //! registers over any of this family's addresses (`TESObject::IsMarker`, which JIP LN rewrites,
@@ -1751,13 +1750,7 @@ mod tests {
                 row.addr
             );
         }
-        for seam in [
-            0x0048_3669,
-            0x0048_4e03,
-            0x0050_ef46,
-            0x0067_0c30,
-            0x0048_e761,
-        ] {
+        for seam in [0x0048_3669, 0x0048_4e03, 0x0050_ef46, 0x0048_e761] {
             assert!(engine_core::extend::all_sites().any(|row| row.addr == seam));
             assert!(!members.contains(&seam));
         }

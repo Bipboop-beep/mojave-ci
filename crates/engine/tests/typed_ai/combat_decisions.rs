@@ -511,8 +511,6 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
-type HookRequests = Vec<(u32, Vec<u32>, usize)>;
-thread_local! { static HOOK_REQUESTS: RefCell<HookRequests> = const { RefCell::new(Vec::new()) }; }
 fn fast_slots(e: &Engine, this: Ptr<ModifierList>) -> u32 {
     let collection = e.get(this, ModifierList::pFastModifiers);
     e.mem.u32(collection)
@@ -3499,17 +3497,7 @@ fn prepare_constructor_sets_defaults_and_updates_package_data(
     args![other, 0u32, 0u32, 7u32].to_vec()
 }
 
-fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][0];
-
-    let with_attacker = [true, false][0];
-
+fn prepare_constructor_with_a_package_form(e: &mut Engine, with_attacker: bool) -> Vec<u32> {
     engine(e);
     stubs(
         e,
@@ -3529,320 +3517,8 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
     state_constructor_world(e);
     let block = e.mem.alloc(0x22c);
     stub(e, OPERATOR_NEW, block);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    if stage == 0 {
-        return args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec();
-    }
-
-    e.call(0x0097_d3a0, &args![this, attacker, 0x0070_0000u32, 0x55u32]);
-
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let with_attacker = [true, false][1];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec()
-}
-
-fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][1];
-
-    let with_attacker = [true, false][0];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    if stage == 0 {
-        return args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec();
-    }
-
-    e.call(0x0097_d3a0, &args![this, attacker, 0x0070_0000u32, 0x55u32]);
-
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let with_attacker = [true, false][1];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec()
-}
-
-fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][2];
-
-    let with_attacker = [true, false][0];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    if stage == 0 {
-        return args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec();
-    }
-
-    e.call(0x0097_d3a0, &args![this, attacker, 0x0070_0000u32, 0x55u32]);
-
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let with_attacker = [true, false][1];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec()
-}
-
-fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][3];
-
-    let with_attacker = [true, false][0];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
-    let attacker = if with_attacker {
-        object(e, 0x7100_0000, 0x100)
-    } else {
-        0
-    };
-    if stage == 0 {
-        return args![this, attacker, 0x0070_0000u32, 0x55u32].to_vec();
-    }
-
-    e.call(0x0097_d3a0, &args![this, attacker, 0x0070_0000u32, 0x55u32]);
-
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let with_attacker = [true, false][1];
-
-    engine(e);
-    stubs(
-        e,
-        &[
-            0x0067_07c0,
-            0x0098_2430,
-            0x0090_6f60,
-            0x0063_3c90,
-            0x0040_1050,
-            COMBAT_TIMER_START,
-            FILL_BYTES,
-            0x0067_0fc0,
-            0x0098_4f60,
-            0x0098_0ae0,
-        ],
-    );
-    state_constructor_world(e);
-    let block = e.mem.alloc(0x22c);
-    stub(e, OPERATOR_NEW, block);
-    e.set_jip_patches(word);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
-
-    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x18c));
+    let this: Ptr<CombatController> = Ptr::new(e.mem.alloc(0x188));
     let attacker = if with_attacker {
         object(e, 0x7100_0000, 0x100)
     } else {
@@ -4158,19 +3834,6 @@ fn prepare_update_replans_when_the_plan_timer_fires(e: &mut Engine) -> Vec<u32> 
     );
     args![this].to_vec()
 }
-fn record_controller_clear(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let before = e.call_log.as_ref().map_or(0, Vec::len);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().push((0x0097_d55f, a.to_vec(), before)));
-    Some(0x40)
-}
-fn record_controller_setup(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let before = e.call_log.as_ref().map_or(0, Vec::len);
-    HOOK_REQUESTS.with(|s| s.borrow_mut().push((0x0097_d71f, a.to_vec(), before)));
-
-    e.mem.set_u32(a[1] + 0x188, 0x24);
-    None
-}
-
 #[test]
 fn decision_combat_state_clear_cover_location() {
     Diff::new(entry!(
@@ -5082,19 +4745,13 @@ fn decision_combat_controller_combat_controller() {
         ) -> Ptr<CombatController>
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_constructor_sets_defaults_and_updates_package_data(e, 0),
         1 => prepare_constructor_sets_defaults_and_updates_package_data(e, 1),
-        2 => prepare_h16_seams_in_the_constructor_variant_0(e, 0),
-        3 => prepare_h16_seams_in_the_constructor_variant_0(e, 1),
-        4 => prepare_h16_seams_in_the_constructor_variant_1(e, 0),
-        5 => prepare_h16_seams_in_the_constructor_variant_1(e, 1),
-        6 => prepare_h16_seams_in_the_constructor_variant_2(e, 0),
-        7 => prepare_h16_seams_in_the_constructor_variant_2(e, 1),
-        8 => prepare_h16_seams_in_the_constructor_variant_3(e, 0),
-        9 => prepare_h16_seams_in_the_constructor_variant_3(e, 1),
+        2 => prepare_constructor_with_a_package_form(e, true),
+        3 => prepare_constructor_with_a_package_form(e, false),
         _ => unreachable!(),
     })
     .run()

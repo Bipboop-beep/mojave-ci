@@ -3433,19 +3433,6 @@ const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 const STICK_DEAD_ZONE: u32 = 0x0107_18f0;
 const STICK_RANGE: u32 = 0x0102_9790;
 
-/// The double a left-stick dead zone test compares with (`FCOMP double ptr [operand]`): the exe's
-/// 7849.0 at `010718f0` (`exe`, each file's name for it), or, with JIP LN NVSE installed, what the seam at `site` (the `FCOMP`'s
-/// operand, which JIP's `DeferredInit` points at its `s_deadZoneLSg`; step 3.9 D04) answers. The
-/// word is tested first; with JIP not installed nothing else runs. The four menus' seven seams
-/// (caravan, lockpick, map, roulette) ask here; the free camera's (group GP, engine-fallout-ai)
-/// test the word in their own file.
-pub(crate) fn left_stick_dead_zone(e: &mut Engine, site: u32, exe: u32) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]).unwrap_or(exe)
-    } else {
-        exe
-    }
-}
 /// `double` 1.0 (`01012070`).
 const ONE_DOUBLE: u32 = 0x0101_2070;
 /// The repeat delay of the pad and key selection (`double` 0.25 at
@@ -4205,8 +4192,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         )
         .into_ret()
         .f64();
-        let dead_zone = left_stick_dead_zone(e, 0x0074_16d6, STICK_DEAD_ZONE);
-        if magnitude <= e.global::<f64>(dead_zone) {
+        if magnitude <= e.global::<f64>(STICK_DEAD_ZONE) {
             input.x = 0;
         }
         let range = e.global::<f64>(STICK_RANGE);
@@ -4219,8 +4205,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         )
         .into_ret()
         .f64();
-        let dead_zone = left_stick_dead_zone(e, 0x0074_1705, STICK_DEAD_ZONE);
-        if magnitude <= e.global::<f64>(dead_zone) {
+        if magnitude <= e.global::<f64>(STICK_DEAD_ZONE) {
             input.y = 0;
         }
         let range = e.global::<f64>(STICK_RANGE);

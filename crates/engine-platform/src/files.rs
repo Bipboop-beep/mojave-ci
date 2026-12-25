@@ -766,6 +766,15 @@ pub fn read_whole_or_error(e: &Engine, path: &[u8]) -> Result<Vec<u8>, u32> {
     std::fs::read(real_path(path)).map_err(|err| host_error(&err))
 }
 
+/// Whether the file at `path` (full, or in the current directory) is one the game made or wrote
+/// in this run and has not deleted since: its bytes are among the run's files ([`Disk::files`]).
+pub fn made_in_this_run(e: &Engine, path: &[u8]) -> bool {
+    state_ref!(e)
+        .disk
+        .files
+        .contains_key(&key(&full_path(e, path)))
+}
+
 /// `ERROR_SHARING_VIOLATION`, `ERROR_READ_FAULT` and `ERROR_MORE_DATA` (winerror.h).
 pub const ERROR_SHARING_VIOLATION: u32 = 32;
 pub const ERROR_READ_FAULT: u32 = 30;

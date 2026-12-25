@@ -1,7 +1,7 @@
 //! `Actor`'s reactions (`engine_typed::ai::actor_reactions`, `008b00c0` to `008b1070`) against their
 //! translations: the controller flag, the visibility test, the death, the attack and help verdicts,
 //! the targets' reloads, the process slot, the lighting property, the magic target's thunks, the gun
-//! skill (with JIP LN NVSE's O19 seam both ways) and the dialogue package's re-run.
+//! skill and the dialogue package's re-run.
 //!
 //! The world of a seed: the actor, another actor and the player (one of the two for some seeds),
 //! each with its own vtable of stand-in slots that log their words and answer the object's word for
@@ -24,20 +24,17 @@
 //! run on the first 16 seeds, which hold the cases the world varies for them.
 
 use super::AMMO_REGEN_RATE;
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, OTHER_THREADS};
 use engine_typed::ai::{actor_reactions, AI};
 
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
-/// The log (a count, then tag and word pairs), the stand-ins' answers (one word a tag) and the
-/// seam's answer.
+/// The log (a count, then tag and word pairs) and the stand-ins' answers (one word a tag).
 const LOG: u32 = 0x0300_0000;
 const LOG_MAX: u32 = 0xdc0;
 const ANSWERS: u32 = LOG + 0x7000;
-const SEAM_ANSWER: u32 = ANSWERS + 0x400;
-/// An answer that leaves the entry point's value as it is, or the seam declining.
+/// An answer that leaves the entry point's value as it is.
 const NONE: u32 = 0xdead_beef;
 const PLAYER: u32 = 0x011d_ea3c;
 /// The player's perceived actors (`PlayerCharacter`'s list that `0093dee0` walks) and an actor's
@@ -752,24 +749,9 @@ fn actor_p5_reactions_lighting_property() {
     .assert_same();
 }
 
-/// The O19 seam's handler: logs the actor, answers the seed's word unless that is [`NONE`].
-fn creature_spread_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    log_words(e, 0x0fbf, a);
-    let answer = e.mem.u32(SEAM_ANSWER);
-    (answer != NONE).then_some(answer)
-}
-
-/// JIP's patches word: O19's switch off, on alone, on with the fixes.
-const PATCHES: [u32; 3] = [
-    0,
-    jip_patches::CREATURE_SPREAD_FIX,
-    jip_patches::FIXES | jip_patches::CREATURE_SPREAD_FIX,
-];
-
 #[test]
-fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
-    // The selector, the patches word, the seam declining or answering 1 or 0x100 (its low byte
-    // false).
+fn actor_p5_reactions_gun_skill() {
+    // The actor's seed and the selector.
     Diff::new(entry!(
         0x008b_0dd0,
         actor_reactions::gun_skill(Ptr<_>, i32) -> f32
@@ -777,18 +759,10 @@ fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .max_calls(4000)
-    .inputs(&[
-        Input::Of(&SEEDS),
-        Input::Of(&[0, 1, 2, 3, 5]),
-        Input::Of(&PATCHES),
-        Input::Of(&[NONE, 1, 0x100]),
-    ])
+    .inputs(&[Input::Of(&SEEDS), Input::Of(&[0, 1, 2, 3, 5])])
     .max_cases(72)
     .setup(|e, case| {
         let w = world(e, case.word(0));
-        e.set_jip_patches(case.word(2));
-        e.on_site(SiteSlot::new(Owner::Jip, 0x008b_0fbf), creature_spread_seam);
-        e.mem.set_u32(SEAM_ANSWER, case.word(3));
         vec![w.actor, case.word(1)]
     })
     .run()

@@ -234,12 +234,8 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 /// test, random index, minimum.
 /// Bytes of a `TESLoadScreen` (`operator new` argument).
 const LOAD_SCREEN_SIZE: u32 = 0x40;
-/// `LoadingMenu::BuildCandidateList` (`0078ac60`), called by address: JIP LN's
-/// `bLoadScreenFix` (O16, step 3.9) wraps it (overridable.tsv).
+/// `LoadingMenu::BuildCandidateList` (`0078ac60`), called by address.
 const BUILD_CANDIDATES: u32 = 0x0078_ac60;
-/// JIP LN's O16 seam (`PickLoadScreenHook`, step 3.9) in place of the list
-/// lock test (`call 0078a930`) before the second pass without the location.
-const PICK_LOAD_SCREEN_SITE: u32 = 0x0078_a79b;
 /// Vtable slots: `GetObjectByName` and the node cast.
 const OBJECT_BY_NAME_SLOT: u32 = 0x9c;
 const AS_NODE_SLOT: u32 = 0x0c;
@@ -2087,7 +2083,13 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
                 .into_ret()
                 .u32();
                 let limit = setting_int(e, SETTING_MAX_SCREENS);
-                if count < limit && !second_pass_held(e, this) {
+                if count < limit
+                    && !engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0078_a930,
+                        crate::interface::fields::loadingmenu_read_list_locked(e)
+                    )
+                {
                     e.set(this, LoadingMenu::pLocation, Ptr::NULL);
                     e.call(BUILD_CANDIDATES, &args![this, candidates]);
                     e.inline_helper()
@@ -2165,26 +2167,6 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
             crate::word_as(1)
         )
     );
-}
-
-/// Whether `MakeLoadScreenList`'s second pass (without the location) is held
-/// back: the list lock (`0078a930`, at `0x78A79B`); with JIP LN's
-/// `bLoadScreenFix` (O16) its seam's answer (non-zero: held) takes the
-/// lock test's place, and with no answer the lock test stands.
-fn second_pass_held(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::LOAD_SCREEN_FIX != 0 {
-        e.site(PICK_LOAD_SCREEN_SITE, &[this.addr()])
-    } else {
-        None
-    };
-    match jip {
-        Some(held) => held != 0,
-        None => engine_core::typed_call!(
-            crate::interface::FAMILY,
-            0x0078_a930,
-            crate::interface::fields::loadingmenu_read_list_locked(e)
-        ),
-    }
 }
 
 // Typed from 0078a940
