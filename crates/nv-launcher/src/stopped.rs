@@ -33,7 +33,7 @@ pub const LINE_CHARS: usize = 240;
 /// and its start says what it is.
 const WHAT_CHARS: usize = 600;
 
-const ISSUES: &str = "https://github.com/phase-1ne/nv-rs/issues";
+const ISSUES: &str = "https://github.com/phase-1ne/mojave-ci/issues";
 
 static LINES: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 

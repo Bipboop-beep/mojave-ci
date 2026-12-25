@@ -33,7 +33,7 @@ PLEASE READ FIRST
   one yourself. And nv-rs cannot see a folder mounted a second time under another name (a bind
   mount or bindfs, which only an administrator makes): never mount one of your own save folders
   into nv-rs's folder; copy the saves instead.
-- To report a problem: https://github.com/phase-1ne/nv-rs/issues with the newest game-*.log from
+- To report a problem: https://github.com/phase-1ne/mojave-ci/issues with the newest game-*.log from
   the logs folder of nv-rs's own folder, and any report from its reports folder (F12 in the game
   makes one). Details at the end.
 
@@ -84,7 +84,7 @@ Start
    then a space, then drag the folder you extracted (the one holding play.sh) from Finder into
    the Terminal window (that types its full path), and press Enter.
    Do this only for a download you trust: the source of every file is at
-   https://github.com/phase-1ne/nv-rs (BUILD.txt names the exact version). This removes the
+   https://github.com/phase-1ne/mojave-ci (BUILD.txt names the exact version). This removes the
    download's mark from this package's files only; it turns no protection of your Mac off. If
    you skip it, play.sh stops and shows you this command with the package's folder in it.
 3. In Terminal, go into the folder you extracted (type cd and a space, drag the folder into the
@@ -156,7 +156,7 @@ What doesn't work yet
 
 Reporting a problem
 -------------------
-https://github.com/phase-1ne/nv-rs/issues
+https://github.com/phase-1ne/mojave-ci/issues
 
 At its first start the launcher asks whether crash reports may be sent to nv-rs's developers
 through Sentry (sentry.io): nothing is sent without your yes, and Settings, Crash reports, changes

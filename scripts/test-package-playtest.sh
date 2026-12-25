@@ -86,8 +86,13 @@ package() {
     rm -f -- "$recorded"
     switches_of "$repo"
     status=0
-    sh "$repo/scripts/package-playtest.sh" --version selftest --system "$system" --test-build --use-built \
-        --target "$tmp/target" --out "$out" >"$tmp/log" 2>&1 || status=$?
+    # As made outside a GitHub run, also when this test is one: BUILD.txt then links the source in
+    # the project's own repository (the release package below is made as by a run).
+    (
+        unset GITHUB_ACTIONS GITHUB_REPOSITORY GITHUB_RUN_ID
+        sh "$repo/scripts/package-playtest.sh" --version selftest --system "$system" --test-build --use-built \
+            --target "$tmp/target" --out "$out"
+    ) >"$tmp/log" 2>&1 || status=$?
     cat "$tmp/log"
     name=nv-rs-preview-$system-test
     archive=$out/$name.tar.gz
@@ -112,6 +117,8 @@ package() {
         check "$label: the archive holds licenses/$first" grep -qxF -e "$name/licenses/$first" "$tmp/entries"
         # A test build never sends crash reports: no crash service file in it.
         check "$label: the test build holds no crash-reports.txt" sh -c '! grep -qxF -e "$1" "$2"' x "$name/crash-reports.txt" "$tmp/entries"
+        tar -xzf "$archive" -C "$tmp" "$name/BUILD.txt"
+        check "$label: BUILD.txt links the source in the project's repository" grep -qxF -e "Source: https://github.com/phase-1ne/mojave-ci/tree/$(git -C "$repo" rev-parse HEAD)" "$tmp/$name/BUILD.txt"
     fi
     if [ -f "$recorded" ]; then
         check "$label: package-check was not asked for a crash service file" sh -c '! grep -qxF -e --crash-reports "$1"' x "$recorded"
@@ -162,6 +169,9 @@ refused_in_clone() { # NAME, TEXT the refusal must hold: the clone as it is now 
 # this order.
 chain_checkout() {
     package "$here" checkout
+    # The Windows script, which this test cannot run, has to name the same repository.
+    check "checkout: the Windows script links a package made outside a GitHub run to the project's repository" \
+        grep -qF -e "else { 'phase-1ne/mojave-ci' }" "$here/scripts/package-playtest.ps1"
 }
 
 # The same from a clone whose two lists have CRLF line ends and no line end after the last needle.

@@ -256,7 +256,7 @@ printf '%s\n' "$other/Data" >"$own/game-folder.txt"
 # 9. The program's own stop: its status comes back, with where to report.
 out=$(FAKE_STATUS=1 run </dev/null 2>&1); st=$?
 check "9 status passed on" '[ $st = 1 ] && printf "%s" "$out" | grep -q "nv-rs stopped (status 1)"'
-check "9 where to report" 'printf "%s" "$out" | grep -q "github.com/phase-1ne/nv-rs/issues"'
+check "9 where to report" 'printf "%s" "$out" | grep -q "github.com/phase-1ne/mojave-ci/issues"'
 
 # 10. --check passes --check.
 out=$(run --check </dev/null 2>&1)
@@ -342,7 +342,7 @@ rm -f "$own/game-folder.txt"
 out=$(FAKE_STATUS=69 run </dev/null 2>&1); st=$?
 check "20 status passed on" '[ $st = 69 ]'
 check "20 said as expected" 'printf "%s" "$out" | grep -q "As expected for this preview"'
-check "20 no report asked" '! printf "%s" "$out" | grep -q "github.com/phase-1ne/nv-rs/issues"'
+check "20 no report asked" '! printf "%s" "$out" | grep -q "github.com/phase-1ne/mojave-ci/issues"'
 check "20 not called a stop" '! printf "%s" "$out" | grep -q "nv-rs stopped (status"'
 
 # 21. --check: the same stop after the version check passed says so.

@@ -239,8 +239,9 @@ esac
 sha=$(sha256 "$stage/app/nv-viewer" | cut -d ' ' -f 1)
 launcher_sha=$(sha256 "$stage/nv-rs" | cut -d ' ' -f 1)
 # The source link in every mode: any archive that gets out names its source. A GitHub run links to
-# the repository it belongs to; a package made elsewhere to this fork, phase-1ne/nv-rs.
-repository=${GITHUB_REPOSITORY:-phase-1ne/nv-rs}
+# the repository it belongs to; a package made elsewhere to this repository, phase-1ne/mojave-ci,
+# also when --source names another repository's checkout: its link may then lead nowhere.
+repository=${GITHUB_REPOSITORY:-phase-1ne/mojave-ci}
 source="Source: https://github.com/$repository/tree/$commit"
 # Without the game (every GitHub build): said as it is, with what happens before publishing.
 [ -n "$game" ] || note "Checked against the game: not where it was built (no game there). A package the project publishes is checked first against the game's own FalloutNV.exe (package-check --game --max-run 4096: no data of the game's program in this program), and that check's date and result are published beside the archive (its name with .CHECKED.txt for .tar.gz)."

@@ -68,7 +68,7 @@ const STOP_SETTINGS: i32 = 11;
 /// slow sound device query).
 const CHECK_LIMIT: Duration = Duration::from_secs(60);
 
-const ISSUES: &str = "https://github.com/phase-1ne/nv-rs/issues";
+const ISSUES: &str = "https://github.com/phase-1ne/mojave-ci/issues";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// `CREATE_NEW_CONSOLE`: a console tool in a window of its own (Play.exe has none).
 const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
