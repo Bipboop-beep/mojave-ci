@@ -1160,6 +1160,15 @@ mod tests {
         shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
     }
 
+    /// Only the verb `open` is answered: the save's report with another verb stops the run.
+    #[test]
+    #[should_panic(expected = "is not provided")]
+    fn a_save_report_with_another_verb_still_stops() {
+        let mut e = report_engine(br"C:\Saves\two-words.fos.txt");
+        e.mem.write(0x1000, b"print\0");
+        shell_execute_a(&mut e, 0, Ptr::new(0x1000), Ptr::new(0x1100), 0, 0, 5);
+    }
+
     /// Another program still stops the run, even in the save folder.
     #[test]
     #[should_panic(expected = "is not provided")]
