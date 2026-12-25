@@ -86,6 +86,12 @@ Once MCI 1.0 is finished, we'll use it as the vanilla reference for
 dedicated mod and NVSE support. How that support will work is still
 open.
 
+Fixes for the original's own bugs and crashes wait for this stage too,
+because many mods already fix them. Our plan, which isn't built yet:
+when a mod changes the same place in the game's code as one of our
+fixes, our fix turns itself off and the mod wins. A fix comes back only
+after we've tested it with mods.
+
 For MCI 1.0 we plan to playtest mods that need no script extender.
 Our [automated load order tests](crates/esm/tests/mods.rs) use small
 plugins made for the tests.
@@ -147,11 +153,11 @@ functions differ. With the hand-written parts that are on by default,
 567 inputs of 51 functions differ, 461 of them only with those parts
 on. At the lower floating-point precision the game itself runs at, 112
 inputs of 5 functions and 489 inputs of 43 functions differ. Of the
-489, 379 differ only with those parts on, and MCI stops on 2 of them.
-About 900 inputs
-give no comparison because the original calls Windows or doesn't finish
-in time, both fail, or MCI stops at memory outside the game's program
-that the original may have read. For 1,508 of the functions, the
+489, 379 differ only with those parts on. The 461 and the 379 each
+include 2 inputs on which MCI stops. About 900 inputs give no
+comparison because the original calls Windows or doesn't finish in
+time, both fail, or MCI stops at memory outside the game's program that
+the original may have read. For 1,508 of the functions, the
 original gave the same result for every input or only failed, so they
 show little. We list the differences in
 [pure-default.tsv](research/original-check/pure-default.tsv), and a

@@ -51,13 +51,16 @@ MCI 1.0 is the base version. It behaves like the original, bugs
 included, so that mods find the game they were made for. We repair
 what MCI gets wrong: where it differs from the original, crashes and
 damaged saves included. A fix for a problem the original has too, a
-convenience or an addition doesn't go into MCI 1.0, even as an option
-that is off by default. Many mods fix those problems, and a fix of ours
-could get in their way. We keep pull requests that fix the original's
-crashes open for a later version, when we can test them against mods.
-Work on memory, 64 bits and speed is welcome when the game computes the
-same with the same timing. If your change touches the game, say in the
-pull request what the original does and how you know.
+convenience or an addition to the game doesn't go into MCI 1.0, even as
+an option that is off by default. Many mods fix those problems, and a
+fix of ours could get in their way. We keep pull requests that fix the
+original's crashes open. A later version can take them only if we can
+test that they don't collide with mods. Work on memory, 64 bits and
+speed is welcome when the game computes the same with the same timing.
+So is a tool that only shows or records what the game does, such as a
+frame rate display or a log, when it is off by default. If your change
+touches the game, say in the pull request what the original does and
+how you know.
 
 How much you have to show depends on the original itself:
 
