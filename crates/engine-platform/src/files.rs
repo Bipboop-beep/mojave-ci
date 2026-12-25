@@ -7021,10 +7021,9 @@ mod tests_code_pages {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Off Windows, a name a listing gave in the code page whose bytes also read as UTF-8 opens:
-    /// `CafÃ©.esp` is listed as `43 61 66 C3 A9 2E 65 73 70` (1252), which as UTF-8 reads
-    /// `Café.esp`; the code page's reading is there, so the bytes are read as the code page's.
-    #[cfg(not(windows))]
+    /// A name a listing gave in the code page whose bytes also read as UTF-8 opens: `CafÃ©.esp`
+    /// is listed as `43 61 66 C3 A9 2E 65 73 70` (1252), which as UTF-8 reads `Café.esp`; the
+    /// code page's reading is there, so the bytes are read as the code page's.
     #[test]
     fn a_listed_name_whose_bytes_also_read_as_utf8_opens() {
         let _page = Page::new(&CP1252);
@@ -7047,7 +7046,6 @@ mod tests_code_pages {
     /// The listings' list of names in a folder whose own name the game was given in the code page
     /// and whose bytes also read as UTF-8 (`CafÃ©`, listed as `43 61 66 C3 A9`): the folder is
     /// found as the open finds a file (review of #697, point 1).
-    #[cfg(not(windows))]
     #[test]
     fn a_folder_listed_by_bytes_that_also_read_as_utf8_is_listed() {
         let _page = Page::new(&CP1252);
@@ -7069,7 +7067,6 @@ mod tests_code_pages {
     /// The code page's reading is tried part by part: in a folder whose own name is outside ASCII
     /// (UTF-8 on the disk, as an install folder's), a listed name whose bytes also read as UTF-8
     /// opens; the folder's part stays UTF-8 (review of #697, point 2).
-    #[cfg(not(windows))]
     #[test]
     fn a_listed_name_opens_inside_a_folder_named_outside_ascii() {
         let _page = Page::new(&CP1252);
