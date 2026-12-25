@@ -161,3 +161,65 @@ fn engine_forms_keep_their_ids() {
     assert_eq!(modded.record_id(FormId(0x0100_0014)), FormId(0x14));
     assert_eq!(name_of(&order, 0x14).as_deref(), Some("Modded Player"));
 }
+
+#[test]
+fn disabling_and_reenabling_plugins_restores_their_overrides() {
+    let dir = written("overrides");
+    let data = Case::data(dir.path());
+    let original = std::fs::read(dir.path().join("plugins.txt")).unwrap();
+    let load = || LoadOrder::from_data_dir(&data, &active(&dir)).unwrap();
+    let cell = FormId(0x0000_0A00);
+    let check_mods = |order: LoadOrder| {
+        assert_eq!(name_of(&order, 0x801).as_deref(), Some("Base Npc (ModC)"));
+        assert_eq!(order.references_in_cell(cell).len(), 2);
+        assert_eq!(order.versions(FormId(0xA01)).len(), 2);
+    };
+    check_mods(load());
+
+    // Leave every file in Data, but disable both ESPs.
+    dir.write("plugins.txt", b"FalloutNV.esm\r\nDlc.esm\r\n");
+    {
+        let order = load();
+        assert_eq!(names(&order), ["FalloutNV.esm", "Dlc.esm"]);
+        assert_eq!(name_of(&order, 0x801).as_deref(), Some("Base Npc"));
+        assert_eq!(name_of(&order, 0x0100_0900).as_deref(), Some("Dlc Gun"));
+        assert_eq!(order.versions(FormId(0xA01)).len(), 1);
+        let placed = order.references_in_cell(cell);
+        assert_eq!(placed.len(), 1);
+        assert_eq!(placed[0].form_id, FormId(0xA01));
+        assert!(order.get(FormId(0x0300_0C00)).is_none());
+    }
+    dir.write("plugins.txt", &original);
+    check_mods(load());
+}
+
+#[test]
+fn a_new_master_shifts_both_a_placed_reference_and_its_base() {
+    use mod_cases::cases::PluginFile;
+
+    let dir = written("overrides");
+    let data = Case::data(dir.path());
+    let check = |reference, gun| {
+        let order = LoadOrder::from_data_dir(&data, &active(&dir)).unwrap();
+        let placed = order.references_in_cell(FormId(0xA00));
+        let item = placed
+            .iter()
+            .find(|r| r.form_id == FormId(reference))
+            .unwrap();
+        let record = item.record().unwrap();
+        let name = record.get(esm::FourCC::new(b"NAME")).unwrap();
+        let local = FormId(u32::from_le_bytes(name.data[..].try_into().unwrap()));
+        assert_eq!(item.plugin.to_global(local), FormId(gun));
+        assert_eq!(name_of(&order, gun).as_deref(), Some("ModB Gun"));
+    };
+    check(0x0300_0C00, 0x0200_0A00);
+
+    // Masters load before ESPs even if listed last. ModC's first master is
+    // still ModB, but neither plugin can keep its old slot.
+    dir.write("Data/Extra.esm", &PluginFile::new(true).build());
+    dir.write(
+        "plugins.txt",
+        b"FalloutNV.esm\r\nDlc.esm\r\nModB.esp\r\nModC.esp\r\nExtra.esm\r\n",
+    );
+    check(0x0400_0C00, 0x0300_0A00);
+}
