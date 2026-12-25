@@ -59,81 +59,13 @@ use crate::fsops::{self, act, Guard, Op};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// The official masters a mod may name, in the game's load order.
-const OFFICIAL: [&str; 9] = [
-    "DeadMoney.esm",
-    "HonestHearts.esm",
-    "OldWorldBlues.esm",
-    "LonesomeRoad.esm",
-    "GunRunnersArsenal.esm",
-    "ClassicPack.esm",
-    "MercenaryPack.esm",
-    "TribalPack.esm",
-    "CaravanPack.esm",
-];
+mod plugins;
+mod state;
 
-/// The masters a plugin's header names (`MAST` fields of its `TES4` record).
-pub fn masters(file: &[u8]) -> Vec<String> {
-    if file.get(..4) != Some(b"TES4") || file.len() < 24 {
-        return vec![];
-    }
-    let size = u32::from_le_bytes([file[4], file[5], file[6], file[7]]) as usize;
-    let end = (24 + size).min(file.len());
-    let mut at = 24;
-    let mut out = Vec::new();
-    while at + 6 <= end {
-        let length = u16::from_le_bytes([file[at + 4], file[at + 5]]) as usize;
-        if &file[at..at + 4] == b"MAST" {
-            if let Some(name) = file.get(at + 6..at + 6 + length) {
-                let name = name.split(|&b| b == 0).next().unwrap_or(name);
-                out.push(String::from_utf8_lossy(name).into_owned());
-            }
-        }
-        at += 6 + length;
-    }
-    out
-}
-
-/// The plugin list for these mod plugins: every official master `present` in the game's Data
-/// (names in lower case) or named by a mod, in the official order (so the DLC stay on whatever
-/// the mods name); then the mods' `.esm`, then their `.esp` (the game orders the load by file
-/// date; this only says which are on).
-pub fn plugin_list(present: &BTreeSet<String>, plugins: &[(String, Vec<u8>)]) -> String {
-    let needed: BTreeSet<String> = plugins
-        .iter()
-        .flat_map(|(_, header)| masters(header))
-        .map(|m| m.to_ascii_lowercase())
-        .collect();
-    let mut names: Vec<&str> = OFFICIAL
-        .iter()
-        .copied()
-        .filter(|m| {
-            let m = m.to_ascii_lowercase();
-            present.contains(&m) || needed.contains(&m)
-        })
-        .collect();
-    let official: BTreeSet<String> = names.iter().map(|n| n.to_ascii_lowercase()).collect();
-    let by_ext = |ext: &str| -> Vec<&str> {
-        let mut v: Vec<&str> = plugins
-            .iter()
-            .map(|(n, _)| n.as_str())
-            .filter(|n| {
-                let n = n.to_ascii_lowercase();
-                n.ends_with(ext) && !official.contains(&n)
-            })
-            .collect();
-        v.sort_by_key(|n| n.to_ascii_lowercase());
-        v
-    };
-    names.extend(by_ext(".esm"));
-    names.extend(by_ext(".esp"));
-    let mut out = String::new();
-    for name in names {
-        out.push_str(name);
-        out.push_str("\r\n");
-    }
-    out
-}
+use plugins::OFFICIAL;
+pub use plugins::{masters, plugin_list};
+pub use state::state_path;
+use state::{parse_state, state_temporary, state_text};
 
 /// What building the folder did.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -321,7 +253,7 @@ pub fn left_out(name: &str, is_dir: bool) -> bool {
 
 /// Where a name in the folder comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Source {
+pub(crate) struct Source {
     path: PathBuf,
     /// A game file (linked, symbolic link allowed) or a mod's (linked, else copied).
     game: bool,
@@ -361,7 +293,7 @@ fn source(entry: &std::fs::DirEntry, game: bool) -> std::io::Result<Option<Sourc
 }
 
 /// A name's key: Unicode lower case (Windows compares names without case, beyond ASCII too).
-fn key_of(spelled: &str) -> String {
+pub(crate) fn key_of(spelled: &str) -> String {
     spelled.to_lowercase()
 }
 
@@ -572,98 +504,6 @@ fn walk_layer(
         relative.pop();
     }
     Ok(())
-}
-
-/// The record of what the folder holds, beside it: `target` with `.nv-rs-state` added.
-pub fn state_path(target: &Path) -> PathBuf {
-    let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(".nv-rs-state");
-    target.with_file_name(name)
-}
-
-fn state_temporary(target: &Path) -> PathBuf {
-    let mut name = state_path(target)
-        .file_name()
-        .unwrap_or_default()
-        .to_os_string();
-    name.push(".part");
-    target.with_file_name(name)
-}
-
-const STATE_FIRST_LINE: &str = "nv-rs modgame 2";
-
-/// The record's text: a line a name, then `end` and the count. Every name in it is a valid one
-/// ([`Wanted::put`] takes no other), so no name can make another line.
-fn state_text(files: &BTreeMap<String, (String, Source)>) -> String {
-    let mut out = String::from(STATE_FIRST_LINE);
-    out.push('\n');
-    for (spelled, s) in files.values() {
-        out.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\n",
-            if s.game { "g" } else { "m" },
-            s.size,
-            s.modified,
-            s.path.to_string_lossy(),
-            spelled
-        ));
-    }
-    out.push_str(&format!("end\t{}\n", files.len()));
-    out
-}
-
-/// Whether a record's name is one the build makes: valid parts only, and either `Data/...` or one
-/// top-level file name.
-fn trusted_name(spelled: &str) -> bool {
-    fsops::valid_relative(spelled)
-        && (!spelled.contains('/') || spelled.starts_with("Data/"))
-        && !spelled.eq_ignore_ascii_case("Data")
-}
-
-/// The record read back: (spelled name, source) by key; `None` when it is not a whole, valid
-/// record (its first line, a valid name on every line, an `end` line with the right count last).
-fn parse_state(text: &str) -> Option<BTreeMap<String, (String, Source)>> {
-    let mut lines = text.lines();
-    if lines.next()? != STATE_FIRST_LINE {
-        return None;
-    }
-    let mut out = BTreeMap::new();
-    let mut ended = None;
-    for line in lines {
-        if ended.is_some() {
-            return None;
-        }
-        let mut f = line.split('\t');
-        let first = f.next()?;
-        if first == "end" {
-            ended = Some(f.next()?.parse::<usize>().ok()?);
-            continue;
-        }
-        let game = match first {
-            "g" => true,
-            "m" => false,
-            _ => return None,
-        };
-        let size = f.next()?.parse().ok()?;
-        let modified = f.next()?.parse().ok()?;
-        let path = PathBuf::from(f.next()?);
-        let spelled = f.next()?.to_owned();
-        if f.next().is_some() || !trusted_name(&spelled) {
-            return None;
-        }
-        out.insert(
-            key_of(&spelled),
-            (
-                spelled,
-                Source {
-                    path,
-                    game,
-                    size,
-                    modified,
-                },
-            ),
-        );
-    }
-    (ended? == out.len()).then_some(out)
 }
 
 /// The first [`Caps::header_bytes`] of a plugin: enough for its header record and masters.
