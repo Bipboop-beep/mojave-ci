@@ -115,8 +115,10 @@ fn the_games_data_folder_and_links_on_unix() {
     // between them is checked only where they can differ.
     let case_sensitive = !game.join("DATA").join("stray.txt").exists();
     if case_sensitive {
+        write(&game.join("Data").join("stray.dds"), b"texture");
         write(&game.join("DATA").join("FalloutNV.esm"), b"esm");
         assert_eq!(game_data(&game).unwrap(), game.join("DATA"));
+        assert_eq!(game_data(&game.join("DATA")).unwrap(), game.join("DATA"));
     }
     write(&game.join("Data").join("FalloutNV.esm"), b"exact");
     if case_sensitive {

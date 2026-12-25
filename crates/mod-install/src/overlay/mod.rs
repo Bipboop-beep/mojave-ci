@@ -41,8 +41,7 @@
 //!   on Linux and macOS folder links in the game's Data are followed once each (a link back to a
 //!   folder already walked is not walked again), and a file link is taken as the file it leads to.
 //!   Folder links in a layer are never followed (the unpacker never makes them).
-//! - The game's Data folder: `Data` exactly, else of the folders named so in another case, the one
-//!   holding `FalloutNV.esm`, else the first by name (as `crates/game-folders` picks it).
+//! - The game's Data folder is the one holding FalloutNV.esm, as for plain play.
 //!
 //! The plugin list: the loose `mods` folder's own `plugins.txt` when there is one, with the
 //! installed mods' plugins it does not name added after it (and said: [`Built::added_plugins`]),
@@ -369,39 +368,10 @@ fn sorted_entries(dir: &Path) -> std::io::Result<Vec<std::fs::DirEntry>> {
     Ok(entries)
 }
 
-/// The game's Data folder: `Data` exactly, else of the case-alike ones (sorted) the one holding
-/// `FalloutNV.esm` in any case, else the first; `None` when there is none.
+/// Prefer the folder with the master. A partial install may have only a Data folder.
 pub fn game_data(game: &Path) -> Option<PathBuf> {
-    let entries = sorted_entries(game).ok()?;
-    if let Some(exact) = entries
-        .iter()
-        .find(|e| e.file_name() == "Data" && e.path().is_dir())
-    {
-        return Some(exact.path());
-    }
-    let alike: Vec<PathBuf> = entries
-        .iter()
-        .filter(|e| {
-            e.file_name().to_string_lossy().eq_ignore_ascii_case("data") && e.path().is_dir()
-        })
-        .map(|e| e.path())
-        .collect();
-    let has_master = |d: &PathBuf| {
-        std::fs::read_dir(d).is_ok_and(|mut entries| {
-            entries.any(|e| {
-                e.is_ok_and(|e| {
-                    e.file_name()
-                        .to_string_lossy()
-                        .eq_ignore_ascii_case("FalloutNV.esm")
-                })
-            })
-        })
-    };
-    alike
-        .iter()
-        .find(|d| has_master(d))
-        .or_else(|| alike.first())
-        .cloned()
+    game_folders::data_folder(game)
+        .or_else(|| game_folders::find_child(game, "Data").filter(|d| d.is_dir()))
 }
 
 /// Walks the game's Data into `wanted` under `Data/`. Windows: links (junctions, symbolic links)

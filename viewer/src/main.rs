@@ -143,7 +143,8 @@ fn build_mods_in(game: &Path, own: &Path, loose: &Path) -> Result<Vec<String>, S
     let layers = mod_install::installs::layers(&own.join("mod installs"), loose)
         .map_err(|e| format!("error: the installed mods could not be read: {e}"))?;
     let plugins = engine_platform::machine_table::plugins_txt(own, "mods");
-    let built = mod_install::overlay::build(game, &layers, &own.join("modgame"), &plugins)
+    let game = game_folders::game_folder(game).unwrap_or_else(|| game.to_owned());
+    let built = mod_install::overlay::build(&game, &layers, &own.join("modgame"), &plugins)
         .map_err(|e| e.player_text())?;
     let mut lines = vec![format!(
         "mods: {} mod files from {} folders; {} names made and {} removed since the last start",
@@ -478,7 +479,12 @@ mod tests {
         esp.extend_from_slice(&[0; 16]);
         esp.extend_from_slice(&fields);
         write(&loose.join("Mine.esp"), &esp);
-        let lines = build_mods_in(&game, &own, &loose).unwrap();
+        let lines = build_mods_in(&game.join("Data"), &own, &loose).unwrap();
+        assert_eq!(
+            std::fs::read(own.join("modgame/FalloutNV.exe")).unwrap(),
+            b"exe"
+        );
+        build_mods_in(&game, &own, &loose).unwrap();
         assert!(lines[0].starts_with("mods: 2 mod files"), "{lines:?}");
         let data = own.join("modgame").join("Data");
         assert_eq!(std::fs::read(data.join("FalloutNV.esm")).unwrap(), b"esm");
