@@ -344,17 +344,17 @@ pub fn full_path(e: &Engine, name: &[u8]) -> Vec<u8> {
 }
 
 /// The host path of a path as the game's ANSI calls carry it, its text as [`chosen_text`] reads
-/// it. Each part between separators that reads as UTF-8 is taken as it is (the install folder's
-/// name, which the host gives as UTF-8, and every ASCII name), and any other part as bytes of the
-/// ANSI code page, turned to Unicode as Windows' `...A` calls turn it ([`code_page::to_wide`],
+/// it. Each part between separators outside ASCII is read as bytes of the ANSI code page, turned
+/// to Unicode as Windows' `...A` calls turn it ([`code_page::to_wide`],
 /// `MultiByteToWideChar(CP_ACP)`: a name `FindFirstFileA` answered in that code page, such as
 /// `E9 74 E9 2E 74 78 74` for `été.txt`, opens; measured,
-/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part outside ASCII that reads as UTF-8
-/// is read as code page bytes when the path up to it is there under that reading: a name a
-/// listing gave in the code page whose bytes also read as UTF-8 (`CafÃ©.esp`, listed as
-/// `43 61 66 C3 A9 2E ...`, which as UTF-8 is `Café.esp`) opens, even beside a `Café.esp`. The
-/// separators are found character by character ([`separators`]), so a double-byte character
-/// whose second byte is `0x5C` stays one character.
+/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part whose bytes also read as UTF-8 is
+/// read so too when the path up to it is there under the code page's reading: a name a listing
+/// gave in the code page (`CafÃ©.esp`, listed as `43 61 66 C3 A9 2E ...`, which as UTF-8 is
+/// `Café.esp`) opens, even beside a `Café.esp`. Only such a part that is not there under the
+/// code page's reading is taken as UTF-8 (the install folder's name, which the host gives as
+/// UTF-8). An ASCII part is itself. The separators are found character by character
+/// ([`separators`]), so a double-byte character whose second byte is `0x5C` stays one character.
 #[cfg(windows)]
 fn real_path(path: &[u8]) -> std::path::PathBuf {
     std::path::PathBuf::from(chosen_text(path, &|text| {
@@ -6996,10 +6996,9 @@ mod tests_code_pages {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Off Windows, a name a listing gave in the code page whose bytes also read as UTF-8 opens:
-    /// `CafÃ©.esp` is listed as `43 61 66 C3 A9 2E 65 73 70` (1252), which as UTF-8 reads
-    /// `Café.esp`; the code page's reading is there, so the bytes are read as the code page's.
-    #[cfg(not(windows))]
+    /// A name a listing gave in the code page whose bytes also read as UTF-8 opens: `CafÃ©.esp`
+    /// is listed as `43 61 66 C3 A9 2E 65 73 70` (1252), which as UTF-8 reads `Café.esp`; the
+    /// code page's reading is there, so the bytes are read as the code page's.
     #[test]
     fn a_listed_name_whose_bytes_also_read_as_utf8_opens() {
         let _page = Page::new(&CP1252);
@@ -7022,7 +7021,6 @@ mod tests_code_pages {
     /// The listings' list of names in a folder whose own name the game was given in the code page
     /// and whose bytes also read as UTF-8 (`CafÃ©`, listed as `43 61 66 C3 A9`): the folder is
     /// found as the open finds a file (review of #697, point 1).
-    #[cfg(not(windows))]
     #[test]
     fn a_folder_listed_by_bytes_that_also_read_as_utf8_is_listed() {
         let _page = Page::new(&CP1252);
@@ -7044,7 +7042,6 @@ mod tests_code_pages {
     /// The code page's reading is tried part by part: in a folder whose own name is outside ASCII
     /// (UTF-8 on the disk, as an install folder's), a listed name whose bytes also read as UTF-8
     /// opens; the folder's part stays UTF-8 (review of #697, point 2).
-    #[cfg(not(windows))]
     #[test]
     fn a_listed_name_opens_inside_a_folder_named_outside_ascii() {
         let _page = Page::new(&CP1252);

@@ -1335,6 +1335,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Windows' measured code page `number` as this thread's page for the game's names until
+    /// dropped, then the system's again, whether the test passes or fails.
+    struct Page;
+
+    impl Page {
+        fn new(number: u32) -> Page {
+            engine_platform::files::measured_page_on_this_thread(Some(number));
+            Page
+        }
+    }
+
+    impl Drop for Page {
+        fn drop(&mut self) {
+            engine_platform::files::measured_page_on_this_thread(None);
+        }
+    }
+
     /// A save's directory entry with the game's name `name` (its code page bytes, one character
     /// each, as the run's files hold it).
     fn entry(name: &[u8], size: u64) -> engine_platform::files::Entry {
@@ -1356,7 +1373,7 @@ mod tests {
     fn a_save_named_in_the_code_page_is_copied_under_its_text() {
         let dir = std::env::temp_dir().join(format!("nv-save-page-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        engine_platform::files::measured_page_on_this_thread(Some(1251));
+        let _page = Page::new(1251);
         let mut e = Engine::new();
         let saves = br"c:\scratch\my games\falloutnv\saves\";
         // The game's name and its key's (ASCII lower case).
@@ -1395,7 +1412,6 @@ mod tests {
             engine_platform::files::host_path(&game_path),
             dir.join("Имя.fos")
         );
-        engine_platform::files::measured_page_on_this_thread(None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1409,7 +1425,7 @@ mod tests {
         for name in ["Café.fos", "Cafe.fos", "Café.nvse"] {
             std::fs::write(dir.join(name), name).unwrap();
         }
-        engine_platform::files::measured_page_on_this_thread(Some(1252));
+        let _page = Page::new(1252);
         let mut e = Engine::new();
         let key = b"c:\\scratch\\my games\\falloutnv\\saves\\caf\xe9.fos".to_vec();
         {
@@ -1431,7 +1447,6 @@ mod tests {
             std::fs::read(dir.join("Café.nvse")).unwrap(),
             "Café.nvse".as_bytes()
         );
-        engine_platform::files::measured_page_on_this_thread(None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1477,7 +1492,7 @@ mod tests {
         if let Some(beside) = beside {
             std::fs::write(dir.join(beside), b"beside").unwrap();
         }
-        engine_platform::files::measured_page_on_this_thread(Some(page));
+        let _page = Page::new(page);
         let key = [
             br"c:\scratch\my games\falloutnv\saves\".as_slice(),
             key_name,
@@ -1518,7 +1533,6 @@ mod tests {
         if let Some(beside) = beside {
             assert_eq!(std::fs::read(dir.join(beside)).unwrap(), b"beside");
         }
-        engine_platform::files::measured_page_on_this_thread(None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
