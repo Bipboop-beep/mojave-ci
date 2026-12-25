@@ -703,7 +703,8 @@ pub fn extra_words(e: &crate::Engine, callee: u32, given: usize, taken: usize) {
         let file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
-            .open(path)
+            .open(&path)
+            .inspect_err(|e| eprintln!("NV_WORD_CHECK: could not open {path:?}: {e}"))
             .ok()?;
         Some(std::sync::Mutex::new((file, Seen::new())))
     });
@@ -762,6 +763,27 @@ macro_rules! entry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn word_check_reports_an_unwritable_path() {
+        // The sink remembers its first open for the life of the process.
+        if std::env::var_os("WORD_CHECK_CHILD").is_some() {
+            extra_words(&Engine::new_untyped_for_test(), 0x0040_1000, 2, 1);
+            return;
+        }
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "abi::tests::word_check_reports_an_unwritable_path",
+                "--nocapture",
+            ])
+            .env("WORD_CHECK_CHILD", "1")
+            .env("NV_WORD_CHECK", std::env::temp_dir())
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("NV_WORD_CHECK"));
+    }
 
     #[test]
     fn an_unread_word_is_taken_when_given_and_done_without_when_not() {
