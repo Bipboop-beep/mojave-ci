@@ -83,10 +83,13 @@ def main():
     # rust-toolchain.toml at each start, so ask it once where the real one is.
     rustfmt = os.environ.get("RUSTFMT")
     if not rustfmt:
-        which = subprocess.run(
-            ["rustup", "which", "rustfmt"], cwd=root, capture_output=True, text=True
-        )
-        rustfmt = which.stdout.strip() if which.returncode == 0 else "rustfmt"
+        try:
+            which = subprocess.run(
+                ["rustup", "which", "rustfmt"], cwd=root, capture_output=True, text=True
+            )
+            rustfmt = which.stdout.strip() if which.returncode == 0 else "rustfmt"
+        except FileNotFoundError:
+            rustfmt = "rustfmt"
 
     found = targets(root)
     # The largest first, so that the last to finish are small.
