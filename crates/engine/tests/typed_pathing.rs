@@ -170,7 +170,11 @@ thread_local! {
 /// both, and a NaN in a stack word or local compares by its bits), and under [`AS_PLAY`] the float as
 /// play has it ([`play`]).
 fn bits(case: &Case, i: usize) -> u32 {
-    let b = case.f32(i).to_bits();
+    fed(case.f32(i).to_bits())
+}
+
+/// The float bits `b` as the comparison feeds a case's float ([`bits`]).
+fn fed(b: u32) -> u32 {
     if AS_PLAY.with(Cell::get) {
         play(b)
     } else if f32::from_bits(b).is_nan() {
@@ -773,13 +777,31 @@ const LOCALS: &[(u32, &[LocalAt])] = &[
             (0x0045_7990, 0, 0xc),
         ],
     ),
+    (0x006b_ab00, &SEGMENT_WITHIN_LOCALS),
+    // The segment cost's walk runs `006bab00` for every POV it doesn't skip.
+    (0x006a_0ac0, &SEGMENT_WITHIN_LOCALS),
+    // The arc cost's walk runs `006bb8b0` for every POV it doesn't skip.
+    (0x006a_0940, &CIRCLE_TEST_LOCALS),
     (
-        0x006b_ab00,
+        0x006b_b570,
+        &[
+            (0x0041_6870, 0, 0xc),
+            (0x0043_9ef0, 1, 0xc),
+            (0x0049_41c0, 0, 0xc),
+            (0x0059_5c80, 0, 0xc),
+        ],
+    ),
+    // The node connections reach the tangents `006bb570` and, through the costs, the circle
+    // test `006bb8b0` and `006bab00`: their stack locals.
+    (
+        0x0069_f9d0,
         &[
             (0x0041_6870, 0, 0xc),
             (0x0043_9ef0, 0, 0xc),
             (0x0043_9ef0, 1, 0xc),
             (0x0043_9ef0, 2, 0xc),
+            (0x0049_41c0, 0, 0xc),
+            (0x0059_5c80, 0, 0xc),
             (0x004b_6190, 0, 0xc),
             (0x004b_6190, 1, 0xc),
             (0x004a_3760, 0, 0xc),
@@ -788,15 +810,10 @@ const LOCALS: &[(u32, &[LocalAt])] = &[
             (0x0043_9e90, 2, 0xc),
             (0x0068_15c0, 0, 0xc),
             (0x004a_7290, 0, 0xc),
-        ],
-    ),
-    (
-        0x006b_b570,
-        &[
-            (0x0041_6870, 0, 0xc),
-            (0x0043_9ef0, 1, 0xc),
-            (0x0049_41c0, 0, 0xc),
-            (0x0059_5c80, 0, 0xc),
+            (0x006a_0660, 1, 8),
+            (0x0069_8620, 1, 8),
+            (0x006a_06f0, 0, 8),
+            (0x006a_06f0, 1, 8),
         ],
     ),
     (
@@ -1041,21 +1058,36 @@ const LOCALS: &[(u32, &[LocalAt])] = &[
             (0x0043_9e90, 2, 0xc),
         ],
     ),
-    // The circle test's stack locals, through `006a0660` (`arc_contains`) too.
-    (
-        0x006b_b8b0,
-        &[
-            (0x0043_9ef0, 1, 0xc),
-            (0x0041_6870, 0, 0xc),
-            (0x004a_7290, 0, 0xc),
-            (0x0059_5c80, 0, 0xc),
-            (0x0068_15c0, 0, 0xc),
-            (0x006a_0660, 1, 8),
-            (0x0069_8620, 1, 8),
-            (0x006a_06f0, 0, 8),
-            (0x006a_06f0, 1, 8),
-        ],
-    ),
+    (0x006b_b8b0, &CIRCLE_TEST_LOCALS),
+];
+
+/// `006bab00`'s stack locals (the segment's point nearest a centre).
+const SEGMENT_WITHIN_LOCALS: [LocalAt; 12] = [
+    (0x0041_6870, 0, 0xc),
+    (0x0043_9ef0, 0, 0xc),
+    (0x0043_9ef0, 1, 0xc),
+    (0x0043_9ef0, 2, 0xc),
+    (0x004b_6190, 0, 0xc),
+    (0x004b_6190, 1, 0xc),
+    (0x004a_3760, 0, 0xc),
+    (0x004a_3760, 2, 0xc),
+    (0x0043_9e90, 1, 0xc),
+    (0x0043_9e90, 2, 0xc),
+    (0x0068_15c0, 0, 0xc),
+    (0x004a_7290, 0, 0xc),
+];
+
+/// The circle test's (`006bb8b0`) stack locals, through `006a0660` (`arc_contains`) too.
+const CIRCLE_TEST_LOCALS: [LocalAt; 9] = [
+    (0x0043_9ef0, 1, 0xc),
+    (0x0041_6870, 0, 0xc),
+    (0x004a_7290, 0, 0xc),
+    (0x0059_5c80, 0, 0xc),
+    (0x0068_15c0, 0, 0xc),
+    (0x006a_0660, 1, 8),
+    (0x0069_8620, 1, 8),
+    (0x006a_06f0, 0, 8),
+    (0x006a_06f0, 1, 8),
 ];
 
 /// The callees the translations a test reaches call plainly (a Rust call, not logged), by the
@@ -1123,6 +1155,21 @@ const PLAIN: &[(u32, &[u32])] = &[
     (
         0x006a_1180,
         &[0x006a_05e0, 0x006a_04e0, 0x006a_0e90, 0x006a_0660],
+    ),
+    // The node connections' translation reaches the parent link, the sphere, arc, segment and
+    // record helpers plainly; the exe calls each (e.g. 69fedf `006a1b60`).
+    (
+        0x0069_f9d0,
+        &[
+            0x006a_1b60,
+            0x006a_04b0,
+            0x006a_04e0,
+            0x006a_05e0,
+            0x006a_0620,
+            0x006a_0660,
+            0x006a_0870,
+            0x006a_0480,
+        ],
     ),
     (0x0069_6cf0, &[0x0055_82d0, 0x0055_82f0]),
     (0x0069_d370, &[]),
@@ -48621,7 +48668,26 @@ fn b28_arc_cost() {
             e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
             e.register(0x00aa_10f0, |_, _| Ret::default());
             b28_pages(e);
+            // The circle test `006bb8b0` the walk reaches reads the half at `01011588`
+            // (6bb9f9).
+            circle_globals(e);
             let this = e.mem.alloc(0x2200);
+            // Word 0x100: the blocking world of `b28_arc_world` with `pov` among `other`'s
+            // duplicates, so `other` is skipped (1.0; the edge compare `006d4ca0` would not skip
+            // it).
+            if case.word(6) & 0x100 != 0 {
+                let (pov, _) = b28_arc_world(e, this, true);
+                return vec![
+                    this,
+                    pov,
+                    ONE,
+                    ONE,
+                    bits(case, 2),
+                    bits(case, 3),
+                    case.word(5),
+                    0,
+                ];
+            }
             let pov = b28_pov(e, 0, [bits(case, 0), bits(case, 1), 0], 0x4120_0000);
             let other = b28_pov(
                 e,
@@ -49145,6 +49211,8 @@ fn b28_get_node_connections() {
             e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
             e.register(0x00aa_10f0, |_, _| Ret::default());
             b28_pages(e);
+            // The circle test the arc cost reaches reads the half at `01011588` (6bb9f9).
+            circle_globals(e);
             b28_vtables(e);
             b28_new_delete(e);
             b28_plus_eight(e);
@@ -49206,19 +49274,16 @@ fn b28_is_goal_node() {
         .assert_same();
 }
 
-/// The `POVs` array at `this + 0x2068`: one list whose buffer holds the given POVs.
+/// The `POVs` array at `this + 0x2068`: one list whose buffer holds the given POVs. The outer
+/// buffer holds the lists' 16-byte headers themselves (`00558dd0` gives `buffer + 16 * index`).
 fn b28_lists(e: &mut Engine, this: u32, povs: &[u32]) {
     let lists = this + 0x2068;
-    let list = array(e, 0, 0, 0);
     let buf = e.mem.alloc(4 * povs.len().max(1) as u32);
     for (i, p) in povs.iter().enumerate() {
         e.mem.set_u32(buf + 4 * i as u32, *p);
     }
-    e.mem.set_u32(list + 4, buf);
-    e.mem.set_u32(list + 8, povs.len() as u32);
-    e.mem.set_u32(list + 0xc, povs.len() as u32);
     let outer = e.mem.alloc(0x10);
-    e.mem.set_u32(outer, list);
+    embed_array(e, outer, buf, povs.len() as u32, povs.len() as u32);
     e.mem.set_u32(lists + 4, outer);
     e.mem.set_u32(lists + 8, 1);
     e.mem.set_u32(lists + 0xc, 1);
@@ -49341,6 +49406,84 @@ fn b28_pov(e: &mut Engine, kind: u32, center: [u32; 3], radius: u32) -> u32 {
     let dups = array(e, 0, 0, 0);
     e.mem.set_u32(pov + 0x30, dups);
     pov
+}
+
+/// `of` as the one entry of `pov`'s duplicates (+0x30). The word after it, in the array's spare
+/// capacity, is all ones, unlike the halves the edge compare `006d4ca0` would put beside it
+/// (an arc's x of 1.0 or a point's address): the exe's duplicates test compares one word.
+fn b28_duplicate(e: &mut Engine, pov: u32, of: u32) {
+    let buf = e.mem.alloc(8);
+    e.mem.set_u32(buf, of);
+    e.mem.set_u32(buf + 4, u32::MAX);
+    let dups = e.mem.u32(pov + 0x30);
+    e.mem.set_u32(dups + 4, buf);
+    e.mem.set_u32(dups + 8, 1);
+    e.mem.set_u32(dups + 0xc, 2);
+}
+
+/// The arc world where `other` blocks: `pov` and `other` (type 0) both at (1, 1, 0) with radius
+/// 10, in the POVs of `this`; with the arc (1, 1) the arc ends at (11, 11, 0), not nearer
+/// `other`'s centre than its radius (200 against 100), and `006bb8b0` is false for the shared
+/// centre. `listed` puts `pov` among `other`'s duplicates. Returns `(pov, other)`.
+fn b28_arc_world(e: &mut Engine, this: u32, listed: bool) -> (u32, u32) {
+    let pov = b28_pov(e, 0, [ONE, ONE, 0], 0x4120_0000);
+    let other = b28_pov(e, 0, [ONE, ONE, 0], 0x4120_0000);
+    if listed {
+        b28_duplicate(e, other, pov);
+    }
+    b28_lists(e, this, &[pov, other]);
+    (pov, other)
+}
+
+/// The segment world where `other` blocks: `pov` (radius 10) and `other` (type 1, radius 0.5)
+/// both at (1, 1, 0); the point (1, 1, 1) is not nearer `other`'s centre than its radius (1
+/// against 0.25) and the segment from it to (1, 1, -1) passes through the centre (`006bab00`
+/// true). `listed` as in [`b28_arc_world`]. Returns `(pov, point, extra)`.
+fn b28_segment_world(e: &mut Engine, this: u32, listed: bool) -> (u32, u32, u32) {
+    let pov = b28_pov(e, 0, [ONE, ONE, 0], 0x4120_0000);
+    let other = b28_pov(e, 1, [ONE, ONE, 0], HALF);
+    if listed {
+        b28_duplicate(e, other, pov);
+    }
+    b28_lists(e, this, &[pov, other]);
+    let start = point(e, [ONE, ONE, ONE]);
+    let end = point(e, [ONE, ONE, 0xbf80_0000]);
+    (pov, start, end)
+}
+
+/// An engine for the cost tests on the native: the batch's pages, with the exe's blocked costs
+/// (100.0 at `01016410`, 2.0 at `010162c0` for type 5).
+fn b28_cost_engine() -> Engine {
+    let mut e = Engine::new_untyped_for_test();
+    stand_ins(&mut e);
+    b28_pages(&mut e);
+    e.mem.set_u32(0x0101_6410, 0x42c8_0000);
+    e.mem.set_u32(0x0101_62c0, 0x4000_0000);
+    e
+}
+
+#[test]
+fn b28_arc_cost_skips_duplicates() {
+    for listed in [false, true] {
+        let mut e = b28_cost_engine();
+        let this = e.mem.alloc(0x2200);
+        let (pov, _) = b28_arc_world(&mut e, this, listed);
+        let cost = pov_search::arc_cost(&mut e, Ptr::new(this), pov, ONE, ONE, ONE, ONE, 0, 0);
+        // Not listed, `other` blocks: the blocked cost. Listed (the node's POV among its
+        // duplicates, found with the word compare `009a3830`), it is skipped.
+        assert_eq!(cost, if listed { 1.0 } else { 100.0 }, "listed: {listed}");
+    }
+}
+
+#[test]
+fn b28_segment_cost_skips_duplicates() {
+    for listed in [false, true] {
+        let mut e = b28_cost_engine();
+        let this = e.mem.alloc(0x2200);
+        let (pov, point, extra) = b28_segment_world(&mut e, this, listed);
+        let cost = pov_search::segment_cost(&mut e, Ptr::new(this), pov, point, extra, 0);
+        assert_eq!(cost, if listed { 1.0 } else { 100.0 }, "listed: {listed}");
+    }
 }
 
 #[test]
@@ -49718,6 +49861,12 @@ fn b28_segment_cost() {
             e.register(0x00aa_10f0, |_, _| Ret::default());
             b28_pages(e);
             let this = e.mem.alloc(0x2200);
+            // Word 0x100: the blocking world of `b28_segment_world` with `pov` among `other`'s
+            // duplicates, so `other` is skipped.
+            if case.word(4) & 0x100 != 0 {
+                let (pov, point, extra) = b28_segment_world(e, this, true);
+                return vec![this, pov, point, extra, 0];
+            }
             let pov = b28_pov(e, 0, [bits(case, 0), bits(case, 1), 0], 0x4120_0000);
             let other = b28_pov(
                 e,
@@ -49725,10 +49874,14 @@ fn b28_segment_cost() {
                 [bits(case, 1), bits(case, 2), 0],
                 0x4120_0000,
             );
-            b28_lists(e, this, &[pov, other]);
+            // The segment's other end: a point, as the one caller's is (`0069f9d0` 6a0204: a
+            // local point; it excludes the POV it connects to, 69fa97); its height the word's
+            // bits.
+            let extra = point(e, [bits(case, 2), bits(case, 0), fed(case.word(3))]);
             let point = point(e, [bits(case, 0), bits(case, 1), bits(case, 2)]);
+            b28_lists(e, this, &[pov, other]);
             let exclude = if case.word(4) & 1 != 0 { other } else { 0 };
-            vec![this, pov, point, case.word(3), exclude]
+            vec![this, pov, point, extra, exclude]
         })
         .run()
         .assert_same();
