@@ -5,19 +5,19 @@
 //!
 //! Floats as [`super`]'s rule: the weight and height chains run in [`Real`] at the running
 //! thread's precision and store to a float where the exe does; a single operation on two floats
-//! (a quotient) is plain `f32` on every thread. The barycentric coordinates run each step on the
-//! x87 ([`x87_step`]). A comparison with one of the exe's doubles reads the double from the exe's
-//! data, as `FCOM m64` does.
+//! (a quotient) is plain `f32` on every thread. The barycentric coordinates run in plain floats
+//! where their inputs keep them exact ([`exact!`]), else on the x87 model. A comparison with one of
+//! the exe's doubles reads the double from the exe's data, as `FCOM m64` does.
 
 use super::layout::Point2;
-use super::navmesh::{cross_2d, product_below_zero, product_not_above_zero, xy};
+use super::navmesh::{cross_2d, product_below_zero, product_not_above_zero, xy, PLANE};
 use super::{copy_point, double_global, float, float_global, get, real, FAMILY};
 use crate::culling::layout::NiPoint3;
 use crate::dispatch;
-use crate::native::{float_precision, Real};
+use crate::native::{exact, float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_step, x87_store32, X87Step};
+use engine_core::x87::{x87_div, x87_load32, x87_step, x87_store32};
 use engine_core::{typed_call, Engine};
 use std::cmp::Ordering;
 
@@ -59,43 +59,29 @@ fn div_x87_nan(a: f32, b: f32) -> f32 {
 }
 
 /// `(a - o) x (b - o)` in x and y of 2D points as `006b9820` runs it: `FLD a.x; FSUB o.x; FLD b.y;
-/// FSUB o.y; FMULP; FLD b.x; FSUB o.x; FLD a.y; FSUB o.y; FMULP; FSUBP` (not stored). Each step on
-/// the x87, at the thread's precision with the x87's choice where two NaNs meet; each `FSUB` takes
-/// the float in memory, a signalling NaN there still signalling.
+/// FSUB o.y; FMULP; FLD b.x; FSUB o.x; FLD a.y; FSUB o.y; FMULP; FSUBP` (not stored), each `FSUB` a
+/// memory operand.
 #[inline(always)]
-fn cross_x87(e: &Engine, o: Ptr<Point2>, a: Ptr<Point2>, b: Ptr<Point2>) -> X87Step {
-    let bits = |p: Ptr<Point2>| [e.get(p, Point2::x).to_bits(), e.get(p, Point2::y).to_bits()];
-    let (o, a, b) = (bits(o), bits(a), bits(b));
-    let first =
-        (x87_step(x87_load32(a[0])) - x87_m32(o[0])) * (x87_step(x87_load32(b[1])) - x87_m32(o[1]));
-    let second =
-        (x87_step(x87_load32(b[0])) - x87_m32(o[0])) * (x87_step(x87_load32(a[1])) - x87_m32(o[1]));
+fn cross<R: Real>(o: [u32; 2], a: [u32; 2], b: [u32; 2]) -> R {
+    let first = (R::load(a[0]) - R::operand(o[0])) * (R::load(b[1]) - R::operand(o[1]));
+    let second = (R::load(b[0]) - R::operand(o[0])) * (R::load(a[1]) - R::operand(o[1]));
     first - second
 }
 
 /// The barycentric weights of `p4` in the 2D triangle `p1`, `p2`, `p3`, each stored to a float:
-/// `None` when the doubled area `d = (p2 - p1) x (p3 - p1)` is an ordered zero.
+/// `None` when the doubled area `d = (p2 - p1) x (p3 - p1)` is an ordered zero. Exact in plain
+/// floats in [`PLANE`], whose bounds hold here too: the same differences, products and weights,
+/// only not stored before they are multiplied.
 #[inline(always)]
-fn barycentric_weights(
-    e: &Engine,
-    p1: Ptr<Point2>,
-    p2: Ptr<Point2>,
-    p3: Ptr<Point2>,
-    p4: Ptr<Point2>,
-) -> Option<[f32; 3]> {
-    let area = cross_x87(e, p1, p2, p3).single();
-    // FCOMP m64; TEST AH,0x44; JP: none on an ordered zero (a NaN goes on).
-    if f64::from(area) == double_global(e, ZERO) {
+fn barycentric_weights<R: Real>([p1, p2, p3, p4]: [[u32; 2]; 4]) -> Option<[u32; 3]> {
+    let area = cross::<R>(p1, p2, p3).store();
+    // FCOMP 0.0 (01012060); TEST AH,0x44; JP: none on an ordered zero (a NaN goes on).
+    if f32::from_bits(area) == 0.0 {
         return None;
     }
-    // `FLD float; FLD1; FDIVRP; FSTP float`.
-    let inverse = (x87_step(1.0) / f64::from(area)).single();
-    let mut weights = [0.0f32; 3];
-    for (i, (u, v)) in [(p2, p3), (p3, p1), (p1, p2)].into_iter().enumerate() {
-        // `FMUL float` of the inverse, then `FSTP float`.
-        weights[i] = (cross_x87(e, p4, u, v) * x87_m32(inverse.to_bits())).single();
-    }
-    Some(weights)
+    // `FLD float; FLD1; FDIVRP; FSTP float`, then each weight's `FMUL float` of it and `FSTP float`.
+    let inverse = R::operand((R::ONE / R::load(area)).store());
+    Some([(p2, p3), (p3, p1), (p1, p2)].map(|(u, v)| (cross::<R>(p4, u, v) * inverse).store()))
 }
 
 // Typed from 006b9790
@@ -142,12 +128,14 @@ pub fn barycentric_2d(
     p4: Ptr<Point2>,
     out: Ptr,
 ) -> bool {
-    let Some(weights) = barycentric_weights(e, p1, p2, p3, p4) else {
+    let points =
+        [p1, p2, p3, p4].map(|p| [e.get(p, Point2::x), e.get(p, Point2::y)].map(f32::to_bits));
+    let inputs = points.as_flattened();
+    let Some(weights) = exact!(inputs, PLANE, barycentric_weights::<R>(points)) else {
         return false;
     };
-    for i in 0..3u32 {
-        e.mem
-            .set_u32(out.addr() + 4 * i, weights[i as usize].to_bits());
+    for (i, w) in (0..).zip(weights) {
+        e.mem.set_u32(out.addr() + 4 * i, w);
     }
     true
 }
@@ -427,4 +415,34 @@ pub fn crossing_at(
         copy_point(e, p, out);
     });
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::barycentric_weights;
+    use crate::native::{exact, Main24};
+    use crate::pathing::navmesh::tests::{edge_words, PLANE_EDGES};
+    use crate::pathing::navmesh::PLANE;
+    use engine_core::x87::{control_word, set_control_word};
+
+    /// 006b9820's weights in the type [`PLANE`] picks give what the x87 model gives on points made
+    /// of the coordinates at and beyond its edges, at both precisions. A range reaching the
+    /// coordinates far beyond its edges fails this.
+    #[test]
+    fn barycentric_weights_take_plain_arithmetic_only_where_it_is_the_x87s() {
+        let saved = control_word();
+        for word in [0x007f, 0x027f] {
+            set_control_word(word);
+            for q in edge_words::<8>(&PLANE_EDGES, 200_000) {
+                let points = [0, 2, 4, 6].map(|i| [q[i], q[i + 1]]);
+                let got = exact!(&q, PLANE, barycentric_weights::<R>(points));
+                assert_eq!(
+                    got,
+                    barycentric_weights::<Main24>(points),
+                    "{q:08x?} {word:04x}"
+                );
+            }
+        }
+        set_control_word(saved);
+    }
 }
