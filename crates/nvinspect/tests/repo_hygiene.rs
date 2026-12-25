@@ -3240,7 +3240,6 @@ const FIX_ROWS: &[(&str, bool)] = &[
     ("NV_DIRECT_FILES", true),
     ("NV_DRAW_THREAD", false),
     ("NV_FACIAL_HAIR_RACE", true),
-    ("NV_FADER_COVER", true),
     ("NV_GRID_SHIFT_WAIT", true),
     ("NV_GRID_STEPS", false),
     ("NV_HALF_LOADED_MOVE", true),

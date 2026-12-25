@@ -35,7 +35,6 @@ pub struct Fix {
 pub static FIXES: &[Fix] = &[
     crate::pause_backdrop_covers::FIX,
     crate::mod_fit_worn::FIX,
-    crate::fader_cover::FIX,
     crate::topic_index::FIX,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,

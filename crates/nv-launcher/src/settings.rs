@@ -194,7 +194,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bPauseBackdropCovers", "Full-screen pause backdrop", "The pause menu's dark backdrop covers the whole screen on screens wider than 16:9, instead of stopping short of both edges."),
     ("bQuitAudioStop", "Quitting with threaded audio", "Quitting no longer hangs when the game's sound runs on its own thread, as Tale of Two Wastelands sets it up."),
     ("bModFitWorn", "Safe weapon mod fitting", "Fitting a weapon mod can no longer stop the game when the menu closes."),
-    ("bFaderCover", "Full-screen fades on ultrawide", "Fades to and from black (loads and doors) cover the whole screen on screens wider than 16:9, instead of a black box in the middle."),
     ("bTopicIndex", "Faster loads with dialogue mods", "The game finds where a dialogue line belongs without searching every topic: the same dialogue, faster loads with dialogue mods."),
     ("bShaderWarm", "Shaders made ready in menus", "With Direct3D 9, the graphics driver makes the game's shaders ready in the menus, not at their first use in play, where a frame would wait."),
     ("bIOWait", "Shorter waits for loading", "The game's waits for loading (entering an area, a load, a save) end once the files are in, not up to 50 ms later."),
