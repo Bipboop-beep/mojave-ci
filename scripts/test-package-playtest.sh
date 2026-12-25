@@ -38,7 +38,8 @@ fi
 here=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-# Ended early: the chains of cases in the background (below) are stopped too.
+# Ended early: the shells of the chains of cases in the background (below) are stopped too; a
+# command one of them had started may run on until it ends.
 pids=''
 trap 'kill $pids 2>/dev/null; exit 1' HUP INT TERM
 
