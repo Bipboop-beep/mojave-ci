@@ -275,11 +275,9 @@ pub struct Engine {
     /// translation called.
     pub call_log: Option<Vec<(u32, Vec<u32>)>>,
     tls: u32,
-    /// Milliseconds (since the machine started once the real clock is on): the one clock `GetTickCount`, `timeGetTime` and
-    /// `QueryPerformanceCounter` report ([`Engine::clock_now_ms`]). `Sleep(n)` moves it on by
-    /// `n`; with the real clock on ([`Engine::start_real_clock`], the running game) the time
-    /// that really passed is added at each reading. Tests set it directly.
+    /// The low milliseconds wrap for the game. Waits, sound and the performance counter keep the high bits.
     pub clock_ms: u32,
+    clock_wraps: u64,
     /// The microseconds past `clock_ms` (the counter's finer part).
     pub clock_us: u32,
     /// When the real clock is on: the instant the clock was last brought up to date.
@@ -604,6 +602,7 @@ impl Engine {
             call_log: None,
             tls: 0,
             clock_ms: 0,
+            clock_wraps: 0,
             clock_us: 0,
             real_clock: None,
             repeatable: false,
@@ -779,13 +778,13 @@ impl Engine {
             }
             // SAFETY: GetTickCount takes nothing and only reads the system's tick count.
             self.clock_ms = unsafe { GetTickCount() };
-            self.clock_us = 0;
         }
         #[cfg(unix)]
         {
             self.clock_ms = host_tick_count();
-            self.clock_us = 0;
         }
+        self.clock_us = 0;
+        self.clock_wraps = 0;
         self.real_clock = Some(std::time::Instant::now());
     }
 
@@ -800,6 +799,7 @@ impl Engine {
         self.real_clock = None;
         self.repeatable = true;
         self.clock_ms = REPEATABLE_START_MS;
+        self.clock_wraps = 0;
         self.clock_us = 0;
         self.repeatable_mark_us = u64::from(REPEATABLE_START_MS) * 1000;
     }
@@ -811,7 +811,7 @@ impl Engine {
         if !self.repeatable {
             return;
         }
-        let now = u64::from(self.clock_ms) * 1000 + u64::from(self.clock_us);
+        let now = self.clock_peek_us();
         let target = self.repeatable_mark_us + REPEATABLE_FRAME_US;
         if now < target {
             self.advance_clock_us(target - now);
@@ -847,7 +847,7 @@ impl Engine {
     /// The clock in microseconds as it reads now, without moving it (for callers that only
     /// look, such as a file's time stamp under [`Engine::repeatable`]).
     pub fn clock_peek_us(&self) -> u64 {
-        u64::from(self.clock_ms) * 1000 + u64::from(self.clock_us)
+        ((self.clock_wraps << 32) + u64::from(self.clock_ms)) * 1000 + u64::from(self.clock_us)
     }
 
     /// Brings the clock up to date with the real time that passed (real clock on only). Only
@@ -872,7 +872,9 @@ impl Engine {
     /// Moves the clock on by `us` microseconds (milliseconds wrap as a `DWORD` does).
     pub fn advance_clock_us(&mut self, us: u64) {
         let total = u64::from(self.clock_us) + us;
-        self.clock_ms = self.clock_ms.wrapping_add((total / 1000) as u32);
+        let ms = u64::from(self.clock_ms) + total / 1000;
+        self.clock_ms = ms as u32;
+        self.clock_wraps += ms >> 32;
         self.clock_us = (total % 1000) as u32;
     }
 
@@ -903,7 +905,7 @@ impl Engine {
     /// The clock in microseconds now (what `QueryPerformanceCounter` answers at 1 MHz).
     pub fn clock_now_us(&mut self) -> u64 {
         self.catch_up_clock();
-        u64::from(self.clock_ms) * 1000 + u64::from(self.clock_us)
+        self.clock_peek_us()
     }
 
     /// Number of registered functions.
@@ -1037,6 +1039,7 @@ impl Engine {
             call_log: None,
             tls: 0,
             clock_ms: self.clock_ms,
+            clock_wraps: self.clock_wraps,
             clock_us: self.clock_us,
             real_clock: self.real_clock,
             repeatable: self.repeatable,

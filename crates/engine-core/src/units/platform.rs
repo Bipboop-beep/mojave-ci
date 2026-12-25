@@ -4121,6 +4121,20 @@ mod tests {
     }
 
     #[test]
+    fn only_the_millisecond_ticks_wrap_at_49_days() {
+        let mut e = thread_engine();
+        let out = e.mem.alloc(8);
+        e.clock_ms = u32::MAX;
+        let before = e.clock_peek_us();
+        e.advance_clock_us(20_123);
+        assert_eq!(tick_count(&mut e), 19);
+        assert!(get_tick_count(&mut e) <= 19);
+        query_performance_counter(&mut e, Ptr::new(out));
+        assert_eq!(e.mem.u64(out), before + 20_123);
+        assert_eq!(e.clock_peek_us(), before + 20_123);
+    }
+
+    #[test]
     fn one_clock_sleep_moves_it_and_the_real_clock_adds_passed_time() {
         let mut e = thread_engine();
         e.clock_ms = 1000;
