@@ -3,7 +3,10 @@
 //! measure, the cubic's first and second derivatives, and the insert function that refills.
 //!
 //! Native maths at the running thread's precision ([`Real`]): every operation rounded as the exe's
-//! x87 code rounds it there, and every float the exe stores rounded to a float.
+//! x87 code rounds it there, and every float the exe stores rounded to a float. The first
+//! derivative picks per call (`crate::native::exact!`): `f32` or `f64` for ordinary values, the
+//! x87 model (`crate::native::Main24`) for the rest, where only the x87 helpers give the exe's
+//! result (a step beyond a float's range on the main thread, two NaNs meeting).
 
 use super::FAMILY;
 use crate::native::Real;
@@ -279,11 +282,17 @@ fn fill_at<R: Real>(e: &mut Engine, keys: Ptr, count: u32) {
 /// The TCB position keys' first derivative (`cdecl`, (time, key, next key (not read), result)):
 /// `outgoing + t (2 A + 3 t B)`, each step stored as a `float` (the time slot holds `3 t`).
 pub fn first_derivative(e: &mut Engine, time: f32, key: Ptr, _unused_2: u32, result: Ptr) {
-    // The x87 model at every precision: on the main thread a step's denormal result is rounded
-    // twice, to 24 bits and then by the store, which `f32` does once (`00a2b0cf`, `00a2b0d1`), and
-    // where two NaNs meet the x87 takes the one with the larger significand, not the operand SSE
-    // takes (`00a2b081`, `00a2b0df`, `00a2b0ea`).
-    first_derivative_at::<crate::native::Main24>(e, time, key, result);
+    // The arithmetic exact for the time and the nine words read (`crate::native::exact!`): the x87
+    // model for the inputs where `f32` or `f64` is not, as on the main thread, where a step's
+    // denormal result is rounded twice, to 24 bits and then by the store, which `f32` does once
+    // (`00a2b0cf`, `00a2b0d1`), and where two NaNs meet the x87 takes the one with the larger
+    // significand, not the operand SSE takes (`00a2b081`, `00a2b0df`, `00a2b0ea`).
+    let k = key.addr();
+    let mut inputs = [time.to_bits(); 10];
+    for (i, word) in (0u32..).zip(&mut inputs[1..]) {
+        *word = e.mem.u32(k + 0x28 + 4 * i);
+    }
+    crate::native::exact!(&inputs, first_derivative_at::<R>(e, time, key, result));
 }
 
 /// [`first_derivative`] at precision `R`.
@@ -293,7 +302,8 @@ fn first_derivative_at<R: Real>(e: &mut Engine, time: f32, key: Ptr, result: Ptr
     let t3 = round(double::<R>(e, THREE_DOUBLE) * t);
     let b0 = round(ld::<R>(e, k + 0x40) * t3);
     let b1 = round(ld::<R>(e, k + 0x44) * t3);
-    let b2 = round(t3 * ld::<R>(e, k + 0x48));
+    // `FMUL dword` (`00a2b081`): a signalling NaN at +0x48 meets the quiet `3 t` as it is.
+    let b2 = round(t3 * R::operand(e.mem.u32(k + 0x48)));
     let two = double::<R>(e, TWO_DOUBLE);
     let a0 = round(ld::<R>(e, k + 0x34) * two);
     let a1 = round(ld::<R>(e, k + 0x38) * two);

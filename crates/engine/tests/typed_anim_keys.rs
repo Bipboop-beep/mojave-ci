@@ -867,6 +867,14 @@ fn anim_keys_lerp_as_exe() {
         lerp_bits(OTHER_THREADS, 0x7f80_0000, 0x7fc0_0000, 0),
         0x7fc0_0000
     );
+    // Under the other threads' word, t the quiet NaN and a the signalling NaN 0x7f800001: a is
+    // `FMUL dword`'s memory operand (00a4205a), so a quiet and a signalling NaN meet there and the
+    // x87 takes the quiet one, 1 - t; loaded and quieted first, a (0x7fc00001) would win on its
+    // larger significand.
+    assert_eq!(
+        lerp_bits(OTHER_THREADS, 0x7fc0_0000, 0x7f80_0001, 2),
+        0x7fc0_0000
+    );
 }
 
 #[test]
@@ -2978,6 +2986,16 @@ fn anim_tcb_keys_first_derivative_as_exe() {
     assert_eq!(
         first_derivative_bits(OTHER_THREADS, 0x7fc0_0000, words),
         [0xffff_ffff, 0x7fc0_0000, 0x7fff_ffff]
+    );
+    // Under the other threads' word, t the negative quiet NaN 0xffc00000 and +0x48 the signalling
+    // NaN 0x7f800001, every other word 0: `3 t` meets +0x48 as `FMUL dword`'s memory operand
+    // (00a2b081), where the x87 takes the quiet NaN, `3 t`'s; quieted first, 0x7fc00001 would win
+    // in the third word.
+    let mut words = [0; 9];
+    words[8] = 0x7f80_0001;
+    assert_eq!(
+        first_derivative_bits(OTHER_THREADS, 0xffc0_0000, words),
+        [0xffc0_0000; 3]
     );
 }
 

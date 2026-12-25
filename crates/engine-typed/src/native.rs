@@ -4,10 +4,18 @@
 //! or as `f64` on the AI threads (53 bits: every operation rounds to a double, and only the exe's float
 //! stores round to a float). Each is the exe's arithmetic on its thread, without the x87 helpers.
 //!
+//! Where those types are not exact, [`Main24`] is the x87 model: each step through the x87 helpers,
+//! with the x87's exponent range at 24 bits (a step beyond a float's range neither overflows nor
+//! becomes a denormal until a store) and the x87's choice where two NaNs meet. It is several times
+//! slower, so a function that needs it on some inputs picks per call ([`arithmetic`], [`exact!`]):
+//! `f32` or `f64` where every input keeps them exact, the model for the rest.
+//!
 //! This is the one shared place for that rule: typed code of any family that needs the per-thread
 //! precision choice uses these, so there is a single module for it. Keep it small.
 
-use engine_core::x87::{x87_add, x87_div, x87_load32, x87_mul, x87_sqrt, x87_store32, x87_sub};
+use engine_core::x87::{
+    x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_sqrt, x87_store32, x87_sub,
+};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
 /// Whether the running game thread computes at a float's precision: its x87 control word's precision
@@ -22,6 +30,61 @@ pub(crate) fn directed_rounding() -> bool {
     const ROUNDING_CONTROL: u16 = 0x0c00;
     engine_core::x87::control_word() & ROUNDING_CONTROL != 0
 }
+
+/// The type that gives the x87's result of one function's float inputs on the running thread
+/// ([`arithmetic`]).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Arithmetic {
+    /// `f32`.
+    Float,
+    /// `f64`.
+    Double,
+    /// [`Main24`].
+    X87,
+}
+
+/// The arithmetic that gives the x87's result for the float words `inputs` of a function of a few
+/// sums and products (with at most four factors in a product, as `00a42070`'s value has) under the
+/// running thread's control word, rounding to nearest. At 24 bits `f32` when every input is 0 or
+/// has a magnitude from 2^-12 to 2^19: every nonzero step stays between about 2^-117 and 2^80, in a
+/// float's normal range, where the x87 rounds as `f32` does. At 53 bits `f64` when every input is
+/// finite: every nonzero step stays between 2^-596 and 2^514, in a double's normal range, and no
+/// NaN but `0 / 0`'s (the same indefinite on both) can arise. [`Main24`] otherwise.
+#[inline]
+pub(crate) fn arithmetic(inputs: &[u32]) -> Arithmetic {
+    const LOWEST: u32 = 0x3980_0000; // 2^-12
+    const HIGHEST: u32 = 0x4900_0000; // 2^19
+    const INFINITY: u32 = 0x7f80_0000;
+    let all = |f: fn(u32) -> bool| inputs.iter().all(|bits| f(bits & 0x7fff_ffff));
+    match engine_core::x87::control_word() & 0x0f00 {
+        0x0000 if all(|m| m == 0 || m.wrapping_sub(LOWEST) <= HIGHEST - LOWEST) => {
+            Arithmetic::Float
+        }
+        0x0200 if all(|m| m < INFINITY) => Arithmetic::Double,
+        _ => Arithmetic::X87,
+    }
+}
+
+/// `$e` with `R` the type [`arithmetic`] picks for the float words `$inputs`.
+macro_rules! exact {
+    ($inputs:expr, $e:expr) => {
+        match $crate::native::arithmetic($inputs) {
+            $crate::native::Arithmetic::Float => {
+                type R = f32;
+                $e
+            }
+            $crate::native::Arithmetic::Double => {
+                type R = f64;
+                $e
+            }
+            $crate::native::Arithmetic::X87 => {
+                type R = $crate::native::Main24;
+                $e
+            }
+        }
+    };
+}
+pub(crate) use exact;
 
 /// A float store of a double (`FSTP dword`): rounded to the nearest float.
 #[allow(clippy::cast_possible_truncation)]
@@ -60,8 +123,15 @@ pub(crate) trait Real:
 {
     const ZERO: Self;
     const ONE: Self;
-    /// `FLD dword` of a float's bits (or one as a memory operand).
+    /// `FLD dword` of a float's bits.
     fn load(bits: u32) -> Self;
+    /// A float memory operand of an arithmetic instruction (`FMUL dword` and the like): as
+    /// [`Real::load`], except that the x87 model keeps a signalling NaN signalling, so that where
+    /// it meets a quiet NaN the quiet one is the result.
+    #[inline]
+    fn operand(bits: u32) -> Self {
+        Self::load(bits)
+    }
     /// `FSTP dword`: rounded to a float, as its bits.
     fn store(self) -> u32;
     /// `FSQRT` at this precision.
@@ -176,6 +246,11 @@ impl Real for Main24 {
     #[inline]
     fn load(bits: u32) -> Main24 {
         Main24(x87_load32(bits))
+    }
+    /// A float memory operand as the instruction sees it: exact, a signalling NaN still signalling.
+    #[inline]
+    fn operand(bits: u32) -> Main24 {
+        Main24(x87_m32(bits))
     }
     #[inline]
     fn store(self) -> u32 {
