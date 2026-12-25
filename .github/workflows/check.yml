@@ -35,21 +35,22 @@ jobs:
       # The repository's objects as main's last saved them (the rules job below, once a
       # day): actions/checkout then fetches only what changed since, under a second against
       # some 14 s for the whole 66 MB tree. Without that cache it fetches everything, as before.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: git
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .git
           key: git-depth1-${{ github.sha }}
           restore-keys: git-depth1-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Once a day (the first run on main of the day), the objects for the jobs' restore above:
-      # without the older trees' objects a restored copy brought along (reflog and gc), so the
-      # cache stays the size of one tree.
+      # Once a day, on main's first run of the day (it restored an older day's entry, or none):
+      # the objects for the jobs' restore above, without the older trees' objects a restored copy
+      # brought along (reflog and gc), so the cache stays the size of one tree.
       - id: day
         if: github.ref == 'refs/heads/main'
         run: echo "day=$(date -u +%F)" >>"$GITHUB_OUTPUT"
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && steps.git.outputs.cache-matched-key != format('git-depth1-{0}', steps.day.outputs.day)
         run: git reflog expire --expire=now --all && git gc --quiet --prune=now
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && steps.git.outputs.cache-matched-key != format('git-depth1-{0}', steps.day.outputs.day)
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .git
