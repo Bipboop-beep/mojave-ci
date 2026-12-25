@@ -9,7 +9,7 @@
 use super::layout::{PathingLocation, PathingLocationImage, SimpleArray, SimpleArrayImage};
 use super::{float, los_map, FAMILY};
 use crate::image;
-use crate::native::{float_precision, Real};
+use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
@@ -1107,14 +1107,15 @@ pub fn percent_seen(e: &mut Engine, this: Ptr) -> f32 {
     }
     // FILD qword (zero-extended) twice, FDIVP ST(1),ST(0), FSTP float.
     if float_precision() {
-        percent::<f32>(seen, total)
+        percent::<Main24>(seen, total)
     } else {
         percent::<f64>(seen, total)
     }
 }
 
 /// `seen / total` (`FILD qword` twice, `FDIVP`, `FSTP float`) at the running thread's precision
-/// `R`.
+/// `R`. `FILD` loads the words exactly at any precision, so on the main thread only the quotient
+/// rounds to 24 bits ([`Main24`]): an `f32` would round a word above 2^24 first.
 fn percent<R: Real>(seen: u32, total: u32) -> f32 {
     float(R::narrow(f64::from(seen)) / R::narrow(f64::from(total)))
 }

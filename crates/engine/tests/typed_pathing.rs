@@ -28553,6 +28553,22 @@ fn losg_percent_seen() {
         .assert_same();
 }
 
+#[test]
+fn losg_percent_seen_main_thread() {
+    // Worked out from the exe's instructions by hand: seen 0xb4d3d49d of 0xcbed5330 (unseen
+    // 0x17197e93). The FILDs at 006e0b2a and 006e0b3a load both words exactly, the FDIVP at
+    // 006e0b3d rounds the quotient (0.88672...) to 24 bits once and the FSTP at 006e0b3f keeps
+    // it: 0x3f63007d. Rounding both words to floats before dividing gives 0x3f63007e.
+    let mut e = Engine::new_untyped_for_test();
+    let map = e.mem.alloc(0x38);
+    e.mem.set_u32(map + 0x30, 0xb4d3_d49d);
+    e.mem.set_u32(map + 0x34, 0x1719_7e93);
+    engine_core::units::crt::set_x87_control_word(&mut e, MAIN_THREAD);
+    let seen = los_grid::percent_seen(&mut e, Ptr::new(map));
+    engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+    assert_eq!(seen.to_bits(), 0x3f63_007d);
+}
+
 /// The location tests' map: the location's info's first word is the key 0x42, whose grid is set.
 fn losg_location_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     los22_stubs(e);
