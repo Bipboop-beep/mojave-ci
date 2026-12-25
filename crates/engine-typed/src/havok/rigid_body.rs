@@ -81,8 +81,7 @@ fn low_byte(word: u32) -> u8 {
     }
 }
 
-/// The exe's `double` at `at` at the running thread's precision: exactly on the Havok threads,
-/// rounded to a float on main (where the x87 works in 24 bits).
+/// The exe's `double` at `at` as `R` holds it: exactly, except as an `f32` (rounded to a float).
 fn load_double<R: Real>(e: &Engine, at: u32) -> R {
     R::narrow(e.global::<f64>(at))
 }
@@ -157,9 +156,9 @@ pub fn rigid_body_set_extent(e: &mut Engine, vector: Ptr, target: Ptr) {
     let smallest = if third > low { low } else { third };
     let limit: f32 = e.global(HALF);
     if smallest < limit {
-        let product = at_precision!((R::load(smallest.to_bits())
-            * load_double::<R>(e, EXTENT_SCALE))
-        .store());
+        // `FMUL QWORD` (00ca812c): the double 0.2 exactly, the product then rounded once.
+        let product =
+            x87_steps!((R::load(smallest.to_bits()) * load_double::<R>(e, EXTENT_SCALE)).store());
         e.mem
             .set_f32(target.addr().wrapping_add(0x4c), f32::from_bits(product));
     } else {
