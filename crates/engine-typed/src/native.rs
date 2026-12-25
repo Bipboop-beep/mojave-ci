@@ -47,20 +47,23 @@ pub(crate) enum Arithmetic {
 /// sums and products (with at most four factors in a product, as `00a42070`'s value has) under the
 /// running thread's control word, rounding to nearest. At 24 bits `f32` when every input is 0 or
 /// has a magnitude from 2^-12 to 2^19: every nonzero step stays between about 2^-117 and 2^80, in a
-/// float's normal range, where the x87 rounds as `f32` does. At 53 bits `f64` when every input is
-/// finite: every nonzero step stays between 2^-596 and 2^514, in a double's normal range, and no
-/// NaN but `0 / 0`'s (the same indefinite on both) can arise. [`Main24`] otherwise.
+/// float's normal range, where the x87 rounds as `f32` does. At 53 bits `f64` when every input has
+/// a magnitude of at most 2^19: every nonzero step stays between 2^-596 and 2^169 (a ratio's
+/// quotient, whose store to infinity is alike on both), in a double's normal range; the steps of a
+/// sum of products stay below about 2^80, so no float stored between them overflows; and no NaN
+/// can arise but a `0 / 0` (which a caller gives to [`Main24`]: the x87's indefinite is negative,
+/// an ARM host's positive).
+/// [`Main24`] otherwise, and under any other precision or rounding.
 #[inline]
 pub(crate) fn arithmetic(inputs: &[u32]) -> Arithmetic {
     const LOWEST: u32 = 0x3980_0000; // 2^-12
     const HIGHEST: u32 = 0x4900_0000; // 2^19
-    const INFINITY: u32 = 0x7f80_0000;
     let all = |f: fn(u32) -> bool| inputs.iter().all(|bits| f(bits & 0x7fff_ffff));
     match engine_core::x87::control_word() & 0x0f00 {
         0x0000 if all(|m| m == 0 || m.wrapping_sub(LOWEST) <= HIGHEST - LOWEST) => {
             Arithmetic::Float
         }
-        0x0200 if all(|m| m < INFINITY) => Arithmetic::Double,
+        0x0200 if all(|m| m <= HIGHEST) => Arithmetic::Double,
         _ => Arithmetic::X87,
     }
 }

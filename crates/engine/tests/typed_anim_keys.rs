@@ -889,6 +889,35 @@ fn anim_keys_hermite_as_exe() {
     assert_eq!(value, 0xff80_0000);
 }
 
+/// What `00a2a560` stores for the ratio `t` between keys with the values `a` and `b`.
+fn linear_bits(word: u16, t: u32, a: u32, b: u32) -> u32 {
+    under_word(word, |e| {
+        let (first, second, result) = (e.mem.alloc(8), e.mem.alloc(8), e.mem.alloc(4));
+        e.mem.set_u32(first + 4, a);
+        e.mem.set_u32(second + 4, b);
+        anim_keys::float_keys::linear(
+            e,
+            f32::from_bits(t),
+            Ptr::new(first),
+            Ptr::new(second),
+            Ptr::new(result),
+        );
+        e.mem.u32(result)
+    })
+}
+
+#[test]
+fn anim_keys_linear_as_exe() {
+    // Under the other threads' word, t the quiet NaN and a the signalling NaN 0x7f800001: 00a2a560
+    // loads a (`FLD dword`, quieted to 0x7fc00001) before 00a42050 multiplies by it, so (1 - t) a
+    // meets two quiet NaNs and takes a's, the larger significand, which the sum with t b (t's NaN)
+    // keeps.
+    assert_eq!(
+        linear_bits(OTHER_THREADS, 0x7fc0_0000, 0x7f80_0001, 2),
+        0x7fc0_0001
+    );
+}
+
 /// What `00a26fe0` stores for the ratio `t` between a key with value and outgoing tangent `key`
 /// and one with value and incoming tangent `next`.
 fn bezier_bits(word: u16, t: u32, key: [u32; 2], next: [u32; 2]) -> u32 {
