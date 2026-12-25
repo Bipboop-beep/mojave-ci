@@ -1,9 +1,9 @@
 //! What is taken out of a crash report before it is kept or sent: the player's home folder, user
 //! name and computer name, save names, e-mail and network addresses, and every absolute path but
-//! its part below the game's folder or nv-rs's own. The same on every system: a Windows report
+//! its part below the game's folder or MCI's own. The same on every system: a Windows report
 //! read on Linux (or a path written with `/` on Windows) is scrubbed alike.
 //!
-//! 1. Known folders (the game's, nv-rs's own, the package's, OneDrive's, the home folder),
+//! 1. Known folders (the game's, MCI's own, the package's, OneDrive's, the home folder),
 //!    longest first, matched literally in any case with any run of `\` or `/` between their
 //!    parts (so the doubled backslashes of JSON and of Rust's `{:?}` match too): replaced by their
 //!    placeholder, the part below kept (`<game>\Data\x.esm`). Below `<home>` and `<onedrive>`
@@ -188,7 +188,7 @@ pub struct Scrubber {
 /// test.
 #[derive(Default)]
 pub struct Known {
-    /// Folders and their placeholders (`<game>`, `<nv-rs>`, `<nv-rs-data>`, `<home>`).
+    /// Folders and their placeholders (`<game>`, `<mojave-ci>`, `<mojave-ci-data>`, `<home>`).
     pub roots: Vec<(String, &'static str)>,
     /// Names and their placeholders (`<user>`, `<computer>`).
     pub words: Vec<(String, &'static str)>,
@@ -197,17 +197,17 @@ pub struct Known {
 impl Known {
     /// This system's: the home folder and the user's and computer's names as the system gives
     /// them, with the game's folders `games`, the package's (the launcher's own folder)
-    /// `program` and nv-rs's own folder `own`.
+    /// `program` and MCI's own folder `own`.
     pub fn from_system(games: &[&Path], program: &Path, own: &Path) -> Known {
         let mut k = Known::default();
         for game in games {
             k.folder(game, "<game>");
         }
-        // Windows' own folder is the package's `userdata`: shown below `<nv-rs>` as it is.
+        // Windows' own folder is the package's `userdata`: shown below `<mojave-ci>` as it is.
         if !own.starts_with(program) {
-            k.folder(own, "<nv-rs-data>");
+            k.folder(own, "<mojave-ci-data>");
         }
-        k.folder(program, "<nv-rs>");
+        k.folder(program, "<mojave-ci>");
         let var = |name: &str| std::env::var_os(name).map(|v| v.to_string_lossy().into_owned());
         let mut homes: Vec<String> = ["USERPROFILE", "HOME"]
             .iter()
@@ -442,8 +442,8 @@ fn separators(text: &[char], i: usize) -> Option<usize> {
     (n > 0).then_some(i + n)
 }
 
-/// Characters a file or folder name goes on with (a folder `nv-rs` is not the start of
-/// `nv-rs2` or `nv-rs.old`).
+/// Characters a file or folder name goes on with (a folder `mojave-ci` is not the start of
+/// `mojave-ci2` or `mojave-ci.old`).
 fn is_name_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '~' | '$')
 }
@@ -1208,7 +1208,7 @@ mod tests {
 
     /// A made-up player: home `D:\Profiles\Jo Tester` (Windows) or `/home/jtest`, user names
     /// `jtest` and `Jo Tester`, computer `JT-DESK`, the game in `E:\Steam\steamapps\common\Fallout
-    /// New Vegas`, nv-rs in `F:\Games\nv-rs`.
+    /// New Vegas`, MCI in `F:\Games\mojave-ci`.
     fn player() -> Scrubber {
         Scrubber::new(&Known {
             roots: vec![
@@ -1216,8 +1216,11 @@ mod tests {
                     "E:\\Steam\\steamapps\\common\\Fallout New Vegas".into(),
                     "<game>",
                 ),
-                ("F:\\Games\\nv-rs".into(), "<nv-rs>"),
-                ("/home/jtest/.local/share/nv-rs".into(), "<nv-rs-data>"),
+                ("F:\\Games\\mojave-ci".into(), "<mojave-ci>"),
+                (
+                    "/home/jtest/.local/share/mojave-ci".into(),
+                    "<mojave-ci-data>",
+                ),
                 ("D:\\Profiles\\Jo Tester".into(), "<home>"),
                 ("/home/jtest".into(), "<home>"),
             ],
@@ -1256,7 +1259,7 @@ mod tests {
     }
 
     /// A Mac player, as [`Known::from_system`] finds one: a home in the Mac's users folder
-    /// (`/Users/<name>`, here `jtest`), nv-rs's own folder `~/Library/Application Support/nv-rs`,
+    /// (`/Users/<name>`, here `jtest`), MCI's own folder `~/Library/Application Support/mojave-ci`,
     /// the game in a Steam folder of the home: every one taken out, and another user's home too.
     /// (The paths are put together here: the repository's hygiene test refuses a user's home
     /// written out, made-up ones too.)
@@ -1269,17 +1272,17 @@ mod tests {
                     mac("jtest/Library/Application Support/Steam/steamapps/common/Fallout New Vegas"),
                     "<game>",
                 ),
-                (mac("jtest/Library/Application Support/nv-rs"), "<nv-rs-data>"),
-                (mac("jtest/Downloads/nv-rs-preview-macos-arm64"), "<nv-rs>"),
+                (mac("jtest/Library/Application Support/mojave-ci"), "<mojave-ci-data>"),
+                (mac("jtest/Downloads/mojave-ci-preview-macos-arm64"), "<mojave-ci>"),
                 (mac("jtest"), "<home>"),
             ],
             words: vec![("jtest".into(), "<user>")],
         });
         let log = format!(
             "Log: {}",
-            mac("jtest/Library/Application Support/nv-rs/logs/game.log")
+            mac("jtest/Library/Application Support/mojave-ci/logs/game.log")
         );
-        assert_eq!(s.text(&log), "Log: <nv-rs-data>/logs/game.log");
+        assert_eq!(s.text(&log), "Log: <mojave-ci-data>/logs/game.log");
         assert_eq!(
             s.text(&mac(
                 "jtest/Library/Application Support/Steam/steamapps/common/Fallout New Vegas/Data/x.esm"
@@ -1289,9 +1292,9 @@ mod tests {
         assert_eq!(
             s.text(&format!(
                 "at {}",
-                mac("jtest/Downloads/nv-rs-preview-macos-arm64/app/nv-viewer")
+                mac("jtest/Downloads/mojave-ci-preview-macos-arm64/app/nv-viewer")
             )),
-            "at <nv-rs>/app/nv-viewer"
+            "at <mojave-ci>/app/nv-viewer"
         );
         let desktop = mac("jtest/Desktop/notes");
         assert_eq!(s.text(&desktop), "<home>/.../notes");
@@ -1351,8 +1354,8 @@ mod tests {
     fn a_known_folders_rest_ends_at_a_list_or_an_address() {
         let s = player();
         assert_eq!(
-            s.text("F:\\Games\\nv-rs\\userdata\\x;D:\\Private Stuff\\tax 2026\\y.pdf"),
-            "<nv-rs>\\userdata\\x;<path>\\y.pdf"
+            s.text("F:\\Games\\mojave-ci\\userdata\\x;D:\\Private Stuff\\tax 2026\\y.pdf"),
+            "<mojave-ci>\\userdata\\x;<path>\\y.pdf"
         );
         assert_eq!(
             s.text("file:///D:/Profiles/Jo Tester/x/y and https://jtest.example.com/x"),
@@ -1361,7 +1364,7 @@ mod tests {
     }
 
     #[test]
-    fn the_game_and_nv_rs_folders_keep_their_part_below() {
+    fn the_game_and_mojave_ci_folders_keep_their_part_below() {
         let s = player();
         assert_eq!(
             s.text(
@@ -1370,14 +1373,41 @@ mod tests {
             "data <game>\\Data\\FalloutNV.esm read"
         );
         assert_eq!(
-            s.text("log F:\\Games\\nv-rs\\userdata\\logs\\game-1.log."),
-            "log <nv-rs>\\userdata\\logs\\game-1.log."
+            s.text("log F:\\Games\\mojave-ci\\userdata\\logs\\game-1.log."),
+            "log <mojave-ci>\\userdata\\logs\\game-1.log."
         );
         assert_eq!(
-            s.text("Log: /home/jtest/.local/share/nv-rs/logs/game.log"),
-            "Log: <nv-rs-data>/logs/game.log"
+            s.text("Log: /home/jtest/.local/share/mojave-ci/logs/game.log"),
+            "Log: <mojave-ci-data>/logs/game.log"
         );
-        assert_eq!(s.text("F:\\Games\\nv-rs.old\\x"), "<path>\\x");
+        assert_eq!(s.text("F:\\Games\\mojave-ci.old\\x"), "<path>\\x");
+    }
+
+    /// A folder an nv-rs playtest left is no known folder: its path goes like any other's, below
+    /// home, below no known folder, and in both systems' forms.
+    #[test]
+    fn a_playtests_folder_goes_like_any_other_path() {
+        const FORKS_FOLDER: &str = "nv-rs";
+        let s = player();
+        for (path, shown) in [
+            (
+                format!("/home/jtest/.local/share/{FORKS_FOLDER}/logs/game.log"),
+                "<home>/.../logs/game.log",
+            ),
+            (
+                format!("/srv/jo/{FORKS_FOLDER}/logs/game.log"),
+                "<path>/game.log",
+            ),
+            (
+                format!("F:\\Games\\{FORKS_FOLDER}\\userdata\\logs\\game-1.log"),
+                "<path>\\game-1.log",
+            ),
+        ] {
+            assert_eq!(
+                s.text(&format!("read {path} again")),
+                format!("read {shown} again")
+            );
+        }
     }
 
     /// A save's name holds the character's name, the place and the play time: it goes, in
@@ -1394,8 +1424,8 @@ mod tests {
             "NV_SAVE_OUT: copied <save>.nvse (deleted)"
         );
         assert_eq!(
-            s.text("F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Save 3   Jo Hero  Primm  00 10 59.fos"),
-            "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>.fos"
+            s.text("F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Save 3   Jo Hero  Primm  00 10 59.fos"),
+            "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>.fos"
         );
         assert_eq!(
             s.text("loading \"Save 4 Jo Hero.FOS\" now"),
@@ -1419,8 +1449,8 @@ mod tests {
         );
         // A character's own folder under Saves (SLocalSavePath=Saves\<character>\).
         assert_eq!(
-            s.text("F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero\\Save 1.fos"),
-            "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>\\<save>.fos"
+            s.text("F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero\\Save 1.fos"),
+            "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>\\<save>.fos"
         );
         // Many in one long line: each its own.
         let many = "a.fos ".repeat(2000);
@@ -1462,7 +1492,7 @@ mod tests {
         assert_eq!(s.text("C:\\"), "<path>");
         assert_eq!(s.text("in D:\\a\\b\\"), "in <path>\\b\\");
         // Not paths: web addresses, relative source paths, fractions.
-        let kept = "see https://github.com/slaterain/nv-rs/issues; panicked at nv-rs/crates/host/src/lib.rs:12:5; 1/2";
+        let kept = "see https://github.com/slaterain/nv-rs/issues; panicked at mojave-ci/crates/host/src/lib.rs:12:5; 1/2";
         assert_eq!(s.text(kept), kept);
     }
 
@@ -1575,7 +1605,7 @@ mod tests {
     #[test]
     fn ordinary_word_names_go_only_inside_paths() {
         let s = Scrubber::new(&Known {
-            roots: vec![("F:\\Games\\nv-rs".into(), "<nv-rs>")],
+            roots: vec![("F:\\Games\\mojave-ci".into(), "<mojave-ci>")],
             words: vec![
                 ("deck".into(), "<user>"),
                 ("fedora".into(), "<computer>"),
@@ -1587,8 +1617,8 @@ mod tests {
             "Fedora Linux 40 on a Steam Deck, user settings"
         );
         assert_eq!(
-            s.text("F:\\Games\\nv-rs\\mods\\deck\\x.esp and G:\\x\\user"),
-            "<nv-rs>\\mods\\<user>\\x.esp and <path>\\<user>"
+            s.text("F:\\Games\\mojave-ci\\mods\\deck\\x.esp and G:\\x\\user"),
+            "<mojave-ci>\\mods\\<user>\\x.esp and <path>\\<user>"
         );
     }
 
@@ -1663,12 +1693,12 @@ mod tests {
             "<home>/...:<path>/tax.pdf"
         );
         assert_eq!(
-            s.text("F:\\Games\\nv-rs\\userdata\\x;\\\\JT-NAS\\Private\\y.pdf"),
-            "<nv-rs>\\userdata\\x;<path>\\y.pdf"
+            s.text("F:\\Games\\mojave-ci\\userdata\\x;\\\\JT-NAS\\Private\\y.pdf"),
+            "<mojave-ci>\\userdata\\x;<path>\\y.pdf"
         );
         assert_eq!(
-            s.text("/home/jtest/.local/share/nv-rs/x;/srv/private/y.pdf"),
-            "<nv-rs-data>/x;<path>/y.pdf"
+            s.text("/home/jtest/.local/share/mojave-ci/x;/srv/private/y.pdf"),
+            "<mojave-ci-data>/x;<path>/y.pdf"
         );
         // A folder with a comma.
         assert_eq!(s.text("G:\\Backups\\Tester, Jo\\x.txt"), "<path>\\x.txt");
@@ -1704,8 +1734,8 @@ mod tests {
             "<home>\\...\\<save>\\<save>.fos"
         );
         assert_eq!(
-            s.text("\"F:\\\\Games\\\\nv-rs\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\Jo Hero\\\\quicksave.fos\""),
-            "\"<nv-rs>\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\<save>\\\\<save>.fos\""
+            s.text("\"F:\\\\Games\\\\mojave-ci\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\Jo Hero\\\\quicksave.fos\""),
+            "\"<mojave-ci>\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\<save>\\\\<save>.fos\""
         );
         // Quoted names with an apostrophe (GNU tools quote names that way).
         assert_eq!(s.text("removed 'Jo's run.fos'"), "removed '<save>.fos'");
@@ -1873,19 +1903,19 @@ mod tests {
             assert_eq!(od.text(text), want, "{text}");
         }
         // A character's save folder at a path's end: the host's `files:` lines (Linux, macOS),
-        // below home, in nv-rs's folder and in other paths; a save right after `Saves` stays one.
+        // below home, in MCI's folder and in other paths; a save right after `Saves` stays one.
         assert_eq!(
-            s.text("files: /home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves/Alexxander holds 2 names for the game's \"save 3   jo hero.fos\" (Save 3   Jo Hero.fos, SAVE 3   JO HERO.fos); \"Save 3   Jo Hero.fos\" is taken"),
-            "files: <nv-rs-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds 2 names for the game's \"<save>.fos\" (<save>.fos, <save>.fos); \"<save>.fos\" is taken"
+            s.text("files: /home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves/Alexxander holds 2 names for the game's \"save 3   jo hero.fos\" (Save 3   Jo Hero.fos, SAVE 3   JO HERO.fos); \"Save 3   Jo Hero.fos\" is taken"),
+            "files: <mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds 2 names for the game's \"<save>.fos\" (<save>.fos, <save>.fos); \"<save>.fos\" is taken"
         );
         assert_eq!(
-            s.text("files: /home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves/Alexxander holds \"Jo Hero: run.fos\", a name Windows cannot hold in a folder"),
-            "files: <nv-rs-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds \"<save>.fos\", a name Windows cannot hold in a folder"
+            s.text("files: /home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves/Alexxander holds \"Jo Hero: run.fos\", a name Windows cannot hold in a folder"),
+            "files: <mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds \"<save>.fos\", a name Windows cannot hold in a folder"
         );
         // `{:?}` escapes a name's own quotes.
         assert_eq!(
-            s.text("files: /home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves holds \"Jo \\\"Ace\\\" run.fos\", a name Windows cannot hold in a folder"),
-            "files: <nv-rs-data>/game/Documents/My Games/FalloutNV/Saves holds \"<save>.fos\", a name Windows cannot hold in a folder"
+            s.text("files: /home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves holds \"Jo \\\"Ace\\\" run.fos\", a name Windows cannot hold in a folder"),
+            "files: <mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves holds \"<save>.fos\", a name Windows cannot hold in a folder"
         );
         for (text, want) in [
             (
@@ -1905,8 +1935,8 @@ mod tests {
                 "<home>\\...\\Saves\\<save>.fos -> backup\\x",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Alexxander holds 2 names",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save> holds 2 names",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Alexxander holds 2 names",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save> holds 2 names",
             ),
             ("G:\\x\\Saves\\Alexxander", "<path>\\Saves\\<save>"),
             (
@@ -1945,12 +1975,12 @@ mod tests {
                 "<home>/...:<path>/tax.pdf",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\x;\\\\JT-NAS\\Private\\y.pdf",
-                "<nv-rs>\\userdata\\x;<path>\\y.pdf",
+                "F:\\Games\\mojave-ci\\userdata\\x;\\\\JT-NAS\\Private\\y.pdf",
+                "<mojave-ci>\\userdata\\x;<path>\\y.pdf",
             ),
             (
-                "/home/jtest/.local/share/nv-rs/x;/srv/private/y.pdf",
-                "<nv-rs-data>/x;<path>/y.pdf",
+                "/home/jtest/.local/share/mojave-ci/x;/srv/private/y.pdf",
+                "<mojave-ci-data>/x;<path>/y.pdf",
             ),
             ("G:\\Backups\\Tester, Jo\\x.txt", "<path>\\x.txt"),
             // Addresses and versions.
@@ -1970,8 +2000,8 @@ mod tests {
                 "<home>\\...\\<save>\\<save>.fos",
             ),
             (
-                "\"F:\\\\Games\\\\nv-rs\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\Jo Hero\\\\quicksave.fos\"",
-                "\"<nv-rs>\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\<save>\\\\<save>.fos\"",
+                "\"F:\\\\Games\\\\mojave-ci\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\Jo Hero\\\\quicksave.fos\"",
+                "\"<mojave-ci>\\\\userdata\\\\game\\\\Documents\\\\My Games\\\\FalloutNV\\\\Saves\\\\<save>\\\\<save>.fos\"",
             ),
             ("removed 'Jo's run.fos'", "removed '<save>.fos'"),
             ("removed 'D'Arcy Tester.fos'", "removed '<save>.fos'"),
@@ -1984,40 +2014,40 @@ mod tests {
                 "NV_SAVE_OUT: copied <save>.fos",
             ),
             (
-                "files: /home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves/Alexxander holds \"Jo Hero: run.fos\", a name Windows cannot hold in a folder",
-                "files: <nv-rs-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds \"<save>.fos\", a name Windows cannot hold in a folder",
+                "files: /home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves/Alexxander holds \"Jo Hero: run.fos\", a name Windows cannot hold in a folder",
+                "files: <mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves/<save> holds \"<save>.fos\", a name Windows cannot hold in a folder",
             ),
             (
-                "files: /home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves holds \"Jo \\\"Ace\\\" run.fos\", a name Windows cannot hold in a folder",
-                "files: <nv-rs-data>/game/Documents/My Games/FalloutNV/Saves holds \"<save>.fos\", a name Windows cannot hold in a folder",
+                "files: /home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves holds \"Jo \\\"Ace\\\" run.fos\", a name Windows cannot hold in a folder",
+                "files: <mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves holds \"<save>.fos\", a name Windows cannot hold in a folder",
             ),
             (
                 "files: /srv/nv/Saves/Alexxander, Saves/Benny and Saves/Jo Hero holds 2 names",
                 "files: <path>/Saves/<save>, Saves/<save> Saves/<save> holds 2 names",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero: access denied",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>: access denied",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero: access denied",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>: access denied",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero and more",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero and more",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Save 3   Jo Hero  Primm.bak copied",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Save 3   Jo Hero  Primm.bak copied",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>",
             ),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\*.fos and Saves\\* and Saves\\.",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>.fos and Saves\\* and Saves\\.",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\*.fos and Saves\\* and Saves\\.",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>.fos and Saves\\* and Saves\\.",
             ),
             (
-                "/home/jtest/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves/Jo Hero",
-                "<nv-rs-data>/game/Documents/My Games/FalloutNV/Saves/<save>",
+                "/home/jtest/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves/Jo Hero",
+                "<mojave-ci-data>/game/Documents/My Games/FalloutNV/Saves/<save>",
             ),
             (
-                "could not read F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero (in 00a1b2c3 < 00400000)",
-                "could not read <nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save> (in 00a1b2c3 < 00400000)",
+                "could not read F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero (in 00a1b2c3 < 00400000)",
+                "could not read <mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save> (in 00a1b2c3 < 00400000)",
             ),
             (
                 "G:\\x\\Saves\\Jo Hero mailed jo@example.com",
@@ -2120,8 +2150,8 @@ mod tests {
             ),
             ("/srv/nv/Saves/Jo Hero 3/4 done", "<path>/4 done"),
             (
-                "F:\\Games\\nv-rs\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero 3/4 done",
-                "<nv-rs>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>/4 done",
+                "F:\\Games\\mojave-ci\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero 3/4 done",
+                "<mojave-ci>\\userdata\\game\\Documents\\My Games\\FalloutNV\\Saves\\<save>/4 done",
             ),
             (
                 "D:\\Profiles\\Jo Tester\\Documents\\My Games\\FalloutNV\\Saves\\Jo Hero 3/4 done",

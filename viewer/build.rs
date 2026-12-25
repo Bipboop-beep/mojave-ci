@@ -84,7 +84,7 @@ fn main() {
         group.extend_from_slice(&id.to_le_bytes());
     }
     entry(&mut res, RT_GROUP_ICON, 1, 0x1030, &group);
-    let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR")).join("nv-rs.res");
-    fs::write(&out, res).expect("write nv-rs.res");
+    let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR")).join("mojave-ci.res");
+    fs::write(&out, res).expect("write mojave-ci.res");
     println!("cargo:rustc-link-arg-bins={}", out.display());
 }

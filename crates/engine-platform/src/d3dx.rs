@@ -1430,7 +1430,7 @@ pub fn set_texture_cache(e: &mut Engine, dir: std::path::PathBuf) {
 pub const TEXTURE_CACHE_HINT: &str =
     "run `scripts/d3dx-texture-capture` on this machine (it reads the game's textures and the \
      player's d3dx9_38.dll and writes the cache NV_D3DX_CACHE names, default \
-     %LOCALAPPDATA%/nv-rs/d3dx-cache); no cache is needed when the game's device has a real one \
+     %LOCALAPPDATA%/mojave-ci/d3dx-cache); no cache is needed when the game's device has a real one \
      behind it (NV_D3D9=real, Windows) and d3dx9_38.dll (the DirectX June 2010 runtime) is in \
      the system folder: the DLL then answers every texture in the game's process";
 

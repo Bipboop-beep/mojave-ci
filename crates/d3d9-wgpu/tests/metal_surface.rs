@@ -264,7 +264,7 @@ mod mac {
                     return;
                 }
                 let attributes = winit::window::Window::default_attributes()
-                    .with_title("nv-rs metal_surface test")
+                    .with_title("MCI metal_surface test")
                     .with_inner_size(winit::dpi::LogicalSize::new(WIDTH, HEIGHT));
                 let window = match event_loop.create_window(attributes) {
                     Ok(w) => w,

@@ -1,7 +1,7 @@
 //! The port's own mods folders, the same on Windows, Linux and macOS (the lead's decisions,
 //! 2026-11-17, measurement folder `fomod\CENSUS.md`, "Design"):
 //!
-//! - **Installed mods** ([`installs`]): `mod installs/<NN Name>/` in nv-rs's own folder, one
+//! - **Installed mods** ([`installs`]): `mod installs/<NN Name>/` in MCI's own folder, one
 //!   folder per mod holding exactly the files it installs, laid out as in Data, and its record
 //!   ([`RECORD`]: what was installed from which archive, with which choices, which files). The
 //!   number is the order: a later mod wins a file both have. Removing a mod is removing its folder.
@@ -12,7 +12,7 @@
 //!   `installed archives`) goes through [`fsops::act`] with a guard that forbids the game's
 //!   folder.
 //! - **The game folder "Play with mods" plays from** ([`overlay::build`]): every file of the game's
-//!   folder linked into a folder of nv-rs's own (never copied, only ever read), then each layer's
+//!   folder linked into a folder of MCI's own (never copied, only ever read), then each layer's
 //!   files linked over it, in order: the installed mods, then the loose `mods` folder the player
 //!   fills by hand (so a hand-placed file wins). Only what changed since the last start is redone,
 //!   and a name is only ever removed and made again, so nothing is written through to the game's
@@ -43,7 +43,7 @@ pub mod installs;
 pub mod overlay;
 
 /// The record in each installed mod's folder (never copied into the game's Data).
-pub const RECORD: &str = "nv-rs install.txt";
+pub const RECORD: &str = "mojave-ci install.txt";
 
 #[cfg(test)]
 mod tests;

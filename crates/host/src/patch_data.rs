@@ -1,7 +1,7 @@
 //! Patch data: changes the fixes preset makes to records of the player's own game files as they
 //! load (docs/FIXES.md, "Patch data"; `crates/host/data/patch_data.tsv`). The maintainer's decision
 //! of 2026-11-01 (measure/perf/compat/BUILT-IN-MODS.md, 6.3): a data mod comes as each author's
-//! change (the record, the field, the new value) in nv-rs's own format, applied to the player's
+//! change (the record, the field, the new value) in MCI's own format, applied to the player's
 //! own files at load, each switchable and credited; no Bethesda-derived file ships.
 //!
 //! Each row belongs to a fixes row ([`crate::fixes::FIXES`]) by its switch, and is applied only

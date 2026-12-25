@@ -68,7 +68,7 @@ LINK = re.compile(
 #            checks at every run that nv-pure is built from no other file of the repository.
 ROOTS = [
     "crates", "viewer", "vendor", ".cargo", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
-    "distribution/nv-rs-sections.ini",
+    "distribution/mojave-ci-sections.ini",
 ]  # fmt: skip
 OTHER_PROGRAMS = ("crates/bsa/", "crates/frame-model/", "crates/nvinspect/", "crates/nv-launcher/")
 AROUND_THE_ENGINE = (

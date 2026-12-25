@@ -148,7 +148,7 @@ pub struct Built {
     pub removed: u64,
     /// Mods' files copied because a hard link could not reach them.
     pub copied: u64,
-    /// A script extender plugin among the mods ([`extender_plugin_dll`]), which nv-rs can't
+    /// A script extender plugin among the mods ([`extender_plugin_dll`]), which MCI can't
     /// load: not used.
     pub extender_plugins: bool,
     /// Installed mods' plugins added after the loose folder's own `plugins.txt`, which did not
@@ -186,20 +186,20 @@ impl ModError {
     /// What the player reads: the step that failed, then what to do about that kind of failure.
     pub fn player_text(&self) -> String {
         let no_links = if cfg!(windows) {
-            "For mods nv-rs makes links to the game's files, never copies, and this drive can't hold links: it needs a normal Windows (NTFS) drive. Move the nv-rs folder to an NTFS drive that the game is on, or play without mods."
+            "For mods MCI makes links to the game's files, never copies, and this drive can't hold links: it needs a normal Windows (NTFS) drive. Move the MCI folder to an NTFS drive that the game is on, or play without mods."
         } else {
-            "For mods nv-rs makes links to the game's files, never copies, and neither a hard nor a symbolic link could be made there. Move nv-rs's folder to a drive with a Linux or macOS file system, or play without mods."
+            "For mods MCI makes links to the game's files, never copies, and neither a hard nor a symbolic link could be made there. Move MCI's folder to a drive with a Linux or macOS file system, or play without mods."
         };
         let advice = match self.kind {
-            Failure::OtherDrive => "For mods nv-rs makes links to the game's files, never copies, and a link can't reach another drive. Move the nv-rs folder to the drive the game is on, or play without mods.",
+            Failure::OtherDrive => "For mods MCI makes links to the game's files, never copies, and a link can't reach another drive. Move the MCI folder to the drive the game is on, or play without mods.",
             Failure::NoLinks => no_links,
             Failure::Locked => "Another program has this file open: the game or its launcher still running, a mod manager, or an antivirus scanning it. Close it, wait a moment and try again.",
-            Failure::Denied => "The system did not allow it: the file or folder may be read-only, or your account lacks the rights, or an antivirus or controlled folder access blocks it. Clear \"Read-only\" (on Windows in its Properties), or allow nv-rs, and try again.",
+            Failure::Denied => "The system did not allow it: the file or folder may be read-only, or your account lacks the rights, or an antivirus or controlled folder access blocks it. Clear \"Read-only\" (on Windows in its Properties), or allow MCI, and try again.",
             Failure::Full => "There is no room left on the drive. Free some space, or play without mods: the links take little room, but a mod's file that can't be linked is copied.",
             Failure::Other => "Please report this if it keeps happening.",
         };
         format!(
-            "nv-rs could not make its own copy of the game's folder for mods.\n\nWhat failed: {}\n\n{advice}",
+            "MCI could not make its own copy of the game's folder for mods.\n\nWhat failed: {}\n\n{advice}",
             self.step
         )
     }
@@ -366,7 +366,7 @@ fn key_of(spelled: &str) -> String {
 }
 
 /// Whether a mod's file (its name from the game's folder, such as `Data/NVSE/Plugins/x.dll`) is a
-/// script extender plugin, which nv-rs can't load: a DLL right in `Data/NVSE/Plugins` (any case),
+/// script extender plugin, which MCI can't load: a DLL right in `Data/NVSE/Plugins` (any case),
 /// where xNVSE loads its plugins from. The rule of [`game_folders::nvse_plugin_dlls`],
 /// which reads a folder.
 pub(crate) fn extender_plugin_dll(spelled: &str) -> bool {
@@ -574,10 +574,10 @@ fn walk_layer(
     Ok(())
 }
 
-/// The record of what the folder holds, beside it: `target` with `.nv-rs-state` added.
+/// The record of what the folder holds, beside it: `target` with `.mojave-ci-state` added.
 pub fn state_path(target: &Path) -> PathBuf {
     let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(".nv-rs-state");
+    name.push(".mojave-ci-state");
     target.with_file_name(name)
 }
 
@@ -590,7 +590,7 @@ fn state_temporary(target: &Path) -> PathBuf {
     target.with_file_name(name)
 }
 
-const STATE_FIRST_LINE: &str = "nv-rs modgame 2";
+const STATE_FIRST_LINE: &str = "mojave-ci modgame 2";
 
 /// The record's text: a line a name, then `end` and the count. Every name in it is a valid one
 /// ([`Wanted::put`] takes no other), so no name can make another line.

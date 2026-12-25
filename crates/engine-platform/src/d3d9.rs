@@ -90,7 +90,7 @@ const CAPS_SIZE: usize = 304;
 /// How to make the adapter table, for the stop when it is missing.
 pub const CAPTURE_HINT: &str = "run `cargo run --release --manifest-path \
      scripts/d3d9-capture/Cargo.toml > <file>` on this machine and point NV_D3D9_ADAPTER at the \
-     file (default: %LOCALAPPDATA%/nv-rs/d3d9_adapter.tsv)";
+     file (default: %LOCALAPPDATA%/mojave-ci/d3d9_adapter.tsv)";
 
 /// One folded `Check*` line: the default result, the exceptions by the last word, the domain
 /// of the last word.

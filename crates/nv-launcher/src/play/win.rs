@@ -139,7 +139,7 @@ impl Drop for OneAtATime {
 }
 
 /// The name Play claims (Play.exe's).
-pub const PLAY_CLAIM: &str = "Local\\nv-rs-preview-launcher";
+pub const PLAY_CLAIM: &str = "Local\\mojave-ci-preview-launcher";
 
 /// Claims `name` for one run: `None` while a run holds it already (this process's or another's).
 pub fn claim(name: &str) -> Option<OneAtATime> {

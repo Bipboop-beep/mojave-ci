@@ -62,7 +62,7 @@ fn run_with(places: &Places, typed: &str) -> String {
     run_bytes(places, typed.as_bytes())
 }
 
-/// The chooser as nv-rs's program runs it: what it said, the exit code, and what was left unread.
+/// The chooser as MCI's program runs it: what it said, the exit code, and what was left unread.
 fn run_window(places: Result<Places, String>, typed: &str) -> (String, i32, String) {
     let mut input = Cursor::new(typed.as_bytes().to_vec());
     let mut out = Vec::new();
@@ -367,7 +367,7 @@ fn too_little_room_is_said_before_unpacking() {
     assert!(said.contains("Free on the drive: 100.0 MB."), "{said}");
     assert!(
         said.contains(
-            "Not enough room on the drive: the mod unpacks to 3 bytes, and nv-rs keeps 256.0 MB more free"
+            "Not enough room on the drive: the mod unpacks to 3 bytes, and MCI keeps 256.0 MB more free"
         ),
         "{said}"
     );
@@ -539,7 +539,7 @@ fn a_stopped_install_is_cleared_at_the_next_start() {
     let said = run_with(&places, "1\nyes\n\n");
     assert!(said.contains("They were cleared"), "{said}");
     let before = &said[..said.find("Installing").unwrap()];
-    assert!(!before.contains("Installed with nv-rs"), "{said}");
+    assert!(!before.contains("Installed with MCI"), "{said}");
     assert!(!staging.exists());
     let folder = only_installed(&places);
     assert_eq!(
@@ -1079,5 +1079,7 @@ fn a_path_line_is_never_wrapped() {
     assert_eq!(wrap(&format!("Gone:\n{path}")), format!("Gone:\n{path}\n"));
     let unix = format!("/home/someone/{}/mods", "a b ".repeat(30));
     assert_eq!(wrap(&unix), format!("{unix}\n"));
-    assert!(path_line("\\\\server\\share\\x") && path_line("~/nv-rs") && !path_line("at C:\\x"));
+    assert!(
+        path_line("\\\\server\\share\\x") && path_line("~/mojave-ci") && !path_line("at C:\\x")
+    );
 }

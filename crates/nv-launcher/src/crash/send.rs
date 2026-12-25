@@ -1,4 +1,4 @@
-//! Sending a crash report to nv-rs's crash service (Sentry, or one that speaks its protocol):
+//! Sending a crash report to MCI's crash service (Sentry, or one that speaks its protocol):
 //! one envelope, the event and the report's log as an attachment, posted to the project's
 //! envelope endpoint over HTTPS by the system's own `curl` (in Windows 10 from 1803 on, macOS and
 //! most Linux systems). No HTTP library: a missing curl or no network leaves the local copy only,
@@ -8,7 +8,7 @@
 //! (the repository's `distribution/crash-reports.txt`, copied by the package scripts into release
 //! packages only, never into test builds) holds the project's DSN, a public client key. Without
 //! that file (a build from source, a test package) sending is off. A fork's release package sends
-//! to nv-rs's project unless the fork changes that file.
+//! to MCI's project unless the fork changes that file.
 //!
 //! What is sent is the scrubbed report kept on disk: where the player was in the game goes with
 //! it (an F12 report's place, the log's `F12: ` lines and its `hitch:` lines' cells and
@@ -129,8 +129,8 @@ pub fn event_id() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The release the event names: nv-rs's version (`BUILD.txt`'s first line's last word) and its
-/// commit's first 12 digits: `nv-rs@2026-11-16.1+0123456789ab`.
+/// The release the event names: MCI's version (`BUILD.txt`'s first line's last word) and its
+/// commit's first 12 digits: `mojave-ci@2026-11-16.1+0123456789ab`.
 pub fn release(report: &Report) -> String {
     let field = |k: &str| {
         report
@@ -139,13 +139,13 @@ pub fn release(report: &Report) -> String {
             .find(|(n, _)| *n == k)
             .map(|(_, v)| v.as_str())
     };
-    let version = field("nv-rs")
-        .filter(|l| l.starts_with("nv-rs "))
+    let version = field("mojave-ci")
+        .filter(|l| l.starts_with("mojave-ci "))
         .and_then(|l| l.split_whitespace().last())
         .unwrap_or("source");
     match field("Commit") {
-        Some(c) => format!("nv-rs@{version}+{}", c.get(..12).unwrap_or(c)),
-        None => format!("nv-rs@{version}"),
+        Some(c) => format!("mojave-ci@{version}+{}", c.get(..12).unwrap_or(c)),
+        None => format!("mojave-ci@{version}"),
     }
 }
 
@@ -202,7 +202,7 @@ pub fn event_json(report: &Report, id: &str) -> String {
         "\"platform\":\"native\",\"level\":\"fatal\",\"logger\":\"nv-launcher\"".to_string(),
         format!("\"release\":{}", json(&release(report))),
         format!(
-            "\"exception\":{{\"values\":[{{\"type\":{},\"value\":{},\"mechanism\":{{\"type\":\"nv-rs\",\"handled\":false}}}}]}}",
+            "\"exception\":{{\"values\":[{{\"type\":{},\"value\":{},\"mechanism\":{{\"type\":\"mojave-ci\",\"handled\":false}}}}]}}",
             json(kind),
             json(value)
         ),
@@ -347,7 +347,7 @@ pub fn send(report: &Report, folder: &Path, dsn: &Dsn, curl: &Path) -> Result<St
         Ok(Some((status, _))) if status.success() => {
             let _ = std::fs::write(
                 folder.join("sent.txt"),
-                format!("Sent to nv-rs's crash service at {sent_at}: event {id}\n"),
+                format!("Sent to MCI's crash service at {sent_at}: event {id}\n"),
             );
             Ok(id)
         }
@@ -443,7 +443,7 @@ mod tests {
             status: Some(3),
             when: SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000),
             build: vec![
-                ("nv-rs", "nv-rs Windows preview 2026-11-16.1".into()),
+                ("mojave-ci", "mojave-ci Windows preview 2026-11-16.1".into()),
                 ("Commit", "0123456789abcdef0123".into()),
                 ("Launcher", "0.1.0".into()),
             ],
@@ -454,7 +454,7 @@ mod tests {
                 ("Renderer", "wgpu".into()),
             ],
             profile: "game",
-            settings: vec!["[nv-rs General] sPreset=fixes".into()],
+            settings: vec!["[mojave-ci General] sPreset=fixes".into()],
             mods: Vec::new(),
             f12: None,
             log: vec!["first".into(), "caf\u{e9} at <home>\\x".into()],
@@ -533,10 +533,10 @@ mod tests {
 
     #[test]
     fn the_release_is_the_version_and_the_commit() {
-        assert_eq!(release(&report()), "nv-rs@2026-11-16.1+0123456789ab");
+        assert_eq!(release(&report()), "mojave-ci@2026-11-16.1+0123456789ab");
         let mut source = report();
-        source.build = vec![("nv-rs", "built from source (no BUILD.txt)".into())];
-        assert_eq!(release(&source), "nv-rs@source");
+        source.build = vec![("mojave-ci", "built from source (no BUILD.txt)".into())];
+        assert_eq!(release(&source), "mojave-ci@source");
     }
 
     /// The envelope's three parts, each item's length its bytes (a non-ASCII log line too), the
@@ -562,12 +562,12 @@ mod tests {
         for field in [
             "\"level\":\"fatal\"",
             "\"platform\":\"native\"",
-            "\"release\":\"nv-rs@2026-11-16.1+0123456789ab\"",
+            "\"release\":\"mojave-ci@2026-11-16.1+0123456789ab\"",
             "\"timestamp\":1000000000",
             "\"type\":\"stop\",\"value\":\"Game's main stopped in frame 9: open function 00abcdef (in 00a1b2c3 < 00400000)\"",
             "\"fingerprint\":[\"stop\",\"open function #\",\"00a1b2c3\",\"00400000\"]",
             "\"gpu\":{\"type\":\"gpu\",\"name\":\"Some \\\"Card\\\" (Vulkan)\"}",
-            "\"settings\":[\"[nv-rs General] sPreset=fixes\"]",
+            "\"settings\":[\"[mojave-ci General] sPreset=fixes\"]",
         ] {
             assert!(event.contains(field), "{field} not in {event}");
         }
@@ -682,7 +682,7 @@ mod tests {
         let s = crate::crash::scrub::Scrubber::new(&crate::crash::scrub::Known {
             roots: vec![
                 (home.display().to_string(), "<home>"),
-                (root.display().to_string(), "<nv-rs>"),
+                (root.display().to_string(), "<mojave-ci>"),
             ],
             words: vec![("jtest".into(), "<user>")],
         });
@@ -700,7 +700,7 @@ mod tests {
         let text = String::from_utf8(envelope(&r, &d, id, "2001-09-09T01:46:40Z")).unwrap();
         for sent in [
             "\nF12: place: interior cell: <user>_Shack (0x0100abcd); position: 125 -340 7; view: pitch 0.0",
-            "\nF12: report in <nv-rs>",
+            "\nF12: report in <mojave-ci>",
             "\nhitch: 64.0 ms big (typical 11.9) frame 812 at 14.0 s, interior Doc Mitchell's House (0x00104c1c); stages ms: update 40.1, before draw 0.2,",
             "; likely cause: freed 22,093 memory blocks\n",
             "\nhitch: 52.3 ms big (typical 8.1) frame 860 at 16.5 s, first frame after a load, GoodspringsWorld (0x000da726) grid (-3, 5)\n",
@@ -793,7 +793,7 @@ mod tests {
         std::fs::create_dir_all(&program).unwrap();
         std::fs::write(program.join(DSN_FILE), format!("{DSN}\n")).unwrap();
         let r = report();
-        let no_curl = Path::new("nv-rs-no-such-curl-here");
+        let no_curl = Path::new("mojave-ci-no-such-curl-here");
         let asked = std::cell::Cell::new(0);
         let ask = |text: &str| {
             assert!(text.starts_with("The game stopped"));
@@ -822,7 +822,7 @@ mod tests {
         );
         assert_eq!(asked.get(), 1);
         assert!(!folder.join("envelope.txt").exists());
-        // The launcher's own answer, given where it could not be kept (nv-rs may not write in
+        // The launcher's own answer, given where it could not be kept (MCI may not write in
         // its folder): the saved Send no longer sends in this run.
         consent::write(&root, C::Send).unwrap();
         let note = crate::app::keep_consent(&root, true, C::Never, true);
@@ -953,14 +953,12 @@ mod tests {
         let program = root.join("program");
         std::fs::create_dir_all(&program).unwrap();
         let r = report();
-        let no_curl = Path::new("nv-rs-no-such-curl-here");
+        let no_curl = Path::new("mojave-ci-no-such-curl-here");
         let asked = std::cell::Cell::new(0);
         let ask = |yes: bool| {
             let asked = &asked;
             move |text: &str| {
-                assert!(
-                    text.starts_with("The game stopped, and nv-rs kept the crash report below.")
-                );
+                assert!(text.starts_with("The game stopped, and MCI kept the crash report below."));
                 assert!(text.contains("open function 00abcdef"));
                 asked.set(asked.get() + 1);
                 yes

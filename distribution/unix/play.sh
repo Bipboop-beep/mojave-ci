@@ -1,5 +1,5 @@
 #!/bin/sh
-# nv-rs on Linux and macOS: finds your game, offers to copy your saves from Steam's Proton folder,
+# MCI on Linux and macOS: finds your game, offers to copy your saves from Steam's Proton folder,
 # and starts the game.
 #
 #   ./play.sh                  start (the first time it finds your game, or asks for its folder)
@@ -7,25 +7,25 @@
 #   ./play.sh --forget-game    forget the remembered game folder, then start (it asks again)
 #   ./play.sh --import-saves   offer again to copy the saves found in Steam's Proton folder, then stop
 #   ./play.sh --check          only check the game and say whether it can start
-#   ./play.sh --mods           play with mods: those installed with nv-rs and those put in the
-#                              "my mods" folder in nv-rs's own folder (it says where), laid over a
-#                              copy of the game's folder made of links in nv-rs's own folder (saves
+#   ./play.sh --mods           play with mods: those installed with MCI and those put in the
+#                              "my mods" folder in MCI's own folder (it says where), laid over a
+#                              copy of the game's folder made of links in MCI's own folder (saves
 #                              made with mods stay apart; --mods --import-saves copies saves in)
 #   ./play.sh --mod-manager    play a mod manager's game (Amethyst): the game's own Data folder as the
 #                              manager deployed it, and the plugin list it put in Steam's Proton
-#                              folder (only read); saves and settings stay apart in nv-rs's own
+#                              folder (only read); saves and settings stay apart in MCI's own
 #                              folder (--mod-manager --import-saves copies saves in)
 #   ./play.sh --install-mods   install mods put in the "my mods" folder (.7z, .zip, .fomod),
 #                              answering each installer's questions; or remove one
 #   ./play.sh --help           this text
 #
-# nv-rs never writes into the game's folder, Steam's folders or your Documents. Everything it
-# keeps (your nv-rs saves, settings, logs, reports, the game folder it remembers) is in its own
-# folder: on Linux $XDG_DATA_HOME/nv-rs (usually ~/.local/share/nv-rs), on macOS
-# ~/Library/Application Support/nv-rs.
+# MCI never writes into the game's folder, Steam's folders or your Documents. Everything it
+# keeps (your MCI saves, settings, logs, reports, the game folder it remembers) is in its own
+# folder: on Linux $XDG_DATA_HOME/mojave-ci (usually ~/.local/share/mojave-ci), on macOS
+# ~/Library/Application Support/mojave-ci.
 #
-# For testing: NV_RS_PROGRAM=FILE runs FILE instead of app/nv-viewer; NV_RS_GAME=FOLDER is used
-# like --game but not remembered; NV_RS_ANSWERS_FROM_INPUT=1 asks questions without a terminal.
+# For testing: MOJAVE_CI_PROGRAM=FILE runs FILE instead of app/nv-viewer; MOJAVE_CI_GAME=FOLDER is used
+# like --game but not remembered; MOJAVE_CI_ANSWERS_FROM_INPUT=1 asks questions without a terminal.
 
 # This script runs under every POSIX sh: dash, BusyBox, bash, and macOS's /bin/sh (bash 3.2, which
 # cannot parse a `case` inside `$( )`: every `case` here is outside one, and every pattern has its
@@ -43,15 +43,15 @@ starts_here() {
     esac
 }
 # The line every stop ends with: where to report.
-REPORT="This preview has been tried on one Linux PC and one Mac only. Please report what happened at https://github.com/phase-1ne/mojave-ci/issues with the newest log from nv-rs's logs folder."
-# The program's status for its expected stop on a processor nv-rs is not built for (anything but
+REPORT="This preview has been tried on one Linux PC and one Mac only. Please report what happened at https://github.com/phase-1ne/mojave-ci/issues with the newest log from MCI's logs folder."
+# The program's status for its expected stop on a processor MCI is not built for (anything but
 # x86-64 and Apple silicon on macOS, ARM Linux included: on those two the program goes on):
 # it found the game, but the game does not run on this system yet (sysexits' EX_UNAVAILABLE;
 # host::NOT_PROVIDED_STATUS). Not a fault: it needs no report.
 NOT_PROVIDED_STATUS=69
 EXPECTED="As expected for this preview: the game does not run on this system yet (a processor other than x86-64 and Apple silicon, ARM Linux included; the READ ME says what works today). Nothing to report unless something above looks wrong."
 fail() {
-    printf 'nv-rs: %s\n' "$*" >&2
+    printf 'MCI: %s\n' "$*" >&2
     exit 1
 }
 lower() { printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]'; }
@@ -67,10 +67,10 @@ while [ -L "$script" ]; do
     esac
 done
 here=$(CDPATH='' cd -- "$(dirname -- "$script")" && pwd -P) || fail "could not find the folder play.sh is in"
-program=${NV_RS_PROGRAM:-$here/app/nv-viewer}
+program=${MOJAVE_CI_PROGRAM:-$here/app/nv-viewer}
 
 # Whether questions can be asked (a terminal is attached).
-can_ask() { [ -t 0 ] || [ -n "${NV_RS_ANSWERS_FROM_INPUT:-}" ]; }
+can_ask() { [ -t 0 ] || [ -n "${MOJAVE_CI_ANSWERS_FROM_INPUT:-}" ]; }
 # ask PROMPT: the answer in $answer (empty at the end of the input).
 ask() {
     printf '%s ' "$1"
@@ -123,7 +123,7 @@ has_game() {
 }
 
 # The script extender plugin DLLs in the Data folder of FOLDER (the game's folder or its Data) in
-# NVSE/Plugins (any case): nv-rs has no script extender, so none of them can load (game-folders'
+# NVSE/Plugins (any case): MCI has no script extender, so none of them can load (game-folders'
 # nvse_plugin_dlls). Each named, a line.
 nvse_plugin_dlls() {
     if has_master "$1"; then
@@ -150,7 +150,7 @@ nvse_plugin_dlls() {
             done
         done
     done | LC_ALL=C sort -fu | while IFS= read -r nv_name; do
-        say "nv-rs: the script extender plugin $nv_name can't load in nv-rs (it has no script extender): mods that need it may not work"
+        say "MCI: the script extender plugin $nv_name can't load in MCI (it has no script extender): mods that need it may not work"
     done
 }
 
@@ -158,7 +158,7 @@ nvse_plugin_dlls() {
 # written %XX, so no field holds a tab or a line break. decode undoes it, byte for byte (through
 # printf's octal escapes; CI checks it against the program's own escaping). A shell's $(...) drops
 # line breaks at the end of what it catches, so a game folder whose name ends in a line break is
-# left out below with a warning (nv-rs's own folder ends in nv-rs, a saves folder in FalloutNV).
+# left out below with a warning (MCI's own folder ends in mojave-ci, a saves folder in FalloutNV).
 decode() {
     octal=$(printf '%s' "$1" | LC_ALL=C awk '{
         s = $0; r = ""; hex = "0123456789ABCDEF"
@@ -242,10 +242,10 @@ if [ "$opt_mods" = 1 ] && [ "$opt_manager" = 1 ]; then
     fail "--mods and --mod-manager are two ways to play with mods: choose one"
 fi
 
-# Never as root: nv-rs's folder and saves in your home would become root's, and later starts
+# Never as root: MCI's folder and saves in your home would become root's, and later starts
 # could not write them.
-if [ "$(id -u)" = 0 ] && [ -z "${NV_RS_ALLOW_ROOT_FOR_TESTS:-}" ]; then
-    fail "do not run nv-rs as root (with sudo): run ./play.sh as yourself"
+if [ "$(id -u)" = 0 ] && [ -z "${MOJAVE_CI_ALLOW_ROOT_FOR_TESTS:-}" ]; then
+    fail "do not run MCI as root (with sudo): run ./play.sh as yourself"
 fi
 
 [ -f "$program" ] || fail "the program $program is missing: extract the whole archive again, keeping its folders"
@@ -311,40 +311,41 @@ EOF
     return 1
 }
 own=$(decode "$(field own 2)")
-[ -n "$own" ] || fail "the program did not name nv-rs's own folder"
+[ -n "$own" ] || fail "the program did not name MCI's own folder"
 case $own in
 (/*) ;;
-(*) fail "nv-rs's own folder is not a full path: $own" ;;
+(*) fail "MCI's own folder is not a full path: $own" ;;
 esac
-# The program refuses nv-rs's own folder (a `..` in its path, a path inside Steam's or Wine's
+# The program refuses MCI's own folder (a `..` in its path, a path inside Steam's or Wine's
 # folders, a link into your own folders): nothing is written, with its reason.
 refusal=$(field refused 2)
 [ -z "$refusal" ] || fail "$(decode "$refusal")"
 printf '%s\n' "$found" | awk -F '\t' '$1 == "warning" { print $2 }' | while IFS= read -r warning; do
-    printf 'nv-rs: WARNING: %s\n' "$(decode "$warning")" >&2
+    printf 'MCI: WARNING: %s\n' "$(decode "$warning")" >&2
 done
 remembered=$own/game-folder.txt
 # The profile: saves and settings made with mods stay apart (`mods`), as on Windows. The program
-# reads NV_RS_PROFILE for the game's Documents and AppData folders (engine-platform machine_table).
+# reads MOJAVE_CI_PROFILE for the game's Documents and AppData folders (engine-platform
+# machine_table).
 profile=game
 [ "$opt_mods" = 0 ] || profile=mods
 # A mod manager's game (--mod-manager) has its own profile, as Windows' userdata\manager.
 [ "$opt_manager" = 0 ] || profile=manager
-NV_RS_PROFILE=$profile
-export NV_RS_PROFILE
+MOJAVE_CI_PROFILE=$profile
+export MOJAVE_CI_PROFILE
 # The note that the saves were offered, one a profile: a first start with mods offers them into
 # the mods profile and leaves plain play's offer as it was.
 offered=$own/saves-offered.txt
 [ "$profile" = game ] || offered=$own/$profile/saves-offered.txt
-# The folder of mods put in by hand: in nv-rs's own folder, never beside play.sh (a package
+# The folder of mods put in by hand: in MCI's own folder, never beside play.sh (a package
 # unpacked in the game's folder must never have a folder made there).
 mods=$own/my\ mods
 documents=$own/$profile/Documents/My\ Games/FalloutNV
 saves=$documents/Saves
-# Nothing nv-rs writes is a link: mkdir -p and cp would follow it out of nv-rs's folder.
+# Nothing MCI writes is a link: mkdir -p and cp would follow it out of MCI's folder.
 for path in "$own" "$own/$profile" "$own/$profile/Documents" "$own/$profile/Documents/My Games" \
     "$documents" "$saves" "$own/modgame" "$own/mod installs" "$mods" "$own/logs" "$own/reports" "$own/machine" "$remembered" "$remembered.part" "$offered"; do
-    [ ! -L "$path" ] || fail "$path is a link: nv-rs writes only into plain folders and files of its own there. Make it a plain folder (or remove the link), then start again."
+    [ ! -L "$path" ] || fail "$path is a link: MCI writes only into plain folders and files of its own there. Make it a plain folder (or remove the link), then start again."
 done
 
 # The copies of the game found that really hold it (still escaped, STORE<TAB>FOLDER a line); the
@@ -354,14 +355,14 @@ usable_games() {
         while IFS="$tab" read -r store folder; do
             case $folder in
             (*%0A | *%0a)
-                printf 'nv-rs: WARNING: %s\n' "a copy of the game in a folder whose name ends in a line break is left out (nv-rs cannot pass such a name on: rename the folder): $(decode "$folder")" >&2
+                printf 'MCI: WARNING: %s\n' "a copy of the game in a folder whose name ends in a line break is left out (MCI cannot pass such a name on: rename the folder): $(decode "$folder")" >&2
                 continue
                 ;;
             esac
             if has_game "$(decode "$folder")"; then
                 printf '%s\t%s\n' "$store" "$folder"
             else
-                printf 'nv-rs: WARNING: the copy %s found at %s has no FalloutNV.esm in its Data folder: left out\n' "$store" "$(decode "$folder")" >&2
+                printf 'MCI: WARNING: the copy %s found at %s has no FalloutNV.esm in its Data folder: left out\n' "$store" "$(decode "$folder")" >&2
             fi
         done
 }
@@ -377,13 +378,13 @@ if [ -n "$opt_game" ]; then
     fi
     has_game "$game" || fail "$(not_a_game "$game")"
     remember=1
-elif [ -n "${NV_RS_GAME:-}" ]; then
-    game=$NV_RS_GAME
-    has_game "$game" || fail "NV_RS_GAME: $(not_a_game "$game")"
+elif [ -n "${MOJAVE_CI_GAME:-}" ]; then
+    game=$MOJAVE_CI_GAME
+    has_game "$game" || fail "MOJAVE_CI_GAME: $(not_a_game "$game")"
 else
     if [ "$opt_forget" = 1 ] && [ -f "$remembered" ]; then
         rm -f -- "$remembered"
-        say "Forgot the game folder nv-rs remembered."
+        say "Forgot the game folder MCI remembered."
     fi
     if [ -f "$remembered" ]; then
         # The whole file but its last line break.
@@ -392,7 +393,7 @@ else
         game=${game%"
 "}
         if ! has_game "$game"; then
-            say "The game nv-rs remembered is no longer in $game."
+            say "The game MCI remembered is no longer in $game."
             game=''
         fi
     fi
@@ -423,7 +424,7 @@ else
             remember=1
         else
             can_ask || fail "your game was not found; start with --game FOLDER (the game's folder, the one holding Data)"
-            say "nv-rs did not find Fallout: New Vegas. It looks in Steam's libraries (also Steam from"
+            say "MCI did not find Fallout: New Vegas. It looks in Steam's libraries (also Steam from"
             say "Flathub), and where Heroic and Lutris say they installed it."
             say "On macOS no store installs the game: copy the game's folder from a Windows PC (or"
             say "another Windows installation) onto this Mac, and name that folder here."
@@ -441,7 +442,7 @@ else
         fi
     fi
 fi
-# A full path: the program starts in nv-rs's own folder, and a remembered folder must not depend
+# A full path: the program starts in MCI's own folder, and a remembered folder must not depend
 # on where play.sh was started from.
 case $game in
 (/*) ;;
@@ -451,20 +452,20 @@ esac
 game=$(CDPATH='' cd -P -- "$game" && pwd -P && printf x) || fail "could not enter the game's folder"
 game=${game%"
 x"}
-if [ "$remember" = 1 ] && [ -z "${NV_RS_GAME:-}" ]; then
-    mkdir -p -- "$own" || fail "could not make nv-rs's own folder $own"
+if [ "$remember" = 1 ] && [ -z "${MOJAVE_CI_GAME:-}" ]; then
+    mkdir -p -- "$own" || fail "could not make MCI's own folder $own"
     rm -f -- "$remembered.part"
     printf '%s\n' "$game" >"$remembered.part" && mv -f -- "$remembered.part" "$remembered" ||
         fail "could not remember the game folder in $remembered"
 fi
 # A package unpacked inside the game's folder: said plainly. Nothing is written there all the same
-# (everything nv-rs keeps is in its own folder).
+# (everything MCI keeps is in its own folder).
 case "$here/" in
-("$game"/*) say "Note: nv-rs is in the game's folder ($here). It never writes there, but it is better kept apart: move the nv-rs folder out of $game." ;;
+("$game"/*) say "Note: MCI is in the game's folder ($here). It never writes there, but it is better kept apart: move the MCI folder out of $game." ;;
 esac
 
 # Installing mods: the text chooser, as the launcher's Mods on Windows (nv-viewer --install-mods):
-# into nv-rs's own folder (mod installs), never the game's; then nothing is started.
+# into MCI's own folder (mod installs), never the game's; then nothing is started.
 if [ "$opt_install" = 1 ]; then
     mkdir -p -- "$mods" || fail "could not make the mods folder $mods"
     say "The mods folder: $mods (put a mod's .7z, .zip or .fomod there)"
@@ -472,9 +473,9 @@ if [ "$opt_install" = 1 ]; then
     exit $?
 fi
 
-# The saves in Steam's Proton folder (or another Wine prefix): COPIED into nv-rs's own folder on
+# The saves in Steam's Proton folder (or another Wine prefix): COPIED into MCI's own folder on
 # the player's typed yes, never moved, never changed there. A save (.fos) and its script
-# extender co-save (.nvse) go together. Offered once (a note in nv-rs's own folder says the
+# extender co-save (.nvse) go together. Offered once (a note in MCI's own folder says the
 # question was asked), and again with --import-saves.
 has_own_saves() {
     [ -d "$saves" ] && ls -1 -- "$saves" 2>/dev/null | grep -qi '\.fos$'
@@ -540,7 +541,7 @@ copy_saves() { # FROM-NAME FOLDER
     say ""
     say "Your saves from $1: $total in"
     say "  $source"
-    say "nv-rs can COPY them (each with its .nvse file when there is one) into its own folder"
+    say "MCI can COPY them (each with its .nvse file when there is one) into its own folder"
     say "($saves). They stay where they are: nothing in that folder is changed."
     can_ask || {
         say "(Not copied: no terminal to ask in. Run ./play.sh --import-saves in a terminal.)"
@@ -572,7 +573,7 @@ copy_saves() { # FROM-NAME FOLDER
             fi
         fi
         if [ -e "$to" ] || [ -e "$to_co" ]; then
-            ask "nv-rs's folder already has a different $name (or its .nvse file). Type yes to replace both with the copy:"
+            ask "MCI's folder already has a different $name (or its .nvse file). Type yes to replace both with the copy:"
             typed_yes "$answer" || {
                 kept=$((kept + 1))
                 continue
@@ -581,12 +582,12 @@ copy_saves() { # FROM-NAME FOLDER
         if put_pair "$from" "$co" "$to" "$to_co"; then
             copied=$((copied + 1))
         else
-            say "Could not copy $name (nv-rs's own $name, if any, is as it was)."
+            say "Could not copy $name (MCI's own $name, if any, is as it was)."
         fi
     done 4<<EOF
 $names
 EOF
-    say "Copied $copied save(s); kept $kept of nv-rs's own unchanged."
+    say "Copied $copied save(s); kept $kept of MCI's own unchanged."
 }
 if [ "$opt_check" = 0 ] && { [ "$opt_import" = 1 ] || { ! has_own_saves && [ ! -f "$offered" ]; }; }; then
     folders=$(printf '%s\n' "$found" | awk -F '\t' '$1 == "saves" { print $2 "\t" $3 }')
@@ -609,21 +610,21 @@ if [ "$opt_import" = 1 ]; then
     exit 0
 fi
 if [ "$profile" = mods ] && ! has_own_saves; then
-    say "Saves made with mods are kept apart from your other nv-rs saves, in $saves. To copy saves from Steam's Proton folder into them: ./play.sh --mods --import-saves"
+    say "Saves made with mods are kept apart from your other MCI saves, in $saves. To copy saves from Steam's Proton folder into them: ./play.sh --mods --import-saves"
 fi
 if [ "$profile" = manager ] && ! has_own_saves; then
-    say "Saves made with your mod manager's mods are kept apart from your other nv-rs saves, in $saves. To copy saves from Steam's Proton folder into them: ./play.sh --mod-manager --import-saves"
+    say "Saves made with your mod manager's mods are kept apart from your other MCI saves, in $saves. To copy saves from Steam's Proton folder into them: ./play.sh --mod-manager --import-saves"
 fi
 
-# The start: nv-rs's own folders, the program's switches, its output in a log too.
-mkdir -p -- "$saves" "$own/logs" "$own/reports" "$own/machine" || fail "could not make nv-rs's folders in $own"
+# The start: MCI's own folders, the program's switches, its output in a log too.
+mkdir -p -- "$saves" "$own/logs" "$own/reports" "$own/machine" || fail "could not make MCI's folders in $own"
 stamp=$(date +%Y-%m-%d_%H-%M-%S)
 log=$own/logs/game-$stamp.log
 # The play run's variables, as Windows' Play.exe passes them (crates/nv-launcher play/mod.rs): NV_SOUND,
 # NV_SAVE_OUT, NV_PREFS_OUT, NV_REPORT_DIR, NV_REPORT_LOG, NV_WGPU_CACHE, NV_D3DX_CACHE and
 # NV_SETTINGS. NV_SETTINGS makes the run a play run (host fixes::is_play_run): the play defaults
 # then hold (the fixes preset, real threads, the render thread, the borderless window, drawing on
-# Vulkan), and Fallout.ini's [nv-rs ...] lines decide over them. The settings file it names may be
+# Vulkan), and Fallout.ini's [mojave-ci ...] lines decide over them. The settings file it names may be
 # missing. Play.exe's other two, NV_D3D9_ADAPTER and NV_DSOUND_TABLE, name tables made with
 # Windows' own functions: off Windows the program makes this machine's answers itself.
 NV_SOUND=out
@@ -651,15 +652,16 @@ fi
 # the game's Proton prefix), from the selected CrossOver bottle if it has one, otherwise the
 # first the program found (--find's appdata records): a manager in another bottle may start the
 # game there, so the game's own bottle need not hold the list. The program
-# answers the game's local AppData with it (NV_RS_MANAGER_APPDATA, engine-platform machine_table):
+# answers the game's local AppData with it (MOJAVE_CI_MANAGER_APPDATA, engine-platform
+# machine_table):
 # only read, every file the game writes stays in memory. Its Documents (INIs, saves) are the
-# manager profile's in nv-rs's own folder.
+# manager profile's in MCI's own folder.
 if [ "$opt_manager" = 1 ]; then
     appdata=$(bottle_appdata) || appdata=''
     [ -n "$appdata" ] || appdata=$(decode "$(field appdata 2)")
-    [ -n "$appdata" ] || fail "your mod manager's plugin list was not found. nv-rs looks for FalloutNV/plugins.txt in the local AppData folder (drive_c/users/<user>/AppData/Local) of the game's CrossOver bottle, Steam's Proton folder for the game, or the Wine prefixes it finds. Deploy your mods in the manager first, or play without --mod-manager"
-    NV_RS_MANAGER_APPDATA=$appdata
-    export NV_RS_MANAGER_APPDATA
+    [ -n "$appdata" ] || fail "your mod manager's plugin list was not found. MCI looks for FalloutNV/plugins.txt in the local AppData folder (drive_c/users/<user>/AppData/Local) of the game's CrossOver bottle, Steam's Proton folder for the game, or the Wine prefixes it finds. Deploy your mods in the manager first, or play without --mod-manager"
+    MOJAVE_CI_MANAGER_APPDATA=$appdata
+    export MOJAVE_CI_MANAGER_APPDATA
     say "Playing your mod manager's game: its mods in $game, its plugin list $appdata/FalloutNV/plugins.txt (only read)"
 fi
 cd -- "$own" || fail "could not enter $own"
@@ -669,7 +671,7 @@ if [ "$opt_check" = 1 ]; then
     status=$?
     if [ "$status" = "$NOT_PROVIDED_STATUS" ]; then
         say ""
-        say "Your game's FalloutNV.exe was checked: it is the version nv-rs needs (1.4.0.525)."
+        say "Your game's FalloutNV.exe was checked: it is the version MCI needs (1.4.0.525)."
         say "$EXPECTED"
     fi
     exit "$status"
@@ -680,8 +682,8 @@ ls -1t -- "$own/logs" 2>/dev/null | grep '^game-.*\.log$' | tail -n +10 | while 
     rm -f -- "$own/logs/$old"
 done
 
-# Mods: the whole game folder in nv-rs's own folder (modgame): the game's files linked, never
-# copied or written, the installed mods (mod installs) and then the "my mods" folder in nv-rs's
+# Mods: the whole game folder in MCI's own folder (modgame): the game's files linked, never
+# copied or written, the installed mods (mod installs) and then the "my mods" folder in MCI's
 # own folder copied over them. The program makes it as Play.exe does on Windows (mod-install's
 # overlay).
 if [ "$opt_mods" = 1 ]; then
@@ -724,7 +726,7 @@ if [ "$status" = "$NOT_PROVIDED_STATUS" ]; then
     say "Everything the program said is in $log"
 elif [ "$status" != 0 ]; then
     say ""
-    say "nv-rs stopped (status $status). Everything it said is in $log"
+    say "MCI stopped (status $status). Everything it said is in $log"
     say "Problem reports made with F12 in the game are in $own/reports."
     say "$REPORT"
 fi

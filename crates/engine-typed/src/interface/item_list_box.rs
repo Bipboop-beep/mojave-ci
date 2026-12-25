@@ -715,7 +715,7 @@ static NAMELESS_ANY: AtomicBool = AtomicBool::new(false);
 static NAMELESS_RUNS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 
 /// Turns the crash and leak fixes' part "item list with a nameless item" (the host's
-/// `NV_CRASH_FIX_NAMELESS_ITEM`, `[nv-rs Fixes] bCrashFixNamelessItem`; on in the fixes preset,
+/// `NV_CRASH_FIX_NAMELESS_ITEM`, `[mojave-ci Fixes] bCrashFixNamelessItem`; on in the fixes preset,
 /// off in vanilla) on or off for `e`'s run. **Not 1:1 with the exe** when on.
 ///
 /// The exe's fill (`00719ef0`) casts each item's form to `TESFullName` and reads the name through

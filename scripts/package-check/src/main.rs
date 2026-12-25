@@ -691,7 +691,7 @@ mod tests {
             files_under(folder, &mut files);
             folder_problem(folder, &files)
         };
-        let missing = found(&dir.join("nv-rs-preview-linux-x86_64"));
+        let missing = found(&dir.join("mojave-ci-preview-linux-x86_64"));
         assert!(missing.is_some_and(|w| w.contains("not a folder")));
         std::fs::create_dir_all(dir.join("empty/sub")).unwrap();
         let empty = found(&dir.join("empty"));

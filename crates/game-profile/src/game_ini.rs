@@ -1,6 +1,6 @@
-//! nv-rs's own sections in a profile's `Fallout.ini` (host `game_ini.rs`; measure/ini/DESIGN.md).
+//! MCI's own sections in a profile's `Fallout.ini` (host `game_ini.rs`; measure/ini/DESIGN.md).
 //!
-//! Play.exe puts the four `[nv-rs ...]` sections (`distribution/nv-rs-sections.ini`) into each
+//! Play.exe puts the four `[mojave-ci ...]` sections (`distribution/mojave-ci-sections.ini`) into each
 //! profile's `Fallout.ini` ([`with_sections`]): the whole block once, and in a file that has only
 //! some of them the sections and keys it lacks. It moves a `settings.ini` into the files
 //! ([`apply_choices`]); after that the launcher's Settings screen edits the files in place. In a test run, which
@@ -10,22 +10,22 @@
 use crate::settings::{ini_value, Settings};
 
 /// The four sections, with a note above each key and the fix lines commented out.
-pub const SECTIONS: &str = include_str!("../../../distribution/nv-rs-sections.ini");
+pub const SECTIONS: &str = include_str!("../../../distribution/mojave-ci-sections.ini");
 
 /// The host's table of our keys: section, key, the variable it replaces, default, note.
 const TABLE: &str = include_str!("../../../crates/host/data/game_ini.tsv");
 
 /// Our sections' names: a file with any of them already has keys of ours.
 const SECTION_NAMES: [&str; 4] = [
-    "nv-rs General",
-    "nv-rs Display",
-    "nv-rs Threads",
-    "nv-rs Fixes",
+    "mojave-ci General",
+    "mojave-ci Display",
+    "mojave-ci Threads",
+    "mojave-ci Fixes",
 ];
 
 /// The section of the fix rows: each key turns one fix on or off, and each row's variable makes
 /// the game's run a test.
-const FIXES_SECTION: &str = "nv-rs Fixes";
+const FIXES_SECTION: &str = "mojave-ci Fixes";
 
 /// A UTF-8 byte order mark, one character per byte as the text is held.
 const MARK: &str = "\u{ef}\u{bb}\u{bf}";
@@ -88,11 +88,11 @@ fn rows() -> impl Iterator<Item = (&'static str, &'static str, &'static str, &'s
 }
 
 /// Whether the game starts in its borderless window with this `Fallout.ini`, as the host decides
-/// it in a play run (`fixes.rs`, `Choice::borderless`): `[nv-rs Display] bBorderless` 1 or 0,
+/// it in a play run (`fixes.rs`, `Choice::borderless`): `[mojave-ci Display] bBorderless` 1 or 0,
 /// and for a missing, empty or unusable value the default. That default is the host's table's
 /// (`fixes::PLAY_BORDERLESS` is held to it): Play.exe has none of its own.
 pub fn borderless(fallout_ini: &str) -> bool {
-    match ini_value(fallout_ini, "nv-rs Display", "bBorderless") {
+    match ini_value(fallout_ini, "mojave-ci Display", "bBorderless") {
         Some("1") => true,
         Some("0") => false,
         _ => rows().any(|(_, key, _, default)| key == "bBorderless" && default == "1"),
@@ -743,7 +743,7 @@ mod tests {
         assert_eq!(out, format!("{}\r\n{MADE_UP}", ours("\r\n")));
         // CRLF throughout, the sections' lines too.
         assert!(!out.replace("\r\n", "").contains('\n'));
-        assert_eq!(out.matches("[nv-rs General]").count(), 1);
+        assert_eq!(out.matches("[mojave-ci General]").count(), 1);
         // A second time changes nothing.
         let again = with_sections(&out).unwrap();
         assert_eq!(
@@ -783,7 +783,7 @@ mod tests {
             Some("1.5000")
         );
         assert_eq!(
-            ini_value(&seeded.text, "nv-rs General", "sPreset"),
+            ini_value(&seeded.text, "mojave-ci General", "sPreset"),
             Some("fixes")
         );
         assert_eq!(with_sections(&seeded.text).unwrap().text, seeded.text);
@@ -814,7 +814,7 @@ mod tests {
     #[test]
     fn a_file_with_some_of_the_sections_gets_the_rest() {
         // One hand-made section at the end of the file, one key in it.
-        let hand = format!("{MADE_UP}\r\n[nv-rs Display]\r\niFrameLimit=60\r\n");
+        let hand = format!("{MADE_UP}\r\n[mojave-ci Display]\r\niFrameLimit=60\r\n");
         let seeded = with_sections(&hand).unwrap();
         assert!(!seeded.fresh);
         let out = &seeded.text;
@@ -847,9 +847,9 @@ mod tests {
             display_rest.starts_with("; 1 = the game's window")
                 && display_rest.contains("\r\n; Most frames a second in menus")
         );
-        let general =
-            &block[block.find("[nv-rs General]").unwrap()..block.find("[nv-rs Display]").unwrap()];
-        let threads_on = &block[block.find("[nv-rs Threads]").unwrap()..];
+        let general = &block[block.find("[mojave-ci General]").unwrap()
+            ..block.find("[mojave-ci Display]").unwrap()];
+        let threads_on = &block[block.find("[mojave-ci Threads]").unwrap()..];
         assert_eq!(rest, format!("{display_rest}\r\n{general}{threads_on}"));
         let mut keys = seeded.added.clone();
         keys.push("iFrameLimit");
@@ -857,12 +857,19 @@ mod tests {
         let mut all = all_keys();
         all.sort_unstable();
         assert_eq!(keys, all, "each key of the block once");
-        assert_eq!(ini_value(out, "nv-rs Display", "iFrameLimit"), Some("60"));
+        assert_eq!(
+            ini_value(out, "mojave-ci Display", "iFrameLimit"),
+            Some("60")
+        );
         for (section, key, _, default) in rows().filter(|r| r.0 != FIXES_SECTION) {
             let want = if key == "iFrameLimit" { "60" } else { default };
             assert_eq!(ini_value(out, section, key), Some(want), "{key}");
         }
-        assert_eq!(ini_value(out, "nv-rs Fixes", "bUncap"), None, "commented");
+        assert_eq!(
+            ini_value(out, "mojave-ci Fixes", "bUncap"),
+            None,
+            "commented"
+        );
         assert!(out.contains("\r\n;bUncap=1\r\n") && out.contains("; Each fix follows sPreset."));
         assert_eq!(
             with_sections(out).unwrap().text,
@@ -872,14 +879,17 @@ mod tests {
 
         // A section in the middle of the file, LF ends, a key commented out by the player and
         // the last line without its end: the key stays commented, the rest comes in.
-        let middle = "[nv-rs Threads]\n;bSteppedThreads=1\n\n[General]\nx=1\n[NV-RS GENERAL]\nspreset=vanilla";
+        let middle = "[mojave-ci Threads]\n;bSteppedThreads=1\n\n[General]\nx=1\n[MOJAVE-CI GENERAL]\nspreset=vanilla";
         let seeded = with_sections(middle).unwrap();
         let out = &seeded.text;
-        assert!(out.starts_with("[nv-rs Threads]\n;bSteppedThreads=1\n; 1 = the Direct3D 9 calls go to a drawing thread of their own; 0 = on the game's threads, as the original makes them.\nbRenderThread=1\n; 1 = Windows does not slow the game down or move it to the slower cores when its window is not the active one (the default); 0 = let Windows decide: saves power and heat with the game in the background.\nbNotBackground=1\n\n[General]\nx=1\n[NV-RS GENERAL]\nspreset=vanilla\n\n[nv-rs Display]\n"), "{out}");
+        assert!(out.starts_with("[mojave-ci Threads]\n;bSteppedThreads=1\n; 1 = the Direct3D 9 calls go to a drawing thread of their own; 0 = on the game's threads, as the original makes them.\nbRenderThread=1\n; 1 = Windows does not slow the game down or move it to the slower cores when its window is not the active one (the default); 0 = let Windows decide: saves power and heat with the game in the background.\nbNotBackground=1\n\n[General]\nx=1\n[MOJAVE-CI GENERAL]\nspreset=vanilla\n\n[mojave-ci Display]\n"), "{out}");
         assert!(!out.contains('\r'));
         assert!(!seeded.added.contains(&"bSteppedThreads") && !seeded.added.contains(&"sPreset"));
-        assert_eq!(ini_value(out, "nv-rs General", "sPreset"), Some("vanilla"));
-        assert_eq!(ini_value(out, "nv-rs Threads", "bSteppedThreads"), None);
+        assert_eq!(
+            ini_value(out, "mojave-ci General", "sPreset"),
+            Some("vanilla")
+        );
+        assert_eq!(ini_value(out, "mojave-ci Threads", "bSteppedThreads"), None);
         // The block's last line, whichever key that is (a new key at its end must not break this).
         let last = SECTIONS.trim_end().lines().last().unwrap();
         assert!(
@@ -894,44 +904,53 @@ mod tests {
     /// added twice, a key is set where it stands, and the game's reader reads what was written.
     #[test]
     fn a_lone_cr_file_with_our_sections() {
-        let cr = "[General]\rx=1\r[nv-rs Display]\riFrameLimit=60\r";
+        let cr = "[General]\rx=1\r[mojave-ci Display]\riFrameLimit=60\r";
         assert!(has_sections(cr));
-        assert!(has_key(cr, "nv-rs Display", "iFrameLimit"));
+        assert!(has_key(cr, "mojave-ci Display", "iFrameLimit"));
         let seeded = with_sections(cr).unwrap();
         assert!(!seeded.fresh);
         assert!(!seeded.added.contains(&"iFrameLimit"), "not added twice");
         let out = &seeded.text;
         assert!(out.starts_with(cr), "what was there stays first");
         assert_eq!(out.matches("iFrameLimit=").count(), 1);
-        assert_eq!(ini_value(out, "nv-rs Display", "iFrameLimit"), Some("60"));
+        assert_eq!(
+            ini_value(out, "mojave-ci Display", "iFrameLimit"),
+            Some("60")
+        );
         assert_eq!(
             with_sections(out).unwrap().text,
             *out,
             "nothing more to add"
         );
-        let set = set_key(cr, "nv-rs Display", "iFrameLimit", "144");
-        assert_eq!(set, "[General]\rx=1\r[nv-rs Display]\riFrameLimit=144\r");
-        let added = set_key(cr, "nv-rs Display", "bBorderless", "0");
+        let set = set_key(cr, "mojave-ci Display", "iFrameLimit", "144");
+        assert_eq!(
+            set,
+            "[General]\rx=1\r[mojave-ci Display]\riFrameLimit=144\r"
+        );
+        let added = set_key(cr, "mojave-ci Display", "bBorderless", "0");
         assert_eq!(
             added,
-            "[General]\rx=1\r[nv-rs Display]\rbBorderless=0\r\niFrameLimit=60\r"
+            "[General]\rx=1\r[mojave-ci Display]\rbBorderless=0\r\niFrameLimit=60\r"
         );
-        assert_eq!(ini_value(&added, "nv-rs Display", "bBorderless"), Some("0"));
+        assert_eq!(
+            ini_value(&added, "mojave-ci Display", "bBorderless"),
+            Some("0")
+        );
         assert_eq!(ini_value(&added, "General", "x"), Some("1"));
     }
 
     #[test]
     fn a_key_is_set_where_it_stands() {
-        let ini = "[A]\r\nx=1\r\n[nv-rs Display]\r\n; note\r\n  bBorderless = 0 \r\n[B]\r\nbBorderless=7\r\n";
+        let ini = "[A]\r\nx=1\r\n[mojave-ci Display]\r\n; note\r\n  bBorderless = 0 \r\n[B]\r\nbBorderless=7\r\n";
         assert_eq!(
-            set_key(ini, "NV-RS DISPLAY", "bborderless", "1"),
-            "[A]\r\nx=1\r\n[nv-rs Display]\r\n; note\r\n  bBorderless =1\r\n[B]\r\nbBorderless=7\r\n"
+            set_key(ini, "MOJAVE-CI DISPLAY", "bborderless", "1"),
+            "[A]\r\nx=1\r\n[mojave-ci Display]\r\n; note\r\n  bBorderless =1\r\n[B]\r\nbBorderless=7\r\n"
         );
         // A commented line of that section becomes the key.
-        let ini = "[nv-rs Fixes]\n; Uncapped.\n;bUncap=1\n";
+        let ini = "[mojave-ci Fixes]\n; Uncapped.\n;bUncap=1\n";
         assert_eq!(
-            set_key(ini, "nv-rs Fixes", "bUncap", "0"),
-            "[nv-rs Fixes]\n; Uncapped.\nbUncap=0\n"
+            set_key(ini, "mojave-ci Fixes", "bUncap", "0"),
+            "[mojave-ci Fixes]\n; Uncapped.\nbUncap=0\n"
         );
         // Missing key: under the heading; missing section: at the end, in the file's line ends.
         assert_eq!(
@@ -953,29 +972,34 @@ mod tests {
     /// the name, a key of another name and every other byte stay, and the game then reads no value.
     #[test]
     fn a_key_unset_is_the_generated_note_again() {
-        let ini = "[nv-rs Fixes]\r\n; Uncapped.\r\n  BUNCAP = 0 \r\nbGrabPush=0\r\nbUncap=1\r\n[A]\r\nbUncap=0\r\n[nv-rs fixes]\r\nbUncap=0";
-        let out = unset_key(ini, "NV-RS FIXES", "bUncap", "1");
+        let ini = "[mojave-ci Fixes]\r\n; Uncapped.\r\n  BUNCAP = 0 \r\nbGrabPush=0\r\nbUncap=1\r\n[A]\r\nbUncap=0\r\n[mojave-ci fixes]\r\nbUncap=0";
+        let out = unset_key(ini, "MOJAVE-CI FIXES", "bUncap", "1");
         assert_eq!(
             out,
-            "[nv-rs Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\nbGrabPush=0\r\n;bUncap=1\r\n[A]\r\nbUncap=0\r\n[nv-rs fixes]\r\nbUncap=0"
+            "[mojave-ci Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\nbGrabPush=0\r\n;bUncap=1\r\n[A]\r\nbUncap=0\r\n[mojave-ci fixes]\r\nbUncap=0"
         );
-        assert_eq!(ini_value(&out, "nv-rs Fixes", "bUncap"), None);
-        assert_eq!(ini_value(&out, "nv-rs Fixes", "bGrabPush"), Some("0"));
+        assert_eq!(ini_value(&out, "mojave-ci Fixes", "bUncap"), None);
+        assert_eq!(ini_value(&out, "mojave-ci Fixes", "bGrabPush"), Some("0"));
         // Set again, the note becomes the key once more.
-        let again = set_key(&out, "nv-rs Fixes", "bUncap", "0");
-        assert_eq!(ini_value(&again, "nv-rs Fixes", "bUncap"), Some("0"));
+        let again = set_key(&out, "mojave-ci Fixes", "bUncap", "0");
+        assert_eq!(ini_value(&again, "mojave-ci Fixes", "bUncap"), Some("0"));
         // Nothing to unset: the text as it was (a note, another section, no section, a lone CR).
         for text in [
-            "[nv-rs Fixes]\n;bUncap=1\n",
+            "[mojave-ci Fixes]\n;bUncap=1\n",
             "[A]\nbUncap=0\n",
             "",
-            "[nv-rs Fixes]\rbGrabPush=0\r",
+            "[mojave-ci Fixes]\rbGrabPush=0\r",
         ] {
-            assert_eq!(unset_key(text, "nv-rs Fixes", "bUncap", "1"), text);
+            assert_eq!(unset_key(text, "mojave-ci Fixes", "bUncap", "1"), text);
         }
         assert_eq!(
-            unset_key("[nv-rs Fixes]\rbUncap=0\rx=1", "nv-rs Fixes", "bUncap", "1"),
-            "[nv-rs Fixes]\r;bUncap=1\rx=1"
+            unset_key(
+                "[mojave-ci Fixes]\rbUncap=0\rx=1",
+                "mojave-ci Fixes",
+                "bUncap",
+                "1"
+            ),
+            "[mojave-ci Fixes]\r;bUncap=1\rx=1"
         );
     }
 
@@ -1036,21 +1060,21 @@ mod tests {
             .lines()
             .find(|l| l.starts_with("bBorderless="))
             .unwrap();
-        let text = format!("{}[nv-rs Display]\r\nbBorderless=7\r\n", block).replacen(
+        let text = format!("{}[mojave-ci Display]\r\nbBorderless=7\r\n", block).replacen(
             &format!("{line}\r\n"),
             "",
             1,
         );
-        let first = text.find("[nv-rs Display]").unwrap();
-        assert!(!text[first..text.find("[nv-rs Threads]").unwrap()].contains("bBorderless="));
+        let first = text.find("[mojave-ci Display]").unwrap();
+        assert!(!text[first..text.find("[mojave-ci Threads]").unwrap()].contains("bBorderless="));
         let seeded = with_sections(&text).unwrap();
         assert_eq!(seeded.added, ["bBorderless"]);
         assert!(seeded
             .text
-            .ends_with("[nv-rs Display]\r\nbBorderless=7\r\n"));
+            .ends_with("[mojave-ci Display]\r\nbBorderless=7\r\n"));
         assert_eq!(
-            ini_value(&seeded.text, "nv-rs Display", "bBorderless"),
-            ini_value(SECTIONS, "nv-rs Display", "bBorderless"),
+            ini_value(&seeded.text, "mojave-ci Display", "bBorderless"),
+            ini_value(SECTIONS, "mojave-ci Display", "bBorderless"),
             "the first section's, the block's value: the later 7 is not read"
         );
     }
@@ -1064,15 +1088,15 @@ mod tests {
         );
         let (out, unused) = apply_choices(&fresh, Some(&settings));
         let get = |s: &str, k: &str| ini_value(&out, s, k);
-        assert_eq!(get("nv-rs General", "sPreset"), Some("vanilla"));
-        assert_eq!(get("nv-rs Display", "bBorderless"), Some("1"));
-        assert_eq!(get("nv-rs Display", "iFrameLimit"), Some("90"));
-        assert_eq!(get("nv-rs Display", "iMenuFrameLimit"), Some("120"));
-        assert_eq!(get("nv-rs Threads", "bSteppedThreads"), Some("1"));
-        assert_eq!(get("nv-rs Threads", "bRenderThread"), Some("0"));
-        assert_eq!(get("nv-rs Fixes", "bUncap"), Some("0"));
+        assert_eq!(get("mojave-ci General", "sPreset"), Some("vanilla"));
+        assert_eq!(get("mojave-ci Display", "bBorderless"), Some("1"));
+        assert_eq!(get("mojave-ci Display", "iFrameLimit"), Some("90"));
+        assert_eq!(get("mojave-ci Display", "iMenuFrameLimit"), Some("120"));
+        assert_eq!(get("mojave-ci Threads", "bSteppedThreads"), Some("1"));
+        assert_eq!(get("mojave-ci Threads", "bRenderThread"), Some("0"));
+        assert_eq!(get("mojave-ci Fixes", "bUncap"), Some("0"));
         assert_eq!(
-            get("nv-rs Fixes", "bMenuCap"),
+            get("mojave-ci Fixes", "bMenuCap"),
             None,
             "other fixes stay commented"
         );
@@ -1087,7 +1111,10 @@ mod tests {
         let (out, unused) = apply_choices(&fresh, None);
         assert_eq!(out, fresh);
         assert!(unused.is_empty());
-        assert_eq!(ini_value(&fresh, "nv-rs Display", "bBorderless"), Some("1"));
+        assert_eq!(
+            ini_value(&fresh, "mojave-ci Display", "bBorderless"),
+            Some("1")
+        );
         let (out, _) = apply_choices(&fresh, Some(&Settings::parse("FrameLimit=90\n")));
         assert_eq!(out, fresh.replace("iFrameLimit=0", "iFrameLimit=90"));
         let (out, _) = apply_choices(&fresh, Some(&Settings::parse("Borderless=0\n")));
@@ -1095,9 +1122,9 @@ mod tests {
         assert_ne!(out, fresh);
         // What the Settings screen writes for the threads side by side and the drawing thread on.
         let side = Settings::parse("NV_THREADS=real\nNV_RENDER_THREAD=1\n");
-        let stepped = "[nv-rs Threads]\r\nbSteppedThreads=1\r\nbRenderThread=0\r\n";
+        let stepped = "[mojave-ci Threads]\r\nbSteppedThreads=1\r\nbRenderThread=0\r\n";
         let (out, unused) = apply_choices(stepped, Some(&side));
-        assert!(out.starts_with("[nv-rs Threads]\r\nbSteppedThreads=0\r\nbRenderThread=1\r\n"));
+        assert!(out.starts_with("[mojave-ci Threads]\r\nbSteppedThreads=0\r\nbRenderThread=1\r\n"));
         assert!(unused.is_empty());
         // Another word chooses nothing and is named.
         let (out, unused) = apply_choices(stepped, Some(&Settings::parse("NV_THREADS=slice\n")));
@@ -1106,7 +1133,7 @@ mod tests {
         // A number key takes a number (the Settings screen's lighting strength), nothing else.
         let strength = |line: &str| {
             let (out, unused) = apply_choices(&fresh, Some(&Settings::parse(line)));
-            let value = ini_value(&out, "nv-rs Display", "fAmbientOcclusionStrength");
+            let value = ini_value(&out, "mojave-ci Display", "fAmbientOcclusionStrength");
             (value.map(str::to_string), unused)
         };
         assert_eq!(
@@ -1147,20 +1174,20 @@ mod tests {
     /// sections: the rule the Settings screen follows too. What it does not name stays the file's.
     #[test]
     fn settings_ini_wins_over_a_file_that_has_the_sections() {
-        let had = "[nv-rs General]\r\nsPreset=fixes\r\n[nv-rs Display]\r\nbBorderless=0\r\niFrameLimit=30\r\niMenuFrameLimit=45\r\n[nv-rs Threads]\r\nbSteppedThreads=1\r\n";
+        let had = "[mojave-ci General]\r\nsPreset=fixes\r\n[mojave-ci Display]\r\nbBorderless=0\r\niFrameLimit=30\r\niMenuFrameLimit=45\r\n[mojave-ci Threads]\r\nbSteppedThreads=1\r\n";
         let settings =
             Settings::parse("Borderless=1\nPreset=vanilla\nFrameLimit=90\nNV_RENDER_THREAD=0\n");
         let (out, _) = apply_choices(had, Some(&settings));
         assert_eq!(
             out,
-            "[nv-rs General]\r\nsPreset=vanilla\r\n[nv-rs Display]\r\nbBorderless=1\r\niFrameLimit=90\r\niMenuFrameLimit=45\r\n[nv-rs Threads]\r\nbRenderThread=0\r\nbSteppedThreads=1\r\n"
+            "[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Display]\r\nbBorderless=1\r\niFrameLimit=90\r\niMenuFrameLimit=45\r\n[mojave-ci Threads]\r\nbRenderThread=0\r\nbSteppedThreads=1\r\n"
         );
         // No Borderless line: the player's 0 stays; with no settings.ini at all nothing changes,
         // an empty key included (the game reads it as its default).
         let (out, _) = apply_choices(had, Some(&Settings::parse("FrameLimit=90\n")));
         assert_eq!(out, had.replace("iFrameLimit=30", "iFrameLimit=90"));
         assert_eq!(apply_choices(had, None).0, had);
-        let empty = "[nv-rs Display]\r\nbBorderless=\r\n";
+        let empty = "[mojave-ci Display]\r\nbBorderless=\r\n";
         assert_eq!(apply_choices(empty, None).0, empty);
     }
 
@@ -1168,17 +1195,19 @@ mod tests {
     /// default, which is the host's table's and what the generated sections say.
     #[test]
     fn borderless_is_the_files_line_or_the_tables_default() {
-        assert!(borderless("[nv-rs Display]\r\nbBorderless=1\r\n"));
-        assert!(!borderless("[nv-rs Display]\r\nbBorderless=0\r\n"));
-        assert!(!borderless("[ NV-RS display ]\n  bborderless = \"0\" \n"));
+        assert!(borderless("[mojave-ci Display]\r\nbBorderless=1\r\n"));
+        assert!(!borderless("[mojave-ci Display]\r\nbBorderless=0\r\n"));
+        assert!(!borderless(
+            "[ MOJAVE-CI display ]\n  bborderless = \"0\" \n"
+        ));
         let default = rows().find(|row| row.1 == "bBorderless").unwrap().3 == "1";
         for no_choice in [
             "",
             "[General]\r\nx=1\r\n",
-            "[nv-rs Display]\r\niFrameLimit=60\r\n",
-            "[nv-rs Display]\r\n;bBorderless=0\r\n",
-            "[nv-rs Display]\r\nbBorderless=\r\n",
-            "[nv-rs Display]\r\nbBorderless=yes\r\n",
+            "[mojave-ci Display]\r\niFrameLimit=60\r\n",
+            "[mojave-ci Display]\r\n;bBorderless=0\r\n",
+            "[mojave-ci Display]\r\nbBorderless=\r\n",
+            "[mojave-ci Display]\r\nbBorderless=yes\r\n",
             "[Display]\r\nbBorderless=0\r\n",
         ] {
             assert_eq!(borderless(no_choice), default, "{no_choice:?}");
@@ -1189,7 +1218,7 @@ mod tests {
             "borderless is the default (the maintainer, 2026-11-09)"
         );
         // A key the player commented out is theirs: left as it is, every byte.
-        let off = "[nv-rs Display]\r\n;bBorderless=0\r\niFrameLimit=60\r\n";
+        let off = "[mojave-ci Display]\r\n;bBorderless=0\r\niFrameLimit=60\r\n";
         assert_eq!(apply_choices(off, None).0, off);
         let seeded = with_sections(off).unwrap();
         assert!(!seeded.added.contains(&"bBorderless"));
@@ -1279,18 +1308,18 @@ mod tests {
                 .map(|(_, v)| v)
         };
         for (ini, want) in [
-            ("[nv-rs Display]\nsRenderer=d3d9\n", "real"),
-            ("[nv-rs Display]\nsRenderer=D3D9\n", "real"),
-            ("[nv-rs Display]\nsRenderer=vulkan\n", "wgpu"),
-            ("[nv-rs Display]\nsRenderer=opengl\n", "wgpu"),
-            ("[nv-rs Display]\nbBorderless=1\n", "wgpu"),
+            ("[mojave-ci Display]\nsRenderer=d3d9\n", "real"),
+            ("[mojave-ci Display]\nsRenderer=D3D9\n", "real"),
+            ("[mojave-ci Display]\nsRenderer=vulkan\n", "wgpu"),
+            ("[mojave-ci Display]\nsRenderer=opengl\n", "wgpu"),
+            ("[mojave-ci Display]\nbBorderless=1\n", "wgpu"),
         ] {
             assert_eq!(passed(ini).as_deref(), Some(want), "{ini:?}");
         }
         let seeded = with_sections(MADE_UP).unwrap().text;
         let moved = |line: &str| {
             let (text, _) = apply_choices(&seeded, Some(&Settings::parse(line)));
-            ini_value(&text, "nv-rs Display", "sRenderer").map(str::to_string)
+            ini_value(&text, "mojave-ci Display", "sRenderer").map(str::to_string)
         };
         assert_eq!(moved("Renderer=d3d9\n").as_deref(), Some("d3d9"));
         assert_eq!(moved("Renderer=Vulkan\n").as_deref(), Some("vulkan"));
@@ -1302,7 +1331,7 @@ mod tests {
     #[test]
     fn a_test_gets_the_files_lighting_strength_when_it_is_a_number() {
         let strength = |line: &str| {
-            let ini = format!("[nv-rs Display]\n{line}\n");
+            let ini = format!("[mojave-ci Display]\n{line}\n");
             switches(&ini, None, |name| name == "NV_SHOT")
                 .passed
                 .into_iter()
@@ -1331,7 +1360,7 @@ mod tests {
     /// passes the file's choices on and leaves what was set before as it is.
     #[test]
     fn the_games_variables_follow_the_file_only_in_a_test() {
-        let ini = "[nv-rs General]\nsPreset=vanilla\n[nv-rs Display]\nbBorderless=0\niFrameLimit=90\niMenuFrameLimit=bad\nfAmbientOcclusionStrength=0.9\n[nv-rs Threads]\nbSteppedThreads=1\n[nv-rs Fixes]\n;bUncap=1\nbGrabPush=0\nbTopicIndex=2\n";
+        let ini = "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Display]\nbBorderless=0\niFrameLimit=90\niMenuFrameLimit=bad\nfAmbientOcclusionStrength=0.9\n[mojave-ci Threads]\nbSteppedThreads=1\n[mojave-ci Fixes]\n;bUncap=1\nbGrabPush=0\nbTopicIndex=2\n";
         let fourteen = [
             "NV_PRESET",
             "NV_BORDERLESS",

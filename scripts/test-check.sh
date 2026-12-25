@@ -138,7 +138,7 @@ done
 printf 'fn main() {}\n' >"$repo/crates/nvinspect/src/main.rs"
 printf 'fn main() {}\n' >"$repo/viewer/src/main.rs"
 printf 'icon\n' >"$repo/viewer/mci.ico"
-printf '[General]\n' >"$repo/distribution/nv-rs-sections.ini"
+printf '[General]\n' >"$repo/distribution/mojave-ci-sections.ini"
 printf 'text\n' >"$repo/distribution/notices.txt"
 printf 'address\tunit\n00000001\ta\n00000002\tb\n00000003\tc\n' >"$repo/research/nv-oracle/nv-pure/pure.tsv"
 commit start
@@ -217,9 +217,9 @@ in_name engine yes 'a file declared for tests and also built another way is in i
     crates/engine/src/part/tests.rs crates/engine/src/both.rs crates/engine/src/one_line.rs \
     crates/engine/src/attribute.rs crates/engine/src/included.rs
 in_name engine no 'the crates around the engine are not in it' \
-    crates/host/src/lib.rs viewer/src/main.rs distribution/nv-rs-sections.ini
+    crates/host/src/lib.rs viewer/src/main.rs distribution/mojave-ci-sections.ini
 in_name program yes 'they are in the name of the program' \
-    crates/host/src/lib.rs viewer/src/main.rs distribution/nv-rs-sections.ini crates/engine/src/lib.rs
+    crates/host/src/lib.rs viewer/src/main.rs distribution/mojave-ci-sections.ini crates/engine/src/lib.rs
 for scope in engine program; do
     in_name "$scope" no "tests, Markdown, other programs' crates and the record are not in the name of the $scope" \
         crates/engine/tests/it.rs crates/engine/src/tests.rs crates/engine/src/tests/helper.rs \

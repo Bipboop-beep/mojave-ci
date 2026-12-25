@@ -678,7 +678,7 @@ fn documents_too_long(documents: &str) -> bool {
 /// two names cannot part). Not `NV_PROFILE`: that is the sampling profiler's switch, a test's
 /// variable, and a play run with it set runs as a test (#763: play.sh's `NV_PROFILE=game` made
 /// every start one).
-pub const PROFILE_VARIABLE: &str = "NV_RS_PROFILE";
+pub const PROFILE_VARIABLE: &str = "MOJAVE_CI_PROFILE";
 
 /// A variable of the process's environment, as [`profile`] and the game's folders read it.
 fn process_env(name: &str) -> Option<String> {
@@ -715,7 +715,7 @@ pub fn profile_from(value: Option<&str>) -> &'static str {
 /// `FalloutNV/plugins.txt` there, as the Windows launcher's `manager` profile reads the player's
 /// real local AppData. Only read: every file the game writes stays in memory (`crate::files`).
 /// In the other profiles it is not read.
-pub const MANAGER_APPDATA_VARIABLE: &str = "NV_RS_MANAGER_APPDATA";
+pub const MANAGER_APPDATA_VARIABLE: &str = "MOJAVE_CI_MANAGER_APPDATA";
 
 /// The local AppData folder the game is answered with (`SHGetFolderPathA` 0x1c) when it is not
 /// the profile's own `local` (in nv-rs's own folder): [`MANAGER_APPDATA_VARIABLE`]'s full path in

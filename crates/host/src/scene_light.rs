@@ -1,4 +1,4 @@
-//! The new lighting's view of the game (port-added, off by default: `[nv-rs Display]
+//! The new lighting's view of the game (port-added, off by default: `[mojave-ci Display]
 //! bAmbientOcclusion`, `NV_AO`; [`crate::fixes::Choice::ambient_occlusion`]): the world camera's
 //! frustum and rotation, the sun light's direction and colour, and whether the cell is an
 //! interior, read from the game's memory at the depth-only clear before the first-person arms
@@ -117,7 +117,7 @@ fn trace_light(e: &Engine, sky: Option<u32>) {
     let drawn: [Option<[f32; 3]>; 2] =
         [0x08, 0x10].map(|o| object(e, sun + o).map(|n| floats::<3>(e, n + WORLD_TRANSLATE)));
     eprintln!(
-        "nv-rs: sun light trace: hour {hour:.4?} camera {camera:.1?} disc local {local:.4?} world {world:.1?} drawn (base, quad) {drawn:.1?}; light world rotation {rotate:.4?}; moon (angle, tilt; root to mesh) {moon:.3?}"
+        "MCI: sun light trace: hour {hour:.4?} camera {camera:.1?} disc local {local:.4?} world {world:.1?} drawn (base, quad) {drawn:.1?}; light world rotation {rotate:.4?}; moon (angle, tilt; root to mesh) {moon:.3?}"
     );
 }
 

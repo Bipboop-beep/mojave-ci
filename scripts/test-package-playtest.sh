@@ -45,9 +45,9 @@ trap 'kill $pids 2>/dev/null; exit 1' HUP INT TERM
 standins() {
     mkdir -p -- "$tmp/target/release"
     printf '#!/bin/sh\necho stand-in program\n' >"$tmp/target/release/nv-viewer"
-    printf '#!/bin/sh\necho stand-in launcher\n' >"$tmp/target/release/nv-rs"
+    printf '#!/bin/sh\necho stand-in launcher\n' >"$tmp/target/release/mojave-ci"
     printf '#!/bin/sh\nprintf "%%s\n" "$@" >"$0.args"\nexit 0\n' >"$tmp/target/release/package-check"
-    chmod 755 "$tmp/target/release/nv-viewer" "$tmp/target/release/nv-rs" "$tmp/target/release/package-check"
+    chmod 755 "$tmp/target/release/nv-viewer" "$tmp/target/release/mojave-ci" "$tmp/target/release/package-check"
     recorded=$tmp/target/release/package-check.args
 }
 
@@ -86,7 +86,7 @@ package() {
             --target "$tmp/target" --out "$out"
     ) >"$tmp/log" 2>&1 || status=$?
     cat "$tmp/log"
-    name=nv-rs-preview-$system-test
+    name=mojave-ci-preview-$system-test
     archive=$out/$name.tar.gz
     check "$label: package-playtest.sh ended with status 0 (was $status)" [ "$status" = 0 ]
     check "$label: it printed no write error (a pipe closed early)" sh -c '! grep -q "write error" "$1"' x "$tmp/log"
@@ -94,7 +94,7 @@ package() {
     check "$label: its checksum file is there" [ -s "$archive.sha256" ]
     if [ -s "$archive" ]; then
         tar -tzf "$archive" >"$tmp/entries"
-        for file in play.sh nv-rs app/nv-viewer BUILD.txt LICENSE LEGAL.md THIRD-PARTY-NOTICES.txt "READ ME.txt"; do
+        for file in play.sh mojave-ci app/nv-viewer BUILD.txt LICENSE LEGAL.md THIRD-PARTY-NOTICES.txt "READ ME.txt"; do
             check "$label: the archive holds $file" grep -qxF -e "$name/$file" "$tmp/entries"
         done
         # Every notice of distribution/notices.txt under its own name.
@@ -217,7 +217,7 @@ chain_release() {
         sh "$here/scripts/package-playtest.sh" --source "$tmp/rel" --version selftest --system "$system" --game-check-later \
         --use-built --target "$tmp/target" --out "$out" >"$tmp/log" 2>&1 || status=$?
     cat "$tmp/log"
-    name=nv-rs-preview-$system
+    name=mojave-ci-preview-$system
     archive=$out/$name.tar.gz
     check "release: package-playtest.sh ended with status 0 (was $status)" [ "$status" = 0 ]
     check "release: the archive has the release name" [ -s "$archive" ]

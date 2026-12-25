@@ -90,7 +90,7 @@ try {
         # machine's folders stay out of the programs.
         $registry = Join-Path $(if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }) 'registry\src'
         $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
-        $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static', "--remap-path-prefix=$root=nv-rs", "--remap-path-prefix=$registry=cargo", "--remap-path-prefix=$rustup=rustup") -join [char]0x1f
+        $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static', "--remap-path-prefix=$root=mojave-ci", "--remap-path-prefix=$registry=cargo", "--remap-path-prefix=$rustup=rustup") -join [char]0x1f
         $env:CARGO_TARGET_DIR = $Target
         cargo build --profile $CargoProfile --locked -p nv-viewer -p nv-launcher
         if ($LASTEXITCODE) { throw 'The game program or the launcher did not build.' }
@@ -105,7 +105,7 @@ try {
         Remove-Item Env:CARGO_ENCODED_RUSTFLAGS
     }
 
-    $name = "nv-rs-preview-$Version-windows-x64" + $(if ($TestBuild) { '-test' } else { '' })
+    $name = "mojave-ci-preview-$Version-windows-x64" + $(if ($TestBuild) { '-test' } else { '' })
     $stage = Join-Path $Out $name
     $zip = "$stage.zip"
     if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $zip)) { throw 'This package version already exists. Use a new version.' }
@@ -113,8 +113,8 @@ try {
 
     # Our own programs. app\FalloutNV.exe is nv-viewer under that name: NVIDIA's driver fixes and
     # Windows' per-program sound go by the name (docs/SOUND.md), and no link is needed.
-    # Play.exe is the launcher's nv-rs program under the name the package has always had.
-    Copy-Item -LiteralPath (Join-Path $programs 'nv-rs.exe') -Destination (Join-Path $stage 'Play.exe')
+    # Play.exe is the launcher's mojave-ci program under the name the package has always had.
+    Copy-Item -LiteralPath (Join-Path $programs 'mojave-ci.exe') -Destination (Join-Path $stage 'Play.exe')
     Copy-Item -LiteralPath (Join-Path $programs 'nv-viewer.exe') -Destination (Join-Path $stage 'app/FalloutNV.exe')
     Copy-Item -LiteralPath (Join-Path $x64 'd3d9-capture.exe') -Destination (Join-Path $stage 'app/tools/d3d9-capture.exe')
     Copy-Item -LiteralPath (Join-Path $x86 'nvapi-capture.exe') -Destination (Join-Path $stage 'app/tools/nvapi-capture.exe')
@@ -159,7 +159,7 @@ try {
     # lead nowhere.
     $repository = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'phase-1ne/mojave-ci' }
     $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/$repository/tree/$commit" }
-    $build = @("nv-rs Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Play.exe SHA256: $launcherSha", "Platform: Windows x64, Cargo profile $CargoProfile")
+    $build = @("mojave-ci Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Play.exe SHA256: $launcherSha", "Platform: Windows x64, Cargo profile $CargoProfile")
     # GitHub's run, which check-unix-package.ps1 asks GitHub about; a run that packaged another
     # commit than its own (the workflow's input) says both.
     if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_RUN_ID) {

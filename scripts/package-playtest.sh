@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds a Linux or macOS preview package: one .tar.gz a player can extract and start with ./nv-rs
+# Builds a Linux or macOS preview package: one .tar.gz a player can extract and start with ./mojave-ci
 # (the launcher) or ./play.sh, without building anything. The file list below is the whole package: nothing else can
 # get in, and it holds no game files, no saves, no reports, no machine tables, no debug files. The
 # same rules as the Windows package (scripts/package-playtest.ps1).
@@ -8,7 +8,7 @@
 #       --system linux-x86_64 | macos-arm64   which package (built on that system: Linux x86-64 or
 #                        an Apple silicon Mac; nothing here cross-compiles)
 #       [--test-build]   a package built without the game (every CI build): the archive is named
-#                        nv-rs-preview-<system>-test.tar.gz and BUILD.txt says the program was not
+#                        mojave-ci-preview-<system>-test.tar.gz and BUILD.txt says the program was not
 #                        checked against the game where it was built, and that a published package
 #                        is checked first, its result in CHECKED.txt beside it (made on Windows by
 #                        scripts/check-unix-package.ps1). Without it (a release package) the
@@ -37,7 +37,7 @@
 #                        makes test builds only, whose program must get this check before any
 #                        release.
 #
-# Makes DIR/nv-rs-preview-<system>.tar.gz (a test build: nv-rs-preview-<system>-test.tar.gz) and its
+# Makes DIR/mojave-ci-preview-<system>.tar.gz (a test build: mojave-ci-preview-<system>-test.tar.gz) and its
 # .sha256.
 set -eu
 
@@ -141,7 +141,7 @@ crates=$(mktemp) || fail "no temporary file"
 cargo tree --locked --target "$triple" -p nv-viewer -e normal --prefix none --format '{p}' >"$crates" ||
     fail "cargo tree did not list the program's crates"
 [ -s "$crates" ] || fail "cargo tree listed no crates for the program"
-# The launcher's crates too (nv-rs, crates/nv-launcher).
+# The launcher's crates too (mojave-ci, crates/nv-launcher).
 cargo tree --locked --target "$triple" -p nv-launcher -e normal --prefix none --format '{p}' >>"$crates" ||
     fail "cargo tree did not list the launcher's crates"
 licences=0
@@ -157,7 +157,7 @@ if [ "$use_built" = 0 ]; then
     # the names of every function in it otherwise.
     registry=${CARGO_HOME:-$HOME/.cargo}/registry/src
     rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
-    RUSTFLAGS="--remap-path-prefix=$root=nv-rs --remap-path-prefix=$registry=cargo --remap-path-prefix=$rustup_home=rustup -C strip=symbols"
+    RUSTFLAGS="--remap-path-prefix=$root=mojave-ci --remap-path-prefix=$registry=cargo --remap-path-prefix=$rustup_home=rustup -C strip=symbols"
     export RUSTFLAGS
     CARGO_TARGET_DIR=$target
     export CARGO_TARGET_DIR
@@ -167,10 +167,10 @@ if [ "$use_built" = 0 ]; then
 fi
 [ -f "$checker" ] || checker=$checker.exe
 [ -f "$programs/nv-viewer" ] || fail "no program at $programs/nv-viewer (build it, or leave out --use-built)"
-[ -f "$programs/nv-rs" ] || fail "no launcher at $programs/nv-rs (build it, or leave out --use-built)"
+[ -f "$programs/mojave-ci" ] || fail "no launcher at $programs/mojave-ci (build it, or leave out --use-built)"
 [ -f "$checker" ] || fail "no package-check at $target/release (build it, or leave out --use-built)"
 
-name=nv-rs-preview-$system
+name=mojave-ci-preview-$system
 # A test build says so in its name too.
 [ "$test_build" = 0 ] || name=$name-test
 stage=$out/$name
@@ -180,12 +180,12 @@ if [ -e "$stage" ] || [ -e "$archive" ]; then
 fi
 mkdir -p -- "$stage/app" "$stage/licenses"
 
-# Our own programs and the start script: the launcher (nv-rs, the terminal window; it runs play.sh)
+# Our own programs and the start script: the launcher (mojave-ci, the terminal window; it runs play.sh)
 # beside play.sh (the plain-terminal way in), the game program in app.
 cp -- "$programs/nv-viewer" "$stage/app/nv-viewer"
-cp -- "$programs/nv-rs" "$stage/nv-rs"
+cp -- "$programs/mojave-ci" "$stage/mojave-ci"
 cp -- distribution/unix/play.sh "$stage/play.sh"
-# The READ ME play.sh --mods puts in the mods folder it makes in nv-rs's own folder.
+# The READ ME play.sh --mods puts in the mods folder it makes in MCI's own folder.
 cp -- "distribution/unix/mods READ ME.txt" "$stage/app/mods READ ME.txt"
 # The READ ME of this system, the licences and notices LEGAL.md asks for.
 case $system in
@@ -223,7 +223,7 @@ for file in "$stage/READ ME.txt" "$stage/play.sh" "$stage/app/libraries.txt" "$s
 done
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
-chmod 755 "$stage/play.sh" "$stage/nv-rs" "$stage/app/nv-viewer"
+chmod 755 "$stage/play.sh" "$stage/mojave-ci" "$stage/app/nv-viewer"
 
 # What the program needs of the system it starts on.
 case $system in
@@ -237,7 +237,7 @@ macos-*)
     ;;
 esac
 sha=$(sha256 "$stage/app/nv-viewer" | cut -d ' ' -f 1)
-launcher_sha=$(sha256 "$stage/nv-rs" | cut -d ' ' -f 1)
+launcher_sha=$(sha256 "$stage/mojave-ci" | cut -d ' ' -f 1)
 # The source link in every mode: any archive that gets out names its source. A GitHub run links to
 # the repository it belongs to; a package made elsewhere to this repository, phase-1ne/mojave-ci,
 # also when --source names another repository's checkout: its link may then lead nowhere.
@@ -263,8 +263,8 @@ if [ -n "$game" ]; then
     checked="$checked; no data of the game's FalloutNV.exe in the program (package-check --game --max-run 4096)"
 fi
 {
-    printf '%s\n' "nv-rs $system preview $version" "Source commit: $commit" \
-        "app/nv-viewer SHA256: $sha" "nv-rs SHA256: $launcher_sha" \
+    printf '%s\n' "mojave-ci $system preview $version" "Source commit: $commit" \
+        "app/nv-viewer SHA256: $sha" "mojave-ci SHA256: $launcher_sha" \
         "Platform: $system ($triple), Cargo profile $profile" "$needs" \
         "$built" "$checked." "$source"
     [ -z "$notes" ] || printf '\n%s' "$notes"
@@ -364,7 +364,7 @@ unlisted=$(cd -- "$out" && find "$name" -type f | while IFS= read -r file; do
     grep -qxF -e "$file" "$listing" || printf '%s ' "$file"
 done)
 [ -z "$unlisted" ] || { rm -f -- "$listing"; fail_archive "the archive lacks: $unlisted"; }
-for file in "$name/play.sh" "$name/nv-rs" "$name/app/nv-viewer"; do
+for file in "$name/play.sh" "$name/mojave-ci" "$name/app/nv-viewer"; do
     grep -qxF -e "$file" "$listing" || { rm -f -- "$listing"; fail_archive "the archive has no $file"; }
 done
 rm -f -- "$listing"

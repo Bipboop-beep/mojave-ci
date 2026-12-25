@@ -1,4 +1,4 @@
-//! The game's own code, started inside nv-rs.
+//! The game's own code, started inside MCI.
 //!
 //! The engine crate holds FalloutNV.exe 1.4.0.525 translated function by
 //! function on a model of the game's memory (docs/ENGINE_CRATE.md). This
@@ -100,10 +100,10 @@ pub(crate) fn install_rows(engine: &mut Engine, choice: &fixes::Choice) {
         native_inflate::install(engine);
     }
     // Full screen asked is drawn in the borderless window over the monitor, in every preset:
-    // nv-rs offers no exclusive full-screen device yet ([`full_screen`]).
+    // MCI offers no exclusive full-screen device yet ([`full_screen`]).
     full_screen::install(engine);
     // A card other than the one `FalloutPrefs.ini` names is named there, as the game's launcher
-    // names it, in every preset: nv-rs starts no launcher, and `main` stopped its workers for
+    // names it, in every preset: MCI starts no launcher, and `main` stopped its workers for
     // good before asking for one ([`launcher`], issue #935).
     launcher::install(engine);
 }
@@ -128,7 +128,7 @@ impl Host {
         let exe = game_exe(data);
         if !exe.is_file() {
             return Err(format!(
-                "{}: not found. nv-rs reads the game's own FalloutNV.exe (version \
+                "{}: not found. MCI reads the game's own FalloutNV.exe (version \
                  1.4.0.525) from the installation whose Data folder it is given.",
                 exe.display()
             ));
@@ -167,7 +167,7 @@ impl Host {
         }
         // Windows told the game is not background work, so a window that is not the active one
         // keeps the full-speed cores (`qos`; `fixes::Choice::not_background`: on by default in
-        // every run and preset; `bNotBackground=0` in Fallout.ini's `[nv-rs Threads]` or
+        // every run and preset; `bNotBackground=0` in Fallout.ini's `[mojave-ci Threads]` or
         // `NV_NOT_BACKGROUND=0` turns it off). Before any thread of the port's starts: each makes
         // its own call when this turned it on. One line either way.
         eprintln!(
@@ -254,17 +254,17 @@ impl Host {
             engine_platform::d3d9real::want_wgpu_cache(&mut engine, dir);
         }
         // The borderless window (`fixes::Choice::borderless`: `NV_BORDERLESS`; else, in a
-        // launcher's play run, Fallout.ini's `[nv-rs Display] bBorderless` or play's default, on).
+        // launcher's play run, Fallout.ini's `[mojave-ci Display] bBorderless` or play's default, on).
         // A test or script without the variable makes no choice: the window as the game makes it.
         if let Some(on) = choice.borderless {
             engine_platform::d3d9real::want_borderless(on);
         }
         // The frame-rate counter from the start (`fixes::Choice::show_frame_rate`: `NV_SHOW_FPS`; else,
-        // in a launcher's play run, Fallout.ini's `[nv-rs Display] bShowFrameRate`; off by default).
+        // in a launcher's play run, Fallout.ini's `[mojave-ci Display] bShowFrameRate`; off by default).
         // F11 in the game shows or hides it either way.
         engine_platform::d3d9real::want_frame_rate(choice.show_frame_rate);
         // Who draws (`fixes::Choice::renderer`: in a launcher's play run, Fallout.ini's
-        // `[nv-rs Display] sRenderer`, Vulkan by default); `NV_D3D9`, when it names a backend,
+        // `[mojave-ci Display] sRenderer`, Vulkan by default); `NV_D3D9`, when it names a backend,
         // decides instead. A test or script without `NV_D3D9` makes no choice: nothing draws.
         if let Some(renderer) = choice.renderer {
             use engine_platform::d3d9real::{want_backend, Backends};
@@ -283,7 +283,7 @@ impl Host {
         engine_core::draw_items::set_mode(choice.draw_items);
         if choice.draw_items != engine_core::draw_items::Mode::Off {
             eprintln!(
-                "nv-rs: the world's still lit objects drawn from kept records: {:?} (sDrawItems, NV_DRAW_ITEMS)",
+                "MCI: the world's still lit objects drawn from kept records: {:?} (sDrawItems, NV_DRAW_ITEMS)",
                 choice.draw_items
             );
         }
@@ -470,12 +470,12 @@ pub fn error_status(err: &str) -> i32 {
 }
 
 /// How every refusal of [`not_provided_on`] begins (and nothing else the start says).
-const REFUSAL_START: &str = "nv-rs does not run the game on this system yet: ";
+const REFUSAL_START: &str = "MCI does not run the game on this system yet: ";
 
 /// The line a Linux start and `--check` say where the start is not refused: what this build is
 /// and is not (review of #687).
 #[cfg_attr(windows, allow(dead_code))]
-const FIRST_STARTS: &str = "nv-rs on this system: tried with the game on one computer only, so \
+const FIRST_STARTS: &str = "MCI on this system: tried with the game on one computer only, so \
      yours may turn up a stop nobody has seen. Known to be missing: sounds at rates other than \
      the sound device's are not heard until the game first changes a sound's pitch, pop-up \
      warnings are log lines, a mod's loose HLSL shaders stop the game. Please report any stop \
@@ -633,14 +633,14 @@ pub fn check_installation(data: &Path) -> Result<Vec<String>, String> {
 const WIN_MAIN: u32 = 0x0086_a850;
 
 /// Where the player's Direct3D 9 adapter table is: `NV_D3D9_ADAPTER`, else
-/// `%LOCALAPPDATA%\nv-rs\d3d9_adapter.tsv` (made on this machine by `scripts/d3d9-capture`;
+/// `%LOCALAPPDATA%\mojave-ci\d3d9_adapter.tsv` (made on this machine by `scripts/d3d9-capture`;
 /// it describes the player's hardware and stays local).
 pub fn adapter_table_path() -> Option<PathBuf> {
     std::env::var_os("NV_D3D9_ADAPTER")
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os("LOCALAPPDATA")
-                .map(|d| PathBuf::from(d).join("nv-rs").join("d3d9_adapter.tsv"))
+                .map(|d| PathBuf::from(d).join("mojave-ci").join("d3d9_adapter.tsv"))
         })
 }
 
@@ -652,7 +652,7 @@ pub fn adapter_table_text() -> Option<String> {
 
 /// The machine table's text. On Linux and macOS the file `NV_D3D9_ADAPTER` names when it is set
 /// (a test's table), else the table of this machine (`engine_platform::machine_table`), made once
-/// per run from what the system reports, with the game's Documents and AppData inside nv-rs's own
+/// per run from what the system reports, with the game's Documents and AppData inside MCI's own
 /// folder ([`own_folder`], made here when missing). What could not be answered is said in the log.
 /// The display and the card are not in it: [`display_table_text`], made in the start after the
 /// renderer choice, so nothing here reads that choice.
@@ -680,9 +680,9 @@ pub fn adapter_table_text() -> Option<String> {
     Some(table.clone())
 }
 
-/// nv-rs's own folder on Linux and macOS (its saves, settings and the game's Documents and
-/// AppData): Linux `$XDG_DATA_HOME/nv-rs` (a full path only), else `~/.local/share/nv-rs`; macOS
-/// `~/Library/Application Support/nv-rs`. The same rule as `game_folders::own_folder` (#630), which
+/// MCI's own folder on Linux and macOS (its saves, settings and the game's Documents and
+/// AppData): Linux `$XDG_DATA_HOME/mojave-ci` (a full path only), else `~/.local/share/mojave-ci`; macOS
+/// `~/Library/Application Support/mojave-ci`. The same rule as `game_folders::own_folder` (#630), which
 /// takes this place when it is merged.
 #[cfg(not(windows))]
 pub fn own_folder() -> Result<PathBuf, String> {
@@ -696,22 +696,22 @@ pub fn own_folder() -> Result<PathBuf, String> {
         return Ok(home
             .join("Library")
             .join("Application Support")
-            .join("nv-rs"));
+            .join("mojave-ci"));
     }
     Ok(full("XDG_DATA_HOME")
         .unwrap_or_else(|| home.join(".local").join("share"))
-        .join("nv-rs"))
+        .join("mojave-ci"))
 }
 
 /// Where the player's D3DX texture cache is: `NV_D3DX_CACHE`, else
-/// `%LOCALAPPDATA%\nv-rs\d3dx-cache` (made on this machine by `scripts/d3dx-texture-capture`
+/// `%LOCALAPPDATA%\mojave-ci\d3dx-cache` (made on this machine by `scripts/d3dx-texture-capture`
 /// from the player's own textures; it stays local).
 pub fn texture_cache_path() -> Option<PathBuf> {
     std::env::var_os("NV_D3DX_CACHE")
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os("LOCALAPPDATA")
-                .map(|d| PathBuf::from(d).join("nv-rs").join("d3dx-cache"))
+                .map(|d| PathBuf::from(d).join("mojave-ci").join("d3dx-cache"))
         })
 }
 
@@ -793,7 +793,7 @@ fn renderer_chosen_first(chosen: bool) -> Result<(), String> {
         Ok(())
     } else {
         Err(
-            "nv-rs: the machine table's display part was asked for before the run chose its \
+            "MCI: the machine table's display part was asked for before the run chose its \
              renderer (a start-up order fault in the port)"
                 .into(),
         )
@@ -942,7 +942,7 @@ pub fn start_game_objects(e: &mut Engine) {
     e.call(0x0084_7480, &[]);
 }
 
-/// The static initializers nv-rs runs its own code for. Entry `00fb66a0`
+/// The static initializers MCI runs its own code for. Entry `00fb66a0`
 /// constructs the `MemoryManager` (Xbox PDB) singleton at `011f6238`
 /// (`00aa3880`): its fields, a memory check, `MemoryManager::Initialize`,
 /// the Ni allocator set-up `00866690` and `00aa58d0`. The memory manager is
@@ -1015,7 +1015,7 @@ fn sound_choice(sound: Option<&str>, record: bool, hidden: bool) -> SoundChoice 
 
 /// The new lighting, once the renderer is chosen (`backends`, `engine_platform::d3d9real::backends`):
 /// the ambient occlusion (`fixes::Choice::ambient_occlusion`: `NV_AO`; else, in a launcher's play
-/// run, Fallout.ini's `[nv-rs Display] bAmbientOcclusion`; off by default) at its strength
+/// run, Fallout.ini's `[mojave-ci Display] bAmbientOcclusion`; off by default) at its strength
 /// (`fAmbientOcclusionStrength`, `NV_AO_STRENGTH`), and the sun shadows
 /// (`fixes::Choice::sun_shadows`: `NV_SUN_SHADOWS`; else `bSunShadows`; off by default), characters
 /// casting too (`bSunShadowsCharacters`, on by default, in place of the game's own actor shadows).
@@ -1051,7 +1051,7 @@ fn want_new_lighting(
             choice.ambient_occlusion_strength,
         );
         eprintln!(
-            "nv-rs: new lighting: ambient occlusion {} (strength {}), sun shadows {} (characters cast: {}); Shift+F11 switches them in the game",
+            "MCI: new lighting: ambient occlusion {} (strength {}), sun shadows {} (characters cast: {}); Shift+F11 switches them in the game",
             if start.ambient_occlusion { "on" } else { "off" },
             choice.ambient_occlusion_strength,
             if start.sun_shadows { "on" } else { "off" },
@@ -1059,7 +1059,7 @@ fn want_new_lighting(
         );
         if light_from_sky_wanted(choice, backends) {
             engine::sky_sun::want_light_from_sky(engine, real::sun_shadows_drawn);
-            eprintln!("nv-rs: the sun light comes from the sun and moon discs while the sun shadows are on (bSunLightFromSky)");
+            eprintln!("MCI: the sun light comes from the sun and moon discs while the sun shadows are on (bSunLightFromSky)");
         }
         return;
     }
@@ -1073,13 +1073,13 @@ fn want_new_lighting(
     if choice.ambient_occlusion {
         real::want_scene_light(reader, choice.ambient_occlusion_strength);
         eprintln!(
-            "nv-rs: new lighting on (ambient occlusion at strength {}; Vulkan only)",
+            "MCI: new lighting on (ambient occlusion at strength {}; Vulkan only)",
             choice.ambient_occlusion_strength
         );
     }
     if choice.sun_shadows {
         real::want_sun_shadows(reader);
-        eprintln!("nv-rs: sun shadows on (Vulkan only; in the game's lighting, or the engineers' overlay with NV_SUN_SHADOWS=debug); characters cast: {} (bSunShadowsCharacters)", choice.sun_shadow_characters);
+        eprintln!("MCI: sun shadows on (Vulkan only; in the game's lighting, or the engineers' overlay with NV_SUN_SHADOWS=debug); characters cast: {} (bSunShadowsCharacters)", choice.sun_shadow_characters);
     }
 }
 
@@ -1482,7 +1482,7 @@ mod tests {
     #[test]
     fn an_installation_without_the_executable_is_refused_by_path() {
         let data = std::env::temp_dir()
-            .join("nv-rs-host-test-no-game")
+            .join("mojave-ci-host-test-no-game")
             .join("Data");
         let err = match Host::start(&data) {
             Ok(_) => panic!("started without an executable"),

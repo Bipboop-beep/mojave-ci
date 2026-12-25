@@ -148,13 +148,14 @@ installation without starting a game.
 
 ### Run a source build on Linux or macOS
 
-Back up any nv-rs saves and settings first. The [launcher script](distribution/unix/play.sh)
-uses the same profile as the nv-rs playtest. On x86-64 Linux or an Apple
+The [launcher script](distribution/unix/play.sh) keeps MCI's saves and
+settings in a `mojave-ci` folder of its own. It takes nothing over from an
+nv-rs playtest and leaves that folder as it is. On x86-64 Linux or an Apple
 silicon Mac, point it at the program you just built and the folder that
 contains the game’s `Data` directory.
 
 ```sh
-NV_RS_PROGRAM="$PWD/target/play/nv-viewer" NV_RS_GAME="/path/to/Fallout New Vegas" sh distribution/unix/play.sh --check
+MOJAVE_CI_PROGRAM="$PWD/target/play/nv-viewer" MOJAVE_CI_GAME="/path/to/Fallout New Vegas" sh distribution/unix/play.sh --check
 ```
 
 If the check passes, repeat the command without `--check` to play.

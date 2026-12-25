@@ -670,7 +670,10 @@ fn a_failure_leaves_no_partial_file_and_says_what_was_written() {
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
-    assert!(!names.iter().any(|n| n.contains("nv-rs-part")), "{names:?}");
+    assert!(
+        !names.iter().any(|n| n.contains("mojave-ci-part")),
+        "{names:?}"
+    );
 }
 
 /// Password-locked archives get the password message: a zip whose entries say so (made here by

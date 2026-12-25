@@ -1,5 +1,5 @@
 //! Phase 1's gate (docs/FRAME_SKELETON.md, "PR 7 result"): every call of
-//! `Main::OnIdle` (`0086e650`) to depth 2 is either wired to an nv-rs system
+//! `Main::OnIdle` (`0086e650`) to depth 2 is either wired to an MCI system
 //! or listed as open. Depth 1 is [`super::STEPS`], each step with its
 //! [`Wiring`]. Depth 2 is the direct calls of those functions: where a model
 //! splits a function ([`super::player`], [`super::world_time`],

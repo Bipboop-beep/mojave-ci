@@ -378,7 +378,7 @@ fn open(path: &Path, sys: &Path, lists: &SteamLists) -> Found {
     let driver = driver(sys, path);
     let Some(faces) = evdev::faces(vendor, product, driver.as_deref()) else {
         eprintln!(
-            "nv-rs: game pads: the pad {vendor:04x}:{product:04x} ({}) is not read yet: so far \
+            "MCI: game pads: the pad {vendor:04x}:{product:04x} ({}) is not read yet: so far \
              only Xbox-style, PlayStation and Nintendo pads and Steam's virtual pad are",
             driver.as_deref().unwrap_or("no driver")
         );

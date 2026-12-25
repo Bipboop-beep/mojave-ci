@@ -3,17 +3,17 @@ Checks a preview package that GitHub Actions built without the game, on the main
 before it is published, and writes the text published beside it: a Linux or macOS .tar.gz
 (.github/workflows/preview-packages.yml) or the Windows .zip (.github/workflows/preview-package-windows.yml).
 The archive itself is never changed: it is published byte for byte as GitHub built it, so the Unix
-permissions inside a .tar.gz (play.sh, nv-rs and app/nv-viewer executable) stay exactly as they were made on Linux or
+permissions inside a .tar.gz (play.sh, mojave-ci and app/nv-viewer executable) stay exactly as they were made on Linux or
 macOS, and its .sha256 stays valid. (Re-packing on Windows would lose them: NTFS keeps no Unix modes.)
 
-  ./scripts/check-unix-package.ps1 -Archive <downloaded>\nv-rs-preview-linux-x86_64-test.tar.gz -Game '<game folder>\FalloutNV.exe'
-  ./scripts/check-unix-package.ps1 -Archive <downloaded>\nv-rs-preview-2026-12-18.1-windows-x64.zip -Game '<game folder>\FalloutNV.exe'
+  ./scripts/check-unix-package.ps1 -Archive <downloaded>\mojave-ci-preview-linux-x86_64-test.tar.gz -Game '<game folder>\FalloutNV.exe'
+  ./scripts/check-unix-package.ps1 -Archive <downloaded>\mojave-ci-preview-2026-12-18.1-windows-x64.zip -Game '<game folder>\FalloutNV.exe'
 
 What it checks, each one a refusal (status 1, nothing written) when it fails:
 1. The archive's SHA256 is the one in the .sha256 file beside it (as the workflow uploaded both).
 2. The archive's own list (read before extracting): only plain files and folders (no links), every
    name under "<base>/", no "..", no two names equal when case is ignored.
-3. It holds one package folder, <base>, with BUILD.txt and its programs (a .tar.gz: play.sh, nv-rs
+3. It holds one package folder, <base>, with BUILD.txt and its programs (a .tar.gz: play.sh, mojave-ci
    and app/nv-viewer; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
    BUILD.txt names; and READ ME.txt, whose first paragraph under "What this build can do today" (each
    Unix system's own words; the Windows READ ME's "What works") ends CHECKED.txt. A release package
@@ -66,7 +66,7 @@ $name = Split-Path -Leaf $Archive
 # letter for gzip (Windows' tar.exe reads a .zip without one).
 if ($name.EndsWith('.tar.gz')) {
     $extension = '.tar.gz'
-    $programs = [ordered]@{ 'app/nv-viewer' = 'app/nv-viewer'; 'nv-rs' = 'nv-rs' }
+    $programs = [ordered]@{ 'app/nv-viewer' = 'app/nv-viewer'; 'mojave-ci' = 'mojave-ci' }
     $required = @('play.sh', 'BUILD.txt')
     $workflow = 'Preview packages (Linux, macOS)'
     $canDoHeading = 'What this build can do today'
@@ -125,7 +125,7 @@ for ($i = 0; $i -lt $names.Count; $i++) {
 
 # 3. Extracted into a fresh folder of its own (Windows' own tar reads .tar.gz and .zip).
 if ($WorkIn -eq '') { $WorkIn = [System.IO.Path]::GetTempPath() }
-$work = Join-Path $WorkIn ("nv-rs-check-" + [System.Guid]::NewGuid().ToString('N'))
+$work = Join-Path $WorkIn ("mojave-ci-check-" + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
     & $tar "-x$($z)f" $Archive -C $work

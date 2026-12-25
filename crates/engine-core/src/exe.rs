@@ -222,7 +222,7 @@ pub fn installed_exe(data_dir: &Path) -> std::path::PathBuf {
 pub fn checked_sections(exe: &Path, file: &[u8]) -> Result<Vec<Section>, String> {
     let refuse = |what: String| {
         format!(
-            "{}: {what}. nv-rs needs FalloutNV.exe version 1.4.0.525 (Steam) or \
+            "{}: {what}. MCI needs FalloutNV.exe version 1.4.0.525 (Steam) or \
              1.4.0.525(a) (GOG offline installer build 55068, en-US); \
              other builds are not supported yet.",
             exe.display()

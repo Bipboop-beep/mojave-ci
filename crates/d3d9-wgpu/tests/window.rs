@@ -243,7 +243,7 @@ impl Drop for Rig {
 /// A popup window of the `STATIC` class, `width` by `height`, never shown (no `WS_VISIBLE`).
 fn hidden_window(width: i32, height: i32) -> isize {
     let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
-    let title: Vec<u16> = "nv-rs window test\0".encode_utf16().collect();
+    let title: Vec<u16> = "MCI window test\0".encode_utf16().collect();
     // SAFETY: a plain window of a system class, destroyed by the test.
     unsafe {
         CreateWindowExW(

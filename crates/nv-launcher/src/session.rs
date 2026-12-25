@@ -5,7 +5,7 @@
 //! to type or drop onto the window, the step the start is at. The window answers on the channel
 //! each question carries.
 //!
-//! With no window (scripted tests set `NV_RS_NO_WINDOWS=1`, as they did for Play.exe) every
+//! With no window (scripted tests set `MOJAVE_CI_NO_WINDOWS=1`, as they did for Play.exe) every
 //! question gets the answer Play.exe's message boxes gave without a window: the first entry (OK, or
 //! Yes), and no folder.
 

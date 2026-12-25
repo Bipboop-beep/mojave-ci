@@ -35,7 +35,7 @@
 //!
 //! The answers that depend on the player's sound device and Windows come from the sound table,
 //! captured on the player's machine by `scripts/dsound-capture` (git-ignored: `NV_DSOUND_TABLE`,
-//! default `%LOCALAPPDATA%\nv-rs\dsound.tsv`): `DirectSoundCreate8`'s result, the cooperative
+//! default `%LOCALAPPDATA%\mojave-ci\dsound.tsv`): `DirectSoundCreate8`'s result, the cooperative
 //! level's, `GetCaps`, the primary buffer, the listener's defaults, and the secondary buffers,
 //! effects and settings the game asks for. Where an answer follows a rule (which buffer sizes
 //! and formats are refused, the ranges of volume, pan, frequency and the distortion's
@@ -372,7 +372,7 @@ const MIN_BUFFER_BYTES: u32 = 4;
 /// How to make the sound table, for the stop when it is missing.
 pub const CAPTURE_HINT: &str = "run `cargo run --release --target i686-pc-windows-msvc \
      --manifest-path scripts/dsound-capture/Cargo.toml > <file>` on this machine and point \
-     NV_DSOUND_TABLE at the file (default: %LOCALAPPDATA%/nv-rs/dsound.tsv)";
+     NV_DSOUND_TABLE at the file (default: %LOCALAPPDATA%/mojave-ci/dsound.tsv)";
 
 /// What a secondary buffer request is: flags, whether the HRTF algorithm is asked, and the
 /// format's tag, channels, rate and bits.
@@ -700,15 +700,18 @@ fn answering(mut captured: Table, say: impl FnOnce(String)) -> Table {
     fixed
 }
 
-/// The loaded table; loaded from `NV_DSOUND_TABLE` (default `%LOCALAPPDATA%\nv-rs\dsound.tsv`)
+/// The loaded table; loaded from `NV_DSOUND_TABLE` (default `%LOCALAPPDATA%\mojave-ci\dsound.tsv`)
 /// the first time it is needed. Without one the run stops and says how to capture it.
 fn table(e: &mut Engine) -> &Table {
     if state!(e).sound.table.is_none() {
         let path = std::env::var_os("NV_DSOUND_TABLE")
             .map(std::path::PathBuf::from)
             .or_else(|| {
-                std::env::var_os("LOCALAPPDATA")
-                    .map(|d| std::path::PathBuf::from(d).join("nv-rs").join("dsound.tsv"))
+                std::env::var_os("LOCALAPPDATA").map(|d| {
+                    std::path::PathBuf::from(d)
+                        .join("mojave-ci")
+                        .join("dsound.tsv")
+                })
             });
         let text = path
             .as_ref()

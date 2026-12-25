@@ -1,6 +1,6 @@
 //! Sun shadows (port-added, not in the original; off by default): cascaded shadow maps drawn
 //! from the sun out of the game's own world draws, looked up inside the game's lit shaders. Turned
-//! on by `[nv-rs Display] bSunShadows=1` in the run's `Fallout.ini` or `NV_SUN_SHADOWS=1`
+//! on by `[mojave-ci Display] bSunShadows=1` in the run's `Fallout.ini` or `NV_SUN_SHADOWS=1`
 //! (`host::fixes::Choice::sun_shadows`); wgpu only, the real Direct3D 9 ignores it. Design:
 //! `measure/newlight/SUN-SHADOWS-DESIGN.md`.
 //!

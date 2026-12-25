@@ -4,7 +4,7 @@
 //! hex. Built without a DPI-awareness manifest, as FalloutNV.exe runs, so the screen metrics are
 //! the ones the game sees. The table describes the player's own hardware: it stays on the
 //! player's machine (git-ignored), never in the repository. Windows only:
-//! `cargo run --release --manifest-path scripts/d3d9-capture/Cargo.toml > %LOCALAPPDATA%\nv-rs\d3d9_adapter.tsv`
+//! `cargo run --release --manifest-path scripts/d3d9-capture/Cargo.toml > %LOCALAPPDATA%\mojave-ci\d3d9_adapter.tsv`
 //! (or any file `NV_D3D9_ADAPTER` names). The `nvapi.dll` answers are appended to the same table
 //! by `scripts/nvapi-capture` (32-bit, as the DLL).
 use std::ffi::c_void;
@@ -151,7 +151,7 @@ const ADJUST_STYLES: &[u32] = &[
 /// window (and a child in it) reads back, and `AdjustWindowRectEx`'s border for each style.
 unsafe fn windows(o: &mut impl Write) {
     let instance = GetModuleHandleA(std::ptr::null());
-    let name = b"nv-rs d3d9-capture\0";
+    let name = b"mojave-ci d3d9-capture\0";
     let class = WndClassA {
         style: 3,
         procedure: DefWindowProcA,
