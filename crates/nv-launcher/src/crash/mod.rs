@@ -317,8 +317,7 @@ pub struct Run<'a> {
     pub log: &'a Path,
     /// When the game was started (an F12 report made after it belongs to this run).
     pub started: SystemTime,
-    /// Played with mods (the `mods` profile).
-    pub mods: bool,
+    pub profile: &'static str,
     /// MCI's own folder (Windows: the package's `userdata`).
     pub own: &'a Path,
     /// The package's folder (the launcher's own), which holds `BUILD.txt`.
@@ -339,7 +338,7 @@ pub struct Report {
     pub build: Vec<(&'static str, String)>,
     /// The system: name and version, processor, memory, card, renderer.
     pub system: Vec<(&'static str, String)>,
-    /// The played profile (`game` or `mods`) and its `[mojave-ci ...]` lines.
+    /// The played profile (`game`, `mods` or `manager`) and its `[mojave-ci ...]` lines.
     pub profile: &'static str,
     pub settings: Vec<String>,
     pub mods: Vec<String>,
@@ -648,12 +647,12 @@ fn build(
     // The system's own words (its name, the processor's, the card's), not scrubbed: a host named
     // like the system ("fedora") would turn them into placeholders.
     let system = machine;
-    let profile = if run.mods { "mods" } else { "game" };
+    let profile = run.profile;
     let ini = std::fs::read(crate::profiles::profile_dir(run.own, profile).join("Fallout.ini"))
         .map(|b| b.iter().map(|&c| c as char).collect::<String>())
         .unwrap_or_default();
     let settings = mojave_ci_settings(&ini).iter().map(|l| s.text(l)).collect();
-    let mods = if run.mods {
+    let mods = if profile == "mods" {
         let plugins = run
             .own
             .join("mods")
@@ -797,6 +796,8 @@ The log's last {} lines are in log.txt beside this file.
             for m in &self.mods {
                 line(&format!("  {m}"));
             }
+        } else if self.profile == "manager" {
+            line("Mods: played with a mod manager");
         } else {
             line("Mods: played without mods");
         }
@@ -1046,7 +1047,7 @@ pub fn sample(
         log: &log,
         // Any F12 report counts here: the example shows what one adds.
         started: SystemTime::UNIX_EPOCH,
-        mods,
+        profile: if mods { "mods" } else { "game" },
         own,
         program,
         games: game.into_iter().map(Path::to_path_buf).collect(),
@@ -1376,7 +1377,7 @@ mod tests {
             shell: Shell::Windows,
             log: &log,
             started: SystemTime::now(),
-            mods: false,
+            profile: "game",
             own: &root,
             program: &root,
             games: Vec::new(),
@@ -1544,7 +1545,7 @@ mod tests {
             shell: Shell::Windows,
             log: &log,
             started,
-            mods: true,
+            profile: "mods",
             own: &own,
             program: &program,
             games: vec![game.clone()],
@@ -1680,7 +1681,7 @@ mod tests {
             shell: Shell::Windows,
             log: &log,
             started: SystemTime::now() - Duration::from_secs(5),
-            mods: false,
+            profile: "game",
             own,
             program: own,
             games: Vec::new(),
@@ -1865,7 +1866,7 @@ mod tests {
             shell: Shell::Unix,
             log: &log,
             started: SystemTime::now(),
-            mods: false,
+            profile: "game",
             own: &root,
             program: &root,
             games: Vec::new(),
@@ -1905,7 +1906,7 @@ mod tests {
             shell: Shell::Unix,
             log: &log,
             started: SystemTime::now(),
-            mods: false,
+            profile: "game",
             own: &root,
             program: &root,
             games: Vec::new(),
@@ -1947,7 +1948,7 @@ mod tests {
             shell: Shell::Unix,
             log: &log,
             started: SystemTime::now(),
-            mods: false,
+            profile: "game",
             own: &root,
             program: &root,
             games: Vec::new(),

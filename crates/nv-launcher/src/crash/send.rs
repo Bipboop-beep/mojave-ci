@@ -673,7 +673,7 @@ mod tests {
             shell: crate::crash::Shell::Windows,
             log: &log,
             started: SystemTime::now() - Duration::from_secs(5),
-            mods: false,
+            profile: "game",
             own: &own,
             program: &root,
             games: Vec::new(),

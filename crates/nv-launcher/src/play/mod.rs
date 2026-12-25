@@ -1628,7 +1628,7 @@ fn play(
         shell: crate::crash::Shell::Windows,
         log: &log_path,
         started,
-        mods: options.mods,
+        profile: played_name(options),
         own: &package.userdata,
         program: &package.root,
         games: vec![found_game, game.folder.clone()],

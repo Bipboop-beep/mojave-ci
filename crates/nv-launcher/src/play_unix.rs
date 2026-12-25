@@ -41,8 +41,7 @@ pub fn run(script: &Path, args: &[std::ffi::OsString]) -> i32 {
         .env("MOJAVE_CI_ANSWERS_FROM_INPUT", "1");
     let code = crate::piped::run(command, &script.display().to_string(), said);
     if let Some((game, log, started)) = take_started() {
-        let mods = args.iter().any(|a| a == "--mods");
-        if let Some(line) = crash_report(script, &game, &log, started, code, mods) {
+        if let Some(line) = crash_report(script, &game, &log, started, code, args) {
             session::send(Event::Output(line));
         }
     }
@@ -57,7 +56,7 @@ fn crash_report(
     log: &Path,
     started: SystemTime,
     code: i32,
-    mods: bool,
+    args: &[std::ffi::OsString],
 ) -> Option<String> {
     // play.sh's log is `<own>/logs/game-<time>.log`.
     let own = log.parent()?.parent()?;
@@ -78,7 +77,13 @@ fn crash_report(
         shell: crate::crash::Shell::Unix,
         log,
         started,
-        mods,
+        profile: if args.iter().any(|a| a == "--mod-manager") {
+            "manager"
+        } else if args.iter().any(|a| a == "--mods") {
+            "mods"
+        } else {
+            "game"
+        },
         own,
         program,
         games,
@@ -166,8 +171,18 @@ mod tests {
         let script = own.join("play.sh");
         let game = own.join("game");
         let now = SystemTime::now();
-        assert_eq!(crash_report(&script, &game, &log, now, 0, false), None);
-        let line = crash_report(&script, &game, &log, now, 139, false).unwrap();
+        assert_eq!(crash_report(&script, &game, &log, now, 0, &[]), None);
+        for (profile, limit) in [("game", 60), ("manager", 90)] {
+            let dir = crate::profiles::profile_dir(&own, profile);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(
+                dir.join("Fallout.ini"),
+                format!("[mojave-ci Display]\niFrameLimit={limit}\n"),
+            )
+            .unwrap();
+        }
+        let args = ["--mod-manager".into()];
+        let line = crash_report(&script, &game, &log, now, 139, &args).unwrap();
         assert!(line.contains("kept a crash report"), "{line}");
         let reports: Vec<_> = std::fs::read_dir(own.join("reports"))
             .unwrap()
@@ -176,6 +191,10 @@ mod tests {
         assert_eq!(reports.len(), 1);
         let body = std::fs::read_to_string(reports[0].path().join("report.txt")).unwrap();
         assert!(body.contains("signal 11"), "{body}");
+        assert!(body.contains("manager profile's Fallout.ini"));
+        assert!(body.contains("iFrameLimit=90"));
+        assert!(body.contains("played with a mod manager"));
+        assert!(!body.contains("played without mods"));
         let _ = std::fs::remove_dir_all(&own);
     }
 }
