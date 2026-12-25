@@ -13,9 +13,11 @@ use std::path::{Path, PathBuf};
 use std::string::String;
 
 pub const TEXT: std::ops::Range<u32> = 0x0040_0000..0x00fd_f000;
-const THREADS: u32 = 128;
+/// Threads in a session: none gets the place of one that ended. The stacks reach to `BIG`, the
+/// thread blocks from `DATA` to `STUBS`.
+const THREADS: u32 = 256;
 const STACKS: u32 = 0x0800_0000; // 256 KB for each game thread
-const TEBS: u32 = 0x0a00_0000; // 8 KB for each: the thread block, then its TLS array
+const TEBS: u32 = 0x0790_0000; // 8 KB for each: the thread block, then its TLS array
 const DATA: u32 = 0x0780_0000;
 pub const STUBS: u32 = 0x07b0_0000; // stubs of eight `hlt`s
 const DLLS: std::ops::Range<u32> = 0x0380_0000..0x0780_0000;
@@ -1054,7 +1056,7 @@ impl Entry {
         }
     }
 }
-static mut HAVE: [bool; 256] = [false; 256];
+static mut HAVE: [bool; THREADS as usize] = [false; THREADS as usize];
 static mut INDEX: *mut u32 = std::ptr::null_mut();
 #[inline(always)]
 fn entry(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
@@ -1291,7 +1293,7 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
         rest = &rest[1..];
     }
     if x.leaf {
-        let t = e.thread_index();
+        let t = slot(e);
         let c = unsafe { &mut *ctx(t) };
         if c.cache != 0 {
             let old = (c.esp, c.engine);
@@ -1339,11 +1341,16 @@ fn ctx(k: usize) -> *mut Ctx {
             .cast()
     }
 }
+/// The running thread's number, which is the place of its stack and its block.
+fn slot(e: &Engine) -> usize {
+    let k = e.thread_index();
+    assert!((k as u32) < THREADS, "a stack for thread {k}");
+    k
+}
 /// Runs x86 code at `at` until it returns.
 pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<Ret, String> {
     jit::own_gs();
-    let k = e.thread_index();
-    assert!((k as u32) < THREADS, "a stack for thread {k}");
+    let k = slot(e);
     let fs = if unsafe { HAVE[k] } {
         let at = TEBS + 0x2000 * k as u32;
         let t = e.tls();

@@ -57,7 +57,7 @@ compare.
 - A plugin's own error can end the game. So can a Windows call that is not provided; one whose argument size is
   known is answered with 0 and the game goes on. The log names both.
 - Memory that plugins give back is not used again. A long session may run out of it; none was tried.
-- 128 threads in one session at most.
+- 256 threads in one session at most, the ones that ended included.
 - `DepthResolve.dll` ends the game: it needs a function of the graphics driver that MCI does not have.
 - Files that plugins write (logs, settings) are gone when the game ends. Saves and `FalloutPrefs.ini` are kept.
 - The game's own clean-up at the end is left out: a plugin that saves something only there, or when its DLL is

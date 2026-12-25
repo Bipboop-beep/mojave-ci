@@ -38,7 +38,7 @@ X void W InitializeSListHead(u32*h){h[0]=h[1]=0;} X void* W InterlockedFlushSLis
 X u32 W InterlockedIncrement(u32*p){return ++*p;} X u32 W InterlockedDecrement(u32*p){return --*p;} X u32 W InterlockedExchange(u32*p,u32 v){u32 o=*p;*p=v;return o;} X u32 W InterlockedCompareExchange(u32*p,u32 v,u32 c){u32 o=*p;if(o==c)*p=v;return o;} X u32 W InterlockedExchangeAdd(u32*p,u32 v){u32 o=*p;*p+=v;return o;}
 X void W FlushProcessWriteBuffers(void){}
 // ---- thread storage and last error ----
-static u32 fls[128][512],err[128],fn=1;
+static u32 fls[256][512],err[256],fn=1; /* as many as THREADS in x86.rs */
 /* thread storage is the engine's own, through the exe's imports: game and plugins share the numbers */
 X u32 W TlsAlloc(void){return (*(u32 (W**)(void))0xfdf048)();} X u32 W TlsFree(u32 i){return (*(u32 (W**)(u32))0xfdf050)(i);} X u32 W TlsGetValue(u32 i){return (*(u32 (W**)(u32))0xfdf044)(i);} X u32 W TlsSetValue(u32 i,u32 v){return (*(u32 (W**)(u32,u32))0xfdf04c)(i,v);}
 X u32 W FlsAlloc(void*cb){return fn++;} X u32 W FlsFree(u32 i){return 1;} X u32 W FlsGetValue(u32 i){return i<512?fls[hSlot()][i]:0;} X u32 W FlsGetValue2(u32 i){return FlsGetValue(i);} X u32 W FlsSetValue(u32 i,u32 v){if(i<512)fls[hSlot()][i]=v;return 1;}

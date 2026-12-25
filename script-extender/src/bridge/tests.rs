@@ -5,7 +5,8 @@
 use super::listing::Lister;
 use super::{win, x86, HELPER};
 use engine_core::exe::Import;
-use engine_core::Engine;
+use engine_core::{Engine, Ret};
+use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 
 /// Where the import places of the engine's own Windows functions lie here.
 const IMPORTS: u32 = 0x00fd_f000;
@@ -82,8 +83,9 @@ fn windows(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
 
 #[test]
 fn the_bridge_does_what_windows_does() {
-    let (mut e, _) = engine();
+    let (mut e, imports) = engine();
     a_mapping_leaves_the_file_where_it_stands(&mut e);
+    many_threads_run_a_dll_s_code(&mut e, &imports);
 }
 
 /// CellOffsetGenerator maps plugin files by the handles the game has open and goes on to read.
@@ -119,4 +121,27 @@ fn a_mapping_leaves_the_file_where_it_stands(e: &mut Engine) {
     assert_eq!([e.mem.u32(to), e.mem.u32(to + 4)], far);
     windows(e, "CloseHandle", &[file]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// How often a thread came back from the DLL's code.
+static CAME_BACK: AtomicU32 = AtomicU32::new(0);
+
+fn worker(e: &mut Engine, _: &[u32]) -> Ret {
+    windows(e, "GetCurrentThreadId", &[]);
+    CAME_BACK.fetch_add(1, SeqCst);
+    Ret::default()
+}
+
+/// Stewie's Tweaks starts a thread for each hacking menu: a session makes far more threads, one
+/// after another, than ever run at once.
+fn many_threads_run_a_dll_s_code(e: &mut Engine, imports: &[Import]) {
+    let import = |name: &str| imports.iter().find(|i| i.name == name).unwrap().slot;
+    let (start, threads) = (0x3100_0000, 250);
+    e.mem.map(start, 0x1000);
+    e.register(start, worker);
+    for n in 1..=threads {
+        let thread = e.call(import("CreateThread"), &[0, 0, start, 0, 0, 0]).eax;
+        e.call(import("WaitForSingleObject"), &[thread, 10_000]);
+        assert_eq!(CAME_BACK.load(SeqCst), n, "thread {n}");
+    }
 }
