@@ -16,7 +16,7 @@ that anyone in the community can read and build on. Vanilla New Vegas
 comes first. Our goal for MCI 1.0 is to run it on a clean install and
 load your old saves. Dedicated mod and NVSE support comes after MCI 1.0.
 
-[Website](https://mojaveconservationinitiative.org/) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
+[Website](https://mojaveconservationinitiative.org/) · [3D map](https://mojaveconservationinitiative.org/map) · [Roadmap](#roadmap) · [Open issues](https://github.com/phase-1ne/mojave-ci/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Why we're doing this
 
