@@ -8,8 +8,8 @@
 //! `+0x94`, its pending flag at `+0x9C`.
 //!
 //! Floats: the SSE vector maths is `f32` lane by lane in the exe's operand order; the x87 steps
-//! run at the running thread's precision (`at_precision!`); the x87 copies are moves that only
-//! quiet a signalling NaN (`x87_quiet`).
+//! run at the running thread's precision (`at_precision!`; the extent's product through
+//! `x87_steps!`); the x87 copies are moves that only quiet a signalling NaN (`x87_quiet`).
 
 use super::agents::copy_float as quiet_copy;
 use super::world::router_alloc as allocate_block;
