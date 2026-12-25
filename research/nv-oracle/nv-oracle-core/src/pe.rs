@@ -142,7 +142,12 @@ impl Pe {
                 raw_offset: u32_at(raw, 20)?,
                 characteristics: u32_at(raw, 36)?,
             };
-            let extent = u64::from(s.virtual_address) + u64::from(s.virtual_size.max(s.raw_size));
+            let mapped_size = if s.virtual_size > 0 {
+                s.virtual_size
+            } else {
+                s.raw_size
+            };
+            let extent = u64::from(s.virtual_address) + u64::from(mapped_size);
             if extent > u64::from(size_of_image) {
                 return Err(format!("section {} extends past SizeOfImage", s.name));
             }
