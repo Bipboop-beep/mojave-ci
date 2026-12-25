@@ -14,8 +14,9 @@
 //! function directly, it calls it by its address, so the part is reached on every path (a ratchet
 //! in `overridable.tsv` holds the direct calls left).
 //!
-//! The parts, by the game's system: [`menus`] (item lists, repair and HUD), [`textures`] (the texture list), [`pathing`] (navmesh lookups) and
-//! [`MISSING_ANIM_FORM`] (actor animation selection).
+//! The parts, by the game's system: [`menus`] (item lists, repair and HUD), [`textures`]
+//! (the texture list), [`pathing`] (navmesh lookups) and [`MISSING_ANIM_FORM`] (actor animation
+//! selection).
 //!
 //! Written clean-room from behaviour specs.
 

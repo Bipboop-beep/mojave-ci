@@ -1,9 +1,9 @@
 //! What a frame of the main loop shows: play, a menu or a loading screen ([`screen`]), as the game
 //! itself tells (`Main::OnIdle`, `0086e650`). A menu is the menu-mode byte `011dea2b` the frame set
 //! at its start (`Interface::IsInMenuMode` or the Pip-Boy opening); loading is the loading menu up
-//! (`LoadingMenu::pMe`) with neither the main menu (`XUIIsUp`) nor the credits (`0086efa0`) over it,
-//! the frames in which `OnIdle` asks whether the load is done. Only read, by the hitch log and the
-//! frame log.
+//! (`LoadingMenu::pMe`) with neither the main menu (`XUIIsUp`) nor the credits (`0086efa0`) over
+//! it, the frames in which `OnIdle` asks whether the load is done. Only read, by the hitch log and
+//! the frame log.
 
 use engine::prelude::*;
 

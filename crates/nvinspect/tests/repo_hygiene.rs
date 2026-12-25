@@ -3289,7 +3289,7 @@ fn host_module(path: &str) -> String {
 /// One switch of the fixes table: a `Fix` row or a part of the crash fixes (`Part`) under
 /// `crates/host/src`.
 struct Switch {
-    /// The module it is in: `uncap`, `crash_fixes/menus`.
+    /// The module it is in: `mod_fit_worn`, `crash_fixes/menus`.
     module: String,
     /// Its name there.
     name: String,

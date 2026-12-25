@@ -108,7 +108,8 @@ game)" under Game fixes. Settings keeps your choice in the game's own Fallout.in
 userdata\game\Documents\My Games\FalloutNV (and the same under userdata\mods), in sections named
 [mojave-ci ...] (usually at the top of the file): sPreset=fixes or vanilla. You can change it there
 too; a note above each line says what it does. The two frame limits in Settings (iFrameLimit and
-iMenuFrameLimit) do nothing in this version.
+iMenuFrameLimit) don't change the game in this version; the one in menus still sets how fast the text
+in Play.exe's own window types.
 
 
 Game threads

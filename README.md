@@ -140,9 +140,9 @@ on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
 (`NV_PRESET=vanilla`). A normal start turns most of them on. Some of
 them change what a player sees, such as how soon far objects appear, and
-none of them is compared here. None of this runs automatically. A person with a copy
-of the game runs each comparison, and CI only checks that a record of
-the run is committed.
+none of them is compared here. None of this runs automatically. A person
+with a copy of the game runs each comparison, and CI only checks that a
+record of the run is committed.
 
 **Before a change to the engine lands.** We run 5,637 of the game's
 47,770 functions on their own. These functions only compute a result
