@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::progress::Tracker;
 use crate::{io, ArchiveError};
 
-/// How the unpacked files are put on the disk before [`extract_with`] returns, so a power cut
+/// How the unpacked files are put on the disk before [`crate::extract_with`] returns, so a power cut
 /// right after never leaves a mod's file empty under its name (the record that makes the mod real
 /// comes after). [`SyncMode::USED`] is what runs; the others are kept for the measurement of what
 /// each costs (`syncing_cost` in the tests).

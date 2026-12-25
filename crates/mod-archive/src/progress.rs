@@ -2,7 +2,7 @@
 
 use std::io::Read;
 
-/// How far an [`extract_with`] has got: files written of all the files it writes, and bytes
+/// How far an [`crate::extract_with`] has got: files written of all the files it writes, and bytes
 /// written of all their bytes (one archive file going to two places counts twice); and the bytes
 /// of files not chosen that a solid 7z decodes on the way to the chosen ones (`read`). Once every
 /// file is written, the files being made sure of on the disk: `saved` of `saving` (0 until then).

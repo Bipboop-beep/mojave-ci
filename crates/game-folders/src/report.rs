@@ -46,7 +46,7 @@ pub fn path_bytes(path: &Path) -> Vec<u8> {
 /// could not be read), `refused<TAB>TEXT` when nv-rs's own folder may not be written at all
 /// ([`own_folder_refusal`]: play.sh stops before its first write and shows TEXT), `game<TAB>STORE<TAB>FOLDER` for each game found, `saves<TAB>FROM<TAB>FOLDER`
 /// for each saves folder found, `appdata<TAB>FOLDER` for each local AppData folder a mod manager
-/// deployed the game's plugin list into ([`Scan::appdata`]), and `bottle<TAB>FOLDER<TAB>APPDATA`
+/// deployed the game's plugin list into ([`crate::Scan::appdata`]), and `bottle<TAB>FOLDER<TAB>APPDATA`
 /// for each CrossOver bottle, with its physical path and its first plugin list's local AppData
 /// folder (empty if it has no list). Read by `play.sh`.
 pub fn report(home: &Home) -> String {

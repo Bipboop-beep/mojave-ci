@@ -200,7 +200,7 @@ mod parsers;
 mod report;
 
 use guard::parts;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 use guard::LEAVES_OWN;
 pub use guard::{
     by_shape, never_written, never_written_from, own_folder_notes, own_folder_refusal,
