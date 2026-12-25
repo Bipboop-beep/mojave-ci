@@ -619,9 +619,6 @@ impl Choice {
         env: impl Fn(&str) -> Option<String>,
         command_line_test: bool,
     ) -> Result<Choice, String> {
-        let ini = game_ini
-            .and_then(|p| std::fs::read(p).ok())
-            .map(|bytes| decode_settings(&bytes));
         let text = match file.map(|p| (p, std::fs::read(p))) {
             None => None,
             Some((_, Ok(bytes))) => Some(decode_settings(&bytes)),
@@ -634,6 +631,15 @@ impl Choice {
                     path.display()
                 ))
             }
+        };
+        let ini = match game_ini.map(std::fs::read) {
+            Some(Ok(bytes)) => Some(decode_settings(&bytes)),
+            #[cfg(not(windows))]
+            Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound && is_play_run(&env) => {
+                let pending = text.as_deref().map(game_profile::settings::Settings::parse);
+                Some(game_profile::game_ini::apply_choices("", pending.as_ref()).0)
+            }
+            _ => None,
         };
         Choice::build(text.as_deref(), ini.as_deref(), env, command_line_test)
     }
@@ -2570,6 +2576,17 @@ bSunShadowsCharacters=0
         assert_eq!(choice.preset, Preset::Vanilla);
         let missing = Choice::from_files(None, Some(&dir.join("missing.ini")), &play).unwrap();
         assert_eq!(missing.preset, Preset::Fixes);
+        #[cfg(not(windows))]
+        {
+            let settings = dir.join("settings.ini");
+            std::fs::write(&settings, "NV_SHOW_FPS=1\nNV_THREADS=stepped\n").unwrap();
+            let first =
+                Choice::from_files(Some(&settings), Some(&dir.join("new.ini")), &play).unwrap();
+            assert!(first.show_frame_rate);
+            assert_eq!(first.threads, "stepped");
+            let existing = Choice::from_files(Some(&settings), Some(&file), &play).unwrap();
+            assert!(!existing.show_frame_rate);
+        }
         // A folder where the file should be: it can't be read, and the start goes on.
         let folder = Choice::from_files(None, Some(&dir), &play).unwrap();
         assert_eq!(folder.preset, Preset::Fixes);
