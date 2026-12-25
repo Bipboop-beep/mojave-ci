@@ -404,6 +404,28 @@ mod tests {
         assert!(Pe::parse(&d).unwrap_err().contains("SizeOfImage"));
     }
 
+    /// A section ends where its virtual size says; the raw size only counts when that is 0.
+    #[test]
+    fn a_section_may_be_padded_past_the_image_in_the_file() {
+        // .idata at 0x2000 has 0x200 bytes in the file: its virtual size, the image's size and
+        // whether it fits.
+        for (virtual_size, size_of_image, fits) in [
+            (0x1f4, 0x21f4, true),
+            (0x1f5, 0x21f4, false),
+            (0, 0x2200, true),
+            (0, 0x21ff, false),
+        ] {
+            let mut data = build();
+            put32(&mut data, 0x98 + 224 + 40 + 8, virtual_size);
+            put32(&mut data, 0x98 + 56, size_of_image);
+            let parsed = Pe::parse(&data);
+            assert_eq!(parsed.is_ok(), fits, "{virtual_size:#x} {size_of_image:#x}");
+            if let Err(e) = parsed {
+                assert_eq!(e, "section .idata extends past SizeOfImage");
+            }
+        }
+    }
+
     #[test]
     fn malformed_imports_are_errors_not_panics() {
         let mut data = build();
