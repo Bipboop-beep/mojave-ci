@@ -2270,7 +2270,7 @@ pub(crate) mod tests {
     /// fix's own variable makes a test too: Play.exe reads those from the table.)
     #[test]
     fn the_launcher_knows_what_makes_a_test() {
-        let launcher = include_str!("../../game-profile/src/game_ini.rs");
+        let launcher = include_str!("../../game-profile/src/game_ini/mod.rs");
         let list = launcher
             .split("pub const TEST_SWITCHES")
             .nth(1)
