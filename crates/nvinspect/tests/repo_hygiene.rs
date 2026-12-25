@@ -3420,6 +3420,16 @@ fn game_ini_keys(game_ini: &str) -> Vec<(&str, &str, &str, &str)> {
         .collect()
 }
 
+/// The note of a key in `crates/host/data/game_ini.tsv`: its fifth field.
+fn game_ini_note<'a>(game_ini: &'a str, section: &str, key: &str) -> Option<&'a str> {
+    game_ini
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| line.split('\t').collect::<Vec<_>>())
+        .find(|fields| fields.len() > 4 && fields[0] == section && fields[1] == key)
+        .map(|fields| fields[4].trim())
+}
+
 /// The keys of `[mojave-ci Fixes]` in `crates/host/data/game_ini.tsv`, as (variable, whether the
 /// default is 1).
 fn fix_keys(game_ini: &str) -> Vec<(String, bool)> {
@@ -3471,10 +3481,12 @@ fn option_default_problems(game_ini: &str, known: &[(&str, &str)]) -> Vec<String
 }
 
 /// What `distribution/mojave-ci-sections.ini`, which the launcher writes into a player's
-/// `Fallout.ini`, has differently from `crates/host/data/game_ini.tsv`: a key with another value,
-/// a key the table does not have, a key of the table that is missing, and a key of
-/// `[mojave-ci Fixes]` that is not commented out. A note starts with "; "; a key that is
-/// commented out follows its ";" directly.
+/// `Fallout.ini`, has differently from `crates/host/data/game_ini.tsv`: a key with another value
+/// or without the table's note right above it, a key given twice, a key the table does not have, a
+/// key of the table that is missing, a key of `[mojave-ci Fixes]` that is not commented out, and
+/// another section's key that is. A note starts with "; "; every other line with a "=" is a key,
+/// with or without spaces around the "=", as the game's reader takes it. A key that is commented
+/// out follows its ";" directly.
 fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
     const FILE: &str = "distribution/mojave-ci-sections.ini";
     const INI: &str = "crates/host/data/game_ini.tsv";
@@ -3483,17 +3495,28 @@ fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
     let mut section = "";
     let mut seen = Vec::new();
     let mut problems = Vec::new();
+    let mut above = "";
     for line in sections.lines().map(str::trim) {
+        let note = std::mem::replace(&mut above, line).strip_prefix("; ");
         if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             section = name;
             continue;
         }
-        let entry = line.strip_prefix(';').unwrap_or(line);
-        let Some((key, value)) = entry.split_once('=') else {
+        if line.starts_with("; ") {
+            continue;
+        }
+        let Some((key, value)) = line.trim_start_matches(';').split_once('=') else {
             continue;
         };
-        if key.is_empty() || key.contains(' ') {
-            continue;
+        let (key, value) = (key.trim(), value.trim());
+        if seen.contains(&(section, key)) {
+            problems.push(format!(
+                "{FILE}: [{section}] {key} is given twice, and the game takes the first: {AGAIN}"
+            ));
+        } else if game_ini_note(game_ini, section, key).is_some_and(|text| note != Some(text)) {
+            problems.push(format!(
+                "{FILE}: the line above [{section}] {key} is not its note in {INI}: {AGAIN}"
+            ));
         }
         seen.push((section, key));
         match keys.iter().find(|(s, k, ..)| *s == section && *k == key) {
@@ -3501,12 +3524,19 @@ fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
                 "{FILE}: [{section}] {key} is not a key of {INI}: {AGAIN}"
             )),
             Some((.., default)) if *default != value => problems.push(format!(
-                "{FILE}: [{section}] {key}={value}, and {INI} has the default {default}: a \
-                 player gets the file's value; {AGAIN}"
+                "{FILE}: [{section}] {key}={value}, and {INI} has the default {default}: \
+                 the file gives the table's default; {AGAIN}"
             )),
             _ => {}
         }
-        if section == FIXES_SECTION && !line.starts_with(';') {
+        let commented_out = line.starts_with(';');
+        if section != FIXES_SECTION && commented_out {
+            problems.push(format!(
+                "{FILE}: [{section}] {key} is commented out: only a fix is, and the file sets \
+                 every other option; {AGAIN}"
+            ));
+        }
+        if section == FIXES_SECTION && !commented_out {
             problems.push(format!(
                 "{FILE}: [{section}] {key} is not commented out: a fix follows sPreset until a \
                  player takes the ; away; {AGAIN}"
@@ -3976,6 +4006,24 @@ fn fix_table_problems_are_found() {
     let bare = [("fixes.rs".to_string(), bare.to_string())];
     let emptied = fix_table_problems(&bare, "", &[]);
     assert!(emptied.is_empty(), "{emptied:#?}");
+    // the list gone too, with the last row and with a row left
+    let gone = [(
+        "fixes.rs".to_string(),
+        "pub static FIXES: &[Fix] = &[];\n".to_string(),
+    )];
+    let passed = fix_table_problems(&gone, "", &[]);
+    assert!(passed.is_empty(), "{passed:#?}");
+    let left = "pub const KEPT: Fix = Fix {\n    env: \"NV_KEPT\",\n};\n\
+                pub static FIXES: &[Fix] = &[KEPT];\n";
+    let left = [("fixes.rs".to_string(), left.to_string())];
+    one(
+        fix_table_problems(
+            &left,
+            "mojave-ci Fixes\tbKept\tNV_KEPT\t1\ttext\n",
+            &known[..1],
+        ),
+        "has no OFF_IN_EVERY_PRESET",
+    );
     let lost = fix_table_problems(&bare, "", &known[..1]);
     assert!(lost.iter().any(|p| p.contains("finds no row")), "{lost:#?}");
 }
@@ -4043,7 +4091,8 @@ fn option_default_problems_are_found() {
 }
 
 /// The file the launcher writes into a player's `Fallout.ini` gives every key of
-/// `crates/host/data/game_ini.tsv` with the table's default, and the fixes' keys commented out:
+/// `crates/host/data/game_ini.tsv` with the table's default and note, and only the fixes' keys
+/// commented out:
 /// what a player gets who changes nothing is what the table says.
 #[test]
 fn the_sections_file_follows_the_table() {
@@ -4054,16 +4103,19 @@ fn the_sections_file_follows_the_table() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
-/// The rule passes notes and keys that are commented out, and finds another value, a fix that is
-/// not commented out, a key the table does not have and a key of the table that is missing.
+/// The rule passes notes and fixes that are commented out, and finds another value, a fix that is
+/// not commented out, an option that is, a key written with spaces, a key given twice, another
+/// note, a key the table does not have and a key of the table that is missing.
 #[test]
 fn sections_file_problems_are_found() {
     let ini = "# a comment\nmojave-ci Display\tbLight\tNV_LIGHT\t0\ttext\n\
-               mojave-ci Display\tiLimit\tNV_LIMIT\t120\ttext\n\
-               mojave-ci Fixes\tbKept\tNV_KEPT\t1\ttext\n";
+               mojave-ci Display\tiLimit\tNV_LIMIT\t120\tThe limit.\n\
+               mojave-ci Fixes\tbKept\tNV_KEPT\t1\tKept.\n";
+    let ini = ini.replace("NV_LIGHT\t0\ttext", "NV_LIGHT\t0\t1 = light; 0 = none.");
+    let ini = ini.as_str();
     let file = "; A note with a = sign.\n\n[mojave-ci Display]\n; 1 = light; 0 = none.\n\
-                bLight=0\niLimit=120\n\n[mojave-ci Fixes]\n; Remove the ; to set it.\n\
-                ;bKept=1\n";
+                bLight=0\n; The limit.\niLimit=120\n\n[mojave-ci Fixes]\n\
+                ; Remove the ; to set it.\n; Kept.\n;bKept=1\n";
     let one = |problems: Vec<String>, says: &str| {
         assert_eq!(problems.len(), 1, "{problems:#?}");
         assert!(problems[0].contains(says), "{problems:#?}");
@@ -4089,6 +4141,44 @@ fn sections_file_problems_are_found() {
     one(
         sections_file_problems(&file.replace("iLimit=120\n", ""), ini),
         "has no [mojave-ci Display] iLimit",
+    );
+
+    // a key written with spaces is a key: with another value, and a second time
+    one(
+        sections_file_problems(&file.replace("bLight=0", "bLight = 1"), ini),
+        "bLight=1, and crates/host/data/game_ini.tsv has the default 0",
+    );
+    let spaced = sections_file_problems(&file.replace("bLight=0", "bLight = 0"), ini);
+    assert!(spaced.is_empty(), "{spaced:#?}");
+    let twice = sections_file_problems(&file.replace("bLight=0", "bLight = 1\nbLight=0"), ini);
+    assert_eq!(twice.len(), 2, "{twice:#?}");
+    assert!(twice[0].contains("bLight=1, and"), "{twice:#?}");
+    assert!(twice[1].contains("bLight is given twice"), "{twice:#?}");
+    let fix_twice = file.replace(";bKept=1", ";bKept = 1\n;bKept=1");
+    one(
+        sections_file_problems(&fix_twice, ini),
+        "bKept is given twice",
+    );
+
+    // the message holds for a fix that is commented out too: no player gets that value
+    let other = sections_file_problems(&file.replace(";bKept=1", ";bKept=0"), ini);
+    assert!(
+        other[0].contains("the file gives the table's default"),
+        "{other:#?}"
+    );
+
+    // an option outside the fixes that is commented out, and notes that are not the table's
+    one(
+        sections_file_problems(&file.replace("bLight=0", ";bLight=0"), ini),
+        "bLight is commented out",
+    );
+    one(
+        sections_file_problems(&file.replace("; Kept.", "; Changed."), ini),
+        "the line above [mojave-ci Fixes] bKept is not its note",
+    );
+    one(
+        sections_file_problems(&file.replace("; The limit.\n", ""), ini),
+        "the line above [mojave-ci Display] iLimit is not its note",
     );
 }
 
@@ -4151,7 +4241,8 @@ fn on_one_line(text: &str) -> String {
 /// What the README's section on the comparisons lacks of the gate's record: the functions and
 /// the inputs the comparisons ran, and a comparison whose differing inputs and functions the
 /// section does not give together, as "N inputs of M functions" ("1 function"; a comparison
-/// without a differing input needs no mention). The section's date is not held: the record gets
+/// without a differing input needs no mention); and what it has too much: such a pair that is no
+/// comparison's any more. The section's date is not held: the record gets
 /// a new one with every run. The numbers taken from the lists are not held either.
 fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
     const HEAD: &str = "## What's compared with the original?";
@@ -4215,13 +4306,30 @@ fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
             ));
         }
     }
+    let words: Vec<&str> = section.split(' ').collect();
+    for pair in words.windows(5) {
+        let number = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
+        let is_pair = number(pair[0])
+            && matches!(pair[1], "input" | "inputs")
+            && pair[2] == "of"
+            && number(pair[3])
+            && pair[4].starts_with("function");
+        let known = |gate: &Gate| gate.inputs == pair[0] && gate.functions == pair[3];
+        if is_pair && !gates.iter().any(known) {
+            problems.push(format!(
+                "README.md, \"{HEAD}\": the section says \"{} {} of {} function(s)\", which no \
+                 comparison in {RECORD} has: take its numbers from the record",
+                pair[0], pair[1], pair[3]
+            ));
+        }
+    }
     problems
 }
 
 /// The README's section on the comparisons gives the functions and inputs that ran, and the
 /// differing inputs and their functions of the gate's four comparisons, as
-/// `research/original-check/record.tsv` has them: a new record without the README's numbers
-/// brought along fails.
+/// `research/original-check/record.tsv` has them, and no other such pair: a new record without the
+/// README's numbers brought along fails, also when a comparison has no differing input left.
 #[test]
 fn the_readme_gives_the_records_numbers() {
     let root = repo_root();
@@ -4234,8 +4342,8 @@ fn the_readme_gives_the_records_numbers() {
 /// The rule reads the gate's four lines, takes a pair across a line break and a number with its
 /// thousands separator, passes another date, one function and a comparison without a differing
 /// input, and finds the numbers of an older record, a wrong number of functions, two pairs
-/// exchanged, a longer number that ends the same, a pair outside the section and another number
-/// of functions that ran.
+/// exchanged, a longer number that ends the same, a pair outside the section, another number of
+/// functions that ran and the old pair of a comparison that has no differing input left.
 #[test]
 fn readme_number_problems_are_found() {
     let line = |name: &str, differ: &str| {
@@ -4271,26 +4379,28 @@ fn readme_number_problems_are_found() {
         .replace("567 inputs of 51", "624 inputs of 58")
         .replace("1,489 inputs of 43", "578 inputs of 50");
     let stale = readme_number_problems(&older, &record);
-    assert_eq!(stale.len(), 2, "{stale:#?}");
+    assert_eq!(stale.len(), 4, "{stale:#?}");
     for says in [
         "\"567 inputs of 51 functions\"",
         "\"1489 inputs of 43 functions\"",
+        "the section says \"624 inputs of 58 function(s)\"",
+        "the section says \"578 inputs of 50 function(s)\"",
     ] {
         assert!(stale.iter().any(|p| p.contains(says)), "{says}: {stale:#?}");
     }
 
     // a wrong number of functions, two pairs exchanged, and a longer number that ends the same
     let functions = readme.replace("108 inputs of 4\n", "108 inputs of 9\n");
-    assert_eq!(readme_number_problems(&functions, &record).len(), 1);
+    assert_eq!(readme_number_problems(&functions, &record).len(), 2);
     let exchanged = readme
         .replace("567 inputs of 51", "567 inputs of 43")
         .replace(
             "1,489 inputs of 43 functions.",
             "1,489 inputs of 51 functions.",
         );
-    assert_eq!(readme_number_problems(&exchanged, &record).len(), 2);
+    assert_eq!(readme_number_problems(&exchanged, &record).len(), 4);
     let longer = readme.replace("112 inputs of 5 ", "3112 inputs of 5 ");
-    assert_eq!(readme_number_problems(&longer, &record).len(), 1);
+    assert_eq!(readme_number_problems(&longer, &record).len(), 2);
 
     // the functions that ran, one function, and a comparison with nothing left that differs
     let fewer = readme.replace("5,637 functions", "5,600 functions");
@@ -4305,6 +4415,15 @@ fn readme_number_problems_are_found() {
         .replace("112 inputs of 5 functions and ", "");
     let passed = readme_number_problems(&fewer, &repaired);
     assert!(passed.is_empty(), "{passed:#?}");
+
+    // the old pair of a comparison with nothing left that differs
+    let kept = readme.replace("108 inputs of 4\nfunctions", "3 inputs of 1 function");
+    let old = readme_number_problems(&kept, &repaired);
+    assert_eq!(old.len(), 1, "{old:#?}");
+    assert!(
+        old[0].contains("the section says \"112 inputs of 5 function(s)\""),
+        "{old:#?}"
+    );
 
     // a pair below the section does not count, and a missing section or record is said
     let moved = readme
