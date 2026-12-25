@@ -6065,12 +6065,11 @@ mod tests_changed_directories {
 }
 
 /// Names outside ASCII and links, as Windows' ANSI search answers them (measured on scratch files,
-/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`, code page 1252), and the built-in xNVSE's
-/// function-file walk run through these calls.
+/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`, code page 1252), and a folder walked through
+/// the import slots.
 #[cfg(all(test, windows))]
 mod tests_ansi_names_and_links {
     use super::*;
-    use engine_core::Ret;
 
     /// A scratch folder of the test's own under the system's temporary folder.
     fn scratch(test: &str) -> std::path::PathBuf {
@@ -6189,30 +6188,32 @@ mod tests_ansi_names_and_links {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The built-in xNVSE's first-frame walk of `data/nvse/user_defined_functions` through these
-    /// calls: a name outside ASCII, a junction and (where links can be made) a link whose target is
-    /// gone stop nothing; the junction is not entered; the files are listed by their ANSI names.
-    /// The compile is a stand-in that fails (no console), so each file found is named in
-    /// `nvse.log`; the buffer constructor counts the files that were read.
+    /// A folder below the run's own, walked by a relative path through the import slots, as the
+    /// game's code calls them: each file is opened and read by the name the search gave. A name
+    /// outside ASCII opens by its ANSI bytes, one the code page cannot hold (`?`) does not; a
+    /// junction and (where links can be made) a link whose target is gone are listed as reparse
+    /// points and stop nothing.
     #[test]
-    fn the_function_folder_walk_runs_on_the_real_file_calls() {
+    fn a_folder_is_walked_and_read_through_the_import_slots() {
+        const CREATE_FILE: u32 = 0x00fd_f088;
+        const READ_FILE: u32 = 0x00fd_f080;
+        const CLOSE_HANDLE: u32 = 0x00fd_f07c;
+        const FIND_FIRST_FILE: u32 = 0x00fd_f070;
+        const FIND_NEXT_FILE: u32 = 0x00fd_f068;
+        const FIND_CLOSE: u32 = 0x00fd_f064;
         let _page = code_page_1252();
-        thread_local! {
-            static READ: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-        }
-        let dir = scratch("udf-walk");
-        let udf = dir.join("data").join("nvse").join("user_defined_functions");
-        std::fs::create_dir_all(&udf).unwrap();
-        std::fs::write(udf.join("plain.txt"), b"x").unwrap();
-        std::fs::write(udf.join("\u{e9}t\u{e9}.txt"), b"x").unwrap();
-        std::fs::write(udf.join("\u{416}uk.txt"), b"x").unwrap();
+        let dir = scratch("folder-walk");
+        let folder = dir.join("data").join("texts");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("plain.txt"), b"plain").unwrap();
+        std::fs::write(folder.join("\u{e9}t\u{e9}.txt"), b"accents").unwrap();
+        std::fs::write(folder.join("\u{416}uk.txt"), b"x").unwrap();
         let outside = dir.join("outside");
         std::fs::create_dir(&outside).unwrap();
-        std::fs::write(outside.join("in.txt"), b"x").unwrap();
-        assert!(junction(&udf.join("Junction"), &outside));
+        assert!(junction(&folder.join("Junction"), &outside));
         std::fs::write(dir.join("gone.txt"), b"x").unwrap();
         let linked =
-            std::os::windows::fs::symlink_file(dir.join("gone.txt"), udf.join("dangling.txt"))
+            std::os::windows::fs::symlink_file(dir.join("gone.txt"), folder.join("dangling.txt"))
                 .is_ok();
         if !linked {
             eprintln!("SKIPPED (not a pass): no symbolic link could be made here: the walk ran without the dangling link");
@@ -6221,92 +6222,66 @@ mod tests_ansi_names_and_links {
         crate::imports();
         let mut e = Engine::new();
         e.kernel.current_directory = dir.to_string_lossy().into_owned().into_bytes();
-        let slots = [
-            (0x00fd_f088, "CreateFileA"),
-            (0x00fd_f080, "ReadFile"),
-            (0x00fd_f07c, "CloseHandle"),
-            (0x00fd_f070, "FindFirstFileA"),
-            (0x00fd_f068, "FindNextFileA"),
-            (0x00fd_f064, "FindClose"),
-            (0x00fd_f240, "SetFilePointer"),
-            (0x00fd_f0dc, "WriteFile"),
-        ];
-        let imports: Vec<engine_core::exe::Import> = slots
-            .iter()
-            .map(|&(slot, name)| engine_core::exe::Import {
-                slot,
-                dll: "KERNEL32.dll".into(),
-                name: name.into(),
-            })
-            .collect();
-        assert_eq!(e.register_imports(&imports), slots.len());
-        let area = 0x0640_0000;
-        e.map(area, 0x1_0000);
-        e.mem.set_u32(area, area + 0x100);
-        e.register(0x0040_1000, |e, a| {
-            let at = e.mem.u32(0x0640_0000);
-            e.mem
-                .set_u32(0x0640_0000, at + a[0].max(1).next_multiple_of(16));
-            Ret {
-                eax: at,
-                ..Ret::default()
+        let imports: Vec<engine_core::exe::Import> = [
+            (CREATE_FILE, "CreateFileA"),
+            (READ_FILE, "ReadFile"),
+            (CLOSE_HANDLE, "CloseHandle"),
+            (FIND_FIRST_FILE, "FindFirstFileA"),
+            (FIND_NEXT_FILE, "FindNextFileA"),
+            (FIND_CLOSE, "FindClose"),
+        ]
+        .iter()
+        .map(|&(slot, name)| engine_core::exe::Import {
+            slot,
+            dll: "KERNEL32.dll".into(),
+            name: name.into(),
+        })
+        .collect();
+        assert_eq!(e.register_imports(&imports), imports.len());
+        let path = e.mem.alloc(0x200);
+        let data = e.mem.alloc(0x140);
+        let buffer = e.mem.alloc(0x20);
+        let got = e.mem.alloc(4);
+        let (mut read, mut refused, mut links) = (Vec::new(), Vec::new(), Vec::new());
+        e.mem.set_cstr(path, b"data/texts/*");
+        let search = e.call(FIND_FIRST_FILE, &[path, data]).u32();
+        assert_ne!(search, INVALID_HANDLE_VALUE);
+        loop {
+            let (name, attributes) = (e.mem.cstr(data + 0x2c), e.mem.u32(data));
+            if attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                links.push(name);
+            } else if name != b"." && name != b".." {
+                e.mem.set_cstr(path, &[&b"data/texts/"[..], &name].concat());
+                let words = [path, GENERIC_READ, 1, 0, OPEN_EXISTING, 0x80, 0];
+                let file = e.call(CREATE_FILE, &words).u32();
+                if file == INVALID_HANDLE_VALUE {
+                    refused.push(name);
+                } else {
+                    assert_ne!(e.call(READ_FILE, &[file, buffer, 0x20, got, 0]).u32(), 0);
+                    read.push((name, e.mem.bytes(buffer, e.mem.u32(got))));
+                    e.call(CLOSE_HANDLE, &[file]);
+                }
             }
-        });
-        e.register(0x0040_1030, |_, _| Ret::default());
-        // The script buffer's constructor: its data block, and one more file read.
-        e.register(0x005a_e490, |e, a| {
-            READ.with(|r| r.set(r.get() + 1));
-            let data = e.call(0x0040_1000, &[0x100]).u32();
-            e.mem.set_u32(a[0] + 0x20, data);
-            Ret {
-                eax: a[0],
-                ..Ret::default()
+            if e.call(FIND_NEXT_FILE, &[search, data]).u32() == 0 {
+                break;
             }
-        });
-        for f in [0x005a_e5c0u32, 0x005a_a1a0, 0x0046_4d30] {
-            e.register(f, |_, _| Ret::default());
         }
-        e.register(0x005a_a0f0, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        e.map(0x011c_3000, 0x1000);
-        // No console: no compile, so every file found fails and is named.
-        e.register(0x0071_b160, |_, _| Ret::default());
-        nvse::compile_script::cache_all_scripts(&mut e);
-        let log = read_whole(&e, &full_path(&e, b"nvse.log")).unwrap_or_default();
-        let lines: Vec<&[u8]> = log
-            .split(|&b| b == b'\n')
-            .filter(|l| !l.is_empty())
-            .map(|l| l.strip_suffix(b"\r").unwrap_or(l))
-            .collect();
-        let named = |name: &[u8]| {
-            let mut l =
-                b"xNVSE: Failed to precompile script file at data/nvse/user_defined_functions/"
-                    .to_vec();
-            l.extend_from_slice(name);
-            l
-        };
-        assert!(lines.contains(&named(b"plain.txt").as_slice()), "{log:?}");
-        assert!(lines.contains(&named(b"\xe9t\xe9.txt").as_slice()));
-        assert!(
-            !lines.contains(&named(b"?uk.txt").as_slice()),
-            "a name the code page cannot hold is passed over"
+        e.call(FIND_CLOSE, &[search]);
+        read.sort();
+        links.sort();
+        assert_eq!(
+            read,
+            [
+                (b"plain.txt".to_vec(), b"plain".to_vec()),
+                (b"\xe9t\xe9.txt".to_vec(), b"accents".to_vec())
+            ]
         );
-        assert!(
-            !lines
-                .iter()
-                .any(|l| l.ends_with(b"/in.txt") || l.ends_with(b"\\in.txt")),
-            "the junction not entered: {}",
-            String::from_utf8_lossy(&log)
-        );
-        assert!(
-            !lines.iter().any(|l| l.ends_with(b"dangling.txt")),
-            "a broken link passed over"
-        );
-        assert_eq!(lines.len(), 2);
-        // Read: plain.txt and the e-acute name (the `?` name is passed over).
-        assert_eq!(READ.with(std::cell::Cell::get), 2);
+        assert_eq!(refused, [b"?uk.txt".to_vec()]);
+        let mut want = vec![b"Junction".to_vec()];
+        if linked {
+            want.push(b"dangling.txt".to_vec());
+        }
+        assert_eq!(links, want);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

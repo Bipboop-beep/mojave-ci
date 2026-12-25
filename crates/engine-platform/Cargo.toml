@@ -78,5 +78,3 @@ raw-window-metal = "=1.1.0"
 # use the core's addresses and helpers behind this feature.
 [dev-dependencies]
 engine-core = { path = "../engine-core", features = ["test-support"] }
-# The built-in xNVSE's function-file walk run through this layer's file calls (files.rs tests).
-nvse = { path = "../nvse" }

@@ -1478,7 +1478,7 @@ pub fn script_script(e: &mut Engine, this: Ptr<Script>) -> Ptr<Script> {
 // Translated from 005aa170 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor of `Script`: destroys it and, with bit 0 of
 /// `flags`, frees the block. The destructor goes by its address, which xNVSE
-/// wraps (`nvse::vars`).
+/// wraps.
 pub fn fn_005aa170(e: &mut Engine, this: Ptr<Script>, flags: u32) -> Ptr<Script> {
     e.call(0x005a_a1a0, &args![this]);
     if flags & 1 != 0 {
@@ -3423,8 +3423,8 @@ fn parse_reference_parameter(
 /// are `0xFFFF` (xNVSE's inline expression, which the exe's read cannot take;
 /// no plain parameter starts so: no marker byte is `0xFF`, a string's length
 /// is at most 0x200, the 16-bit codes come from short tables). An answer ends
-/// the read (false) for the caller to read the command again (xNVSE's
-/// reader, `crates/nvse`'s wrap); without `0xFFFF` the read is the exe's.
+/// the read (false) for the caller to read the command again; without
+/// `0xFFFF` the read is the exe's.
 #[allow(clippy::too_many_arguments)]
 pub fn script_parse_parameters(
     e: &mut Engine,

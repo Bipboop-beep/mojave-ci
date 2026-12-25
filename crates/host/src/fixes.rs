@@ -40,26 +40,6 @@ pub static FIXES: &[Fix] = &[
     crate::mod_fit_worn::FIX,
     crate::fader_cover::FIX,
     crate::topic_index::FIX,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_ERROR_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_SIZE_CAPS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_NULL_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_LIST_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS,
     SCRIPT_REFERENCE_RELOAD,
     SCRIPT_VARIABLE_SEARCH,
     SHADER_WARM,
@@ -489,32 +469,11 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     crate::lod_fixes::FIX.env,
 ];
 
-/// The rows that register nothing at an exe address: the menu limit paces the uncapped step;
-/// a plugin's rows set flags its crate reads.
+/// The rows that register nothing at an exe address: the menu limit paces the uncapped step.
 #[cfg(test)]
 const NO_ADDRESS: &[&str] = &[
     crate::uncap::MENU_FIX.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS.name,
     crate::lod_fixes::FIX.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_ERROR_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_SIZE_CAPS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_NULL_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_LIST_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS.name,
     SCRIPT_REFERENCE_RELOAD.name,
     SCRIPT_VARIABLE_SEARCH.name,
     SHADER_WARM.name,
@@ -1226,7 +1185,6 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_AUDIO_CHECK",
     "NV_PASS_CHECK",
     "NV_TOPIC_INDEX_CHECK",
-    "NV_NVSE_EVENT_LOG",
     "NV_NATIVE_DRAW_CHECK",
     "NV_NATIVE_DRAW_STATS",
     DRAW_THREAD_CHECK,
@@ -1936,8 +1894,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// Script references are read again in the fixes preset only. (That xNVSE, in a build that has
-    /// it, leaves the game's own lookup alone in every preset: `crates/nvse`'s compile_script_tests.)
+    /// Script references are read again in the fixes preset only.
     #[test]
     fn the_reference_reload_is_a_row_of_the_fixes_preset() {
         assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))

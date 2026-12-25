@@ -672,8 +672,8 @@ mod tests {
         std::fs::create_dir_all(dir.join("licenses")).unwrap();
         std::fs::write(dir.join("licenses/NOTICE-bink"), b"LGPL").unwrap();
         let list = "# comment\n\ncrates/bink/NOTICE\tNOTICE-bink\n\
-                    crates/nvse/LICENSE-algohol\tLICENSE-algohol\nno-name-here\n";
-        assert_eq!(missing_notices(&dir, list), ["LICENSE-algohol", ""]);
+                    crates/esm/LICENSE-puff\tLICENSE-puff\nno-name-here\n";
+        assert_eq!(missing_notices(&dir, list), ["LICENSE-puff", ""]);
         let parsed = parse_arguments(&args(&["pkg", "--notices", "n.txt"])).unwrap();
         assert_eq!(parsed.notices, Some(PathBuf::from("n.txt")));
         assert!(parse_arguments(&args(&["pkg", "--notices"])).is_err());

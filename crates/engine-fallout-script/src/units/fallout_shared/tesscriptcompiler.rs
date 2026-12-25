@@ -1543,7 +1543,7 @@ pub fn script_compiler_replace_variables_and_functions(
                         e.mem.set_u32(line, number);
                         // Seam 005B17DD, the compile function's call (words: the line, the
                         // command's opcode): the exe leaves this line's command word (+0x410)
-                        // unset; the inline-expression seam (005B1C65) reads it, so `crates/nvse`
+                        // unset; the inline-expression seam (005B1C65) reads it, so a handler
                         // writes the opcode there. No answer is read.
                         let opcode = e.mem.u32(word + 0x208);
                         let _ = e.site(0x005b_17dd, &[line, opcode]);
@@ -3898,6 +3898,39 @@ mod n045_tests {
         assert_eq!(e.mem.u32(l + 0x418), 0x10);
     }
 
+    /// A whole script read line by line, each numbered from the last line read: a blank line, a
+    /// line of blanks and a line that is a comment each count one, blanks and tabs before the text
+    /// and before a comment after it are cut, runs of blanks inside stay, and a last line without
+    /// a line end uses up the end byte too.
+    #[test]
+    fn get_next_line_numbers_the_lines_of_a_script() {
+        let mut e = rig();
+        let d = data(&mut e);
+        let script = b"scn Q\r\n\r\nshort  x\r\nbegin GameMode ; each frame\r\n\t; a note\r\n\tPrint \"a  b\"\r\n \t \r\nend";
+        let input = text(&mut e, script);
+        e.mem.set_u32(d, input);
+        let mut lines = Vec::new();
+        let mut number = 0;
+        while (e.mem.u32(d + 4) as usize) < script.len() {
+            let l = line(&mut e, number + 1, 0, b"");
+            let read = e.call(0x005a_f3f0, &[d, l]).u32();
+            assert_ne!(read, 0);
+            let at = e.mem.u32(d + 4) + read;
+            e.mem.set_u32(d + 4, at);
+            number = e.mem.u32(l);
+            lines.push((number, e.mem.cstr(l + 4)));
+        }
+        let want: [(u32, &[u8]); 5] = [
+            (1, b"scn Q"),
+            (3, b"short  x"),
+            (4, b"begin GameMode"),
+            (6, b"Print \"a  b\""),
+            (8, b"end"),
+        ];
+        assert_eq!(lines, want.map(|(n, t)| (n, t.to_vec())));
+        assert_eq!(e.mem.u32(d + 4) as usize, script.len() + 1);
+    }
+
     /// The seam at the line reader's entry (`0x5AF3F0`, xNVSE's own reader in its place), with
     /// the compile data and the line as words: answered, the answer is the read and the game's
     /// reader does not run (the line untouched); unanswered, it runs.
@@ -4676,111 +4709,67 @@ mod n045_tests {
         );
     }
 
-    /// The game's own lines compile to the same bytes, and an unknown command fails with the same
-    /// error, with xNVSE's compiler hooks installed (the `nvse` crate's) as without them.
-    #[test]
-    fn vanilla_lines_compile_the_same_with_xnvses_hooks() {
-        type Run = Vec<(bool, Vec<u8>, Vec<u32>, u32)>;
-        fn run(hooks: bool) -> Run {
-            let mut e = rig();
-            e.register(0x00aa_44c0, |_, _| ret(0x4000));
-            if hooks {
-                nvse::compile_hooks::install(&mut e);
-            }
-            script(&mut e);
-            let s = e.mem.alloc(0x60);
-            command(&mut e, b"GetV", 0x1000);
-            let p = parameters(&mut e, &[(1, 1)]);
-            e.mem.set_u16(SCRIPT_COMMANDS + 0x12, 1);
-            e.mem.set_u32(SCRIPT_COMMANDS + 0x14, p);
-            e.mem.set_u32(SCRIPT_COMMANDS + 0x1c, 0x005b_1ba0);
-            e.mem.set_u8(PARAMETER_TYPES + 8, 1);
-            e.register(IS_AN_INTEGER, |_, _| ret(1));
-            e.register(TEXT_TO_INTEGER, |_, _| ret(7));
-            let mut out = Vec::new();
-            for input in [&b"GetV 7\r\nGetV\r\n"[..], b"zzz\r\n"] {
-                let d = data(&mut e);
-                e.mem.set_u8(d + 0x18, 1);
-                let t = text(&mut e, input);
-                e.mem.set_u32(d, t);
-                e.call_log = Some(vec![]);
-                let ok = e.call(0x005a_eb90, &[0, s, d]).bool();
-                let bytes = e.mem.bytes(e.mem.u32(d + 0x20), e.mem.u32(d + 0x24));
-                out.push((ok, bytes, errors(&e), e.mem.u32(d + 0x14)));
-            }
-            if hooks {
-                assert!(nvse::compile_hooks::compiling(&mut e).is_empty());
-            }
-            out
-        }
-        let plain = run(false);
-        assert!(plain[0].0, "{plain:?}");
-        assert!(!plain[1].0);
-        assert_eq!(plain[1].2, vec![TEXT_COMMAND_NOT_FOUND]);
-        assert_eq!(run(true), plain);
+    /// The script and the command `GetV` (opcode 0x1000, one optional integer, always 7 here,
+    /// compiled by `StandardCompile`), and the compile data for `input`.
+    fn get_v_compile(e: &mut Engine, input: &[u8]) -> (u32, u32) {
+        script(e);
+        let s = e.mem.alloc(0x60);
+        command(e, b"GetV", 0x1000);
+        let p = parameters(e, &[(1, 1)]);
+        e.mem.set_u16(SCRIPT_COMMANDS + 0x12, 1);
+        e.mem.set_u32(SCRIPT_COMMANDS + 0x14, p);
+        e.mem.set_u32(SCRIPT_COMMANDS + 0x1c, 0x005b_1ba0);
+        e.mem.set_u8(PARAMETER_TYPES + 8, 1);
+        e.register(IS_AN_INTEGER, |_, _| ret(1));
+        e.register(TEXT_TO_INTEGER, |_, _| ret(7));
+        let d = data(e);
+        e.mem.set_u8(d + 0x18, 1);
+        let t = text(e, input);
+        e.mem.set_u32(d, t);
+        e.call_log = Some(vec![]);
+        (s, d)
     }
 
-    /// xNVSE's `CompileScriptEx` (the `nvse` crate's) hands this compiler a buffer it compiles as
-    /// a partial script after the fake `scn` (`1D 00 00 00`): the bytes are the ones the same
-    /// buffer set up by hand gives; a text that fails answers no script.
+    /// `GetV 7` and `GetV`: each line its opcode, its length and its arguments (their count, `n`
+    /// and the integer).
+    const GET_V_LINES: [u8; 17] = [
+        0x00, 0x10, 7, 0, 1, 0, 0x6e, 7, 0, 0, 0, //
+        0x00, 0x10, 2, 0, 0, 0,
+    ];
+
+    /// A text of two command lines compiles to their bytes, one after the other.
     #[test]
-    fn compile_script_ex_compiles_through_the_game_compiler() {
-        const CONSOLE: u32 = 0x0118_0f00;
-        thread_local! {
-            static GOT: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
-        }
-        fn setup() -> Engine {
-            let mut e = rig();
-            e.register(0x00aa_44c0, |_, _| ret(0x4000));
-            nvse::compile_hooks::install(&mut e);
-            script(&mut e);
-            command(&mut e, b"GetV", 0x1000);
-            let p = parameters(&mut e, &[(1, 1)]);
-            e.mem.set_u16(SCRIPT_COMMANDS + 0x12, 1);
-            e.mem.set_u32(SCRIPT_COMMANDS + 0x14, p);
-            e.mem.set_u32(SCRIPT_COMMANDS + 0x1c, 0x005b_1ba0);
-            e.mem.set_u8(PARAMETER_TYPES + 8, 1);
-            e.register(IS_AN_INTEGER, |_, _| ret(1));
-            e.register(TEXT_TO_INTEGER, |_, _| ret(7));
-            e
-        }
-        let source = b"GetV 7\r\nGetV\r\n";
-        // By hand, as CompileScriptEx sets the buffer up.
-        let mut e = setup();
-        let s = e.mem.alloc(0x60);
-        let d = data(&mut e);
-        e.mem.set_u8(d + 0x18, 1);
-        let block = e.mem.u32(d + 0x20);
-        e.mem.set_u8(block, 0x1d);
-        e.mem.set_u32(d + 0x24, 4);
-        e.mem.set_u32(d + 8, 1);
-        e.mem.set_u32(d + 0x4c, s);
-        let t = text(&mut e, source);
-        e.mem.set_u32(d, t);
-        e.mem.set_u32(s + 0x2c, t);
+    fn compile_writes_each_command_line() {
+        let mut e = rig();
+        let (s, d) = get_v_compile(&mut e, b"GetV 7\r\nGetV\r\n");
         assert!(e.call(0x005a_eb90, &[0, s, d]).bool());
-        let want = e.mem.bytes(e.mem.u32(d + 0x20), e.mem.u32(d + 0x24));
-        assert_eq!(want[..4], [0x1d, 0, 0, 0]);
-        assert!(want.len() > 4);
-        // Through CompileScriptEx, the buffer's bytes taken when it is destroyed.
-        for (input, compiles) in [(&source[..], true), (&b"zzz\r\n"[..], false)] {
-            let mut e = setup();
-            e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(1))));
-            e.register(0x0040_1030, ok);
-            e.register(0x005a_a0f0, |_, a| ret(a[0]));
-            e.register(0x005a_a1a0, ok);
-            e.register(0x0046_4d30, ok);
-            e.mem.set_u32(CONSOLE, 0x0118_0f80);
-            e.register(0x0071_b160, |_, _| ret(CONSOLE));
-            e.register(0x005a_e5c0, |e, a| {
-                let bytes = e.mem.bytes(e.mem.u32(a[0] + 0x20), e.mem.u32(a[0] + 0x24));
-                GOT.with(|g| *g.borrow_mut() = bytes);
-                Ret::default()
-            });
-            let script = nvse::compile_script::compile_script_ex(&mut e, input, Some(b"T"), false);
-            assert_eq!(script != 0, compiles);
+        assert_eq!(
+            e.mem.bytes(e.mem.u32(d + 0x20), e.mem.u32(d + 0x24)),
+            GET_V_LINES
+        );
+        assert_eq!((errors(&e), e.mem.u32(d + 0x14)), (vec![], 0));
+    }
+
+    /// A text compiled onto data that holds a script's name line already (`1D 00 00 00`), as a
+    /// partial script: its lines follow those bytes. An unknown command fails it.
+    #[test]
+    fn a_partial_script_compiles_after_the_bytes_it_has() {
+        for (input, compiles) in [(&b"GetV 7\r\nGetV\r\n"[..], true), (b"zzz\r\n", false)] {
+            let mut e = rig();
+            let (s, d) = get_v_compile(&mut e, input);
+            let output = e.mem.u32(d + 0x20);
+            e.mem.write(output, &[0x1d, 0, 0, 0]);
+            e.mem.set_u32(d + 0x24, 4);
+            e.mem.set_u32(d + 8, 1);
+            e.mem.set_u32(d + 0x4c, s);
+            assert_eq!(e.call(0x005a_eb90, &[0, s, d]).bool(), compiles);
             if compiles {
-                assert_eq!(GOT.with(|g| g.borrow().clone()), want);
+                assert_eq!(
+                    e.mem.bytes(output, e.mem.u32(d + 0x24)),
+                    [&[0x1d, 0, 0, 0][..], &GET_V_LINES].concat()
+                );
+            } else {
+                assert_eq!(errors(&e), vec![TEXT_COMMAND_NOT_FOUND]);
             }
         }
     }

@@ -125,23 +125,10 @@ terms, whose notice must be kept:
   exactly as the library the game ships with. Their copyright and licence
   notice is in [crates/vorbis/LICENSE-libvorbis](crates/vorbis/LICENSE-libvorbis),
   and each file that follows them says so in its first lines.
-- `ValidateRegex`'s pattern check in `crates/nvse/src/commands/string.rs` (module
-  `regex_check`) is derived from the Microsoft C++ Standard Library's `<regex>` (MSVC
-  14.50, the version compiled into xNVSE 6.4.9), translated to Rust and modified to keep
-  only the parse that decides its errors (Microsoft Corporation, Apache-2.0 WITH
-  LLVM-exception). The copyright line and licence are in
-  [crates/nvse/LICENSE-msvc-stl](crates/nvse/LICENSE-msvc-stl), and the module says so
-  in its first lines. Three more pieces of `crates/nvse` come from the same library under the
-  same notice: `std::sort` (`<algorithm>`) in `src/commands/ui.rs` and the directory walk
-  (`<filesystem>`) in `src/compile_script.rs`, both translated, and the `std::unordered_map`
-  model in `src/newlang/msvc.rs`, which follows `<xhash>` (MSVC 14.44).
-- `crates/nvse` translates parts of xNVSE 6.4.9 (GPL-3.0; its authors are named in
-  [crates/nvse/NOTICE](crates/nvse/NOTICE)). Two pieces of it come from code xNVSE carries
-  under other licences: the vector and quaternion commands in `src/commands/algohol.rs` from
-  Algohol (Copyright (c) 2007 entim, MIT licence:
-  [crates/nvse/LICENSE-algohol](crates/nvse/LICENSE-algohol)), and the MT19937 generator in
-  `src/mt19937.rs` from Makoto Matsumoto's and Takuji Nishimura's reference code (BSD 3-clause
-  licence: [crates/nvse/LICENSE-mt19937](crates/nvse/LICENSE-mt19937)).
+- The engine crates and `crates/host` hold parts that follow xNVSE 6.4.9 (GPL-3.0), translated
+  to Rust: the places where it patches the game, the state those places read and some of its
+  fixes. Its authors are named in
+  [crates/engine-core/NOTICE-nvse](crates/engine-core/NOTICE-nvse).
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

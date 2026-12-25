@@ -1996,18 +1996,6 @@ DirectXTex (Microsoft)
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
 
-Microsoft C++ Standard Library (Microsoft)
-  License: Apache-2.0 WITH LLVM-exception
-  Repository: https://github.com/microsoft/STL
-  Used for: crates/nvse (src/commands/string.rs, regex_check), the check behind xNVSE's ValidateRegex. The STL's regex parser (the _Parser of <regex>, as MSVC 14.50 compiles it into xNVSE 6.4.9) was translated to Rust and reduced to the parse, so a pattern is refused with the same error as in xNVSE; nothing is matched.
-  Used for: crates/nvse, three more pieces from the same library under the same notice: std::sort of <algorithm> (src/commands/ui.rs) and the directory walk of <filesystem> (src/compile_script.rs), both translated to Rust, and the model of std::unordered_map after <xhash> (src/newlang/msvc.rs).
-  Bundled license files:
-    LICENSE-msvc-stl
-  Notice:
-    Copyright (c) Microsoft Corporation.
-    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-    Modified: translated to Rust, reduced to the parse, made to answer as MSVC 14.50.
-
 DXVK v3.1.1 (Philip Rebohle and contributors)
   License: zlib/libpng
   Repository: https://github.com/doitsujin/dxvk

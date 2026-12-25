@@ -6,11 +6,6 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-# The script extender that can be built into the game program (src/extenders). Not by default: the
-# game as it is released does not have it.
-[features]
-nvse = ["dep:nvse"]
-
 [dependencies]
 # The profile files' sections and lines (first_profile.rs; Play.exe's own code), on every system for
 # its tests; only Linux and macOS write with it.
@@ -28,9 +23,6 @@ d3d9-wgpu = { path = "../d3d9-wgpu" }
 # The play loop's patched functions, registered over the engine's own at start-up
 # (crates/play-patch; empty on main).
 play-patch = { path = "../play-patch" }
-# xNVSE (ADR-0016), with the feature `nvse`: its commands and what they run on, installed
-# after the fix rows.
-nvse = { path = "../nvse", optional = true }
 # The load order the game's forms are read from (`player_move`).
 esm = { path = "../esm" }
 # zlib's inflate on the host for the game's compressed archives and records (`native_inflate`).

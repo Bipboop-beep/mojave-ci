@@ -16,9 +16,8 @@
 # - THIRD-PARTY-NOTICES.txt has an entry `NAME VERSION` for each crates.io package of Cargo.lock;
 # - every crates.io crate of the program has its folder distribution/licenses/NAME-VERSION;
 # - none of the program's crates is the script extender (nvse) or one of its plugins (jip,
-#   johnnyguitar, uio): a package is the game alone. nvse is built in only with a feature of host
-#   and nv-viewer that no package has on; jip, johnnyguitar and uio are gone from the repository
-#   and stay refused. A crate is one of them by its name, and a path crate also by a
+#   johnnyguitar, uio): a package is the game alone. All four are gone from the repository and
+#   stay refused. A crate is one of them by its name, and a path crate also by a
 #   name that starts with one of those four and "-" or "_" (nvse-core), or by a folder on its
 #   path inside the repository that is named so (crates/nvse, crates/nvse/core,
 #   crates/nvse-core), under any name;
@@ -116,7 +115,7 @@ extenders=$(plain "$list" | ROOT=$root awk '
         }
         if (found) print $1
     }' | sort -u | tr '\n' ' ')
-[ -z "$extenders" ] || problem "the program is built with the script extender, a plugin of it or a crate named like one, and a package is the game alone (is a feature of host or nv-viewer on?): $extenders"
+[ -z "$extenders" ] || problem "the program is built with the script extender, a plugin of it or a crate named like one, and a package is the game alone: $extenders"
 
 tab=$(printf '\t')
 outside=''

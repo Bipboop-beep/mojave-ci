@@ -7,11 +7,6 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
-# The script extender that can be built into the game program: crates/host's feature of the same name.
-# Not by default: the game as it is released does not have it.
-[features]
-nvse = ["host/nvse"]
-
 [dependencies]
 # The game's own translated code (crates/engine), started on the player's FalloutNV.exe.
 host = { path = "../crates/host" }

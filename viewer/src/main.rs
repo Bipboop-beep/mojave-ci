@@ -113,9 +113,9 @@ fn install_mods(raw: &[OsString]) {
                 game,
                 installs,
                 loose,
-                // What an installer that asks for a script extender is told: the ones this
-                // build has, none in the game as it is released.
-                extenders: host::extenders::provided(),
+                // What an installer that asks for a script extender is told: the game program
+                // has none.
+                extenders: Vec::new(),
                 play_with_mods: if cfg!(windows) {
                     "choose \"Play with mods\"".to_owned()
                 } else {

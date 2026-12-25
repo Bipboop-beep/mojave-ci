@@ -1,6 +1,10 @@
-This crate translates parts of xNVSE, the New Vegas Script Extender, into Rust (ADR-0016).
-Source: xNVSE 6.4.9,
-https://github.com/xNVSE/NVSE, commit 0ccd23a. No C++ is included.
+The engine crates (crates/engine-*) and crates/host hold parts that follow xNVSE, the New Vegas
+Script Extender, in Rust: the places where it patches the game, the state those places read and
+some of its fixes. Source: xNVSE 6.4.9, https://github.com/xNVSE/NVSE, commit 0ccd23a. No C++ is
+included.
+
+xNVSE is licensed under the GNU General Public License, version 3 (the same text as this
+repository's LICENSE), and these parts are distributed under it.
 
 Credits, as xNVSE's README gives them:
 
@@ -33,7 +37,3 @@ xNVSE's src/common is under this notice, kept as it is:
 
      3. This notice may not be removed or altered from any source
      distribution.
-
-Third-party code inside xNVSE keeps its own licence, in a file beside this NOTICE: the MT19937
-generator (BSD 3-clause, `LICENSE-mt19937`), translated in `src/mt19937.rs` for `Rand` (and later
-`PickOneOf`); Algohol (MIT, `LICENSE-algohol`), translated in `src/commands/algohol.rs`.

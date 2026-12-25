@@ -21,7 +21,6 @@ pub mod cell_offsets;
 pub mod crash_fixes;
 pub mod direct_files;
 pub mod draw_thread;
-pub mod extenders;
 pub mod fader_cover;
 pub mod first_profile;
 pub mod fixes;
@@ -91,10 +90,8 @@ impl Drop for Host {
     }
 }
 
-/// The rows and the extender a build may have ([`extenders`]; none in the game as it is released),
-/// in their order (`start_up_tests` pins it): the rows first, since a row may set a flag the
-/// extender reads as it installs, and its wraps go over what the rows registered.
-pub(crate) fn install_rows_and_extenders(engine: &mut Engine, choice: &fixes::Choice) {
+/// The rows of the choice, then what every preset has, in their order (`start_up_tests` pins it).
+pub(crate) fn install_rows(engine: &mut Engine, choice: &fixes::Choice) {
     // What differs from the exe in this run, registered over the translations (docs/FIXES.md).
     fixes::install(engine, choice);
     // zlib's inflate on the host decoder (unless `NV_NATIVE_INFLATE=0`): the same bytes out, in every
@@ -109,8 +106,6 @@ pub(crate) fn install_rows_and_extenders(engine: &mut Engine, choice: &fixes::Ch
     // names it, in every preset: nv-rs starts no launcher, and `main` stopped its workers for
     // good before asking for one ([`launcher`], issue #935).
     launcher::install(engine);
-    // The plugins this build has, after the rows.
-    extenders::install(engine);
 }
 
 impl Host {
@@ -162,7 +157,7 @@ impl Host {
         for (address, function) in play_patch::funcs() {
             engine.register(address, function);
         }
-        install_rows_and_extenders(&mut engine, choice);
+        install_rows(&mut engine, choice);
         eprintln!("{}", choice.describe());
         if let Some(note) = &choice.ini_note {
             eprintln!("{note}");

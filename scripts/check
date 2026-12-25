@@ -72,9 +72,9 @@ ROOTS = [
 ]  # fmt: skip
 OTHER_PROGRAMS = ("crates/bsa/", "crates/frame-model/", "crates/nvinspect/", "crates/nv-launcher/")
 AROUND_THE_ENGINE = (
-    "viewer/", "crates/host/", "crates/play-patch/",
-    "crates/nvse/", "crates/fomod/", "crates/game-folders/", "crates/game-profile/",
-    "crates/mod-archive/", "crates/mod-chooser/", "crates/mod-install/", "distribution/",
+    "viewer/", "crates/host/", "crates/play-patch/", "crates/fomod/", "crates/game-folders/",
+    "crates/game-profile/", "crates/mod-archive/", "crates/mod-chooser/", "crates/mod-install/",
+    "distribution/",
 )  # fmt: skip
 INCLUDED_BY_THE_ENGINE = ("viewer/mci.ico",)
 COMPARISON = ("research/nv-oracle/", "research/original-check/")
