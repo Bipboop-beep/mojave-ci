@@ -15716,6 +15716,24 @@ fn put_roulette_idle_betting(e: &mut Engine, words: &[u32]) {
     put_roulette_idle(e, words, 4);
 }
 
+/// The `_X` and `_Value` trait ids the roulette menu keeps (`011da86c`, `011da870`), as two
+/// different words.
+const ROULETTE_X_TRAIT: u32 = 0x7c01;
+const ROULETTE_VALUE_TRAIT: u32 = 0x7c02;
+
+/// Betting with the current bet over the chips left (105 chips, 100 bet, a current bet of 10,
+/// the minimum 5), as after a lower to the minimum (`007bd17a`): the idle's clamp
+/// (`007beb68`) sets the current bet to 5 and shows it, and the menu stays open.
+fn put_roulette_idle_bet_over_chips(e: &mut Engine, words: &[u32]) {
+    put_roulette_idle(e, words, 4);
+    let menu = words[0];
+    e.mem.set_u32(menu + 0x3fe8, 10); // iCurrentBet
+    e.mem.set_u32(menu + 0x3fec, 0x64); // iTotalBet
+    e.mem.set_u32(menu + 0x3ff0, 0x69); // iChipCount
+    e.mem.set_u32(0x011d_a86c, ROULETTE_X_TRAIT);
+    e.mem.set_u32(0x011d_a870, ROULETTE_VALUE_TRAIT);
+}
+
 fn put_roulette_idle_closing(e: &mut Engine, words: &[u32]) {
     put_roulette_idle(e, words, 5);
     // The casino's item id is null, so the form lookup has nothing to look up.
@@ -15781,6 +15799,68 @@ fn roulette_do_idle_betting_diff() {
     .max_calls(4000)
     .run()
     .assert_same();
+}
+
+#[test]
+fn roulette_do_idle_bet_over_chips_diff() {
+    Diff::new(engine_core::entry!(
+        0x007b_d2a0,
+        interface::roulette_menu::roulette_menu_do_idle(Ptr)
+    ))
+    .in_arena_after(
+        &[Arg::Object],
+        ROULETTE_CALLEES,
+        ROULETTE_IDLE_PLAIN,
+        put_roulette_idle_bet_over_chips,
+    )
+    .max_calls(4000)
+    .run()
+    .assert_same();
+}
+
+/// The idle of [`put_roulette_idle_bet_over_chips`] on the menu at object 3, natively (`typed`)
+/// or translated: how many pokes and integer sets name `_Value`'s trait, and the last value set.
+fn roulette_idle_value_trait_writes(typed: bool) -> (u32, u32, u32) {
+    const SEEN: u32 = 0x0700_0000;
+    let menu = arena::object(3);
+    let mut e = Engine::new_untyped_for_test();
+    arena::world(&mut e, 1, ROULETTE_CALLEES, &[]);
+    put_roulette_idle_bet_over_chips(&mut e, &[menu]);
+    e.map(SEEN, 0x1000);
+    e.register_double(0x00a0_1290, |e, w| {
+        if w[1] == ROULETTE_VALUE_TRAIT {
+            let pokes = e.mem.u32(SEEN);
+            e.mem.set_u32(SEEN, pokes + 1);
+        }
+        Ret::default()
+    });
+    e.register_double(0x0070_0320, |e, w| {
+        if w[1] == ROULETTE_VALUE_TRAIT {
+            let sets = e.mem.u32(SEEN + 4);
+            e.mem.set_u32(SEEN + 4, sets + 1);
+            e.mem.set_u32(SEEN + 8, w[2]);
+        }
+        Ret::default()
+    });
+    if typed {
+        interface::roulette_menu::roulette_menu_do_idle(&mut e, Ptr::new(menu));
+    } else {
+        e.call(0x007b_d2a0, &[menu]);
+    }
+    (e.mem.u32(SEEN), e.mem.u32(SEEN + 4), e.mem.u32(SEEN + 8))
+}
+
+#[test]
+fn roulette_do_idle_clamps_the_bet_into_value() {
+    // 007beb9a and 007bebbb: the clamped bet (105 - 100) is poked and set through `_Value`'s
+    // trait (011da870), not `_X`'s (011da86c).
+    for typed in [false, true] {
+        assert_eq!(
+            roulette_idle_value_trait_writes(typed),
+            (1, 1, 5),
+            "typed: {typed}"
+        );
+    }
 }
 
 #[test]
