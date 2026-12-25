@@ -221,6 +221,7 @@ usage() {
 opt_game=''
 opt_forget=0
 opt_import=0
+import_status=0
 opt_check=0
 opt_mods=0
 opt_manager=0
@@ -607,6 +608,7 @@ copy_saves() { # FROM-NAME FOLDER
         if put_pair "$from" "$co" "$to" "$to_co"; then
             copied=$((copied + 1))
         else
+            import_status=1
             say "Could not copy $name (MCI's own $name, if any, is as it was)."
         fi
     done 4<<EOF
@@ -632,7 +634,7 @@ fi
 # --import-saves (the launcher's Import saves, as Windows' Play.exe --import-saves): the copy
 # only; the game is started by a plain ./play.sh (or the launcher's Play).
 if [ "$opt_import" = 1 ]; then
-    exit 0
+    exit "$import_status"
 fi
 if [ "$profile" = mods ] && ! has_own_saves; then
     say "Saves made with mods are kept apart from your other MCI saves, in $saves. To copy saves from Steam's Proton folder into them: ./play.sh --mods --import-saves"

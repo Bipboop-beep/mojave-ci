@@ -139,7 +139,8 @@ out=$(answer 'yes\n' 2>&1)
 check "2 not asked again" '! printf "%s" "$out" | grep -q "Type yes to copy"'
 
 # 3. --import-saves, yes: the saves and the co-save copied, the other file not.
-out=$(answer 'yes\n' --import-saves 2>&1)
+out=$(answer 'yes\n' --import-saves 2>&1); st=$?
+check "3 successful import status" '[ $st = 0 ]'
 check "3 save copied" '[ "$(cat "$S2/Save 1.fos")" = one ] && [ "$(cat "$S2/Save 2.fos")" = two ]'
 check "3 co-save copied" '[ "$(cat "$S2/Save 1.nvse")" = co ]'
 check "3 other file left" '[ ! -e "$S2/notes.txt" ]'
@@ -163,7 +164,8 @@ check "4 stray co-save removed" '[ "$(cat "$S2/Save 2.fos")" = two ] && [ ! -e "
 echo mine >"$S2/Save 1.fos"
 echo mine-co >"$S2/Save 1.nvse"
 mkdir -p "$S2/Save 1.nvse.part/x"
-out=$(answer 'yes\nyes\n' --import-saves 2>&1)
+out=$(answer 'yes\nyes\n' --import-saves 2>&1); st=$?
+check "4 failed import status" '[ $st = 1 ]'
 check "4 old pair kept on a failure" '[ "$(cat "$S2/Save 1.fos")" = mine ] && [ "$(cat "$S2/Save 1.nvse")" = mine-co ]'
 check "4 failure said" 'printf "%s" "$out" | grep -q "Could not copy Save 1.fos"'
 check "4 nothing left beside" '[ ! -e "$S2/Save 1.fos.part" ] && [ ! -e "$S2/Save 1.fos.old" ]'
