@@ -1,45 +1,11 @@
 //! Finding the player's game: Steam, GOG and Epic installs, read only. The parsers are plain
 //! functions over text, so they are tested without those stores on this PC.
 use super::win;
+use game_folders::{library_paths, vdf_values};
 use std::path::{Path, PathBuf};
 
 /// Steam's app ids of Fallout: New Vegas (the main one and the one sold in some regions).
 const STEAM_APPS: [u32; 2] = [22380, 22490];
-
-/// The quoted strings of a Steam `.vdf` or `.acf` file, in order, `\\` read as `\`.
-pub fn vdf_strings(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '"' {
-            continue;
-        }
-        let mut s = String::new();
-        while let Some(c) = chars.next() {
-            match c {
-                '"' => break,
-                '\\' => {
-                    if let Some(next) = chars.next() {
-                        s.push(next);
-                    }
-                }
-                other => s.push(other),
-            }
-        }
-        out.push(s);
-    }
-    out
-}
-
-/// The value after each `key` in a `.vdf`: its `"key" "value"` pairs, any case.
-pub fn vdf_values(text: &str, key: &str) -> Vec<String> {
-    let strings = vdf_strings(text);
-    strings
-        .windows(2)
-        .filter(|pair| pair[0].eq_ignore_ascii_case(key))
-        .map(|pair| pair[1].clone())
-        .collect()
-}
 
 /// One string field of an Epic `.item` manifest (JSON), `\\` read as `\`.
 pub fn json_string(text: &str, field: &str) -> Option<String> {
@@ -80,7 +46,7 @@ fn steam_candidates() -> Vec<PathBuf> {
     for root in &roots {
         libraries.push(root.clone());
         if let Ok(text) = std::fs::read_to_string(root.join("steamapps\\libraryfolders.vdf")) {
-            libraries.extend(vdf_values(&text, "path").into_iter().map(PathBuf::from));
+            libraries.extend(library_paths(&text));
         }
     }
     let mut out = Vec::new();
@@ -188,10 +154,15 @@ mod tests {
 	{
 		"path"		"D:\\Games \"Steam\""
 	}
+	"2"		"E:\\OldLibrary"
 }"#;
         assert_eq!(
-            vdf_values(text, "path"),
-            ["C:\\Program Files (x86)\\Steam", "D:\\Games \"Steam\""]
+            library_paths(text),
+            [
+                PathBuf::from(r"C:\Program Files (x86)\Steam"),
+                PathBuf::from(r#"D:\Games "Steam""#),
+                PathBuf::from(r"E:\OldLibrary"),
+            ]
         );
     }
 
