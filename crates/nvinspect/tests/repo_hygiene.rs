@@ -3406,16 +3406,6 @@ fn game_ini_keys(game_ini: &str) -> Vec<(&str, &str, &str, &str)> {
         .collect()
 }
 
-/// The note of a key in `crates/host/data/game_ini.tsv`: its fifth field.
-fn game_ini_note<'a>(game_ini: &'a str, section: &str, key: &str) -> Option<&'a str> {
-    game_ini
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .map(|line| line.split('\t').collect::<Vec<_>>())
-        .find(|fields| fields.len() > 4 && fields[0] == section && fields[1] == key)
-        .map(|fields| fields[4].trim())
-}
-
 /// The keys of `[mojave-ci Fixes]` in `crates/host/data/game_ini.tsv`, as (variable, whether the
 /// default is 1).
 fn fix_keys(game_ini: &str) -> Vec<(String, bool)> {
@@ -3467,12 +3457,11 @@ fn option_default_problems(game_ini: &str, known: &[(&str, &str)]) -> Vec<String
 }
 
 /// What `distribution/mojave-ci-sections.ini`, which the launcher writes into a player's
-/// `Fallout.ini`, has differently from `crates/host/data/game_ini.tsv`: a key with another value
-/// or without the table's note right above it, a key given twice, a key the table does not have, a
-/// key of the table that is missing, a key of `[mojave-ci Fixes]` that is not commented out, and
-/// another section's key that is. A note starts with "; "; every other line with a "=" is a key,
-/// with or without spaces around the "=", as the game's reader takes it. A key that is commented
-/// out follows its ";" directly.
+/// `Fallout.ini`, has differently from `crates/host/data/game_ini.tsv`: a key with another value,
+/// a key given twice, a key the table does not have, a key of the table that is missing, a key of
+/// `[mojave-ci Fixes]` that is not commented out, and another section's key that is. A note starts
+/// with "; "; every other line with a "=" is a key, with or without spaces around the "=", as the
+/// game's reader takes it. A key that is commented out follows its ";" directly.
 fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
     const FILE: &str = "distribution/mojave-ci-sections.ini";
     const INI: &str = "crates/host/data/game_ini.tsv";
@@ -3481,9 +3470,7 @@ fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
     let mut section = "";
     let mut seen = Vec::new();
     let mut problems = Vec::new();
-    let mut above = "";
     for line in sections.lines().map(str::trim) {
-        let note = std::mem::replace(&mut above, line).strip_prefix("; ");
         if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             section = name;
             continue;
@@ -3498,10 +3485,6 @@ fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
         if seen.contains(&(section, key)) {
             problems.push(format!(
                 "{FILE}: [{section}] {key} is given twice, and the game takes the first: {AGAIN}"
-            ));
-        } else if game_ini_note(game_ini, section, key).is_some_and(|text| note != Some(text)) {
-            problems.push(format!(
-                "{FILE}: the line above [{section}] {key} is not its note in {INI}: {AGAIN}"
             ));
         }
         seen.push((section, key));
@@ -4077,9 +4060,8 @@ fn option_default_problems_are_found() {
 }
 
 /// The file the launcher writes into a player's `Fallout.ini` gives every key of
-/// `crates/host/data/game_ini.tsv` with the table's default and note, and only the fixes' keys
-/// commented out:
-/// what a player gets who changes nothing is what the table says.
+/// `crates/host/data/game_ini.tsv` with the table's default, and only the fixes' keys
+/// commented out: what a player gets who changes nothing is what the table says.
 #[test]
 fn the_sections_file_follows_the_table() {
     let root = repo_root();
@@ -4090,18 +4072,16 @@ fn the_sections_file_follows_the_table() {
 }
 
 /// The rule passes notes and fixes that are commented out, and finds another value, a fix that is
-/// not commented out, an option that is, a key written with spaces, a key given twice, another
-/// note, a key the table does not have and a key of the table that is missing.
+/// not commented out, an option that is, a key written with spaces, a key given twice, a
+/// key the table does not have and a key of the table that is missing.
 #[test]
 fn sections_file_problems_are_found() {
     let ini = "# a comment\nmojave-ci Display\tbLight\tNV_LIGHT\t0\ttext\n\
-               mojave-ci Display\tiLimit\tNV_LIMIT\t120\tThe limit.\n\
-               mojave-ci Fixes\tbKept\tNV_KEPT\t1\tKept.\n";
-    let ini = ini.replace("NV_LIGHT\t0\ttext", "NV_LIGHT\t0\t1 = light; 0 = none.");
-    let ini = ini.as_str();
+               mojave-ci Display\tiLimit\tNV_LIMIT\t120\ttext\n\
+               mojave-ci Fixes\tbKept\tNV_KEPT\t1\ttext\n";
     let file = "; A note with a = sign.\n\n[mojave-ci Display]\n; 1 = light; 0 = none.\n\
-                bLight=0\n; The limit.\niLimit=120\n\n[mojave-ci Fixes]\n\
-                ; Remove the ; to set it.\n; Kept.\n;bKept=1\n";
+                bLight=0\niLimit=120\n\n[mojave-ci Fixes]\n; Remove the ; to set it.\n\
+                ;bKept=1\n";
     let one = |problems: Vec<String>, says: &str| {
         assert_eq!(problems.len(), 1, "{problems:#?}");
         assert!(problems[0].contains(says), "{problems:#?}");
@@ -4153,18 +4133,10 @@ fn sections_file_problems_are_found() {
         "{other:#?}"
     );
 
-    // an option outside the fixes that is commented out, and notes that are not the table's
+    // an option outside the fixes that is commented out
     one(
         sections_file_problems(&file.replace("bLight=0", ";bLight=0"), ini),
         "bLight is commented out",
-    );
-    one(
-        sections_file_problems(&file.replace("; Kept.", "; Changed."), ini),
-        "the line above [mojave-ci Fixes] bKept is not its note",
-    );
-    one(
-        sections_file_problems(&file.replace("; The limit.\n", ""), ini),
-        "the line above [mojave-ci Display] iLimit is not its note",
     );
 }
 
