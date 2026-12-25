@@ -164,9 +164,9 @@ fn read_tree(br: &mut BitReader) -> Tree {
         // An explicit list of the first symbols; the rest follow in order.
         let mut seen = [false; 16];
         let mut len = br.bits(3) as usize;
-        for i in 0..=len {
+        for sym in tree.syms.iter_mut().take(len + 1) {
             let s = br.bits(4) as u8;
-            tree.syms[i] = s;
+            *sym = s;
             seen[s as usize] = true;
         }
         for (i, &was) in seen.iter().enumerate() {
@@ -437,8 +437,8 @@ impl Decoder {
         ];
         for (i, len) in lens.into_iter().enumerate() {
             if i == COLORS {
-                for t in 0..16 {
-                    self.col_high[t] = read_tree(br);
+                for slot in &mut self.col_high {
+                    *slot = read_tree(br);
                 }
                 self.col_last = 0;
             }

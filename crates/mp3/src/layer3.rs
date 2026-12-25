@@ -80,9 +80,8 @@ pub(crate) fn read_side_info(header: &FrameHeader, bytes: &[u8]) -> Result<SideI
         }
         2
     };
-    for gr in 0..granules {
-        for ch in 0..channels {
-            let g = &mut si.granules[gr][ch];
+    for granule in si.granules.iter_mut().take(granules) {
+        for g in granule.iter_mut().take(channels) {
             g.part2_3_length = r.read(12) as usize;
             g.big_values = r.read(9) as usize;
             if g.big_values > LINES / 2 {

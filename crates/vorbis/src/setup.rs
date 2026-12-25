@@ -272,12 +272,12 @@ impl Info {
                 return None;
             }
             f.class_book[j] = book as usize;
-            for k in 0..(1usize << subs) {
+            for slot in f.class_subbook[j].iter_mut().take(1usize << subs) {
                 let sb = b.read(8) - 1;
                 if sb < -1 || sb >= self.books.len() as i32 {
                     return None;
                 }
-                f.class_subbook[j][k] = sb;
+                *slot = sb;
             }
         }
         f.mult = b.read(2) + 1;
@@ -315,8 +315,7 @@ impl Info {
         for i in 0..n - 2 {
             let (mut lo, mut hi, mut lx, mut hx) = (0usize, 1usize, 0i32, range);
             let currentx = f.postlist[i + 2];
-            for j in 0..i + 2 {
-                let x = f.postlist[j];
+            for (j, &x) in f.postlist.iter().enumerate().take(i + 2) {
                 if x > lx && x < currentx {
                     lo = j;
                     lx = x;
