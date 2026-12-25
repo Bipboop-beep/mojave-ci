@@ -303,11 +303,13 @@ pub fn first_start_with(
         .map(|b| Settings::parse(&settings::decode(&b)));
     let facts = table_facts(table);
     let read = |file: &Result<Option<Vec<u8>>, String>| file.as_ref().ok().cloned().flatten();
+    let preset =
+        |name| game_folders::find_child(game_folder, name).and_then(|p| std::fs::read(p).ok());
     let outcome = prepare(&Inputs {
         ini: read(&ini),
         prefs: read(&prefs),
-        default_ini: std::fs::read(game_folder.join("Fallout_default.ini")).ok(),
-        high_ini: std::fs::read(game_folder.join("high.ini")).ok(),
+        default_ini: preset("Fallout_default.ini"),
+        high_ini: preset("high.ini"),
         pending: pending.as_ref(),
         desktop: facts.desktop,
         screen: facts.screen,
@@ -800,6 +802,23 @@ mod tests {
         assert!(profile.join("Fallout.ini").is_dir());
         assert!(profile.join("FalloutPrefs.ini").is_file());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn first_start_finds_both_presets_in_any_case() {
+        let (root, profile, game) = scratch("preset-case");
+        let seed = |dir: &std::path::Path| {
+            first_start_with(dir, &game, None, "", &plain_write, &plain_rename).unwrap();
+            ["Fallout.ini", "FalloutPrefs.ini"].map(|name| std::fs::read(dir.join(name)).unwrap())
+        };
+        let expected = seed(&profile);
+        for name in ["Fallout_default.ini", "high.ini"] {
+            std::fs::rename(game.join(name), game.join(name.to_ascii_uppercase())).unwrap();
+        }
+        let other = root.join("other");
+        std::fs::create_dir(&other).unwrap();
+        assert_eq!(seed(&other), expected);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     /// settings.ini is moved aside once both files hold its choices: applied once.
