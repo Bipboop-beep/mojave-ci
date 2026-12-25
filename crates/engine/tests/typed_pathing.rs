@@ -49492,6 +49492,71 @@ fn b28_rotate_back() {
     }
 }
 
+/// `006a0520`/`006a0580` on `this` and `other` under the control word `word`: `this` after it.
+fn rotation_by_hand(
+    rotation: fn(&mut Engine, Ptr, Ptr) -> Ptr,
+    word: u16,
+    this: [u32; 2],
+    other: [u32; 2],
+) -> [u32; 2] {
+    let mut e = Engine::new_untyped_for_test();
+    let (at, by) = (e.mem.alloc(8), e.mem.alloc(8));
+    for (i, (t, o)) in (0u32..).zip(this.into_iter().zip(other)) {
+        e.mem.set_u32(at + 4 * i, t);
+        e.mem.set_u32(by + 4 * i, o);
+    }
+    engine_core::units::crt::set_x87_control_word(&mut e, word);
+    rotation(&mut e, Ptr::new(at), Ptr::new(by));
+    engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+    [e.mem.u32(at), e.mem.u32(at + 4)]
+}
+
+#[test]
+fn b28_rotate_as_the_exe() {
+    // Worked out from the exe's instructions by hand. Main thread, this (0, 2^-149) by other
+    // (2^-148, 3 * 2^-149): the FMUL at 006a0548 keeps y * oy = 3 * 2^-298 in the x87's exponent
+    // range, the FSUBP at 006a054b gives 0 - 3 * 2^-298 and the FSTP at 006a0550 stores -0 (float
+    // arithmetic underflows the product to +0 and stores +0). y * ox + x * oy stores +0.
+    assert_eq!(
+        rotation_by_hand(pov_search::rotate, MAIN_THREAD, [0, 1], [2, 3]),
+        [0x8000_0000, 0]
+    );
+    // Other threads, this (3 * 2^-149, -NaN 0xffffffff) by other (-0, NaN 0x7fffffff): where two
+    // NaNs of the same significand meet (y * oy at 006a0548, the FADDP at 006a0563) the x87 keeps
+    // the positive one, and either sum's NaN reaches the stores.
+    assert_eq!(
+        rotation_by_hand(
+            pov_search::rotate,
+            OTHER_THREADS,
+            [3, 0xffff_ffff],
+            [0x8000_0000, 0x7fff_ffff]
+        ),
+        [0x7fff_ffff, 0x7fff_ffff]
+    );
+}
+
+#[test]
+fn b28_rotate_back_as_the_exe() {
+    // Main thread, this (2^-149, 0) by other (2^-148, 3 * 2^-149): x * oy (006a05c0) is
+    // 3 * 2^-298 on the x87, the FSUBP at 006a05c3 gives 0 - 3 * 2^-298 and the FSTP at 006a05c8
+    // stores -0 (+0 in float arithmetic). x * ox + y * oy stores +0.
+    assert_eq!(
+        rotation_by_hand(pov_search::rotate_back, MAIN_THREAD, [1, 0], [2, 3]),
+        [0, 0x8000_0000]
+    );
+    // Other threads, the NaNs of `b28_rotate_as_the_exe`: the positive one wins at 006a05a8,
+    // 006a05ab and 006a05c3.
+    assert_eq!(
+        rotation_by_hand(
+            pov_search::rotate_back,
+            OTHER_THREADS,
+            [3, 0xffff_ffff],
+            [0x8000_0000, 0x7fff_ffff]
+        ),
+        [0x7fff_ffff, 0x7fff_ffff]
+    );
+}
+
 #[test]
 fn b28_run_pov_search() {
     for base in BY_THREAD {

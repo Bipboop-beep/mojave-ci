@@ -10,7 +10,7 @@ use super::layout::NavMeshTriangle;
 use super::{double_global, float, float_global, real, FAMILY};
 use crate::archives;
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_load32, x87_m32, x87_step};
 use engine_core::{args, typed_call, Engine};
 
 /// The vtable of `BSSimpleArray<AStarNode<NavMeshPOVSearchNode, NavMeshPOVSearchLink>,1024>`
@@ -442,33 +442,31 @@ pub fn orders_by_angle(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     }
 }
 
-/// The in-place 2D rotation of `base` by `other` at the running thread's precision `R`:
-/// `(x*ox - y*oy, y*ox + x*oy)` for [`rotate`], `(x*ox + y*oy, y*ox - x*oy)` for [`rotate_back`].
+/// The in-place 2D rotation of `base` by `other`: `(x*ox - y*oy, y*ox + x*oy)` for [`rotate`],
+/// `(x*ox + y*oy, y*ox - x*oy)` for [`rotate_back`]. Each step on the x87 ([`x87_step`]): on the
+/// main thread a product below the float range keeps its 24 bits until the store (`0 - tiny` stores
+/// -0, where float arithmetic gives +0), and where two NaNs meet the x87 picks the one it keeps.
 #[inline(always)]
-fn turn_in_place<R: Real>(e: &mut Engine, base: u32, other: u32, forward: bool) {
-    let x = real::<R>(f32::from_bits(e.mem.u32(base)));
-    let y = real::<R>(f32::from_bits(e.mem.u32(base + 4)));
-    let ox = real::<R>(f32::from_bits(e.mem.u32(other)));
-    let oy = real::<R>(f32::from_bits(e.mem.u32(other + 4)));
-    if forward {
-        e.mem.set_u32(base, float(x * ox - y * oy).to_bits());
-        e.mem.set_u32(base + 4, float(y * ox + x * oy).to_bits());
+fn turn_in_place(e: &mut Engine, base: u32, other: u32, forward: bool) {
+    let x = x87_load32(e.mem.u32(base));
+    let y = x87_load32(e.mem.u32(base + 4));
+    let ox = x87_m32(e.mem.u32(other));
+    let oy = x87_m32(e.mem.u32(other + 4));
+    let (xox, yoy) = (x87_step(x) * ox, x87_step(y) * oy);
+    let (yox, xoy) = (x87_step(y) * ox, x87_step(x) * oy);
+    let (first, second) = if forward {
+        (xox - yoy, yox + xoy)
     } else {
-        e.mem.set_u32(base, float(x * ox + y * oy).to_bits());
-        e.mem.set_u32(base + 4, float(y * ox - x * oy).to_bits());
-    }
+        (xox + yoy, yox - xoy)
+    };
+    e.mem.set_u32(base, first.single().to_bits());
+    e.mem.set_u32(base + 4, second.single().to_bits());
 }
 
 // Typed from 006a0520
 /// Rotates the 2D vector `this` by `other` in place (complex product). Returns `this`.
 pub fn rotate(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    let base = this.addr();
-    let other = other.addr();
-    if float_precision() {
-        turn_in_place::<f32>(e, base, other, true);
-    } else {
-        turn_in_place::<f64>(e, base, other, true);
-    }
+    turn_in_place(e, this.addr(), other.addr(), true);
     this
 }
 
@@ -476,13 +474,7 @@ pub fn rotate(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// Rotates the 2D vector `this` back by `other` in place (product with the conjugate). Returns
 /// `this`.
 pub fn rotate_back(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    let base = this.addr();
-    let other = other.addr();
-    if float_precision() {
-        turn_in_place::<f32>(e, base, other, false);
-    } else {
-        turn_in_place::<f64>(e, base, other, false);
-    }
+    turn_in_place(e, this.addr(), other.addr(), false);
     this
 }
 
