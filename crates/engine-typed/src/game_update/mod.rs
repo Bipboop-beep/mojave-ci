@@ -98,8 +98,8 @@
 //! memory context's entry and exit, the list removals, the sounds, the maps' iteration and every
 //! function of the engine below.
 //!
-//! **xNVSE.** It wraps none of these functions. `TES::UpdateCurrentGridCell` (`00452580`) stays by
-//! address. xNVSE calls `Script::Run` (`005ac1e0`) by address.
+//! **By address.** `TES::UpdateCurrentGridCell` (`00452580`) stays by address, and so does
+//! `Script::Run` (`005ac1e0`), which a script extender calls by address.
 //!
 //! **Which threads.** The script pass and the passes over the cells run on main; the grid's
 //! managed-node steps run under the world manager's step (`00453550`), and a reference's script run

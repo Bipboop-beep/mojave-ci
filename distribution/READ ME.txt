@@ -116,14 +116,14 @@ userdata\game\Documents\My Games\FalloutNV (and the same under userdata\mods), i
 Game threads
 ------------
 The game's threads (the main one, the AI, loading and sound) run side by side on your processor's
-cores, as in the original. If the game misbehaves in a way it didn't with the previous preview (it
-stops, hangs, or something acts oddly), open Play.exe's Settings, choose "One at a time (slower)" under Game
+cores, as in the original. If the game misbehaves in a way the original doesn't (it stops,
+hangs, or something acts oddly), open Play.exe's Settings, choose "One at a time (slower)" under Game
 threads, and please tell us. Settings keeps that choice in Fallout.ini as bSteppedThreads=1;
 with 0 the threads run side by side.
 
 The game's drawing is handed to a thread of its own (the original draws on its main thread), which
-makes busy places faster. If something looks wrong or the game stops in a way it didn't with the
-previous preview, open Play.exe's Settings, choose "Main thread (slower)" under Drawing thread, and please
+makes busy places faster. If something looks wrong or the game stops in a way the original
+doesn't, open Play.exe's Settings, choose "Main thread (slower)" under Drawing thread, and please
 tell us. Settings keeps that choice in Fallout.ini as bRenderThread=0; with 1 the drawing has its
 own thread.
 
@@ -136,8 +136,8 @@ instead, set bNotBackground=0 in Fallout.ini's [mojave-ci Threads] section.
 Renderer
 --------
 The game draws on Vulkan (on a graphics card without Vulkan, on Direct3D 12), with the original's
-shaders and look. If something looks wrong or the game stops while drawing in a way it didn't with
-the previous preview, open Play.exe's Settings, choose "Direct3D 9 (the original's)" under Renderer, and
+shaders and look. If something looks wrong or the game stops while drawing in a way the original
+doesn't, open Play.exe's Settings, choose "Direct3D 9 (the original's)" under Renderer, and
 please tell us. Settings keeps that choice in Fallout.ini as sRenderer=d3d9; with sRenderer=vulkan,
 or with no such line, the game draws on Vulkan. Where neither Vulkan nor Direct3D 12 can draw, the
 game draws with Direct3D 9 by itself.

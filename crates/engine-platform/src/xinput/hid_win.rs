@@ -40,7 +40,7 @@ pub fn start(db: Database, lists: DeviceLists) -> (HidPads, HidPads) {
     let mapped = HidPads::new();
     let (found, found_mapped) = (pads.clone(), mapped.clone());
     let _ = std::thread::Builder::new()
-        .name("nv-rs pads".into())
+        .name("MCI pads".into())
         .spawn(move || {
             let mut not_pads = HashSet::new();
             loop {

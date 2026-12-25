@@ -533,9 +533,9 @@ pub fn forget(folder: &Path) {
 /// Where a drive this system does not have lies: a folder that is never there (Debian's policy
 /// keeps `/nonexistent` absent, for exactly this use; macOS has none by default), so every path
 /// on such a drive answers as a missing file or folder.
-pub const ABSENT_DRIVES: &str = "/nonexistent/nv-rs drive";
+pub const ABSENT_DRIVES: &str = "/nonexistent/mojave-ci drive";
 
-/// [`ABSENT_DRIVES`]' path for `game` on the drive `drive`: `/nonexistent/nv-rs drive C/...`.
+/// [`ABSENT_DRIVES`]' path for `game` on the drive `drive`: `/nonexistent/mojave-ci drive C/...`.
 pub fn absent_drive_path(drive: char, game: &str) -> PathBuf {
     PathBuf::from(format!(
         "{ABSENT_DRIVES} {drive}{}",
@@ -580,7 +580,7 @@ fn refused(game: &str, why: NotHere) -> ! {
 
 /// Where a path naming a file's stream lies ([`NotHere::Stream`]): a folder that is never there,
 /// so it answers as missing.
-pub const NO_STREAMS: &str = "/nonexistent/nv-rs streams";
+pub const NO_STREAMS: &str = "/nonexistent/mojave-ci streams";
 
 /// This system's path for `game`, whose names read as `text` were refused for `why`: a stream is
 /// missing ([`NO_STREAMS`], said once in the run); the others stop the run ([`refused`]).
@@ -842,11 +842,11 @@ mod tests {
     fn another_drive_is_an_absent_drive() {
         assert_eq!(
             absent_drive_path('C', r"C:\Games\FNV\Data\x.esp"),
-            PathBuf::from("/nonexistent/nv-rs drive C/Games/FNV/Data/x.esp")
+            PathBuf::from("/nonexistent/mojave-ci drive C/Games/FNV/Data/x.esp")
         );
         assert_eq!(
             absent_drive_path('Q', r"q:\"),
-            PathBuf::from("/nonexistent/nv-rs drive Q/")
+            PathBuf::from("/nonexistent/mojave-ci drive Q/")
         );
     }
 
@@ -997,11 +997,11 @@ mod tests {
     fn a_stream_answers_as_missing() {
         assert_eq!(
             host_path(r"Z:\tmp\x.dds:s"),
-            PathBuf::from("/nonexistent/nv-rs streams/tmp/x.dds:s")
+            PathBuf::from("/nonexistent/mojave-ci streams/tmp/x.dds:s")
         );
         assert_eq!(
             host_folders(r"Z:\tmp\a:b"),
-            [PathBuf::from("/nonexistent/nv-rs streams/tmp/a:b")]
+            [PathBuf::from("/nonexistent/mojave-ci streams/tmp/a:b")]
         );
         assert!(host_path(r"Z:\home\me\Z:x").starts_with(NO_STREAMS));
     }

@@ -28,17 +28,17 @@ D3DX's are in `crates/d3dx-tex/data` and `crates/engine-platform/data/d3dx`.
 The repository hygiene test (`crates/nvinspect/tests/repo_hygiene.rs`) rejects
 the file types above.
 
-To run nv-rs you need your own legally obtained copy of Fallout: New Vegas.
-nv-rs reads that copy's `Data` folder at runtime and never modifies the
+To run MCI you need your own legally obtained copy of Fallout: New Vegas.
+MCI reads that copy's `Data` folder at runtime and never modifies the
 installation.
 
-In a Windows package, `app\FalloutNV.exe` is nv-rs's own program under that name
+In a Windows package, `app\FalloutNV.exe` is MCI's own program under that name
 (graphics drivers' game fixes and Windows' per-program sound go by the name), not
 the game's; the game's own program is read from the player's installation.
 
 ## How the game's behaviour is learned
 
-nv-rs reproduces the original game's behaviour. Its sources are the game's
+MCI reproduces the original game's behaviour. Its sources are the game's
 data files, recordings of the original game, and analysis of the game's
 program (`FalloutNV.exe`) with a decompiler. Since 2026-10-05 the maintainer
 has also allowed two further sources:

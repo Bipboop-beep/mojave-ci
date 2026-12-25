@@ -2613,12 +2613,12 @@ bSunShadowsCharacters=0
         assert_eq!(
             names,
             [
+                MANAGER_APPDATA_VARIABLE,
+                PROFILE_VARIABLE,
                 "NV_D3DX_CACHE",
                 "NV_PREFS_OUT",
                 "NV_REPORT_DIR",
                 "NV_REPORT_LOG",
-                MANAGER_APPDATA_VARIABLE,
-                PROFILE_VARIABLE,
                 "NV_SAVE_OUT",
                 "NV_SETTINGS",
                 "NV_SOUND",

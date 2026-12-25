@@ -1,9 +1,10 @@
 //! MCI's launcher: one window in the look of the game's own terminal (read from the player's
 //! installed game; the port's own plain look before the game is found), from which the player
 //! plays. On Windows it is the package's Play.exe and does what Play.exe did (crate::play); on
-//! Linux and macOS it is `mojave-ci` and runs the package's play.sh in its terminal (crate::play_unix).
+//! Linux and macOS it is `mojave-ci` and runs the package's play.sh in its terminal
+//! (crate::play_unix).
 //!
-//!   mojave-ci                       the start screen (the game's intro before it, the first time)
+//!   mojave-ci                   the start screen (the game's intro before it, the first time)
 //!   mojave-ci --mods | --mod-manager | --import-saves | --install-mods | --check | --game FOLDER
 //!         | --from FOLDER
 //!                               Play.exe's actions (Windows) and play.sh's (Linux, macOS), at once
@@ -13,11 +14,11 @@
 //!         [--intro-at MS]       the start screen (or the intro MS milliseconds in) drawn off screen
 //!         [--output FILE [--scroll N]]  or a program's output (FILE's text) as the terminal shows
 //!                               it while the program runs, scrolled up N lines from its end
-//!   mojave-ci --game-card           the card and API the game will draw with on Vulkan, one line
+//!   mojave-ci --game-card       the card and API the game will draw with on Vulkan, one line
 //!
 //! `MOJAVE_CI_NO_WINDOWS=1` (scripted tests): no window at all; the action runs as Play.exe and
-//! play.sh ran it, plain play when none is named. `MOJAVE_CI_LAUNCHER_CRASH` (Windows) is set only by
-//! the launcher itself, starting Play.exe again after its window crashed (crate::stopped).
+//! play.sh ran it, plain play when none is named. `MOJAVE_CI_LAUNCHER_CRASH` (Windows) is set only
+//! by the launcher itself, starting Play.exe again after its window crashed (crate::stopped).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;

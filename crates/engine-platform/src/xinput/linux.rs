@@ -293,11 +293,11 @@ fn start_with(config: Config) -> LinuxPads {
     let shared = Arc::new(Shared::default());
     let reading = shared.clone();
     let _ = std::thread::Builder::new()
-        .name("nv-rs pads".into())
+        .name("MCI pads".into())
         .spawn(move || read_pads(&reading, &config));
     let rumbling = shared.clone();
     let _ = std::thread::Builder::new()
-        .name("nv-rs pad rumble".into())
+        .name("MCI pad rumble".into())
         .spawn(move || rumble_pads(&rumbling));
     LinuxPads { shared }
 }

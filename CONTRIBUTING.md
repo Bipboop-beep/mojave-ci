@@ -150,7 +150,7 @@ installation without starting a game.
 
 The [launcher script](distribution/unix/play.sh) keeps MCI's saves and
 settings in a `mojave-ci` folder of its own. It takes nothing over from an
-nv-rs playtest and leaves that folder as it is. On x86-64 Linux or an Apple
+nv-rs playtest and leaves the playtest's folder as it is. On x86-64 Linux or an Apple
 silicon Mac, point it at the program you just built and the folder that
 contains the game’s `Data` directory.
 

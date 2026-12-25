@@ -83,8 +83,8 @@ Start
    If ./play.sh answers "Permission denied", start it as: sh play.sh
    It then says what is wrong (for example a drive that does not allow programs to run:
    extract the archive into your home folder instead).
-   New in this preview: ./mojave-ci (or a double-click on mojave-ci) opens MCI's launcher, a window in
-   the look of the game's own terminals. Its > Play runs play.sh for you and shows what it says;
+   ./mojave-ci (or a double-click on mojave-ci) opens MCI's launcher, a window in the look of
+   the game's own terminals. Its > Play runs play.sh for you and shows what it says;
    type its answers at the launcher's prompt, or drop a folder onto its window (Ctrl+V pastes at
    the prompt). Without a window it goes on in the terminal, as ./play.sh.
    It plays the game's own terminal sounds, read from your installed game (Settings > Launcher
