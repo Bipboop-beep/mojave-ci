@@ -1,0 +1,32 @@
+{
+  "maintainers": [
+    "5omeOtherGuy"
+  ],
+  "left_out": [
+    "0000000000000000000000000000000000000000000000000000000000000000"
+  ],
+  "gone": [
+    12
+  ],
+  "thanks": [
+    {
+      "who": "Lucky",
+      "text": "Thank you. Your log showed us why the game stopped."
+    }
+  ],
+  "credits": [
+    {
+      "who": "Lucky",
+      "where": "Discord",
+      "on": 34,
+      "what": "found",
+      "date": "2026-12-24",
+      "text": "Found that opening the door can stop the game, and sent the log that led to the cause.",
+      "proof": "https://github.com/phase-1ne/mojave-ci/issues/34",
+      "patches": [
+        "field-boots",
+        "clear-tracks"
+      ]
+    }
+  ]
+}

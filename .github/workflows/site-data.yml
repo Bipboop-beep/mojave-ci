@@ -1,0 +1,74 @@
+name: Site data
+
+# Writes rangers.json (scripts/site-data.py) to the `site-data` branch when something has changed. The
+# website's page about the people who work on MCI reads it from there and asks GitHub itself for what
+# is newer, so a late run delays little. credits.json on that branch is written by hand and stays as it
+# is (docs/site-data.md). Nothing here commits to main, builds or runs a contributor's code, and no
+# other workflow waits for this one.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, since each adds a commit to the branch. A newer one replaces one still waiting.
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'phase-1ne/mojave-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the site-data branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: |
+            /research/original-check/
+            /scripts/site-data.py
+          sparse-checkout-cone-mode: false
+      - name: Write rangers.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --quiet --depth=1 origin +refs/heads/site-data:refs/remotes/origin/site-data &&
+            git show origin/site-data:credits.json > "$RUNNER_TEMP/credits.json" || {
+            echo "::error::There is no site-data branch with a credits.json. docs/site-data.md says how to make it."
+            exit 1
+          }
+          if git cat-file -e origin/site-data:rangers.json 2>/dev/null; then
+            git show origin/site-data:rangers.json > "$RUNNER_TEMP/previous.json"
+          fi
+          python3 -I scripts/site-data.py "$RUNNER_TEMP/rangers.json" "$RUNNER_TEMP/credits.json" "$RUNNER_TEMP/previous.json"
+      # Only rangers.json changes. When someone has edited credits.json in the meantime, this file is
+      # out of date, and the next run writes a new one.
+      - name: Commit it to site-data
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_INDEX_FILE: ${{ runner.temp }}/site-data-index
+        run: |
+          [ -f "$RUNNER_TEMP/rangers.json" ] || exit 0
+          credits=$(git rev-parse origin/site-data:credits.json)
+          file=$(git hash-object -w "$RUNNER_TEMP/rangers.json")
+          for _ in 1 2 3; do
+            git read-tree origin/site-data
+            git update-index --add --cacheinfo "100644,$file,rangers.json"
+            commit=$(git commit-tree "$(git write-tree)" -p origin/site-data -m "Update the website's data from GitHub")
+            git push --quiet origin "$commit:refs/heads/site-data" && exit 0
+            git fetch --quiet --depth=1 origin +refs/heads/site-data:refs/remotes/origin/site-data
+            if [ "$(git rev-parse origin/site-data:credits.json)" != "$credits" ]; then
+              echo "::notice::credits.json has changed since this run read it. The next run publishes."
+              exit 0
+            fi
+          done
+          exit 1

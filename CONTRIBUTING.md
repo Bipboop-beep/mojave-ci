@@ -41,6 +41,14 @@ the issue, explain the change and include your test results. If you already
 submitted work to nv-rs, you don't need to submit it again. We review
 changes brought over from nv-rs in pull requests and preserve authorship.
 
+## Your entry on the website
+
+[The rangers' page](https://mojaveconservationinitiative.org/rangers) shows what
+each contributor did, from public activity on GitHub and by GitHub login. Did we
+miss something you did, here, in nv-rs or on Discord? Tell us in an issue or on
+Discord, and we'll add it. Tell us too if you don't want to be on the page.
+[How the page gets its data](docs/site-data.md) says what we keep.
+
 ## Changes to the game's behavior
 
 The original game is the reference. A change to game code has to show
@@ -191,6 +199,7 @@ cargo test --locked -p nvinspect
 sh scripts/test-package-licences.sh
 sh scripts/test-check.sh
 sh scripts/test-check-format.sh
+python3 -I scripts/test-site-data.py
 ```
 
 CI does not test the engine crates yet, and builds them only in the two
