@@ -15,7 +15,7 @@
 //! exe does.
 
 use super::key_ops::{commit_inserted_keys, grow_and_split_keys, insert_position};
-use super::search::{ratio, round, search, LOWEST_TIME};
+use super::search::{ratio, round, search, Search, LOWEST_TIME};
 use super::{Keys, FAMILY};
 use crate::native::{directed_rounding, exact, float_precision, to_float, Main24, Real};
 use engine_core::ptr::Ptr;
@@ -93,6 +93,19 @@ fn interpolate(e: &Engine, function: u32, t: u32, key: u32, next: u32) -> Option
     })
 }
 
+/// `GenInterp`'s ratio (`00a26ce5` to `00a26cf4`) of `time` between the keys `found` gives, in the
+/// arithmetic exact for the three times ([`exact!`]). Equal key times take the x87 model: at the
+/// time itself the ratio is `0 / 0`, the x87's negative indefinite, which `f32` and `f64` give
+/// positive on an ARM host.
+fn key_ratio(time: f64, found: &Search) -> u32 {
+    if found.previous_time == found.next_time {
+        return ratio::<Main24>(time, found);
+    }
+    // Every time is a float (`FLD dword`), so the narrowing is exact.
+    let times = [time, found.previous_time, found.next_time].map(|x| to_float(x).to_bits());
+    exact!(&times, ratio::<R>(time, found))
+}
+
 /// `GenInterp`'s value as a float word, updating `last_index` (see [`gen_interp`]).
 fn value(
     e: &mut Engine,
@@ -115,9 +128,7 @@ fn value(
     if found.next_index >= count {
         return e.mem.u32(key.wrapping_add(4));
     }
-    // Every time is a float (`FLD dword`), so the narrowing is exact.
-    let times = [time, found.previous_time, found.next_time].map(|x| to_float(x).to_bits());
-    let t = exact!(&times, ratio::<R>(time, &found));
+    let t = key_ratio(time, &found);
     let next = keys.at(found.next_index);
     let function = e
         .mem
@@ -509,7 +520,6 @@ pub fn insert_bez(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::anim_keys::search::Search;
     use crate::native::{arithmetic, Arithmetic};
     use engine_core::x87::{set_control_word, DEFAULT_CONTROL_WORD};
 
@@ -566,8 +576,11 @@ mod tests {
                 };
                 let time = f64::from(f32::from_bits(t));
                 let model = ratio::<Main24>(time, &search);
-                let fast = exact!(&x, ratio::<R>(time, &search));
-                assert_eq!(fast, model, "ratio {x:08x?} under {word:#06x}");
+                assert_eq!(
+                    key_ratio(time, &search),
+                    model,
+                    "ratio {x:08x?} under {word:#06x}"
+                );
             }
             for x in combinations::<5>() {
                 let model = {
@@ -585,7 +598,15 @@ mod tests {
         assert_eq!(arithmetic(&[0x4900_0001]), Arithmetic::X87);
         assert_eq!(arithmetic(&[0x397f_ffff]), Arithmetic::X87);
         set_control_word(DEFAULT_CONTROL_WORD);
-        assert_eq!(arithmetic(&[0x7f7f_ffff, 1]), Arithmetic::Double);
+        assert_eq!(arithmetic(&[0x4900_0000, 1]), Arithmetic::Double);
+        assert_eq!(arithmetic(&[0x4900_0001]), Arithmetic::X87);
+        assert_eq!(arithmetic(&[0x7f7f_ffff]), Arithmetic::X87);
         assert_eq!(arithmetic(&[0x7f80_0000]), Arithmetic::X87);
+        // Rounding down at 24 bits, the reserved precision 01 and 64 bits take the model.
+        for word in [0x047f, 0x017f, 0x037f] {
+            set_control_word(word);
+            assert_eq!(arithmetic(&[0x3f80_0000]), Arithmetic::X87, "{word:#06x}");
+        }
+        set_control_word(DEFAULT_CONTROL_WORD);
     }
 }
