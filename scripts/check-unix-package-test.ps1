@@ -94,12 +94,13 @@ if ($onWindows) {
 function Defaults {
     $script:gh = $fakeGh
     $script:ghAuth = 0
-    $script:answer = @{ headBranch = 'main'; event = 'workflow_dispatch'; workflowName = 'Preview packages (Linux, macOS)'; conclusion = 'success'; displayTitle = 'Preview packages test (test) of x' }
+    $script:answer = @{ headBranch = 'main'; event = 'workflow_dispatch'; workflowName = 'Preview packages (Linux, macOS)'; conclusion = 'success'; displayTitle = 'Preview packages test for linux-x86_64 (test) of x' }
     $script:extra = @()
     $script:readme = "MCI`n=====`n`nWhat this build can do today`n----------------------------`nThe program goes on to start the game.`nA second line of it.`n`nNot this paragraph.`n"
     $script:name = $testName
     # The package's crash-reports.txt ($null: none).
     $script:crash = $null
+    $script:crashName = 'crash-reports.txt'
     # A Windows ZIP instead of a .tar.gz.
     $script:windows = $false
     # The check run without -Checker, with the stand-in for cargo.
@@ -128,7 +129,7 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
     New-Item -ItemType Directory -Force -Path (Join-Path $package 'app') | Out-Null
     if (-not $script:windows) { [System.IO.File]::WriteAllText((Join-Path $package 'play.sh'), "#!/bin/sh`n") }
     if ($null -ne $script:readme) { [System.IO.File]::WriteAllText((Join-Path $package 'READ ME.txt'), $script:readme) }
-    if ($null -ne $script:crash) { [System.IO.File]::WriteAllText((Join-Path $package 'crash-reports.txt'), $script:crash) }
+    if ($null -ne $script:crash) { [System.IO.File]::WriteAllText((Join-Path $package $script:crashName), $script:crash) }
     $exe = Join-Path $package $(if ($script:windows) { 'app\FalloutNV.exe' } else { 'app\nv-viewer' })
     [System.IO.File]::WriteAllBytes($exe, $program)
     if ($programSum -eq '') { $programSum = Sha $exe }
@@ -267,12 +268,15 @@ $script:crash = "https://other0123@o1.ingest.example.org/42`n"
 Refused 'C2 a release package with another crash service' (Package 'release-other-crash' $elf $onMain $github '' $false) "package-check found something"
 $script:crash = $crashText
 Refused 'C3 a test build with crash-reports.txt' (Package 'test-crash' $elf $onMain $github '' $false) "test build holds crash-reports.txt"
+$script:crash = $crashText
+$script:crashName = 'Crash-Reports.txt'
+Refused 'C4 a test build with it under another case' (Package 'test-crash-case' $elf $onMain $github '' $false) "test build holds crash-reports.txt"
 # Another commit of main, packaged by a run of main's head (the workflow's input "commit"): GitHub's
 # run name, made from the inputs, must name it, and the run's own commit must be on main too.
 $parent = (& git -C $root rev-parse "$onMain^").Trim()
 $otherBuilt = "Built by GitHub Actions, run https://github.com/$repository/actions/runs/4242, from refs/heads/main; the workflow at $onMain built the source commit below; this exact build was not started before it was packed."
 $script:answer.headSha = $onMain
-$script:answer.displayTitle = "Preview packages 2026-11-26.1 (test) of $parent"
+$script:answer.displayTitle = "Preview packages 2026-11-26.1 for linux-x86_64 (test) of $parent"
 $st = Package 'other' $elf $parent $otherBuilt '' $false
 Check "D another commit of main passes" ($st -eq 0)
 $text = if (Test-Path -LiteralPath $checked) { Get-Content -LiteralPath $checked -Raw } else { Get-Content -LiteralPath $log -Raw }
@@ -280,13 +284,13 @@ Check "D CHECKED.txt names the workflow's commit and the run name" ($text.Contai
 Check "D CHECKED.txt names the packaged commit" ($text.Contains("Source commit: $parent"))
 if ($st -ne 0) { Write-Host $text }
 $script:answer.headSha = $onMain
-$script:answer.displayTitle = "Preview packages 2026-11-26.1 (test) of $onMain"
+$script:answer.displayTitle = "Preview packages 2026-11-26.1 for linux-x86_64 (test) of $onMain"
 Refused 'D2 a run name naming another commit' (Package 'other-title' $elf $parent $otherBuilt '' $false) "does not name it"
 $script:answer.headSha = $offMain
-$script:answer.displayTitle = "Preview packages 2026-11-26.1 (test) of $parent"
+$script:answer.displayTitle = "Preview packages 2026-11-26.1 for linux-x86_64 (test) of $parent"
 Refused "D3 the run's own commit not on main" (Package 'other-off' $elf $parent $otherBuilt '' $false) "the run's own commit $offMain is not on origin's main"
 $script:answer.headSha = $onMain
-$script:answer.displayTitle = "Preview packages 2026-11-26.1 (release) of $parent"
+$script:answer.displayTitle = "Preview packages 2026-11-26.1 for linux-x86_64 (release) of $parent"
 Refused 'D4 a run name of the other kind' (Package 'other-kind' $elf $parent $otherBuilt '' $false) "does not say (test)"
 # The archive's own list: a second name that differs only in case, and a link.
 $dupDir = Join-Path $Scratch 'dup-src'

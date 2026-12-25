@@ -125,9 +125,9 @@ terms, whose notice must be kept:
   exactly as the library the game ships with. Their copyright and licence
   notice is in [crates/vorbis/LICENSE-libvorbis](crates/vorbis/LICENSE-libvorbis),
   and each file that follows them says so in its first lines.
-- The engine crates and `crates/host` hold parts that follow xNVSE 6.4.9 (GPL-3.0), translated
-  to Rust: the places where it patches the game, the state those places read and some of its
-  fixes. Its authors are named in
+- The engine crates name places where xNVSE 6.4.9 (GPL-3.0) patches the game, in the rows of a
+  table of addresses and in comments. These places were read from xNVSE's source. No xNVSE code is
+  in MCI, neither its C++ nor a translation of it. Its authors are named in
   [crates/engine-core/NOTICE-nvse](crates/engine-core/NOTICE-nvse).
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)

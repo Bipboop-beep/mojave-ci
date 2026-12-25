@@ -2,21 +2,28 @@ Mojave Conservation Initiative (MCI) Linux preview
 ==================================================
 
 PLEASE READ FIRST
-- This is an early preview on Linux. It was tried with the game on one Linux PC (NVIDIA RTX 3060,
-  Wayland, 22 December 2026): the launcher, the main menu with its music, and a scripted walk
-  from a loaded save through a house and out to Goodsprings, with a gun, saving and loading. No
-  AMD or Intel card, no X11 desktop and no long play has been tried.
+- This is an early preview on Linux. Before it was packaged, the game built from this source was
+  tried on one Linux PC (NVIDIA RTX 3060, 25 December 2026) in scripted runs, in a session
+  without a screen: the main menu, loading a save, console commands (one of them moves the
+  player from a house out to Goodsprings), and saving. Those runs started the game program
+  directly and without sound, some with MCI's bug fixes on and some with them off. The
+  launcher's window and the sound were tried on 22 December 2026 with nv-rs, the project MCI
+  continues, and not yet with MCI. No AMD or Intel card, no X11 desktop and no long play has
+  been tried. What was tried with this very package is in the release notes on its download
+  page.
   BUILD.txt in this folder says where this package was built, from which version of the source,
   and what was checked. A package the project publishes is built by its package workflow on
-  GitHub's own Linux machines (GitHub Actions), which also runs play.sh's own tests with that
-  very program; the maintainer then checks it on Windows against the game's own FalloutNV.exe
-  (no data of the game's program in MCI's), and publishes that check's date and result beside
-  the download (the file ending in .CHECKED.txt). On GitHub's Linux machines, play.sh's own tests run every night and on
-  every change to play.sh, and most of the program's unit tests on every change to the project's
-  main branch.
+  GitHub's own Linux machines (GitHub Actions), which also runs play.sh's own tests, one of them
+  with that very program; the project then checks it against the game's own FalloutNV.exe (no
+  data of the game's program in MCI's), and publishes that check's date and result beside the
+  download (the file ending in .CHECKED.txt). On GitHub's Linux machines, play.sh's own tests
+  also run on every change to play.sh, and the tests of the parts that find your game and
+  install mods on every change to the program. The program's other tests run on the project's
+  own build machine. So does the comparison with the original game, which covers 5,637 of its
+  47,770 functions.
 - What works today: finding your game, remembering it, copying your saves from Steam's Proton
   folder into MCI's own folder (only when you type yes), the check of your game's version
-  (./play.sh --check), and then the start of the game itself. That start has been
+  (./play.sh --check), and then the start of the game itself. The game has been
   tried on one PC only (above), so yours may turn up a problem nobody has seen. Any stop, any
   missing picture or sound, is worth a report with the log.
 - Your MCI saves, settings and logs live in MCI's own folder:
@@ -59,7 +66,7 @@ What you need
 
 What this build can do today
 ----------------------------
-The program goes on to start the game, drawing with Vulkan, with the same play settings as the
+The program starts the game, drawing with Vulkan, with the same play settings as the
 Windows preview. It has been tried with the game on one Linux PC only, so expect stops nobody has
 seen yet. Known to be missing on Linux today:
 - Warnings that pop up in a window on Windows (a save that could not be copied) are only in the
@@ -144,7 +151,7 @@ saves go with it).
 
 What doesn't work yet
 ---------------------
-- Everything in "What this build can do today".
+- What is listed as missing under "What this build can do today".
 - Script extenders: MCI has none. Mods that need xNVSE or one of its plugins (.dll files, such
   as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those files are not used.
 - What the Windows preview's READ ME lists (some game pads), and anything Linux-only nobody has
@@ -160,7 +167,10 @@ At its first start the launcher asks whether crash reports may be sent to MCI's 
 through Sentry (sentry.io): nothing is sent without your yes, and Settings, Crash reports, changes
 the answer. A report sent is the one kept in the reports folder, and includes where you were in
 the game (its log's F12 and hitch lines) and the place and note of an F12 report made in that
-run; envelope.txt in its folder is what was sent, or would have been.
+run. When MCI sends a report, or tries to, envelope.txt in the report's folder shows what was
+sent. A test build (the package's name ends in -test) cannot send at all: the launcher asks all
+the same, says "This copy cannot send yet.", and sends nothing whatever you answer. Your answer
+is kept in MCI's own folder, so it also holds for a later package that can send.
 
 Say that it is the Linux preview, your distribution and its version, your graphics card and
 driver, and how you installed the game (Steam, Flathub or Snap Steam, Heroic, Lutris, copied).

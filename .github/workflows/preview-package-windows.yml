@@ -137,7 +137,7 @@ jobs:
             if ($said.Contains($case.Want)) { "refused as it must: $said" } else { "NOT REFUSED ('$($case.Want)'): $said"; $failed = 1 }
           }
           exit $failed
-      # The test of the check a release ZIP gets on the maintainer's PC (made-up packages and a
+      # The test of the check a ZIP gets before it is published (made-up packages and a
       # made-up game), when this run packages its own commit: an older commit's copy of the test may
       # predate what this one checks. Its made-up commit off main needs a committer's name.
       - name: Test the check made before publishing (check-unix-package.ps1)

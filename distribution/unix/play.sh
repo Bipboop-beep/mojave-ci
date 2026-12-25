@@ -43,7 +43,7 @@ starts_here() {
     esac
 }
 # The line every stop ends with: where to report.
-REPORT="This preview has been tried on one Linux PC and one Mac only. Please report what happened at https://github.com/phase-1ne/mojave-ci/issues with the newest log from MCI's logs folder."
+REPORT="This preview has hardly been tried yet. Please report what happened at https://github.com/phase-1ne/mojave-ci/issues with the newest log from MCI's logs folder."
 # The program's status for its expected stop on a processor MCI is not built for (anything but
 # x86-64 and Apple silicon on macOS, ARM Linux included: on those two the program goes on):
 # it found the game, but the game does not run on this system yet (sysexits' EX_UNAVAILABLE;

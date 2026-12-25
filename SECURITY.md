@@ -25,5 +25,7 @@ A crash, a broken save or a mod that doesn’t load is usually an ordinary bug.
 
 ## Versions
 
-Fixes go into `main`. MCI has no releases of its own yet. If the problem is
-also in an nv-rs playtest, say which one.
+Fixes go into `main`. A package that is already out isn’t changed, so a fix
+reaches players with the next one. If you found the problem in a package, say
+which one: its BUILD.txt names the source commit. If it is also in an nv-rs
+playtest, say which one.

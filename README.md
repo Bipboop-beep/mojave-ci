@@ -43,8 +43,11 @@ and kept its development history.
 ## Try it
 
 You'll need your own PC copy of Fallout: New Vegas, version `1.4.0.525`.
-MCI is available as source code. The ready-to-run packages are from
-the nv-rs community fork. Neither project includes the game or its add-ons.
+MCI is available as source code. Its own packages are test builds, and
+any that are out are on the
+[releases page](https://github.com/phase-1ne/mojave-ci/releases). The
+nv-rs community fork has ready-to-run packages too. Neither project
+includes the game or its add-ons.
 
 - **[Download the nv-rs playtest](https://github.com/phase-1ne/nv-rs/releases/tag/playtest-2026-12-23.1)**
   for Windows, Linux or an Apple silicon Mac. See the release notes
@@ -110,10 +113,8 @@ check which mods work without a script extender, including what happens
 when you save, quit and come back. Support for mods that need NVSE or
 its plugins comes after MCI 1.0. How they'll run is still open.
 
-MCI is built without the script extender and the three plugins.
-The plugins' code is gone from the repository, and so is most of the
-script extender's. The engine still contains some parts taken from
-it. We'll remove those before MCI 1.0. The nv-rs playtest above has
+MCI is built without the script extender and the three plugins, and
+their code is gone from the repository. The nv-rs playtest above has
 the script extender, JIP LN NVSE and UI Organizer built in. MCI can't
 load external 32-bit plugin DLLs directly.
 

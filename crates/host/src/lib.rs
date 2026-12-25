@@ -475,11 +475,9 @@ const REFUSAL_START: &str = "MCI does not run the game on this system yet: ";
 /// The line a Linux start and `--check` say where the start is not refused: what this build is
 /// and is not (review of #687).
 #[cfg_attr(windows, allow(dead_code))]
-const FIRST_STARTS: &str = "MCI on this system: tried with the game on one computer only, so \
-     yours may turn up a stop nobody has seen. Known to be missing: sounds at rates other than \
-     the sound device's are not heard until the game first changes a sound's pitch, pop-up \
-     warnings are log lines, a mod's loose HLSL shaders stop the game. Please report any stop \
-     with this log.";
+const FIRST_STARTS: &str = "MCI on this system has hardly been tried with the game yet, so you may \
+     meet a stop nobody has seen. Known to be missing: pop-up warnings are log lines, a mod's loose \
+     HLSL shaders stop the game. Please report any stop with this log.";
 
 /// What a start off Windows says it is: [`FIRST_STARTS`], and on a processor other than x86-64
 /// (Apple silicon) that the game's maths there differs from a PC's in the last bits

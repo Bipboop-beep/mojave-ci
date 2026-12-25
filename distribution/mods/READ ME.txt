@@ -25,6 +25,6 @@ yourself, put a plugins.txt here (one file name per line, like the game's own pl
 
 Saves made with mods stay apart from your other MCI saves (userdata\mods).
 
-Regular .esp and .esm mods work. MCI has no script extender: mods that need xNVSE or one of
-its plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work, and
-those files are not used.
+MCI loads regular .esp and .esm mods, but most mods have not been tried with it. It has no script
+extender: mods that need xNVSE or one of its plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar
+NVSE or UI Organizer) don't work, and those files are not used.

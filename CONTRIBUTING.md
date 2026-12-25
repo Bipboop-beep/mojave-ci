@@ -176,6 +176,7 @@ sh scripts/test-check.sh
 sh scripts/test-check-format.sh
 ```
 
-CI does not build or test the engine crates yet. For engine changes,
+CI does not test the engine crates yet, and builds them only in the two
+package workflows, which are started by hand. For engine changes,
 describe what you built and tested in the pull request, and see
 [Changes to the game's behavior](#changes-to-the-games-behavior).

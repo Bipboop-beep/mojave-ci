@@ -1,10 +1,11 @@
-The engine crates (crates/engine-*) and crates/host hold parts that follow xNVSE, the New Vegas
-Script Extender, in Rust: the places where it patches the game, the state those places read and
-some of its fixes. Source: xNVSE 6.4.9, https://github.com/xNVSE/NVSE, commit 0ccd23a. No C++ is
-included.
+The engine crates (crates/engine-*) name places where xNVSE, the New Vegas Script Extender,
+patches the game, and keep room for it: rows of crates/engine-core/data/overridable.tsv, names and
+comments in crates/engine-core/src/extend.rs, and comments at the functions concerned. The places
+were read from xNVSE 6.4.9, https://github.com/xNVSE/NVSE, commit 0ccd23a. None of xNVSE's code is
+included, in C++ or in Rust, and none of its state or its fixes.
 
 xNVSE is licensed under the GNU General Public License, version 3 (the same text as this
-repository's LICENSE), and these parts are distributed under it.
+repository's LICENSE).
 
 Credits, as xNVSE's README gives them:
 

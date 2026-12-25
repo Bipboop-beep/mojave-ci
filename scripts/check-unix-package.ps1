@@ -159,7 +159,9 @@ try {
     $release = -not $base.EndsWith('-test')
     $hasCrashFile = Test-Path -LiteralPath (Join-Path $package 'crash-reports.txt') -PathType Leaf
     if ($release -and -not $hasCrashFile) { Refuse "the release package has no crash-reports.txt" }
-    if (-not $release -and $hasCrashFile) { Refuse "the test build holds crash-reports.txt (a test build sends no crash reports)" }
+    # (The archive's own list, in lower case: Windows finds the file under any case, Linux only
+    # as it is named.)
+    if (-not $release -and $seen.Contains("$base/crash-reports.txt".ToLowerInvariant())) { Refuse "the test build holds crash-reports.txt (a test build sends no crash reports)" }
     if ($release) {
         if ($CrashReports -eq '') { $CrashReports = Join-Path $root 'distribution\crash-reports.txt' }
         if (-not (Test-Path -LiteralPath $CrashReports -PathType Leaf)) { Refuse "no crash service file at $CrashReports to compare the package's with" }
@@ -245,7 +247,7 @@ try {
         if ($LASTEXITCODE -ne 0) { Refuse "the run's own commit $runSha is not on origin's main" }
     }
 
-    # 5. The check a package built where the game is gets there, against the game's own program.
+    # 5. The check against the game's own program (a package built where the game is gets it there).
     if ($Checker -eq '') {
         & cargo build --release --locked --quiet --manifest-path (Join-Path $root 'scripts\package-check\Cargo.toml')
         if ($LASTEXITCODE -ne 0) { Refuse "package-check did not build" }

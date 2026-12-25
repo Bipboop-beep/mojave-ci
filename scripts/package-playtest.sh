@@ -7,7 +7,7 @@
 #   scripts/package-playtest.sh --version 2026-11-16.1 --system linux-x86_64
 #       --system linux-x86_64 | macos-arm64   which package (built on that system: Linux x86-64 or
 #                        an Apple silicon Mac; nothing here cross-compiles)
-#       [--test-build]   a package built without the game (every CI build): the archive is named
+#       [--test-build]   a package built without the game (CI's default): the archive is named
 #                        mojave-ci-preview-<system>-test.tar.gz and BUILD.txt says the program was not
 #                        checked against the game where it was built, and that a published package
 #                        is checked first, its result in CHECKED.txt beside it (made where the game
@@ -117,7 +117,7 @@ if [ "$test_build" = 0 ]; then
         fail "HEAD ($commit) is not on origin's main, so BUILD.txt's source link may lead nowhere; use --test-build for a test package"
 fi
 
-# Notes BUILD.txt carries about what was not checked (test builds only).
+# Notes BUILD.txt carries about what was not checked (packages made without the game).
 notes=''
 note() { notes="$notes$1
 "; }
