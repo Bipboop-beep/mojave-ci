@@ -10,8 +10,8 @@
 #       [--test-build]   a package built without the game (every CI build): the archive is named
 #                        mojave-ci-preview-<system>-test.tar.gz and BUILD.txt says the program was not
 #                        checked against the game where it was built, and that a published package
-#                        is checked first, its result in CHECKED.txt beside it (made on Windows by
-#                        scripts/check-unix-package.ps1). Without it (a release package) the
+#                        is checked first, its result in CHECKED.txt beside it (made where the game
+#                        is by scripts/check-unix-package.ps1). Without it (a release package) the
 #                        script refuses unless --game (or --game-check-later) is given and HEAD
 #                        is on origin's main. Every package, a test build too, is refused unless the
 #                        licence notices match Cargo.lock and every dependency's licence is in
@@ -19,9 +19,9 @@
 #       [--game-check-later]   a release package built where the game is not (GitHub's runners):
 #                        named and filled as a release package (crash-reports.txt in it), HEAD on
 #                        origin's main, and BUILD.txt says the check against the game was not made
-#                        where it was built: scripts/check-unix-package.ps1 makes it on Windows
-#                        before the package is published, and its CHECKED.txt is published beside
-#                        it. Not with --test-build or --game.
+#                        where it was built: scripts/check-unix-package.ps1 makes it where the
+#                        game is, before the package is published, and its CHECKED.txt is
+#                        published beside it. Not with --test-build or --game.
 #       [--profile release|play-opt|play]   the Cargo profile (default release: the optimised
 #                        build; play-opt the same settings under its own name, the build the
 #                        project plays and measures; play only for quick tests)
@@ -32,10 +32,10 @@
 #       [--target DIR]   the Cargo target folder (default: target)
 #       [--out DIR]      where the package goes (default: dist)
 #       [--game FILE]    the game's FalloutNV.exe, only read: the check that no data of it is in
-#                        the program (package-check --game --max-run 4096, as the Windows package
-#                        always makes it). A release package needs it: a machine without the game
-#                        makes test builds only, whose program must get this check before any
-#                        release.
+#                        the program (package-check --game --max-run 4096, the same check as
+#                        package-playtest.ps1 -Game makes). A release package needs it, or
+#                        --game-check-later: a package made without the game must get this check
+#                        before it is published.
 #
 # Makes DIR/mojave-ci-preview-<system>.tar.gz (a test build: mojave-ci-preview-<system>-test.tar.gz) and its
 # .sha256.
@@ -91,10 +91,10 @@ fi
 if [ "$game_later" = 1 ] && [ -n "$game" ]; then
     fail "--game-check-later is for a machine without the game: with --game the check is made here"
 fi
-# A release package is checked against the game, as the Windows package always is: here, or (with
-# --game-check-later) on Windows before it is published.
+# A release package is checked against the game: here, or (--game-check-later) before it is
+# published, as the Windows package is.
 if [ "$test_build" = 0 ] && [ -z "$game" ] && [ "$game_later" = 0 ]; then
-    fail "a release package needs --game FILE (the game's FalloutNV.exe, only read): the check that no data of it is in the program, which the Windows package always makes. Without the game make a test build (--test-build), or a release package checked on Windows before it is published (--game-check-later)."
+    fail "a release package needs --game FILE (the game's FalloutNV.exe, only read): the check that no data of it is in the program. Without the game make a test build (--test-build), or a release package checked before it is published (--game-check-later)."
 fi
 
 if [ -n "$source" ]; then

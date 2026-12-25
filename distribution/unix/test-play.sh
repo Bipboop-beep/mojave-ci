@@ -1,7 +1,8 @@
 #!/bin/sh
 # play.sh's tests: made-up folder trees in a temporary folder (no game file, no real player
 # folder), a stand-in for the program that prints a given --find. CI runs it under dash and bash
-# on Linux; it also has to pass under BusyBox sh and macOS's /bin/sh (bash 3.2):
+# on Linux, and the package workflow, started by hand, under the system's /bin/sh (macOS's is
+# bash 3.2); it also has to pass under BusyBox sh:
 #   SH=dash sh distribution/unix/test-play.sh [PLAY.SH]
 # Prints PASS/FAIL a line and "fails: N"; its status is 0 only when nothing failed.
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
@@ -20,8 +21,9 @@ tab=$(printf '\t')
 # any case, in the folder itself or in a folder of it named Data in any case; FalloutNV.exe, any
 # case, beside that Data folder) and refuses with status 1 as the program does, so a game play.sh
 # takes but the program would not fails a test. Then it says what it was given. With
-# MOJAVE_CI_REAL_PROGRAM set, test 24 runs the real program on these trees and compares; CI builds no
-# program and skips it.
+# MOJAVE_CI_REAL_PROGRAM set, test 24 runs the real program on these trees and compares: the
+# package workflow does, with the program it has just built; CI on a change builds no program and
+# skips it.
 cat >"$T/program" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = "--find" ]; then cat "$FAKE_FIND"; exit 0; fi
@@ -547,11 +549,12 @@ check "29 selected bottle without a list falls back to the first discovered list
 out=$(FAKE_FIND="$T/find-crossover.txt" run --mod-manager --game "$game29" --check </dev/null 2>&1); st=$?
 check "29 a game outside CrossOver still uses the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "MOJAVE_CI_MANAGER_APPDATA=$local_a"'
 
-# 24. With MOJAVE_CI_REAL_PROGRAM (a built nv-viewer; not in CI): the real program takes and refuses
-# the same game folders as the stand-in. Taken, it checks the game's FalloutNV.exe before its
-# expected stop (69: the game does not run on this system yet); these trees' exe is a made-up file,
-# so a taken tree ends with the program's "not 1.4.0.525" refusal (status 1, NOT the expected
-# stop: a wrong exe is worth a report); refused, with status 1 and no such refusal.
+# 24. With MOJAVE_CI_REAL_PROGRAM (a built nv-viewer; in CI only in the package workflow): the real
+# program takes and refuses the same game folders as the stand-in. Taken, it checks the game's
+# FalloutNV.exe before its expected stop (69: the game does not run on this system yet); these
+# trees' exe is a made-up file, so a taken tree ends with the program's "not 1.4.0.525" refusal
+# (status 1, NOT the expected stop: a wrong exe is worth a report); refused, with status 1 and no
+# such refusal.
 if [ -n "${MOJAVE_CI_REAL_PROGRAM:-}" ]; then
     for tree in "$game" "$other" "$other/Data" "$stray" "$odd" "$elsewhere_master" "$T/elsewhere"; do
         "$T/program" "$tree" >/dev/null 2>&1

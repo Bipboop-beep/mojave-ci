@@ -1,5 +1,5 @@
 <#
-Checks a preview package that GitHub Actions built without the game, on the maintainer's Windows PC,
+Checks a preview package that GitHub Actions built without the game, on a machine that has the game,
 before it is published, and writes the text published beside it: a Linux or macOS .tar.gz
 (.github/workflows/preview-packages.yml) or the Windows .zip (.github/workflows/preview-package-windows.yml).
 The archive itself is never changed: it is published byte for byte as GitHub built it, so the Unix
@@ -8,6 +8,12 @@ macOS, and its .sha256 stays valid. (Re-packing on Windows would lose them: NTFS
 
   ./scripts/check-unix-package.ps1 -Archive <downloaded>\mojave-ci-preview-linux-x86_64-test.tar.gz -Game '<game folder>\FalloutNV.exe'
   ./scripts/check-unix-package.ps1 -Archive <downloaded>\mojave-ci-preview-2026-12-18.1-windows-x64.zip -Game '<game folder>\FalloutNV.exe'
+
+It runs on Windows (Windows PowerShell 5.1 or PowerShell 7) and on Linux (PowerShell 7, with bsdtar:
+GNU tar cannot read a .zip). Either system checks every kind of package, and CHECKED.txt names the
+system it ran on. On Linux:
+
+  pwsh scripts/check-unix-package.ps1 -Archive <downloaded>/mojave-ci-preview-linux-x86_64-test.tar.gz -Game '<game folder>/FalloutNV.exe'
 
 What it checks, each one a refusal (status 1, nothing written) when it fails:
 1. The archive's SHA256 is the one in the .sha256 file beside it (as the workflow uploaded both).
@@ -32,7 +38,8 @@ Then it writes <archive name without .tar.gz or .zip>.CHECKED.txt beside the arc
 which commit, the check's date and result lines. That file is published beside the archive and its
 .sha256, and its text goes into the release notes.
 
--Checker: a built package-check.exe (default: built here with cargo, release profile).
+-Checker: a built package-check.exe, on Linux package-check (default: built here with cargo, release
+profile).
 The game's file is only read; nothing of it is written anywhere.
 #>
 param(
@@ -50,6 +57,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+# (Windows PowerShell 5.1 has no $IsWindows.)
+$onWindows = $env:OS -eq 'Windows_NT'
+# The system CHECKED.txt says the check was made on.
+$system = if ($onWindows) { 'Windows' } elseif ($IsMacOS) { 'macOS' } else { 'Linux' }
 
 function Refuse([string]$why) {
     Write-Host "check-unix-package: REFUSED: $why"
@@ -63,7 +74,7 @@ $Game = (Resolve-Path -LiteralPath $Game).Path
 $name = Split-Path -Leaf $Archive
 # What each kind of package holds: its programs, each with the name BUILD.txt gives its SHA256; the
 # workflow that builds it; the READ ME's heading whose first paragraph ends CHECKED.txt; tar's
-# letter for gzip (Windows' tar.exe reads a .zip without one).
+# letter for gzip (bsdtar, which Windows' tar.exe is too, reads a .zip without one).
 if ($name.EndsWith('.tar.gz')) {
     $extension = '.tar.gz'
     $programs = [ordered]@{ 'app/nv-viewer' = 'app/nv-viewer'; 'mojave-ci' = 'mojave-ci' }
@@ -95,8 +106,15 @@ if ($expected -ne $actual) { Refuse "the archive's SHA256 is $actual, its .sha25
 # 2. The archive's own list, before anything is extracted: only plain files and folders, every
 #    name under "<base>/", no `..`, and no two names that differ only in case (Windows' folders
 #    would hold only one of them, and the check would then not see what is published).
-$tar = Join-Path $env:SystemRoot 'System32\tar.exe'
-if (-not (Test-Path -LiteralPath $tar)) { $tar = 'tar' }
+if ($onWindows) {
+    $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    if (-not (Test-Path -LiteralPath $tar)) { $tar = 'tar' }
+} else {
+    # The same program as Windows' tar.exe, by its own name: `tar` is GNU tar on most Linux systems,
+    # which reads no .zip and lists a .tar.gz in another form.
+    $tar = 'bsdtar'
+    if (-not (Get-Command $tar -ErrorAction SilentlyContinue)) { Refuse "bsdtar is not installed (the package libarchive-tools or libarchive): GNU tar cannot read a .zip" }
+}
 $ErrorActionPreference = 'Continue'
 $names = @(& $tar "-t$($z)f" $Archive 2>$null | ForEach-Object { "$_" })
 $namesStatus = $LASTEXITCODE
@@ -123,7 +141,7 @@ for ($i = 0; $i -lt $names.Count; $i++) {
     if ($kind -eq '-') { $listedFiles++ }
 }
 
-# 3. Extracted into a fresh folder of its own (Windows' own tar reads .tar.gz and .zip).
+# 3. Extracted into a fresh folder of its own (bsdtar and Windows' own tar read .tar.gz and .zip).
 if ($WorkIn -eq '') { $WorkIn = [System.IO.Path]::GetTempPath() }
 $work = Join-Path $WorkIn ("mojave-ci-check-" + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
@@ -227,13 +245,14 @@ try {
         if ($LASTEXITCODE -ne 0) { Refuse "the run's own commit $runSha is not on origin's main" }
     }
 
-    # 5. The check the Windows package always makes, against the game's own program.
+    # 5. The check a package built where the game is gets there, against the game's own program.
     if ($Checker -eq '') {
         & cargo build --release --locked --quiet --manifest-path (Join-Path $root 'scripts\package-check\Cargo.toml')
         if ($LASTEXITCODE -ne 0) { Refuse "package-check did not build" }
         $targetDir = $env:CARGO_TARGET_DIR
         if (-not $targetDir) { $targetDir = Join-Path $root 'scripts\package-check\target' }
         $Checker = Join-Path $targetDir 'release\package-check.exe'
+        if (-not $onWindows) { $Checker = Join-Path $targetDir 'release/package-check' }
     }
     if (-not (Test-Path -LiteralPath $Checker -PathType Leaf)) { Refuse "no package-check at $Checker" }
     # (Its error output read as text: Windows PowerShell would stop on it as an error record.)
@@ -273,7 +292,7 @@ $text = @(
     $(if ($other) { "GitHub confirms: run $runId is the package workflow ($workflow), started by hand on main (the workflow at $runSha, also on main), named '$($facts.displayTitle)' (it packaged the commit below), and it succeeded." } else { "GitHub confirms: run $runId is the package workflow ($workflow), started by hand on main at the commit below, and it succeeded." }),
     "Source commit: $commit (on the project's main branch: https://github.com/$repository/tree/$commit)",
     "",
-    "Checked on $date on the maintainer's Windows PC with package-check --game --max-run 4096 against",
+    "Checked on $date by the project, on $system, with package-check --game --max-run 4096 against",
     "the game's own FalloutNV.exe (only read, not in the package): no data of the game's program is in",
     "the package's programs. Its result:",
     "  $filesLine"

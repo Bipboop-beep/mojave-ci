@@ -4,7 +4,10 @@ passes gets its CHECKED.txt and is left byte for byte as it was; each refusal wr
 
   ./scripts/check-unix-package-test.ps1 -Checker <built package-check.exe> -Scratch <an empty scratch folder>
 
-Needs git with origin fetched (a commit on origin's main and one that is not) and Windows' tar.exe.
+Runs where the check does: on Windows (Windows PowerShell 5.1 or PowerShell 7) and on Linux
+(PowerShell 7: pwsh scripts/check-unix-package-test.ps1 -Checker <built package-check> -Scratch ...).
+Needs git with origin fetched (a commit on origin's main and one that is not), and Windows' tar.exe
+or, on Linux, bsdtar.
 GitHub's command line is stood in for by a made-up gh whose answers each case chooses: nothing is
 asked of GitHub. Prints PASS/FAIL a line and "fails: N"; status 0 only when nothing failed.
 #>
@@ -15,7 +18,21 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $checkScript = Join-Path $PSScriptRoot 'check-unix-package.ps1'
-$tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+# What differs between the systems: the name CHECKED.txt gives the system, tar, the PowerShell the
+# check is run with (on Windows always Windows PowerShell 5.1, the older one), the checker's name.
+# (Windows PowerShell 5.1 has no $IsWindows.)
+$onWindows = $env:OS -eq 'Windows_NT'
+if ($onWindows) {
+    $system = 'Windows'
+    $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    $shell = 'powershell'
+    $checkerName = 'package-check.exe'
+} else {
+    $system = if ($IsMacOS) { 'macOS' } else { 'Linux' }
+    $tar = 'bsdtar'
+    $shell = Join-Path $PSHOME 'pwsh'
+    $checkerName = 'package-check'
+}
 New-Item -ItemType Directory -Force -Path $Scratch | Out-Null
 $Scratch = (Resolve-Path -LiteralPath $Scratch).Path
 $script:fails = 0
@@ -54,6 +71,24 @@ $launcher = [byte[]](0x7f, 0x45, 0x4c, 0x46) + (Bytes 55 20000)
 # The stand-in for gh: `gh auth status` ends with FAKE_GH_AUTH; anything else prints FAKE_GH_JSON's file.
 $fakeGh = Join-Path $Scratch 'fake-gh.cmd'
 [System.IO.File]::WriteAllText($fakeGh, "@echo off`r`nif `"%1`"==`"auth`" exit /b %FAKE_GH_AUTH%`r`ntype `"%FAKE_GH_JSON%`"`r`nexit /b 0`r`n")
+if (-not $onWindows) {
+    $fakeGh = Join-Path $Scratch 'fake-gh'
+    [System.IO.File]::WriteAllText($fakeGh, "#!/bin/sh`nif [ `"`$1`" = auth ]; then exit `"`$FAKE_GH_AUTH`"; fi`ncat -- `"`$FAKE_GH_JSON`"`n")
+    & chmod +x $fakeGh
+}
+# For a check run without -Checker: a stand-in for cargo that builds nothing, found first in PATH,
+# and a target folder that holds the built checker under the name the script must look for.
+$fakeCargo = Join-Path $Scratch 'fake-cargo'
+$fakeTarget = Join-Path $Scratch 'fake-target'
+$fakeRelease = Join-Path $fakeTarget 'release'
+New-Item -ItemType Directory -Force -Path $fakeCargo, $fakeRelease | Out-Null
+Copy-Item -LiteralPath $Checker -Destination (Join-Path $fakeRelease $checkerName)
+if ($onWindows) {
+    [System.IO.File]::WriteAllText((Join-Path $fakeCargo 'cargo.cmd'), "@exit /b 0`r`n")
+} else {
+    [System.IO.File]::WriteAllText((Join-Path $fakeCargo 'cargo'), "#!/bin/sh`nexit 0`n")
+    & chmod +x (Join-Path $fakeCargo 'cargo')
+}
 
 # What each case changes; reset after every case.
 function Defaults {
@@ -67,6 +102,8 @@ function Defaults {
     $script:crash = $null
     # A Windows ZIP instead of a .tar.gz.
     $script:windows = $false
+    # The check run without -Checker, with the stand-in for cargo.
+    $script:ownChecker = $false
 }
 Defaults
 # The next case's package is the Windows ZIP of that name, built by the Windows workflow.
@@ -132,10 +169,20 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
     $work = Join-Path $dir 'work'
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     $script:log = Join-Path $dir 'check.log'
+    $checkerArguments = @('-Checker', $Checker)
+    $oldPath = $env:PATH
+    $oldTarget = $env:CARGO_TARGET_DIR
+    if ($script:ownChecker) {
+        $checkerArguments = @()
+        $env:PATH = $fakeCargo + [System.IO.Path]::PathSeparator + $env:PATH
+        $env:CARGO_TARGET_DIR = $fakeTarget
+    }
     $ErrorActionPreference = 'Continue'
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $checkScript -Archive $archive -Game $game -Checker $Checker -WorkIn $work -Gh $script:gh -CrashReports $crashFile *> $script:log
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $checkScript -Archive $archive -Game $game @checkerArguments -WorkIn $work -Gh $script:gh -CrashReports $crashFile *> $script:log
     $status = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
+    $env:PATH = $oldPath
+    $env:CARGO_TARGET_DIR = $oldTarget
     $script:checked = Join-Path $dir "$name.CHECKED.txt"
     $script:archive = $archive
     $script:work = $work
@@ -154,6 +201,7 @@ Check "P CHECKED.txt names the run" ($text.Contains("Built by GitHub Actions, ru
 Check "P CHECKED.txt says GitHub confirmed it" ($text.Contains('GitHub confirms: run 4242'))
 Check "P CHECKED.txt names the commit" ($text.Contains("Source commit: $onMain"))
 Check "P CHECKED.txt links the source in origin's repository" ($text.Contains("https://github.com/$repository/tree/$onMain)"))
+Check "P CHECKED.txt names the system it was checked on" ($text -match "Checked on [0-9-]{10} by the project, on $system, with package-check --game --max-run 4096 against")
 Check "P CHECKED.txt has the program's line" ($text -match 'nv-viewer: 30004 bytes, shares 0 runs .* longest 0')
 Check "P CHECKED.txt has the launcher's line" ($text -match 'mojave-ci: 20004 bytes, shares 0 runs .* longest 0')
 Check "P CHECKED.txt has the 0 hits line" ($text -match '5 files, 0 needles: 0 hits')
@@ -161,6 +209,12 @@ Check "P CHECKED.txt ends with the READ ME's paragraph" ($text.Contains("What th
 Check "P archive unchanged" ((Sha $archive) -eq $before)
 Check "P extraction removed" (@(Get-ChildItem -LiteralPath $work -Force).Count -eq 0)
 if ($st -ne 0) { Write-Host $text }
+
+# Without -Checker: the checker cargo built, by the name it has on this system.
+$script:ownChecker = $true
+$st = Package 'own-checker' $elf $onMain $github '' $false
+Check "K passes with the checker built here" ($st -eq 0)
+if ($st -ne 0) { Write-Host (Get-Content -LiteralPath $log -Raw) }
 
 # Refusals: status 1, no CHECKED.txt, the extraction gone.
 function Refused([string]$what, [int]$st, [string]$why) {
@@ -268,6 +322,7 @@ Windows $winTestName
 $st = Package 'win' $elf $onMain $github '' $false
 Check "PW a Windows ZIP passes" ($st -eq 0)
 $text = if (Test-Path -LiteralPath $checked) { Get-Content -LiteralPath $checked -Raw } else { Get-Content -LiteralPath $log -Raw }
+Check "PW CHECKED.txt names the system it was checked on" ($text.Contains(" by the project, on $system, with package-check"))
 Check "PW CHECKED.txt names the Windows workflow" ($text.Contains('is the package workflow (Preview package (Windows))'))
 Check "PW CHECKED.txt has the game program's line" ($text -match 'FalloutNV\.exe: 30004 bytes, shares 0 runs .* longest 0')
 Check "PW CHECKED.txt has Play.exe's line" ($text -match 'Play\.exe: 20004 bytes, shares 0 runs .* longest 0')
