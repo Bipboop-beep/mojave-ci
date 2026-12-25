@@ -31,7 +31,7 @@ For code, start with the [roadmap](README.md#roadmap) and
 - [The viewer](viewer/src/main.rs) starts the game. The
   [platform layer](crates/engine-platform/src/lib.rs) handles the window,
   graphics, audio and input.
-- [Save output](crates/host/src/save_out.rs) writes saves and companion
+- [Save output](crates/host/src/save_out/mod.rs) writes saves and companion
   files to disk. Test changes with disposable copies.
 
 ## Submit a change
