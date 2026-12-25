@@ -9,10 +9,7 @@ use scene_effects::{
     ExtraWaterZoneMap, Form, RadialBlur, TESObjectCELL, TESObjectREFR, Temp,
 };
 use std::collections::HashMap;
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
+use std::{cell::RefCell, rc::Rc};
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const ADDRESS_PLUS_B4: u32 = 0x006a_b360;
 const ADD_SETTING: u32 = HIT_SETTING_ADD;
@@ -6043,8 +6040,7 @@ fn prepare_owned_object_check_doors(e: &mut Engine, stage: u32) -> Vec<u32> {
     args![door].to_vec()
 }
 
-fn prepare_owned_object_check_jip_g31_door_answer_stands(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::jip_patches;
+fn prepare_owned_object_check_door_without_teleport_data(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine2(e);
     let owner = form(e, 0x2a, 0);
     stealing_world(e, owner);
@@ -6052,56 +6048,22 @@ fn prepare_owned_object_check_jip_g31_door_answer_stands(e: &mut Engine, stage: 
 
     returns(e, 0x0051_8f00, 0);
     returns(e, GET_TELEPORT_DATA, 0);
-    const CHECK_OWNERSHIP: u32 = 0x0057_9942;
-    thread_local! {static ANSWER:Cell<Option<u32>>=const{Cell::new(None)};}
-    ANSWER.with(|v| v.set(Some(1)));
-    e.on_site(
-        engine_core::extend::SiteSlot::new(engine_core::extend::Owner::Jip, CHECK_OWNERSHIP),
-        |_, _| ANSWER.with(Cell::get),
-    );
     if stage == 0 {
         return args![door].to_vec();
     }
 
     e.call(0x0057_9690, &args![door]);
-    e.set_jip_patches(jip_patches::INSTALLED);
+
+    returns(e, 0x0056_9160, 0x6000);
+    returns(e, 0x0050_21a0, 1);
     if stage == 1 {
         return args![door].to_vec();
     }
 
     e.call(0x0057_9690, &args![door]);
 
-    e.set_jip_patches(jip_patches::FIXES);
-    if stage == 2 {
-        return args![door].to_vec();
-    }
-
-    e.call(0x0057_9690, &args![door]);
-
-    ANSWER.with(|v| v.set(Some(0)));
-    if stage == 3 {
-        return args![door].to_vec();
-    }
-
-    e.call(0x0057_9690, &args![door]);
-    ANSWER.with(|v| v.set(None));
-    if stage == 4 {
-        return args![door].to_vec();
-    }
-
-    e.call(0x0057_9690, &args![door]);
-    ANSWER.with(|v| v.set(Some(1)));
-
-    returns(e, 0x0056_9160, 0x6000);
-    returns(e, 0x0050_21a0, 1);
-    if stage == 5 {
-        return args![door].to_vec();
-    }
-
-    e.call(0x0057_9690, &args![door]);
-
     returns(e, 0x0051_8f00, 1);
-    if stage == 6 {
+    if stage == 2 {
         return args![door].to_vec();
     }
 
@@ -8297,7 +8259,7 @@ _=>unreachable!(),
 fn scene_owned_object_check() {
     Diff::new(entry!(0x0057_9690, scene_effects::owned_object_check(Ptr) -> bool))
        .control_words(ROUNDING_BY_THREAD)
-       .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
+       .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19])])
        .max_calls(4096)
        .setup(|e,c:&Case|match c.word(0){0=>prepare_owned_object_check_an_owned_plain_object_is_stealing_unless_the_player_owns_it(e, 0),
 1=>prepare_owned_object_check_an_owned_plain_object_is_stealing_unless_the_player_owns_it(e, 1),
@@ -8315,14 +8277,10 @@ fn scene_owned_object_check() {
 13=>prepare_owned_object_check_doors(e, 2),
 14=>prepare_owned_object_check_doors(e, 3),
 15=>prepare_owned_object_check_doors(e, 4),
-16=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 0),
-17=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 1),
-18=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 2),
-19=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 3),
-20=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 4),
-21=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 5),
-22=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 6),
-23=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 7),
+16=>prepare_owned_object_check_door_without_teleport_data(e, 0),
+17=>prepare_owned_object_check_door_without_teleport_data(e, 1),
+18=>prepare_owned_object_check_door_without_teleport_data(e, 2),
+19=>prepare_owned_object_check_door_without_teleport_data(e, 3),
 _=>unreachable!(),
 })
 .run().assert_same();

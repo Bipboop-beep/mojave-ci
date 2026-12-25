@@ -843,9 +843,6 @@ pub fn fn_0087a100(e: &mut Engine, this: Ptr<IntSeenData>, x: u8, y: u8) -> Ptr<
     e.set(this, IntSeenData::cSectionX, x);
     e.set(this, IntSeenData::cSectionY, y);
     e.set(this, IntSeenData::pNextSection, 0);
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0087_a12a, &[this.addr()]);
-    }
     this
 }
 

@@ -1,13 +1,15 @@
-//! Resolve script parameters against the active command table and owning file.
+//! Resolve script parameters against the script command table and owning file.
 use super::{
     ammunition::cast_form, components, land_records::compiled_form, shared_queries, tesform, FAMILY,
 };
 use crate::{magic, scripts};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
+/// The script command table: 0x28 bytes per command, the parameter count at +0x12 and the
+/// parameter list at +0x14.
+const SCRIPT_COMMANDS: u32 = 0x0119_0910;
 fn command_entry(e: &Engine, data: Ptr) -> u32 {
-    let opcode = u32::from(e.mem.u16(data.addr()));
-    e.script_tables().start.wrapping_add(opcode * 0x28)
+    SCRIPT_COMMANDS + u32::from(e.mem.u16(data.addr())) * 0x28
 }
 pub(super) fn parameter_kind(e: &Engine, data: Ptr, index: u32) -> u32 {
     let list = e.mem.u32(command_entry(e, data).wrapping_add(0x14));

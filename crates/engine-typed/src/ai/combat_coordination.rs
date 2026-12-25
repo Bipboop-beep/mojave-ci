@@ -5634,22 +5634,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                 };
                 if !engine_core::typed_call!(super::FAMILY, 0x0099_4250, super::methods::get_offset_5(e, crate::word_as(step), 1u32)) || at_root {
                     'step: {
-
-
-
-
-                        let excluded =
-                            if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                                e.site(0x0099_51b3, &[me, step])
-                            } else {
-                                None
-                            };
-                        let applies = match excluded {
-                            Some(answer) => crate::word_as::<u8>(answer) != 0,
-                            None => {
-                                crate::word_as::<u8>(engine_core::typed_call!(super::FAMILY, 0x0099_57c0, super::methods::combatplanner_query_offset(e, crate::word_as(Ptr::<()>::new(step)), crate::word_as(Ptr::<()>::new(goal))))) != 0
-                            }
-                        };
+                        let applies = crate::word_as::<u8>(engine_core::typed_call!(super::FAMILY, 0x0099_57c0, super::methods::combatplanner_query_offset(e, crate::word_as(Ptr::<()>::new(step)), crate::word_as(Ptr::<()>::new(goal))))) != 0;
                         let mut value =
                             typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, goal));
                         if engine_core::typed_call!(crate::ai::FAMILY, 0x0099_4830, crate::ai::run_009942d0::fn_00994830(e, crate::word_as(value))) {
@@ -9224,24 +9209,14 @@ pub fn scan_activity_reference(e: &mut Engine, reference: Ptr, functor: Ptr) -> 
         return false;
     }
 
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x009f_50c4, &[reference])
-    } else {
-        None
-    };
-    let skip = match jip {
-        Some(skip) => skip & 0xff != 0,
-        None => {
-            typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))
-                || engine_core::typed_call!(
-                    crate::game_update::FAMILY,
-                    0x0040_77c0,
-                    crate::game_update::changes::form_temporary(e, crate::word_as(reference))
-                )
-                || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
-        }
-    };
-    if skip {
+    if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))
+        || engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_77c0,
+            crate::game_update::changes::form_temporary(e, crate::word_as(reference))
+        )
+        || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
+    {
         return false;
     }
     if e.vcall(actor, 0x1a0, &args![0u32]).bool()

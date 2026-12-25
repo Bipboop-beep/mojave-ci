@@ -697,7 +697,7 @@ fn layer_imports() -> Vec<(&'static str, &'static str, AbiFn)> {
         (
             "SHELL32.dll",
             "ShellExecuteA",
-            entry!(0, window::shell_execute_a(u32, u32, Ptr, u32, u32, u32) -> u32).1,
+            entry!(0, window::shell_execute_a(u32, Ptr, Ptr, u32, u32, u32) -> u32).1,
         ),
         (
             k,

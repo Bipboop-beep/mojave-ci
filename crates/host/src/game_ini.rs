@@ -1,4 +1,4 @@
-//! nv-rs's own player options in the run's `Fallout.ini`: the four `[nv-rs ...]` sections
+//! MCI's own player options in the run's `Fallout.ini`: the four `[mojave-ci ...]` sections
 //! (the maintainer approved the design of measure/ini/DESIGN.md, 2026-11-09).
 //!
 //! The file is the one the game itself reads: `My Games\FalloutNV\Fallout.ini` in the Documents
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 pub const TABLE: &str = include_str!("../data/game_ini.tsv");
 
 /// The section of the fix rows: each key turns one row of `crate::fixes::FIXES` on or off.
-pub const FIXES_SECTION: &str = "nv-rs Fixes";
+pub const FIXES_SECTION: &str = "mojave-ci Fixes";
 
 /// One row of [`TABLE`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,19 +39,10 @@ pub struct Row {
     pub comment: &'static str,
 }
 
-/// The keys this build reads: the rows of [`TABLE`], in order, then those of the plugins it has
-/// ([`crate::extenders::INI_TABLES`]; none in the game as it is released).
+/// The keys the game program reads: the rows of [`TABLE`], in order. `#` lines and empty lines are
+/// not rows.
 pub fn rows() -> Vec<Row> {
-    let mut rows = rows_of(TABLE);
-    for table in crate::extenders::INI_TABLES {
-        rows.extend(rows_of(table));
-    }
-    rows
-}
-
-/// The rows of a table, in order. `#` lines and empty lines are not rows.
-pub fn rows_of(table: &'static str) -> Vec<Row> {
-    table
+    TABLE
         .lines()
         .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
         .map(|line| {
@@ -79,7 +70,7 @@ pub fn value(text: &str, section: &str, key: &str) -> Option<String> {
         .map(|v| String::from_utf8_lossy(&v).into_owned())
 }
 
-/// What the `[nv-rs ...]` sections set: `None` where a key is missing, empty or not usable.
+/// What the `[mojave-ci ...]` sections set: `None` where a key is missing, empty or not usable.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Keys {
     pub preset: Option<Preset>,
@@ -213,7 +204,7 @@ impl Keys {
     pub fn bad_line(&self) -> Option<String> {
         (!self.bad.is_empty()).then(|| {
             format!(
-                "Fallout.ini's nv-rs settings: not used, the default instead: {}",
+                "Fallout.ini's MCI settings: not used, the default instead: {}",
                 self.bad.join(", ")
             )
         })
@@ -238,14 +229,14 @@ fn flag(raw: &str) -> Option<bool> {
 /// adapter table gives the game (`crate::adapter_table_text`), where the game reads it.
 /// A folder whose bytes can't be read is named once in the log ([`path_from_table`]).
 pub fn path() -> Option<PathBuf> {
-    // Linux and macOS: the Documents folder is nv-rs's own (`engine_platform::machine_table::
+    // Linux and macOS: the Documents folder is MCI's own (`engine_platform::machine_table::
     // game_folders`), found without making the machine table, which this settings' reading
     // (before the run's renderer choice) must not fix. A test's table (`NV_D3D9_ADAPTER`) names
     // its own.
     #[cfg(not(windows))]
     if std::env::var_os("NV_D3D9_ADAPTER").is_none() {
         let own = crate::own_folder()
-            .map_err(|why| eprintln!("Fallout.ini's nv-rs settings not read: {why}"))
+            .map_err(|why| eprintln!("Fallout.ini's MCI settings not read: {why}"))
             .ok()?;
         let [documents, _, _] = engine_platform::machine_table::game_folders(&own);
         return Some(
@@ -276,7 +267,7 @@ pub fn path_from_table(table: &str) -> Result<Option<PathBuf>, String> {
     };
     let documents = String::from_utf8(path).map_err(|e| {
         format!(
-            "Fallout.ini's nv-rs settings not read: the adapter table's Documents folder is not \
+            "Fallout.ini's MCI settings not read: the adapter table's Documents folder is not \
              UTF-8 text, as the game's file layer reads its paths ({})",
             String::from_utf8_lossy(e.as_bytes())
         )
@@ -343,7 +334,7 @@ mod tests {
         assert_eq!(fixes, envs);
         let mut seen = std::collections::BTreeSet::new();
         for row in &rows {
-            assert!(row.section.starts_with("nv-rs "), "{row:?}");
+            assert!(row.section.starts_with("mojave-ci "), "{row:?}");
             assert!(!row.section.contains(':'), "{row:?}");
             assert!(!row.comment.trim().is_empty(), "{row:?}");
             assert!(row.key.starts_with(['b', 'f', 'i', 's']), "{row:?}");
@@ -434,10 +425,9 @@ mod tests {
         }
     }
 
-    /// The generated sections (`distribution/nv-rs-sections.ini`, written by
+    /// The generated sections (`distribution/mojave-ci-sections.ini`, written by
     /// `scripts/game-ini-sections.sh`) hold exactly the table: each key once, with its comment
-    /// on the line above it, the fix rows commented out, nothing else. The table alone: the keys
-    /// of a plugin a build has are not in the file.
+    /// on the line above it, the fix rows commented out, nothing else.
     #[test]
     fn the_generated_sections_are_the_table() {
         let text = generated();
@@ -456,7 +446,7 @@ mod tests {
             let Some((key, value)) = line.trim_start_matches(';').split_once('=') else {
                 continue;
             };
-            let row = rows_of(TABLE)
+            let row = rows()
                 .into_iter()
                 .find(|r| r.key == key)
                 .unwrap_or_else(|| panic!("line {}: {line} is not in the table", i + 1));
@@ -474,34 +464,38 @@ mod tests {
             );
             keys.push(key);
         }
-        assert_eq!(
-            keys,
-            rows_of(TABLE).iter().map(|r| r.key).collect::<Vec<_>>()
-        );
+        assert_eq!(keys, rows().iter().map(|r| r.key).collect::<Vec<_>>());
     }
 
     fn generated() -> String {
-        let bytes = include_bytes!("../../../distribution/nv-rs-sections.ini");
+        let bytes = include_bytes!("../../../distribution/mojave-ci-sections.ini");
         String::from_utf8(bytes.to_vec()).unwrap()
     }
 
     #[test]
     fn values_are_found_as_the_games_reader_finds_them() {
-        let text = "[nv-rs Display]\n;iFrameLimit=30\n  IFRAMELIMIT = \"60\" \niFrameLimit=90\n\
-                    [General]\niFrameLimit=10\n[ NV-RS display ]\nbBorderless=1\n";
+        let text =
+            "[mojave-ci Display]\n;iFrameLimit=30\n  IFRAMELIMIT = \"60\" \niFrameLimit=90\n\
+                    [General]\niFrameLimit=10\n[ MOJAVE-CI display ]\nbBorderless=1\n";
         assert_eq!(
-            value(text, "nv-rs Display", "iFrameLimit").as_deref(),
+            value(text, "mojave-ci Display", "iFrameLimit").as_deref(),
             Some("60")
         );
         // Only the first section of a name counts (Windows, measured 2026-11-09): the key in the
-        // later `[ NV-RS display ]` is not read.
-        assert_eq!(value(text, "nv-rs Display", "bBorderless").as_deref(), None);
+        // later `[ MOJAVE-CI display ]` is not read.
+        assert_eq!(
+            value(text, "mojave-ci Display", "bBorderless").as_deref(),
+            None
+        );
         assert_eq!(value(text, "General", "iFrameLimit").as_deref(), Some("10"));
         assert_eq!(
-            value(text, "nv-rs Display", ";iFrameLimit").as_deref(),
+            value(text, "mojave-ci Display", ";iFrameLimit").as_deref(),
             Some("30")
         );
-        assert_eq!(value(text, "nv-rs Threads", "iFrameLimit").as_deref(), None);
+        assert_eq!(
+            value(text, "mojave-ci Threads", "iFrameLimit").as_deref(),
+            None
+        );
     }
 
     /// Three more of Windows' answers (measure/ini/repeated-sections.md, scratch files): a key
@@ -539,17 +533,17 @@ mod tests {
     /// `[A]\rx=1\ry=2\r` reads y as 2).
     #[test]
     fn single_quotes_and_a_lone_cr_read_as_the_game_reads_them() {
-        let text = "[nv-rs Display]\r\nsRenderer='vulkan'\r\niFrameLimit=\"144'\r\n";
+        let text = "[mojave-ci Display]\r\nsRenderer='vulkan'\r\niFrameLimit=\"144'\r\n";
         assert_eq!(
-            value(text, "nv-rs Display", "sRenderer").as_deref(),
+            value(text, "mojave-ci Display", "sRenderer").as_deref(),
             Some("vulkan")
         );
         assert_eq!(
-            value(text, "nv-rs Display", "iFrameLimit").as_deref(),
+            value(text, "mojave-ci Display", "iFrameLimit").as_deref(),
             Some("\"144'")
         );
         assert_eq!(value("[A]\rx=1\ry=2\r", "A", "y").as_deref(), Some("2"));
-        let keys = Keys::read("[nv-rs Display]\riFrameLimit='60'\r");
+        let keys = Keys::read("[mojave-ci Display]\riFrameLimit='60'\r");
         assert_eq!(keys.frame_limit, Some(60));
     }
 
@@ -576,9 +570,9 @@ mod tests {
     /// default and is named once.
     #[test]
     fn unknown_keys_pass_and_bad_values_fall_back() {
-        let text = "[nv-rs General]\nsPreset=Vanilla\nsSomethingNew=1\n\
-                    [nv-rs Display]\niFrameLimit=fast\nbBorderless=yes\niMenuFrameLimit=\n\
-                    [nv-rs Fixes]\n;bUncap=0\nbGrabPush=0\nbTopicIndex=2\n\
+        let text = "[mojave-ci General]\nsPreset=Vanilla\nsSomethingNew=1\n\
+                    [mojave-ci Display]\niFrameLimit=fast\nbBorderless=yes\niMenuFrameLimit=\n\
+                    [mojave-ci Fixes]\n;bUncap=0\nbGrabPush=0\nbTopicIndex=2\n\
                     [General]\nbUseThreadedAI=1\n";
         let keys = Keys::read(text);
         assert_eq!(keys.preset, Some(Preset::Vanilla));
@@ -588,7 +582,7 @@ mod tests {
         assert_eq!(keys.fixes, [("NV_GRAB_PUSH", false)]);
         assert_eq!(
             keys.bad_line().unwrap(),
-            "Fallout.ini's nv-rs settings: not used, the default instead: \
+            "Fallout.ini's MCI settings: not used, the default instead: \
              bBorderless=yes, iFrameLimit=fast, bTopicIndex=2"
         );
         assert_eq!(
@@ -601,7 +595,7 @@ mod tests {
     /// `sRenderer`: vulkan or d3d9, any case; anything else leaves the default and is named once.
     #[test]
     fn the_renderer_is_vulkan_or_d3d9() {
-        let read = |v: &str| Keys::read(&format!("[nv-rs Display]\nsRenderer={v}\n"));
+        let read = |v: &str| Keys::read(&format!("[mojave-ci Display]\nsRenderer={v}\n"));
         assert_eq!(read("vulkan").renderer, Some(Renderer::Vulkan));
         assert_eq!(read(" D3D9 ").renderer, Some(Renderer::D3d9));
         assert_eq!(read("\"Vulkan\"").renderer, Some(Renderer::Vulkan));
@@ -648,11 +642,13 @@ mod tests {
         let hex = |s: &str| s.bytes().map(|b| format!("{b:02x}")).collect::<String>();
         let table = format!(
             "SHGetFolderPathA\t5 0\t0\t{}\n",
-            hex(r"Z:\home\me\.local\share\nv-rs\game\Documents")
+            hex(r"Z:\home\me\.local\share\mojave-ci\game\Documents")
         );
         assert_eq!(
             path_from_table(&table).unwrap().unwrap(),
-            Path::new("/home/me/.local/share/nv-rs/game/Documents/My Games/FalloutNV/Fallout.ini")
+            Path::new(
+                "/home/me/.local/share/mojave-ci/game/Documents/My Games/FalloutNV/Fallout.ini"
+            )
         );
     }
 }

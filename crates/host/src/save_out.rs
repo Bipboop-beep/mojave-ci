@@ -5,8 +5,8 @@
 //! changed in its menus).
 //!
 //! Files the game writes stay in engine memory (`engine_platform::files::Disk`); nothing
-//! reaches the disk unless this is asked for. Only files whose name ends in `.fos` (saves) or
-//! `.nvse` (the script extender's co-saves) are copied,
+//! reaches the disk unless this is asked for. Only files whose name ends in `.fos` (saves),
+//! `.nvse` (the script extender's co-saves) or `.fos.txt` (a save's report) are copied,
 //! each under its own name (as its directory entry has it). A file is written to a temporary
 //! name first and then renamed, so a reader never sees half of it. A copy is made again whenever
 //! the game's bytes change.
@@ -100,9 +100,9 @@ fn warn_refused(line: &str, why: &'static str, usual: String) {
     warn_visibly(line, &plain_words(why, usual));
 }
 
-/// The copy-out's temporary files (`<save>.fos.part`, `<save>.nvse.part`) an earlier run left in
-/// `dir` when it was killed part-way through a copy, removed (the save itself, renamed only once
-/// complete, is untouched): their names.
+/// The copy-out's temporary files (`<save>.fos.part`, `<save>.nvse.part`, `<save>.fos.txt.part`)
+/// an earlier run left in `dir` when it was killed part-way through a copy, removed (the save
+/// itself, renamed only once complete, is untouched): their names.
 pub fn clean_parts(dir: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return vec![];
@@ -111,7 +111,9 @@ pub fn clean_parts(dir: &Path) -> Vec<String> {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let lower = name.to_ascii_lowercase();
-        let part = lower.ends_with(".fos.part") || lower.ends_with(".nvse.part");
+        let part = lower.ends_with(".fos.part")
+            || lower.ends_with(".nvse.part")
+            || lower.ends_with(".fos.txt.part");
         if part && entry.path().is_file() && std::fs::remove_file(entry.path()).is_ok() {
             removed.push(name);
         }
@@ -304,7 +306,7 @@ fn wait_for_look(
 fn plain_words(why: &str, usual: String) -> String {
     #[cfg(not(windows))]
     if why == LOOK_TOO_SLOW || why == LOOK_STOPPED {
-        return "Your saves and changed settings are NOT being kept this run: they will be lost when the game closes. Before it writes anything, nv-rs looks at your own folders (Steam's libraries, Wine prefixes) so it never writes into them, and that look did not finish: a disk did not answer within 10 s (a sleeping or offline disk, or a network share listed as a Steam library). Wake or mount that disk, or take it out of Steam's library list, and start the game again.".to_owned();
+        return "Your saves and changed settings are NOT being kept this run: they will be lost when the game closes. Before it writes anything, MCI looks at your own folders (Steam's libraries, Wine prefixes) so it never writes into them, and that look did not finish: a disk did not answer within 10 s (a sleeping or offline disk, or a network share listed as a Steam library). Wake or mount that disk, or take it out of Steam's library list, and start the game again.".to_owned();
     }
     let _ = why;
     usual
@@ -356,7 +358,7 @@ fn folder_on_disk(folder: &Path) {
 }
 
 /// A warning the player can't miss: a line in the log, and a message box (from its own thread,
-/// so the game goes on), unless `NV_RS_NO_WINDOWS` is set (scripted runs). Off Windows the line
+/// so the game goes on), unless `MOJAVE_CI_NO_WINDOWS` is set (scripted runs). Off Windows the line
 /// also goes to the error output under a banner (a terminal shows it even when the log goes
 /// elsewhere), and the box is the system's own small dialog program when there is one (macOS's
 /// `osascript`; on Linux `zenity`, else `kdialog`): none there, the banner is all.
@@ -369,9 +371,9 @@ fn warn_visibly(line: &str, plain: &str) {
         .push(plain.to_owned());
     #[cfg(not(windows))]
     {
-        eprintln!("\n*** nv-rs WARNING ***\n{plain}\n{line}\n");
+        eprintln!("\n*** MCI WARNING ***\n{plain}\n{line}\n");
         // Never from the unit tests, which refuse on purpose.
-        if std::env::var_os("NV_RS_NO_WINDOWS").is_none() && !cfg!(test) {
+        if std::env::var_os("MOJAVE_CI_NO_WINDOWS").is_none() && !cfg!(test) {
             let text = format!("{plain}\n\n{line}");
             std::thread::spawn(move || {
                 for mut command in dialog_commands(&text) {
@@ -389,12 +391,15 @@ fn warn_visibly(line: &str, plain: &str) {
         }
     }
     #[cfg(windows)]
-    if std::env::var_os("NV_RS_NO_WINDOWS").is_none() {
+    if std::env::var_os("MOJAVE_CI_NO_WINDOWS").is_none() {
         let text: Vec<u16> = format!("{plain}\n\n{line}")
             .encode_utf16()
             .chain([0])
             .collect();
-        let title: Vec<u16> = "nv-rs".encode_utf16().chain([0]).collect();
+        let title: Vec<u16> = "Mojave Conservation Initiative"
+            .encode_utf16()
+            .chain([0])
+            .collect();
         std::thread::spawn(move || {
             #[link(name = "user32")]
             extern "system" {
@@ -424,7 +429,7 @@ fn dialog_commands(text: &str) -> Vec<std::process::Command> {
                 "-e",
                 "on run argv",
                 "-e",
-                "display alert \"nv-rs\" message (item 1 of argv) as warning",
+                "display alert \"Mojave Conservation Initiative\" message (item 1 of argv) as warning",
                 "-e",
                 "end run",
             ])
@@ -433,17 +438,25 @@ fn dialog_commands(text: &str) -> Vec<std::process::Command> {
     } else {
         let mut zenity = Command::new("zenity");
         zenity
-            .args(["--warning", "--no-markup", "--title", "nv-rs", "--text"])
+            .args([
+                "--warning",
+                "--no-markup",
+                "--title",
+                "Mojave Conservation Initiative",
+                "--text",
+            ])
             .arg(text);
         let mut kdialog = Command::new("kdialog");
-        kdialog.args(["--title", "nv-rs", "--sorry"]).arg(text);
+        kdialog
+            .args(["--title", "Mojave Conservation Initiative", "--sorry"])
+            .arg(text);
         vec![zenity, kdialog]
     }
 }
 
 /// The player's Documents, AppData and Local AppData as Windows answers for them (wherever they
 /// were moved to: OneDrive, another drive). Windows only: off Windows the guard is
-/// `game_folders::never_written`, whose folders carry nv-rs's own folder as their exception.
+/// `game_folders::never_written`, whose folders carry MCI's own folder as their exception.
 #[cfg(windows)]
 pub fn known_folders() -> Vec<PathBuf> {
     {
@@ -553,9 +566,11 @@ fn prefs_file() -> Option<&'static Path> {
     .as_deref()
 }
 
-/// A save or its script extender co-save (`.fos`, `.nvse`, ADR-0016 §10).
+/// A save, its script extender co-save (`.fos`, `.nvse`, ADR-0016 §10) or its report (`.fos.txt`:
+/// `save NAME 1` writes it beside the save, `00853a30`, and the game's delete of the save,
+/// `00850360`, leaves it, so a deleted report is only one the game wrote again).
 fn is_save(key: &[u8]) -> bool {
-    key.ends_with(b".fos") || key.ends_with(b".nvse")
+    key.ends_with(b".fos") || key.ends_with(b".nvse") || key.ends_with(b".fos.txt")
 }
 
 /// The game's `FalloutPrefs.ini` (what `NV_PREFS_OUT` copies).
@@ -639,12 +654,14 @@ pub fn jobs(e: &Engine, watch: &mut Watch, dir: Option<&Path>, prefs: Option<&Pa
         watch.removed.remove(key);
         let job = match (save, dir, prefs) {
             (true, Some(dir), _) => {
-                let name = key.rsplit(|&b| b == b'\\').next().unwrap_or(key);
-                let name = String::from_utf8_lossy(name).into_owned();
-                let name = disk
-                    .entries
-                    .get(key)
-                    .map_or(name, |entry| entry.name.clone());
+                // The game's name is code page bytes: written under the code page's text for it,
+                // as Windows names the file (`Имя.fos` for `C8 EC FF .fos` on 1251, `Её.fos` for
+                // `C5 B8 .fos`, though those bytes also read as UTF-8). The game's next run lists
+                // it by the same bytes and opens it by them.
+                let name = disk.entries.get(key).map_or_else(
+                    || engine_platform::files::host_name(key),
+                    engine_platform::files::Entry::host_name,
+                );
                 watch.names.insert(key.clone(), name.clone());
                 Job::Write {
                     key: key.clone(),
@@ -674,16 +691,19 @@ pub fn jobs(e: &Engine, watch: &mut Watch, dir: Option<&Path>, prefs: Option<&Pa
             }
             watch.removed.insert(key.clone());
             watch.done.remove(key);
-            let name = key.rsplit(|&b| b == b'\\').next().unwrap_or(key);
-            let name = String::from_utf8_lossy(name).into_owned();
             // Off Windows the name the copy was written under in this run (the key is lower
             // case, and Linux compares names exactly); a copy from an earlier run is found by
-            // the delete itself ([`run_checked`]). Windows compares without case: as before.
+            // the delete itself ([`run_checked`]), under the key's name read as the copy was
+            // written ([`engine_platform::files::host_name`]: only its ASCII letters lower case).
+            // Windows compares without case: as before.
             let written = watch.names.remove(key);
             #[cfg(not(windows))]
-            let name = written.unwrap_or(name);
+            let name = written.unwrap_or_else(|| engine_platform::files::host_name(key));
             #[cfg(windows)]
-            let _ = written;
+            let name = {
+                let _ = written;
+                engine_platform::files::host_name(key)
+            };
             jobs.push(Job::Remove {
                 key: key.clone(),
                 target: dir.join(&name),
@@ -714,7 +734,7 @@ pub fn run(job: &Job) -> Result<Option<String>, String> {
     run_checked(job, &check)
 }
 
-/// Off Windows: a write or a delete refused at write time (nv-rs's save folder turned into a
+/// Off Windows: a write or a delete refused at write time (MCI's save folder turned into a
 /// link while the game runs, a look at the player's folders that did not answer): said to the
 /// player as visibly as the refusal at the start, once a run (the log has every one).
 #[cfg(not(windows))]
@@ -724,7 +744,7 @@ fn warn_refused_mid_run(path: &Path, why: &'static str) {
         warn_refused(
             &format!("NV_SAVE_OUT: {}: refused at write time ({why})", path.display()),
             why,
-            format!("Your saves and changed settings are NOT being kept from now on: they will be lost when the game closes. nv-rs's save folder changed while the game was running, so that it now leads into one of your own folders (Steam's, Wine's, your Documents) or out of nv-rs's own folder, which nv-rs never writes through. Put nv-rs's own folder back as a plain folder (not a link) and start the game again through {START}."),
+            format!("Your saves and changed settings are NOT being kept from now on: they will be lost when the game closes. MCI's save folder changed while the game was running, so that it now leads into one of your own folders (Steam's, Wine's, your Documents) or out of MCI's own folder, which MCI never writes through. Put MCI's own folder back as a plain folder (not a link) and start the game again through {START}."),
         );
     });
 }
@@ -739,14 +759,14 @@ fn warn_refused_mid_run(path: &Path, why: &'static str) {
 /// folder), so with a library on a sleeping disk it lasts as long as that disk takes to answer.
 /// Closing it needs the folder opened once and the file made relative to it, which Rust's
 /// standard library does not offer (no new dependency was added for it). To use it, another
-/// program of the player's own would have to replace nv-rs's Saves folder (or one above it) with
-/// a link into the player's own saves inside that window; nothing nv-rs or play.sh does makes
+/// program of the player's own would have to replace MCI's Saves folder (or one above it) with
+/// a link into the player's own saves inside that window; nothing MCI or play.sh does makes
 /// such a link. The player READ MEs say so. Not detected at all: a BIND MOUNT of one of the
-/// player's folders (a Proton prefix's or Documents' saves) onto nv-rs's own folder. The guard
+/// player's folders (a Proton prefix's or Documents' saves) onto MCI's own folder. The guard
 /// compares where paths lead (links resolved), and a bind mount is not a link: the same folder
 /// shows under a second path that resolves to itself. It was left out on purpose: making one
 /// needs administrator rights (`mount --bind`, an fstab line) or a deliberate tool (bindfs),
-/// nothing nv-rs or play.sh does makes one, and the unit tests (which run without those rights)
+/// nothing MCI or play.sh does makes one, and the unit tests (which run without those rights)
 /// could not make one to test a check of folder identity, so it would ship untested. The player READ MEs say
 /// this too. A link planted at the temporary
 /// name is never written through (`write_part`), and the rename replaces a link at the save's
@@ -953,7 +973,7 @@ fn warn_not_written(line: &str) {
 }
 
 /// [`warn_not_written`]'s words for the player.
-const NOT_WRITTEN: &str = "A save could NOT be written to disk (the line below names it and says why). nv-rs tries again every few seconds; as long as that fails, what you save is lost when the game closes. Make room on the disk or check nv-rs's save folder, then save again.";
+const NOT_WRITTEN: &str = "A save could NOT be written to disk (the line below names it and says why). MCI tries again every few seconds; as long as that fails, what you save is lost when the game closes. Make room on the disk or check MCI's save folder, then save again.";
 
 /// The copy-out's thread, started with the first job: it does the jobs in the order sent, so the
 /// disk work (writing a save of several megabytes, renaming it, removing one) never holds up a
@@ -1193,7 +1213,7 @@ mod tests {
         for dir in [
             r"C:\Users\<name>\nv-re\work\build43-scratch\docs-port\My Games\FalloutNV\Saves",
             r"C:\Users\<name>\DocumentsScratch",
-            r"C:\Users\<name>\OneDrive\Desktop\nv-rs\userdata\Documents\My Games\FalloutNV\Saves",
+            r"C:\Users\<name>\OneDrive\Desktop\mojave-ci\userdata\Documents\My Games\FalloutNV\Saves",
             r"D:\scratch",
         ] {
             assert_eq!(refused(Path::new(dir), Some(profile), &[]), None, "{dir}");
@@ -1326,6 +1346,240 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Windows' measured code page `number` as this thread's page for the game's names until
+    /// dropped, then the system's again, whether the test passes or fails.
+    struct Page;
+
+    impl Page {
+        fn new(number: u32) -> Page {
+            engine_platform::files::measured_page_on_this_thread(Some(number));
+            Page
+        }
+    }
+
+    impl Drop for Page {
+        fn drop(&mut self) {
+            engine_platform::files::measured_page_on_this_thread(None);
+        }
+    }
+
+    /// A save's directory entry with the game's name `name` (its code page bytes, one character
+    /// each, as the run's files hold it).
+    fn entry(name: &[u8], size: u64) -> engine_platform::files::Entry {
+        engine_platform::files::Entry {
+            name: name.iter().map(|&b| char::from(b)).collect(),
+            short: None,
+            attributes: 0x20,
+            size,
+            created: 0,
+            accessed: 0,
+            written: 0,
+        }
+    }
+
+    /// Issue #38: a save named in the game's code page (`C8 EC FF .fos` on 1251, `Имя.fos`) is
+    /// copied under this system's text for that name, the one the game's next run opens by the
+    /// same bytes; an ASCII name as it is.
+    #[test]
+    fn a_save_named_in_the_code_page_is_copied_under_its_text() {
+        let dir = std::env::temp_dir().join(format!("nv-save-page-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _page = Page::new(1251);
+        let mut e = Engine::new();
+        let saves = br"c:\scratch\my games\falloutnv\saves\";
+        // The game's name and its key's (ASCII lower case).
+        let names: [(&[u8], &[u8]); 2] = [
+            (b"\xc8\xec\xff.fos", b"\xc8\xec\xff.fos"),
+            (b"Quicksave 2.fos", b"quicksave 2.fos"),
+        ];
+        for (name, key_name) in names {
+            let key = [saves.as_slice(), key_name].concat();
+            put(&mut e, &key, b"FO3SAVEGAME");
+            engine_platform::state_mut(&mut e.kernel.platform)
+                .disk
+                .entries
+                .insert(key, entry(name, 11));
+        }
+        let mut lines = look(&e, &mut Watch::default(), Some(&dir), None);
+        lines.sort();
+        assert_eq!(
+            lines,
+            [
+                "NV_SAVE_OUT: copied Quicksave 2.fos",
+                "NV_SAVE_OUT: copied Имя.fos"
+            ]
+        );
+        assert_eq!(std::fs::read(dir.join("Имя.fos")).unwrap(), b"FO3SAVEGAME");
+        assert_eq!(
+            std::fs::read(dir.join("Quicksave 2.fos")).unwrap(),
+            b"FO3SAVEGAME"
+        );
+        // The name as one character per byte (`Èìÿ.fos`), what earlier versions wrote: not made.
+        assert!(!dir.join("\u{c8}\u{ec}\u{ff}.fos").exists());
+        // The game's path with the same bytes leads to the copy.
+        let mut game_path = format!("{}{}", dir.display(), std::path::MAIN_SEPARATOR).into_bytes();
+        game_path.extend_from_slice(b"\xc8\xec\xff.fos");
+        assert_eq!(
+            engine_platform::files::host_path(&game_path),
+            dir.join("Имя.fos")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Issue #38: a later run deletes a save whose name has a code page byte (`E9`, `é` on
+    /// 1252): the copy `Café.fos` goes, the other files stay.
+    #[test]
+    fn a_later_run_deletes_a_save_named_in_the_code_page() {
+        let dir = std::env::temp_dir().join(format!("nv-save-page-del-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["Café.fos", "Cafe.fos", "Café.nvse"] {
+            std::fs::write(dir.join(name), name).unwrap();
+        }
+        let _page = Page::new(1252);
+        let mut e = Engine::new();
+        let key = b"c:\\scratch\\my games\\falloutnv\\saves\\caf\xe9.fos".to_vec();
+        {
+            let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+            disk.deleted.insert(key.clone());
+            disk.gone(&key);
+        }
+        let lines = look(&e, &mut Watch::default(), Some(&dir), None);
+        // The line names the copy as found (Linux: `Café.fos`) or by the key's name, where the
+        // file system compares without case (`café.fos`).
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].eq_ignore_ascii_case("NV_SAVE_OUT: copied Café.fos (deleted)"),
+            "{lines:?}"
+        );
+        assert!(!dir.join("Café.fos").exists());
+        assert_eq!(std::fs::read(dir.join("Cafe.fos")).unwrap(), b"Cafe.fos");
+        assert_eq!(
+            std::fs::read(dir.join("Café.nvse")).unwrap(),
+            "Café.nvse".as_bytes()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The folder `dir` as the game's paths name it.
+    fn game_folder(dir: &Path) -> Vec<u8> {
+        #[cfg(windows)]
+        let named = dir.to_string_lossy().into_owned();
+        #[cfg(not(windows))]
+        let named = engine_core::exe::game_view(&dir.to_string_lossy());
+        named.into_bytes()
+    }
+
+    /// The names a later run's `FindFirstFileA`/`FindNextFileA` give for `*.fos` in `dir`.
+    fn listed_saves(e: &mut Engine, dir: &Path) -> Vec<Vec<u8>> {
+        use engine::Ptr;
+        use engine_platform::files::{find_close, find_first_file_a, find_next_file_a};
+        let query = e.mem.alloc(0x400);
+        e.mem
+            .set_cstr(query, &[game_folder(dir).as_slice(), b"\\*.fos"].concat());
+        let data = e.mem.alloc(0x200);
+        let handle = find_first_file_a(e, Ptr::new(query), Ptr::new(data));
+        assert_ne!(handle, engine_platform::files::INVALID_HANDLE_VALUE);
+        let mut names = vec![e.mem.cstr(data + 0x2c)];
+        while find_next_file_a(e, handle, Ptr::new(data)) != 0 {
+            names.push(e.mem.cstr(data + 0x2c));
+        }
+        find_close(e, handle);
+        names
+    }
+
+    /// Review of #49: a save named `game_name` (code page bytes on `page`; its key's name
+    /// `key_name`, only ASCII letters lower case) is copied under `text`; a later run lists it by
+    /// the same bytes, opens it by them and, deleting it, removes the copy, with `beside` (a file
+    /// named by the bytes' UTF-8 reading, say) kept.
+    fn round_trip(page: u32, game_name: &[u8], key_name: &[u8], text: &str, beside: Option<&str>) {
+        let dir = std::env::temp_dir().join(format!(
+            "nv-save-round-{page}-{}-{}",
+            key_name[3],
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        if let Some(beside) = beside {
+            std::fs::write(dir.join(beside), b"beside").unwrap();
+        }
+        let _page = Page::new(page);
+        let key = [
+            br"c:\scratch\my games\falloutnv\saves\".as_slice(),
+            key_name,
+        ]
+        .concat();
+        // This run writes the save.
+        let mut e = Engine::new();
+        put(&mut e, &key, b"FO3SAVEGAME");
+        engine_platform::state_mut(&mut e.kernel.platform)
+            .disk
+            .entries
+            .insert(key.clone(), entry(game_name, 11));
+        let lines = look(&e, &mut Watch::default(), Some(&dir), None);
+        assert_eq!(lines, [format!("NV_SAVE_OUT: copied {text}")]);
+        assert_eq!(std::fs::read(dir.join(text)).unwrap(), b"FO3SAVEGAME");
+        // A later run lists it by the game's bytes and opens it by them.
+        let mut later = Engine::new();
+        let listed = listed_saves(&mut later, &dir);
+        assert!(listed.iter().any(|name| name == game_name), "{listed:?}");
+        let path = [game_folder(&dir).as_slice(), b"\\", game_name].concat();
+        assert_eq!(
+            engine_platform::files::read_whole(&later, &path).as_deref(),
+            Some(b"FO3SAVEGAME".as_slice())
+        );
+        // And deletes it: the copy goes, the file beside it stays.
+        {
+            let disk = &mut engine_platform::state_mut(&mut later.kernel.platform).disk;
+            disk.deleted.insert(key.clone());
+            disk.gone(&key);
+        }
+        let lines = look(&later, &mut Watch::default(), Some(&dir), None);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].eq_ignore_ascii_case(&format!("NV_SAVE_OUT: copied {text} (deleted)")),
+            "{lines:?}"
+        );
+        assert!(!dir.join(text).exists());
+        if let Some(beside) = beside {
+            assert_eq!(std::fs::read(dir.join(beside)).unwrap(), b"beside");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `C5 B8` is `Её` on 1251, and as UTF-8 `Ÿ`: the copy is `Её.fos`, and a later run finds it
+    /// beside a `Ÿ.fos`.
+    #[test]
+    fn a_save_whose_bytes_read_as_utf8_keeps_its_code_page_name_on_1251() {
+        round_trip(
+            1251,
+            b"\xc5\xb8.fos",
+            b"\xc5\xb8.fos",
+            "Её.fos",
+            Some("Ÿ.fos"),
+        );
+    }
+
+    /// `43 61 66 C3 A9` is `CafÃ©` on 1252, and as UTF-8 `Café`: the copy is `CafÃ©.fos`, and a
+    /// later run finds it, and deletes it alone, beside a `Café.fos`.
+    #[test]
+    fn a_save_whose_bytes_read_as_utf8_keeps_its_code_page_name_on_1252() {
+        round_trip(
+            1252,
+            b"Caf\xc3\xa9.fos",
+            b"caf\xc3\xa9.fos",
+            "CafÃ©.fos",
+            Some("Café.fos"),
+        );
+    }
+
+    /// `É` (`C9` on 1252) stays upper case in the key (`caf\xc9.fos`, only ASCII letters lower
+    /// case): a later run still finds the copy `CafÉ.fos` and deletes it.
+    #[test]
+    fn a_save_with_a_capital_outside_ascii_is_found_by_its_key() {
+        round_trip(1252, b"Caf\xc9.fos", b"caf\xc9.fos", "CafÉ.fos", None);
+    }
+
     /// The bytes a job carries are the run's bytes when the look was made: the game writing the
     /// file again before the copy-out's thread gets to it changes neither the copy nor the next
     /// look's job, which carries the new bytes.
@@ -1336,7 +1590,7 @@ mod tests {
     #[test]
     fn the_copy_outs_writes_are_seen_by_the_games_next_look() {
         use engine_platform::host_paths::folder_matches;
-        let dir = std::env::temp_dir().join(format!("nv-rs-copy-out-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mojave-ci-copy-out-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("Old.fos"), b"old").unwrap();
@@ -1526,6 +1780,51 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Issue #37: the report `save NAME 1` writes beside the save is copied out with it and stays
+    /// when the game deletes the save, as the original leaves it in the Saves folder; the save is
+    /// copied and deleted as before.
+    #[test]
+    fn a_saves_report_is_copied_and_outlives_the_save() {
+        let dir = std::env::temp_dir().join(format!("nv-save-report-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut e = Engine::new();
+        let saves = br"c:\scratch\my games\falloutnv\saves\";
+        let key = |name: &str| [saves.as_slice(), name.as_bytes()].concat();
+        put(&mut e, &key("two-words.fos"), b"FO3SAVEGAME");
+        put(&mut e, &key("two-words.fos.txt"), b"MISC\n");
+        let mut watch = Watch::default();
+        let mut lines = look(&e, &mut watch, Some(&dir), None);
+        lines.sort();
+        assert_eq!(
+            lines,
+            [
+                "NV_SAVE_OUT: copied two-words.fos",
+                "NV_SAVE_OUT: copied two-words.fos.txt"
+            ]
+        );
+        assert_eq!(
+            std::fs::read(dir.join("two-words.fos")).unwrap(),
+            b"FO3SAVEGAME"
+        );
+        assert_eq!(
+            std::fs::read(dir.join("two-words.fos.txt")).unwrap(),
+            b"MISC\n"
+        );
+        {
+            let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+            disk.files.remove(&key("two-words.fos"));
+            disk.deleted.insert(key("two-words.fos"));
+            disk.gone(&key("two-words.fos"));
+        }
+        assert_eq!(
+            look(&e, &mut watch, Some(&dir), None),
+            ["NV_SAVE_OUT: copied two-words.fos (deleted)"]
+        );
+        assert!(!dir.join("two-words.fos").exists());
+        assert!(dir.join("two-words.fos.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A copy an earlier run's kill cut short leaves `<save>.part`: removed at the next start,
     /// the saves and other files left.
     #[test]
@@ -1533,15 +1832,19 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nv-save-part-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        for name in ["a.fos", "a.fos.part", "b.NVSE.part", "notes.part", "c.fos"] {
+        for name in [
+            "a.fos",
+            "a.fos.part",
+            "b.NVSE.part",
+            "notes.part",
+            "c.fos",
+            "c.fos.txt.part",
+        ] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         let mut removed = clean_parts(&dir);
         removed.sort();
-        assert_eq!(
-            removed,
-            vec!["a.fos.part".to_string(), "b.NVSE.part".to_string()]
-        );
+        assert_eq!(removed, ["a.fos.part", "b.NVSE.part", "c.fos.txt.part"]);
         for kept in ["a.fos", "notes.part", "c.fos"] {
             assert!(dir.join(kept).exists(), "{kept}");
         }
@@ -1550,7 +1853,7 @@ mod tests {
 
     /// Review of #630 (round 2): the guard off Windows at write and delete time. Made-up folders
     /// in the temporary folder: `home/Documents/My Games/FalloutNV/Saves` stands for the player's
-    /// own saves (a guarded folder), `own/Saves` for nv-rs's own save folder.
+    /// own saves (a guarded folder), `own/Saves` for MCI's own save folder.
     #[cfg(unix)]
     mod guard_at_write_time {
         use super::super::*;
@@ -1568,7 +1871,7 @@ mod tests {
                 Scratch(std::fs::canonicalize(&dir).unwrap())
             }
 
-            /// The player's saves folder (guarded), with `x.fos` in it, and nv-rs's own saves.
+            /// The player's saves folder (guarded), with `x.fos` in it, and MCI's own saves.
             fn folders(&self) -> (PathBuf, PathBuf, Vec<Guarded>) {
                 let players = self.0.join("home/Documents/My Games/FalloutNV/Saves");
                 std::fs::create_dir_all(&players).unwrap();
@@ -1608,7 +1911,7 @@ mod tests {
             let s = Scratch::new("write");
             let (players, own, never) = s.folders();
             let check = |p: &Path| game_folders::refused(p, &never);
-            let job = write(&own, "x.fos", b"nv-rs's copy");
+            let job = write(&own, "x.fos", b"MCI's copy");
             assert_eq!(
                 run_checked(&job, &check),
                 Ok(Some("NV_SAVE_OUT: copied x.fos".to_string()))
@@ -1631,14 +1934,14 @@ mod tests {
             let s = Scratch::new("part");
             let (_, own, never) = s.folders();
             let victim = s.0.join("victim.txt");
-            std::fs::write(&victim, b"not nv-rs's").unwrap();
+            std::fs::write(&victim, b"not MCI's").unwrap();
             std::os::unix::fs::symlink(&victim, own.join("y.fos.part")).unwrap();
             let check = |p: &Path| game_folders::refused(p, &never);
             assert_eq!(
                 run_checked(&write(&own, "y.fos", b"the copy"), &check),
                 Ok(Some("NV_SAVE_OUT: copied y.fos".to_string()))
             );
-            assert_eq!(std::fs::read(&victim).unwrap(), b"not nv-rs's");
+            assert_eq!(std::fs::read(&victim).unwrap(), b"not MCI's");
             assert_eq!(std::fs::read(own.join("y.fos")).unwrap(), b"the copy");
             assert!(std::fs::symlink_metadata(own.join("y.fos.part")).is_err());
         }
@@ -1651,14 +1954,14 @@ mod tests {
             let s = Scratch::new("own-name");
             let (_, own, never) = s.folders();
             let victim = s.0.join("victim.txt");
-            std::fs::write(&victim, b"not nv-rs's").unwrap();
+            std::fs::write(&victim, b"not MCI's").unwrap();
             std::os::unix::fs::symlink(&victim, own.join("y.fos")).unwrap();
             let check = |p: &Path| game_folders::refused(p, &never);
             assert_eq!(
                 run_checked(&write(&own, "y.fos", b"the copy"), &check),
                 Ok(Some("NV_SAVE_OUT: copied y.fos".to_string()))
             );
-            assert_eq!(std::fs::read(&victim).unwrap(), b"not nv-rs's");
+            assert_eq!(std::fs::read(&victim).unwrap(), b"not MCI's");
             let meta = std::fs::symlink_metadata(own.join("y.fos")).unwrap();
             assert!(meta.file_type().is_file(), "{meta:?}");
             assert_eq!(std::fs::read(own.join("y.fos")).unwrap(), b"the copy");
@@ -1750,7 +2053,7 @@ mod tests {
         }
 
         /// Review of #630 (round 3): the production path, as the game's copy-out runs it ([`run`]
-        /// with the process's own look at the player's folders): a write into nv-rs's own folder
+        /// with the process's own look at the player's folders): a write into MCI's own folder
         /// goes through; once that folder is swapped for a link into a Proton prefix's saves, a
         /// write and a delete are refused and the player's save is untouched.
         #[test]
@@ -1770,7 +2073,7 @@ mod tests {
             assert_eq!(std::fs::read(own.join("first.fos")).unwrap(), b"kept");
             std::fs::remove_dir_all(&own).unwrap();
             std::os::unix::fs::symlink(&players, &own).unwrap();
-            let refused = run(&write(&own, "x.fos", b"nv-rs's copy")).unwrap_err();
+            let refused = run(&write(&own, "x.fos", b"MCI's copy")).unwrap_err();
             assert!(refused.contains("refused"), "{refused}");
             let refused = run(&Job::Remove {
                 key: b"x.fos".to_vec(),
@@ -1799,7 +2102,7 @@ mod tests {
             let home = game_folders::Home::from_process().expect("HOME is a full path");
             let documents = home.home.join("Documents/My Games/FalloutNV/Saves/x.fos");
             assert!(refused_here(&documents).is_some(), "{documents:?}");
-            // (nv-rs's own folder is the link into the prefix by now: a folder beside it.)
+            // (MCI's own folder is the link into the prefix by now: a folder beside it.)
             assert_eq!(refused_here(&s.0.join("beside/Saves/y.fos")), None);
         }
 
@@ -1847,7 +2150,7 @@ mod tests {
             );
         }
 
-        /// Review of #630 (round 3): on Linux a save the game deletes is deleted from nv-rs's
+        /// Review of #630 (round 3): on Linux a save the game deletes is deleted from MCI's
         /// folder under the name its copy was written with (the game's key is lower case, the
         /// copy keeps the game's case, Linux compares names exactly), and not a file that differs
         /// from it only in case.

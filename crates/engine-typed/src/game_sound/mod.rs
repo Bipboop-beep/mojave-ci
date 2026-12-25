@@ -3,8 +3,7 @@
 //! `engine-fallout-unplaced-b/src/units/unplaced/run_00aeabf0.rs`): its destructors, the play,
 //! pause, stop and seek, the volume, attenuation and distance setters, the 3D position, the
 //! buffer fill and the wave and Ogg Vorbis readers ([`sound`]). `SetFrequency` (`00af01e0`) and
-//! `GetFrequency` (`00af0290`) stay translations: JIP LN NVSE replaces them
-//! (`overridable.tsv`).
+//! `GetFrequency` (`00af0290`) are members of the `wrapped` family.
 //!
 //! The translation also feeds `NV_AUDIO_CHECK`, a diagnostic of nv-rs's that follows each sound
 //! and its Ogg reader (not exe behaviour). The native functions take no notes for it: to use the

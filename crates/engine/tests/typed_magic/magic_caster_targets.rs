@@ -6,7 +6,6 @@
 //! items' getters, the settings and the other units' functions. Where a test names the magic
 //! family, the batch's own functions run natively in the typed run.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -324,43 +323,6 @@ fn the_area_collection_adds_the_player() {
     .assert_same();
 }
 
-const HOOK_MODE: u32 = 0x0301_f000;
-const CAST_ARGUMENT: u32 = HOOK_MODE + 4;
-const ALCHEMY_ARGUMENTS: u32 = CAST_ARGUMENT + 4;
-
-fn touch_slot(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    e.mem.set_u32(CAST_ARGUMENT, a[0]);
-    match e.mem.u32(HOOK_MODE) {
-        2 => None,
-        3 => Some(0),
-        _ => Some(1),
-    }
-}
-
-fn alchemy_skills(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    for (i, &word) in a.iter().enumerate() {
-        e.mem.set_u32(ALCHEMY_ARGUMENTS + i as u32 * 4, word);
-    }
-    (e.mem.u32(HOOK_MODE) != 2).then_some(0)
-}
-
-fn install_target_hooks(e: &mut Engine, mode: u32) {
-    const TOUCH_SLOT: u32 = 0x0081_5ee6;
-    const ALCHEMY_SKILLS: u32 = 0x0081_6519;
-    if mode == 0 {
-        return;
-    }
-    e.map(HOOK_MODE, 0x1000);
-    e.mem.set_u32(HOOK_MODE, mode);
-    e.set_jip_patches(if mode == 1 {
-        jip_patches::INSTALLED
-    } else {
-        jip_patches::FIXES
-    });
-    e.on_site(SiteSlot::new(Owner::Jip, TOUCH_SLOT), touch_slot);
-    e.on_site(SiteSlot::new(Owner::Jip, ALCHEMY_SKILLS), alchemy_skills);
-}
-
 #[test]
 fn find_targets_applies_the_spell() {
     Diff::new(entry!(
@@ -369,15 +331,11 @@ fn find_targets_applies_the_spell() {
     ))
     .family(&leaf::LEAVES)
     .control_words(&super::ROUNDING_BY_THREAD)
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x17, 0x1f, 0x24, 0x25]),
-        Input::Of(&[0, 1, 2, 3, 4]),
-    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x17, 0x1f, 0x24, 0x25])])
     .setup(|e, case| {
         let w = case.word(0);
         constants(e);
         e.map(0x011d_e000, 0x1000);
-        install_target_hooks(e, case.word(1));
         settings(e, &[(TOUCH_DISTANCE, 1.0)]);
         let caster_ref = object(
             e,

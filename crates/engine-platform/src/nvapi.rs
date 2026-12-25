@@ -46,7 +46,7 @@ const ERROR_PROC_NOT_FOUND: u32 = 127;
 /// How to capture the answers, for the stop when the table has none.
 pub const CAPTURE_HINT: &str = "run `cargo run --release --target i686-pc-windows-msvc \
      --manifest-path scripts/nvapi-capture/Cargo.toml -- <FalloutNV.exe> >> <table>` on this \
-     machine (the table NV_D3D9_ADAPTER names, default %LOCALAPPDATA%/nv-rs/d3d9_adapter.tsv)";
+     machine (the table NV_D3D9_ADAPTER names, default %LOCALAPPDATA%/mojave-ci/d3d9_adapter.tsv)";
 
 /// One captured call: its status and the bytes it wrote (`None` for a byte it left alone).
 #[derive(Debug, Clone)]

@@ -25,7 +25,7 @@
 //! length, the lists' removal and destructor, the components' `InitializeDataComponent` and
 //! `ClearDataComponent` bodies, the counted array's release, `TESModel`'s destructor body, the
 //! leveled list's removal of its script-added entries, the biped icon path and the save buffers'
-//! write and read. JIP LN NVSE's seam at `0048e761` (G83, the biped icon path) stays at its call.
+//! write and read.
 //!
 //! The one float, `0048ee50`'s, is only loaded: the exe's `FLD`, which quiets a signalling NaN.
 
@@ -33,7 +33,6 @@ use super::{component_members, leveled_list};
 use super::{tesform, FAMILY};
 use crate::{ai, crt, dispatch, extra_data};
 use crate::{draw_f, scene};
-use engine_core::extend::jip_patches;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -59,9 +58,6 @@ const TEXTURE_VTABLE: u32 = 0x0101_d7c4;
 const VALUE_FORM_VTABLE: u32 = 0x0101_d81c;
 const WEIGHT_FORM_VTABLE: u32 = 0x0101_d874;
 const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
-
-/// JIP LN NVSE's G83 seam at the call to the biped model form's icon path.
-const BIPED_ICON_PATH_SITE: u32 = 0x0048_e761;
 
 /// The list heads, the string, the counted array and the other fields named in the module comment.
 const MODEL_PATH: u32 = 4;
@@ -669,23 +665,15 @@ pub fn form_texture_path(e: &mut Engine, form: u32, which: u32) -> u32 {
             crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
         );
     }
-    let seam = if e.jip_patches() & jip_patches::FIXES != 0 {
-        e.site(BIPED_ICON_PATH_SITE, &[form, which])
-    } else {
-        None
-    };
-    let path = match seam {
-        Some(path) => path,
-        None => engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x0048_0ef0,
-            crate::forms::record_streams::tesbipedmodelform_query_offset(
-                e,
-                crate::word_as(form),
-                crate::word_as(which)
-            )
-        ),
-    };
+    let path = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0ef0,
+        crate::forms::record_streams::tesbipedmodelform_query_offset(
+            e,
+            crate::word_as(form),
+            crate::word_as(which)
+        )
+    );
     if path != 0 {
         path
     } else {

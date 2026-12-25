@@ -1,9 +1,9 @@
-//! Crash and leak fixes (`NV_CRASH_FIXES`, `[nv-rs Fixes] bCrashFixes`): one row of the `fixes`
+//! Crash and leak fixes (`NV_CRASH_FIXES`, `[mojave-ci Fixes] bCrashFixes`): one row of the `fixes`
 //! preset ([`crate::fixes`]) made of parts, each a slip of FalloutNV.exe 1.4.0.525 that stops the
 //! game or keeps freed memory in use. **Not 1:1 with the exe**; in the `vanilla` preset nothing
 //! here runs.
 //!
-//! Each part is switchable alone by its own variable and its own `[nv-rs Fixes]` key
+//! Each part is switchable alone by its own variable and its own `[mojave-ci Fixes]` key
 //! (`crates/host/data/game_ini.tsv`): a part's own switch wins, else it follows the family row,
 //! which follows the preset. A part that is off registers nothing and sets nothing, so the game's
 //! code runs as the original. A part that is on registers its own functions at the exe addresses
@@ -32,7 +32,7 @@ pub struct Part {
     /// Its name in the start-up line.
     pub name: &'static str,
     /// The environment variable that turns only this part on (`1`) or off (`0`), whatever the
-    /// family row and the preset say; its `[nv-rs Fixes]` key in the table has the same switch.
+    /// family row and the preset say; its `[mojave-ci Fixes]` key in the table has the same switch.
     pub env: &'static str,
     /// The exe addresses it registers at (none for a part that turns on a native function's guard).
     pub addresses: &'static [u32],
@@ -263,7 +263,7 @@ mod tests {
         let (part, other) = (&menus::INVENTORY_USE, &menus::QUANTITY_DROP);
         let play = |name: &str| (name == "NV_SETTINGS").then(|| "x".to_string());
         let ini = |row: u8, own: u8| {
-            format!("[nv-rs Fixes]\nbCrashFixes={row}\nbCrashFixInventoryUse={own}\n")
+            format!("[mojave-ci Fixes]\nbCrashFixes={row}\nbCrashFixInventoryUse={own}\n")
         };
         let one_on = Choice::from_texts(None, Some(&ini(0, 1)), play).unwrap();
         assert!(!one_on.is_on(&FIX));

@@ -10,7 +10,7 @@
 //! and waited for) and starts `FalloutNVLauncher.exe` with `ShellExecuteA`. On any answer but 0
 //! `main` returns and the process ends; Windows answers 0 only when it is out of memory (a missing
 //! file answers 2), so the original never goes on from there. The launcher names the card in
-//! `FalloutPrefs.ini`, and the next start's check passes. nv-rs starts no other program: its
+//! `FalloutPrefs.ini`, and the next start's check passes. MCI starts no other program: its
 //! `ShellExecuteA` answered 0, `main` went on with the workers stopped, and the first cell's
 //! navigation mesh update (`NavMeshObstacleManager::ForceUpdate`, `006c39c0`, which spins until
 //! the workers' tasks are done) waited for good: New Game stayed on its loading screen after the
@@ -190,16 +190,16 @@ mod tests {
     fn another_card_is_named_and_the_game_goes_on() {
         let mut e = engine(
             Some("NVIDIA GeForce GTX 1650 Ti"),
-            "nv-rs test: deliberately mismatched adapter",
+            "MCI test: deliberately mismatched adapter",
         );
         // The translation alone asks for the launcher.
         assert!(fn_004da570(&mut e));
-        assert_eq!(setting(&e), "nv-rs test: deliberately mismatched adapter");
+        assert_eq!(setting(&e), "MCI test: deliberately mismatched adapter");
         let (answer, lines) = ask(&mut e);
         assert_eq!(answer, 0);
         assert_eq!(setting(&e), "\"NVIDIA GeForce GTX 1650 Ti\"");
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].contains("\"nv-rs test: deliberately mismatched adapter\""));
+        assert!(lines[0].contains("\"MCI test: deliberately mismatched adapter\""));
         assert!(lines[0].contains("\"NVIDIA GeForce GTX 1650 Ti\""));
         assert!(!lines[0].contains("still found"), "{}", lines[0]);
         // The quotes are for the file (the game's settings write puts `sD3DDevice="..."` there):

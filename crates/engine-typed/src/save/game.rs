@@ -285,19 +285,6 @@ fn drop_form_buffer(e: &mut Engine, array: Ptr, index: u32, buffer: Ptr, zero_sl
 
 // ---- The game object: construction, destruction, small helpers -------------
 
-/// The form id map's bucket count the constructor gives. JIP LN NVSE's G45 (the row
-/// `NV_JIP_GAME_PATCHES`) makes it `0x7D63`: the seam answers the count. With the word's `FIXES`
-/// bit clear: one load, then `0x13AF`.
-#[inline]
-fn form_id_map_buckets(e: &mut Engine) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(count) = e.site(0x0084_6ffb, &[]) {
-            return count;
-        }
-    }
-    0x13af
-}
-
 // Typed from 00846f30
 pub fn bgssaveloadgame_bgssaveloadgame(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem
@@ -323,8 +310,7 @@ pub fn bgssaveloadgame_bgssaveloadgame(e: &mut Engine, this: Ptr) -> Ptr {
         this.addr().wrapping_add(GAME_CHANGES_MAP),
         changes_map.addr(),
     );
-    let buckets = form_id_map_buckets(e);
-    let form_id_map = new_and_construct(e, 0x24, FORM_ID_MAP_CONSTRUCT, &[buckets]);
+    let form_id_map = new_and_construct(e, 0x24, FORM_ID_MAP_CONSTRUCT, &[0x13af]);
     e.mem.set_u32(
         this.addr().wrapping_add(GAME_FORM_ID_MAP),
         form_id_map.addr(),
@@ -1002,9 +988,6 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
         crate::save::save_file::get_file_position(e, crate::word_as(file))
     );
     e.mem.set_u32(header.addr().wrapping_add(0x04), after_maps);
-    // The seam here (`0x00847C45`, ADR-0016): the script extender writes its co-save (xNVSE's
-    // `SaveGameHook`); words: the save's name.
-    e.site(0x0084_7c45, &[name]);
     let history = e.mem.u32(this.addr().wrapping_add(GAME_HISTORY));
     e.call(
         HISTORY_ADD_NOTE,
@@ -1133,9 +1116,6 @@ pub fn bgssaveloadgame_load_game(e: &mut Engine, this: Ptr, file: Ptr, quiet: bo
     for block in [slots, header.addr(), save_name, version, name] {
         e.mem.free(block);
     }
-    // The seam here (`0x00848C91`, ADR-0016): the epilogue every return passes, where the script
-    // extender learns how the load went (xNVSE's `FinishLoadGameHook`); word: the result.
-    e.site(0x0084_8c91, &[u32::from(result)]);
     result
 }
 
@@ -1243,9 +1223,6 @@ fn load_game_body(
         0x0085_2b60,
         crate::save::references_map::clear_references_map(e, crate::word_as(references_map))
     );
-    // The seam after this call (`0x00847FD9`, ADR-0016): the script extender's pre-load (xNVSE's
-    // `PreLoadGameHook`); words: the save's name.
-    e.site(0x0084_7fd9, &[name]);
     typed_call!(
         crate::save::FAMILY,
         0x0085_0c20,
@@ -1948,9 +1925,6 @@ fn load_game_body(
             crate::word_as(0u32)
         )
     );
-    // The seam here (`0x00848C3C`, ADR-0016): the script extender's load callbacks (xNVSE's
-    // `LoadGameHook`); words: the save's name.
-    e.site(0x0084_8c3c, &[name]);
     let history = e.mem.u32(this.addr().wrapping_add(GAME_HISTORY));
     e.call(
         HISTORY_ADD_NOTE,
@@ -2511,24 +2485,6 @@ pub fn bgssaveloadgame_unload_form(e: &mut Engine, this: Ptr, form: Ptr, force: 
     e.mem.free(guard);
 }
 
-/// Whether `UnloadForm` goes on with `form`. JIP LN NVSE's G45 (the row `NV_JIP_GAME_PATCHES`)
-/// replaces the call: a temporary form (and a projectile that says so) is not written. The seam
-/// is asked with the game and the form and answers the byte. With the word's `FIXES` bit clear:
-/// one load, then the exe's call.
-#[inline]
-fn should_save_unloaded_form(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(answer) = e.site(0x0084_97cd, &[this.addr(), form.addr()]) {
-            return low_byte(answer) != 0;
-        }
-    }
-    typed_call!(
-        crate::save::FAMILY,
-        0x0084_9a90,
-        crate::save::game::fn_00849a90(e, crate::word_as(this), crate::word_as(form))
-    )
-}
-
 /// The body of [`bgssaveloadgame_unload_form`] between the scope guard's construction and
 /// destruction.
 fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
@@ -2549,7 +2505,11 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
     {
         return;
     }
-    if !should_save_unloaded_form(e, this, form) {
+    if !typed_call!(
+        crate::save::FAMILY,
+        0x0084_9a90,
+        crate::save::game::fn_00849a90(e, crate::word_as(this), crate::word_as(form))
+    ) {
         return;
     }
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));

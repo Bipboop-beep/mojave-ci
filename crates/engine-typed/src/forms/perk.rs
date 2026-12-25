@@ -18,8 +18,7 @@
 //! byte-swap byte (`00401660`, `00401680`), the record writer's big-endian byte (`00401500`), and
 //! the list's node word and empty test (`006815c0`, `008256d0`).
 //! Called by address: what has no native body, the overridable addresses (`005b5e40`,
-//! `004f15a0`) and `00474cb0`. Virtual calls stay virtual. The seam JIP LN NVSE's G12 fix holds in
-//! [`apply_ranks`] (`0x5EB79B`) keeps its `e.site`.
+//! `004f15a0`) and `00474cb0`. Virtual calls stay virtual.
 //!
 //! **Which thread.** The loaders' threads (`Load`, `InitItem`) and main (the rest). Floats: a
 //! condition's comparison value becomes an integer through the C runtime's `_ftol2`
@@ -102,8 +101,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const CONDITION_ITEM_TEST: u32 = 0x0068_1600;
 /// An entry's kind that goes to the player, not the teammate.
 const PLAYER_KIND: u32 = 2;
-/// The seam at JIP LN NVSE's G12 fix in `apply_ranks`.
-const PLAYER_ENTRY_SEAM: u32 = 0x005e_b79b;
 /// The condition functions the unit looks for: `GetIsSex`, `GetPermanentActorValue` and the
 /// location test.
 const FUNCTION_IS_SEX: u32 = 0x46;
@@ -1013,18 +1010,6 @@ pub fn player_sex_matches(e: &mut Engine, this: u32) -> u8 {
     result
 }
 
-/// The jump at `0x5EB79A` in [`apply_ranks`] after an entry of the player's kind went to slot
-/// +0x30 with the player: the exe goes on with the player's next teammate (`jmp 0x5EB7B2`), so
-/// the entry is removed from the player once per teammate. JIP LN NVSE's G12 (a fix, the row
-/// `NV_JIP_GAME_PATCHES`) writes the jump's byte `0x23` at `0x5EB79B` (`jmp 0x5EB7BF`: the perk's
-/// next entry): the seam at `0x5EB79B` answers whether to (any answer). With the word's `FIXES`
-/// bit clear: one load, then no.
-#[inline]
-fn player_entry_once(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(PLAYER_ENTRY_SEAM, &[]).is_some()
-}
-
 // Typed from 005eb6a0
 /// The perk's entries applied or removed between two ranks (`thiscall`, `RET 0x10`: the actor,
 /// two ranks and a flag, their low bytes). Without the flag, an entry whose rank + 1 is the first
@@ -1074,9 +1059,6 @@ pub fn apply_ranks(
                         if e.vcall(entry, SLOT_ENTRY_KIND, &args![]).u32() == PLAYER_KIND {
                             let player = e.mem.u32(PLAYER);
                             e.vcall(entry, SLOT_ENTRY_REMOVE, &args![player, flag]);
-                            if player_entry_once(e) {
-                                break;
-                            }
                         } else {
                             e.vcall(entry, SLOT_ENTRY_REMOVE, &args![teammate, flag]);
                         }

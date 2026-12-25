@@ -70,8 +70,6 @@ fn rotate_save(e: &mut Engine, path: Ptr, name: Ptr) {
         if exists(e, backup) {
             e.call(0x00fd_f0d4, &args![backup]);
         }
-        // xNVSE RenameGameHook moves the co-save before the save itself.
-        e.site(0x0085_762b, &[current.addr(), backup.addr()]);
         typed_call!(
             crt::FAMILY,
             0x00ec_862c,

@@ -33,8 +33,6 @@ const NAME_COMPARE_LIST_FOR_CONTAINER: u32 = 0x0101_455c;
 const NAME_COMPARE_LIST: u32 = 0x0101_4588;
 /// The thread's word at +0x294 of the TLS block whose bit 2 `RemoveNonPersistentCellData` tests.
 const THREAD_FLAGS: u32 = 0x294;
-/// JIP LN NVSE's keyed data (`ExtraJIP`), whose arm JIP writes into the jump table.
-const JIP_KEYED_DATA_TYPE: u8 = 0x27;
 
 /// The copies of the word at +0xc (`list.Setter(word)`): this family's setters as typed calls, the
 /// others by address. False for a type with no such setter.
@@ -337,23 +335,16 @@ fn get_or_add(
     existing
 }
 
-/// `AddExtraCopy`'s body, as called from `caller` (the exe's return address of the call, 0 for the
-/// callers JIP does not tell apart) with that caller's flag: the two words JIP LN NVSE's copy hook
-/// reads from the frame to choose whether its keyed data moves or is copied.
-fn add_extra_copy_from(e: &mut Engine, list: u32, extra: u32, caller: u32, caller_flag: u32) {
+// Typed from 004103d0
+/// `ExtraDataList::AddExtraCopy` (Xbox PDB, `thiscall(list, extra)`): a copy of `extra` put in the
+/// list through the setter of its type (the word, float, byte, handle's word or payload address at
+/// +0xc), a new payload object, or the arm of its type; nothing for a null extra data or one
+/// [`is_copyable_extra`] refuses; a type with no copy reported to the log.
+pub fn add_extra_copy(e: &mut Engine, list: u32, extra: u32) {
     if extra == 0 || !typed_call!(FAMILY, 0x0041_1f20, is_copyable_extra(e, list, extra)) {
         return;
     }
     let kind = kind_of(e, extra);
-    // JIP's ExtraJIP framework puts its own arm in the jump table's word of type 0x27
-    // (`SafeWrite32(0x411978, ...)`) while it is installed: the site does the arm.
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && kind == JIP_KEYED_DATA_TYPE
-        && e.site(0x0041_1978, &[list, extra, caller, caller_flag])
-            .is_some()
-    {
-        return;
-    }
     if copy_word(e, list, kind, extra)
         || copy_float(e, list, kind, extra)
         || copy_byte(e, list, kind, extra)
@@ -934,33 +925,6 @@ fn differs_from_extra_in(e: &mut Engine, list: u32, extra: u32) -> bool {
     }
 }
 
-/// `CopyListForReference`'s general arm: the extra data copied (the call returning to `0x412523`)
-/// and, when it is moved, deleted from `source` and the walk started again from its head. Answers
-/// whether the walk goes on to the next.
-fn copy_for_reference(
-    e: &mut Engine,
-    this: u32,
-    source: u32,
-    current: &mut u32,
-    moved: bool,
-) -> bool {
-    add_extra_copy_from(e, this, *current, 0x0041_2523, u32::from(moved));
-    if moved {
-        list_remove(e, source, *current, true);
-        *current = head_of(e, source);
-    }
-    !moved
-}
-
-// Typed from 004103d0
-/// `ExtraDataList::AddExtraCopy` (Xbox PDB, `thiscall(list, extra)`): a copy of `extra` put in the
-/// list through the setter of its type (the word, float, byte, handle's word or payload address at
-/// +0xc), a new payload object, or the arm of its type; nothing for a null extra data or one
-/// [`is_copyable_extra`] refuses; a type with no copy reported to the log.
-pub fn add_extra_copy(e: &mut Engine, this: u32, extra: u32) {
-    add_extra_copy_from(e, this, extra, 0, 0);
-}
-
 // Typed from 00411ec0
 /// `ExtraDataList::CopyList` (Xbox PDB, `thiscall(list, source)`): the list emptied of its copyable
 /// extra data (deleted), then, under the lock, a copy of each of `source`'s added.
@@ -1096,8 +1060,8 @@ pub fn copy_list_for_container(e: &mut Engine, this: u32, source: u32, copy_only
             }
             0x16 | 0x17 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30
             | 0x3f | 0x47 | 0x4a | 0x8d => {
-                // The call returning to `0x412250`; the type read again after it, as the exe does.
-                add_extra_copy_from(e, this, current, 0x0041_2250, u32::from(copy_only));
+                // The type is read again after the call, as the exe does.
+                add_extra_copy(e, this, current);
                 if kind_of(e, current) != 0x30 && !copy_only {
                     list_remove(e, source, current, true);
                     current = head_of(e, source);
@@ -1152,8 +1116,7 @@ pub fn duplicate_for_container(e: &mut Engine, this: u32, source: u32) {
 /// `ExtraDataList::CopyListForReference` (Xbox PDB, `thiscall(list, source, moved)`): under the
 /// lock, the extra data a reference keeps when it is split copied (with `moved` deleted from
 /// `source`, the walk starting again from its head); the script (0xd) moved, or without `moved` a
-/// new `ExtraScript` made from `source`'s script and given its result as its locals. JIP's hotkey
-/// fix (`0x412675`) copies type 0x4a too while its fixes are on.
+/// new `ExtraScript` made from `source`'s script and given its result as its locals.
 pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bool) {
     take_lock(e, NAME_COPY_LIST_FOR_REFERENCE);
     let mut current = head_of(e, source);
@@ -1194,14 +1157,12 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
             }
             0x16 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30 | 0x3f
             | 0x8d => {
-                advance = copy_for_reference(e, this, source, &mut current, moved);
-            }
-            // JIP LN NVSE's hotkey fix (`SafeWrite8(0x412675, 1)`, the byte table's entry of type
-            // 0x4a): a hotkey is copied (and moved) with the list.
-            0x4a if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-                && e.site(0x0041_2675, &[]).is_some() =>
-            {
-                advance = copy_for_reference(e, this, source, &mut current, moved);
+                add_extra_copy(e, this, current);
+                if moved {
+                    list_remove(e, source, current, true);
+                    current = head_of(e, source);
+                    advance = false;
+                }
             }
             _ => {}
         }
@@ -1214,9 +1175,9 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
 
 // Typed from 004126c0
 /// `ExtraDataList::CompareListForContainer` (Xbox PDB, `thiscall(list, other, allow, skip_16)`):
-/// whether `other` differs, under the lock. Without `allow` a script (0xd) or an owner (0x21; not
-/// with JIP's invisible stack fix, `0x41271E`) is a difference at once; type 0x16 is passed over
-/// with `skip_16`, 0x24 and 0x4a always; any other needs a `Compare`-equal one of its type here.
+/// whether `other` differs, under the lock. Without `allow` a script (0xd) or an owner (0x21) is a
+/// difference at once; type 0x16 is passed over with `skip_16`, 0x24 and 0x4a always; any other
+/// needs a `Compare`-equal one of its type here.
 /// Each extra data's type is read once (the exe reads it again with nothing in between).
 pub fn compare_list_for_container(
     e: &mut Engine,
@@ -1230,12 +1191,7 @@ pub fn compare_list_for_container(
     let mut current = head_of(e, other);
     while current != 0 {
         let kind = kind_of(e, current);
-        if !allow
-            && (kind == 0x0d
-                || kind == 0x21
-                    && !(e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-                        && e.site(0x0041_271e, &[]).is_some()))
-        {
+        if !allow && (kind == 0x0d || kind == 0x21) {
             differs = true;
             break;
         }

@@ -4,10 +4,8 @@
 //!
 //! The expressions are generated: every operator on integer, double and mixed operands (doubles
 //! from the harness's list and its float sweep), the text literals, every compiled operand kind
-//! (`s l f r G Z n z X`, quoted texts), the errors, the long tokens, parse mode, xNVSE's two
-//! changes to this code (its 0x500-byte token buffer with the moved frame, and its command call at
-//! the seam `005949d4`), and JIP LN's double precision operators (the seam `00593fbc` behind its
-//! patch bit). `real_scda_expressions` (opt-in, needs the game's data) runs every expression of
+//! (`s l f r G Z n z X`, quoted texts), the errors, the long tokens and parse mode.
+//! `real_scda_expressions` (opt-in, needs the game's data) runs every expression of
 //! `FalloutNV.esm`'s compiled scripts the same way.
 //!
 //! What stands in: the CRT's `atol` and `atof` (decimal parsers), `strlen`, the script log, and
@@ -15,7 +13,6 @@
 //! the command table and a command's handler, the parameter parser).
 
 use engine as _;
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -370,62 +367,6 @@ fn eval_words(e: &mut Engine, bytes: &[u8], context: [u32; 4], parse: u32) -> Ve
     ]
 }
 
-/// xNVSE's two changes to the evaluator, when `on`: its 0x500-byte token buffer (which also moves
-/// `Eval`'s token buffer down its grown frame) and its command call at seam `005949d4`.
-fn xnvse(e: &mut Engine, on: bool) {
-    if on {
-        let buffer = e.mem.alloc(0x500);
-        e.set_expression_alt_buffer(buffer);
-        e.on_site_for_test(0x0059_49d4, xnvse_command_call);
-    }
-}
-
-/// xNVSE's command call: the operand read on the script's own bytes (here by the game's reader, by
-/// address), so a typed and a translated evaluator hand it the same words.
-fn xnvse_command_call(e: &mut Engine, w: &[u32]) -> Option<u32> {
-    let offset = w[1];
-    let at = w[6];
-    e.mem.set_u32(offset, 0);
-    let ok = e
-        .call(
-            0x005a_c7a0,
-            &args![w[0], at, offset, w[2], w[3], w[4], w[5], 0u32],
-        )
-        .u32();
-    Some(ok)
-}
-
-/// JIP LN's double precision operators, when `on`: the patch bits and its operator seam, which
-/// here does `+` and `*` itself in doubles (as JIP's handler) and leaves the rest to the exe.
-fn jip(e: &mut Engine, on: bool) {
-    if on {
-        e.set_jip_patches(
-            jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::DOUBLE_PRECISION,
-        );
-        e.on_site_for_test(0x0059_3fbc, jip_operator);
-    }
-}
-
-fn jip_operator(e: &mut Engine, w: &[u32]) -> Option<u32> {
-    let value = |kind: u32, low: u32, high: u32| {
-        if kind & 0xff != 0 {
-            f64::from_bits(u64::from(low) | u64::from(high) << 32)
-        } else {
-            f64::from(low as i32)
-        }
-    };
-    let l = value(w[1], w[2], w[3]);
-    let r = value(w[4], w[5], w[6]);
-    let result = match w[0] + 2 {
-        11 => l + r,
-        12 => l * r,
-        _ => return None,
-    };
-    e.mem.set_u8(w[7], 1);
-    e.mem.set_f64(w[7] + 8, result);
-    Some(1)
-}
-
 /// What every `Eval` comparison names: the families and the NaN payloads.
 trait Common {
     fn common(self) -> Diff;
@@ -569,7 +510,7 @@ fn scripts_eval_midpoints_and_rounding_modes() {
 }
 
 /// Texts, literals, the modulo and division cases that do not fault, the errors and the long
-/// tokens; parse mode, xNVSE and JIP on and off.
+/// tokens, in parse mode and outside it.
 const TEXTS: &[&str] = &[
     "3 4 +",
     "3 4 -",
@@ -632,7 +573,7 @@ fn text_stops(template: &str, parse: bool) -> bool {
 }
 
 #[test]
-fn scripts_eval_texts_errors_and_extenders() {
+fn scripts_eval_texts_and_errors() {
     let templates: Vec<u32> = (0..TEXTS.len() as u32).collect();
     let templates: &'static [u32] = templates.leak();
     Diff::new(entry!(
@@ -640,13 +581,11 @@ fn scripts_eval_texts_errors_and_extenders() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[Input::Of(templates), Input::Flag, Input::Flag, Input::Flag])
+    .inputs(&[Input::Of(templates), Input::Flag])
     .max_cases(512)
     .expect_stops(|case| text_stops(TEXTS[case.word(0) as usize], case.word(1) != 0))
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(2) != 0);
-        jip(e, case.word(3) != 0);
         let template = TEXTS[case.word(0) as usize];
         let mut bytes = Vec::new();
         for t in template.split(' ').filter(|t| !t.is_empty()) {
@@ -689,7 +628,7 @@ const COMPILED: &[&[u8]] = &[
 ];
 
 #[test]
-fn scripts_eval_compiled_operands_with_extenders() {
+fn scripts_eval_compiled_operands() {
     let templates: Vec<u32> = (0..COMPILED.len() as u32).collect();
     let templates: &'static [u32] = templates.leak();
     Diff::new(entry!(
@@ -697,20 +636,12 @@ fn scripts_eval_compiled_operands_with_extenders() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[
-        Input::Of(templates),
-        Input::Flag,
-        Input::Flag,
-        Input::Flag,
-        Input::Flag,
-    ])
+    .inputs(&[Input::Of(templates), Input::Flag, Input::Flag])
     .max_cases(512)
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(2) != 0);
-        jip(e, case.word(3) != 0);
         let w = script_world(e, 0);
-        e.mem.set_u32(ANSWER_HANDLER, case.word(4));
+        e.mem.set_u32(ANSWER_HANDLER, case.word(2));
         eval_words(
             e,
             COMPILED[case.word(0) as usize],
@@ -808,10 +739,9 @@ fn scripts_to_postfix() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(sources), Input::Flag])
+    .inputs(&[Input::Of(sources)])
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(1) != 0);
         let this = new_expression(e);
         let index = case.word(0) as usize;
         // The last case: 65 open parentheses, past the operator stack's 64 words.
@@ -1172,54 +1102,43 @@ fn scripts_referenced_object() {
     .assert_same();
 }
 
-// A loop compares each form to its target through the same ref local, skipping
-// the first form. Vanilla sees its cached answer again. xNVSE's 005AC530
-// patch (the host's row `NV_NVSE_REF_RELOAD`) makes the second comparison see the second form.
+// A script puts one form and then another into the same ref local and looks the reference up each
+// time. The second lookup answers what the first one left in the TLS block (`005ac530`): the
+// object still holds the first form.
 #[test]
-fn script_iteration_reloads_reassigned_reference_with_xnvses_fix() {
+fn a_repeated_reference_lookup_answers_the_remembered_object() {
     for typed in [false, true] {
-        for reload in [false, true] {
-            let mut e = Engine::new_untyped_for_test();
-            if typed {
-                e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
-            }
-            assert_eq!(
-                e.typed_mode(scripts::FAMILY),
-                if typed { Mode::On } else { Mode::Off }
-            );
-            world(&mut e);
-            if reload {
-                e.enable_script_reference_cache_fix();
-            }
-            let first = form(&mut e, 0x3a, 0);
-            let second = form(&mut e, 0x3a, 0);
-            let first_id = 0xff00_0001u32;
-            let second_id = 0xff00_0002u32;
-            e.register_double(LOOKUP_FORM_BY_ID, move |_, a| {
-                ret(match a[0] {
-                    0xff00_0001 => first,
-                    0xff00_0002 => second,
-                    _ => 0,
-                })
-            });
-            let object = referenced(&mut e, 0, 1);
-            let script = script(&mut e, &[object], 0);
-            let local = variable(&mut e, 1, 0.0);
-            let list = list(&mut e, &[local]);
-            let locals = e.mem.alloc(0x14);
-            e.mem.set_u32(locals + 0xc, list);
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
+        }
+        assert_eq!(
+            e.typed_mode(scripts::FAMILY),
+            if typed { Mode::On } else { Mode::Off }
+        );
+        world(&mut e);
+        let first = form(&mut e, 0x3a, 0);
+        let second = form(&mut e, 0x3a, 0);
+        assert_ne!(first, second);
+        e.register_double(LOOKUP_FORM_BY_ID, move |_, a| {
+            ret(match a[0] {
+                0xff00_0001 => first,
+                0xff00_0002 => second,
+                _ => 0,
+            })
+        });
+        let object = referenced(&mut e, 0, 1);
+        let script = script(&mut e, &[object], 0);
+        let local = variable(&mut e, 1, 0.0);
+        let list = list(&mut e, &[local]);
+        let locals = e.mem.alloc(0x14);
+        e.mem.set_u32(locals + 0xc, list);
 
-            let matched = [first_id, second_id].into_iter().find(|&id| {
-                e.mem.set_u64(local + 8, u64::from(id));
-                let resolved = e.call(0x005a_c4f0, &[script, 1, locals]).u32();
-                assert_eq!(resolved, object);
-                e.mem.u32(resolved + 8) == second
-            });
-            assert_eq!(
-                matched,
-                reload.then_some(second_id),
-                "typed={typed}, reload={reload}",
-            );
+        for id in [0xff00_0001u64, 0xff00_0002] {
+            e.mem.set_u64(local + 8, id);
+            let resolved = e.call(0x005a_c4f0, &[script, 1, locals]).u32();
+            assert_eq!(resolved, object);
+            assert_eq!(e.mem.u32(resolved + 8), first, "typed={typed}, {id:08x}");
         }
     }
 }
@@ -1269,41 +1188,31 @@ fn scripts_get_variable() {
     .assert_same();
 }
 
-// The variable under an id is replaced by another one at a different address between two reads.
-// Vanilla reads through the address it remembers. xNVSE's 005A9168 patch (the host's row
-// `NV_NVSE_VAR_SEARCH`) makes the second read find the one in the list.
+// The variable under an id is replaced by another one at a different address between two reads. The
+// second read goes through the address the first one left in the TLS block (`005a9168`).
 #[test]
-fn script_variable_replaced_in_the_list_is_found_with_xnvses_fix() {
+fn a_repeated_variable_read_goes_through_the_remembered_address() {
     for typed in [false, true] {
-        for search in [false, true] {
-            let mut e = Engine::new_untyped_for_test();
-            if typed {
-                e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
-            }
-            assert_eq!(
-                e.typed_mode(scripts::FAMILY),
-                if typed { Mode::On } else { Mode::Off }
-            );
-            world(&mut e);
-            if search {
-                e.enable_script_variable_cache_fix();
-            }
-            let old = variable(&mut e, 1, 2.5);
-            let new = variable(&mut e, 1, 7.0);
-            assert_ne!(old, new);
-            let list = list(&mut e, &[old]);
-            let locals = e.mem.alloc(0x14);
-            e.mem.set_u32(locals + 0xc, list);
-
-            let read = |e: &mut Engine| e.call(0x005a_9140, &[locals, 1, 0]).f64();
-            assert_eq!(read(&mut e), 2.5);
-            e.mem.set_u32(list, new);
-            assert_eq!(
-                read(&mut e),
-                if search { 7.0 } else { 2.5 },
-                "typed={typed}, search={search}",
-            );
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
         }
+        assert_eq!(
+            e.typed_mode(scripts::FAMILY),
+            if typed { Mode::On } else { Mode::Off }
+        );
+        world(&mut e);
+        let old = variable(&mut e, 1, 2.5);
+        let new = variable(&mut e, 1, 7.0);
+        assert_ne!(old, new);
+        let list = list(&mut e, &[old]);
+        let locals = e.mem.alloc(0x14);
+        e.mem.set_u32(locals + 0xc, list);
+
+        let read = |e: &mut Engine| e.call(0x005a_9140, &[locals, 1, 0]).f64();
+        assert_eq!(read(&mut e), 2.5);
+        e.mem.set_u32(list, new);
+        assert_eq!(read(&mut e), 2.5, "typed={typed}");
     }
 }
 
@@ -1347,8 +1256,8 @@ fn expressions_of(code: &[u8], out: &mut Vec<Vec<u8>>) {
 
 /// `NV_DATA="...\Data" cargo test -p engine --test typed_scripts -- --ignored real_scda`: every
 /// expression of `FalloutNV.esm`'s compiled scripts (up to `NV_EXPRESSIONS`, default 3000), typed
-/// against translated in the same script world, xNVSE and JIP on and off. Nothing of the game's is
-/// stored; the expressions' referenced objects and commands beyond the world's answer as missing.
+/// against translated in the same script world. Nothing of the game's is stored; the expressions'
+/// referenced objects and commands beyond the world's answer as missing.
 #[test]
 #[ignore = "needs the player's FalloutNV.esm (set NV_DATA)"]
 fn real_scda_expressions() {
@@ -1379,12 +1288,10 @@ fn real_scda_expressions() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[Input::Of(indices), Input::Flag, Input::Flag])
-    .max_cases(count * 4)
+    .inputs(&[Input::Of(indices)])
+    .max_cases(count)
     .setup(move |e, case| {
         world(e);
-        xnvse(e, case.word(1) != 0);
-        jip(e, case.word(2) != 0);
         let w = script_world(e, 0);
         eval_words(
             e,

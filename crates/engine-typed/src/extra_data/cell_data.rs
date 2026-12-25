@@ -480,23 +480,15 @@ pub fn editor_id_text(e: &mut Engine, this: u32) -> u32 {
 /// that does not persist (`TESObjectREFR::GetRefPersists`; the save/load singleton's test before it,
 /// `0047c850`, always answers false: in place). Stored, or one (0x10 bytes, `004327e0`) built from
 /// it and added; a null one too.
-///
-/// JIP LN NVSE's fix for temporary forms (`WriteRelCall(0x41C833, IsPersistentHook)`) answers the
-/// persistence test while its row is on: the seam answers it.
 pub fn set_reference_pointer(e: &mut Engine, this: u32, reference: u32) {
-    if reference != 0 {
-        let fixes = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0;
-        let persists = match fixes.then(|| e.site(0x0041_c833, &[reference])).flatten() {
-            Some(persists) => persists != 0,
-            None => typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0056_53d0,
-                crate::cell_refs::refr_animation::get_ref_persists(e, reference)
-            ),
-        };
-        if !persists {
-            return;
-        }
+    if reference != 0
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_53d0,
+            crate::cell_refs::refr_animation::get_ref_persists(e, reference)
+        )
+    {
+        return;
     }
     access::set_word_or_add(
         e,

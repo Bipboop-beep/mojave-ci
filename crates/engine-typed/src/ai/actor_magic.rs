@@ -8,9 +8,8 @@
 //! - `Actor::Eat` (`008c1de0`) and `Actor::CastAlchemy` (`008c2090`); `Actor::DrinkPotion`
 //!   (`008c1f80`) stays a call by address: a fix replaces it (`overridable.tsv`), and the
 //!   translation answers at its address.
-//! - The casts a hit makes (`008c2190`: the spell, the weapon's enchantment, the poison; JIP LN's
-//!   G118 seam kept in place), a weapon's or armour's enchantment (`008c2630`) and a worn item's
-//!   (`008c1cd0`).
+//! - The casts a hit makes (`008c2190`: the spell, the weapon's enchantment, the poison), a
+//!   weapon's or armour's enchantment (`008c2630`) and a worn item's (`008c1cd0`).
 //! - `Actor::CastPermanentMagic` (`008c26e0`) and the permanent magic's dispel (`008c2b60`),
 //!   preload (`008c2e50`) and unload (`008c30a0`), with the flag byte's bit 4 (`008c2e30`).
 //! - `Actor::AddSpell` (`008c32f0`) and `Actor::RemoveSpell` (`008c3400`).
@@ -35,8 +34,8 @@
 //! minimum, the extra data's refraction and base form, the scene's nodes and controllers, the
 //! magic target's spell test and dispels, the actor base data's fatigue, the animation group's
 //! kind, the player's 3D and animation). Every slot is called through the slot, and every other
-//! callee by address, as the exe calls it: `Script::SetActionFlag` and the HUD message stay calls
-//! by address, as a fix can override them.
+//! callee by address, as the exe calls it, `Script::SetActionFlag` among them; the HUD message
+//! stays a call by address, as a fix can override it.
 //!
 //! **Threads and floats.** The magic update runs on main and on the AI threads, so the family's
 //! row says both. Most floats are moved (a load that quiets a signalling NaN, a sign flip, a
@@ -114,8 +113,8 @@ const TYPE_ENCHANTMENT_ITEM: u32 = 0x0118_3594;
 const TYPE_MAGIC_CASTER: u32 = 0x011a_1224;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 
-/// `Actor::DrinkPotion` (a fix replaces it), `Script::SetActionFlag` and the HUD message (fixes
-/// override them): called by address.
+/// `Actor::DrinkPotion` (a fix replaces it), `Script::SetActionFlag` and the HUD message (a fix can
+/// override it): called by address.
 const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;
@@ -431,26 +430,15 @@ pub fn cast_alchemy(e: &mut Engine, this: Ptr, item: Ptr, consume: bool) {
 
 // ---- A hit's casts and the enchantments --------------------------------------------------------
 
-/// The weapon test in [`cast_on_hit`] (`jnz` at `0x8C227F`: the projectile's weapon only when the
-/// item gave none). JIP LN NVSE's G118 (a fix, the row `NV_JIP_GAME_PATCHES`) removes the `jnz`:
-/// when the seam answers, the projectile's own weapon replaces the item's whenever it has one.
-/// With the word's `FIXES` bit clear: one load, false.
-#[inline]
-fn projectile_weapon_first(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x008c_227f, &[]).is_some()
-}
-
 // Typed from 008c2190
 /// The casts a hit makes (`thiscall`, `RET 0x10`): up to three magic items go to the caster's
 /// slots 0x40 (the source) and 0x48 (the target's magic target) and are released: the actor's own
 /// spell (its base form's +0x70 list's first, +0x18; only without an item change, and only when
 /// the base data's fatigue word is 0xff or the group of the process's animation), the weapon's
-/// enchantment (the item change's form of type byte 0x28, or the projectile's weapon (+0xf8),
-/// first or only when the item gave none as G118 says; its +0x74 enchantment, or the source's
-/// base form's +0x84 object's +0x54 one), and the item change's poison (`004bdcc0`, released by
-/// `004bdd80`). False (and nothing cast) when the source's slot 0x304 answers 3 or nothing is
-/// found; `out_flag` is cleared first.
+/// enchantment (the item change's form of type byte 0x28, or the projectile's weapon (+0xf8)
+/// when the item gave none; its +0x74 enchantment, or the source's base form's +0x84 object's +0x54
+/// one), and the item change's poison (`004bdcc0`, released by `004bdd80`). False (and nothing
+/// cast) when the source's slot 0x304 answers 3 or nothing is found; `out_flag` is cleared first.
 pub fn cast_on_hit(
     e: &mut Engine,
     this: Ptr,
@@ -488,8 +476,7 @@ pub fn cast_on_hit(
                 form = word_at_8(e, item_change.addr());
             }
         }
-        let any_form = projectile_weapon_first(e);
-        if (any_form || form == 0)
+        if form == 0
             && !source.is_null()
             && typed_call!(
                 scene::FAMILY,

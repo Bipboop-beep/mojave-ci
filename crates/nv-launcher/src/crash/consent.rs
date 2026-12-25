@@ -57,7 +57,7 @@ impl Consent {
     }
 }
 
-/// The answer kept in nv-rs's own folder `own`.
+/// The answer kept in MCI's own folder `own`.
 pub fn read(own: &Path) -> Consent {
     let text: String = std::fs::read(crate::place::launcher_ini(own))
         .unwrap_or_default()
@@ -67,16 +67,16 @@ pub fn read(own: &Path) -> Consent {
     Consent::from_value(game_profile::settings::ini_value(&text, "Launcher", KEY))
 }
 
-/// `answer` kept in nv-rs's own folder `own`: at once where `now`, else held until Play's first
+/// `answer` kept in MCI's own folder `own`: at once where `now`, else held until Play's first
 /// write (Windows: `crate::place::write_held_keys`).
 pub fn keep(own: &Path, answer: Consent, now: bool) -> std::io::Result<()> {
     crate::place::set_key_when_allowed(own, now, KEY, answer.value())
 }
 
-/// The answers given in this launcher since it started, by nv-rs's own folder, saved or not.
+/// The answers given in this launcher since it started, by MCI's own folder, saved or not.
 static SESSION: Mutex<Vec<(PathBuf, Consent)>> = Mutex::new(Vec::new());
 
-/// `answer` is this launcher's answer for nv-rs's own folder `own` from now on, whether or not
+/// `answer` is this launcher's answer for MCI's own folder `own` from now on, whether or not
 /// it can be kept.
 pub fn set_session(own: &Path, answer: Consent) {
     if let Ok(mut all) = SESSION.lock() {
@@ -85,7 +85,7 @@ pub fn set_session(own: &Path, answer: Consent) {
     }
 }
 
-/// The answer given in this launcher for nv-rs's own folder `own` since it started, if any.
+/// The answer given in this launcher for MCI's own folder `own` since it started, if any.
 pub fn session(own: &Path) -> Option<Consent> {
     let all = SESSION.lock().ok()?;
     all.iter().find(|(o, _)| o == own).map(|&(_, a)| a)
@@ -93,7 +93,7 @@ pub fn session(own: &Path) -> Option<Consent> {
 
 /// The answer in force: the saved one, or the stricter of it and this launcher's answer
 /// (`session`), so an answer that could not be saved never sends more than the saved one, and a
-/// stricter one holds until nv-rs closes.
+/// stricter one holds until MCI closes.
 pub fn in_force(saved: Consent, session: Option<Consent>) -> Consent {
     let rank = |c: Consent| match c {
         Consent::Send => 2,
@@ -106,7 +106,7 @@ pub fn in_force(saved: Consent, session: Option<Consent>) -> Consent {
     }
 }
 
-/// `answer` kept in nv-rs's own folder `own` at once (the launcher's file's other lines stay):
+/// `answer` kept in MCI's own folder `own` at once (the launcher's file's other lines stay):
 /// the tests' shorthand for [`keep`].
 #[cfg(test)]
 pub fn write(own: &Path, answer: Consent) -> std::io::Result<()> {

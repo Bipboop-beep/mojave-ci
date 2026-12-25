@@ -66,7 +66,7 @@ const STREAM_FILE_VERSION: u32 = 0xd8;
 const VERSION_TWO_OLD_WORDS: u32 = 0x0a03_0004;
 const VERSION_ONE_OLD_WORD: u32 = 0x0401_0010;
 
-/// Overridable / unconverted callees.
+/// The pooled string's maker, the wrapped family's: called by address.
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 
 /// Viewer-string format strings, extra buffer room and field labels.

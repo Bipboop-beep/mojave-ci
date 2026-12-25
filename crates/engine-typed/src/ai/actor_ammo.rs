@@ -56,7 +56,7 @@ const PAIN_CLOCK: u32 = 0x114;
 const PAIN_TIMER: u32 = 0x344;
 /// `Actor::ShouldUseAmmo`, called by address.
 const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
-/// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
+/// `ItemChange::HasModEffectActive_ov2` (`004bda70`, the wrapped family's) and
 /// `TESObjectWEAP::GetFormClipRounds` (`004fe160`).
 const HAS_MOD: u32 = 0x004b_da70;
 /// The `GameSetting`s: the pain timer's delay, the get-hit effect's strength, the rumble's

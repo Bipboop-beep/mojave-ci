@@ -16,7 +16,7 @@
 //! Every screen after the intro types at 1000 / `iComputersDisplayRateMenus` milliseconds a
 //! character (the terminal display function 007586e0: 6 ms for the default 150); the intro's
 //! lines at their own rates (`crate::intro`). The frames are the game's in menus: the player's
-//! "Frame rate limit in menus" (`[nv-rs Display] iMenuFrameLimit`, default 120). With no limit
+//! "Frame rate limit in menus" (`[mojave-ci Display] iMenuFrameLimit`, default 120). With no limit
 //! the launcher counts 120 frames a second: the game would then follow the monitor, which the
 //! launcher does not guess at (our choice, not the game's).
 //!

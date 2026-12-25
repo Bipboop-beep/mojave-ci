@@ -8,10 +8,9 @@
 //!   the current target's set (`00881620`) and the package target (`00881650`), the end of an
 //!   interrupt package (`00881680`) with a package's count at +0x98 (`00881830`), and two of a
 //!   package's flags (`008840d0`, `008840f0`).
-//! - The movement: the move to a navmesh point near the actor, away from the player (`00881860`,
-//!   with JIP LN's seam at `00881a9c` kept), `Actor::CanMove` and `CanSpeak` (`008843a0`,
-//!   `00884480`), the running test (`00884730`), the test `00884750` and the escort and follow
-//!   tests (`00884110`, `008842c0`).
+//! - The movement: the move to a navmesh point near the actor, away from the player
+//!   (`00881860`), `Actor::CanMove` and `CanSpeak` (`008843a0`, `00884480`), the running test
+//!   (`00884730`), the test `00884750` and the escort and follow tests (`00884110`, `008842c0`).
 //! - The rest: the last-seen time's test and store (`00881c90`, `00881d10`), the base's barter gold
 //!   and class (`00884320`, `00884350`), and the body part test that sets the process's cached flag
 //!   0x4000 (`008847c0`, `00884880`, `008848c0`) and the clear of that flag (`008848e0`).
@@ -61,8 +60,6 @@ const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
-/// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
-const Z_FLATTEN_SEAM: u32 = 0x0088_1a9c;
 
 /// `TESPackage::IsInterruptPackage` (`00678610`).
 pub(super) fn is_interrupt(e: &mut Engine, package: u32) -> bool {
@@ -360,7 +357,7 @@ pub fn package_flag_200(e: &mut Engine, this: Ptr) -> bool {
 /// whose location is of type 3 with no radius for the actor (`00676280`). Otherwise the actor's
 /// position goes onto the navmesh (`006d6f80`) and, when a point near that location is found
 /// (`006d4570`), toward it by the actor's radius when the horizontal distance is less (the
-/// direction's height set to 0 unless JIP LN's seam keeps it). When the actor is closer to the
+/// direction's height set to 0). When the actor is closer to the
 /// player than 1.5 times the sum of their radii, a close-point request for the player is made.
 /// The move goes to the pathing singleton when `008c7aa0` says so, else to the actor's slot 0x2a8.
 /// The locals sit in a frame laid out as the exe's (its offsets from `EBP - 0x160`).
@@ -473,11 +470,7 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
                 .bool();
             if has_point {
                 point_subtract(e, target, direction, path_point_position);
-                if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-                    || e.site(Z_FLATTEN_SEAM, &[direction]).is_none()
-                {
-                    e.mem.set_u32(direction + 8, 0);
-                }
+                e.mem.set_u32(direction + 8, 0);
                 let length = x87_store32(f64::from(typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_7910,

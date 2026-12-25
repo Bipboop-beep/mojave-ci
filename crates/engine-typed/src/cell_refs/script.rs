@@ -22,9 +22,8 @@
 //! script's set into the list (`00419ed0`), the event list made (`005abf60`) and set (`00419f80`),
 //! the inventory changes (`004bf220`, which may make them) and their scripts' set-up (`004d1960`).
 //!
-//! **JIP LN NVSE.** Nothing of JIP's (or of the other built-in extenders) replaces these functions
-//! or hooks a site in them; the extenders call `0055d310` and `004826d0` by address, which reaches
-//! the typed bodies. The same code runs with JIP on and off.
+//! **xNVSE.** It replaces none of these functions and hooks no site in them; it calls `0055d310` by
+//! address, which reaches the typed body.
 //!
 //! **Which thread.** Main for the cell's load and the scripts. Integers only: no float rule
 //! applies.

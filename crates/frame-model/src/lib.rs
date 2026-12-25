@@ -8,7 +8,7 @@
 //! order: the depth-1 rows of `research/engine-map/frame.tsv` (143 call
 //! sites, so a function called twice is two steps). Each step has its
 //! [`Gate`], the condition under which the call is reached, read from the
-//! branches of `0086e650`, and its [`Wiring`]: the nv-rs code that is that
+//! branches of `0086e650`, and its [`Wiring`]: the MCI code that is that
 //! step, or open. The stages ([`Stage`]) follow FRAME_SKELETON.md's grouping,
 //! which is for reading only: the exe has no stage boundaries.
 //!
@@ -522,14 +522,14 @@ impl Gate {
     }
 }
 
-/// The nv-rs code that is a step.
+/// The MCI code that is a step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wiring {
-    /// Nothing in nv-rs is this step yet.
+    /// Nothing in MCI is this step yet.
     Open,
     /// Part of the step exists (named); the step as a whole is still open.
     Partial(&'static str),
-    /// This nv-rs code is the step.
+    /// This MCI code is the step.
     System(&'static str),
 }
 

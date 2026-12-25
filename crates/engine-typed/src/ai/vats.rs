@@ -467,12 +467,12 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
                     0x0080_09d0,
                     crate::dispatch::methods::set_offset(e, crate::word_as(interface))
                 );
-                create_light_when_missing(e, 0x009c_6d3d);
+                create_light_when_missing(e);
             }
             3 => {
                 e.set(this, Vats::pUnEquipWeapon, Ptr::NULL);
                 e.set(this, Vats::pUnEquipExtra, Ptr::NULL);
-                create_light_when_missing(e, 0x009c_6cb6);
+                create_light_when_missing(e);
             }
             4 => {
                 e.set(this, Vats::pUnEquipWeapon, Ptr::NULL);
@@ -652,11 +652,8 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
 }
 
 /// The light creation `VATS::SetMode` does for the modes 2 and 3: when the `VATS` object holds no
-/// light, a 0xfc-byte light is allocated and constructed and handed to `SetVATSLight`. `site`
-/// is the size's place (`0x9C6D3D` in mode 2, `0x9C6CB6` in mode 3): JIP's H03 (its own;
-/// group GL's row and handler) allocates every point light at 0x110 bytes there; the seam
-/// answers the size (no words). One load while JIP is not installed.
-fn create_light_when_missing(e: &mut Engine, site: u32) {
+/// light, a 0xfc-byte light is allocated and constructed and handed to `SetVATSLight`.
+fn create_light_when_missing(e: &mut Engine) {
     if typed_call!(
         crate::scripts::FAMILY,
         0x005d_8710,
@@ -666,15 +663,10 @@ fn create_light_when_missing(e: &mut Engine, site: u32) {
     .u32()
         == 0
     {
-        let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(site, &[]).unwrap_or(0xfc)
-        } else {
-            0xfc
-        };
         let block = typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
-            crate::crt::ni_file::allocate(e, crate::word_as(size))
+            crate::crt::ni_file::allocate(e, 0xfc)
         )
         .into_ret()
         .u32();

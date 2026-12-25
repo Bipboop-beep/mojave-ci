@@ -1249,7 +1249,7 @@ pub fn script_trigger_hit_shader_function(e: &mut Engine, a: ScriptArgs) -> bool
     let Some([strength]) = parse_params(e, a, [1.0f32.to_bits()]) else {
         return false;
     };
-    // By address, as the exe calls it (`005d2845`): JIP LN NVSE replaces the function (G123).
+    // By address, as the exe calls it (`005d2845`).
     let modifier = e.call(0x005d_2860, &args![]).u32();
     e.call(
         IMAGE_SPACE_MODIFIER_TRIGGER,
@@ -1809,24 +1809,15 @@ pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// `Script::AddAchievement` (Xbox PDB): parses an achievement id and, unless
 /// the byte at `011d8ce4` is set, unlocks it through
 /// `BSAwardsSystemUtility::QInstance()->Unlock(id)`.
-/// With JIP LN NVSE (G03, step 3.9) the byte is passed over: [`jip_earns_achievement`].
 pub fn script_add_achievement(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([achievement]) = parse_params(e, a, [0]) else {
         return false;
     };
-    if e.global::<u8>(AWARDS_DISABLED) == 0 || jip_earns_achievement(e) {
+    if e.global::<u8>(AWARDS_DISABLED) == 0 {
         let awards = e.call(AWARDS_QUERY_INSTANCE, &args![]).u32();
         e.call(AWARDS_UNLOCK, &args![awards, achievement]);
     }
     true
-}
-
-/// JIP LN NVSE's G03 (`SafeWrite16(0x5D3B69, 0x9066)`, step 3.9): the `JNZ` over the unlock when the
-/// console-used byte (`011d8ce4`) is set becomes a NOP. The fixes' bit is tested first; true when
-/// JIP's handler at `0x5D3B69` takes the call (asked only when the byte is set).
-fn jip_earns_achievement(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005d_3b69, &[]).is_some()
 }
 
 // Translated from 005d3b90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -8274,69 +8265,6 @@ mod tests {
             vec![vec![MSG_QUEST_MISSING, 0x9999, 0x1000]]
         );
         assert!(calls(&e, QUEST_FIND_OBJECTIVE).is_empty());
-    }
-
-    // ---- JIP LN NVSE's G03 (0x5D3B69) seam and G123 (0x5D2860) wrap ----
-
-    use engine_core::extend::jip_patches;
-
-    thread_local! {
-        static G03_ASKED: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    fn g03_takes(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G03_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(1)
-    }
-
-    fn g03_none(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G03_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        None
-    }
-
-    /// `AddAchievement 12` with the console-used byte `used`, the word `word` and `handler` at the
-    /// seam: (the unlock calls, the seam's asks).
-    fn add_achievement_jip(
-        used: u8,
-        word: u32,
-        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
-    ) -> (Vec<Vec<u32>>, Vec<Vec<u32>>) {
-        G03_ASKED.with(|s| s.borrow_mut().clear());
-        let mut e = engine();
-        let this_obj = object(&mut e);
-        let a = command(&mut e, this_obj);
-        e.register(AWARDS_QUERY_INSTANCE, |_, _| 0x6000u32.into_ret());
-        e.register(AWARDS_UNLOCK, |_, _| Ret::default());
-        parse_gives(&mut e, true, &[12]);
-        e.set_global(AWARDS_DISABLED, used);
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x005d_3b69, handler);
-        start_log(&mut e);
-        assert!(e.call(0x005d_3b20, &args![a]).bool());
-        (
-            calls(&e, AWARDS_UNLOCK),
-            G03_ASKED.with(|s| s.borrow().clone()),
-        )
-    }
-
-    /// G03: off (not installed; installed with the row off) the console-used byte stops the
-    /// unlock and the seam is not asked; on, a taken call unlocks (no words), none keeps the stop;
-    /// with the byte clear the unlock runs without asking.
-    #[test]
-    fn jip_g03_unlocks_after_the_console_was_used() {
-        let on = jip_patches::INSTALLED | jip_patches::FIXES;
-        for word in [0, jip_patches::INSTALLED] {
-            assert_eq!(add_achievement_jip(1, word, g03_takes), (vec![], vec![]));
-        }
-        assert_eq!(
-            add_achievement_jip(1, on, g03_takes),
-            (vec![vec![0x6000, 12]], vec![vec![]])
-        );
-        assert_eq!(add_achievement_jip(1, on, g03_none), (vec![], vec![vec![]]));
-        assert_eq!(
-            add_achievement_jip(0, on, g03_takes),
-            (vec![vec![0x6000, 12]], vec![])
-        );
     }
 
     /// The modifier `TriggerHitShader` triggers.

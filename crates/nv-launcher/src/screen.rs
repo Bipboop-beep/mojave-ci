@@ -118,7 +118,7 @@ impl Look {
             colour: [0.2, 0.95, 0.45],
             background: None,
             header: [
-                "NV-RS LAUNCHER".into(),
+                "MCI LAUNCHER".into(),
                 "FALLOUT: NEW VEGAS NOT FOUND YET".into(),
             ],
             intro: None,
@@ -602,7 +602,7 @@ mod tests {
 
     fn screen(welcome: &[&str]) -> Screen {
         Screen {
-            title: "-nv-rs-".into(),
+            title: "-Mojave Conservation Initiative-".into(),
             welcome: welcome.iter().map(|s| s.to_string()).collect(),
             entries: (0..20).map(|i| format!("Entry {i}")).collect(),
             ..Default::default()

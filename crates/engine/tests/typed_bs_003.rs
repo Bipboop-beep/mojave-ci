@@ -2655,7 +2655,7 @@ mod lifecycle {
             bsaudiomanager::fn_00adf080(Ptr<BSAudioManager>, Ptr<BSSoundMessage>) -> bool
         ))
         .family(&BS_AUDIO)
-        .inputs(&[Input::Flag, Input::Flag])
+        .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.register(0x00fd_f060, |_, _| 42u32.into_ret());
             let m = manager(e);
@@ -2665,15 +2665,6 @@ mod lifecycle {
                 BSSoundMessage::msg,
                 if c.word(0) == 0 { 6 } else { 54 },
             );
-            if c.word(1) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            }
-            e.on_site_for_test(0x00ae_5648, |e, a| {
-                assert_eq!(a[0], 0x011f_6ef0);
-                assert_eq!(e.mem.u32(a[1]), 54);
-                e.mem.set_u32(a[1] + 8, 0x1234);
-                Some(1)
-            });
             vec![m, msg.addr()]
         })
         .control_words(crate::ROUNDING_BY_THREAD)

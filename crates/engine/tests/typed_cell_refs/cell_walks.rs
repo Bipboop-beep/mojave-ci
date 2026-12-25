@@ -38,7 +38,6 @@ const COUNTS: u32 = W;
 const LAST: u32 = W + 0x200;
 const NOW: u32 = W + 0x400;
 const DELAY: u32 = W + 0x404;
-const JIP_LIST: u32 = W + 0x408;
 const BLOCKS: u32 = W + 0x40c;
 /// The vtable every reference shares, which the reference's constructor gives a new one.
 const REF_VT: u32 = W + 0x410;
@@ -65,7 +64,6 @@ const ACTION_FLAGS: u32 = 17;
 const DROPPED_CLEARED: u32 = 18;
 const DROPPED_REMOVED: u32 = 19;
 const POPPED: u32 = 20;
-const SITES: u32 = 21;
 const TAKEN: u32 = 22;
 const PICKED_UP: u32 = 23;
 const SYNCHRONIZED: u32 = 24;
@@ -1291,71 +1289,18 @@ fn coc_seeds_reach_every_branch() {
     assert!(raised > 0);
 }
 
-/// The JIP LN sites in `0054df30`: off, on with no answer, on with an answer.
-const JIP: &[u32] = &[0, 1, 2];
-
-fn jip(e: &mut Engine, mode: u32) {
-    if mode == 0 {
-        return;
-    }
-    use engine_core::extend::jip_patches;
-    e.set_jip_patches(jip_patches::FIXES | jip_patches::NPC_WEAPON_MODS);
-    // The respawn's extra list: a reference of its own with one dropped item.
-    let other = junk(e, REF_SIZE);
-    let item = junk(e, REF_SIZE);
-    let vt = ref_vtable(e);
-    e.mem.set_u32(item, vt);
-    e.mem.set_u32(item + R_DELETED, 0);
-    let node = junk(e, 8);
-    words(e, node, &[item, 0]);
-    e.mem.set_u32(other + R_DROPPED, node);
-    e.mem.set_u32(JIP_LIST, other + R_EXTRA);
-    if mode == 1 {
-        e.on_site_for_test(0x0054_e2a4, |e, a| {
-            count::<SITES>(e, a);
-            None
-        });
-        e.on_site_for_test(0x0054_e421, |e, a| {
-            count::<SITES>(e, a);
-            None
-        });
-        e.on_site_for_test(0x0054_e4e1, |e, a| {
-            count::<SITES>(e, &[a[0], a[1]]);
-            None
-        });
-    } else {
-        e.on_site_for_test(0x0054_e2a4, |e, a| {
-            count::<SITES>(e, a);
-            Some(e.mem.u32(JIP_LIST))
-        });
-        e.on_site_for_test(0x0054_e421, |e, a| {
-            count::<SITES>(e, a);
-            Some(1)
-        });
-        e.on_site_for_test(0x0054_e4e1, |e, a| {
-            count::<SITES>(e, &[a[0], a[1]]);
-            Some(0)
-        });
-    }
-}
-
 /// `0054df30` against its translation: the seeds' cells with each detach time, zone and game
-/// loader word, and JIP LN's three sites off, on without an answer and on with one.
+/// loader word.
 #[test]
 fn reattach_references() {
     Diff::new(entry!(0x0054_df30, cell_walks::reattach_references(u32) -> u8))
         .walks_case()
-        .inputs(&[
-            Input::Of(SEEDS),
-            Input::Of(JIP),
-            Input::Of(&[0, 1, 2, 3, 4]),
-        ])
+        .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
-            let detach = [0, u32::MAX, 950, 800, 1100][case.word(2) as usize];
+            let detach = [0, u32::MAX, 950, 800, 1100][case.word(1) as usize];
             e.mem.set_u32(w.cell + CELL_DETACH, detach);
             without_nulls(e, &w);
-            jip(e, case.word(1));
             vec![w.cell]
         })
         .run()
@@ -1365,55 +1310,37 @@ fn reattach_references() {
 /// The reattach check's seeds reach every step: the persistent marks, the resets of forever
 /// detached references, the respawn (placed back and rotated), the deletion with its ash pile and
 /// dropped items, the containers locked again, the destruction and its model swap flag, the
-/// emptied forms, the action flags, and each JIP LN site with and without its answer.
+/// emptied forms and the action flags.
 #[test]
 fn reattach_seeds_reach_every_branch() {
-    for mode in JIP {
-        let total = sum(SEEDS.iter().flat_map(|&seed| {
-            (0..5).map(move |detach| {
-                reached(seed, false, |e, w| {
-                    let time = [0, u32::MAX, 950, 800, 1100][detach];
-                    e.mem.set_u32(w.cell + CELL_DETACH, time);
-                    without_nulls(e, w);
-                    jip(e, *mode);
-                    e.call(0x0054_df30, &args![w.cell]);
-                })
+    let total = sum(SEEDS.iter().flat_map(|&seed| {
+        (0..5).map(move |detach| {
+            reached(seed, false, |e, w| {
+                let time = [0, u32::MAX, 950, 800, 1100][detach];
+                e.mem.set_u32(w.cell + CELL_DETACH, time);
+                without_nulls(e, w);
+                e.call(0x0054_df30, &args![w.cell]);
             })
-        }));
-        for k in [
-            PERSISTENT,
-            RESETS,
-            DELETED,
-            RESURRECTED,
-            LOCATED,
-            ROTATED,
-            LOCKED_AGAIN,
-            DESTROYED,
-            FLAGGED_2000,
-            ACTION_FLAGS,
-            DROPPED_CLEARED,
-            DROPPED_REMOVED,
-            POPPED,
-            DETACH_CLEARED,
-        ] {
-            assert!(
-                total[k as usize] > 0,
-                "mode {mode}: step {k} never reached: {total:?}"
-            );
-        }
-        if *mode == 2 {
-            assert_eq!(
-                total[EMPTIED as usize], 0,
-                "JIP's handler takes the type 0x26 forms"
-            );
-        } else {
-            assert!(total[EMPTIED as usize] > 0, "mode {mode}: {total:?}");
-        }
-        assert_eq!(
-            total[SITES as usize] > 0,
-            *mode != 0,
-            "mode {mode}: {total:?}"
-        );
+        })
+    }));
+    for k in [
+        PERSISTENT,
+        RESETS,
+        DELETED,
+        RESURRECTED,
+        LOCATED,
+        ROTATED,
+        LOCKED_AGAIN,
+        DESTROYED,
+        FLAGGED_2000,
+        EMPTIED,
+        ACTION_FLAGS,
+        DROPPED_CLEARED,
+        DROPPED_REMOVED,
+        POPPED,
+        DETACH_CLEARED,
+    ] {
+        assert!(total[k as usize] > 0, "step {k} never reached: {total:?}");
     }
 }
 

@@ -15,7 +15,7 @@
 //! bytes it wrote. The answers describe the player's hardware and driver: the table stays on
 //! the player's machine (git-ignored), never in the repository. Windows only:
 //!
-//! `cargo run --release --target i686-pc-windows-msvc --manifest-path scripts/nvapi-capture/Cargo.toml -- "<game folder>\FalloutNV.exe" >> %LOCALAPPDATA%\nv-rs\d3d9_adapter.tsv`
+//! `cargo run --release --target i686-pc-windows-msvc --manifest-path scripts/nvapi-capture/Cargo.toml -- "<game folder>\FalloutNV.exe" >> %LOCALAPPDATA%\mojave-ci\d3d9_adapter.tsv`
 //!
 //! Lines: `NvApiLoad<TAB><TAB>found (1/0)<TAB>GetLastError when not found`,
 //! `NvApiProc<TAB><TAB>found (1/0)`, `NvApiQuery<TAB>id<TAB>found (1/0)`,
@@ -129,7 +129,7 @@ fn table_ids(exe: &[u8]) -> Vec<u32> {
 /// its multi-GPU probe runs. Returns the `IDirect3D9`.
 unsafe fn direct3d(o: &mut impl Write) -> *mut c_void {
     let instance = GetModuleHandleA(std::ptr::null());
-    let name = b"nv-rs nvapi-capture\0";
+    let name = b"mojave-ci nvapi-capture\0";
     let class = WndClassA {
         style: 3,
         procedure: DefWindowProcA,

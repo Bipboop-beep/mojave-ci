@@ -1,9 +1,9 @@
 //! The Settings screen's files: both ways of playing's profiles (`game`, then `mods`), each with the
-//! game's `Fallout.ini` (nv-rs's `[nv-rs ...]` sections) and `FalloutPrefs.ini`, in nv-rs's own
+//! game's `Fallout.ini` (MCI's `[mojave-ci ...]` sections) and `FalloutPrefs.ini`, in MCI's own
 //! folder (Windows: the package's `userdata`), and the older `settings.ini` stage, kept as
 //! the old Settings.cmd kept them (its distribution/Settings.ps1, which this replaced):
 //!
-//! - a choice goes into a profile's files when its `Fallout.ini` has nv-rs's sections (Play, or
+//! - a choice goes into a profile's files when its `Fallout.ini` has MCI's sections (Play, or
 //!   the game's first start, made them ready) and no `settings.ini` waits for it; otherwise into
 //!   that `settings.ini`, every option a line, which Play.exe (and, off Windows, the game's first
 //!   start) moves into the files: the shared one while it is there, else off Windows the
@@ -22,7 +22,7 @@ use game_profile::game_ini;
 use game_profile::settings::{self as profile_settings, Settings};
 use std::path::{Path, PathBuf};
 
-/// One profile's game folder in nv-rs's own folder (`<own>/<name>/Documents/My Games/FalloutNV`).
+/// One profile's game folder in MCI's own folder (`<own>/<name>/Documents/My Games/FalloutNV`).
 pub fn profile_dir(own: &Path, name: &str) -> PathBuf {
     own.join(name)
         .join("Documents")
@@ -34,7 +34,7 @@ pub fn profile_dir(own: &Path, name: &str) -> PathBuf {
 pub struct Profiles {
     /// The game profile's folder, then the mods profile's.
     pub dirs: [PathBuf; 2],
-    /// `settings.ini` in nv-rs's own folder: the settings for both profiles while it is there.
+    /// `settings.ini` in MCI's own folder: the settings for both profiles while it is there.
     pub pending: PathBuf,
     /// Off Windows, each profile's own `settings.ini` (`<own>/<profile>/settings.ini`) for a
     /// profile the game has not made ready yet (play.sh names it to the game for that profile's
@@ -334,7 +334,7 @@ impl Profiles {
         std::fs::rename(&self.pending, &moved).map_err(|e| naming(&self.pending, e))
     }
 
-    /// Whether profile `i` takes a choice in its files: they have nv-rs's sections (Play, or the
+    /// Whether profile `i` takes a choice in its files: they have MCI's sections (Play, or the
     /// game's first start, made them ready) and no settings.ini waits for it.
     fn ready(&self, i: usize) -> std::io::Result<bool> {
         Ok(Self::pending_at(self.pending_for(i))?.is_none()
@@ -411,7 +411,7 @@ impl Profiles {
             };
             let chosen = row.apply(&shown, choice);
             let mut lines = vec![
-                "# nv-rs settings (written by nv-rs's launcher; Play moves them into the game's files)"
+                "# MCI settings (written by MCI's launcher; Play moves them into the game's files)"
                     .to_string(),
             ];
             let own_row = name_of(row);
@@ -515,7 +515,7 @@ mod tests {
         dir
     }
 
-    const SECTIONS: &str = "[Display]\r\niPresentInterval=1\r\n[nv-rs Display]\r\n;the renderer\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n[nv-rs General]\r\nsPreset=fixes\r\n";
+    const SECTIONS: &str = "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;the renderer\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n[mojave-ci General]\r\nsPreset=fixes\r\n";
     const PREFS: &str = "[Display]\r\niSize W=1920\r\niSize H=1080\r\niMultiSample=4\r\n";
 
     /// Both profiles made ready, by Windows' rule (one shared settings.ini; Play.exe makes both
@@ -566,7 +566,7 @@ mod tests {
     fn a_fix_row_is_its_own_key_and_hands_back_to_the_preset() {
         let own = scratch("fix-row");
         let p = ready(&own);
-        let fixes = "[nv-rs Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\n";
+        let fixes = "[mojave-ci Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\n";
         let text = format!("{SECTIONS}{fixes}");
         for dir in &p.dirs {
             std::fs::write(dir.join("Fallout.ini"), &text).unwrap();
@@ -600,7 +600,7 @@ mod tests {
         assert_eq!(uncap.current(&p.shown().unwrap()), "Off");
         let moved = game_ini::apply_choices(&text, Some(&usable(&Settings::parse(&pending)))).0;
         assert_eq!(
-            profile_settings::ini_value(&moved, "nv-rs Fixes", "bUncap"),
+            profile_settings::ini_value(&moved, "mojave-ci Fixes", "bUncap"),
             Some("0")
         );
         p.save(uncap, "On").unwrap();
@@ -734,10 +734,13 @@ mod tests {
         let (ini, _) = game_ini::apply_choices(SECTIONS, Some(&usable(&pending)));
         let get = |s, k| profile_settings::ini_value(&ini, s, k).map(str::to_string);
         assert_eq!(
-            get("nv-rs Display", "bAmbientOcclusion").as_deref(),
+            get("mojave-ci Display", "bAmbientOcclusion").as_deref(),
             Some("1")
         );
-        assert_eq!(get("nv-rs Display", "iFrameLimit").as_deref(), Some("90"));
+        assert_eq!(
+            get("mojave-ci Display", "iFrameLimit").as_deref(),
+            Some("90")
+        );
         // The mods profile made ready (its first start moved the file in): in place from then on.
         std::fs::create_dir_all(&p.dirs[1]).unwrap();
         std::fs::write(p.dirs[1].join("Fallout.ini"), SECTIONS).unwrap();
@@ -767,7 +770,7 @@ mod tests {
     fn off_windows_a_fix_handed_back_follows_the_preset_in_both_profiles() {
         let own = scratch("fix-per-profile");
         let p = per_profile(&own);
-        let text = format!("{SECTIONS}[nv-rs Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\n");
+        let text = format!("{SECTIONS}[mojave-ci Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\n");
         std::fs::create_dir_all(&p.dirs[0]).unwrap();
         std::fs::write(p.dirs[0].join("Fallout.ini"), &text).unwrap();
         let uncap = Row::of("bUncap").unwrap();

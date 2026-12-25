@@ -1,5 +1,4 @@
 use crate::cell_refs::object_refr::extra_list;
-use crate::cell_refs::scene_effects::jip_ash_pile_test;
 use crate::crt::low_byte;
 use crate::native::to_float;
 use engine_core::prelude::*;
@@ -1779,17 +1778,10 @@ pub fn fn_0056a290(e: &mut Engine, this: Ptr<TESObjectREFR>, activator: Ptr<TESO
         let timer = f64::from(e.mem.f32(record + 4));
         let zero: f64 = e.global(ZERO_DOUBLE);
         if timer <= zero {
-            // JIP's ash pile test replaces the two compares (`0x56A30A`, step 3.9 G06).
-            let by_activator = match jip_ash_pile_test(e, 0x0056_a30a, me) {
-                Some(ash_pile) => ash_pile,
-                None => {
-                    let first = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
-                    first == e.global::<u32>(GLOBAL_ACTIVATOR_FORM_A) || {
-                        let second =
-                            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
-                        second == e.global::<u32>(GLOBAL_ACTIVATOR_FORM_B)
-                    }
-                }
+            let first = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
+            let by_activator = first == e.global::<u32>(GLOBAL_ACTIVATOR_FORM_A) || {
+                let second = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
+                second == e.global::<u32>(GLOBAL_ACTIVATOR_FORM_B)
             };
             let who = if by_activator { activator.addr() } else { me };
             typed_call!(

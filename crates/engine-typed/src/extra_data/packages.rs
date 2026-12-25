@@ -25,8 +25,6 @@ const KIND_OWNERSHIP: u8 = 0x21;
 const KIND_LEVELED_ITEM: u8 = 0x2f;
 const KIND_PLAYER_CRIME_LIST: u8 = 0x35;
 const KIND_ENABLE_STATE_PARENT: u8 = 0x37;
-/// JIP LN NVSE's keyed data (`ExtraJIP`), whose entries JIP writes in the scans' tables.
-const JIP_KEYED_DATA_TYPE: u8 = 0x27;
 
 /// The constructors (other units') the setters build their extra data with (`thiscall(block, ...)`).
 const EXTRA_TRESPASS_PACKAGE_INIT: u32 = 0x0043_28d0;
@@ -377,22 +375,12 @@ pub fn remove_leveled_item(e: &mut Engine, this: u32) {
 /// Whether the list holds an owner (type 0x21) and otherwise only the types 0xd, 0x1c, 0x20, 0x24,
 /// 0x27, 0x2f, 0x30 and 0x4a: a walk under the extra data lock (name 0) that any other type ends
 /// with false.
-///
-/// JIP LN NVSE's ExtraJIP framework (`SafeWrite8(0x41D0F6, 3)`) moves its keyed data's type 0x27 to
-/// the arm that ends the walk with false while JIP is installed (the seam answers whether it does).
 pub fn only_owner_defaults(e: &mut Engine, this: u32) -> bool {
     take_lock(e, 0);
     let mut owned = false;
     let mut node = head_of(e, this);
     while node != 0 {
         let kind = kind_of(e, node);
-        if kind == JIP_KEYED_DATA_TYPE
-            && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0041_d0f6, &[this]).is_some()
-        {
-            give_lock(e);
-            return false;
-        }
         match kind {
             0x0d | 0x1c | 0x20 | 0x24 | 0x27 | 0x2f | 0x30 | 0x4a => {}
             KIND_OWNERSHIP => owned = true,
@@ -411,29 +399,11 @@ pub fn only_owner_defaults(e: &mut Engine, this: u32) -> bool {
 /// `ExtraDataList::IsExtraDefaultforContainer` (Xbox PDB): whether every extra data of the list is
 /// of the types 0xd, 0x1c, 0x20, 0x21, 0x24, 0x27, 0x2f, 0x30 and 0x4a, or 0x16 (worn) with
 /// `worn_allowed`: a walk under the extra data lock (name 0) that any other type ends with false.
-///
-/// JIP LN NVSE's ExtraJIP framework (`SafeWrite8(0x41D212, 1)` and `SafeWrite8(0x41D25A, 1)`, the
-/// entries of 0x27 in the exe's two tables, worn allowed and not) makes its keyed data's type end
-/// the walk with false while JIP is installed (the seam of the table the flag picks answers whether
-/// it does).
 pub fn is_default_for_container(e: &mut Engine, this: u32, worn_allowed: u8) -> bool {
     take_lock(e, 0);
     let mut node = head_of(e, this);
     while node != 0 {
         let kind = kind_of(e, node);
-        if kind == JIP_KEYED_DATA_TYPE
-            && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        {
-            let asked = if worn_allowed != 0 {
-                e.site(0x0041_d212, &[this])
-            } else {
-                e.site(0x0041_d25a, &[this])
-            };
-            if asked.is_some() {
-                give_lock(e);
-                return false;
-            }
-        }
         let allowed = matches!(
             kind,
             0x0d | 0x1c | 0x20 | 0x21 | 0x24 | 0x27 | 0x2f | 0x30 | 0x4a

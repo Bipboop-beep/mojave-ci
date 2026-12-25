@@ -4,13 +4,13 @@
 //! answered with what was wrong and the same question again: nothing chosen so far is lost. The
 //! text is wrapped to fit an 80-column window.
 //!
-//! It lists the mods installed with nv-rs and the archives waiting in the mods folder. Picking an
+//! It lists the mods installed with MCI and the archives waiting in the mods folder. Picking an
 //! archive installs it: a FOMOD installer's steps are asked one group at a time (`crates/fomod`),
 //! the total to unpack and the room on the drive are shown before the player says yes, the chosen
 //! files are unpacked (`crates/mod-archive`) into a staging folder with a progress line about once
 //! a second, the record is written, the folder takes its place in `mod installs`, and the archive
 //! moves to `installed archives` in the mods folder. An archive with no installer installs its
-//! Data layout as it is; a `script.cs` installer is a program nv-rs does not run, and its plain
+//! Data layout as it is; a `script.cs` installer is a program MCI does not run, and its plain
 //! layout is offered when it has one. Picking an installed mod shows its record; `remove` and its
 //! number removes it.
 //!
@@ -20,7 +20,7 @@
 //! folder or the mods folder is inside the game's folder (through a link too). The game's folder
 //! is only read, to answer the installers' questions about which plugins and files the player has.
 //!
-//! [`run_in_window`] is what nv-rs's program runs for `--install-mods`: every way it ends, on
+//! [`run_in_window`] is what MCI's program runs for `--install-mods`: every way it ends, on
 //! every system, finishes with "Press Enter to close." and waits for that Enter, so a window of
 //! its own (Windows starts it in one) never closes before its last words are read.
 //!
@@ -62,7 +62,7 @@ pub struct Places {
     /// none in the game as it is released.
     pub extenders: Vec<(String, String)>,
     /// How the player plays with mods on this system, to end "the mods are used the next time
-    /// you ...": `choose "Play with mods"` on Windows, `start nv-rs with ./play.sh --mods` on Linux
+    /// you ...": `choose "Play with mods"` on Windows, `start MCI with ./play.sh --mods` on Linux
     /// and macOS.
     pub play_with_mods: String,
     /// The bytes free on the drive holding a folder ([`room_on_drive`]; the tests give their own).
@@ -294,12 +294,12 @@ fn full_path(path: &Path) -> PathBuf {
     std::env::current_dir().map_or_else(|_| path.to_path_buf(), |here| here.join(path))
 }
 
-/// "Not enough room on the drive": the mod's unpacked size, the room nv-rs keeps free beyond it,
+/// "Not enough room on the drive": the mod's unpacked size, the room MCI keeps free beyond it,
 /// what is free, and how much more is needed.
 fn no_room(bytes: u64, spare: u64, free: u64) -> String {
     let needed = bytes.saturating_add(spare);
     format!(
-        "Not enough room on the drive: the mod unpacks to {}, and nv-rs keeps {} more free for the system and the folders. {} is free: {} more is needed.",
+        "Not enough room on the drive: the mod unpacks to {}, and MCI keeps {} more free for the system and the folders. {} is free: {} more is needed.",
         size_text(bytes),
         size_text(spare),
         size_text(free),
@@ -495,7 +495,7 @@ fn inside_game(places: &Places) -> Option<String> {
         };
         if place.starts_with(&game) || game.starts_with(&place) {
             return Some(format!(
-                "{what} is inside the game's folder, or leads there through a link:\n{}\nnv-rs never changes the game's folder, so it can't install mods there. Keep the nv-rs folder (and its mods folder) outside the game's folder, then start this again.",
+                "{what} is inside the game's folder, or leads there through a link:\n{}\nMCI never changes the game's folder, so it can't install mods there. Keep the MCI folder (and its mods folder) outside the game's folder, then start this again.",
                 full_path(folder).display()
             ));
         }
@@ -503,7 +503,7 @@ fn inside_game(places: &Places) -> Option<String> {
     None
 }
 
-/// The whole chooser in a window of its own (nv-rs's program with `--install-mods`): [`run`], or
+/// The whole chooser in a window of its own (MCI's program with `--install-mods`): [`run`], or
 /// `places`' error, then on every way it ends, "Press Enter to close." and one line read (the
 /// input ending closes at once). The exit code: 0 when it ran, 1 when it stopped on an error, 2
 /// when it could not start (no folders, folders inside the game's, another installer open).
@@ -577,8 +577,8 @@ fn list_answer(answer: &str, total: usize) -> ListAnswer {
 /// installer at a time ([`installs::hold_installer`], held for the whole run, the same on every
 /// system). The exit code as [`run_in_window`]'s: 0 when it ran, 2 when it could not start.
 pub fn run(input: &mut dyn BufRead, out: Out, places: &Places) -> std::io::Result<i32> {
-    writeln!(out, "nv-rs mods")?;
-    writeln!(out, "==========")?;
+    writeln!(out, "MCI mods")?;
+    writeln!(out, "========")?;
     if let Some(why) = inside_game(places) {
         say(out, &format!("\n{why}\nNothing was changed."))?;
         return Ok(2);
@@ -669,7 +669,7 @@ fn choose(input: &mut dyn BufRead, out: Out, places: &Places) -> std::io::Result
             return say(out, "Then start this again.");
         }
         if !installed.is_empty() {
-            writeln!(out, "Installed with nv-rs:")?;
+            writeln!(out, "Installed with MCI:")?;
             for (i, m) in installed.iter().enumerate() {
                 say(out, &format!("  {}) {}", i + 1, m.name))?;
             }
@@ -716,7 +716,7 @@ fn choose(input: &mut dyn BufRead, out: Out, places: &Places) -> std::io::Result
             }
             ListAnswer::Remove(_) => say(
                 out,
-                "That one is not installed: only mods from the \"Installed with nv-rs\" list can be removed.",
+                "That one is not installed: only mods from the \"Installed with MCI\" list can be removed.",
             )?,
             ListAnswer::Pick(n) => {
                 let archive = &archives[n - installed.len()];
@@ -785,7 +785,7 @@ fn remove_flow(
         input,
         out,
         &format!(
-            "\nRemove {}? Its files are deleted from nv-rs's own folder (your game folder is not touched).\nType yes and press Enter to remove it, or just press Enter to keep it.",
+            "\nRemove {}? Its files are deleted from MCI's own folder (your game folder is not touched).\nType yes and press Enter to remove it, or just press Enter to keep it.",
             chosen.name
         ),
     )?;
@@ -890,7 +890,7 @@ fn install_flow(
         Layout::Script { data, .. } => {
             say(
                 out,
-                "This mod's installer is a small program (script.cs). nv-rs does not run programs that come with a download.",
+                "This mod's installer is a small program (script.cs). MCI does not run programs that come with a download.",
             )?;
             match data {
                 Some(data) => plain_flow(input, out, places, archive, &entries, &data, &stem),
@@ -907,7 +907,7 @@ fn install_flow(
         }
         Layout::Unknown => say(
             out,
-            "nv-rs can't tell how to install this: it has no installer and no files laid out as in the game's Data folder (.esp, .esm, .bsa, Meshes, Textures...).",
+            "MCI can't tell how to install this: it has no installer and no files laid out as in the game's Data folder (.esp, .esm, .bsa, Meshes, Textures...).",
         ),
     }
 }

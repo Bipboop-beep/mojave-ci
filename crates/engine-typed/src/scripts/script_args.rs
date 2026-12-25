@@ -5,7 +5,7 @@ use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// `Script::ParseParameters` (`005accb0`): a built-in extender wraps it.
+/// `Script::ParseParameters` (`005accb0`), by address.
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 
 /// The eight words a script command body gets.

@@ -91,16 +91,13 @@ pub fn runner_run(
             return e.mem.u8(this.addr() + 0xa1) != 0;
         }
         if !e.get(this, ScriptRunner::m_scriptRunning).is_null() {
-            // 005e0dd1: JIP LN NVSE's G24 jumps over the two names and the log.
-            if !jip_skips_nested_log(e) {
-                let requested_name = e.vcall(script.addr(), 0x130, &args![]).u32();
-                let running = e.get(this, ScriptRunner::m_scriptRunning);
-                let running_name = e.vcall(running.addr(), 0x130, &args![]).u32();
-                e.call(
-                    0x005b_5e40,
-                    &args![NESTED_RUN_MESSAGE, running_name, requested_name],
-                );
-            }
+            let requested_name = e.vcall(script.addr(), 0x130, &args![]).u32();
+            let running = e.get(this, ScriptRunner::m_scriptRunning);
+            let running_name = e.vcall(running.addr(), 0x130, &args![]).u32();
+            e.call(
+                0x005b_5e40,
+                &args![NESTED_RUN_MESSAGE, running_name, requested_name],
+            );
             return e.mem.u8(this.addr() + 0xa1) != 0;
         }
         e.set(this, ScriptRunner::m_scriptRunning, script);
@@ -168,11 +165,8 @@ pub fn runner_run(
                         )
                         .bool()
                     {
-                        // 005e0fbe: JIP LN NVSE's O7 seam jumps past the clear.
-                        if !jip_keeps_failed_script(e, 0x005e_0fbe) {
-                            let header = e.call(0x0050_0940, &args![script]).u32();
-                            e.mem.set_u32(header + 8, 0);
-                        }
+                        let header = e.call(0x0050_0940, &args![script]).u32();
+                        e.mem.set_u32(header + 8, 0);
                         break;
                     }
                     let remaining = e.mem.u32(skip.addr());
@@ -686,10 +680,6 @@ pub fn runner_evaluate_line(
         } else {
             let locals = e.mem.u32(this.addr() + 8);
             let container = e.mem.u32(this.addr());
-            // The seam before the block-type handler call (`005E16C3`, ADR-0016): words the
-            // block record's opcode, the record (`entry - 0x10`) and the result's address.
-            let record = entry - 0x10;
-            e.site(0x005e_16c3, &[e.mem.u32(record + 8), record, result.addr()]);
             e.call(
                 handler,
                 &args![parameters, data, reference, container, script, locals, result, cursor],
@@ -722,25 +712,6 @@ struct Line {
     length: Ptr,
     line: u32,
     parse_only: bool,
-}
-
-/// JIP LN NVSE's `bNoFailedScriptLocks` (O7, `SetOptionalPatch(7)`, step 3.9): its three
-/// `SafeWrite16` jumps (`0x5E0FBE` in `Run`, `0x5E1A23` and `0x5E1F0B` in `EvaluateLine`) skip the
-/// header read and the clear of the script's data length that a failed line does (with the
-/// length 0 the script never runs again). The switch's bit is tested first; true when JIP's
-/// handler at `site` takes the call.
-fn jip_keeps_failed_script(e: &mut Engine, site: u32) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::NO_FAILED_SCRIPT_LOCKS != 0
-        && e.site(site, &[]).is_some()
-}
-
-/// JIP LN NVSE's G24 (`SafeWrite16(0x5E0DD1, 0x39EB)`, step 3.9): a busy runner's jump from
-/// `0x5E0DD1` to `0x5E0E0C`, over the two editor-id reads (vtable `+0x130` of the requested and
-/// the running script) and the script log's "Nested call to ScriptRunner::Run" (`005b5e40`). The
-/// fixes' bit is tested first; true when JIP's handler at `0x5E0DD1` takes the jump.
-fn jip_skips_nested_log(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005e_0dd1, &[]).is_some()
 }
 
 /// The address of if-stack level `depth` (runner +0x24, one word each).
@@ -882,11 +853,8 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
                     0x005b_5e40,
                     &args![0x0103_d770u32, name, at.line, error_name],
                 );
-                // 005e1a23: JIP LN NVSE's O7 seam jumps past the clear.
-                if !jip_keeps_failed_script(e, 0x005e_1a23) {
-                    let header = e.call(0x0050_0940, &args![at.script]).u32();
-                    e.mem.set_u32(header + 8, 0);
-                }
+                let header = e.call(0x0050_0940, &args![at.script]).u32();
+                e.mem.set_u32(header + 8, 0);
                 return false;
             }
             if at.parse_only {
@@ -1024,11 +992,8 @@ fn evaluate_condition(e: &mut Engine, at: &Line) -> bool {
                 e.call(0x005e_24b0, &args![this, at.script, 6u32]);
                 let name = e.vcall(at.script.addr(), 0x130, &args![]).u32();
                 e.call(0x005b_5e40, &args![0x0103_d664u32, name, at.line]);
-                // 005e1f0b: JIP LN NVSE's O7 seam jumps past the clear.
-                if !jip_keeps_failed_script(e, 0x005e_1f0b) {
-                    let header = e.call(0x0050_0940, &args![at.script]).u32();
-                    e.mem.set_u32(header + 8, 0);
-                }
+                let header = e.call(0x0050_0940, &args![at.script]).u32();
+                e.mem.set_u32(header + 8, 0);
                 let code = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, expression));
                 e.mem.set_u32(this.addr() + 0x1c, code);
                 false
@@ -1137,11 +1102,8 @@ fn evaluate_command(e: &mut Engine, at: &Line, command: i32) -> bool {
         if e.mem.u8(definition + 0x25) != 0 {
             e.mem.set_u8(at.this.addr() + 0xa1, 1);
         }
-        let succeeded = handler != 0 && {
-            // The seam before the handler call (`005E2329`, ADR-0016): words the opcode, the
-            // record and the result's address. Nothing registered: the exe's code.
-            e.site(0x005e_2329, &[command as u32, definition, result.addr()]);
-            e.call(
+        let succeeded = handler != 0
+            && e.call(
                 handler,
                 &args![
                     parameters,
@@ -1154,8 +1116,7 @@ fn evaluate_command(e: &mut Engine, at: &Line, command: i32) -> bool {
                     cursor
                 ],
             )
-            .bool()
-        };
+            .bool();
         if !succeeded {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, at.script));
             let name = e.vcall(at.script.addr(), 0x130, &args![]).u32();
@@ -1489,8 +1450,11 @@ mod tests {
             Ret::default()
         });
         e.set(runner, ScriptRunner::m_scriptRunning, Ptr::new(running));
+        e.call_log = Some(Vec::new());
         assert!(!e.call(0x005e0d20, &words(script.addr())).bool());
         assert_eq!(e.get(runner, ScriptRunner::m_scriptRunning).addr(), running);
+        let log = e.call_log.take().unwrap();
+        assert_eq!(log.iter().filter(|c| c.0 == 0x005b5e40).count(), 1);
     }
 
     #[test]
@@ -1936,206 +1900,6 @@ mod tests {
         assert_eq!(e.mem.u32(header + 8), 0);
         // The error leaves the line skipped (the value read was 0).
         assert_eq!(e.mem.u32(fixture.3.addr()), 3);
-    }
-
-    thread_local! {
-        static O7_SEEN: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    fn o7_kept<const SITE: u32>(_: &mut Engine, _: &[u32]) -> Option<u32> {
-        O7_SEEN.with(|s| s.borrow_mut().push(SITE));
-        Some(1)
-    }
-
-    /// JIP's O7 handlers (test ones that note their seam and take the call) at the three seams,
-    /// the word set to `word`.
-    fn o7_handlers(e: &mut Engine, word: u32) {
-        O7_SEEN.with(|s| s.borrow_mut().clear());
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x005e_0fbe, o7_kept::<0x005e_0fbe>);
-        e.on_site_for_test(0x005e_1a23, o7_kept::<0x005e_1a23>);
-        e.on_site_for_test(0x005e_1f0b, o7_kept::<0x005e_1f0b>);
-    }
-
-    fn o7_seen() -> Vec<u32> {
-        O7_SEEN.with(|s| s.borrow().clone())
-    }
-
-    /// The words of the three O7 cases: not installed, installed with the fixes but the switch
-    /// off, the switch on (JIP's default).
-    const O7_WORDS: [u32; 3] = [
-        0,
-        engine_core::extend::jip_patches::INSTALLED | engine_core::extend::jip_patches::FIXES,
-        engine_core::extend::jip_patches::INSTALLED
-            | engine_core::extend::jip_patches::FIXES
-            | engine_core::extend::jip_patches::NO_FAILED_SCRIPT_LOCKS,
-    ];
-
-    thread_local! {
-        static G24_ASKED: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    fn g24_taken(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G24_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(1)
-    }
-
-    fn g24_none(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G24_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        None
-    }
-
-    /// A busy runner asked to run a script, the word `word` and `handler` at G24's seam: (what
-    /// `Run` answered, the names read (vtable `+0x130` calls), the script log's calls, the seam's
-    /// asks). The runner's answer byte is set before and cleared on entry, as `Run` does.
-    fn busy_run_jip(
-        word: u32,
-        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
-    ) -> (bool, usize, Vec<Vec<u32>>, Vec<Vec<u32>>) {
-        G24_ASKED.with(|s| s.borrow_mut().clear());
-        let mut e = Engine::new();
-        let (runner, script, _) = run_fixture(&mut e, &[0x11, 0, 0, 0], false);
-        e.mem.set_u8(runner.addr() + 0xa1, 1);
-        let running = e.mem.alloc(4);
-        let table = e.mem.alloc(0x134);
-        e.mem.set_u32(script.addr(), table);
-        e.mem.set_u32(running, table);
-        e.mem.set_u32(table + 0x130, 0x12340000);
-        e.register_double(0x12340000, move |_, a| {
-            if a[0] == script.addr() {
-                0x2222u32
-            } else {
-                0x3333
-            }
-            .into_ret()
-        });
-        e.register_double(0x005b5e40, |_, _| Ret::default());
-        e.set(runner, ScriptRunner::m_scriptRunning, Ptr::new(running));
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x005e_0dd1, handler);
-        e.call_log = Some(Vec::new());
-        let answer = e
-            .call(
-                0x005e0d20,
-                &args![runner, script, 0u32, 0u32, 0u32, false, 0u8, 0u8, 0.0f32],
-            )
-            .bool();
-        assert_eq!(e.get(runner, ScriptRunner::m_scriptRunning).addr(), running);
-        let log = e.call_log.take().unwrap();
-        let names = log.iter().filter(|c| c.0 == 0x12340000).count();
-        let logged = log
-            .iter()
-            .filter(|c| c.0 == 0x005b5e40)
-            .map(|c| c.1.clone())
-            .collect();
-        (
-            answer,
-            names,
-            logged,
-            G24_ASKED.with(|s| s.borrow().clone()),
-        )
-    }
-
-    /// G24 (`0x5E0DD1`): JIP not installed, or installed with the row off, the busy runner reads
-    /// both names and logs the nested run, the seam not asked; with the row, a taken answer skips
-    /// the names and the log (no words asked); no answer keeps them. `Run` answers the cleared
-    /// byte either way and runs nothing.
-    #[test]
-    fn jip_g24_skips_the_nested_run_names_and_log() {
-        use engine_core::extend::jip_patches;
-        let log = vec![vec![0x0103d498, 0x3333, 0x2222]];
-        for word in [0, jip_patches::INSTALLED] {
-            assert_eq!(
-                busy_run_jip(word, g24_taken),
-                (false, 2, log.clone(), vec![])
-            );
-        }
-        let on = jip_patches::INSTALLED | jip_patches::FIXES;
-        assert_eq!(
-            busy_run_jip(on, g24_taken),
-            (false, 0, vec![], vec![vec![]])
-        );
-        assert_eq!(busy_run_jip(on, g24_none), (false, 2, log, vec![vec![]]));
-    }
-
-    /// `Run`'s failed line (`0x5E0FBE`): with JIP's `bNoFailedScriptLocks` the data length stays
-    /// (the script runs again next time); otherwise it is cleared, the seam not asked.
-    #[test]
-    fn jip_o7_run_failure_keeps_the_script() {
-        for word in O7_WORDS {
-            let on = word & engine_core::extend::jip_patches::NO_FAILED_SCRIPT_LOCKS != 0;
-            let mut e = Engine::new();
-            let (runner, script, header) = run_fixture(&mut e, &[0x11, 0, 0, 0], false);
-            o7_handlers(&mut e, word);
-            e.register_double(0x005e13a0, |_, _| 0u32.into_ret());
-            assert!(!e
-                .call(
-                    0x005e0d20,
-                    &args![runner, script, 0u32, 0x5555u32, 0u32, false, 0u8, 0u8, 0.0f32]
-                )
-                .bool());
-            assert_eq!(e.mem.u32(header + 8), if on { 4 } else { 0 }, "{word:x}");
-            assert_eq!(o7_seen(), if on { vec![0x005e_0fbe] } else { vec![] });
-        }
-    }
-
-    /// `EvaluateLine`'s set with an expression error (`0x5E1A23`): the error is still reported and
-    /// the line fails; only the data length's clear goes with the switch.
-    #[test]
-    fn jip_o7_set_expression_error_keeps_the_script() {
-        for word in O7_WORDS {
-            let on = word & engine_core::extend::jip_patches::NO_FAILED_SCRIPT_LOCKS != 0;
-            let mut e = Engine::new();
-            let fixture = line_fixture(&mut e, &[b'f', 1, 0, 1, 0, b'1'], vec![Err(4)]);
-            o7_handlers(&mut e, word);
-            e.map(EXPRESSION_ERROR_NAMES, 0x18);
-            e.mem.set_u32(EXPRESSION_ERROR_NAMES + 16, 0xabcd);
-            e.register_double(0x005b5e40, |_, _| Ret::default());
-            let header = e.call(0x00500940, &[fixture.1.addr()]).u32();
-            let length = e.mem.u32(header + 8);
-            assert_ne!(length, 0);
-            e.call_log = Some(Vec::new());
-            assert!(!evaluate(&mut e, fixture, 0x15, 0, false));
-            let reports = e
-                .call_log
-                .take()
-                .unwrap()
-                .iter()
-                .filter(|c| c.0 == 0x005b5e40)
-                .count();
-            assert_eq!(reports, 1, "{word:x}");
-            assert_eq!(
-                e.mem.u32(header + 8),
-                if on { length } else { 0 },
-                "{word:x}"
-            );
-            assert_eq!(o7_seen(), if on { vec![0x005e_1a23] } else { vec![] });
-        }
-    }
-
-    /// `EvaluateLine`'s if with an expression error (`0x5E1F0B`): the error code and the skip
-    /// stay; only the data length's clear goes with the switch.
-    #[test]
-    fn jip_o7_condition_error_keeps_the_script() {
-        for word in O7_WORDS {
-            let on = word & engine_core::extend::jip_patches::NO_FAILED_SCRIPT_LOCKS != 0;
-            let mut e = Engine::new();
-            let fixture = line_fixture(&mut e, &[3, 0, 1, 0, b'1'], vec![Err(5)]);
-            o7_handlers(&mut e, word);
-            e.register_double(0x005b5e40, |_, _| Ret::default());
-            let header = e.call(0x00500940, &[fixture.1.addr()]).u32();
-            let length = e.mem.u32(header + 8);
-            assert_ne!(length, 0);
-            assert!(!evaluate(&mut e, fixture, 0x16, 0x3333, false));
-            assert_eq!(e.mem.u32(fixture.0.addr() + 0x1c), 5, "{word:x}");
-            assert_eq!(e.mem.u32(fixture.3.addr()), 3, "{word:x}");
-            assert_eq!(
-                e.mem.u32(header + 8),
-                if on { length } else { 0 },
-                "{word:x}"
-            );
-            assert_eq!(o7_seen(), if on { vec![0x005e_1f0b] } else { vec![] });
-        }
     }
 
     /// A command definition at its table address with the given handler.

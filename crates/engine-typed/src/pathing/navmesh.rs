@@ -5,11 +5,9 @@ use super::layout::{
     link_field, vertex_field, CutterEdge, EdgeInfo, MeshEdge, NavMesh, NavMeshGrid, NavMeshInfo,
     NavMeshPortal, NavMeshTriangle, PathingAvoidNode, Point2, SimpleArray, StaticAvoidNode,
 };
-use super::{
-    copy_point, double_global, float, float_global, get, low_word, real, FAMILY, FLOAT_MAX,
-};
+use super::{copy_point, double_global, float, float_global, get, low_word, FAMILY, FLOAT_MAX};
 use crate::culling::layout::NiPoint3;
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{exact, float_precision, to_float, Range, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::types::NiTPointerMap;
@@ -510,9 +508,7 @@ pub(crate) fn product_below_zero(p: f32, q: f32) -> bool {
 /// The barycentric height test the triangle height and `006b9cf0` share: with the corners `a`, `b`,
 /// `c` and the point `p`, false when the triangle is flat in x and y (an ordered zero) or a weight is
 /// below zero; else the height `w0 * a.z + w1 * b.z + w2 * c.z` goes to `store`, which returns the
-/// difference to test, and that has to lie in `[-below, above]` (a NaN passes). The determinant,
-/// weights and height in `R` (the running thread's precision, [`Real`]); the differences and the
-/// inverse, one operation each, in plain `f32`.
+/// difference to test, and that has to lie in `[-below, above]` (a NaN passes).
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe: an unordered comparison takes its branch.
 pub(crate) fn barycentric(
     e: &mut Engine,
@@ -522,12 +518,7 @@ pub(crate) fn barycentric(
     below: f32,
     store: impl FnOnce(&mut Engine, f32) -> f32,
 ) -> bool {
-    let height = if float_precision() {
-        barycentric_height::<f32>(e, corners, p)
-    } else {
-        barycentric_height::<f64>(e, corners, p)
-    };
-    let Some(height) = height else {
+    let Some(height) = barycentric_height(e, corners, p) else {
         return false;
     };
     let difference = store(e, height);
@@ -539,51 +530,86 @@ pub(crate) fn barycentric(
     !(difference < -below)
 }
 
-/// [`barycentric`]'s height in `R`, stored to a float; `None` for a flat triangle or a negative
-/// weight.
+/// [`height_weights`]' range, for 006b9820's coordinates too (`geometry::barycentric_2d`), at both
+/// precisions: every x and y 0 or a magnitude from 2^-20 up to (not including) 2^18. Each is then a
+/// whole number of 2^-43, and so is every nonzero difference of two (rounded or not), each below
+/// 2^19; every product of two differences, rounded, is a whole number of 2^-86 below 2^38, and so
+/// is their difference, below 2^39. So the doubled area `d` is 0 or from 2^-86 up to 2^39, its
+/// inverse from 2^-39 to 2^86, and a weight (a difference of products times the inverse) 0 or from
+/// 2^-125 up to 2^125: every step in a float's normal range, where `f32` rounds as the x87 does,
+/// and nothing is invalid (`d` is not 0 when divided).
+pub(crate) const PLANE: Range = Range {
+    float: [0x3580_0000, 0x487f_ffff],
+    double: [0x3580_0000, 0x487f_ffff],
+};
+
+/// [`weighted_sum`]'s range, the weights and the corners' z, at both precisions: 0 or a magnitude
+/// from 2^-62 up to (not including) 2^62. A product is then from 2^-124 up to below 2^124 and the
+/// sum below 2^126; a sum below 2^-126 is of floats that are whole numbers of 2^-149, exact in both.
+const SUM: Range = Range {
+    float: [0x2080_0000, 0x5e7f_ffff],
+    double: [0x2080_0000, 0x5e7f_ffff],
+};
+
+/// [`barycentric`]'s height, stored to a float; `None` for a flat triangle or a negative weight. In
+/// plain floats where [`PLANE`] and [`SUM`] show the steps exact, else on the x87 model.
 #[inline(always)]
-fn barycentric_height<R: Real>(
-    e: &Engine,
-    corners: [Ptr<NiPoint3>; 3],
-    p: Ptr<NiPoint3>,
-) -> Option<f32> {
-    let [a, b, c] = corners;
+fn barycentric_height(e: &Engine, corners: [Ptr<NiPoint3>; 3], p: Ptr<NiPoint3>) -> Option<f32> {
+    let bits =
+        |q: Ptr<NiPoint3>| [NiPoint3::x, NiPoint3::y, NiPoint3::z].map(|f| e.get(q, f).to_bits());
+    let [a, b, c] = corners.map(bits);
+    let p = bits(p);
+    let xy = [a[0], a[1], b[0], b[1], c[0], c[1], p[0], p[1]];
+    let w = exact!(&xy, PLANE, height_weights::<R>(a, b, c, p))?;
+    let z = [a[2], b[2], c[2]];
+    let inputs = [w[0], w[1], w[2], z[0], z[1], z[2]];
+    Some(f32::from_bits(exact!(
+        &inputs,
+        SUM,
+        weighted_sum::<R>(w, z)
+    )))
+}
+
+/// The barycentric weights of `p` in the triangle `a`, `b`, `c`, each stored to a float: `None` when
+/// the doubled area is an ordered zero or a weight is below zero (a NaN passes). `FLD q[i]` is a
+/// load, `FSUB`/`FMUL q[i]` a memory operand.
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe: an unordered comparison takes its branch.
+#[inline(always)]
+fn height_weights<R: Real>(a: [u32; 3], b: [u32; 3], c: [u32; 3], p: [u32; 3]) -> Option<[u32; 3]> {
+    let (x, y) = (0, 1);
     // `(b - a) x (c - a)` with the second product's factors the other way round, `(c.x - a.x) *
     // (b.y - a.y)`, as the exe loads them.
-    let (pb, pc, pa) = (xy::<R>(e, b), xy::<R>(e, c), xy::<R>(e, a));
-    let det = float((pb[0] - pa[0]) * (pc[1] - pa[1]) - (pc[0] - pa[0]) * (pb[1] - pa[1]));
+    let first = (R::load(b[x]) - R::operand(a[x])) * (R::load(c[y]) - R::operand(a[y]));
+    let second = (R::load(c[x]) - R::operand(a[x])) * (R::load(b[y]) - R::operand(a[y]));
+    let det = (first - second).store();
     // FCOMP 0.0; TEST AH,0x44; JP: off on an ordered zero.
-    if det == 0.0 {
+    if f32::from_bits(det) == 0.0 {
         return None;
     }
-    let sub = |q: Ptr<NiPoint3>, f| e.get(q, f) - e.get(p, f);
-    let bx = sub(b, NiPoint3::x);
-    let cx = sub(c, NiPoint3::x);
-    let by = sub(b, NiPoint3::y);
-    let cy = sub(c, NiPoint3::y);
-    let inverse: R = real(1.0 / det);
-    let weight = |u: f32, v: f32, s: f32, t: f32| {
-        float((real::<R>(u) * real(v) - real::<R>(s) * real(t)) * inverse)
+    // `FLD q[i]; FSUB p[i]; FSTP float`.
+    let sub = |q: [u32; 3], i: usize| (R::load(q[i]) - R::operand(p[i])).store();
+    let (bx, cx, by, cy) = (sub(b, x), sub(c, x), sub(b, y), sub(c, y));
+    // `FLD det; FLD1; FDIVRP; FSTP float`.
+    let inverse = (R::ONE / R::load(det)).store();
+    // `FLD u; FMUL v; FLD s; FMUL t; FSUBP; FMUL inverse; FSTP float`, then FCOMP 0.0; TEST AH,5;
+    // JP: off when below zero.
+    let weight = |u: u32, v: u32, s: u32, t: u32| {
+        let w = (R::load(u) * R::operand(v) - R::load(s) * R::operand(t)) * R::operand(inverse);
+        let w = w.store();
+        (!(f32::from_bits(w) < 0.0)).then_some(w)
     };
-    // FCOMP 0.0; TEST AH,5; JP: off when below zero.
-    let w0 = weight(bx, cy, cx, by);
-    if w0 < 0.0 {
-        return None;
-    }
-    let ax = sub(a, NiPoint3::x);
-    let ay = sub(a, NiPoint3::y);
-    let w1 = weight(cx, ay, ax, cy);
-    if w1 < 0.0 {
-        return None;
-    }
-    let w2 = weight(ax, by, bx, ay);
-    if w2 < 0.0 {
-        return None;
-    }
-    let z0 = real::<R>(w0) * get(e, a, NiPoint3::z);
-    let z1 = real::<R>(w1) * get(e, b, NiPoint3::z);
-    let z2 = real::<R>(w2) * get(e, c, NiPoint3::z);
-    Some(float(z0 + z1 + z2))
+    let w0 = weight(bx, cy, cx, by)?;
+    let (ax, ay) = (sub(a, x), sub(a, y));
+    let w1 = weight(cx, ay, ax, cy)?;
+    let w2 = weight(ax, by, bx, ay)?;
+    Some([w0, w1, w2])
+}
+
+/// `FLD w0; FMUL a.z; FLD w1; FMUL b.z; FADDP; FLD w2; FMUL c.z; FADDP; FSTP float`.
+#[inline(always)]
+fn weighted_sum<R: Real>(w: [u32; 3], z: [u32; 3]) -> u32 {
+    let term = |i: usize| R::load(w[i]) * R::operand(z[i]);
+    (term(0) + term(1) + term(2)).store()
 }
 
 // Typed from 00697980
@@ -2825,4 +2851,121 @@ pub fn pov_map_delete(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> P
         e.call(OPERATOR_DELETE, &args![this]);
     }
     this
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::{height_weights, weighted_sum, PLANE, SUM};
+    use crate::native::{assert_range, exact, Main24};
+    use engine_core::x87::{control_word, set_control_word};
+
+    /// [`PLANE`] at 24 and 53 bits is 2^-20 up to the float below 2^18, and [`SUM`] 2^-62 up to the
+    /// float below 2^62: the bounds their comments show. A limit moved by one float fails this.
+    #[test]
+    fn plane_and_sum_end_at_their_bounds() {
+        assert_range(
+            PLANE,
+            [0x3580_0000, 0x487f_ffff],
+            [0x3580_0000, 0x487f_ffff],
+        );
+        assert_range(SUM, [0x2080_0000, 0x5e7f_ffff], [0x2080_0000, 0x5e7f_ffff]);
+    }
+
+    /// `count` sets of `N` words, each one of `edges` with either sign (a fixed xorshift sequence).
+    pub(crate) fn edge_words<const N: usize>(edges: &[u32], count: usize) -> Vec<[u32; N]> {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        (0..count)
+            .map(|_| {
+                [0; N].map(|_: u32| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    edges[(seed % edges.len() as u64) as usize] | (seed >> 32) as u32 & 0x8000_0000
+                })
+            })
+            .collect()
+    }
+
+    /// x and y at and next to [`PLANE`]'s edges (2^-20 and the floats beside it, the float below
+    /// 2^18 and 2^18 itself), one and its neighbour (near flat triangles), far beyond them (2^-63,
+    /// 2^63, the smallest normal and the largest float), the smallest subnormal, an infinity and a
+    /// signalling NaN.
+    pub(crate) const PLANE_EDGES: [u32; 15] = [
+        0,
+        0x357f_ffff,
+        0x3580_0000,
+        0x3580_0001,
+        0x3f80_0000,
+        0x3f80_0001,
+        0x487f_ffff,
+        0x4880_0000,
+        0x2000_0000,
+        0x5f00_0000,
+        0x0080_0000,
+        0x7f7f_ffff,
+        0x0000_0001,
+        0x7f80_0000,
+        0x7fa0_0001,
+    ];
+
+    /// [`height_weights`] in the type [`PLANE`] picks gives what the x87 model gives, at both
+    /// precisions. A range reaching the coordinates far beyond its edges fails this.
+    #[test]
+    fn height_weights_take_plain_arithmetic_only_where_it_is_the_x87s() {
+        let saved = control_word();
+        for word in [0x007f, 0x027f] {
+            set_control_word(word);
+            for q in edge_words::<12>(&PLANE_EDGES, 200_000) {
+                let [a, b, c, p] = [0, 3, 6, 9].map(|i| [q[i], q[i + 1], q[i + 2]]);
+                let xy = [a[0], a[1], b[0], b[1], c[0], c[1], p[0], p[1]];
+                let got = exact!(&xy, PLANE, height_weights::<R>(a, b, c, p));
+                let x87 = height_weights::<Main24>(a, b, c, p);
+                assert_eq!(got, x87, "{q:08x?} {word:04x}");
+            }
+        }
+        set_control_word(saved);
+    }
+
+    /// Weights and heights at and next to [`SUM`]'s edges (2^-62 and the floats beside it, the
+    /// float below 2^62 and 2^62 itself), one, far beyond them (2^-100, 2^100, the smallest normal
+    /// and the largest float), the smallest subnormal, an infinity and a signalling NaN.
+    const SUM_EDGES: [u32; 14] = [
+        0,
+        0x207f_ffff,
+        0x2080_0000,
+        0x2080_0001,
+        0x3f80_0000,
+        0x5e7f_ffff,
+        0x5e80_0000,
+        0x0d80_0000,
+        0x7180_0000,
+        0x0080_0000,
+        0x7f7f_ffff,
+        0x0000_0001,
+        0x7f80_0000,
+        0x7fa0_0001,
+    ];
+
+    /// [`weighted_sum`] in the type [`SUM`] picks gives what the x87 model gives, at both
+    /// precisions. A range reaching the inputs far beyond its edges fails this.
+    #[test]
+    fn weighted_sum_takes_plain_arithmetic_only_where_it_is_the_x87s() {
+        let saved = control_word();
+        for word in [0x007f, 0x027f] {
+            set_control_word(word);
+            for inputs in edge_words::<6>(&SUM_EDGES, 200_000) {
+                let (w, z) = (
+                    [inputs[0], inputs[1], inputs[2]],
+                    [inputs[3], inputs[4], inputs[5]],
+                );
+                let got = exact!(&inputs, SUM, weighted_sum::<R>(w, z));
+                assert_eq!(
+                    got,
+                    weighted_sum::<Main24>(w, z),
+                    "{inputs:08x?} {word:04x}"
+                );
+            }
+        }
+        set_control_word(saved);
+    }
 }

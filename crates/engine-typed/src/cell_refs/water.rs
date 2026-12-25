@@ -2398,31 +2398,20 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
     // Only the first reference of a water form in an update scrolls and
     // renders its noise.
     let update_map = address_of(this, TESWaterSystem::WaterTypeUpdateMap);
-    // JIP LN's G106 (a fix row, `0x4E4000` nop4 and `WriteRelCall(0x4E400E,
-    // UpdateWaterTexturesHook)`): the handler's answer takes the place of the map's find; its low
-    // byte is "already updated". Words: the map and the water form.
-    let jip_answer = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x004e_400e, &[update_map, water_form.addr()])
-    } else {
-        None
-    };
-    let already_updated = match jip_answer {
-        Some(answer) => answer & 0xff != 0,
-        None => e.with_stack(1, |e, flag| {
-            typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0057_c850,
-                crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
-                    e,
-                    crate::word_as(update_map),
-                    crate::word_as(water_form),
-                    crate::word_as(flag)
-                )
+    let already_updated = e.with_stack(1, |e, flag| {
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_c850,
+            crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                e,
+                crate::word_as(update_map),
+                crate::word_as(water_form),
+                crate::word_as(flag)
             )
-            .into_ret()
-            .bool()
-        }),
-    };
+        )
+        .into_ret()
+        .bool()
+    });
     if already_updated {
         return;
     }

@@ -24,7 +24,7 @@
 //! (`00401080`), form flag 0x8's test (`004013e0`), the components' constructors, destructors,
 //! loads and saves, the attack damage's setter (`0047ff50`), the strings, the placeable water's
 //! functions, the effect item's getters, the log (which YUP and xNVSE may replace) and the
-//! one-byte component setter (`004f15a0`, which JIP LN may replace). Every virtual call is made
+//! one-byte component setter (`004f15a0`). Every virtual call is made
 //! through its slot.
 //!
 //! Floats: the constructor's and `Load`'s defaults are moved as the exe moves them, through

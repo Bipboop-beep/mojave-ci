@@ -1752,26 +1752,11 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
             }
         }
 
-        // JIP LN NVSE's game patch G38 (step 3.9 GP, `GeneratePlayerNodeHook` at `0x94E4A1`):
-        // the first-person model copied from the model loader's cached load, in place of the
-        // load and its flag call; the seam answers the copy (none: the exe's load). One load
-        // while JIP is not installed.
-        let copied = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x0094_e4a1, &[player])
-        } else {
-            None
-        };
-        let model = match copied {
-            Some(model) => model,
-            None => {
-                let path = setting_text(e, MODEL_PATH_SETTING);
-                let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path ; unused 0u32);
-                let loader = e.global::<u32>(MODEL_LOADER_POINTER);
-                let model = typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(path), crate::word_as(3u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).addr();
-                typed_call!(crate::dispatch::FAMILY, 0x0054_68b0, crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits_2(e, crate::word_as(model), crate::word_as(1u32)));
-                model
-            }
-        };
+        let path = setting_text(e, MODEL_PATH_SETTING);
+        let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path ; unused 0u32);
+        let loader = e.global::<u32>(MODEL_LOADER_POINTER);
+        let model = typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(path), crate::word_as(3u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).addr();
+        typed_call!(crate::dispatch::FAMILY, 0x0054_68b0, crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits_2(e, crate::word_as(model), crate::word_as(1u32)));
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(player + 0x694), crate::word_as(model)));
         for (name, slot) in [
             (engine_core::typed_call!(crate::ai::FAMILY, 0x0094_ead0, crate::ai::fields::playercharacter_read_node_name_ead0(e)), NODE_BY_EAD0_SLOT),
@@ -1793,16 +1778,10 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         let zero = frame.addr() + 0x1c4;
         typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(zero), crate::word_as(0.0f32), crate::word_as(0u32), crate::word_as(0u32)));
         typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(model), crate::word_as(zero)));
-        // JIP LN NVSE's game patch G38 (step 3.9 GP, `SafeWrite16(0x94E5F6, 0x18EB)`): a jump over
-        // the eye height read from the first-person camera node; the seam answers to skip it.
-        let skip_eye_height = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0094_e5f6, &[player]).is_some();
-        if !skip_eye_height {
-            let camera = e.global::<u32>(NODE_CAMERA_1ST_SLOT);
-            let at = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(camera))).into_ret().u32();
-            let height = e.mem.f32(at + 8);
-            e.set(this, PlayerCharacter::fEyeHeight, height);
-        }
+        let camera = e.global::<u32>(NODE_CAMERA_1ST_SLOT);
+        let at = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(camera))).into_ret().u32();
+        let height = e.mem.f32(at + 8);
+        e.set(this, PlayerCharacter::fEyeHeight, height);
 
         let matrix_copy = frame.addr() + 0x1e0;
         let matrix_result = frame.addr() + 0x54;
@@ -5642,13 +5621,6 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
     )
     .into_ret()
     .u32();
-    // JIP LN NVSE's G75 at `0x0095400F` (`HotkeyFixPlayerActivateHook`; group GH1's row and
-    // handler, a fix row): after the type read, the seam with the picked-up reference (JIP's
-    // `ClearExtraHotkeyIfUsed` takes its extra list, `+0x44`); its answer is not used. One
-    // load while the row is off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0095_400f, &[item]);
-    }
     if kind == 0x28 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
         if !typed_call!(

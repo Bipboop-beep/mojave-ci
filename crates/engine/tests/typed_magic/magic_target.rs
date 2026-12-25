@@ -10,7 +10,6 @@
 //! task queue. The getters, the other list functions and the rest of `MagicTarget` run as the game's.
 
 use super::{block, link, ret, st0};
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::magic::{self, magic_target as target, magic_target_adding as adding};
@@ -47,10 +46,9 @@ const SPELL_1C: u32 = CONFIG + 0x40;
 const SPELL_20: u32 = CONFIG + 0x44;
 const COPY: u32 = CONFIG + 0x48;
 const VALID_TARGET: u32 = CONFIG + 0x4c;
-/// Whether an allocation fails, a form is a magic target, and the JIP seam's answer (2 for none).
+/// Whether an allocation fails, and whether a form is a magic target.
 const ALLOCATION_FAILS: u32 = CONFIG + 0x50;
 const FORM_IS_TARGET: u32 = CONFIG + 0x54;
-const SEAM_ANSWER: u32 = CONFIG + 0x58;
 /// The effects in the target's list when `EffectAdded` is asked ([`SEEN_EFFECTS`] at most).
 const SEEN_LIST: u32 = CONFIG + 0x80;
 const SEEN_EFFECTS: u32 = 8;
@@ -1752,22 +1750,10 @@ fn magic_target_check_add_effect_usage_sum() {
     .assert_same();
 }
 
-/// JIP LN NVSE's answer whether an alchemy item's effect keeps its duration: [`SEAM_ANSWER`], for the
-/// alchemy item and effect it is given, or none.
-fn chem_duration_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    e.mem.set_u32(CONFIG + 0x60, a[0]);
-    e.mem.set_u32(CONFIG + 0x64, a[1]);
-    let answer = e.mem.u32(SEAM_ANSWER);
-    (answer != 2).then_some(answer)
-}
-
 /// `CheckAddEffect`'s entry points: the magic item (a withdrawal, an alchemy item, one of type 7 that is
-/// none, another), a hostile effect, the target, the duration before and after, and JIP's seam (off, on
-/// without a handler, with one that answers no, yes or nothing, and off with one that answers yes).
+/// none, another), a hostile effect, the target, and the duration before and after.
 #[test]
 fn magic_target_check_add_effect_duration() {
-    /// JIP's fixes off, with a handler at the seam.
-    const SEAM_OFF: u32 = 5;
     Diff::new(entry!(
         0x0082_3210,
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
@@ -1779,7 +1765,6 @@ fn magic_target_check_add_effect_duration() {
         Input::Of(&[1, 0]),
         Input::Of(&[0x4120_0000, 0x7f80_0001, 0x8000_0000]),
         Input::Of(&[0, 0x3fa0_0000, 0x7f80_0001]),
-        Input::Of(&[0, 1, 2, 3, 4, SEAM_OFF]),
     ])
     .max_cases(800)
     .setup(|e, case| {
@@ -1797,15 +1782,6 @@ fn magic_target_check_add_effect_duration() {
         e.mem.set_u32(IS_ACTOR, case.word(2));
         e.mem.set_u32(added + DURATION, case.word(3));
         e.mem.set_u32(ENTRY_POINT, case.word(4));
-        let seam = case.word(5);
-        if seam != 0 && seam != SEAM_OFF {
-            e.set_jip_patches(jip_patches::FIXES);
-        }
-        if seam > 1 {
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0082_36fd), chem_duration_seam);
-            let answer = if seam == SEAM_OFF { 1 } else { seam - 2 };
-            e.mem.set_u32(SEAM_ANSWER, answer);
-        }
         vec![this, CASTER_C, s, added]
     })
     .run()

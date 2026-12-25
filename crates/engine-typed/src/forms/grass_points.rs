@@ -55,18 +55,6 @@ fn at(ebp: u32, offset: i32) -> u32 {
     ebp.wrapping_add(offset as u32)
 }
 
-// Translated from 0057d0a0 (decompiled, FalloutNV.exe 1.4.0.525)
-/// The edge-cell tests at `0x57D3B9` in [`fn_0057d0a0`] (a cell in the first or last row or
-/// column of the 5x5 grid never gets grass). JIP LN NVSE's G07 (a fix, the row
-/// `NV_JIP_GAME_PATCHES`) writes `jmp 0x57D3D5` over them, so the outer cells get grass too when
-/// closer than the range: the seam at `0x57D3B9` answers whether to jump (any answer). With the
-/// word's `FIXES` bit clear: one load, then no.
-#[inline]
-fn grass_edge_tests_skipped(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0057_d3b9, &[]).is_some()
-}
-
 // Typed from 0057d0a0
 /// Updates the points around the position (`x`, `y`, `z`) (the guard names
 /// `TESTerrainLODManager`). Without an interior cell (`005f36f0` on
@@ -345,7 +333,7 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
                 continue;
             }
             let mut far = true;
-            if grass_edge_tests_skipped(e) || (i != 0 && i != 4 && j != 0 && j != 4) {
+            if i != 0 && i != 4 && j != 0 && j != 4 {
                 let distance = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_fb70,

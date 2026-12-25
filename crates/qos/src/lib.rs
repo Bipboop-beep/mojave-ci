@@ -1,6 +1,6 @@
 //! Telling Windows the game is not background work: on by default in every run and every preset
 //! (the maintainer, 2026-11-17: "on by default, no background slowdown"); off with `Fallout.ini`'s
-//! `[nv-rs Threads] bNotBackground=0` in play or `NV_NOT_BACKGROUND=0` in a scripted run
+//! `[mojave-ci Threads] bNotBackground=0` in play or `NV_NOT_BACKGROUND=0` in a scripted run
 //! (`host::fixes::Choice::not_background` decides; this crate only acts on it).
 //!
 //! Windows gives each window-owning process a quality of service from its window: in focus High,
@@ -120,7 +120,7 @@ pub fn thread(on: bool, sys: &mut impl System) -> Result<(), u32> {
 
 /// How to turn it off, for the start-up line.
 const TURN_OFF: &str =
-    "bNotBackground=0 in Fallout.ini's [nv-rs Threads] or NV_NOT_BACKGROUND=0 turns it off";
+    "bNotBackground=0 in Fallout.ini's [mojave-ci Threads] or NV_NOT_BACKGROUND=0 turns it off";
 
 /// Start-up's log line: what was applied, or that it is off and who chose that (`by`: the
 /// variable or the file's key; `None` the default).
@@ -346,7 +346,7 @@ mod tests {
     fn turned_off_start_up_and_threads_make_no_call_and_say_so() {
         for by in [
             "NV_NOT_BACKGROUND",
-            "Fallout.ini's [nv-rs Threads] bNotBackground",
+            "Fallout.ini's [mojave-ci Threads] bNotBackground",
         ] {
             let flag = AtomicBool::new(true);
             let mut fake = Fake::default();

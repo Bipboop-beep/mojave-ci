@@ -40,7 +40,7 @@ pub fn start(db: Database, lists: DeviceLists) -> (HidPads, HidPads) {
     let mapped = HidPads::new();
     let (found, found_mapped) = (pads.clone(), mapped.clone());
     let _ = std::thread::Builder::new()
-        .name("nv-rs pads".into())
+        .name("MCI pads".into())
         .spawn(move || {
             let mut not_pads = HashSet::new();
             loop {
@@ -238,7 +238,7 @@ impl Mapped {
 fn add_mapped(pads: &HidPads, path: &str, device: &Device, db: &Database) -> bool {
     let Some(mapping) = db.mapping(device.vendor, device.product) else {
         eprintln!(
-            "nv-rs: game pads: the pad {:04x}:{:04x} is not read: the controller database has no \
+            "MCI: game pads: the pad {:04x}:{:04x} is not read: the controller database has no \
              line for it (one can be added in {} in the port's own folder)",
             device.vendor,
             device.product,
@@ -263,7 +263,7 @@ fn add_mapped(pads: &HidPads, path: &str, device: &Device, db: &Database) -> boo
         Ok((fitted, notes)) => {
             for note in notes {
                 eprintln!(
-                    "nv-rs: game pads: the pad {:04x}:{:04x}: {note}",
+                    "MCI: game pads: the pad {:04x}:{:04x}: {note}",
                     device.vendor, device.product
                 );
             }
@@ -271,7 +271,7 @@ fn add_mapped(pads: &HidPads, path: &str, device: &Device, db: &Database) -> boo
         }
         Err(why) => {
             eprintln!(
-                "nv-rs: game pads: the pad {:04x}:{:04x} is not read: its line in the controller \
+                "MCI: game pads: the pad {:04x}:{:04x} is not read: its line in the controller \
                  database does not fit it ({why}; a line for it can be added in {} in the port's \
                  own folder)",
                 device.vendor,

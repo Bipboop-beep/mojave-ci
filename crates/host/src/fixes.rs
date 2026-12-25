@@ -6,6 +6,9 @@
 //! translation at its exe address or sets per-game state shared by the translation and native code.
 //! A fix that is off installs nothing.
 //!
+//! The table gets no new row and no row is newly on: MCI 1.0 is the base version, which behaves
+//! like the original (`FIX_ROWS` in `crates/nvinspect/tests/repo_hygiene.rs`).
+//!
 //! [`crate::Host::start`] installs nothing: tests and tools run the original. The viewer reads the
 //! choice ([`Choice::read`]) and calls [`crate::Host::start_with`].
 
@@ -40,28 +43,6 @@ pub static FIXES: &[Fix] = &[
     crate::mod_fit_worn::FIX,
     crate::fader_cover::FIX,
     crate::topic_index::FIX,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_ERROR_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_SIZE_CAPS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_NULL_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_LIST_GUARD,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS,
-    SCRIPT_REFERENCE_RELOAD,
-    SCRIPT_VARIABLE_SEARCH,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,
     LOAD_STEPS,
@@ -172,11 +153,11 @@ pub const LOAD_STEPS: Fix = Fix {
 /// (its destructor `00b9f0c0` takes it out only of the properties of the geometries in its own list,
 /// and `RemoveLight` `00b717a0` does nothing on a fenced property), and the original then reads
 /// through the light's cleared `spLight` in `ResortLights` (`00b70390`), the active-light walks and
-/// the pass staging: a stop seen in the staged fight with JIP's projectile lights (2026-11-22). JIP's
-/// game patches guard one of those walkers only (G01, `0xB707E0`). With the row such an entry is
-/// taken out and the object's passes rebuilt (at each lighting property's `GetRenderPasses`: the
-/// typed `00b67be0` and, hooked here, the translated `00bb4740` and `00c058f0`), the walks skip it,
-/// and the first few are printed (`engine_typed::lights::dead`, `engine::dead_lights`).
+/// the pass staging: a stop seen in the staged fight with JIP's projectile lights (2026-11-22).
+/// With the row such an entry is taken out and the object's passes rebuilt (at each lighting
+/// property's `GetRenderPasses`: the typed `00b67be0` and, hooked here, the translated `00bb4740`
+/// and `00c058f0`), the walks skip it, and the first few are printed
+/// (`engine_typed::lights::dead`, `engine::dead_lights`).
 pub const DEAD_LIGHTS: Fix = Fix {
     name: "dead lights in a light list",
     env: "NV_DEAD_LIGHT_GUARD",
@@ -387,38 +368,6 @@ fn install_shader_warm(e: &mut Engine) {
     engine_platform::d3d9real::want_shader_warm(e, true);
 }
 
-/// xNVSE's `kResolveRefVarPatchAddr` (`005ac530`, `Hook_Script_Init`): the game keeps the last
-/// reference a script looked up (script, index, locals) and answers it again without reading the
-/// variable, so a script that has assigned another form since gets the old one. xNVSE makes the
-/// lookup read the variable each time. It changes the game's own scripts too, so it is a row.
-pub const SCRIPT_REFERENCE_RELOAD: Fix = Fix {
-    name: "script references read again after an assignment",
-    env: "NV_NVSE_REF_RELOAD",
-    addresses: &[],
-    summary: "a script that assigns another form to a reference variable gets the new form at its next use, as with xNVSE; the game can answer the old one",
-    install: install_script_reference_reload,
-};
-
-fn install_script_reference_reload(e: &mut Engine) {
-    e.enable_script_reference_cache_fix();
-}
-
-/// xNVSE's `kResolveNumericVarPatchAddr` (`005a9168`, `Hook_Script_Init`): the game keeps the
-/// address of the last number variable a script read (locals, id) and reads through it again, also
-/// when the locals' list has another variable under that id since. xNVSE makes the lookup search
-/// the list each time ("causes issues with function scripts").
-pub const SCRIPT_VARIABLE_SEARCH: Fix = Fix {
-    name: "script variables searched for on every read",
-    env: "NV_NVSE_VAR_SEARCH",
-    addresses: &[],
-    summary: "a script that reads a number variable gets the one its variable list holds now, as with xNVSE; the game can read the one it remembers from the last read, which may be gone",
-    install: install_script_variable_search,
-};
-
-fn install_script_variable_search(e: &mut Engine) {
-    e.enable_script_variable_cache_fix();
-}
-
 /// The world's draw on a thread of its own (step 2; EXPERIMENTAL, off in every preset, [`OFF_IN_EVERY_PRESET`]):
 /// the world pass posts the world draw (`00b6ba20` and `00b6b930`) to a drawing thread and joins it at the next
 /// frame's start, before the controls are read, or earlier where the frame's tail reaches what the draw uses
@@ -480,8 +429,7 @@ fn install_grid_steps(e: &mut Engine) {
 /// A row whose binding [`install`] makes itself, with the choice.
 fn install_nothing(_: &mut Engine) {}
 
-/// Rows that are off in every preset until the maintainer turns them on: only their own variable or `Fallout.ini`
-/// line turns them on.
+/// Rows that are off in every preset: only their own variable or `Fallout.ini` line turns them on.
 pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     DRAW_THREAD.env,
     HAVOK_REF_COUNTS.env,
@@ -489,34 +437,11 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     crate::lod_fixes::FIX.env,
 ];
 
-/// The rows that register nothing at an exe address: the menu limit paces the uncapped step;
-/// a plugin's rows set flags its crate reads.
+/// The rows that register nothing at an exe address: the menu limit paces the uncapped step.
 #[cfg(test)]
 const NO_ADDRESS: &[&str] = &[
     crate::uncap::MENU_FIX.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::KEEP_COSAVE_PLUGINS.name,
     crate::lod_fixes::FIX.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_ERROR_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::IMOD_EVENT_FORM_CHECK.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::INVENTORY_REFERENCE_CHECKS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_SIZE_CAPS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_NULL_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_CYCLE_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_UI_SORT_PATHS.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::SCRIPT_LIST_GUARD.name,
-    #[cfg(feature = "nvse")]
-    crate::extenders::xnvse::XNVSE_EXTRACT_ARGS.name,
-    SCRIPT_REFERENCE_RELOAD.name,
-    SCRIPT_VARIABLE_SEARCH.name,
     SHADER_WARM.name,
     DEAD_LIGHTS.name,
     THREAD_HEAP.name,
@@ -600,7 +525,7 @@ pub const PLAY_SUN_SHADOW_CHARACTERS: bool = true;
 pub const PLAY_AMBIENT_OCCLUSION_STRENGTH: f32 = d3d9_wgpu::scene_light::STRENGTH;
 /// Whether Windows is told the game is not background work (`qos`: execution-speed throttling off,
 /// timer requests honoured, for the process and each thread the port starts) when neither
-/// `NV_NOT_BACKGROUND` nor `Fallout.ini`'s `[nv-rs Threads] bNotBackground` says
+/// `NV_NOT_BACKGROUND` nor `Fallout.ini`'s `[mojave-ci Threads] bNotBackground` says
 /// ([`Choice::not_background`]): on, in every run and every preset, the original-behaviour one too
 /// (the maintainer, 2026-11-17: "on by default, no background slowdown"). A platform matter, not a
 /// game fix: it changes nothing the game sees, only how Windows schedules the program when its
@@ -691,57 +616,57 @@ pub struct Choice {
     /// Whether the game's window has no frame and fills the screen
     /// (`engine_platform::d3d9real::want_borderless`): `NV_BORDERLESS` when set (`1` on, else
     /// off); else, in a launcher's play run that is no test ([`is_play_run`]), `Fallout.ini`'s
-    /// `[nv-rs Display] bBorderless`, and [`PLAY_BORDERLESS`] when the file doesn't say. `None`
+    /// `[mojave-ci Display] bBorderless`, and [`PLAY_BORDERLESS`] when the file doesn't say. `None`
     /// in every other run without the variable (a test, a script, a start no launcher made): the
     /// window is as the game makes it, whatever the play default is.
     pub borderless: Option<bool>,
     /// Who draws the game when `NV_D3D9` names no backend (`engine_platform::d3d9real::want_backend`;
     /// `NV_D3D9`, which every script sets, always wins there): in a launcher's play run that is no
-    /// test ([`is_play_run`]), `Fallout.ini`'s `[nv-rs Display] sRenderer`, and [`PLAY_RENDERER`] when
+    /// test ([`is_play_run`]), `Fallout.ini`'s `[mojave-ci Display] sRenderer`, and [`PLAY_RENDERER`] when
     /// the file doesn't say. `None` in every other run: a test or script without `NV_D3D9` draws
     /// nothing, whatever the play default is.
     pub renderer: Option<Renderer>,
     /// Whether the frame-rate counter shows from the start (`d3d9_wgpu::frame_rate`; F11 in the
     /// game shows or hides it whatever this says): `NV_SHOW_FPS` when set (`1` on, else off);
-    /// else, in a launcher's play run, `Fallout.ini`'s `[nv-rs Display] bShowFrameRate`; else
+    /// else, in a launcher's play run, `Fallout.ini`'s `[mojave-ci Display] bShowFrameRate`; else
     /// [`PLAY_SHOW_FRAME_RATE`], off. Not part of any preset.
     pub show_frame_rate: bool,
     /// Whether the new lighting is on (ambient occlusion,
     /// `d3d9_wgpu::scene_light`, Vulkan only): `NV_AO` when set (`1` on, else off); else, in a
-    /// launcher's play run, `Fallout.ini`'s `[nv-rs Display] bAmbientOcclusion`; else
+    /// launcher's play run, `Fallout.ini`'s `[mojave-ci Display] bAmbientOcclusion`; else
     /// [`PLAY_AMBIENT_OCCLUSION`], off. Not part of any preset. On Vulkan the start: Shift+F11 in the
     /// game switches it and the sun shadows while playing (`d3d9_wgpu::scene_light::Parts`).
     pub ambient_occlusion: bool,
     /// Whether the sun shadows are on (`d3d9_wgpu::sun_shadow`, Vulkan only): `NV_SUN_SHADOWS` when
     /// set (`1` or `debug` on, else off: `1` puts the shadows in the game's own lighting, `debug`
-    /// shows an engineers' overlay instead); else, in a launcher's play run, `Fallout.ini`'s `[nv-rs Display] bSunShadows`;
+    /// shows an engineers' overlay instead); else, in a launcher's play run, `Fallout.ini`'s `[mojave-ci Display] bSunShadows`;
     /// else [`PLAY_SUN_SHADOWS`], off. Not part of any preset. On Vulkan the start: Shift+F11 in the
     /// game switches them and the ambient occlusion while playing.
     pub sun_shadows: bool,
     /// Whether the sun light comes from the sky's discs (`engine_fallout_env` `sun::LightFromSky`)
     /// while the sun shadows are on: `NV_SUN_LIGHT_FROM_SKY` when set (`1` on, else off); else, in a
-    /// launcher's play run, `Fallout.ini`'s `[nv-rs Display] bSunLightFromSky`; else
+    /// launcher's play run, `Fallout.ini`'s `[mojave-ci Display] bSunLightFromSky`; else
     /// [`PLAY_SUN_LIGHT_FROM_SKY`], on. Used only with [`Choice::sun_shadows`] ([`Choice::light_from_sky`]).
     /// Not part of any preset.
     pub sun_light_from_sky: bool,
     /// Whether characters cast into the sun shadows (the game's own actor shadows then left out):
     /// `NV_SUN_SHADOWS_CHARACTERS` when set (`1` on, else off); else, in a launcher's play run,
-    /// `Fallout.ini`'s `[nv-rs Display] bSunShadowsCharacters`; else
+    /// `Fallout.ini`'s `[mojave-ci Display] bSunShadowsCharacters`; else
     /// [`PLAY_SUN_SHADOW_CHARACTERS`], on. Used only with [`Choice::sun_shadows`]. Not part of any
     /// preset.
     pub sun_shadow_characters: bool,
     /// How the world's still lit objects are drawn (`engine_core::draw_items`): `NV_DRAW_ITEMS` when set (`1`,
-    /// `check`, else off); else, in a launcher's play run, `Fallout.ini`'s `[nv-rs Display] sDrawItems`; else
+    /// `check`, else off); else, in a launcher's play run, `Fallout.ini`'s `[mojave-ci Display] sDrawItems`; else
     /// [`PLAY_DRAW_ITEMS`], as the original. Not part of any preset.
     pub draw_items: engine_core::draw_items::Mode,
     /// How strong its shade is, from 0.1 (faint) to 1 (all of it): `NV_AO_STRENGTH` when it is a
-    /// number; else, in a launcher's play run, `Fallout.ini`'s `[nv-rs Display]
+    /// number; else, in a launcher's play run, `Fallout.ini`'s `[mojave-ci Display]
     /// fAmbientOcclusionStrength`; else [`PLAY_AMBIENT_OCCLUSION_STRENGTH`]. Clamped to that range
     /// (`d3d9_wgpu::scene_light::clamp_strength`). Not part of any preset.
     pub ambient_occlusion_strength: f32,
     /// Whether Windows is told the game is not background work (`qos::apply_at_start`):
     /// `NV_NOT_BACKGROUND` when set (`1` on, else off); else, in a launcher's play run,
-    /// `Fallout.ini`'s `[nv-rs Threads] bNotBackground`; else [`PLAY_NOT_BACKGROUND`], on. Not part
+    /// `Fallout.ini`'s `[mojave-ci Threads] bNotBackground`; else [`PLAY_NOT_BACKGROUND`], on. Not part
     /// of any preset: vanilla keeps it too.
     pub not_background: bool,
     /// Who decided [`Choice::not_background`] (for its start-up line): `None` the default, else the
@@ -795,7 +720,7 @@ impl Choice {
         }
     }
 
-    /// The choice from the run's `Fallout.ini` ([`crate::game_ini::path`], its `[nv-rs ...]`
+    /// The choice from the run's `Fallout.ini` ([`crate::game_ini::path`], its `[mojave-ci ...]`
     /// sections), the settings file ([`settings_file`], the fallback until it is migrated) and the
     /// environment, which wins: `NV_PRESET=vanilla|fixes`, `NV_FRAME_LIMIT=n`,
     /// `NV_MENU_FRAME_LIMIT=n`, `NV_THREADS`, `NV_RENDER_THREAD`, `NV_BORDERLESS` and each
@@ -896,7 +821,7 @@ impl Choice {
     }
 
     /// The choice. Lowest to highest: the built-in default, the preset, `Fallout.ini`'s
-    /// `[nv-rs ...]` keys, then the environment. settings.ini, the fallback until it is migrated,
+    /// `[mojave-ci ...]` keys, then the environment. settings.ini, the fallback until it is migrated,
     /// sits under `Fallout.ini`: a line of it that `Fallout.ini` or the environment overrides
     /// isn't even read. `Fallout.ini` counts only in a launcher's play run ([`is_play_run`]) that
     /// is no test, by its variables or by its command line (`command_line_test`).
@@ -933,7 +858,7 @@ impl Choice {
         // unless its NV_THREADS names them, and without the render thread unless its
         // NV_RENDER_THREAD names it.
         let test = TEST_VARIABLES.iter().any(|name| env(name).is_some()) || !overrides.is_empty();
-        // Only a launcher's play run reads the player's `[nv-rs ...]` keys: every scripted, gated
+        // Only a launcher's play run reads the player's `[mojave-ci ...]` keys: every scripted, gated
         // or measured run has pinned defaults and the environment only, so a player's file can
         // never change its result (measure/ini/DESIGN.md).
         let play = is_play_run(&env) && !test && !command_line_test;
@@ -968,7 +893,7 @@ impl Choice {
             not_background: ini.not_background.unwrap_or(PLAY_NOT_BACKGROUND),
             not_background_by: ini
                 .not_background
-                .map(|_| "Fallout.ini's [nv-rs Threads] bNotBackground"),
+                .map(|_| "Fallout.ini's [mojave-ci Threads] bNotBackground"),
             ini_note: ini.bad_line(),
             draw_poison: env(DRAW_THREAD.env).as_deref().map(str::trim) == Some("poison"),
             draw_check: env(DRAW_THREAD_CHECK).as_deref().map(str::trim) == Some("1"),
@@ -1097,7 +1022,7 @@ impl Choice {
     }
 
     /// Whether this fix runs: its environment variable if set, else its `Fallout.ini` line
-    /// (`[nv-rs Fixes]`, not commented out), else the preset.
+    /// (`[mojave-ci Fixes]`, not commented out), else the preset.
     pub fn is_on(&self, fix: &Fix) -> bool {
         self.overrides
             .iter()
@@ -1226,7 +1151,6 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_AUDIO_CHECK",
     "NV_PASS_CHECK",
     "NV_TOPIC_INDEX_CHECK",
-    "NV_NVSE_EVENT_LOG",
     "NV_NATIVE_DRAW_CHECK",
     "NV_NATIVE_DRAW_STATS",
     DRAW_THREAD_CHECK,
@@ -1239,7 +1163,7 @@ pub const DRAW_THREAD_CHECK: &str = "NV_DRAW_THREAD_CHECK";
 /// Whether a launcher started this run for play: `NV_SETTINGS` set (Play.exe, and the play
 /// folder's Play.cmd through apply-settings.sh). No scripted, gated or measured run sets it
 /// (`NV_SAVE_OUT` is not a sign: scripts that make saves set it too). Only such a run reads
-/// `Fallout.ini`'s `[nv-rs ...]` keys and takes play's borderless window ([`PLAY_BORDERLESS`]),
+/// `Fallout.ini`'s `[mojave-ci ...]` keys and takes play's borderless window ([`PLAY_BORDERLESS`]),
 /// and then only when it is no test ([`TEST_VARIABLES`], a fix's own variable, a test's command
 /// line).
 pub fn is_play_run(env: impl Fn(&str) -> Option<String>) -> bool {
@@ -1248,11 +1172,11 @@ pub fn is_play_run(env: impl Fn(&str) -> Option<String>) -> bool {
 
 /// A start-up line when a launcher's play run ([`is_play_run`]) runs as a test because the
 /// environment names a test's variable ([`TEST_VARIABLES`]) or a fix's own: `Fallout.ini`'s
-/// `[nv-rs ...]` keys are then not read, and play's defaults are not taken. What the run got
+/// `[mojave-ci ...]` keys are then not read, and play's defaults are not taken. What the run got
 /// instead is read from `choice`, the run's own choice: the variables a launcher may pass on
 /// (`NV_PRESET`, `NV_THREADS`, `NV_RENDER_THREAD`, `NV_BORDERLESS`: Play.exe does, for a test)
 /// still decide, and the game's own `bFull Screen=1` still gives the borderless window
-/// (`crate::full_screen`). A fix's variable is set for play by its `[nv-rs Fixes]` line instead; a
+/// (`crate::full_screen`). A fix's variable is set for play by its `[mojave-ci Fixes]` line instead; a
 /// test's variable has no line and is unset for play. `None` for any other run, and for a run only
 /// its command line marks as a test (the viewer's `--movement-missing` and `--movement-probe`),
 /// which is no play. (2026-11-16: one fix's variable handed over from the play folder's
@@ -1296,7 +1220,7 @@ pub fn play_run_taken_as_test(
         choice.threads.trim()
     };
     let mut note = format!(
-        "A launcher's play run that runs as a test because of {}: Fallout.ini's [nv-rs ...] keys are not read. \
+        "A launcher's play run that runs as a test because of {}: Fallout.ini's [mojave-ci ...] keys are not read. \
          This run: preset {}, threads {threads}, render thread {}, {window}.",
         names.join(", "),
         choice.preset.name(),
@@ -1315,7 +1239,7 @@ pub fn play_run_taken_as_test(
             })
             .collect();
         note.push_str(&format!(
-            " For play, set {} in Fallout.ini's [nv-rs Fixes] instead of the variable.",
+            " For play, set {} in Fallout.ini's [mojave-ci Fixes] instead of the variable.",
             lines.join(", ")
         ));
     }
@@ -1579,9 +1503,9 @@ pub(crate) mod tests {
         assert!(!off.is_on(&DRAW_THREAD));
         assert!(Choice::from_parts(None, env_of(&[("NV_DRAW_THREAD", "on")])).is_err());
         assert!(Choice::from_parts(None, env_of(&[("NV_UNCAP", "poison")])).is_err());
-        let line = with_ini(None, "[nv-rs Fixes]\nbWorldDrawThread=1\n", &[]);
+        let line = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=1\n", &[]);
         assert!(line.is_on(&DRAW_THREAD));
-        let poison = with_ini(None, "[nv-rs Fixes]\nbWorldDrawThread=poison\n", &[]);
+        let poison = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=poison\n", &[]);
         assert!(!poison.is_on(&DRAW_THREAD), "the line takes 0 or 1");
         assert!(poison.ini_note.is_some());
     }
@@ -1626,7 +1550,7 @@ pub(crate) mod tests {
     #[test]
     fn the_drawing_thread_is_refused_until_its_first_post_works() {
         use crate::draw_thread::{refusal, NOT_WORKING_YET};
-        let play = with_ini(None, "[nv-rs Fixes]\nbWorldDrawThread=1\n", &[]);
+        let play = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=1\n", &[]);
         assert!(play.is_on(&DRAW_THREAD));
         assert!(!play.draw_check);
         assert_eq!(refusal(&play), Some(NOT_WORKING_YET));
@@ -1936,33 +1860,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// Script references are read again in the fixes preset only. (That xNVSE, in a build that has
-    /// it, leaves the game's own lookup alone in every preset: `crates/nvse`'s compile_script_tests.)
-    #[test]
-    fn the_reference_reload_is_a_row_of_the_fixes_preset() {
-        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
-            .unwrap()
-            .is_on(&SCRIPT_REFERENCE_RELOAD));
-        assert!(!Choice::vanilla().is_on(&SCRIPT_REFERENCE_RELOAD));
-        let mut e = Engine::new();
-        assert!(!e.script_reference_cache_fix());
-        (SCRIPT_REFERENCE_RELOAD.install)(&mut e);
-        assert!(e.script_reference_cache_fix());
-    }
-
-    /// Number variables are searched for on every read in the fixes preset only.
-    #[test]
-    fn the_variable_search_is_a_row_of_the_fixes_preset() {
-        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
-            .unwrap()
-            .is_on(&SCRIPT_VARIABLE_SEARCH));
-        assert!(!Choice::vanilla().is_on(&SCRIPT_VARIABLE_SEARCH));
-        let mut e = Engine::new();
-        assert!(!e.script_variable_cache_fix());
-        (SCRIPT_VARIABLE_SEARCH.install)(&mut e);
-        assert!(e.script_variable_cache_fix());
-    }
-
     /// Freeze the three owners at their second lock. Try rather than block so the vanilla
     /// cycle is observable without leaving three deadlocked threads in the test process.
     #[test]
@@ -2102,9 +1999,9 @@ pub(crate) mod tests {
     }
 
     const PLAYER_INI: &str = "[General]\nsLanguage=ENGLISH\n\
-        [nv-rs General]\nsPreset=vanilla\n\
-        [nv-rs Display]\nbBorderless=1\niFrameLimit=90\niMenuFrameLimit=60\n\
-        [nv-rs Threads]\nbSteppedThreads=1\nbRenderThread=0\n";
+        [mojave-ci General]\nsPreset=vanilla\n\
+        [mojave-ci Display]\nbBorderless=1\niFrameLimit=90\niMenuFrameLimit=60\n\
+        [mojave-ci Threads]\nbSteppedThreads=1\nbRenderThread=0\n";
 
     /// A launcher's play run (its `NV_SETTINGS`) with these variables too.
     pub(crate) fn with_ini(
@@ -2164,7 +2061,7 @@ pub(crate) mod tests {
     /// (2026-11-16: one fix's variable from the play folder took play's preset, threads and
     /// borderless window away, and that line would have named it), saying what this run got, from its own
     /// choice: Play.exe passes the file's choices on as variables for a test, and those still
-    /// decide. A fix's variable is pointed at its `[nv-rs Fixes]` line, a test's at being unset.
+    /// decide. A fix's variable is pointed at its `[mojave-ci Fixes]` line, a test's at being unset.
     /// The line is there exactly when the run did not read `Fallout.ini` (`PLAYER_INI`'s frame
     /// limit 90 not taken), for every fix's and every test's variable. A play run without one,
     /// and any run no launcher started, says nothing.
@@ -2179,10 +2076,10 @@ pub(crate) mod tests {
         let one = note(&[("NV_SETTINGS", "x"), ("NV_QUIT_AUDIO_STOP", "1")]).unwrap();
         assert_eq!(
             one,
-            "A launcher's play run that runs as a test because of NV_QUIT_AUDIO_STOP: Fallout.ini's [nv-rs ...] keys are not read. \
+            "A launcher's play run that runs as a test because of NV_QUIT_AUDIO_STOP: Fallout.ini's [mojave-ci ...] keys are not read. \
              This run: preset vanilla, threads stepped, render thread off, the window as the game makes it \
              (borderless only if the game asks for full screen). For play, set bQuitAudioStop=1 in Fallout.ini's \
-             [nv-rs Fixes] instead of the variable."
+             [mojave-ci Fixes] instead of the variable."
         );
         // Play.exe's test run: the file's choices passed on as variables decide, and the line says so.
         let passed = note(&[
@@ -2228,12 +2125,12 @@ pub(crate) mod tests {
         let two = note(&[("NV_SETTINGS", "x"), ("NV_PROFILE", "x"), ("NV_UNCAP", "0")]).unwrap();
         assert!(two.contains("because of NV_PROFILE, NV_UNCAP:"), "{two}");
         assert!(
-            two.contains("set bUncap=0 in Fallout.ini's [nv-rs Fixes]"),
+            two.contains("set bUncap=0 in Fallout.ini's [mojave-ci Fixes]"),
             "{two}"
         );
         assert!(two.ends_with(" For play, unset NV_PROFILE."), "{two}");
         let test_only = note(&[("NV_SETTINGS", "x"), ("NV_PROFILE", "x")]).unwrap();
-        assert!(!test_only.contains("[nv-rs Fixes]"), "{test_only}");
+        assert!(!test_only.contains("[mojave-ci Fixes]"), "{test_only}");
         // Every fix's and test's variable: the line exactly when Fallout.ini went unread.
         for name in FIXES
             .iter()
@@ -2246,7 +2143,7 @@ pub(crate) mod tests {
             assert!(line.is_some(), "{name}");
             assert_eq!(line.is_some(), choice.frame_limit != 90, "{name}");
             if FIXES.iter().any(|f| f.env == name) {
-                assert!(line.unwrap().contains("[nv-rs Fixes]"), "{name}");
+                assert!(line.unwrap().contains("[mojave-ci Fixes]"), "{name}");
             }
         }
         let (line, choice) = run(&[("NV_SETTINGS", "x")]);
@@ -2311,7 +2208,7 @@ pub(crate) mod tests {
             },
             Choice::from_parts(None, no_env).unwrap()
         );
-        let real = with_ini(None, "[nv-rs Threads]\nbSteppedThreads=0\n", &[]);
+        let real = with_ini(None, "[mojave-ci Threads]\nbSteppedThreads=0\n", &[]);
         assert_eq!(real.threads, PLAY_THREADS);
     }
 
@@ -2321,14 +2218,14 @@ pub(crate) mod tests {
     fn the_frame_rate_counter_is_off_unless_asked_for() {
         assert!(!Choice::vanilla().show_frame_rate);
         for preset in ["fixes", "vanilla"] {
-            let file = format!("[nv-rs General]\nsPreset={preset}\n");
+            let file = format!("[mojave-ci General]\nsPreset={preset}\n");
             assert!(!with_ini(None, &file, &[]).show_frame_rate, "{preset}");
         }
         assert!(!Choice::from_parts(None, no_env).unwrap().show_frame_rate);
-        let on = "[nv-rs Display]\nbShowFrameRate=1\n";
+        let on = "[mojave-ci Display]\nbShowFrameRate=1\n";
         assert!(with_ini(None, on, &[]).show_frame_rate);
-        assert!(!with_ini(None, "[nv-rs Display]\nbShowFrameRate=0\n", &[]).show_frame_rate);
-        let bad = with_ini(None, "[nv-rs Display]\nbShowFrameRate=yes\n", &[]);
+        assert!(!with_ini(None, "[mojave-ci Display]\nbShowFrameRate=0\n", &[]).show_frame_rate);
+        let bad = with_ini(None, "[mojave-ci Display]\nbShowFrameRate=yes\n", &[]);
         assert!(!bad.show_frame_rate);
         assert!(bad.ini_note.unwrap().ends_with("bShowFrameRate=yes"));
         // A test never reads the file; the variable decides there and over the file.
@@ -2345,18 +2242,18 @@ pub(crate) mod tests {
         use engine_core::draw_items::Mode;
         assert_eq!(Choice::vanilla().draw_items, Mode::Off);
         for preset in ["fixes", "vanilla"] {
-            let file = format!("[nv-rs General]\nsPreset={preset}\n");
+            let file = format!("[mojave-ci General]\nsPreset={preset}\n");
             assert_eq!(with_ini(None, &file, &[]).draw_items, Mode::Off, "{preset}");
         }
         assert_eq!(
             Choice::from_parts(None, no_env).unwrap().draw_items,
             Mode::Off
         );
-        let on = "[nv-rs Display]\nsDrawItems=1\n";
+        let on = "[mojave-ci Display]\nsDrawItems=1\n";
         assert_eq!(with_ini(None, on, &[]).draw_items, Mode::On);
-        let check = "[nv-rs Display]\nsDrawItems=check\n";
+        let check = "[mojave-ci Display]\nsDrawItems=check\n";
         assert_eq!(with_ini(None, check, &[]).draw_items, Mode::Check);
-        let bad = with_ini(None, "[nv-rs Display]\nsDrawItems=yes\n", &[]);
+        let bad = with_ini(None, "[mojave-ci Display]\nsDrawItems=yes\n", &[]);
         assert_eq!(bad.draw_items, Mode::Off);
         assert!(bad.ini_note.unwrap().ends_with("sDrawItems=yes"));
         assert_eq!(
@@ -2377,14 +2274,16 @@ pub(crate) mod tests {
     fn the_new_lighting_is_off_unless_asked_for() {
         assert!(!Choice::vanilla().ambient_occlusion);
         for preset in ["fixes", "vanilla"] {
-            let file = format!("[nv-rs General]\nsPreset={preset}\n");
+            let file = format!("[mojave-ci General]\nsPreset={preset}\n");
             assert!(!with_ini(None, &file, &[]).ambient_occlusion, "{preset}");
         }
         assert!(!Choice::from_parts(None, no_env).unwrap().ambient_occlusion);
-        let on = "[nv-rs Display]\nbAmbientOcclusion=1\n";
+        let on = "[mojave-ci Display]\nbAmbientOcclusion=1\n";
         assert!(with_ini(None, on, &[]).ambient_occlusion);
-        assert!(!with_ini(None, "[nv-rs Display]\nbAmbientOcclusion=0\n", &[]).ambient_occlusion);
-        let bad = with_ini(None, "[nv-rs Display]\nbAmbientOcclusion=yes\n", &[]);
+        assert!(
+            !with_ini(None, "[mojave-ci Display]\nbAmbientOcclusion=0\n", &[]).ambient_occlusion
+        );
+        let bad = with_ini(None, "[mojave-ci Display]\nbAmbientOcclusion=yes\n", &[]);
         assert!(!bad.ambient_occlusion);
         assert!(bad.ini_note.unwrap().ends_with("bAmbientOcclusion=yes"));
         // A test never reads the file; the variable decides there and over the file.
@@ -2401,14 +2300,14 @@ pub(crate) mod tests {
         assert!(!Choice::vanilla().sun_shadows);
         for preset in ["fixes", "vanilla"] {
             let file = format!(
-                "[nv-rs General]
+                "[mojave-ci General]
 sPreset={preset}
 "
             );
             assert!(!with_ini(None, &file, &[]).sun_shadows, "{preset}");
         }
         assert!(!Choice::from_parts(None, no_env).unwrap().sun_shadows);
-        let on = "[nv-rs Display]
+        let on = "[mojave-ci Display]
 bSunShadows=1
 ";
         assert!(with_ini(None, on, &[]).sun_shadows);
@@ -2416,7 +2315,7 @@ bSunShadows=1
         assert!(
             !with_ini(
                 None,
-                "[nv-rs Display]
+                "[mojave-ci Display]
 bSunShadows=0
 ",
                 &[]
@@ -2425,7 +2324,7 @@ bSunShadows=0
         );
         let bad = with_ini(
             None,
-            "[nv-rs Display]
+            "[mojave-ci Display]
 bSunShadows=yes
 ",
             &[],
@@ -2449,18 +2348,18 @@ bSunShadows=yes
     fn the_light_comes_from_the_sky_only_with_the_sun_shadows() {
         assert!(!Choice::vanilla().light_from_sky());
         assert!(!Choice::from_parts(None, no_env).unwrap().light_from_sky());
-        let shadows = "[nv-rs Display]
+        let shadows = "[mojave-ci Display]
 bSunShadows=1
 ";
         assert!(with_ini(None, shadows, &[]).light_from_sky());
-        let kept = "[nv-rs Display]
+        let kept = "[mojave-ci Display]
 bSunShadows=1
 bSunLightFromSky=0
 ";
         let kept = with_ini(None, kept, &[]);
         assert!(kept.sun_shadows && !kept.light_from_sky());
         // The key alone changes nothing.
-        let alone = "[nv-rs Display]
+        let alone = "[mojave-ci Display]
 bSunLightFromSky=1
 ";
         assert!(!with_ini(None, alone, &[]).light_from_sky());
@@ -2493,7 +2392,7 @@ bSunLightFromSky=1
                 .unwrap()
                 .sun_shadow_characters
         );
-        let off = "[nv-rs Display]
+        let off = "[mojave-ci Display]
 bSunShadows=1
 bSunShadowsCharacters=0
 ";
@@ -2521,20 +2420,20 @@ bSunShadowsCharacters=0
             with_ini(None, ini, pairs).ambient_occlusion_strength
         };
         assert_eq!(strength("[General]\nbUseThreadedAI=1\n", &[]), default);
-        let file = "[nv-rs Display]\nfAmbientOcclusionStrength=0.9\n";
+        let file = "[mojave-ci Display]\nfAmbientOcclusionStrength=0.9\n";
         assert_eq!(strength(file, &[]), 0.9);
         // Clamped at both ends.
         assert_eq!(
-            strength("[nv-rs Display]\nfAmbientOcclusionStrength=3\n", &[]),
+            strength("[mojave-ci Display]\nfAmbientOcclusionStrength=3\n", &[]),
             1.0
         );
         assert_eq!(
-            strength("[nv-rs Display]\nfAmbientOcclusionStrength=0\n", &[]),
+            strength("[mojave-ci Display]\nfAmbientOcclusionStrength=0\n", &[]),
             0.1
         );
         let bad = with_ini(
             None,
-            "[nv-rs Display]\nfAmbientOcclusionStrength=strong\n",
+            "[mojave-ci Display]\nfAmbientOcclusionStrength=strong\n",
             &[],
         );
         assert_eq!(bad.ambient_occlusion_strength, default);
@@ -2558,7 +2457,7 @@ bSunShadowsCharacters=0
     fn not_background_is_on_unless_turned_off() {
         assert!(Choice::vanilla().not_background);
         for preset in ["fixes", "vanilla"] {
-            let file = format!("[nv-rs General]\nsPreset={preset}\n");
+            let file = format!("[mojave-ci General]\nsPreset={preset}\n");
             let choice = with_ini(None, &file, &[]);
             assert!(choice.not_background, "{preset}");
             assert_eq!(choice.not_background_by, None, "{preset}");
@@ -2568,20 +2467,20 @@ bSunShadowsCharacters=0
         assert!(
             with_ini(
                 None,
-                "[nv-rs General]\nsPreset=fixes\n",
+                "[mojave-ci General]\nsPreset=fixes\n",
                 &[("NV_SHOT", "x")]
             )
             .not_background
         );
-        let off = "[nv-rs Threads]\nbNotBackground=0\n";
+        let off = "[mojave-ci Threads]\nbNotBackground=0\n";
         let by_file = with_ini(None, off, &[]);
         assert!(!by_file.not_background);
         assert_eq!(
             by_file.not_background_by,
-            Some("Fallout.ini's [nv-rs Threads] bNotBackground")
+            Some("Fallout.ini's [mojave-ci Threads] bNotBackground")
         );
-        assert!(with_ini(None, "[nv-rs Threads]\nbNotBackground=1\n", &[]).not_background);
-        let bad = with_ini(None, "[nv-rs Threads]\nbNotBackground=yes\n", &[]);
+        assert!(with_ini(None, "[mojave-ci Threads]\nbNotBackground=1\n", &[]).not_background);
+        let bad = with_ini(None, "[mojave-ci Threads]\nbNotBackground=yes\n", &[]);
         assert!(bad.not_background);
         assert!(bad.ini_note.unwrap().ends_with("bNotBackground=yes"));
         // A test never reads the file (on); the variable decides there and over the file.
@@ -2598,7 +2497,7 @@ bSunShadowsCharacters=0
         }
         let over_file = with_ini(
             None,
-            "[nv-rs Threads]\nbNotBackground=1\n",
+            "[mojave-ci Threads]\nbNotBackground=1\n",
             &[("NV_NOT_BACKGROUND", "0")],
         );
         assert!(!over_file.not_background);
@@ -2625,7 +2524,7 @@ bSunShadowsCharacters=0
         assert_eq!(choice.preset, Preset::Vanilla);
         assert_eq!((choice.frame_limit, choice.menu_frame_limit), (90, 60));
         // settings.ini still decides what Fallout.ini doesn't say.
-        let choice = with_ini(Some(settings), "[nv-rs Display]\niFrameLimit=90\n", &[]);
+        let choice = with_ini(Some(settings), "[mojave-ci Display]\niFrameLimit=90\n", &[]);
         assert_eq!(choice.preset, Preset::Fixes);
         assert_eq!((choice.frame_limit, choice.menu_frame_limit), (90, 45));
         // A settings.ini line Fallout.ini overrides isn't read, so it can't stop the start.
@@ -2699,7 +2598,7 @@ bSunShadowsCharacters=0
     /// What Linux's and macOS's play.sh exports makes the same play run as Play.exe's plain one
     /// (only `NV_SETTINGS`: Vulkan, play's threads and render thread; review of #687: without
     /// NV_SETTINGS nothing drew), the whole choice alike, in each profile (`--mod-manager`'s too,
-    /// which adds `NV_RS_MANAGER_APPDATA`, #1122). The variables are read
+    /// which adds `MOJAVE_CI_MANAGER_APPDATA`, #1122). The variables are read
     /// from play.sh itself with the values it gives them, and must be exactly the ones listed here,
     /// so an export added later is looked at in this test: none may be a test's or a fix's
     /// variable (#763: play.sh exported `NV_PROFILE`, the profiler's switch, and every start ran as
@@ -2716,12 +2615,12 @@ bSunShadowsCharacters=0
         assert_eq!(
             names,
             [
+                MANAGER_APPDATA_VARIABLE,
+                PROFILE_VARIABLE,
                 "NV_D3DX_CACHE",
                 "NV_PREFS_OUT",
                 "NV_REPORT_DIR",
                 "NV_REPORT_LOG",
-                MANAGER_APPDATA_VARIABLE,
-                PROFILE_VARIABLE,
                 "NV_SAVE_OUT",
                 "NV_SETTINGS",
                 "NV_SOUND",
@@ -2775,23 +2674,23 @@ bSunShadowsCharacters=0
         assert_eq!(no_file.renderer, Some(Renderer::Vulkan));
         for ini in [
             "",
-            "[nv-rs Display]\nbBorderless=1\n",
-            "[nv-rs Display]\n;sRenderer=d3d9\n",
-            "[nv-rs Display]\nsRenderer=\n",
+            "[mojave-ci Display]\nbBorderless=1\n",
+            "[mojave-ci Display]\n;sRenderer=d3d9\n",
+            "[mojave-ci Display]\nsRenderer=\n",
             "[Display]\nsRenderer=d3d9\n",
         ] {
             let choice = with_ini(None, ini, &[]);
             assert_eq!(choice.renderer, Some(Renderer::Vulkan), "{ini:?}");
         }
-        let d3d9 = with_ini(None, "[nv-rs Display]\nsRenderer=D3D9\n", &[]);
+        let d3d9 = with_ini(None, "[mojave-ci Display]\nsRenderer=D3D9\n", &[]);
         assert_eq!(d3d9.renderer, Some(Renderer::D3d9));
-        let vulkan = with_ini(None, "[nv-rs Display]\nsRenderer=vulkan\n", &[]);
+        let vulkan = with_ini(None, "[mojave-ci Display]\nsRenderer=vulkan\n", &[]);
         assert_eq!(vulkan.renderer, Some(Renderer::Vulkan));
-        let unusable = with_ini(None, "[nv-rs Display]\nsRenderer=opengl\n", &[]);
+        let unusable = with_ini(None, "[mojave-ci Display]\nsRenderer=opengl\n", &[]);
         assert_eq!(unusable.renderer, Some(Renderer::Vulkan));
         assert!(unusable.ini_note.unwrap().ends_with("sRenderer=opengl"));
         // No launcher started it, a test, the viewer's test command line: no choice.
-        let file = "[nv-rs Display]\nsRenderer=d3d9\n";
+        let file = "[mojave-ci Display]\nsRenderer=d3d9\n";
         let scripted =
             Choice::from_texts(None, Some(file), env_of(&[("NV_D3D9", "wgpu")])).unwrap();
         assert_eq!(scripted.renderer, None);
@@ -2819,20 +2718,20 @@ bSunShadowsCharacters=0
         for ini in [
             "",
             "[General]\nsLanguage=ENGLISH\n",
-            "[nv-rs Display]\niFrameLimit=60\n",
-            "[nv-rs Display]\n;bBorderless=0\n",
-            "[nv-rs Display]\nbBorderless=\n",
+            "[mojave-ci Display]\niFrameLimit=60\n",
+            "[mojave-ci Display]\n;bBorderless=0\n",
+            "[mojave-ci Display]\nbBorderless=\n",
             "[Display]\nbBorderless=0\n",
         ] {
             assert_eq!(with_ini(None, ini, &[]).borderless, Some(true), "{ini:?}");
         }
-        let unusable = with_ini(None, "[nv-rs Display]\nbBorderless=yes\n", &[]);
+        let unusable = with_ini(None, "[mojave-ci Display]\nbBorderless=yes\n", &[]);
         assert_eq!(unusable.borderless, Some(true));
         assert!(unusable.ini_note.unwrap().ends_with("bBorderless=yes"));
         // The player's line decides.
-        let off = with_ini(None, "[nv-rs Display]\nbBorderless=0\n", &[]);
+        let off = with_ini(None, "[mojave-ci Display]\nbBorderless=0\n", &[]);
         assert_eq!(off.borderless, Some(false));
-        let on = with_ini(None, "[nv-rs Display]\nbBorderless=1\n", &[]);
+        let on = with_ini(None, "[mojave-ci Display]\nbBorderless=1\n", &[]);
         assert_eq!(on.borderless, Some(true));
         // The launcher's own variables make no test.
         let own = with_ini(
@@ -2885,7 +2784,7 @@ bSunShadowsCharacters=0
         assert_eq!(over_default.borderless, Some(false));
         let over_file = with_ini(
             None,
-            "[nv-rs Display]\nbBorderless=0\n",
+            "[mojave-ci Display]\nbBorderless=0\n",
             &[("NV_BORDERLESS", "1")],
         );
         assert_eq!(over_file.borderless, Some(true));
@@ -2913,23 +2812,23 @@ bSunShadowsCharacters=0
     /// alone, under either preset; the fix's variable beats the line.
     #[test]
     fn a_fix_line_overrides_its_row_only_when_uncommented() {
-        let commented = "[nv-rs Fixes]\n;bGrabPush=0\n;bUncap=1\n";
+        let commented = "[mojave-ci Fixes]\n;bGrabPush=0\n;bUncap=1\n";
         let choice = with_ini(None, commented, &[]);
         assert!(FIXES
             .iter()
             .all(|f| choice.is_on(f) != OFF_IN_EVERY_PRESET.contains(&f.env)));
-        let vanilla = format!("[nv-rs General]\nsPreset=vanilla\n{commented}");
+        let vanilla = format!("[mojave-ci General]\nsPreset=vanilla\n{commented}");
         let choice = with_ini(None, &vanilla, &[]);
         assert!(FIXES.iter().all(|f| !choice.is_on(f)));
 
-        let off = with_ini(None, "[nv-rs Fixes]\nbGrabPush=0\n", &[]);
+        let off = with_ini(None, "[mojave-ci Fixes]\nbGrabPush=0\n", &[]);
         assert!(!off.is_on(&crate::uncap::GRAB_FIX));
         assert!(off.is_on(&crate::uncap::FIX));
         assert_eq!(off.preset, Preset::Fixes, "a player's line is not a test");
         assert_eq!(off.threads, PLAY_THREADS);
         let on = with_ini(
             None,
-            "[nv-rs General]\nsPreset=vanilla\n[nv-rs Fixes]\nbUncap=1\n",
+            "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Fixes]\nbUncap=1\n",
             &[],
         );
         assert!(on.is_on(&crate::uncap::FIX));
@@ -2938,24 +2837,24 @@ bSunShadowsCharacters=0
         // preset).
         let pinned = with_ini(
             None,
-            "[nv-rs Fixes]\nbGrabPush=0\n",
+            "[mojave-ci Fixes]\nbGrabPush=0\n",
             &[("NV_PRESET", "fixes"), ("NV_GRAB_PUSH", "1")],
         );
         assert!(pinned.is_on(&crate::uncap::GRAB_FIX));
         // A value it can't use: the preset decides and the one log line names it.
-        let bad = with_ini(None, "[nv-rs Fixes]\nbGrabPush=off\n", &[]);
+        let bad = with_ini(None, "[mojave-ci Fixes]\nbGrabPush=off\n", &[]);
         assert!(bad.is_on(&crate::uncap::GRAB_FIX));
         assert_eq!(
             bad.ini_note.as_deref(),
-            Some("Fallout.ini's nv-rs settings: not used, the default instead: bGrabPush=off")
+            Some("Fallout.ini's MCI settings: not used, the default instead: bGrabPush=off")
         );
     }
 
-    /// A scripted or measured run never reads the player's [nv-rs ...] keys: the same choice as
+    /// A scripted or measured run never reads the player's [mojave-ci ...] keys: the same choice as
     /// with no file at all, whatever the file says (a fix line included).
     #[test]
     fn a_test_run_ignores_the_players_fallout_ini() {
-        let ini = format!("{PLAYER_INI}[nv-rs Fixes]\nbUncap=1\nbGrabPush=1\n");
+        let ini = format!("{PLAYER_INI}[mojave-ci Fixes]\nbUncap=1\nbGrabPush=1\n");
         for name in TEST_VARIABLES {
             for pairs in [
                 vec![(*name, "x")],
@@ -2989,7 +2888,7 @@ bSunShadowsCharacters=0
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("Fallout.ini");
         let mut bytes = vec![0xef, 0xbb, 0xbf];
-        bytes.extend_from_slice(b"[nv-rs General]\r\nsPreset=vanilla\r\n");
+        bytes.extend_from_slice(b"[mojave-ci General]\r\nsPreset=vanilla\r\n");
         std::fs::write(&file, bytes).unwrap();
         let play = env_of(&[("NV_SETTINGS", "x")]);
         let choice = Choice::from_files(None, Some(&file), &play).unwrap();
@@ -3011,7 +2910,7 @@ bSunShadowsCharacters=0
         assert!(fixes.is_on(&THREAD_HEAP));
         let off = with_ini(
             None,
-            "[nv-rs Fixes]
+            "[mojave-ci Fixes]
 bThreadHeap=0
 ",
             &[],
@@ -3046,7 +2945,7 @@ bThreadHeap=0
         for preset in ["fixes", "vanilla"] {
             let line = with_ini(
                 Some(&format!("Preset={preset}\n")),
-                "[nv-rs Fixes]
+                "[mojave-ci Fixes]
 bLODFixesInstalled=1
 ",
                 &[],

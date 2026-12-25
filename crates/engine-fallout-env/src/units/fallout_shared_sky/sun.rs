@@ -1038,7 +1038,7 @@ pub fn fn_006427c0(e: &mut Engine, this: Ptr<Sun>) -> f32 {
     f32::from_bits(value)
 }
 
-/// Port-added, not in the original (the new lighting's `[nv-rs Display] bSunLightFromSky`,
+/// Port-added, not in the original (the new lighting's `[mojave-ci Display] bSunLightFromSky`,
 /// `NV_SUN_LIGHT_FROM_SKY`; the host makes this slot with [`want_light_from_sky`] when it is on, before
 /// the threads start, and only together with the sun shadows): the sun light shines from the disc
 /// that is up in the sky, the sun's by day and the moon's (Masser, the one the game shows) by night.

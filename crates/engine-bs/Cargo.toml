@@ -11,5 +11,5 @@ engine-core = { path = "../engine-core" }
 engine-gamebryo = { path = "../engine-gamebryo" }
 
 [dev-dependencies]
-# `Engine::on_site_for_test` for the JIP game patch seams' tests (step 3.9).
+# The tests use the core's `native_draw::testing` and `parallel_tasks::test_support`.
 engine-core = { path = "../engine-core", features = ["test-support"] }

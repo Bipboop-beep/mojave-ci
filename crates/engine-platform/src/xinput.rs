@@ -172,7 +172,7 @@ pub fn use_system_pads(e: &mut Engine) -> String {
     #[cfg(target_os = "linux")]
     {
         install_lists(e, vec![Box::new(linux::start())]);
-        "nv-rs: game pads through the kernel's event devices: Xbox-style, PlayStation and \
+        "MCI: game pads through the kernel's event devices: Xbox-style, PlayStation and \
          Nintendo pads, and Steam's virtual pad (first when Steam started the game) (the game's \
          own Controls settings turn the pad and its vibration off)"
             .to_string()
@@ -180,7 +180,7 @@ pub fn use_system_pads(e: &mut Engine) -> String {
     #[cfg(not(any(windows, target_os = "linux")))]
     {
         set_source(e, None);
-        "nv-rs: game pads: not read on this system yet (keyboard and mouse)".to_string()
+        "MCI: game pads: not read on this system yet (keyboard and mouse)".to_string()
     }
 }
 
@@ -215,11 +215,11 @@ pub fn install_system<S: PadSource + 'static>(
     };
     let line = match &opened {
         Some((_, dll)) => format!(
-            "nv-rs: game pads through {dll}{others} (the game's own Controls settings turn the \
+            "MCI: game pads through {dll}{others} (the game's own Controls settings turn the \
              pad and its vibration off)"
         ),
         None => format!(
-            "nv-rs: game pads: no XInput DLL in the system folder (xinput1_3, xinput1_4, \
+            "MCI: game pads: no XInput DLL in the system folder (xinput1_3, xinput1_4, \
              xinput9_1_0){others}"
         ),
     };

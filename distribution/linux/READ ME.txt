@@ -1,50 +1,58 @@
-nv-rs Linux preview
-===================
+Mojave Conservation Initiative (MCI) Linux preview
+==================================================
 
 PLEASE READ FIRST
-- This is an early preview on Linux. It was tried with the game on one Linux PC (NVIDIA RTX 3060,
-  Wayland, 22 December 2026): the launcher, the main menu with its music, and a scripted walk
-  from a loaded save through a house and out to Goodsprings, with a gun, saving and loading. No
-  AMD or Intel card, no X11 desktop and no long play has been tried.
+- This is an early preview on Linux. Before it was packaged, the game built from this source was
+  tried on one Linux PC (NVIDIA RTX 3060, 25 December 2026) in scripted runs, in a session
+  without a screen: the main menu, loading a save, console commands (one of them moves the
+  player from a house out to Goodsprings), and saving. Those runs started the game program
+  directly and without sound, some with MCI's bug fixes on and some with them off. The
+  launcher's window and the sound were tried on 22 December 2026 with nv-rs, the project MCI
+  continues, and not yet with MCI. No AMD or Intel card, no X11 desktop and no long play has
+  been tried. What was tried with this very package is in the release notes on its download
+  page.
   BUILD.txt in this folder says where this package was built, from which version of the source,
   and what was checked. A package the project publishes is built by its package workflow on
-  GitHub's own Linux machines (GitHub Actions), which also runs play.sh's own tests with that
-  very program; the maintainer then checks it on Windows against the game's own FalloutNV.exe
-  (no data of the game's program in nv-rs's), and publishes that check's date and result beside
-  the download (the file ending in .CHECKED.txt). On GitHub's Linux machines, play.sh's own tests run every night and on
-  every change to play.sh, and most of the program's unit tests on every change to the project's
-  main branch.
+  GitHub's own Linux machines (GitHub Actions), which also runs play.sh's own tests, one of them
+  with that very program; the project then checks it against the game's own FalloutNV.exe (no
+  data of the game's program in MCI's), and publishes that check's date and result beside the
+  download (the file ending in .CHECKED.txt). On GitHub's Linux machines, play.sh's own tests
+  also run on every change to play.sh, and the tests of the parts that find your game and
+  install mods on every change to the program. The program's other tests run on the project's
+  own build machine. So does the comparison with the original game, which covers 5,637 of its
+  47,770 functions.
 - What works today: finding your game, remembering it, copying your saves from Steam's Proton
-  folder into nv-rs's own folder (only when you type yes), the check of your game's version
-  (./play.sh --check), and then the start of the game itself. That start has been
+  folder into MCI's own folder (only when you type yes), the check of your game's version
+  (./play.sh --check), and then the start of the game itself. The game has been
   tried on one PC only (above), so yours may turn up a problem nobody has seen. Any stop, any
   missing picture or sound, is worth a report with the log.
-- Your nv-rs saves, settings and logs live in nv-rs's own folder:
-  ~/.local/share/nv-rs (or $XDG_DATA_HOME/nv-rs when that is set).
-- nv-rs never writes to the game's folder, to Steam's folders (Proton's folder for the game, with
+- Your MCI saves, settings and logs live in MCI's own folder:
+  ~/.local/share/mojave-ci (or $XDG_DATA_HOME/mojave-ci when that is set).
+  Nothing is taken over from an nv-rs playtest, and its folder is left as it is.
+- MCI never writes to the game's folder, to Steam's folders (Proton's folder for the game, with
   your Proton saves, included), to Wine's folders or to your Documents; your saves there are
-  only read. One limit, said plainly: if another program of yours replaced nv-rs's own Saves
-  folder with a link into one of those folders at the very moment nv-rs writes a save (a moment
+  only read. One limit, said plainly: if another program of yours replaced MCI's own Saves
+  folder with a link into one of those folders at the very moment MCI writes a save (a moment
   that can last as long as a sleeping disk takes to wake), that save could be written where the
-  link leads. Nothing nv-rs does makes such a link; don't make one yourself. And nv-rs cannot see
-  a bind mount (mount --bind, bindfs) of one of those folders onto nv-rs's own folder: the same
+  link leads. Nothing MCI does makes such a link; don't make one yourself. And MCI cannot see
+  a bind mount (mount --bind, bindfs) of one of those folders onto MCI's own folder: the same
   folder under a second name, which only an administrator makes. Never mount one of your own save
-  folders into nv-rs's folder: copy the saves instead (play.sh offers it).
+  folders into MCI's folder: copy the saves instead (play.sh offers it).
 - To report a problem: https://github.com/phase-1ne/mojave-ci/issues with the newest game-*.log from
-  the logs folder of nv-rs's own folder, and any report from its reports folder (F12 in the game
+  the logs folder of MCI's own folder, and any report from its reports folder (F12 in the game
   makes one). Details at the end.
 
-nv-rs runs Fallout: New Vegas from your own copy of the game, on the game's code translated to
-Rust. nv-rs is an independent project. It is not affiliated with, endorsed by or sponsored by
+MCI runs Fallout: New Vegas from your own copy of the game, on the game's code translated to
+Rust. MCI is an independent project. It is not affiliated with, endorsed by or sponsored by
 Bethesda, ZeniMax, Obsidian or Microsoft. This package has no game files in it.
 
 
 What you need
 -------------
 - Your own Fallout: New Vegas, version 1.4.0.525 (the last update), installed for Windows. Steam
-  for Linux installs it through Proton: install the game in Steam as usual, nv-rs finds it there
+  for Linux installs it through Proton: install the game in Steam as usual, MCI finds it there
   (also Steam from Flathub or Snap). Copies installed with Heroic (GOG, Epic) or Lutris are found
-  where those programs say they put them. Any other copy: give nv-rs the game's folder (the one
+  where those programs say they put them. Any other copy: give MCI the game's folder (the one
   holding Data).
 - A 64-bit x86 PC (x86_64) with a graphics driver that has Vulkan (Mesa's RADV for AMD, ANV for
   Intel, or NVIDIA's own driver). Run `vulkaninfo --summary` (package vulkan-tools) to see whether
@@ -52,13 +60,13 @@ What you need
 - A Linux whose C library (glibc) is as new as the build machine's or newer: see BUILD.txt. Most
   distributions from 2022 on are. The sound library ALSA (libasound.so.2: package libasound2 on
   Debian and Ubuntu, alsa-lib on Fedora and Arch), which nearly every desktop Linux has; the
-  launcher (nv-rs) needs it to start too. play.sh names any system library the program needs that
+  launcher (mojave-ci) needs it to start too. play.sh names any system library the program needs that
   is missing.
 
 
 What this build can do today
 ----------------------------
-The program goes on to start the game, drawing with Vulkan, with the same play settings as the
+The program starts the game, drawing with Vulkan, with the same play settings as the
 Windows preview. It has been tried with the game on one Linux PC only, so expect stops nobody has
 seen yet. Known to be missing on Linux today:
 - Warnings that pop up in a window on Windows (a save that could not be copied) are only in the
@@ -66,7 +74,7 @@ seen yet. Known to be missing on Linux today:
 - A mod with its own loose shader files (HLSL) stops the game where it needs them compiled.
 Each of these, and any other stop, is worth a report with the log.
 
-./play.sh --check checks your game's FalloutNV.exe (that it is version 1.4.0.525, the one nv-rs
+./play.sh --check checks your game's FalloutNV.exe (that it is version 1.4.0.525, the one MCI
 needs) and the code page (NV_CODE_PAGE: 1252 for English, French, German, Italian and Spanish
 games, 1250 for Polish and Czech, 1251 for Russian), and says what it found.
 
@@ -82,8 +90,8 @@ Start
    If ./play.sh answers "Permission denied", start it as: sh play.sh
    It then says what is wrong (for example a drive that does not allow programs to run:
    extract the archive into your home folder instead).
-   New in this preview: ./nv-rs (or a double-click on nv-rs) opens nv-rs's launcher, a window in
-   the look of the game's own terminals. Its > Play runs play.sh for you and shows what it says;
+   ./mojave-ci (or a double-click on mojave-ci) opens MCI's launcher, a window in the look of
+   the game's own terminals. Its > Play runs play.sh for you and shows what it says;
    type its answers at the launcher's prompt, or drop a folder onto its window (Ctrl+V pastes at
    the prompt). Without a window it goes on in the terminal, as ./play.sh.
    It plays the game's own terminal sounds, read from your installed game (Settings > Launcher
@@ -98,11 +106,11 @@ Start
    stops later, the launcher asks for your attention in the taskbar (Wayland does not let it come
    forward by itself): open it there to read what happened. When no window
    can be made at all, it says why in the terminal it was started from, or, double-clicked,
-   in nv-rs's own folder's logs/launcher.log.
+   in MCI's own folder's logs/launcher.log.
 
 The first start finds your game (or asks for its folder: type it, paste it, or drag the folder
 into the terminal) and remembers it. If you played the game through Steam's Proton, it offers to
-COPY your saves into nv-rs's own folder: type yes to copy them. They are only read, and stay where
+COPY your saves into MCI's own folder: type yes to copy them. They are only read, and stay where
 they are. A save and its .nvse file are copied together.
 
   ./play.sh                  start
@@ -112,40 +120,113 @@ they are. A save and its .nvse file are copied together.
                              stop (the launcher's Import saves runs the same)
   ./play.sh --check          only check your game's version and say whether it can start
   ./play.sh --mods           play with mods: the installed ones, then those you put in the "my
-                             mods" folder in nv-rs's own folder (as they would go in Data; it
+                             mods" folder in MCI's own folder (as they would go in Data; it
                              says where, and its READ ME says more), over a copy of the game
-                             folder made of links in nv-rs's own folder; your game folder is
+                             folder made of links in MCI's own folder; your game folder is
                              never changed, and saves made with mods stay apart
                              (--mods --import-saves copies saves into them)
   ./play.sh --install-mods   install a mod: put its .7z, .zip or .fomod in the "my mods" folder
                              (--mods and --install-mods say where), then
                              answer its installer's questions (type what each line says; Enter
-                             keeps the recommended choice); it goes to nv-rs's own folder, and
+                             keeps the recommended choice); it goes to MCI's own folder, and
                              --mods plays with it. Also lists and removes installed mods
                              (the launcher's Mods entry runs the same installer in its window)
+  ./play.sh --mods --script-extender
+                             EXPERIMENTAL: play with mods that need the script extender (see
+                             "Script extender mods" below)
+
+
+Script extender mods (EXPERIMENTAL)
+-----------------------------------
+MCI has no script extender of its own. This Linux package can load yours instead, as the original
+game does: xNVSE's nvse_1_4.dll and the plugin DLLs of your mods (JIP LN NVSE, JohnnyGuitar NVSE
+and others). It is a first experiment, and it is off unless you start with
+
+  ./play.sh --mods --script-extender          (or: ./play.sh --mod-manager --script-extender)
+
+What it needs:
+- The GOG version of the game (1.4.0.525, English). The script extender and its plugins read
+  and patch the code in the game's FalloutNV.exe, and Steam's copy keeps that code encrypted.
+  With a Steam copy this mode says so and does not start; without --script-extender MCI plays a
+  Steam copy as before.
+- xNVSE in your game's folder, installed as its own instructions say (nvse_1_4.dll beside
+  FalloutNV.exe). MCI contains no part of xNVSE or of any plugin: the files are yours.
+- The plugin DLLs where xNVSE looks for them, in Data/NVSE/Plugins. With --mods those are the
+  ones in the game's own Data folder, those of the mods you installed with --install-mods, and
+  those in NVSE/Plugins in your "my mods" folder, all together. With --mod-manager: the game's
+  own Data folder.
+- A mod whose installer asks for the script extender may refuse to install with --install-mods,
+  which does not know about this mode. Unpack such a mod yourself and put its files in
+  "my mods".
+- Wine with its 32-bit Windows files (the plugins use its 32-bit C runtime), and the program
+  objdump (package binutils). Some distributions keep Wine's 32-bit files in a package of their
+  own. If your Wine is in an unusual place, name the full path of the folder that holds its
+  i386-windows files in MOJAVE_CI_SE_RUNTIME.
+  ./play.sh --mods --script-extender --check names the first of these that is missing, or says
+  where it found them. It does not check the plugins.
+
+What to expect:
+- The game's threads run one at a time in this mode, so it is slower than normal play. Running
+  them side by side with a script extender is not safe yet, and this mode does not allow it.
+- MCI's own fixes are off in this mode, whatever your settings say.
+- Tried so far by its developers only, on one laptop, with xNVSE 6.4.8 and the mods of the
+  Viva New Vegas base list: 31 of that list's 32 plugin DLLs load. With them the game was
+  started through play.sh, in a window, with the sound on at volume 0 (nobody heard it): a
+  save from an earlier start in this mode was loaded, the player walked a short way, and the
+  game was saved and quit normally. That round ran once with this version.
+- DepthResolve.dll ends the game: it needs a function of the graphics driver that MCI does
+  not have. Leave it out: take it out of the game's Data/NVSE/Plugins and of "my mods", and
+  do not install its mod with --install-mods.
+- Speed was measured only with an earlier version of this mode, in one place, without sound
+  and with a clock made for tests: a frame took 1.11 times as long with the 31 DLLs as
+  without mods, both with the threads one at a time. Against normal play it was not measured.
+- A start can stop with "would block forever" in the log. Then start again. The developers
+  saw such a stop three times. This build has a change against its likely cause; whether that
+  is enough is not known yet.
+- When you quit, MCI ends the game without the game's own clean-up. Settings you changed in
+  the game's menu are written first, but the game's last write of its settings is left out,
+  and a plugin that saves something only at that moment does not get to save it.
+- Never tried: long play, other mod lists and plugin versions, other graphics cards, other
+  versions of Wine than 11.23.
+- A plugin's own error can end the game. So can a Windows function this mode does not offer;
+  others are answered with 0 and the game goes on, so a mod may also work wrongly without a
+  stop. The log names these functions.
+- Files that plugins write while you play (their logs and settings) are gone when the game
+  ends. Saves and FalloutPrefs.ini are kept.
+- Memory that plugins give back is not used again, so a long session may run out of it. Save
+  often, in new slots.
+- Saves made in this mode are kept with your mods saves (with --mod-manager: with that mode's
+  saves), apart from your plain MCI saves, with the script extender's own file (.nvse) beside
+  each. Before the first start in this mode, play.sh keeps one copy of those saves as they
+  are, in "Saves before script extender" beside them.
+- A plugin DLL is a program that runs on your PC with your rights, here as in the original game:
+  use only mods you trust.
+Please report what works and what stops, with the log (below).
 
 
 Your files
 ----------
-Everything nv-rs keeps is in its own folder:
+Everything MCI keeps is in its own folder:
 
-  ~/.local/share/nv-rs (or $XDG_DATA_HOME/nv-rs when that is set)
+  ~/.local/share/mojave-ci (or $XDG_DATA_HOME/mojave-ci when that is set)
 
   game-folder.txt                         the game folder it remembers
-  game/Documents/My Games/FalloutNV/Saves your nv-rs saves (normal saves of the game)
+  game/Documents/My Games/FalloutNV/Saves your MCI saves (normal saves of the game)
   logs                                    what the program said, the newest 10 starts
   reports                                 problem reports (F12 in the game)
 
-Keep that folder a plain folder: if it (or a folder in it) is a link, nv-rs refuses to write
-there and says so. To remove nv-rs, delete the folder you extracted and that folder (your nv-rs
+Keep that folder a plain folder: if it (or a folder in it) is a link, MCI refuses to write
+there and says so. To remove MCI, delete the folder you extracted and that folder (your MCI
 saves go with it).
 
 
 What doesn't work yet
 ---------------------
-- Everything in "What this build can do today".
-- Script extenders: nv-rs has none. Mods that need xNVSE or one of its plugins (.dll files, such
-  as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those files are not used.
+- What is listed as missing under "What this build can do today".
+- Script extenders: MCI has none of its own. In normal play, mods that need xNVSE or one of its
+  plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those
+  files are not used. An experimental mode loads your own script extender instead: see "Script
+  extender mods" above.
 - What the Windows preview's READ ME lists (some game pads), and anything Linux-only nobody has
   seen yet.
 - Only x86_64 builds: no ARM Linux build yet.
@@ -155,15 +236,18 @@ Reporting a problem
 -------------------
 https://github.com/phase-1ne/mojave-ci/issues
 
-At its first start the launcher asks whether crash reports may be sent to nv-rs's developers
+At its first start the launcher asks whether crash reports may be sent to MCI's developers
 through Sentry (sentry.io): nothing is sent without your yes, and Settings, Crash reports, changes
 the answer. A report sent is the one kept in the reports folder, and includes where you were in
 the game (its log's F12 and hitch lines) and the place and note of an F12 report made in that
-run; envelope.txt in its folder is what was sent, or would have been.
+run. When MCI sends a report, or tries to, envelope.txt in the report's folder shows what was
+sent. A test build (the package's name ends in -test) cannot send at all: the launcher asks all
+the same, says "This copy cannot send yet.", and sends nothing whatever you answer. Your answer
+is kept in MCI's own folder, so it also holds for a later package that can send.
 
 Say that it is the Linux preview, your distribution and its version, your graphics card and
 driver, and how you installed the game (Steam, Flathub or Snap Steam, Heroic, Lutris, copied).
-If the game stopped, the launcher (nv-rs) keeps a crash report in the reports folder above (a
+If the game stopped, the launcher (mojave-ci) keeps a crash report in the reports folder above (a
 crash-<date and time> folder, your user name and folder names taken out of it): attach its
 report.txt and log.txt. Otherwise attach the newest game-*.log from the logs folder above.
 Attach the report folder from reports too if you made one with F12. Logs can show your user

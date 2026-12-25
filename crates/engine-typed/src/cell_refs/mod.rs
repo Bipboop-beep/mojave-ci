@@ -20,8 +20,7 @@
 //! anything else is called through its slot as the exe calls it): `TESObjectREFR`'s vtable
 //! (`0102f55c`) holds `0047c850` at 0x100, `005725b0` at 0x224 and `0043fcd0` at 0x1d0.
 //! `Script::InitActionList` and the slot 0x224 body are typed here and registered at their
-//! addresses. `SetActionFlag` (`005ac750`) and the cell's state (`004512a0`) can be replaced by a
-//! fix or a built-in extender: called by address.
+//! addresses. `SetActionFlag` (`005ac750`) and the cell's state (`004512a0`) are called by address.
 //!
 //! The model loader's queue of each reference (`ModelLoader::QueueReference`, `00444850`, most of
 //! the pass's time) is typed in [`queue`] and registered at its address, so the pass, which calls
@@ -578,7 +577,7 @@ const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const GAME_LOADER_FLAGS: u32 = 0x244;
 /// A reference's `ExtraDataList` (`005d43c0` answers `reference + 0x44`).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
-/// `Script::SetActionFlag` (Xbox PDB), `(reference, extra data list, flag)`: overridable.
+/// `Script::SetActionFlag` (Xbox PDB), `(reference, extra data list, flag)`.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// The reference classes' slots: an actor's test (0x100), the actor's step (0x240), the type test
 /// (0x224) and its step (0x260), the 3D (0x1d0).

@@ -1834,21 +1834,10 @@ pub fn fn_00969930(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         if reference == 0 {
             continue;
         }
-        let jip_position = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            match e.site(0x0096_99c5, &[reference]) {
-                Some(0) => continue,
-                answer => answer,
-            }
-        } else {
-            None
-        };
         let (distance, radius) = e.with_stack(0x40, |e, frame| {
             let work = frame.addr() + 0x1c;
             let difference = frame.addr() + 0x10;
-            let position = match jip_position {
-                Some(position) => position,
-                None => e.vcall(reference, 0x1f4, &args![]).u32(),
-            };
+            let position = e.vcall(reference, 0x1f4, &args![]).u32();
             for word in 0..3 {
                 let value = e.mem.u32(position + 4 * word);
                 e.mem.set_u32(work + 4 * word, value);
@@ -2011,20 +2000,11 @@ fn hardcore_limit(e: &mut Engine, setting: u32, time_scale: f32, divisor: f64) -
 /// `PlayerCharacter::UpdateHardcoreMode` (Xbox PDB).
 pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let the_player = player(e);
-    let jip_answer = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0096_9c41, &[the_player.addr()])
-    } else {
-        None
-    };
-    let in_state = match jip_answer {
-        Some(answer) => answer & 0xff != 0,
-        None => typed_call!(
-            crate::game_update::FAMILY,
-            0x005a_03f0,
-            crate::game_update::readers::controls_disabled(e, crate::word_as(the_player), 4u32)
-        ),
-    };
-    if in_state {
+    if typed_call!(
+        crate::game_update::FAMILY,
+        0x005a_03f0,
+        crate::game_update::readers::controls_disabled(e, crate::word_as(the_player), 4u32)
+    ) {
         return;
     }
     let time_scale = typed_call!(

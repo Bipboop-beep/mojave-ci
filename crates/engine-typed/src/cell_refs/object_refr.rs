@@ -1182,24 +1182,13 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         crate::dispatch::forward::tesobjectrefr_forward_7(e, crate::word_as(this))
     );
 
-    // JIP LN NVSE's `DestroyRefrHook` (step 3.9 H24, JIP's own) replaces this call
-    // (`0x55A488`): it drops the reference's own name, model path and aux variables and answers
-    // the same furniture test; the seam answers it. One load while JIP is not installed.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0055_a488, &[me])
-    } else {
-        None
-    };
-    let is_furniture = match jip {
-        Some(answer) => answer & 0xff != 0,
-        None => typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0056_8680,
-            crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(this))
-        )
-        .into_ret()
-        .bool(),
-    };
+    let is_furniture = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8680,
+        crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(this))
+    )
+    .into_ret()
+    .bool();
     if is_furniture {
         typed_call!(
             crate::game_update::FAMILY,

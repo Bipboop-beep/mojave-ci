@@ -984,7 +984,6 @@ pub fn combat_formulas_calc_weapon_damage(
         }
     }
 
-    // By address: JIP LN NVSE replaces `00646d00` (its G84; `overridable.tsv`).
     let condition_mult = e.call(0x0064_6d00, &args![x87_quiet(health_ratio)]).f32();
     let mut perk_mult = 1.0f32;
     let attacker = dynamic_cast(e, owner, TYPE_ACTOR_VALUE_OWNER, TYPE_ACTOR);
@@ -3025,8 +3024,8 @@ mod tests {
         assert_eq!(damage, 8.0);
     }
 
-    /// The condition factor (`00646d00`, which JIP LN NVSE's G84 replaces) is called by address
-    /// with the condition, so what is registered there is what counts.
+    /// The condition factor (`00646d00`) is called by address with the condition, so what is
+    /// registered there is what counts.
     #[test]
     fn calc_weapon_damage_takes_the_condition_factor_by_address() {
         let (mut e, owner) = damage_world();

@@ -18,9 +18,8 @@
 //! other families' typed functions are typed calls too (the leaves, the AI queries' package, type,
 //! body and cell, the forms' package flags and makers, the reference's state word and hour, the
 //! extra data's follower removal and sequence word, the animation groups, the weapon and player
-//! readers, the allocation and `__RTDynamicCast`). `005ac750` stays a call by address, as a fix can
-//! override it. Every slot is called through the slot, and every other callee by address, as the
-//! exe calls it.
+//! readers, the allocation and `__RTDynamicCast`). Every slot is called through the slot, and
+//! every other callee by address, as the exe calls it.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The one computed float is the calendar's hour less 1.0 (`FSUB` of the double at `01012070`,

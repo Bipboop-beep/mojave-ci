@@ -1,6 +1,5 @@
 //! The actor's hit effects (batch ai-004, `engine_typed::ai::actor_p2_hit`) against their
-//! translations: the impact sounds (`0088e1e0`) and the hit effects (`0088e8d0`), the latter with
-//! JIP LN NVSE's G120 seam (`0088ebaa`) off and on.
+//! translations: the impact sounds (`0088e1e0`) and the hit effects (`0088e8d0`).
 //!
 //! The world of a case: an actor with its base form, process and cell, a target with its process,
 //! actor value owner and second object, the impact data with its sound member, a collidable whose
@@ -10,7 +9,6 @@
 //! The functions those families hold, and the translations of `0056f930` and `00c7fa90`, run on
 //! both sides.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf::LEAVES;
@@ -101,7 +99,6 @@ const COLLISION_RECORD: u32 = 15;
 const DISTANCE: u32 = 16;
 const HOLDER: u32 = 17;
 const TES_OBJECT: u32 = 18;
-const SITE: u32 = 19;
 const LIST: u32 = 20;
 const RESULTS: u32 = 24;
 const WORD: u32 = 0x40;
@@ -334,12 +331,6 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .assert_same();
 }
 
-/// G120's handler: the tag's word as the impact data, none for `u32::MAX`.
-fn g120(e: &mut Engine, _: &[u32]) -> Option<u32> {
-    let entry = answer(e, SITE);
-    (entry != u32::MAX).then_some(entry)
-}
-
 /// The hit effects' callees by address that answer a word, a float or nothing.
 fn hit_stand_ins(e: &mut Engine) {
     let words: [(u32, AbiFn); 22] = [
@@ -443,23 +434,15 @@ fn hit_stand_ins(e: &mut Engine) {
 /// The hit effects' world. Cases: 0 a melee hit the actor does not allow; 1 no damage; 2 the
 /// player's hit, hidden by the visibility test; 3 the whole path (the weapon's impact data, the
 /// decal with a hit body part, the spurt with the collision record's object, the second decal
-/// on the third result after one without a node and one the form test turns down, on armor) with
-/// G120's handler there but JIP's fixes off; 4 a melee hit with the material flag on a crowded
-/// combat (the default sound set, no decal for the melee test, the spurt, no second decal); 5
-/// the handler's impact data within range (no 3D, no name: nothing more); 6 the handler
-/// declining (the weapon's impact data; the spurt, the second distance too far); 7 the handler's
-/// null impact data (the default sound set, no collected objects, no body part data).
+/// on the third result after one without a node and one the form test turns down, on armor); 4
+/// a melee hit with the material flag on a crowded combat (the default sound set, no decal for
+/// the melee test, the spurt, no second decal); 5 the weapon's impact data within range (no 3D,
+/// no name: nothing more); 6 the weapon's impact data and the spurt, the second distance too
+/// far; 7 no weapon (the default sound set, no collected objects, no body part data).
 fn hit_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     let variant = case.word(0);
     common(e);
     hit_stand_ins(e);
-    let fixes = matches!(variant, 5..=7);
-    e.set_jip_patches(if fixes {
-        jip_patches::INSTALLED | jip_patches::FIXES
-    } else {
-        jip_patches::INSTALLED
-    });
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0088_ebaa), g120);
     let (actor, base) = actor(e, 0);
     let target = object(e, 0x100);
     let owner = vtable(e);
@@ -469,7 +452,7 @@ fn hit_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     answer_slot(e, target, 0x360, u32::from(variant == 3));
     let weapon_entry = e.mem.alloc(0x10);
     e.mem.set_u32(weapon_entry + 8, 0x6200);
-    if variant != 4 {
+    if !matches!(variant, 4 | 7) {
         let process = object(e, 0x10);
         answer_slot(e, process, 0x148, weapon_entry);
         e.mem.set_u32(target + 0x68, process);
@@ -484,15 +467,6 @@ fn hit_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     }
     e.mem.set_u32(member + VT_SLOTS + 0x14, name);
     set_answer(e, ENTRY, impact);
-    set_answer(
-        e,
-        SITE,
-        match variant {
-            6 => u32::MAX,
-            7 => 0,
-            _ => impact,
-        },
-    );
     let cell = e.mem.alloc(0x40);
     e.mem.set_u32(actor + 0x40, cell);
     let cell_object = object(e, 0x10);
@@ -592,7 +566,7 @@ fn hit_world(e: &mut Engine, case: &Case) -> Vec<u32> {
 }
 
 #[test]
-fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
+fn actor_p2_hit_hit_effects_match_the_translation() {
     Diff::new(entry!(
         0x0088_e8d0,
         actor_p2_hit::hit_effects(Ptr, f32, Ptr)

@@ -49,8 +49,8 @@
 //! unit's own functions that do more than one line. The empty destructor of the stack schedule
 //! (`00483710`) is left out. What stays a call by address: the allocator,
 //! the subclasses' constructors, the location's and target's deleting destructors, the location's
-//! copy, the use weapon data's constructor, the form type's setter (`004f15a0`, which JIP LN may
-//! replace), the idle collection's constructor, deleting destructor, copy and compare slots, the
+//! copy, the use weapon data's constructor, the form type's setter (`004f15a0`),
+//! the idle collection's constructor, deleting destructor, copy and compare slots, the
 //! conditions' copy and compare, the location's and event actions' compares, the linked reference
 //! (`00569b80`), the assert, the count `GetAcquireRadius` takes for type 0xc (`00676280`), `InitItem`'s loader
 //! warning count, its location's, conditions', idle collection's and event actions'
@@ -58,8 +58,6 @@
 //! setter; the data object's deleting destructor and `InitItem`
 //! and copy and compare slots, the combat style's compare slot and the form's name and change slots
 //! are called through their slots (each class has its own).
-//! JIP LN's H16 seam in `CreatePackage` (`00670c30`, the combat controller's size while JIP LN
-//! is installed) runs where it does.
 //!
 //! Floats: the dialogue data's `fFov` is moved through the exe's `FLD`/`FSTP` (a signalling NaN
 //! quieted; 1.0 when there is none); the acquire radius is the target's float as `FLD` loads it,
@@ -88,7 +86,7 @@ const COMBAT_STYLE: u32 = 0x48;
 const EVENT_ACTIONS: [u32; 3] = [0x4c, 0x5c, 0x6c];
 const REF_COUNT: u32 = 0x7c;
 /// The vtable the constructor stores, the form type it sets and the form type's setter (`ECX` = the
-/// form: the type; JIP LN may replace it, so it is called by address).
+/// form: the type; called by address).
 const PACKAGE_VTABLE: u32 = 0x0106_847c;
 const PACKAGE_FORM_TYPE: u8 = 0x49;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
@@ -392,17 +390,7 @@ pub fn create_package(e: &mut Engine, package_type: i32) -> u32 {
     let package = match package_type {
         -1 | 9 | 0x11 | 0x28 => 0,
         0xf | 0x1c => allocate_and_construct(e, 0xd0, 0x009e_dbc0, &[]),
-        // 00670c30: JIP's H16 (its own) makes the combat controller 0x18C bytes (its excluded
-        // actions word at +0x188); the seam answers the size (no words). One load while JIP is
-        // not installed.
-        0x12 => {
-            let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x0067_0c30, &[]).unwrap_or(0x188)
-            } else {
-                0x188
-            };
-            allocate_and_construct(e, size, 0x0097_d3a0, &[0, 0, 0])
-        }
+        0x12 => allocate_and_construct(e, 0x188, 0x0097_d3a0, &[0, 0, 0]),
         0x15 => allocate_and_construct(e, 0x88, 0x009e_c5d0, &[]),
         0x16 => allocate_and_construct(e, 0xac, 0x009f_0e00, &[0, 0, 0]),
         0x17 => allocate_and_construct(e, 0x9c, 0x009f_91b0, &[]),

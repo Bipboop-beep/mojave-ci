@@ -3432,16 +3432,8 @@ pub fn fn_008ab3a0(e: &mut Engine, this: Ptr<Actor>, buffer: u32) {
         for (offset, size) in FORMAT_FIELDS_V9 {
             e.call(BUFFER_READ, &args![buffer, this.addr() + offset, size]);
         }
-        // JIP LN NVSE's game patch at `0x8AB6D9` (step 3.9-GE, PLAN-3.9 G63) replaces these two
-        // calls (which clear bits 0x80000000 and 0x40000000 of the flag word `+0x140` just read):
-        // JIP clears its own flag bytes `+0x105`/`+0x106` and only bit 0x40000000. The seam
-        // answers whether the calls are replaced. One load while JIP is not installed.
-        if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED == 0
-            || e.site(0x008a_b6d9, &[this.addr()]).is_none()
-        {
-            e.call(0x008c_1ac0, &args![this, 0u32]);
-            e.call(0x008c_1b50, &args![this, 0u32]);
-        }
+        e.call(0x008c_1ac0, &args![this, 0u32]);
+        e.call(0x008c_1b50, &args![this, 0u32]);
     }
     if version(e) >= 0xd {
         let (offset, size) = FORMAT_FIELD_V13;
@@ -11034,19 +11026,6 @@ mod tests {
         );
     }
 
-    thread_local! {
-        /// What JIP's seam at `0x8AB6D9` was asked (its words and the calls logged before), and
-        /// what it answers.
-        static G63_ASKED: RefCell<Vec<(Vec<u32>, usize)>> = const { RefCell::new(Vec::new()) };
-        static G63_ANSWER: Cell<Option<u32>> = const { Cell::new(None) };
-    }
-
-    fn at_actor_flags_loaded(e: &mut Engine, a: &[u32]) -> Option<u32> {
-        let logged = e.call_log.as_ref().map_or(0, Vec::len);
-        G63_ASKED.with(|s| s.borrow_mut().push((a.to_vec(), logged)));
-        G63_ANSWER.with(Cell::get)
-    }
-
     /// An engine ready for a load of save version `version` (everything `008ab3a0` calls answered
     /// plainly, the two flag calls included): the engine, the actor and the buffer.
     fn load_engine(version: u32) -> (Engine, Ptr<Actor>, u32) {
@@ -11067,84 +11046,29 @@ mod tests {
         (e, actor, buffer)
     }
 
-    /// A version 9 load (the block of the two flag calls) with JIP's word `word` and a seam
-    /// handler answering `answer`: what the seam was asked and the calls.
-    fn load_v9_with_jip(
-        word: u32,
-        answer: Option<u32>,
-    ) -> (Ptr<Actor>, Vec<(Vec<u32>, usize)>, Vec<(u32, Vec<u32>)>) {
-        load_with_jip(9, word, answer)
-    }
-
-    /// [`load_v9_with_jip`] for save version `version`.
-    fn load_with_jip(
-        version: u32,
-        word: u32,
-        answer: Option<u32>,
-    ) -> (Ptr<Actor>, Vec<(Vec<u32>, usize)>, Vec<(u32, Vec<u32>)>) {
-        use engine_core::extend::{Owner, SiteSlot};
-        let (mut e, actor, buffer) = load_engine(version);
-        e.on_site(
-            SiteSlot::new(Owner::Jip, 0x008a_b6d9),
-            at_actor_flags_loaded,
-        );
-        G63_ASKED.with(|s| s.borrow_mut().clear());
-        G63_ANSWER.with(|c| c.set(answer));
-        e.set_jip_patches(word);
+    /// A version 9 load clears the two actor flags right after the fields of that version; an
+    /// older one leaves them.
+    #[test]
+    fn buffer_load_clears_the_two_flags_from_version_9() {
+        let (mut e, actor, buffer) = load_engine(9);
         e.call_log = Some(vec![]);
         e.call(0x008a_b3a0, &args![actor, buffer]);
         let log = calls(&mut e);
-        (actor, G63_ASKED.with(|s| s.take()), log)
-    }
-
-    /// JIP's seam at `0x8AB6D9` (G63): not asked while JIP is not installed (the word 0, or any
-    /// bit but `INSTALLED`), and the two flag calls run as in the exe.
-    #[test]
-    fn buffer_load_jip_flag_seam_off() {
-        use engine_core::extend::jip_patches;
-        for word in [
-            0,
-            jip_patches::FIXES | jip_patches::IGNORE_DTDR_FIX | jip_patches::NPC_PERKS,
-        ] {
-            let (actor, asked, log) = load_v9_with_jip(word, Some(0));
-            assert!(asked.is_empty(), "{word:x}");
-            assert_eq!(called(&log, 0x008c_1ac0), vec![vec![actor.addr(), 0]]);
-            assert_eq!(called(&log, 0x008c_1b50), vec![vec![actor.addr(), 0]]);
-        }
-    }
-
-    /// JIP installed: the seam is asked with the actor right after the version 9 fields; it
-    /// answering nothing leaves the two calls, an answer replaces them.
-    #[test]
-    fn buffer_load_jip_flag_seam_on() {
-        use engine_core::extend::jip_patches;
-        let (actor, asked, log) = load_v9_with_jip(jip_patches::INSTALLED, None);
-        assert_eq!(asked.len(), 1);
-        assert_eq!(asked[0].0, vec![actor.addr()]);
         let last_read = log
             .iter()
             .rposition(|(addr, a)| *addr == BUFFER_READ && a[1] == actor.addr() + 0x140)
             .expect("the flag word was read");
-        assert!(asked[0].1 > last_read, "after the flag word is read");
-        assert_eq!(log[asked[0].1].0, 0x008c_1ac0, "the calls run on");
+        let first = log
+            .iter()
+            .position(|(addr, _)| *addr == 0x008c_1ac0)
+            .expect("the first flag is cleared");
+        assert!(first > last_read);
         assert_eq!(called(&log, 0x008c_1ac0), vec![vec![actor.addr(), 0]]);
         assert_eq!(called(&log, 0x008c_1b50), vec![vec![actor.addr(), 0]]);
-        let (actor, asked, log) =
-            load_v9_with_jip(jip_patches::INSTALLED | jip_patches::FIXES, Some(0));
-        assert_eq!(asked.len(), 1);
-        assert_eq!(asked[0].0, vec![actor.addr()]);
-        assert!(called(&log, 0x008c_1ac0).is_empty());
-        assert!(called(&log, 0x008c_1b50).is_empty());
-    }
-
-    /// JIP installed with the fixes, a version 8 save (no version 9 block): the seam is not asked
-    /// and neither flag call runs, as in the exe.
-    #[test]
-    fn buffer_load_jip_flag_seam_version_8() {
-        use engine_core::extend::jip_patches;
-        let (_, asked, log) =
-            load_with_jip(8, jip_patches::INSTALLED | jip_patches::FIXES, Some(0));
-        assert!(asked.is_empty());
+        let (mut e, actor, buffer) = load_engine(8);
+        e.call_log = Some(vec![]);
+        e.call(0x008a_b3a0, &args![actor, buffer]);
+        let log = calls(&mut e);
         assert!(called(&log, 0x008c_1ac0).is_empty());
         assert!(called(&log, 0x008c_1b50).is_empty());
     }

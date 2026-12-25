@@ -1,4 +1,4 @@
-//! Importing saves: the player's saves COPIED into nv-rs's own folder, never moved, never changed
+//! Importing saves: the player's saves COPIED into MCI's own folder, never moved, never changed
 //! where they are. One rule on every system, play.sh's (`copy_saves` there): each save (`.fos`)
 //! goes with its script extender co-save (`.nvse`, same name) when there is one; the same save
 //! already there (and the same co-save, or none on either side) is left alone; a different save

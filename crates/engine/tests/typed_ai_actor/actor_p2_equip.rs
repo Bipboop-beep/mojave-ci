@@ -8,11 +8,8 @@
 //! marker. The case's bits pick the stand-ins' answers (each named below). Every callee that is
 //! no AI member is a stand-in answering its word; the speed flags' clear (`00884f80`), the AI
 //! family's members (but [`SIBLING_STAND_INS`] in the tests that leave the family unnamed), the
-//! form type, the leaves and the trivial bodies run as the translations on both sides. A case with
-//! [`SEAMS`] puts a handler at each of the four seams (JIP's fixes bit on): with [`TAKES`] each
-//! answers [`SEAM_WORD`]'s word, else passes.
+//! form type, the leaves and the trivial bodies run as the translations on both sides.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -20,9 +17,8 @@ use engine_typed::ai::{actor_p2_equip, AI};
 
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
-/// The stand-ins' answers (one word a tag) and the seams' answer.
+/// The stand-ins' answers (one word a tag).
 const ANSWERS: u32 = 0x0300_0000;
-const SEAM_WORD: u32 = ANSWERS + 0xffc;
 const PLAYER: u32 = 0x011d_ea3c;
 
 /// The case word: the item's form type in the low byte, then these.
@@ -30,8 +26,6 @@ const MANY: u32 = 1 << 7;
 const IS_PLAYER: u32 = 1 << 8;
 const NO_PROCESS: u32 = 1 << 9;
 const EXTRA: u32 = 1 << 10;
-const SEAMS: u32 = 1 << 11;
-const TAKES: u32 = 1 << 12;
 const FLAG_C: u32 = 1 << 15;
 /// In menu mode (and the actor's slot 0x22c, the third-person byte).
 const A_MENU: u32 = 1 << 16;
@@ -240,11 +234,6 @@ fn float<const TAG: u32>(e: &mut Engine, _: &[u32]) -> Ret {
 fn slot<const SLOT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     let vt = e.mem.u32(a[0]);
     ret(e.mem.u32(vt + VT_SLOTS + SLOT))
-}
-
-/// A seam's handler: [`SEAM_WORD`]'s word, or none for `u32::MAX`.
-fn seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(e.mem.u32(SEAM_WORD)).filter(|w| *w != u32::MAX)
 }
 
 /// An object of `size` bytes with its own vtable of stand-in slots answering 0.
@@ -502,24 +491,6 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
     set_slot(e, process, 0x4d8, bit(case, A_SITS));
     let controller = maybe(e, 0x10);
     set_slot(e, process, 0x28c, controller);
-    // The seams.
-    if case & SEAMS != 0 {
-        e.set_jip_patches(jip_patches::FIXES);
-        for slot in [
-            SiteSlot::new(Owner::Nvse, 0x0088_caeb),
-            SiteSlot::new(Owner::Nvse, 0x0088_cb97),
-            SiteSlot::new(Owner::Nvse, 0x0088_cd11),
-            SiteSlot::new(Owner::Jip, 0x0088_dcdc),
-        ] {
-            e.on_site(slot, seam);
-        }
-    }
-    let word = if case & TAKES != 0 {
-        bit(case, A_USE)
-    } else {
-        u32::MAX
-    };
-    e.mem.set_u32(SEAM_WORD, word);
     World {
         actor,
         item,
@@ -632,8 +603,8 @@ const QUEUE_EQUIP: [u32; 10] = [
     0x33 | A_SAVE,
     0x33 | IS_PLAYER,
     0x19,
-    0x1d | SEAMS,
-    0x2f | SEAMS | TAKES,
+    0x1d,
+    0x2f,
     0x10,
 ];
 const QUEUE_UN_EQUIP: [u32; 6] = [
@@ -665,12 +636,12 @@ fn actor_p2_equip_queues_or_equips_at_once() {
 
 /// `EquipObject`'s cases, by form type: the locked equipment and the restricted ammo; armor's
 /// power armour, cannot-wear and worn refusals, the broken, NaN and good health, the use test
-/// refused, and `AddWornItem`'s seam off and taking the call; the torch; type 0x1a; the weapon's
-/// count, broken and good health and its seam; type 0x33 and its seam; the ammo's clip count, its
-/// notification and no storage; food eaten or refused; the book read or not; the potion's poison
-/// choice, drink and statistic; an unsupported type with the player's notification.
-const EQUIP: [u32; 29] = [
-    0x18 | SEAMS | TAKES,
+/// refused or passed; the torch; type 0x1a; the weapon's count, broken and good health; type 0x33;
+/// the ammo's clip count, its notification and no storage; food eaten or refused; the book read
+/// or not; the potion's poison choice, drink and statistic; an unsupported type with the player's
+/// notification.
+const EQUIP: [u32; 28] = [
+    0x18,
     0x29 | A_BLOCK,
     0x18 | IS_PLAYER,
     0x18 | EXTRA | A_REFUSE | IS_PLAYER | A_TRAINED,
@@ -679,16 +650,15 @@ const EQUIP: [u32; 29] = [
     0x18 | A_HELD | EXTRA | A_POISON | IS_PLAYER | A_TRAINED,
     0x18 | A_HELD | A_HEALTH | A_USE,
     0x18 | A_HELD | A_HEALTH | A_USE | IS_PLAYER | A_TRAINED | A_NONE,
-    0x18 | A_HELD | A_HEALTH | A_USE | SEAMS,
-    0x18 | A_HELD | A_HEALTH | A_USE | SEAMS | TAKES | IS_PLAYER | A_TRAINED,
+    0x18 | A_HELD | A_HEALTH | A_USE | IS_PLAYER | A_TRAINED,
     0x1e | A_HELD | A_USE | IS_PLAYER | A_MENU | A_TRAINED,
     0x1e | A_HELD | IS_PLAYER | A_TRAINED,
     0x1a | A_HELD | A_USE | A_NONE,
     0x28 | MANY | A_HELD | A_HEALTH,
     0x28 | A_HELD | IS_PLAYER | A_TRAINED | FLAG_C,
-    0x28 | A_HELD | A_HEALTH | SEAMS | TAKES,
+    0x28 | A_HELD | A_HEALTH,
     0x33 | A_HELD,
-    0x33 | A_HELD | SEAMS | TAKES | A_USE,
+    0x33 | A_HELD | A_USE,
     0x29 | A_HELD | A_USE,
     0x29 | MANY | A_HELD | A_POISON | A_NONE,
     0x1d | A_HELD,
@@ -729,16 +699,15 @@ const UN_EQUIP: [u32; 10] = [
 ];
 /// The removal's cases: with container changes and an enchantment, without either, no item.
 const REMOVE: [u32; 3] = [0x18 | EXTRA, 0x18 | A_NONE, NO_ITEM];
-/// `AddWornItem`'s cases: an occupant taken off (the player's with JIP's G14 seam off, passing
-/// and answering), blocked; the weapon replacing a held one (with its mods), blocked, none held
+/// `AddWornItem`'s cases: an occupant taken off, blocked, the player's (the use tests refusing
+/// and passing); the weapon replacing a held one (with its mods), blocked, none held
 /// for the player, the same one held; the ammo; the NPC's worn object with the refraction; no
 /// biped model.
-const ADD_WORN: [u32; 12] = [
+const ADD_WORN: [u32; 11] = [
     0x18 | A_SLOTS,
     0x18 | A_SLOTS | A_BLOCK,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS | TAKES,
-    0x18 | A_SLOTS | IS_PLAYER | SEAMS | TAKES | A_USE,
+    0x18 | A_SLOTS | IS_PLAYER,
+    0x18 | A_SLOTS | IS_PLAYER | A_USE,
     0x28 | A_HELD | EXTRA | A_USE | A_POISON,
     0x28 | A_HELD | A_BLOCK,
     0x28 | IS_PLAYER,

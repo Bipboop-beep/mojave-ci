@@ -486,29 +486,11 @@ fn set_info_inventory_action(
             set_info_action_setting(e, setting);
             *display_mask |= 2;
         } else {
-            // JIP LN NVSE's G06 at `0x0077765A` (group GH2's row and handler; JIP's own,
-            // "Recognize custom ashpile activators"): JIP's 14 bytes there replace the two
-            // compares of the base form with the ash and goo pile activators by a test of the
-            // base's ash pile bit and jump to the `JZ` at `0x777675`. The seam with the reference
-            // answers it: a low byte of 1 (an ash pile) takes the compares' "equal" path, 0 goes
-            // on to the target type test at `0x777677`. One load while JIP is not installed.
-            let jip_ash_pile = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            {
-                e.site(0x0077_765a, &[reference.addr()])
-            } else {
-                None
-            };
-            let ash_pile = match jip_ash_pile {
-                Some(answer) => answer & 0xff != 0,
-                None => {
-                    let first_base =
-                        typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    first_base == e.mem.u32(0x011c_a27c) || {
-                        let second_base =
-                            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                        second_base == e.mem.u32(0x011c_a280)
-                    }
-                }
+            let first_base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+            let ash_pile = first_base == e.mem.u32(0x011c_a27c) || {
+                let second_base =
+                    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+                second_base == e.mem.u32(0x011c_a280)
             };
             let special =
                 ash_pile || (target_type == 2 && (form_type == 0x2a || form_type == 0x2b));
@@ -2844,17 +2826,6 @@ pub fn fn_00775230(e: &mut Engine, this: Ptr<HUDMainMenu>) -> Ptr {
     Ptr::new(selected)
 }
 
-/// A HUD corner message record's layout: its text buffer, then the icon path and the sound name
-/// (0x104 bytes each) and the display time (`f32`). The exe's text buffer is 0x104 bytes (record
-/// 0x310); JIP LN NVSE's G10 ("Increase corner message max text length to 0x203 characters", a
-/// fix row: 16 bytes in `fn_00775380`, `DoIdle` and `HideMessage`) makes it 0x204 (record 0x410),
-/// moving the icon, sound and time 0x100 later. The icon and sound buffers stay 0x104 bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct CornerMessage {
-    /// The text buffer's size (and the text copy's limit).
-    text: u32,
-}
-
 // Typed from 00775380
 /// Queues a HUD corner message, choosing its default icon from the PC jump table when no path is
 /// supplied.
@@ -2872,13 +2843,12 @@ pub fn fn_00775380(
     if text.is_null() {
         return false;
     }
-    // JIP LN NVSE's G10 at `0x007753B8` (group GA's row and handler, a fix row): the record's
-    // layout, the exe's or JIP's 0x203-character one ([`CornerMessage`]).
-    let layout = CornerMessage::at(e, 0x0077_53b8);
+    // The record (0x310 bytes): the text, the icon path (+0x104) and the sound name (+0x208),
+    // 0x104 bytes each, then the display time in seconds (+0x30C, a float).
     let record = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(layout.size()))
+        crate::crt::crt_a::operator_new(e, crate::word_as(0x310_u32))
     )
     .into_ret()
     .u32();
@@ -2888,18 +2858,18 @@ pub fn fn_00775380(
         crate::crt::game_wrappers::strcpy_s(
             e,
             crate::word_as(record),
-            crate::word_as(layout.text),
+            crate::word_as(0x104_u32),
             crate::word_as(text)
         )
     );
-    e.mem.set_f32(record + layout.time(), quiet_f32(duration));
+    e.mem.set_f32(record + 0x30c, quiet_f32(duration));
     if !icon_path.is_null() && e.mem.u8(icon_path.addr()) != 0 {
         typed_call!(
             crate::crt::FAMILY,
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(
                 e,
-                crate::word_as(record + layout.icon()),
+                crate::word_as(record + 0x104),
                 crate::word_as(0x104_u32),
                 crate::word_as(icon_path)
             )
@@ -2919,7 +2889,7 @@ pub fn fn_00775380(
                 0x0040_6d30,
                 crate::crt::game_wrappers::strcpy_s(
                     e,
-                    crate::word_as(record + layout.icon()),
+                    crate::word_as(record + 0x104),
                     crate::word_as(0x104_u32),
                     crate::word_as(path)
                 )
@@ -2927,14 +2897,14 @@ pub fn fn_00775380(
         }
     }
     if sound_name.is_null() {
-        e.mem.set_u8(record + layout.sound(), 0);
+        e.mem.set_u8(record + 0x208, 0);
     } else {
         typed_call!(
             crate::crt::FAMILY,
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(
                 e,
-                crate::word_as(record + layout.sound()),
+                crate::word_as(record + 0x208),
                 crate::word_as(0x104_u32),
                 crate::word_as(sound_name)
             )
@@ -2977,7 +2947,7 @@ pub fn fn_00775380(
                     e,
                     crate::word_as(e.mem.u32(menu + 0x8c)),
                     crate::word_as(0xfcc_u32),
-                    crate::word_as(first_record + layout.icon()),
+                    crate::word_as(first_record + 0x104),
                     crate::word_as(1_u32)
                 )
             );
@@ -3051,7 +3021,7 @@ pub fn fn_00775380(
             } else {
                 let first_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
                 let first_record = e.mem.u32(first_node);
-                e.mem.set_f32(first_record + layout.time(), 0.0);
+                e.mem.set_f32(first_record + 0x30c, 0.0);
                 typed_call!(
                     crate::forms::FAMILY,
                     0x005a_e3d0,
@@ -3125,10 +3095,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                     let first_node =
                         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
                     let first_record = e.mem.u32(first_node);
-                    // JIP LN NVSE's G10 at `0x007757B1` (group GA's row): the next record's
-                    // sound and icon places.
-                    let layout = CornerMessage::at(e, 0x0077_57b1);
-                    if e.mem.u8(first_record + layout.sound()) != 0 {
+                    if e.mem.u8(first_record + 0x208) != 0 {
                         let first_node =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
                         let first_record = e.mem.u32(first_node);
@@ -3141,7 +3108,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                                     e,
                                     crate::word_as(player),
                                     crate::word_as(sound),
-                                    crate::word_as(first_record + layout.sound()),
+                                    crate::word_as(first_record + 0x208),
                                     crate::word_as(0_u32),
                                     crate::word_as(0x121_u32),
                                     crate::word_as(0_u32)
@@ -3182,7 +3149,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                             e,
                             crate::word_as(tile),
                             crate::word_as(0xfcc_u32),
-                            crate::word_as(first_record + layout.icon()),
+                            crate::word_as(first_record + 0x104),
                             crate::word_as(1_u32)
                         )
                     );
@@ -4257,30 +4224,6 @@ pub fn hud_main_menu_update_status_mode_ui(
                 )
             );
         }
-    }
-}
-
-/// `SetInfoForRef`'s weapon test at `0x777123` (`MOV ECX,[EBP-0x9C]; CALL 0x47BCF0`: the weapon
-/// is playable, its flag byte +0x100 without 0x80). JIP LN NVSE's G80 (group GA's row and
-/// handler, a fix row: `WriteRelJump(0x777123, RolloverWeaponHook)`, back at `0x77712E` with the
-/// answer in AL) answers the same test and also appends "+" to the name at `0x11D9C48` for a
-/// modded weapon: the seam with the weapon and the reference answers in its low byte. One load
-/// while JIP's fixes are not in.
-fn rollover_weapon_playable(e: &mut Engine, weapon: u32, reference: Ptr) -> bool {
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0077_7123, &[weapon, reference.addr()])
-    } else {
-        None
-    };
-    match jip {
-        Some(answer) => answer & 0xff != 0,
-        None => typed_call!(
-            crate::forms::FAMILY,
-            0x0047_bcf0,
-            crate::forms::fields::test_bit_7_at_100(e, crate::word_as(weapon))
-        )
-        .into_ret()
-        .bool(),
     }
 }
 
@@ -5438,7 +5381,14 @@ pub fn hud_main_menu_set_info_for_ref(
                     )
                     .into_ret()
                     .bool())
-                    && (weapon_form == 0 || !rollover_weapon_playable(e, weapon_form, reference))
+                    && (weapon_form == 0
+                        || !typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_bcf0,
+                            crate::forms::fields::test_bit_7_at_100(e, crate::word_as(weapon_form))
+                        )
+                        .into_ret()
+                        .bool())
                     && (weapon_form != 0 || ammo_form != 0)
                 {
                     displayed = false;
@@ -10063,49 +10013,6 @@ fn rock_it_projectile_item(e: &mut Engine, dropped: u32, _display_mask: &mut u32
     )
     .into_ret()
     .u32()
-}
-
-impl CornerMessage {
-    /// The exe's text buffer.
-    const EXE_TEXT: u32 = 0x104;
-
-    /// The layout at G10's seam `site` (one per function: `0x7753B8`, `0x7714DA`, `0x7757B1`):
-    /// the exe's unless JIP's fixes are in and the seam answers the text buffer's size (words:
-    /// the exe's 0x104). One load while JIP's fixes are not in.
-    ///
-    /// One layout for a record's whole life: JIP registers G10's handler before it sets `FIXES`
-    /// (`game_patches::put_fixes_in`) and an engine made for a thread copies the handlers, so
-    /// with `FIXES` set every seam answers; a seam with no answer then is a broken invariant
-    /// (checked in debug builds), and the exe's layout is the fallback.
-    fn at(e: &mut Engine, site: u32) -> Self {
-        let text = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            let answer = e.site(site, &[Self::EXE_TEXT]);
-            debug_assert!(
-                answer.is_some(),
-                "{site:08x}: JIP's fixes are in but G10's seam has no handler"
-            );
-            answer.unwrap_or(Self::EXE_TEXT)
-        } else {
-            Self::EXE_TEXT
-        };
-        CornerMessage { text }
-    }
-
-    fn icon(self) -> u32 {
-        self.text
-    }
-
-    fn sound(self) -> u32 {
-        self.text + 0x104
-    }
-
-    fn time(self) -> u32 {
-        self.text + 0x208
-    }
-
-    fn size(self) -> u32 {
-        self.text + 0x20c
-    }
 }
 
 /// This module's functions by address.

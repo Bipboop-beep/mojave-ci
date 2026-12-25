@@ -17,9 +17,7 @@
 //! and the leaves; the AI family's own (the controller word, the teammate byte, the
 //! animation, the four floats' reset and `008abfa0`) are typed calls of this family.
 //! `__RTDynamicCast` stays a call by address, as in the family's other modules. Every slot is called
-//! through the slot, and every other callee by address, as the exe calls it. JIP LN NVSE's seam at
-//! `0x8AB6D9` (its two flag calls replaced on load) is kept where the exe has it, behind the same
-//! test as the translation's.
+//! through the slot, and every other callee by address, as the exe calls it.
 //!
 //! **Threads and floats.** These run on main and on the AI threads. The one computed float is the
 //! clock less the stamp (`FSUB dword`, `FSTP dword`), done as the exe does it at the running
@@ -38,7 +36,6 @@ use super::{
     actor_p6, actor_p7, actor_steps, mobile_object, movement, word_as, FAMILY,
 };
 use crate::{ai_queries, dispatch, extra_data, forms, game_update, process, save, scene};
-use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_m32, x87_store32, x87_sub};
@@ -344,7 +341,7 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: u32) {
 /// (`00884f80`), the stamp read and turned into the clock less it, the format's fields read
 /// (`00864980(address, size)`), the version 8, 9 and 13 fields by the buffer's version (its slot 0,
 /// a byte, asked before each); after the version 9 fields the flag word's two clears (`008c1ac0`,
-/// `008c1b50`) unless JIP's seam at `0x8AB6D9` answers. The references: +0xc0 by `LoadFormID_ov2`,
+/// `008c1b50`). The references: +0xc0 by `LoadFormID_ov2`,
 /// +0x148 the next form id cast to `TESActorBase`, +0x70 by `LoadFormID_ov2`. With the save kind's
 /// bit 0x400 the state byte, with 0x80000 the counted list (an 8-byte block each, appended to +0xfc
 /// through a local), with 0x800000 and 0x400000 the modifier lists (`00937c60`), then the mover's
@@ -413,20 +410,16 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
                 )
             );
         }
-        if e.jip_patches() & jip_patches::INSTALLED == 0
-            || e.site(0x008a_b6d9, &[this.addr()]).is_none()
-        {
-            typed_call!(
-                FAMILY,
-                0x008c_1ac0,
-                actor_p7::set_major_crimes_bit_31(e, this, false)
-            );
-            typed_call!(
-                FAMILY,
-                0x008c_1b50,
-                actor_p7::set_always_show_subtitles(e, this, false)
-            );
-        }
+        typed_call!(
+            FAMILY,
+            0x008c_1ac0,
+            actor_p7::set_major_crimes_bit_31(e, this, false)
+        );
+        typed_call!(
+            FAMILY,
+            0x008c_1b50,
+            actor_p7::set_always_show_subtitles(e, this, false)
+        );
     }
     if e.vcall(buffer, 0, &args![]).u8() >= 0xd {
         let (offset, size) = FIELD_V13;

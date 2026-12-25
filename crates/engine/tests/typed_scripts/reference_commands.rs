@@ -660,18 +660,10 @@ fn script_always_show_actor_subtitles() {
 
 #[test]
 fn script_show_sleep_wait_menu() {
-    use engine_core::extend::controls_alt::SLEEP;
     const CALLS: &[u32] = &[0x0070_54f0, 0x0096_9fa0];
     Diff::new(entry!(0x005e_0090, commands::script_show_sleep_wait_menu(ScriptArgs) -> bool))
         .inputs(CASES)
-        .setup(|e, case| {
-            e.set_controls_alt(if matches!(case.word(0), 7 | 10) {
-                SLEEP
-            } else {
-                0
-            });
-            script_frame(e, case, CALLS, 2, Receiver::Optional)
-        })
+        .setup(|e, case| script_frame(e, case, CALLS, 2, Receiver::Optional))
         .run()
         .assert_same();
 }

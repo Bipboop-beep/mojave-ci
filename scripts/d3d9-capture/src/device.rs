@@ -90,7 +90,7 @@ unsafe fn stream0(device: P) -> (usize, u32, u32) {
 
 pub unsafe fn measure(o: &mut impl Write) {
     let instance = crate::GetModuleHandleA(std::ptr::null());
-    let name = b"nv-rs d3d9-capture device\0";
+    let name = b"mojave-ci d3d9-capture device\0";
     let class = crate::WndClassA {
         style: 3,
         procedure: crate::DefWindowProcA,

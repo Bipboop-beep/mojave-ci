@@ -1,5 +1,4 @@
 //! Back-up package destinations and the two variants of the move-away query.
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
@@ -12,29 +11,19 @@ fn copy_xyz(e: &mut Engine, src: u32, dst: u32) {
     }
 }
 
-// JIP patches the distance at separate call sites in the two searches.
 // Typed from 009ed380
 /// Keep the position returned by the navmesh search.
 pub fn interior_point(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u32 {
-    destination(e, out, actor, reference, false, |e| {
-        e.site(0x009e_d3f8, &[])
-    })
+    destination(e, out, actor, reference, false)
 }
 
 // Typed from 009ed4b0
 /// Copy the moved point over the search result after querying the navmesh.
 pub fn exterior_point(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u32 {
-    destination(e, out, actor, reference, true, |e| e.site(0x009e_d528, &[]))
+    destination(e, out, actor, reference, true)
 }
 
-fn destination(
-    e: &mut Engine,
-    out: u32,
-    actor: u32,
-    reference: u32,
-    assign: bool,
-    distance_hook: impl FnOnce(&mut Engine) -> Option<u32>,
-) -> u32 {
+fn destination(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: bool) -> u32 {
     e.with_stack(0x50, |e, frame| {
         let sum = frame.addr();
         let scaled = sum + 12;
@@ -49,12 +38,7 @@ fn destination(
             copy_xyz(e, p, other);
             let p = e.vcall(actor, 0x1f4, &[]).u32();
             copy_xyz(e, p, origin);
-            let change = if e.jip_patches() & jip_patches::INSTALLED != 0 {
-                distance_hook(e)
-            } else {
-                None
-            };
-            let bits = change.unwrap_or_else(|| e.global::<u32>(0x0101_3dc0));
+            let bits = e.global::<u32>(0x0101_3dc0);
             e.mem.set_u32(distance, x87_quiet_bits(bits));
             engine_core::typed_call!(
                 crate::pathing::FAMILY,

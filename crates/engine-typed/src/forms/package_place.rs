@@ -42,9 +42,9 @@
 //! reference and its grid position (`0054cee0`, `00544c30`, `00544c60`), the location's resolved
 //! reference and own test (`0067f2a0`, `0067f220`), the model bound's size (`00571600`), the linked
 //! door's test and position, the eye level, the data handler's walk of nearby references, the
-//! followers' calls, the text copy (`00464f30`), `sprintf`, the loader's warning and the on-screen
-//! message (both of which a fix or an extender may replace); every slot of a reference, an actor
-//! and a process is called through its slot.
+//! followers' calls, the text copy (`00464f30`), `sprintf`, the loader's warning (which a fix or an
+//! extender may replace) and the on-screen message; every slot of a reference, an actor and a
+//! process is called through its slot.
 //!
 //! Floats: a position is moved as its three words; the height difference is the exe's x87
 //! subtract stored as a float; an integer radius becomes the nearest float (`FILD`, `FSTP` under the round-to-nearest
@@ -86,7 +86,7 @@ const CELL_GRID_Y: u32 = 0x0054_4c60;
 const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
 /// The loader's warning (a fix may replace it), `sprintf`, the actor's eye level, the data
 /// handler's walk of the references near a point, the follower calls, the reference-of-form test,
-/// the player's two follower tests and the on-screen message (xNVSE may replace it).
+/// the player's two follower tests and the on-screen message.
 const WARNING: u32 = 0x005b_5e40;
 const SPRINTF: u32 = 0x00ec_623a;
 const FOLLOW_CANDIDATE: u32 = 0x0067_84f0;

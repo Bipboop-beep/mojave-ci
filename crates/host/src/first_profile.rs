@@ -1,11 +1,11 @@
 //! The first start's profile files on Linux and macOS, where there is no Play.exe to prepare them
-//! (review of #687): the game's `Fallout.ini` with nv-rs's own sections and the player's pending
+//! (review of #687): the game's `Fallout.ini` with MCI's own sections and the player's pending
 //! choices, and `FalloutPrefs.ini` from the game's High preset at the desktop's size, borderless,
 //! naming the card. The same steps and the same code as Play.exe's `prepare_profile`
 //! (`crates/nv-launcher` play/mod.rs; the sections and lines from the shared `game_profile` crate), with
 //! one difference: Play.exe first copies the player's own Windows files from their `My Games`; off
 //! Windows the starting point is the game's `Fallout_default.ini` and `high.ini` (only read from
-//! the game's folder). Both files live in nv-rs's own folder (the game's Documents there,
+//! the game's folder). Both files live in MCI's own folder (the game's Documents there,
 //! `engine_platform::machine_table::game_folders`) and are written only through the save guard
 //! (`crate::save_out`). A file already there (one the player edited) keeps every byte outside the
 //! lines this adds: `Fallout.ini` gets only the sections or keys it lacks, `FalloutPrefs.ini` is
@@ -48,7 +48,7 @@ pub struct Outcome {
     pub ini: Option<Vec<u8>>,
     pub prefs: Option<Vec<u8>>,
     pub log: Vec<String>,
-    /// `Fallout.ini` has nv-rs's sections, and with them the pending choices (Play.exe's
+    /// `Fallout.ini` has MCI's sections, and with them the pending choices (Play.exe's
     /// `Prepared::seeded`: a `settings.ini` may then be moved aside).
     pub seeded: bool,
 }
@@ -76,17 +76,16 @@ pub fn prepare(inputs: &Inputs) -> Outcome {
         text = game_ini::apply_choices(&s.text, inputs.pending).0;
         seeded = true;
         if s.fresh {
-            out.log
-                .push("Fallout.ini: nv-rs's own sections added".into());
+            out.log.push("Fallout.ini: MCI's own sections added".into());
         } else if !s.added.is_empty() {
             out.log.push(format!(
-                "Fallout.ini: nv-rs's own sections completed: {} added",
+                "Fallout.ini: MCI's own sections completed: {} added",
                 s.added.join(", ")
             ));
         }
     } else {
         out.log
-            .push("Fallout.ini is UTF-16 text: left as it is, without nv-rs's own sections".into());
+            .push("Fallout.ini is UTF-16 text: left as it is, without MCI's own sections".into());
     }
     let ini = bytes_of(&text);
     if !ini.is_empty() && inputs.ini.as_ref() != Some(&ini) {
@@ -188,11 +187,11 @@ pub fn prepare(inputs: &Inputs) -> Outcome {
     out
 }
 
-/// The marker in `FalloutPrefs.ini` (nv-rs's own profile folder, never the game's folders) that
+/// The marker in `FalloutPrefs.ini` (MCI's own profile folder, never the game's folders) that
 /// the window's first size has been looked at by a start that gives a borderless window the
-/// monitor's real pixels: section `[nv-rs]` (the game reads no such section), key
+/// monitor's real pixels: section `[mojave-ci]` (the game reads no such section), key
 /// `bWindowSizeChecked=1`. With it, the one-time correction of a scaled size never runs again.
-const SIZE_CHECKED: (&str, &str) = ("nv-rs", "bWindowSizeChecked");
+const SIZE_CHECKED: (&str, &str) = ("mojave-ci", "bWindowSizeChecked");
 
 /// Whether a `FalloutPrefs.ini`'s text carries [`SIZE_CHECKED`].
 fn size_checked(text: &str) -> bool {
@@ -283,7 +282,7 @@ pub type Rename = dyn Fn(&std::path::Path, &std::path::Path) -> Result<(), Strin
 /// pending choices in `settings` (a `settings.ini`, when there is one), the machine table's
 /// `table`. A file that was missing and could not be written stops the start (the error): without
 /// `FalloutPrefs.ini` naming the card the game asks for its launcher and stops in the renderer
-/// (docs/PLAYTESTING.md), and a game with no `Fallout.ini` would not have nv-rs's sections. A file
+/// (docs/PLAYTESTING.md), and a game with no `Fallout.ini` would not have MCI's sections. A file
 /// that was there and could not be updated is said in the log; the game reads it as it is.
 /// `settings.ini` is moved aside (Play.exe's rule, `game_profile::settings::migrated_name`) once
 /// both files hold its choices, so it is applied once.
@@ -329,8 +328,8 @@ pub fn first_start_with(
         if let Err(why) = write(path, bytes) {
             if matches!(before, Ok(None)) {
                 return Err(format!(
-                    "nv-rs could not make the game's first {} ({why}). The game needs it to start \
-                     (without it the game asks for its own launcher and stops). Make sure nv-rs's \
+                    "MCI could not make the game's first {} ({why}). The game needs it to start \
+                     (without it the game asks for its own launcher and stops). Make sure MCI's \
                      own folder can be written, then start again.",
                     path.display()
                 ));
@@ -466,7 +465,7 @@ mod tests {
         );
     }
 
-    /// A first start makes both files: the game's defaults with nv-rs's sections, and the High
+    /// A first start makes both files: the game's defaults with MCI's sections, and the High
     /// preset at the desktop's size, borderless, naming the card.
     #[test]
     fn a_first_start_makes_both_files() {
@@ -493,7 +492,7 @@ mod tests {
     fn a_renamed_card_is_said_and_written() {
         let renamed = |before: &str| {
             let prefs = format!(
-                "[Display]\r\nsD3DDevice=\"{before}\"\r\n[nv-rs]\r\nbWindowSizeChecked=1\r\n"
+                "[Display]\r\nsD3DDevice=\"{before}\"\r\n[mojave-ci]\r\nbWindowSizeChecked=1\r\n"
             );
             first(None, Some(prefs.as_bytes()))
         };
@@ -552,7 +551,7 @@ mod tests {
         let ini = made.ini.unwrap();
         let mut edited = ini.clone();
         edited.extend_from_slice(b"[Player]\r\nmine=1\r\n");
-        let prefs = b"[Display]\r\niSize W=1920\r\niSize H=1080\r\nbFull Screen=0\r\nsD3DDevice=\"AMD Radeon RX 7800 XT (RADV NAVI32)\"\r\nfGamma=1.2\r\n[nv-rs]\r\nbWindowSizeChecked=1\r\n";
+        let prefs = b"[Display]\r\niSize W=1920\r\niSize H=1080\r\nbFull Screen=0\r\nsD3DDevice=\"AMD Radeon RX 7800 XT (RADV NAVI32)\"\r\nfGamma=1.2\r\n[mojave-ci]\r\nbWindowSizeChecked=1\r\n";
         let again = first(Some(&edited), Some(prefs));
         assert_eq!(again.ini, None, "the edited Fallout.ini stays as it is");
         assert_eq!(
@@ -699,7 +698,7 @@ mod tests {
         assert!(size_checked(&prefs), "{prefs}");
         // Once marked, the scaled size is the player's choice (picked later in the game or by
         // hand): kept on every later start, the file unchanged.
-        let chosen = b"[Display]\r\niSize W=2194\r\niSize H=1234\r\nbFull Screen=0\r\nsD3DDevice=\"card\"\r\n[nv-rs]\r\nbWindowSizeChecked=1\r\n";
+        let chosen = b"[Display]\r\niSize W=2194\r\niSize H=1234\r\nbFull Screen=0\r\nsD3DDevice=\"card\"\r\n[mojave-ci]\r\nbWindowSizeChecked=1\r\n";
         let out = inputs(Some(chosen), None);
         assert_eq!(out.prefs, None, "{:?}", out.prefs.as_deref().map(text_of));
         assert!(!out.log.iter().any(|l| l.contains("set to the monitor's")));
@@ -769,7 +768,7 @@ mod tests {
         let (root, profile, game) = scratch("refused");
         let refuse_prefs = |path: &std::path::Path, bytes: Vec<u8>| {
             if path.ends_with("FalloutPrefs.ini") {
-                Err("refused (a link out of nv-rs's folder)".to_string())
+                Err("refused (a link out of MCI's folder)".to_string())
             } else {
                 plain_write(path, bytes)
             }

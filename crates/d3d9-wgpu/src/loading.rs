@@ -456,7 +456,7 @@ pub(crate) fn capture_output() -> Option<Capture> {
         let done = std::sync::Arc::new(AtomicBool::new(false));
         let (served, ended) = (which.clone(), done.clone());
         let reader = std::thread::Builder::new()
-            .name("nv-rs output".into())
+            .name("MCI output".into())
             .spawn(move || {
                 qos::thread_started();
                 let (mut buf, mut line) = ([0u8; 4096], Vec::new());

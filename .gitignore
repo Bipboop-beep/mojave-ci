@@ -1,5 +1,7 @@
 # Build output, and the removed viewer's saves and reports (old checkouts)
 target/
+# A build folder kept elsewhere and linked here: a link is not matched by the line above
+/target
 dist/
 userdata/
 reports/

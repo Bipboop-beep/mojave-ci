@@ -263,7 +263,8 @@ struct TempDir(PathBuf);
 
 impl TempDir {
     fn new(tag: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("nv-rs-test-{tag}-{}", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("mojave-ci-test-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         TempDir(path)

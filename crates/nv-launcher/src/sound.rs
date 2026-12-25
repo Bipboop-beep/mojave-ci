@@ -977,12 +977,12 @@ mod tests {
     }
 
     /// Not a check of the code alone: every sound read from the player's own game (the folder in
-    /// `NV_RS_GAME`; nothing is written), named with its files, rate and volume
-    /// (`nv-rs --ignored the_players_game --nocapture`).
+    /// `MOJAVE_CI_GAME`; nothing is written), named with its files, rate and volume
+    /// (`mojave-ci --ignored the_players_game --nocapture`).
     #[test]
     #[ignore]
     fn the_players_game_gives_every_sound() {
-        let Some(game) = std::env::var_os("NV_RS_GAME") else {
+        let Some(game) = std::env::var_os("MOJAVE_CI_GAME") else {
             return;
         };
         let (banks, said) = load(std::path::Path::new(&game), Volumes::default());
@@ -1002,15 +1002,15 @@ mod tests {
 
     /// Not a check: the terminal's sounds on the real default device, MUTED (the device is fed
     /// silence while the mix is made, `sound_out::mute_device`: nothing is heard), the hum looping
-    /// for `NV_RS_HOLD_S` seconds (65), so the process's processor time can be read from outside
-    /// (`nv-rs --ignored idle_cost --nocapture`, with `NV_RS_GAME`).
+    /// for `MOJAVE_CI_HOLD_S` seconds (65), so the process's processor time can be read from outside
+    /// (`mojave-ci --ignored idle_cost --nocapture`, with `MOJAVE_CI_GAME`).
     #[test]
     #[ignore]
     fn idle_cost_of_the_hum_on_a_muted_device() {
-        let Some(game) = std::env::var_os("NV_RS_GAME") else {
+        let Some(game) = std::env::var_os("MOJAVE_CI_GAME") else {
             return;
         };
-        let hold = std::env::var("NV_RS_HOLD_S")
+        let hold = std::env::var("MOJAVE_CI_HOLD_S")
             .ok()
             .and_then(|s| s.parse().ok())
             .unwrap_or(65);

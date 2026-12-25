@@ -565,13 +565,6 @@ const WORLD_STEP_5857B0: u32 = 0x0058_57b0;
 const WORLD_STEP_589F50: u32 = 0x0058_9f50;
 const WORLD_TYPE_WORD: u32 = 0x0118_7314;
 const WORLD_UNLOAD_CELL: u32 = 0x0058_5e00;
-
-fn file_access_hook(e: &mut Engine, arguments: &[u32]) -> Option<u32> {
-    if arguments.len() == 2 {
-        let _ = e.mem.u8(arguments[0] + 0x20);
-    }
-    Some(0)
-}
 type Appended = Rc<RefCell<Vec<(u32, u32)>>>;
 type ScriptedForm = (u32, u32, u32);
 struct ScriptedFile {
@@ -4862,22 +4855,13 @@ fn prepare_constructor_initialises_and_gives_up_when_the_file_is_missing(
     args![file, directory, name, 0u32].to_vec()
 }
 
-fn prepare_jip_g47_seams_in_the_constructor_and_the_open(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn prepare_constructor_builds_over_a_constructed_file(e: &mut Engine) -> Vec<u32> {
     engine(e);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0047_079d), file_access_hook);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0047_0d56), file_access_hook);
     let file = new_file(e);
     let directory = text(e, b"Data\\");
     let name = text(e, b"Gone.esm");
-    e.set_jip_patches(jip_patches::FIXES);
-    if stage == 0 {
-        return args![file, directory, name, 0u32].to_vec();
-    }
-
     e.call(0x0047_0710, &args![file, directory, name, 0u32]);
 
-    e.set_jip_patches(jip_patches::INSTALLED);
     e.mem.set_u8(file.addr() + 0x29a, 7);
     e.mem.set_u8(file.addr() + 0x20, b'x');
     args![file, directory, name, 0u32].to_vec()
@@ -6154,13 +6138,12 @@ fn record_tes_file() {
         plugin_loading::tes_file(Ptr<TESFile>, Ptr, Ptr, u32) -> Ptr<TESFile>
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_constructor_initialises_and_gives_up_when_the_file_is_missing(e),
-        1 => prepare_jip_g47_seams_in_the_constructor_and_the_open(e, 0),
-        2 => prepare_jip_g47_seams_in_the_constructor_and_the_open(e, 1),
-        3 => prepare_constructor_checks_the_header_and_closes_the_opened_file(e),
+        1 => prepare_constructor_builds_over_a_constructed_file(e),
+        2 => prepare_constructor_checks_the_header_and_closes_the_opened_file(e),
         _ => unreachable!(),
     })
     .run()

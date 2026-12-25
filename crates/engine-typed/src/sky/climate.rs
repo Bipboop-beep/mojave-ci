@@ -4,7 +4,7 @@ use crate::{
     cell_refs, crt, dispatch, distant_terrain, extra_data, forms, game_update, magic, multibound,
     scene,
 };
-use engine_core::{extend::jip_patches, prelude::*};
+use engine_core::prelude::*;
 
 fn text_buffer(e: &mut Engine, work: impl FnOnce(&mut Engine, Ptr)) {
     e.with_stack(8, |e, text| {
@@ -121,15 +121,6 @@ fn entry_at(e: &mut Engine, climate: u32, index: i32) -> Option<u32> {
     (!entry.is_null() && valid(e, entry.addr())).then_some(entry.addr())
 }
 
-fn glare_index(e: &mut Engine) -> i32 {
-    if e.jip_patches() & jip_patches::FIXES != 0 {
-        if let Some(word) = e.site(0x0063_e705, &[]) {
-            return i32::from(i8::from_le_bytes([word.to_le_bytes()[0]]));
-        }
-    }
-    0
-}
-
 enum SunSource {
     Climate(u32),
     VisibleSky(u32),
@@ -161,7 +152,7 @@ fn glare(e: &mut Engine, text: Ptr, sun: u32, source: &SunSource, mut found: boo
     let climate = source.climate(e);
     let index = match source {
         SunSource::Climate(_) => 1,
-        SunSource::VisibleSky(_) => glare_index(e),
+        SunSource::VisibleSky(_) => 0,
     };
     // A missing entry leaves the disc's success flag in place.
     if let Some(entry) = entry_at(e, climate, index) {

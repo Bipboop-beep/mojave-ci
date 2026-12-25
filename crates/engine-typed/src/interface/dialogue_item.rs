@@ -55,11 +55,8 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
-/// The word at +0 (`00559450`), with JIP LN NVSE's null check.
+/// The word at +0 (`00559450`).
 pub(super) fn word_at_0(e: &mut Engine, at: u32) -> u32 {
-    if at == 0 {
-        return leaf::word_at_0_of_null(e);
-    }
     e.mem.u32(at)
 }
 

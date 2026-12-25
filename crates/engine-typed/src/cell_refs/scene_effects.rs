@@ -1737,15 +1737,10 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
     }
     e.vcall(world, 0xd4, &args![target, model]);
 
-    let set_dynamic = match jip_ash_pile_test(e, 0x0057_6af0, this.addr()) {
-        Some(ash_pile) => ash_pile,
-        None => {
-            let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-            base == global_word(e, GLOBAL_BASE_FORM_B)
-                || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
-                    == global_word(e, GLOBAL_BASE_FORM_C)
-        }
-    };
+    let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
+    let set_dynamic = base == global_word(e, GLOBAL_BASE_FORM_B)
+        || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
+            == global_word(e, GLOBAL_BASE_FORM_C);
     if set_dynamic {
         let body = body_of(e, collision);
         let shape = engine_core::typed_call!(
@@ -1984,19 +1979,6 @@ fn is_node(e: &mut Engine, object: u32) -> bool {
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, crate::word_as(NODE_TYPE), crate::word_as(object))
     )
-}
-
-fn list_and_sound(e: &mut Engine, form: Ptr, instance: Ptr) -> Ptr {
-    add_to_list(e, instance);
-    if engine_core::typed_call!(
-        crate::pathing::FAMILY,
-        0x0044_1110,
-        crate::pathing::location::world_space(e, crate::word_as(form))
-    ) != 0
-    {
-        play_sound(e, GET_FIELD_1C, form);
-    }
-    instance
 }
 
 fn list_head(e: &mut Engine) -> u32 {
@@ -3325,16 +3307,7 @@ fn say_play_sound(
         (false, true) => base_flags | 0x101,
         (false, false) => base_flags | 0x105,
         (true, true) => base_flags | 0x102,
-        (true, false) => {
-            let flags = base_flags | 0x106;
-            let jip =
-                if e.jip_patches() & engine_core::extend::jip_patches::VOICE_MODULATION_FIX != 0 {
-                    e.site(0x0057_8e16, &[flags])
-                } else {
-                    None
-                };
-            jip.unwrap_or(flags)
-        }
+        (true, false) => base_flags | 0x106,
     };
     assign_handle_by_filename(e, handle, buffer, flags);
     if !ignore_3d && model_of(e, this) != 0 {
@@ -3807,7 +3780,16 @@ fn stamp_age(e: &mut Engine, slot: Ptr) -> f32 {
 
 fn start_instance(e: &mut Engine, form: Ptr, strength: f32, target: Ptr) -> Ptr {
     let instance = new_form_instance(e, form, strength, target);
-    list_and_sound(e, form, instance)
+    add_to_list(e, instance);
+    if engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0044_1110,
+        crate::pathing::location::world_space(e, crate::word_as(form))
+    ) != 0
+    {
+        play_sound(e, GET_FIELD_1C, form);
+    }
+    instance
 }
 
 fn start_sound(e: &mut Engine, this: u32, choice: &SoundChoice) {
@@ -5447,10 +5429,7 @@ pub fn form_trigger(e: &mut Engine, form: Ptr, strength: f32, target: Ptr) -> Pt
     if form.is_null() {
         return Ptr::NULL;
     }
-    let instance = new_form_instance(e, form, strength, target);
-
-    e.site(0x0052_9a37, &[form.addr()]);
-    list_and_sound(e, form, instance)
+    start_instance(e, form, strength, target)
 }
 
 // Typed from 00529ae0
@@ -5491,7 +5470,6 @@ pub fn form_stop(e: &mut Engine, form: Ptr) {
                 crate::pathing::location::world_space(e, crate::word_as(as_form))
             ) == form.addr()
             {
-                e.site(0x0052_9d37, &[form.addr()]);
                 remove_from_list(e, node, item);
                 if engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -6833,8 +6811,6 @@ pub fn tes_object_cell_perform_cell_node_attach(
         crate::multibound::getters::shadow_scene_node(e, 0u32)
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00b5_d9f0, crate::cell_refs::lighting::update_object_lighting(e, crate::word_as(scene), crate::word_as(node_3d), 0u8); words scene, node_3d, 0u32);
-
-    e.site(0x0054_9787, &[reference.addr()]);
     lock_leave(e, this);
 }
 
@@ -8432,12 +8408,6 @@ pub fn owned_object_check(e: &mut Engine, this: Ptr) -> bool {
         } else {
             result = teleport_owner_test(e, me, true);
         }
-
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-            && e.site(0x0057_9942, &[me, u32::from(result)]).is_some()
-        {
-            return result;
-        }
     } else if base_form_type(e, me) == 0x27 {
         let furniture = base_form_of(e, me);
         let player = e.global::<u32>(GLOBAL_PLAYER);
@@ -9336,12 +9306,6 @@ pub fn next_matching_word(e: &mut Engine, this: Ptr, key: u32, cursor: u32) -> u
             }
         }
     })
-}
-pub(crate) fn jip_ash_pile_test(e: &mut Engine, site: u32, refr: u32) -> Option<bool> {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED == 0 {
-        return None;
-    }
-    e.site(site, &[refr]).map(|answer| answer & 0xff != 0)
 }
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {

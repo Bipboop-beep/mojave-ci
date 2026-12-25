@@ -20,16 +20,15 @@ const FUNCTION_DATA: u32 = 0x0041_3f40;
 /// parameter of the function takes the target in place of a missing form
 /// (its parameter type is 4 or 6).
 const PARAMETER_TAKES_TARGET: u32 = 0x0068_2320;
-/// The script function table (`01190910`, `SCRIPT_FUNCTION` (Xbox PDB),
-/// 0x28 bytes, indexed by the function number at +8).
-#[cfg(test)]
-const FUNCTION_TABLE: u32 = 0x0119_0910;
+/// The size of an entry of the script function table (`01190910`,
+/// `SCRIPT_FUNCTION` (Xbox PDB), indexed by the function number at +8).
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
-/// `SCRIPT_FUNCTION::bReferenceFunction` (Xbox PDB, +0x10).
-const ENTRY_REFERENCE_FUNCTION: u32 = 0x10;
-/// `SCRIPT_FUNCTION::pConditionFunction` (Xbox PDB, +0x20; cdecl: subject,
-/// first parameter, second parameter, the result double's address).
-const ENTRY_CONDITION_FUNCTION: u32 = 0x20;
+/// The table's `SCRIPT_FUNCTION::bReferenceFunction` (Xbox PDB, +0x10).
+const REFERENCE_FUNCTION: u32 = 0x0119_0920;
+/// The table's `SCRIPT_FUNCTION::pConditionFunction` (Xbox PDB, +0x20;
+/// cdecl: subject, first parameter, second parameter, the result double's
+/// address).
+const CONDITION_FUNCTION: u32 = 0x0119_0930;
 /// `00526ac0` (`ECX` = global): the global's value, in `ST0`.
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 /// `006814e0` (`ECX` = item): whether the comparison value is a global.
@@ -124,17 +123,12 @@ pub fn fn_00681600(
     if first == 0 && e.call(PARAMETER_TAKES_TARGET, &args![data, 0u32]).u8() != 0 {
         first = target;
     }
-    // The table's start as the exe's immediates `0068170B`, `00681722` and `00681752` give it
-    // (moved by a built-in script extender, ADR-0016).
-    let entry = e
-        .script_tables()
-        .start
-        .wrapping_add(u32::from(e.mem.u16(data)).wrapping_mul(FUNCTION_ENTRY_SIZE));
-    let condition = e.mem.u32(entry + ENTRY_CONDITION_FUNCTION);
+    let entry = u32::from(e.mem.u16(data)) * FUNCTION_ENTRY_SIZE;
+    let condition = e.mem.u32(entry + CONDITION_FUNCTION);
     if condition == 0 {
         return result;
     }
-    if e.mem.u8(entry + ENTRY_REFERENCE_FUNCTION) != 0 && runs_on == 0 {
+    if e.mem.u8(entry + REFERENCE_FUNCTION) != 0 && runs_on == 0 {
         return result;
     }
     let second = e.mem.u32(data + 8);
@@ -214,7 +208,7 @@ mod tests {
     fn setup() -> Engine {
         let mut e = Engine::new();
         e.map(0x0b00_0000, 0x40);
-        e.map(FUNCTION_TABLE, 0x280 * FUNCTION_ENTRY_SIZE);
+        e.map(0x0119_0910, 0x280 * FUNCTION_ENTRY_SIZE);
         e.register(RUN_ON, |e, a| ret(e.mem.u32(a[0] + 0x14)));
         e.register(FUNCTION_DATA, |_, a| ret(a[0] + 8));
         e.register(PARAMETER_TAKES_TARGET, |e, _| ret(e.mem.u32(0x0b00_0000)));
@@ -249,8 +243,8 @@ mod tests {
         e.mem.set_u32(p + 0x10, 0x1010);
         e.mem.set_u32(p + 0x14, run_on);
         e.mem.set_u32(p + 0x18, 0x1818);
-        let entry = FUNCTION_TABLE + number * FUNCTION_ENTRY_SIZE;
-        e.mem.set_u32(entry + ENTRY_CONDITION_FUNCTION, CONDITION);
+        e.mem
+            .set_u32(CONDITION_FUNCTION + number * FUNCTION_ENTRY_SIZE, CONDITION);
         p
     }
 
@@ -308,11 +302,11 @@ mod tests {
     fn no_call_without_a_function_or_a_needed_reference() {
         let mut e = setup();
         let p = item(&mut e, 9, 0);
-        let entry = FUNCTION_TABLE + 9 * FUNCTION_ENTRY_SIZE;
-        e.mem.set_u32(entry + ENTRY_CONDITION_FUNCTION, 0);
+        let entry = 9 * FUNCTION_ENTRY_SIZE;
+        e.mem.set_u32(entry + CONDITION_FUNCTION, 0);
         assert_eq!(evaluate(&mut e, p, 0x10, 0x20), (0, 0));
-        e.mem.set_u32(entry + ENTRY_CONDITION_FUNCTION, CONDITION);
-        e.mem.set_u8(entry + ENTRY_REFERENCE_FUNCTION, 1);
+        e.mem.set_u32(entry + CONDITION_FUNCTION, CONDITION);
+        e.mem.set_u8(entry + REFERENCE_FUNCTION, 1);
         assert_eq!(evaluate(&mut e, p, 0, 0x20), (0, 0));
         assert!(calls(&e, CONDITION).is_empty());
         // A reference function with a reference is called; returning 0

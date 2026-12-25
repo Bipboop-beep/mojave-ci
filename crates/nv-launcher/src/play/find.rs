@@ -143,7 +143,7 @@ fn epic_candidates() -> Vec<PathBuf> {
 /// not exist. The registry and the stores' files are only read.
 pub fn candidates() -> Vec<(&'static str, PathBuf)> {
     let mut out: Vec<(&'static str, PathBuf)> = Vec::new();
-    if std::env::var_os("NV_RS_NO_STORES").is_some() {
+    if std::env::var_os("MOJAVE_CI_NO_STORES").is_some() {
         return out;
     }
     out.extend(steam_candidates().into_iter().map(|p| ("Steam", p)));
@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn the_data_folder_is_found_from_either_folder() {
-        let dir = std::env::temp_dir().join(format!("nv-rs-find-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mojave-ci-find-{}", std::process::id()));
         let data = dir.join("Data");
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("FalloutNV.esm"), b"x").unwrap();

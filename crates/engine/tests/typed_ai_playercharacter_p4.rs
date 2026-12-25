@@ -1563,16 +1563,6 @@ fn pc_p4_marker_lookup() {
     .assert_same();
 }
 
-/// Answers `Some(word)` of the scratch answer, 0 passing the marker over.
-fn marker_site(e: &mut Engine, _a: &[u32]) -> Option<u32> {
-    let answer = e.mem.u32(SCRATCH + 0x90);
-    if answer == 0 {
-        Some(0)
-    } else {
-        Some(answer)
-    }
-}
-
 #[test]
 fn pc_p4_marker_search() {
     Diff::new(entry!(
@@ -1580,7 +1570,7 @@ fn pc_p4_marker_search() {
         playercharacter_p4::fn_00969930(Ptr<_>) -> u32
     ))
     .common()
-    .inputs(&[Input::Of(&SEEDS), Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         stand_ins(e);
         let seed = case.word(0);
@@ -1631,13 +1621,6 @@ fn pc_p4_marker_search() {
             next += 1;
             ret((value as f32).to_bits())
         });
-        if case.word(1) == 1 {
-            use engine_core::extend::{jip_patches, Owner, SiteSlot};
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0096_99c5), marker_site);
-            e.set_jip_patches(jip_patches::FIXES);
-            e.mem
-                .set_u32(SCRATCH + 0x90, if seed & 1 != 0 { position } else { 0 });
-        }
         vec![player]
     })
     .run()
@@ -1672,11 +1655,6 @@ fn hardcore_world(e: &mut Engine, seed: u32) -> u32 {
     player
 }
 
-/// Answers the scratch word: the JIP hardcore seam's answer.
-fn hardcore_site(e: &mut Engine, _a: &[u32]) -> Option<u32> {
-    Some(e.mem.u32(SCRATCH + 0x94))
-}
-
 #[test]
 fn pc_p4_hardcore_update() {
     Diff::new(entry!(
@@ -1688,24 +1666,6 @@ fn pc_p4_hardcore_update() {
     .setup(|e, case| {
         stand_ins(e);
         let player = hardcore_world(e, case.word(0));
-        vec![player]
-    })
-    .run()
-    .assert_same();
-
-    Diff::new(entry!(
-        0x0096_9c30,
-        playercharacter_p4::player_character_update_hardcore_mode(Ptr<_>)
-    ))
-    .common()
-    .inputs(&[Input::Of(&SEEDS), Input::Flag])
-    .setup(|e, case| {
-        use engine_core::extend::{jip_patches, Owner, SiteSlot};
-        stand_ins(e);
-        let player = hardcore_world(e, case.word(0));
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0096_9c41), hardcore_site);
-        e.set_jip_patches(jip_patches::INSTALLED);
-        e.mem.set_u32(SCRATCH + 0x94, case.word(1));
         vec![player]
     })
     .run()

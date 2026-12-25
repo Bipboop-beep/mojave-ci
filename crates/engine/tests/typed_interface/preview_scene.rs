@@ -166,13 +166,8 @@ fn opening_preview_preserves_pose_and_builds_a_private_scene_only_when_shown() {
         .assert_same();
 }
 
-fn extended_light(_: &mut engine_core::Engine, words: &[u32]) -> Option<u32> {
-    assert!(words.is_empty());
-    Some(0x110)
-}
 #[test]
-fn initialize_finds_buttons_and_creates_only_missing_lights_with_jip_size() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn initialize_finds_buttons_and_creates_only_missing_lights() {
     use engine_typed::magic;
     const CALLS: &[u32] = &[
         0x0082_5c00,
@@ -232,13 +227,7 @@ fn initialize_finds_buttons_and_creates_only_missing_lights_with_jip_size() {
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
         .family(&magic::MAGIC)
-        .inputs(&[
-            Input::Of(&[0, 1, 2]),
-            Input::Flag,
-            Input::Flag,
-            Input::Of(&[0, jip_patches::FIXES, jip_patches::INSTALLED]),
-            Input::Flag,
-        ])
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
         .setup(|e, c| {
             for page in [
                 0x011d_b000,
@@ -256,10 +245,6 @@ fn initialize_finds_buttons_and_creates_only_missing_lights_with_jip_size() {
                 0x0105_5000,
             ] {
                 e.map(page, 4096);
-            }
-            e.set_jip_patches(c.word(3));
-            if c.word(4) != 0 {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x007f_d49f), extended_light);
             }
             let context = c.word(0);
             let cached = c.word(1);

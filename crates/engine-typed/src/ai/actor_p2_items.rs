@@ -18,8 +18,7 @@
 //! changes and base form, the dispatch family's vector copy, controllers and 3D, the AI queries'
 //! object type and parent cell, the settings and the audio, the world translate, the dropped item
 //! and the C runtime's `_ftol2`). Every slot is called through the slot, and every other callee
-//! by address, as the exe calls it; the message (`007052f0`) stays a call by address, as xNVSE
-//! replaces it.
+//! by address, as the exe calls it, the message (`007052f0`) too.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The vector helpers are the exe's SSE (`MULSS`, `MULPS`, `SUBPS`): plain `f32` at any precision.

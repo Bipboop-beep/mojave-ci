@@ -39,7 +39,7 @@ pub fn wsa_startup(_e: &mut Engine, _version: u32, _data: Ptr) -> u32 {
     static SAID: std::sync::Once = std::sync::Once::new();
     SAID.call_once(|| {
         println!(
-            "Havok's Visual Debugger is on (bHavokDebug=1 under [HAVOK] in Fallout.ini): nv-rs has no network for it, the game goes on without it"
+            "Havok's Visual Debugger is on (bHavokDebug=1 under [HAVOK] in Fallout.ini): MCI has no network for it, the game goes on without it"
         )
     });
     WSASYSNOTREADY

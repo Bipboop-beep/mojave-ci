@@ -8,8 +8,7 @@
 //! - [`compass`]: `UpdateCompass` (`00779070`), `BlinkTile` (`00778c20`), `GetCompassAngle`
 //!   (`00778b80`), the player's own marker (`0077a400`) and the heading strip's two floats
 //!   (`0077a450`).
-//! - [`idle`]: `HUDMainMenu::DoIdle` (`00770430`) itself, its sub-updates by address (JIP's H21, O14
-//!   and G10 places kept).
+//! - [`idle`]: `HUDMainMenu::DoIdle` (`00770430`) itself, its sub-updates by address.
 //!
 //! What stays by address: the player's and the markers' virtual slots, the map marker data's getters
 //! and setters, the location's discovery (its message, the event, the stat, the experience), the

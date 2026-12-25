@@ -250,20 +250,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 _ => {}
             }
         }
-        // 009d10f3: JIP's G91 (a fix) replaces this cooldown test with one in real
-        // milliseconds; the seam answers its byte (words: the combat state). One load while
-        // JIP is not installed.
-        if target != 0 && {
-            let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x009d_10f3, &[combat_state])
-            } else {
-                None
-            };
-            match jip {
-                Some(ready) => ready & 0xff != 0,
-                None => engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee90, crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(combat_state))),
-            }
-        } {
+        if target != 0 && engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee90, crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(combat_state))) {
             let manager = e.global::<u32>(DIALOGUE_MANAGER);
             let controller = combat_procedures::controller(e,this).addr();
             typed_call!(super::FAMILY,0x0098_3970,super::operations::combat_dialogue_manager_start_dialogue(e, crate::word_as(manager), controller, 2u32, 0u32, crate::word_as(0u32)));

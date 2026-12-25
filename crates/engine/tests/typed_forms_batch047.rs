@@ -897,13 +897,8 @@ fn light_clone_releases_models_and_covers_named_and_fade_nodes() {
         .run()
         .assert_same();
 }
-fn jip_light_size(_: &mut Engine, args: &[u32]) -> Option<u32> {
-    assert!(args.is_empty());
-    Some(0x110)
-}
 #[test]
-fn light_generate_checks_water_addons_and_jip_point_light_size() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn light_generate_checks_water_and_addons() {
     const EFFECTS: &[u32] = &[
         0x0048_4a70,
         0x0050_d640,
@@ -920,7 +915,7 @@ fn light_generate_checks_water_addons_and_jip_point_light_size() {
     ];
     Diff::new(entry!(0x0050_d810,lights::generate(Ptr,u32,u32,bool)->u32))
         .family(&LEAVES)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(|e, c| {
             let mode = c.word(0);
             e.map(0x0101_e568, 8);
@@ -986,14 +981,8 @@ fn light_generate_checks_water_addons_and_jip_point_light_size() {
             });
             e.register_double(0x0043_8170, |_, a| a[0].into_ret());
             e.register_double(0x00a7_d670, |_, a| a[0].into_ret());
-            if mode >= 10 {
-                e.set_jip_patches(jip_patches::INSTALLED);
-            }
-            if mode == 9 || mode == 11 {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0050_da73), jip_light_size);
-            }
             e.register_double(0x00aa_13e0, move |_, a| {
-                assert_eq!(a[0], if mode == 11 { 0x110 } else { 0xfc });
+                assert_eq!(a[0], 0xfc);
                 if mode == 8 { 0u32 } else { 0x4444 }.into_ret()
             });
             vec![

@@ -2225,12 +2225,7 @@ fn rate_weapon(
     .f32()
 }
 
-fn ref_persists(e: &mut Engine, site: u32, reference: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(persists) = e.site(site, &[reference]) {
-            return persists != 0;
-        }
-    }
+fn ref_persists(e: &mut Engine, reference: u32) -> bool {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_53d0,
@@ -2284,12 +2279,6 @@ fn removal_owner(e: &mut Engine, actor: u32) -> u32 {
 }
 
 fn remove_item_hotkey(e: &mut Engine, drop_flag: u8, extra: u32, target: u32, count: i32) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x004c_3976, &[u32::from(drop_flag), extra, target])
-            .is_some()
-    {
-        return;
-    }
     if (drop_flag != 0 || target != 0)
         && extra != 0
         && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0041_0220, crate::dispatch::extra::get_extra_data(e, crate::word_as(extra), crate::word_as(0x4au32)); words extra, 0x4au32).addr() != 0
@@ -3378,7 +3367,6 @@ pub fn equip_item(
     cannot_wear: u8,
 ) {
     with_scope_guard(e, 0x960, |e| {
-        e.site(0x004c_0032, &[actor, form]);
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_f0e0,
@@ -4204,23 +4192,11 @@ pub fn add_reference(
         let base = reference_base_form(e, reference);
         let entry = typed_call!(crate::dispatch::FAMILY,0x004b_fba0,crate::dispatch::refs::entry_for(e,this.cast(),base,1u32,0u32); inline);
         let list = reference_extra_list(e, reference);
-
-        let picked = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x004c_21eb, &[list, count as u32])
-        } else {
-            None
-        };
-        let count = match picked {
-            Some(picked) => picked as i32,
-            None => {
-                engine_core::typed_call!(
-                    crate::extra_data::FAMILY,
-                    0x0041_af10,
-                    crate::extra_data::setters::remove_count(e, crate::word_as(list))
-                );
-                count
-            }
-        };
+        engine_core::typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_af10,
+            crate::extra_data::setters::remove_count(e, crate::word_as(list))
+        );
         let mut created = new_extra_list(e);
         let mut special_weapon = false;
         let list = reference_extra_list(e, reference);
@@ -4246,10 +4222,6 @@ pub fn add_reference(
                 );
             }
             let list = reference_extra_list(e, reference);
-
-            if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x004c_2291, &[created, count as u32]);
-            }
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_21e0, crate::extra_data::copy::copy_list_for_container(e, crate::word_as(created), crate::word_as(list), false); words created, list, 0u32);
             let base = reference_base_form(e, reference);
             if form_type_of(e, base) != 0x29
@@ -4303,7 +4275,7 @@ pub fn add_reference(
                 ItemChange::iNumber,
                 number + count,
             );
-            if ref_persists(e, 0x004c_232c, reference) {
+            if ref_persists(e, reference) {
                 engine_core::typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_c7f0,
@@ -4390,7 +4362,7 @@ pub fn add_reference(
             if count > 1 {
                 engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(crate::word_as::<u16>(count) as u32)); words created, crate::word_as::<u16>(count) as u32);
             }
-            if ref_persists(e, 0x004c_273a, reference) {
+            if ref_persists(e, reference) {
                 engine_core::typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_c7f0,
@@ -8060,12 +8032,6 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                 }
             }
         }
-
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            if let Some(item) = e.site(0x004c_afa3, &[iterator]) {
-                return item;
-            }
-        }
         e.mem.u32(iterator + 0xc)
     })
 }
@@ -10176,7 +10142,7 @@ pub fn tesnpc_init_worn(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
 pub fn tesnpc_init_worn_object(
     e: &mut Engine,
     this: Ptr<TESNPC>,
-    actor: Ptr,
+    _actor: Ptr,
     biped: Ptr,
     item: Ptr,
 ) -> bool {
@@ -10188,17 +10154,7 @@ pub fn tesnpc_init_worn_object(
     )
     .addr();
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(item)); registers item).u32() == 0x28 {
-
-
-
-
-        let flags = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            e.site(0x0060_61d9, &[actor.addr(), biped.addr(), item.addr()])
-                .unwrap_or(0)
-        } else {
-            0
-        };
-        e.call(0x004a_b400, &args![biped, item, flags]);
+        e.call(0x004a_b400, &args![biped, item, 0u32]);
     } else if model != 0 {
         engine_core::typed_call!(crate::forms::FAMILY,0x0048_0bd0,crate::forms::biped::attach_model(e,crate::word_as(model),crate::word_as(biped),crate::word_as(female),crate::word_as(u32::MAX)));
     } else {
@@ -11972,16 +11928,11 @@ impl Activation {
         let player = Self::player(e);
         let (a, t) = (self.activator, self.target);
 
-        let teammate = match e.site(0x0060_7c8e, &[t]) {
-            Some(answer) => answer & 0xff != 0,
-            None => {
-                (engine_core::typed_call!(
-                    crate::ai::FAMILY,
-                    0x0056_6950,
-                    crate::ai::movement::is_player_teammate(e, crate::word_as(t))
-                ) != 0)
-            }
-        };
+        let teammate = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0056_6950,
+            crate::ai::movement::is_player_teammate(e, crate::word_as(t))
+        ) != 0;
         if teammate && self.activator_ref == player {
             if engine_core::typed_call!(crate::interface::FAMILY, 0x0075_4d90, crate::interface::companion_wheel_menu::companion_wheel_menu_get_should_companion_wheel_open(e, crate::word_as(t))) {
                 self.queue_menu(e, 8, self.target_ref, 0, 0, 0);

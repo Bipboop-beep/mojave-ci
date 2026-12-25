@@ -3,7 +3,7 @@
 # direct Rust calls the translations already make to it (a ratchet: repo_hygiene.rs fails on a new one,
 # and asks to lower the number when one goes), and what overrides it. Sources: the plugins' literal
 # jumps at translated function entries, a lower bound (named constants and run-time addresses are
-# missed), the two wraps reached only through vtable words (008d9300, 0095d3f0), nv-rs's own fixes
+# missed), the wrap reached only through a vtable word (0095d3f0), nv-rs's own fixes
 # preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
 0041af70	0	YUP,xNVSE
 00446b50	1	nv-rs cell entry waits for its own cell
@@ -11,32 +11,22 @@
 004512a0	0	xNVSE
 00455490	0	script or frame function
 0045dfe0	1	nv-rs dialogue topic index
-00482090	0	JIP
 00493800	0	kNVSE
 004a0370	0	NVTF
 004a03c0	0	NVTF
-004ab400	0	JIP
 004bd570	0	ITR
-004bd820	0	JIP
-004bda70	0	JIP
-004bf630	0	JIP
 004c6a10	0	fixes preset guard
-004ca200	0	JIP
 004da570	0	nv-rs a card the settings do not name is named
 004da670	0	nv-rs full screen taken as the borderless window
 004eec60	0	kNVSE
 004f0380	0	kNVSE
-0050de20	0	JIP
-0050f9e0	0	JIP
 00518f00	0	ITR
 00525b20	0	yUI
 005282d0	0	nv-rs grid shift waits only for running cell loads
 005702e0	0	ITR
 00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
 005854f0	1	nv-rs cell offsets for every plugin
-0058e9d0	0	JIP
 00593870	0	script or frame function
-00595560	0	JIP
 005aa1a0	0	xNVSE
 005ac1e0	0	script or frame function
 005ac750	0	script or frame function
@@ -46,7 +36,6 @@
 005b5e40	0	YUP,xNVSE
 005b6cd0	0	NVTF
 005c67e0	0	YUP,xNVSE
-005d2860	0	JIP
 005e0d20	0	script or frame function
 005e1160	0	script or frame function
 005e13a0	0	xNVSE built in (ADR-0016)
@@ -54,13 +43,10 @@
 005e4810	0	ITR
 006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
-0061a310	1	JIP, nv-rs dialogue topic index
+0061a310	1	nv-rs dialogue topic index
 0061a380	1	nv-rs dialogue topic index
 0061a5a0	1	nv-rs dialogue topic index
 00623cb0	0	ITR
-00646260	0	JIP
-00646360	0	JIP
-00646d00	0	JIP
 00651b50	0	nv-rs part lock left before face-gen loads
 0068f320	0	ITR
 006dd6f0	0	nv-rs crash and leak fixes
@@ -77,7 +63,6 @@
 00780c50	1	nv-rs crash and leak fixes
 00780d60	1	nv-rs crash and leak fixes
 007838a0	1	nv-rs mod fit worn question
-0078ac60	0	JIP
 007acb60	0	nv-rs facial hair by race folder
 007adce0	0	nv-rs facial hair by race folder
 007b4b50	0	nv-rs facial hair by race folder
@@ -92,17 +77,15 @@
 0086e650	0	script or frame function
 0086ff70	0	script or frame function
 008705d0	0	nv-rs scripts after the AI tasks
-008706b0	1	JIP, nv-rs smooth physics drawing
+008706b0	1	nv-rs smooth physics drawing
 00881d30	1	nv-rs half-loaded actor's level change
 00882b90	1	nv-rs half-loaded actor's level change
 00883240	1	nv-rs half-loaded actor's level change
 00883800	1	nv-rs half-loaded actor's level change
 008a06c0	0	ITR
 008b39f0	0	ITR
-008bca90	0	JIP
 008c1f80	1	nv-rs crash and leak fixes
 008d4e80	0	ITR
-008d9300	0	JIP (H01, its muzzle flash hook: a wrap reached through HighProcess' vtable word 01087f1c)
 00903180	0	kNVSE
 00932a00	0	nv-rs half-loaded actor's level change
 00932b70	1	nv-rs half-loaded actor's level change
@@ -116,14 +99,11 @@
 00981520	0	ITR
 00986c60	0	ITR
 009ac5a0	0	fixes preset guard
-009b5a30	0	JIP
 009da7c0	0	ITR
-009f996e	0	JIP
 00a09330	0	ITR
 00a09410	0	ITR
 00a0a270	0	ITR
 00a0a300	0	ITR
-00a239e0	0	JIP
 00a2e1b0	0	kNVSE
 00a2e280	0	kNVSE
 00a2f800	0	kNVSE
@@ -137,9 +117,6 @@
 00a39960	0	kNVSE
 00a3fdb0	0	kNVSE
 00a41110	0	kNVSE
-00a5b460	0	JIP
-00a5b630	0	JIP
-00a5b690	0	JIP
 00a5fe30	1	nv-rs texture files read before the renderer's lock
 00a61890	0	nv-rs crash and leak fixes
 00a61a60	0	nv-rs crash and leak fixes
@@ -216,37 +193,3 @@
 00ed0dbe	0	HeapReplacer
 00eddd7d	0	HeapReplacer
 00ee1700	0	HeapReplacer
-00ee820a	0	JIP
-# Step 3.9 (JIP LN NVSE game patches): one block per group (measure/jip/PLAN-3.9-groups.md). A group adds
-# the addresses it wraps (with "JIP") in its own block only; addresses rise within a block and are never listed twice.
-#> 3.9 GA
-
-#> 3.9 GB
-
-#> 3.9 GC
-
-#> 3.9 GD
-
-#> 3.9 GE
-
-#> 3.9 GP
-
-#> 3.9 GH1
-
-#> 3.9 GH2
-
-#> 3.9 GF
-004f15a0	0	JIP
-00601c30	0	JIP
-
-#> 3.9 GS
-
-#> 3.9 GW
-005e3630	0	JIP
-00867a40	0	JIP
-00af01e0	0	JIP
-00af0290	0	JIP
-
-#> 3.9 GL
-
-#> 3.9 GX

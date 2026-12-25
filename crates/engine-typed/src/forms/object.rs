@@ -1,7 +1,7 @@
 //! `TESObject`'s unit (the Xbox PDB's `tesobject` source unit, `0050e820` to `0050fdf0`): the
 //! `TESObject` base, `TESBoundObject` (its `OBND` box and `Clone3D`), `TESBoundAnimObject` and
-//! `TESBoundTreeObject`, each as the exe does it, but `TESObject::IsMarker` (`0050f9e0`), which JIP LN
-//! NVSE rewrites: it is the wrapped family's.
+//! `TESBoundTreeObject`, each as the exe does it, but `TESObject::IsMarker` (`0050f9e0`), which is
+//! the wrapped family's.
 //!
 //! `TESObject` (0x24 bytes): the 0x18-byte form, then its list node (the parent list at +0x18, the
 //! previous and next objects at +0x1c and +0x20). `TESBoundObject` adds the `OBND` box at +0x24: two
@@ -26,10 +26,9 @@
 //! stays a call by address: the model loader and its models, the scene graph's clone and fix-ups,
 //! the file's chunk reads, the RTTI cast, the model path getters, the reference's scale and model,
 //! `operator new` and `delete`, the logger, `sprintf_s`; every other virtual call goes through its
-//! slot. JIP LN's seam in `Clone3D` (`0050ef46`, its clone of a model with lights of its own) runs
-//! where it does, behind the same test. The model registration (`0050fbf0`) reads the model
-//! loader's pointer (`011c3b3c`) once, where the exe reads it again before each of its four uses:
-//! the loader is made once at start-up and never changes after, so the word is the same each time.
+//! slot. The model registration (`0050fbf0`) reads the model loader's pointer (`011c3b3c`) once,
+//! where the exe reads it again before each of its four uses: the loader is made once at start-up
+//! and never changes after, so the word is the same each time.
 //!
 //! Floats: the box's components become floats exactly (`FILD`); the box's size is the pathing
 //! family's root of the integer sum of squares (stored as a float), halved, as a float; the
@@ -42,7 +41,6 @@
 use super::{tesform, FAMILY};
 use crate::culling::layout::NiPoint3;
 use crate::{ai_queries, cell_refs, crt, dispatch, multibound, pathing, scene, slot_target};
-use engine_core::extend::jip_patches;
 use engine_core::typed::leaf;
 use engine_core::x87::{fistp, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -216,17 +214,6 @@ fn clone_through_slot(e: &mut Engine, this: u32, reference: u32, flag: u8) -> u3
         e.vcall(this, SLOT_CLONE_3D, &args![reference, u32::from(flag)])
             .u32()
     }
-}
-
-/// JIP LN's `CreateObjectNodeHook` (`WriteRelJump(0x50EF46, ..)`; group GL's row, H06's companion):
-/// at `0050ef46`, where a model only the model cache holds could be shared, JIP sends a model with
-/// point lights of its own to the clone path, so every reference gets its own lights. The seam's
-/// words are the model, the form and the reference; an answer other than 0 is "clone". One load
-/// while JIP is not installed (the exe's path).
-fn jip_always_clones(e: &mut Engine, this: u32, reference: u32, source: u32) -> bool {
-    e.jip_patches() & jip_patches::INSTALLED != 0
-        && e.site(0x0050_ef46, &[source, this, reference])
-            .is_some_and(|answer| answer != 0)
 }
 
 // Typed from 0050e820
@@ -783,7 +770,7 @@ fn clone_scaled(
 /// (null for none); `flag` asks for a deep copy. In the exe's order: the model from slot 0x174 (the
 /// reference dropped for the two special forms); a reference that `00444ed0` accepts
 /// and whose base form is not of type 0x1e gets the model itself; a model only the cache holds may
-/// be shared ([`shares_model`], JIP LN's seam first); otherwise it is cloned (the scene graph's
+/// be shared ([`shares_model`]); otherwise it is cloned (the scene graph's
 /// clone, or a deep copy through the helper object with `flag`) at the reference's scale (1.0 when
 /// the model has it already; a scale of 0 printed and made 1.0), and a scale other than 1.0 on a
 /// model of 1.0 goes through the model loader by the scaled file name ([`clone_scaled`]). The
@@ -820,7 +807,6 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
     let mut clone = 0u32;
     if flag == 0
         && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, source)) == 1
-        && !jip_always_clones(e, this, reference, source)
         && shares_model(e, this, reference, source, &mut flag)
     {
         clone = source;

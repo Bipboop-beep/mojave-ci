@@ -98,16 +98,8 @@
 //! memory context's entry and exit, the list removals, the sounds, the maps' iteration and every
 //! function of the engine below.
 //!
-//! **JIP LN NVSE and the other extenders.** None of them wraps one of these functions. One seam
-//! lies inside one: xNVSE's `OnRemoveIMOD` at the removal of an instance that ran out (`0086fe75`,
-//! in `0086fd90`), whose `e.site` the typed body keeps at the same point, and xNVSE's
-//! `OnCellRefsLoaded` at the cell update's first call (`005518a5`, in `00551890`), kept the same way.
-//! `TES::UpdateCurrentGridCell` (`00452580`) stays by address.
-//! xNVSE calls `Script::Run` (`005ac1e0`) by address. JIP's animated-lights hook (H12) wraps
-//! the two call sites of `TES::RunAnimations` (`008c7c4e`, `008c7e18`) and calls `00455640` by
-//! address, which reaches the registration: no typed caller may fold `00455640` in.
-//! xNVSE's `DisablePlayerControlsAlt` is read where the translations read it (the
-//! control flags' test `005a03f0` and the update's control tests).
+//! **By address.** `TES::UpdateCurrentGridCell` (`00452580`) stays by address, and so does
+//! `Script::Run` (`005ac1e0`), which a script extender calls by address.
 //!
 //! **Which threads.** The script pass and the passes over the cells run on main; the grid's
 //! managed-node steps run under the world manager's step (`00453550`), and a reference's script run

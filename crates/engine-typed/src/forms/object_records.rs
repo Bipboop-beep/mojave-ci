@@ -508,14 +508,6 @@ pub fn load_addon(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     e.call(0x004f_15a0, &args![form, 0x18u32]);
     true
 }
-fn sound_form(e: &mut Engine, site: u32, id: u32, owner: u32) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(replacement) = e.site(site, &[id, owner]) {
-            return replacement;
-        }
-    }
-    typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id))
-}
 // Typed from 00512e60
 pub fn init_armor(e: &mut Engine, form: Ptr) {
     let base = form.addr();
@@ -578,12 +570,12 @@ pub fn init_armor(e: &mut Engine, form: Ptr) {
             node = super::actor_base_data::node_next(e, node);
             let id = e.mem.u32(entry);
             if id != 0 {
-                let resolved = sound_form(e, 0x0051_2faf, id, base);
+                let resolved = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));
                 e.mem.set_u32(entry, resolved);
             }
         }
     } else if sound != 0 {
-        let resolved = sound_form(e, 0x0051_2f3d, sound, base);
+        let resolved = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, sound));
         e.mem.set_u32(base + 0x188, resolved);
     }
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, true));

@@ -66,7 +66,7 @@ body:
     id: original
     attributes:
       label: Does the original game do it too?
-      description: The unmodded PC game is our reference. "Not checked" is a fine answer.
+      description: The unmodded PC game is our reference. If it does the same, MCI 1.0 keeps it. "Not checked" is a fine answer.
       options:
         - Not checked
         - No, the original game behaves differently

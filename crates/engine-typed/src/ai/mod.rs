@@ -69,7 +69,7 @@
 //!   forwarders, `Actor::UpdateActor3DPosition` and the process after the light read.
 //! - [`actor_p2_hit`]: the actor's hit effects: the impact sounds (`0088e1e0`) and the hit effects
 //!   with the cell decal, the blood sound and spurt and the second decal on the actor
-//!   (`0088e8d0`), with JIP LN NVSE's G120 seam.
+//!   (`0088e8d0`).
 //! - [`actor_p2_items`]: the actor's items: the weapon condition effects and their node key,
 //!   `Actor::DamageEquipment` (the removed or dropped weapon) with the weapon's flag 8, the
 //!   container changes' queries (the worn armor, the item's weight, the item query, the base form
@@ -129,9 +129,9 @@
 //! - [`actor_reactions`]: `Actor`'s reactions (`008b00c0` to `008b1070`): the controller flag from
 //!   an actor value, `IsVisible`, `DoDeathStuff`, `GetShouldAttackActor`, `GetShouldHelp`,
 //!   `ReloadTargets`, `InitLightingPropertyPtr`, the magic target's thunks, the gun skill value
-//!   (with JIP LN's O19 seam kept) and the dialogue package's re-apply.
+//!   and the dialogue package's re-apply.
 //! - [`actor_save_buffer`]: `Actor`'s save buffer format: `Actor::SaveGame`, the buffer load with
-//!   the equipment check (JIP's seam `0x8AB6D9` kept), the finish of the initial load with the
+//!   the equipment check, the finish of the initial load with the
 //!   player's list append, the last load step and the revert; the package's services test and
 //!   `Actor::IsInCombatantFaction`.
 //! - [`actor_save_load`]: `Actor`'s older save and load of the save/load game (save size, save,

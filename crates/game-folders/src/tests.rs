@@ -110,16 +110,105 @@ fn the_own_folder_follows_xdg_on_linux_and_library_on_macos() {
     let s = Scratch::new("own");
     let home = s.0.join("home");
     let linux = Home::new(home.clone(), None, None, System::Linux).unwrap();
-    assert_eq!(own_folder(&linux), home.join(".local/share").join("nv-rs"));
+    assert_eq!(
+        own_folder(&linux),
+        home.join(".local/share").join("mojave-ci")
+    );
     let moved = Home::new(home.clone(), Some(s.0.join("data")), None, System::Linux).unwrap();
-    assert_eq!(own_folder(&moved), s.0.join("data").join("nv-rs"));
+    assert_eq!(own_folder(&moved), s.0.join("data").join("mojave-ci"));
     let mac = Home::new(home.clone(), Some(s.0.join("data")), None, System::MacOs).unwrap();
     assert_eq!(
         own_folder(&mac),
         home.join("Library")
             .join("Application Support")
-            .join("nv-rs")
+            .join("mojave-ci")
     );
+}
+
+/// The folder an nv-rs playtest kept its files in, beside the place of MCI's own.
+const FORKS_FOLDER: &str = "nv-rs";
+
+/// Every folder and file below `dir`: its path, its bytes (a folder has none) and when it was
+/// last written.
+fn snapshot(dir: &Path) -> Vec<(PathBuf, Option<Vec<u8>>, std::time::SystemTime)> {
+    let mut found = Vec::new();
+    let mut open = vec![dir.to_path_buf()];
+    while let Some(path) = open.pop() {
+        let written = std::fs::symlink_metadata(&path)
+            .unwrap()
+            .modified()
+            .unwrap();
+        if path.is_dir() {
+            open.extend(std::fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));
+            found.push((path, None, written));
+        } else {
+            found.push((path.clone(), Some(std::fs::read(&path).unwrap()), written));
+        }
+    }
+    found.sort();
+    found
+}
+
+/// A folder an nv-rs playtest left is not the player's folder of MCI, on Linux (with and without
+/// XDG_DATA_HOME) and macOS: MCI's own is made and written beside it, the finder's report never
+/// names the old one or the game it remembers, on macOS the guard refuses a write into it (it lies in
+/// ~/Library), and it stays byte for byte as it was, its times included.
+#[test]
+fn a_playtests_folder_is_not_used_and_stays_as_it_was() {
+    let s = Scratch::new("playtest");
+    let remembered = s.game("elsewhere/FNV", "Data", "FalloutNV.esm");
+    let homes = [
+        ("linux", None, System::Linux, ".local/share"),
+        ("xdg", Some("data"), System::Linux, "data"),
+        ("mac", None, System::MacOs, "Library/Application Support"),
+    ];
+    for (name, data, system, beside) in homes {
+        let at = s.dir(name);
+        let home = Home::new(at.clone(), data.map(|d| at.join(d)), None, system).unwrap();
+        let old = at.join(beside).join(FORKS_FOLDER);
+        let files = [
+            ("game-folder.txt", remembered.display().to_string()),
+            ("launcher.ini", "[Launcher]\nbIntroShown=1\n".into()),
+            ("my mods/a.esp", "a mod".into()),
+            (
+                "game/Documents/My Games/FalloutNV/Saves/x.fos",
+                "a save".into(),
+            ),
+        ];
+        let year_2020 = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_577_836_800);
+        for (rel, text) in files {
+            let path = s.file(&format!("{name}/{beside}/{FORKS_FOLDER}/{rel}"), &text);
+            let file = std::fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(year_2020).unwrap();
+        }
+        let before = snapshot(&old);
+        assert_eq!(
+            before
+                .iter()
+                .filter(|(_, bytes, _)| bytes.is_some())
+                .count(),
+            4
+        );
+
+        let own = own_folder(&home);
+        assert_eq!(own, at.join(beside).join("mojave-ci"), "{name}");
+        let never = never_written(&home);
+        assert_eq!(own_folder_refusal(&home, &never), None, "{name}");
+        let saves = own_saves_folder(&home);
+        assert!(saves.starts_with(&own), "{name}");
+        assert_eq!(refused(&saves, &never), None, "{name}");
+        std::fs::create_dir_all(&saves).unwrap();
+        std::fs::write(saves.join("y.fos"), "a new save").unwrap();
+        if system == System::MacOs {
+            assert!(refused(&old.join("game"), &never).is_some());
+        }
+
+        let said = report(&home);
+        assert!(said.contains(&escape(&path_bytes(&own))), "{said}");
+        assert!(!said.contains(&escape(&path_bytes(&old))), "{said}");
+        assert!(!said.contains(&escape(&path_bytes(&remembered))), "{said}");
+        assert_eq!(snapshot(&old), before, "{name}");
+    }
 }
 
 #[test]
@@ -376,7 +465,7 @@ fn the_players_folders_are_refused_and_the_own_folder_taken_on_linux() {
     for dir in [
         own_folder(&home).join("Saves"),
         h.join("DocumentsScratch"),
-        h.join("Games/nv-rs"),
+        h.join("Games/mojave-ci"),
         s.0.join("mnt/other"),
     ] {
         assert_eq!(refused(&dir, &never), None, "{}", dir.display());
@@ -393,14 +482,14 @@ fn the_players_folders_are_refused_and_the_own_folder_taken_on_macos() {
         h.join("Documents/My Games/FalloutNV"),
         h.join("Library/Preferences"),
         h.join("library/application support/CrossOver/Bottles"),
-        h.join("Library/Application Support/nv-rs-other"),
+        h.join("Library/Application Support/mojave-ci-other"),
     ] {
         assert!(refused(&dir, &never).is_some(), "{}", dir.display());
     }
     for dir in [
         own_folder(&home),
         own_folder(&home).join("Saves"),
-        h.join("Library/Application Support/NV-RS/Saves"),
+        h.join("Library/Application Support/MOJAVE-CI/Saves"),
         h.join("Games/FalloutNV"),
     ] {
         assert_eq!(refused(&dir, &never), None, "{}", dir.display());
@@ -420,7 +509,7 @@ fn a_link_into_the_players_folders_is_refused() {
     assert_eq!(refused(&s.0.join("elsewhere"), &never), None);
 }
 
-/// Review of #630: nv-rs's own folder is never taken away by a broad player folder: an XDG
+/// Review of #630: MCI's own folder is never taken away by a broad player folder: an XDG
 /// Documents folder that is the home folder ("$HOME/", xdg-user-dirs' "none"), XDG_DATA_HOME inside
 /// the Flathub Steam's folder, a Lutris prefix that holds the own folder.
 #[test]
@@ -448,7 +537,7 @@ fn the_own_folder_stays_writable_inside_broad_player_folders() {
     assert_eq!(refused(&own_folder(&flatpak).join("Saves"), &never), None);
     // Review of #630 (round 2): on Linux names that differ in case are other folders, so the
     // exception is the own folder named exactly.
-    for other in ["NV-RS/Saves", "Nv-Rs/Saves"] {
+    for other in ["MOJAVE-CI/Saves", "Mojave-Ci/Saves"] {
         let dir = h.join(".var/app/com.valvesoftware.Steam/data").join(other);
         assert!(refused(&dir, &never).is_some(), "{}", dir.display());
     }
@@ -468,10 +557,10 @@ fn the_own_folder_stays_writable_inside_broad_player_folders() {
     assert_eq!(refused(&own_folder(&home).join("Saves"), &never), None);
     assert!(refused(&h.join(".local/share/other"), &never).is_some());
     // A prefix trick is not the own folder.
-    assert!(refused(&h.join(".local/share/nv-rs-other"), &never).is_some());
+    assert!(refused(&h.join(".local/share/mojave-ci-other"), &never).is_some());
 }
 
-/// A link AT nv-rs's own folder opens nothing up: on macOS a link from it to ~/Library leaves
+/// A link AT MCI's own folder opens nothing up: on macOS a link from it to ~/Library leaves
 /// ~/Library refused; a link planted inside it to a player folder is refused by where it leads.
 #[cfg(unix)]
 #[test]
@@ -500,7 +589,7 @@ fn a_link_at_or_inside_the_own_folder_opens_nothing() {
     assert!(refused(&documents.join("to-own/Saves"), &never).is_some());
 }
 
-/// Review of #630 (round 5): a link inside nv-rs's own folder to a place no list names (a mounted
+/// Review of #630 (round 5): a link inside MCI's own folder to a place no list names (a mounted
 /// Windows partition's Documents with the player's real saves) is refused, and `--find` says why;
 /// a plain folder in the own folder is allowed, and so is, by this guard on Linux, the own folder
 /// moved to another disk (the own folder itself a link; macOS refuses that by design, and play.sh
@@ -531,7 +620,7 @@ fn a_link_out_of_the_own_folder_to_an_unlisted_place_is_refused() {
     assert_eq!(refused(&own.join("logs/x.log"), &never), None);
     // A link AT a file's own name (not a folder) is never written or deleted through by the host,
     // so only its folder counts: allowed here (the host's own tests pin what it does with one).
-    let outside_file = s.file("elsewhere/x.fos", "not nv-rs's");
+    let outside_file = s.file("elsewhere/x.fos", "not MCI's");
     std::fs::create_dir_all(own.join("Saves")).unwrap();
     std::os::unix::fs::symlink(&outside_file, own.join("Saves/x.fos.part")).unwrap();
     assert_eq!(refused(&own.join("Saves/x.fos.part"), &never), None);
@@ -549,7 +638,7 @@ fn a_link_out_of_the_own_folder_to_an_unlisted_place_is_refused() {
     let moved = Home::new(s.0.join("home2"), None, None, System::Linux).unwrap();
     let moved_own = own_folder(&moved);
     std::fs::create_dir_all(moved_own.parent().unwrap()).unwrap();
-    let disk2 = s.dir("disk2/nv-rs");
+    let disk2 = s.dir("disk2/mojave-ci");
     std::os::unix::fs::symlink(&disk2, &moved_own).unwrap();
     let never = never_written(&moved);
     assert_eq!(refused(&moved_own.join("game/Saves/x.fos"), &never), None);
@@ -602,7 +691,7 @@ fn the_own_folders_warning_names_the_cause() {
     let never = never_written(&dotted);
     let warnings = own_folder_warnings(&dotted, &never).join("\n");
     assert!(warnings.contains("`..`"), "{warnings}");
-    assert!(warnings.contains("nv-rs's own folder"), "{warnings}");
+    assert!(warnings.contains("MCI's own folder"), "{warnings}");
     assert!(!warnings.contains("link"), "{warnings}");
     let shaped = Home::new(
         h.clone(),
@@ -928,7 +1017,7 @@ fn play_sh_decodes_every_name_escape_wrote() {
     }
 }
 
-/// Review of #631: --find says in a record of its own when nv-rs's own folder may not be written
+/// Review of #631: --find says in a record of its own when MCI's own folder may not be written
 /// (play.sh stops before its first write), checked at the deepest folder play.sh writes: a `..`
 /// in XDG_DATA_HOME, or a link at the own folder's `game` folder into Documents.
 #[test]
@@ -949,7 +1038,7 @@ fn a_refused_own_folder_gets_a_record_of_its_own() {
         .lines()
         .find(|l| l.starts_with("refused\t"))
         .unwrap_or_else(|| panic!("{report_text}"));
-    assert!(line.contains("nv-rs%27s own folder"), "{line}");
+    assert!(line.contains("MCI%27s own folder"), "{line}");
     assert!(!report_text
         .lines()
         .any(|l| l.starts_with("warning\t") && l.contains("cannot be written")));
@@ -1139,7 +1228,7 @@ fn tree(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     out
 }
 
-/// The script extender plugins in Data/NVSE/Plugins, none of which nv-rs can load, named once each
+/// The script extender plugins in Data/NVSE/Plugins, none of which MCI can load, named once each
 /// (any case of the folders and names); other files and other folders are not.
 #[test]
 fn nvse_plugin_dlls_are_named_once() {

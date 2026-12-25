@@ -247,9 +247,6 @@ pub fn garbage_collector_add(e: &mut Engine, object: Ptr) {
                 crate::word_as(this)
             )
         );
-        // The seam at this call (`0x008680A4`, ADR-0016): the script extender forgets what it
-        // kept for the reference (its form extra data).
-        e.site(0x0086_80a4, &[this]);
         // TESForm::RemoveFromDataStructures (Xbox PDB)
         typed_call!(
             crate::forms::FAMILY,

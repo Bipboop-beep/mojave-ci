@@ -7,9 +7,8 @@
 //! +0xc) are the family's own getters, each with a test of its own here. What stands in: the quest
 //! delay setting and a quest's delay, the referenced-object list, the run count's interlocked add
 //! and subtract, the allocator and its free, the fill, the manager's constructor and the exit
-//! queue, the runner's line loop and the action list's run (xNVSE's wrapped pair: by address in
-//! play too), the log, the save game's loading test and form, the form lookup, the cast and the
-//! names.
+//! queue, the runner's line loop and the action list's run (by address in play too), the log, the
+//! save game's loading test and form, the form lookup, the cast and the names.
 
 use engine as _;
 use engine_core::prelude::*;
@@ -372,7 +371,7 @@ fn scripts_init_action_list_off_main_uses_its_own_runner() {
         e.mem.set_u32(FREED, a[0]);
         ret(0)
     });
-    // The build (by address, as xNVSE wraps it): which runner, and whether it was busy then.
+    // The build (by address): which runner, and whether it was busy then.
     e.register(0x005e_1160, |e, a| {
         e.mem.set_u32(BUILT_IN, a[0]);
         let busy = e.mem.u32(a[0] + 0x14);

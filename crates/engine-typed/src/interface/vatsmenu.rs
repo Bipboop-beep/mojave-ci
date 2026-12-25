@@ -1674,33 +1674,21 @@ fn node_limb(e: &mut Engine, node: u32) -> u32 {
 }
 
 /// `DoIdle`'s damage threshold of the target at `0x7ECE32` (`CALL 0x7700F0` with the player and
-/// the target; the float kept with `FSTP` as a float). JIP LN NVSE's G121 (group GA's row and
-/// handler, a fix row: `WriteRelCall(0x7ECE32, GetVATSTargetDTHook)`) answers the threshold its
-/// hit damage last used: the seam with the player and the target answers the float's bits, and
-/// no answer runs the exe's call (JIP jumps to it while it has no hit recorded). One load while
-/// JIP's fixes are not in.
+/// the target; the float kept with `FSTP` as a float).
 fn target_damage_threshold(e: &mut Engine, player: u32, target: u32) -> f32 {
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x007e_ce32, &[player, target])
-    } else {
-        None
-    };
-    match jip {
-        Some(bits) => f32::from_bits(bits),
-        None => to_float(
-            typed_call!(
-                crate::interface::FAMILY,
-                0x0077_00f0,
-                crate::interface::control::hudmainmenu_update_offset(
-                    e,
-                    crate::word_as(player),
-                    crate::word_as(target)
-                )
+    to_float(
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_00f0,
+            crate::interface::control::hudmainmenu_update_offset(
+                e,
+                crate::word_as(player),
+                crate::word_as(target)
             )
-            .into_ret()
-            .f64(),
-        ),
-    }
+        )
+        .into_ret()
+        .f64(),
+    )
 }
 
 // Typed from 007ec810

@@ -39,7 +39,8 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The menu's vtable (`01075f7c`).
 const ROULETTE_MENU_VTABLE: u32 = 0x0107_5f7c;
 
-/// The bet and chip trait (`011da86c`).
+/// The user trait `_X` (`01075f74`; its id at `011da86c`): the number the bet, total and chip
+/// tiles show.
 const BET_TRAIT: u32 = 0x011d_a86c;
 /// `RouletteMenu` fields (Xbox PDB names, the PC code's offsets): `pTiles` (+0x2c, eleven),
 /// `eRouletteState` (+0x28), `uiPrevIdleTick` (+0x58), `betTileInfoArray` (+0x5c, 0x9f records of
@@ -125,6 +126,8 @@ const PADDED_FORMAT: u32 = 0x0102_9ca8;
 /// interface's empty text (`01011584`).
 const SPACE_TEXT: u32 = 0x0102_0770;
 const SPRINTF_S: u32 = 0x0040_6d00;
+/// The user trait `_Value` (`0106ed18`; its id at `011da870`): the bet, total and chip tiles'
+/// captions and the title. The idle's bet clamp (`007beb9a`) writes the clamped bet to it too.
 const MENU_TRAIT: u32 = 0x011d_a870;
 
 /// The idle's statics and constants: the function-local static's guard (`011da914`) and object
@@ -1597,43 +1600,28 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: u32
 /// stack is updated unless ten bets are set; a changed bet plays its sound; the bet shows.
 fn finish_bet_change(e: &mut Engine, this: Ptr, previous: i32, raise: bool) {
     let base = this.addr();
+    // The bets compare signed (`JL`/`JG`/`JGE`): lowering a bet of 0 makes it -1 first.
+    let field = |e: &Engine, at: u32| e.mem.i32(base.wrapping_add(at));
     if raise {
-        if e.mem
-            .u32(base.wrapping_add(CURRENT_BET))
-            .wrapping_add(e.mem.u32(base.wrapping_add(TOTAL_BET)))
-            >= e.mem.u32(base.wrapping_add(CHIP_COUNT))
-        {
-            let bet = e
-                .mem
-                .u32(base.wrapping_add(CHIP_COUNT))
-                .wrapping_sub(e.mem.u32(base.wrapping_add(TOTAL_BET)));
-            e.mem.set_u32(base.wrapping_add(CURRENT_BET), bet);
+        if field(e, CURRENT_BET).wrapping_add(field(e, TOTAL_BET)) >= field(e, CHIP_COUNT) {
+            let bet = field(e, CHIP_COUNT).wrapping_sub(field(e, TOTAL_BET));
+            e.mem.set_u32(base.wrapping_add(CURRENT_BET), bet as u32);
             tile_alpha(e, 6, HIDDEN_ALPHA);
         }
-        if e.mem
-            .u32(base.wrapping_add(TOTAL_BET))
-            .wrapping_add(e.mem.u32(base.wrapping_add(CURRENT_BET)))
-            >= e.mem.u32(base.wrapping_add(MAX_BET))
-        {
-            let bet = e
-                .mem
-                .u32(base.wrapping_add(MAX_BET))
-                .wrapping_sub(e.mem.u32(base.wrapping_add(TOTAL_BET)));
-            e.mem.set_u32(base.wrapping_add(CURRENT_BET), bet);
+        if field(e, TOTAL_BET).wrapping_add(field(e, CURRENT_BET)) >= field(e, MAX_BET) {
+            let bet = field(e, MAX_BET).wrapping_sub(field(e, TOTAL_BET));
+            e.mem.set_u32(base.wrapping_add(CURRENT_BET), bet as u32);
             tile_alpha(e, 6, HIDDEN_ALPHA);
         }
     } else {
-        if e.mem.u32(base.wrapping_add(CURRENT_BET)) <= e.mem.u32(base.wrapping_add(MIN_BET))
-            && e.mem
-                .u32(base.wrapping_add(MIN_BET))
-                .wrapping_add(e.mem.u32(base.wrapping_add(TOTAL_BET)))
-                < e.mem.u32(base.wrapping_add(MAX_BET))
+        if field(e, CURRENT_BET) <= field(e, MIN_BET)
+            && field(e, MIN_BET).wrapping_add(field(e, TOTAL_BET)) < field(e, MAX_BET)
         {
             let minimum = e.mem.u32(base.wrapping_add(MIN_BET));
             e.mem.set_u32(base.wrapping_add(CURRENT_BET), minimum);
             tile_alpha(e, 7, HIDDEN_ALPHA);
         }
-        if (e.mem.u32(base.wrapping_add(CURRENT_BET)) as i32) <= 0 {
+        if field(e, CURRENT_BET) <= 0 {
             e.mem.set_u32(base.wrapping_add(CURRENT_BET), 0);
             tile_alpha(e, 7, HIDDEN_ALPHA);
         }
@@ -1757,17 +1745,11 @@ pub fn roulette_menu_do_idle(e: &mut Engine, this: Ptr) {
                 8u32
             )
         );
-        let at = dead_zone(e, 0x007b_d47d);
-        let zone_x: f64 = e.global(at);
-        let stick_x = stick_dead_zone(e, stick_x, zone_x);
-        let at = dead_zone(e, 0x007b_d4a0);
-        let zone_other: f64 = e.global(at);
-        other = stick_dead_zone(e, other, zone_other);
+        let stick_x = stick_dead_zone(e, stick_x);
+        other = stick_dead_zone(e, other);
         let scale: f64 = e.global(STICK_SCALE);
         let x = x87_store32(x87_div(f64::from(stick_x.wrapping_neg()), scale));
-        let at = dead_zone(e, 0x007b_d4dd);
-        let zone_y: f64 = e.global(at);
-        let stick_y = stick_dead_zone(e, stick_y, zone_y);
+        let stick_y = stick_dead_zone(e, stick_y);
         let scale: f64 = e.global(STICK_SCALE);
         let y = x87_store32(x87_div(f64::from(stick_y.wrapping_neg()), scale));
         (x, y)
@@ -1792,27 +1774,17 @@ pub fn roulette_menu_do_idle(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// The dead zone a stick test compares with: the `double` at `010718f0`, or with JIP LN NVSE
-/// installed what the seam at `site` answers.
-fn dead_zone(e: &mut Engine, site: u32) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]).unwrap_or(STICK_DEAD_ZONE)
-    } else {
-        STICK_DEAD_ZONE
-    }
-}
-
 /// The magnitude test of the stick values: `00408820` of the value as a `float` compared
 /// with the dead zone (`FCOMP; TEST AH,0x41; JP`): kept when above it (or unordered),
 /// cleared otherwise.
-fn stick_dead_zone(e: &mut Engine, value: i32, dead_zone: f64) -> i32 {
+fn stick_dead_zone(e: &mut Engine, value: i32) -> i32 {
     let magnitude = x87_store32(f64::from(value));
     let magnitude = f64::from(typed_call!(
         crate::animation::FAMILY,
         0x0040_8820,
         crate::animation::bone::abs_of(e, crate::word_as(magnitude))
     ));
-    if magnitude <= dead_zone {
+    if magnitude <= e.global::<f64>(STICK_DEAD_ZONE) {
         0
     } else {
         value
@@ -2672,32 +2644,8 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
         let bet = (e.mem.u32(base.wrapping_add(CHIP_COUNT)) as i32)
             .wrapping_sub(e.mem.u32(base.wrapping_add(TOTAL_BET)) as i32);
         e.mem.set_u32(base.wrapping_add(CURRENT_BET), bet as u32);
-        let bet_trait = BET_TRAIT;
-        let trait_id = e.global::<u32>(bet_trait);
-        let tile = e.mem.u32(roulette_menu(e).wrapping_add(TILES));
-        typed_call!(
-            crate::dispatch::FAMILY,
-            0x00a0_1290,
-            crate::dispatch::tile::poke(
-                e,
-                crate::word_as(tile),
-                crate::word_as(trait_id),
-                crate::word_as(1.0f32.to_bits())
-            )
-        );
-        let bet = e.mem.u32(base.wrapping_add(CURRENT_BET));
-        let trait_id = e.global::<u32>(bet_trait);
-        let tile = e.mem.u32(roulette_menu(e).wrapping_add(TILES));
-        typed_call!(
-            crate::dispatch::FAMILY,
-            0x0070_0320,
-            crate::dispatch::tile::set_int(
-                e,
-                crate::word_as(tile),
-                crate::word_as(trait_id),
-                crate::word_as(bet)
-            )
-        );
+        // `_Value`, not `_X` as everywhere else the bet shows (`007beb9a`, `007bebbb`).
+        show_number(e, TILES, MENU_TRAIT, bet as u32);
         tile_alpha(e, 6, HIDDEN_ALPHA);
     }
     if (e.mem.u32(base.wrapping_add(CHIP_COUNT)) as i32)

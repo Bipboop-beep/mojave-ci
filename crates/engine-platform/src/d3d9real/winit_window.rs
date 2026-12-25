@@ -383,7 +383,7 @@ pub(super) fn run_on_main_thread(game: Box<dyn FnOnce() + Send>) -> ! {
             crate::end_process(game_end_status(&ended))
         });
     if let Err(e) = spawned {
-        eprintln!("nv-rs: the game's thread could not start ({e})");
+        eprintln!("MCI: the game's thread could not start ({e})");
         crate::end_process(1);
     }
     run(main_requests().take());

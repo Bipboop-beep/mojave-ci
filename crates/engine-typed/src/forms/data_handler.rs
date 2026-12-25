@@ -1406,7 +1406,6 @@ fn open_file_archives(e: &mut Engine, file: u32) {
                     .u32()
                         == 0
                     {
-                        let is_override = archive_override_seam(e, path).unwrap_or(0);
                         typed_call!(
                             crate::archives::FAMILY,
                             0x00af_4be0,
@@ -1414,7 +1413,7 @@ fn open_file_archives(e: &mut Engine, file: u32) {
                                 e,
                                 crate::word_as(path),
                                 crate::word_as(0u32),
-                                crate::word_as(is_override)
+                                crate::word_as(0u32)
                             )
                         );
                     }
@@ -1426,20 +1425,6 @@ fn open_file_archives(e: &mut Engine, file: u32) {
             e.call(FIND_CLOSE, &args![handle]);
         }
     });
-}
-
-/// The call of `ArchiveManager::OpenArchive` (`00af4be0`) at `0x463855` in
-/// [`open_file_archives`] (its third word, "is an override", 0 in the exe). JIP LN NVSE's G130
-/// (a fix, the row `NV_JIP_GAME_PATCHES`; JIP puts it in only when `Data\*.override` files exist)
-/// calls its `LoadBSAFileHook` there, which sets that word to whether the archive has such a
-/// file: the seam at `0x463855` answers the word, asked with the archive's path. With the word's
-/// `FIXES` bit clear: one load, then none (the exe's 0).
-#[inline]
-fn archive_override_seam(e: &mut Engine, path: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        return e.site(0x0046_3855, &[path]);
-    }
-    None
 }
 /// `"CELLS: Trying to create an explosion in an unloaded cell: %i, %i."`.
 const UNLOADED_CELL_FORMAT: u32 = 0x0101_8c08;

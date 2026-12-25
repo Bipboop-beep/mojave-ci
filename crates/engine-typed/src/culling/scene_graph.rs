@@ -47,7 +47,7 @@ const FRUSTUM_NEAR: u32 = 0x10;
 const FRUSTUM_FAR: u32 = 0x14;
 const FRUSTUM_SIZE: u32 = 0x1c;
 /// The scene graph's `GetFarDistance` (slot 0x100) and a node's `AttachChild(child, first)` (slot
-/// 0xdc, which JIP LN hooks: always by address).
+/// 0xdc, always called through the slot).
 const SLOT_GET_FAR_DISTANCE: u32 = 0x100;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 /// The two `GetFarDistance`s the slot holds: `BSSceneGraph`'s and `SceneGraph`'s.
@@ -91,7 +91,7 @@ const TANGENT: u32 = 0x00ec_a590;
 /// `SceneGraph::GetFarDistance`'s constants: the default far distance (`float`), the `TES` singleton
 /// (its world space +0x88, interior cell +0x34, the object at +0x68), the terrain manager of a world
 /// space (`00586170`), the test of what +0x68 holds (`00476c90`, a plain getter of its +0xf8 word,
-/// by address; no extender patches it: JIP LN's G118 patches `8c227f` and only names it), a cell's
+/// by address; no extender patches it), a cell's
 /// distance (`00544bd0`, a float in `ST0`); the far distance's mix of three settings is the scene
 /// family's interpolation (`004b3ab0`, [`scene::maths::lerp`]). The settings are those of [`FAR_MAX`],
 /// [`FAR_PCT`] and [`FAR_MIN`].

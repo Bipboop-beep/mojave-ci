@@ -639,23 +639,15 @@ const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 /// It does nothing while the console singleton check `00705ea0` holds and the `0070edf0` check
 /// fails.
 pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, arguments: u32) {
-    // JIP LN NVSE's G35 at `0x0071D0D2` (group GA's row and handler, a fix row:
-    // `SafeWrite16(0x71D0D2, 0x1BEB)`, a jump to 0x71D0EF): an answer skips both tests, so the
-    // line is printed while the loading menu is up too. One load while JIP's fixes are not in.
-    let print_while_loading = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0071_d0d2, &[this.addr()]).is_some();
-    if !print_while_loading
-        && engine_core::typed_call!(
-            crate::interface::FAMILY,
-            0x0070_5ea0,
-            crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
-        )
-        && !engine_core::typed_call!(
-            crate::dispatch::FAMILY,
-            0x0070_edf0,
-            crate::dispatch::xui::xui_up(e)
-        )
-    {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5ea0,
+        crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+    ) && !engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         return;
     }
     // The exe's frame (`SUB ESP,0x840` under the exception record, then `ESI` and the record

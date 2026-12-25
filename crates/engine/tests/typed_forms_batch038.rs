@@ -598,7 +598,7 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
         .assert_same();
 }
 
-fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
+fn activation_world(e: &mut Engine, mode: u32) -> Vec<u32> {
     let creature = e.mem.alloc(0x160);
     let actor = e.mem.alloc(0x200);
     let who = e.mem.alloc(0x200);
@@ -674,10 +674,7 @@ fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
     e.register_double(0x0041_81e0, move |_, _| base.into_ret());
     e.register_double(0x0049_97b0, |_, _| true.into_ret());
     e.register_double(0x0089_8ff0, move |_, _| (mode != 13).into_ret());
-    e.register_double(0x0056_6950, move |_, _| {
-        assert!(hook < 2);
-        matches!(mode, 13 | 14).into_ret()
-    });
+    e.register_double(0x0056_6950, move |_, _| matches!(mode, 13 | 14).into_ret());
     e.register_double(0x0075_4d90, |_, _| true.into_ret());
     e.register_double(0x0061_a2d0, move |_, _| {
         if mode == 15 { 0 } else { 0x7777u32 }.into_ret()
@@ -727,34 +724,16 @@ fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
         assert_eq!(a.len(), 6);
         if a[0] == 8 {
             assert!(matches!(mode, 13 | 14));
-            assert_ne!(hook, 2);
         }
         Ret::default()
     });
-    if hook != 0 {
-        let site = if mode == 13 { 0x005f_b122 } else { 0x005f_a977 };
-        e.mem.set_u32(actor + 0x150, hook);
-        e.mem.set_u32(actor + 0x154, actor);
-        e.on_site_for_test(site, |e, a| {
-            assert_eq!(a.len(), 1);
-            assert_eq!(e.mem.u32(a[0] + 0x154), a[0]);
-            match e.mem.u32(a[0] + 0x150) {
-                1 => None,
-                2 => Some(0x100),
-                _ => Some(0x101),
-            }
-        });
-    }
     vec![creature, actor, who, 0x1234, 0x6000, 7]
 }
 
 #[test]
-fn creature_activation_dialogue_package_and_both_g54_sites() {
+fn creature_activation_dialogue_and_package() {
     Diff::new(entry!(0x005f_a330,engine_typed::forms::creature_activation::activate(Ptr,u32,u32,u32,u32,u32)->bool))
  .family(&engine_core::typed::leaf::LEAVES)
- .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]),Input::Of(&[0,1,2,3])])
- .setup(|e,c|{
-    let mode=c.word(0);
-    activation_world(e,mode,if matches!(mode,13|14){c.word(1)}else{0})
- }).run().assert_same();
+ .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21])])
+ .setup(|e,c|activation_world(e,c.word(0))).run().assert_same();
 }

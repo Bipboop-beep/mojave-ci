@@ -833,6 +833,131 @@ fn anim_keys_lerp_and_hermite() {
     }
 }
 
+/// What `f` answers on a fresh engine with the exe's constants, run under the control word `word`.
+fn under_word(word: u16, f: impl FnOnce(&mut Engine) -> u32) -> u32 {
+    let mut e = Engine::new_untyped_for_test();
+    constants(&mut e);
+    engine_core::x87::set_control_word(word);
+    let bits = f(&mut e);
+    engine_core::x87::set_control_word(OTHER_THREADS);
+    bits
+}
+
+/// `00a42050`'s value as a float's bits.
+fn lerp_bits(word: u16, t: u32, a: u32, b: u32) -> u32 {
+    under_word(word, |e| {
+        let value =
+            anim_keys::float_keys::lerp(e, f32::from_bits(t), f32::from_bits(a), f32::from_bits(b));
+        (value as f32).to_bits()
+    })
+}
+
+#[test]
+fn anim_keys_lerp_as_exe() {
+    // Under the main thread's word, t = FLT_MAX: 1 - t and t * b are -1.5 FLT_MAX and 1.5 FLT_MAX
+    // on the x87 (its exponent range), which cancel to +0; f32 makes them -inf and inf, a NaN.
+    assert_eq!(
+        lerp_bits(MAIN_THREAD, 0x7f7f_ffff, 0x3fc0_0000, 0x3fc0_0000),
+        0
+    );
+    // Under the other threads' word, t = inf, a the quiet NaN, b = 0: (1 - t) a is a's NaN and t b
+    // the indefinite; of the two (equal significands) the x87's sum takes the positive one, SSE the
+    // first operand's.
+    assert_eq!(
+        lerp_bits(OTHER_THREADS, 0x7f80_0000, 0x7fc0_0000, 0),
+        0x7fc0_0000
+    );
+    // Under the other threads' word, t the quiet NaN and a the signalling NaN 0x7f800001: a is
+    // `FMUL dword`'s memory operand (00a4205a), so a quiet and a signalling NaN meet there and the
+    // x87 takes the quiet one, 1 - t; loaded and quieted first, a (0x7fc00001) would win on its
+    // larger significand.
+    assert_eq!(
+        lerp_bits(OTHER_THREADS, 0x7fc0_0000, 0x7f80_0001, 2),
+        0x7fc0_0000
+    );
+}
+
+#[test]
+fn anim_keys_hermite_as_exe() {
+    // Under the main thread's word, the start tangent FLT_MAX and the rest 1.5: the cubic
+    // coefficient is FLT_MAX and the quadratic -2 FLT_MAX, stored as -inf; the x87 holds the cubic
+    // one times t (1.5 FLT_MAX), so the value is -inf, where f32 overflows it to inf and adds a NaN.
+    let value = under_word(MAIN_THREAD, |e| {
+        let value = anim_keys::float_keys::hermite(e, 1.5, 1.5, f32::MAX, 1.5, 1.5);
+        (value as f32).to_bits()
+    });
+    assert_eq!(value, 0xff80_0000);
+}
+
+/// What `00a2a560` stores for the ratio `t` between keys with the values `a` and `b`.
+fn linear_bits(word: u16, t: u32, a: u32, b: u32) -> u32 {
+    under_word(word, |e| {
+        let (first, second, result) = (e.mem.alloc(8), e.mem.alloc(8), e.mem.alloc(4));
+        e.mem.set_u32(first + 4, a);
+        e.mem.set_u32(second + 4, b);
+        anim_keys::float_keys::linear(
+            e,
+            f32::from_bits(t),
+            Ptr::new(first),
+            Ptr::new(second),
+            Ptr::new(result),
+        );
+        e.mem.u32(result)
+    })
+}
+
+#[test]
+fn anim_keys_linear_as_exe() {
+    // Under the other threads' word, t the quiet NaN and a the signalling NaN 0x7f800001: 00a2a560
+    // loads a (`FLD dword`, quieted to 0x7fc00001) before 00a42050 multiplies by it, so (1 - t) a
+    // meets two quiet NaNs and takes a's, the larger significand, which the sum with t b (t's NaN)
+    // keeps.
+    assert_eq!(
+        linear_bits(OTHER_THREADS, 0x7fc0_0000, 0x7f80_0001, 2),
+        0x7fc0_0001
+    );
+}
+
+/// What `00a26fe0` stores for the ratio `t` between a key with value and outgoing tangent `key`
+/// and one with value and incoming tangent `next`.
+fn bezier_bits(word: u16, t: u32, key: [u32; 2], next: [u32; 2]) -> u32 {
+    under_word(word, |e| {
+        let (first, second, result) = (e.mem.alloc(0x10), e.mem.alloc(0x10), e.mem.alloc(4));
+        e.mem.set_u32(first + 4, key[0]);
+        e.mem.set_u32(first + 0xc, key[1]);
+        e.mem.set_u32(second + 4, next[0]);
+        e.mem.set_u32(second + 8, next[1]);
+        anim_keys::float_keys::bezier(
+            e,
+            f32::from_bits(t),
+            Ptr::new(first),
+            Ptr::new(second),
+            Ptr::new(result),
+        );
+        e.mem.u32(result)
+    })
+}
+
+#[test]
+fn anim_keys_bezier_as_exe() {
+    // Under the main thread's word, every value and tangent the smallest denormal d and t = 1.5:
+    // the coefficients are 2d and -3d, the x87 keeps (d + 0) * 1.5 = 1.5d exact, and the store of
+    // 2.5d rounds to 2d; f32 rounds 1.5d to 2d first and gives 3d.
+    assert_eq!(bezier_bits(MAIN_THREAD, 0x3fc0_0000, [1, 1], [1, 1]), 2);
+    // Under the other threads' word, the tangents the NaNs -0x7fffff and 0x7fffff (as a float's
+    // bits): their sum, the first NaN step, is the positive one on the x87 (equal significands),
+    // and every later step keeps it.
+    assert_eq!(
+        bezier_bits(
+            OTHER_THREADS,
+            0x3fc0_0000,
+            [3, 0xffff_ffff],
+            [0x8000_0000, 0x7fff_ffff]
+        ),
+        0x7fff_ffff
+    );
+}
+
 #[test]
 fn anim_keys_fast_normalize() {
     // The four floats, each varied and all swept: a unit quaternion's length takes two Newton steps,
@@ -2839,6 +2964,68 @@ fn anim_tcb_keys_derivatives() {
     })
     .run()
     .assert_same();
+}
+
+/// What `00a2b050` stores for the time `time` and the key words +0x28 to +0x48 `words`.
+fn first_derivative_bits(word: u16, time: u32, words: [u32; 9]) -> [u32; 3] {
+    let mut out = [0; 3];
+    under_word(word, |e| {
+        let key = e.mem.alloc(0x4c);
+        for (i, w) in (0u32..).zip(words) {
+            e.mem.set_u32(key + 0x28 + 4 * i, w);
+        }
+        let result = e.mem.alloc(0xc);
+        anim_keys::tcb_keys::first_derivative(
+            e,
+            f32::from_bits(time),
+            Ptr::new(key),
+            0,
+            Ptr::new(result),
+        );
+        for (i, slot) in (0u32..).zip(&mut out) {
+            *slot = e.mem.u32(result + 4 * i);
+        }
+        0
+    });
+    out
+}
+
+#[test]
+fn anim_tcb_keys_first_derivative_as_exe() {
+    // Under the main thread's word, t = 881.17621 and every word the denormal 2d: 2 A + 3 t B is
+    // 5291d, and its product with t, 4662303.32d, is rounded to 24 bits (4662303.5d) and then by the
+    // store to 4662304d, where f32 rounds once to 4662303d; plus 2d each.
+    assert_eq!(
+        first_derivative_bits(MAIN_THREAD, 0x445c_4b47, [2; 9]),
+        [0x0047_2422; 3]
+    );
+    // Under the other threads' word, t the quiet NaN and B's third word the NaN 0x7fffffff: 3 t B
+    // there is the NaN with the larger significand (B's) on the x87, which the rest keeps.
+    let words = [
+        0x3000_0000,
+        0x3000_0060,
+        0,
+        1,
+        2,
+        3,
+        0xffff_ffff,
+        0x8000_0000,
+        0x7fff_ffff,
+    ];
+    assert_eq!(
+        first_derivative_bits(OTHER_THREADS, 0x7fc0_0000, words),
+        [0xffff_ffff, 0x7fc0_0000, 0x7fff_ffff]
+    );
+    // Under the other threads' word, t the negative quiet NaN 0xffc00000 and +0x48 the signalling
+    // NaN 0x7f800001, every other word 0: `3 t` meets +0x48 as `FMUL dword`'s memory operand
+    // (00a2b081), where the x87 takes the quiet NaN, `3 t`'s; quieted first, 0x7fc00001 would win
+    // in the third word.
+    let mut words = [0; 9];
+    words[8] = 0x7f80_0001;
+    assert_eq!(
+        first_derivative_bits(OTHER_THREADS, 0xffc0_0000, words),
+        [0xffc0_0000; 3]
+    );
 }
 
 #[test]

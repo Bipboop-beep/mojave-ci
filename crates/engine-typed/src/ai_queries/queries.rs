@@ -70,8 +70,7 @@ pub fn location_reference(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 007fa950
-/// A process's slot 0x22c (every process class): the word at +4, read through `00559450` (the leaf
-/// whose null check, JIP LN NVSE's, only a `this` of `fffffffc` would reach).
+/// A process's slot 0x22c (every process class): the word at +4, read through `00559450`.
 #[inline]
 pub fn held_package(e: &mut Engine, this: u32) -> u32 {
     typed_call!(

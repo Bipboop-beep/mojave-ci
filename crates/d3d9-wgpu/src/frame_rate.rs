@@ -1,6 +1,6 @@
 //! The frame-rate counter: a small readout in the top-right corner of the game's window, the
 //! port's own (not the game's), off until the player presses F11 or `Fallout.ini`'s
-//! `[nv-rs Display] bShowFrameRate=1` turns it on from the start ([`show`]).
+//! `[mojave-ci Display] bShowFrameRate=1` turns it on from the start ([`show`]).
 //!
 //! It shows two lines: the frames a second averaged over about half a second, and the longest
 //! time between two frames in about the last second ("max 9.3 ms": a stutter shows there even

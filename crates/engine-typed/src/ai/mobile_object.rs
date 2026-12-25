@@ -10,11 +10,10 @@
 //! `FinishInitLoadGame` and the form buffer's save and last steps), the sounds, `Load3D`,
 //! `IsinDialogue` and the dialogue change.
 //!
-//! Left translated in the unit: the three a fix of the `fixes` preset registers over
+//! The wrapped family holds the three a fix of the `fixes` preset registers over
 //! (`crates/engine-core/data/overridable.tsv`: `LoadGame` for a form buffer `00932a00`, its
-//! `InitLoadGame` `00932b70`, `GetDesiredProcessLevel` `009334b0`), which no family on by default
-//! may hold and which the typed code calls by address; and `MobileObject::InitHavok`
-//! (`00930c70`), which holds two of JIP LN's seams (`00931384`, `009313ec`).
+//! `InitLoadGame` `00932b70`, `GetDesiredProcessLevel` `009334b0`), which no other family on by
+//! default may hold and which the typed code calls by address.
 //!
 //! **Native.** The callees other families type are typed calls (the points' sum, difference and
 //! length, the matrix rotation and the Havok vector; the parent cell; the interface's dialogue

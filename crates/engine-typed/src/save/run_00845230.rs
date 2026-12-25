@@ -1,7 +1,7 @@
 //! `fallout_misc/run_00845230.rs`: a `BSScrapArray`'s scalar deleting destructor, the
 //! allocation of an 8-byte pair and its initializer, the `BSSimpleArray` constructor, the
-//! append that grows a full array, the element initialization loop, the reserve and clear, and
-//! the array constructor that goes through JIP LN NVSE's bucket-count patch.
+//! append that grows a full array, the element initialization loop, and the reserve and
+//! clear.
 //!
 //! Each function keeps the translation's body and call structure: a callee this family holds
 //! goes through `typed_call!`, the rest by address with `e.call`. Integer and pointer work only:

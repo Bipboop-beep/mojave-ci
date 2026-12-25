@@ -12,8 +12,7 @@
 //! other families' typed functions are typed calls too (the leaves, the extra data's faction
 //! changes and form, the scene's 3D lookups, the forms' packages and targets, the animation
 //! groups, the settings). Every slot is called through the slot and every other callee by address,
-//! as the exe calls it; `007052f0` and `004bda70` stay calls by address, as a fix can override
-//! them.
+//! as the exe calls it (`007052f0` too); `004bda70` is the wrapped family's.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The callbacks' sums stored as floats are one double sum rounded to a float; the endurance

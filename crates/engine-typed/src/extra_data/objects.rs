@@ -27,12 +27,7 @@
 //! clear (`00719b20`, `008454f0`), the C runtime's `memcmp` and float-to-int, the multibound family's
 //! setting value (`0043d4d0`) and the forms family's lookup by id (`004839c0`). Other units'
 //! constructors, destructors, deletes and compares are called by address, and so is `ScriptLocals`'
-//! delete (`0041af70`, which xNVSE wraps). A virtual call stays a call through the slot.
-//!
-//! **Extenders.** None of these addresses is wrapped or hooked. JIP LN NVSE writes its own routines
-//! into `ExtraTimeLeft`'s vtable slots 0 and 4 for its keyed data (`0x10158FC`, `0x1015900`): a slot
-//! write, so callers through the vtable reach JIP's routine and `00431ef0` stays the vanilla
-//! `Compare`.
+//! delete (`0041af70`). A virtual call stays a call through the slot.
 
 use super::classes::{self, extra_with_vtable};
 use super::{access, arrays, cell_refs, dispatch, free_when, word_at};
@@ -159,7 +154,7 @@ const TYPE_PACKAGE_START_LOCATION: u32 = 0x0118_448c;
 /// `__RTDynamicCast(object, offset, from, to, is_reference)` (the C runtime's, `cdecl`).
 pub(super) const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Other units' deletes of what a class owns (`thiscall(object, flags)`): the animation, the light,
-/// the actor list, the audio buoy data, `ScriptLocals` (xNVSE wraps it), the menu topic.
+/// the actor list, the audio buoy data, `ScriptLocals`, the menu topic.
 const ANIMATION_DELETE: u32 = 0x0041_8d20;
 const LIGHT_DELETE: u32 = 0x0041_8f10;
 const ACTOR_LIST_DELETE: u32 = 0x0047_02f0;
@@ -1346,8 +1341,7 @@ pub fn script_new(e: &mut Engine, this: u32, script: u32) -> u32 {
 }
 
 // Typed from 00432040
-/// `ExtraScript`'s destructor: its variables deleted (`0041af70` by address: xNVSE wraps it) and
-/// cleared.
+/// `ExtraScript`'s destructor: its variables deleted (`0041af70` by address) and cleared.
 pub fn script_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_SCRIPT);
     let at = this.wrapping_add(0x10);

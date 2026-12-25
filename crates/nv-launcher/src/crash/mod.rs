@@ -1,16 +1,16 @@
 //! Crash reports: when the game's run ends with a stop or a crash, the launcher writes a report
-//! the player can attach to an issue, in nv-rs's own `reports` folder beside the F12 reports
+//! the player can attach to an issue, in MCI's own `reports` folder beside the F12 reports
 //! (`crash-<UTC time>`: `report.txt` and `log.txt`).
 //!
-//! A report holds: nv-rs's version and commit (the package's `BUILD.txt`), the system (its name
+//! A report holds: MCI's version and commit (the package's `BUILD.txt`), the system (its name
 //! and version, processor, memory, and the graphics card and renderer the run's log or the
-//! machine table names), the played profile's nv-rs settings (no paths), the mods' plugin names,
+//! machine table names), the played profile's MCI settings (no paths), the mods' plugin names,
 //! how the run ended (the stop line with its exe addresses, a panic, a signal or an exit code)
 //! and a fingerprint of it, the log's last lines, and the place and note of an F12 report made
 //! during the run. Never a save, a picture or anything of the game's memory. Everything in it but
 //! the system's own lines (its name, processor, memory, card, renderer) is scrubbed first
 //! ([`scrub`]): the home folder, user and computer names, save names, e-mail and network
-//! addresses, and every absolute path but its part below the game's folder or nv-rs's.
+//! addresses, and every absolute path but its part below the game's folder or MCI's.
 //!
 //! The same on every system: Windows' Play reads the game's exit code, Linux's and macOS's
 //! play.sh passes the program's status on (a signal as 128 + its number, `sh`'s rule).
@@ -35,7 +35,7 @@ const CLEAN_ENDS: [&str; 2] = ["Game's main returned", "The game ended its proce
 /// backtrace note, the host's own last lines.
 const PANIC_LINES: usize = 12;
 
-/// play.sh's status for the expected stop on a processor nv-rs is not built for: no crash.
+/// play.sh's status for the expected stop on a processor MCI is not built for: no crash.
 const NOT_PROVIDED_STATUS: i32 = 69;
 
 /// How many of the log's last lines a report keeps, each cut at [`LINE_CHARS`] characters.
@@ -63,7 +63,7 @@ pub enum Shell {
 pub enum Ending {
     /// The game's code stopped: the log's stop line.
     Stop(String),
-    /// nv-rs's own code panicked: the panic's line and, after it, its message.
+    /// MCI's own code panicked: the panic's line and, after it, its message.
     Panic(String),
     /// The system ended the program with this signal (Linux, macOS).
     Signal(i32),
@@ -165,7 +165,7 @@ impl Ending {
         match self {
             Ending::Stop(_) => format!("The game's code stopped (status {status})"),
             Ending::Panic(_) => {
-                format!("nv-rs stopped on an error in its own code (status {status})")
+                format!("MCI stopped on an error in its own code (status {status})")
             }
             Ending::Signal(n) => match known_name(self) {
                 Some(name) => format!("The system ended the game (signal {n}, {name})"),
@@ -265,7 +265,7 @@ pub fn fingerprint(ending: &Ending) -> Vec<String> {
 /// Where a panic happened, from its `FILE:LINE:COLUMN:` (`rest`, the message after it): the file
 /// from its crate on and the line, the same on every machine and with no folder of the
 /// player's: a dependency's `wgpu-core-30.0.1/src/device/mod.rs:123` (from the crate's
-/// versioned folder), nv-rs's own `host/src/lib.rs:12` (from the folder before `src`), else
+/// versioned folder), MCI's own `host/src/lib.rs:12` (from the folder before `src`), else
 /// the file's name.
 pub fn panic_place(rest: &str) -> String {
     // The first `:LINE:COLUMN` (a drive's `C:` has no digits after it).
@@ -319,7 +319,7 @@ pub struct Run<'a> {
     pub started: SystemTime,
     /// Played with mods (the `mods` profile).
     pub mods: bool,
-    /// nv-rs's own folder (Windows: the package's `userdata`).
+    /// MCI's own folder (Windows: the package's `userdata`).
     pub own: &'a Path,
     /// The package's folder (the launcher's own), which holds `BUILD.txt`.
     pub program: &'a Path,
@@ -335,11 +335,11 @@ pub struct Report {
     pub status: Option<i32>,
     pub when: SystemTime,
     pub fingerprint: Vec<String>,
-    /// nv-rs's build: its name and version, commit, the launcher's version.
+    /// MCI's build: its name and version, commit, the launcher's version.
     pub build: Vec<(&'static str, String)>,
     /// The system: name and version, processor, memory, card, renderer.
     pub system: Vec<(&'static str, String)>,
-    /// The played profile (`game` or `mods`) and its `[nv-rs ...]` lines.
+    /// The played profile (`game` or `mods`) and its `[mojave-ci ...]` lines.
     pub profile: &'static str,
     pub settings: Vec<String>,
     pub mods: Vec<String>,
@@ -406,14 +406,14 @@ fn renderer(log: &str, table_card: Option<&str>) -> (String, Option<String>) {
     ("not named in the log".into(), table)
 }
 
-/// `BUILD.txt`'s first line (`nv-rs <system> preview <version>`) and its commit.
+/// `BUILD.txt`'s first line (`mojave-ci <system> preview <version>`) and its commit.
 fn build_lines(program: &Path) -> Vec<(&'static str, String)> {
     let text = std::fs::read(program.join("BUILD.txt"))
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .unwrap_or_default();
     let mut lines = text.lines().map(str::trim);
     let mut out = vec![(
-        "nv-rs",
+        "mojave-ci",
         lines
             .next()
             .filter(|l| !l.is_empty())
@@ -438,8 +438,8 @@ fn looks_like_path(value: &str) -> bool {
         || (v.len() >= 2 && v.as_bytes()[1] == b':' && v.as_bytes()[0].is_ascii_alphabetic())
 }
 
-/// The `[nv-rs ...]` sections' lines of `ini` (any case), `[section] key=value`, paths left out.
-fn nv_rs_settings(ini: &str) -> Vec<String> {
+/// The `[mojave-ci ...]` sections' lines of `ini` (any case), `[section] key=value`, paths left out.
+fn mojave_ci_settings(ini: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut section: Option<String> = None;
     for line in ini.lines().map(str::trim) {
@@ -447,7 +447,7 @@ fn nv_rs_settings(ini: &str) -> Vec<String> {
             section = name
                 .trim()
                 .to_ascii_lowercase()
-                .starts_with("nv-rs")
+                .starts_with("mojave-ci")
                 .then(|| name.trim().to_string());
             continue;
         }
@@ -652,7 +652,7 @@ fn build(
     let ini = std::fs::read(crate::profiles::profile_dir(run.own, profile).join("Fallout.ini"))
         .map(|b| b.iter().map(|&c| c as char).collect::<String>())
         .unwrap_or_default();
-    let settings = nv_rs_settings(&ini).iter().map(|l| s.text(l)).collect();
+    let settings = mojave_ci_settings(&ini).iter().map(|l| s.text(l)).collect();
     let mods = if run.mods {
         let plugins = run
             .own
@@ -758,11 +758,11 @@ The log's last {} lines are in log.txt beside this file.
             t.push_str(s);
             t.push('\n');
         };
-        line("nv-rs crash report");
+        line("MCI crash report");
         line("");
-        line("nv-rs's launcher made this report when the game stopped. Taken out of it: your user");
+        line("MCI's launcher made this report when the game stopped. Taken out of it: your user");
         line("name (<user>), your computer's name (<computer>), your home folder (<home>, and");
-        line("<onedrive>), the game's and nv-rs's folders (<game>, <nv-rs>, <nv-rs-data>), other");
+        line("<onedrive>), the game's and MCI's folders (<game>, <mojave-ci>, <mojave-ci-data>), other");
         line("folders (<path>), save names (<save>), account numbers (<id>), e-mail addresses");
         line("(<e-mail>) and network addresses (<ip>). An F12 note is kept as you wrote it, with");
         line("only those taken out. It holds no saves, no pictures and nothing of the game's memory.");
@@ -782,7 +782,7 @@ The log's last {} lines are in log.txt beside this file.
         }
         line("");
         line(&format!(
-            "Settings (the nv-rs sections of the {} profile's Fallout.ini):",
+            "Settings (the MCI sections of the {} profile's Fallout.ini):",
             self.profile
         ));
         if self.settings.is_empty() {
@@ -825,7 +825,7 @@ The log's last {} lines are in log.txt beside this file.
         t
     }
 
-    /// The report kept in `reports` (nv-rs's own reports folder): a new `crash-<UTC time>`
+    /// The report kept in `reports` (MCI's own reports folder): a new `crash-<UTC time>`
     /// folder with `report.txt` and `log.txt`. The oldest crash reports past [`KEPT_REPORTS`] go.
     pub fn save(&self, reports: &Path) -> std::io::Result<PathBuf> {
         std::fs::create_dir_all(reports)?;
@@ -889,7 +889,7 @@ pub struct Outcome {
     pub sent: Option<String>,
 }
 
-/// After a run: when it ended badly, its report built from this system, kept in nv-rs's own
+/// After a run: when it ended badly, its report built from this system, kept in MCI's own
 /// reports folder, and sent as the player chose ([`deliver`]). None for a good end.
 pub fn after_run(run: &Run) -> Option<Outcome> {
     let (_, tail) = ends_of(run.log, 1024 * 1024);
@@ -938,7 +938,7 @@ pub fn next_step(answer: consent::Consent, can_send: bool) -> Next {
 /// is sent, an F12 report's place and note included, and how many of its log's last lines go).
 fn question(report: &Report) -> String {
     format!(
-        "The game stopped, and nv-rs kept the crash report below. Send it to nv-rs's developers?\n\n{}\nThe log's last {} lines go with it.\n",
+        "The game stopped, and MCI kept the crash report below. Send it to MCI's developers?\n\n{}\nThe log's last {} lines go with it.\n",
         report.body(),
         report.log.len()
     )
@@ -970,7 +970,7 @@ fn ask_player(text: &str) -> bool {
 /// What the player sees while curl posts a report (up to 30 seconds).
 pub const SENDING: &str = "Sending the crash report...";
 
-/// `report`, kept in `folder`, sent or not as the player answered (nv-rs's own folder `own`
+/// `report`, kept in `folder`, sent or not as the player answered (MCI's own folder `own`
 /// holds the saved answer, `session` this launcher's own if it gave one, and the stricter of the
 /// two is in force; the launcher's folder `program` holds the crash service's file), by the
 /// program `curl`, `ask` asking first where the answer is "ask each time". The line for the
@@ -997,7 +997,7 @@ pub fn deliver(
     // since the game started (play.sh's lines come back with the next line of output).
     crate::session::send(crate::session::Event::Status(SENDING.into()));
     Some(match send::send(report, folder, dsn.as_ref()?, curl) {
-        Ok(_) => "The crash report was sent to nv-rs's developers. Thank you.".into(),
+        Ok(_) => "The crash report was sent to MCI's developers. Thank you.".into(),
         Err(why) => {
             format!("The crash report could not be sent ({why}); it stays on this PC.")
         }
@@ -1166,11 +1166,11 @@ mod tests {
                     .into()
             ))
         );
-        let panic = "a\nthread 'main' panicked at nv-rs/crates/host/src/lib.rs:12:5:\nno table\nnote: run with RUST_BACKTRACE=1\n";
+        let panic = "a\nthread 'main' panicked at mojave-ci/crates/host/src/lib.rs:12:5:\nno table\nnote: run with RUST_BACKTRACE=1\n";
         assert_eq!(
             ending(panic, Some(101), Shell::Unix),
             Some(Ending::Panic(
-                "thread 'main' panicked at nv-rs/crates/host/src/lib.rs:12:5: no table".into()
+                "thread 'main' panicked at mojave-ci/crates/host/src/lib.rs:12:5: no table".into()
             ))
         );
         assert_eq!(
@@ -1208,7 +1208,7 @@ mod tests {
         assert_eq!(ending("x\n", None, Shell::Unix), None);
         // A panic caught and printed long before the end is not the end: the run's own end is.
         let mut caught = String::from(
-            "thread 'saves' panicked at nv-rs/crates/host/src/save_out.rs:871:9:\nfull disk\n",
+            "thread 'saves' panicked at mojave-ci/crates/host/src/save_out.rs:871:9:\nfull disk\n",
         );
         for n in 0..PANIC_LINES {
             caught.push_str(&format!("line {n}\n"));
@@ -1264,7 +1264,7 @@ mod tests {
         );
         assert_eq!(
             fingerprint(&Ending::Panic(
-                "thread 'main' panicked at nv-rs/crates/host/src/lib.rs:12:5: no table".into()
+                "thread 'main' panicked at mojave-ci/crates/host/src/lib.rs:12:5: no table".into()
             )),
             vec!["panic", "host/src/lib.rs:12"]
         );
@@ -1323,15 +1323,15 @@ mod tests {
     }
 
     #[test]
-    fn settings_keep_the_nv_rs_sections_and_leave_paths_out() {
-        let ini = "[Display]\r\niSize H=720\r\n[nv-rs General]\r\nsPreset=fixes\r\n; a comment\r\n[NV-RS Display]\r\nsRenderer=wgpu\r\nsShotDir=D:\\shots\r\nsOther=/tmp/x\r\n[General]\r\nsLanguage=ENGLISH\r\n";
+    fn settings_keep_the_mojave_ci_sections_and_leave_paths_out() {
+        let ini = "[Display]\r\niSize H=720\r\n[mojave-ci General]\r\nsPreset=fixes\r\n; a comment\r\n[MOJAVE-CI Display]\r\nsRenderer=wgpu\r\nsShotDir=D:\\shots\r\nsOther=/tmp/x\r\n[General]\r\nsLanguage=ENGLISH\r\n";
         assert_eq!(
-            nv_rs_settings(ini),
+            mojave_ci_settings(ini),
             vec![
-                "[nv-rs General] sPreset=fixes",
-                "[NV-RS Display] sRenderer=wgpu",
-                "[NV-RS Display] sShotDir=(a path, left out)",
-                "[NV-RS Display] sOther=(a path, left out)",
+                "[mojave-ci General] sPreset=fixes",
+                "[MOJAVE-CI Display] sRenderer=wgpu",
+                "[MOJAVE-CI Display] sShotDir=(a path, left out)",
+                "[MOJAVE-CI Display] sOther=(a path, left out)",
             ]
         );
         assert_eq!(
@@ -1344,7 +1344,7 @@ mod tests {
     #[test]
     fn a_panic_with_its_backtrace_is_the_end() {
         let mut log = String::from(
-            "x\nthread 'main' panicked at nv-rs/crates/host/src/lib.rs:12:5:\nno table\nstack backtrace:\n",
+            "x\nthread 'main' panicked at mojave-ci/crates/host/src/lib.rs:12:5:\nno table\nstack backtrace:\n",
         );
         for n in 0..40 {
             log.push_str(&format!(
@@ -1355,7 +1355,7 @@ mod tests {
         assert_eq!(
             ending(&log, Some(101), Shell::Windows),
             Some(Ending::Panic(
-                "thread 'main' panicked at nv-rs/crates/host/src/lib.rs:12:5: no table".into()
+                "thread 'main' panicked at mojave-ci/crates/host/src/lib.rs:12:5: no table".into()
             ))
         );
     }
@@ -1470,7 +1470,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nv-launcher-crash-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let home = root.join("Profiles").join("Jo Tester");
-        let program = root.join("Games").join("nv-rs");
+        let program = root.join("Games").join("mojave-ci");
         let own = program.join("userdata");
         let game = root.join("Steam").join("common").join("Fallout New Vegas");
         let ini = crate::profiles::profile_dir(&own, "mods");
@@ -1480,7 +1480,7 @@ mod tests {
         let home_text = home.display().to_string();
         std::fs::write(
             ini.join("Fallout.ini"),
-            format!("[nv-rs General]\nsPreset=fixes\nsDir={home_text}\\x\nsName=JTest\n"),
+            format!("[mojave-ci General]\nsPreset=fixes\nsDir={home_text}\\x\nsName=JTest\n"),
         )
         .unwrap();
         let plugins = own
@@ -1496,7 +1496,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             program.join("BUILD.txt"),
-            "nv-rs Windows preview 2026-11-16.1\nSource commit: 0123456789abcdef\n",
+            "mojave-ci Windows preview 2026-11-16.1\nSource commit: 0123456789abcdef\n",
         )
         .unwrap();
         // Two F12 reports of this run (their pictures are never read), 002 and the newer 003, and
@@ -1552,7 +1552,9 @@ mod tests {
         };
         let mut known = Known::default();
         known.roots.push((game.display().to_string(), "<game>"));
-        known.roots.push((program.display().to_string(), "<nv-rs>"));
+        known
+            .roots
+            .push((program.display().to_string(), "<mojave-ci>"));
         known.roots.push((home_text.clone(), "<home>"));
         known.words.push(("jtest".into(), "<user>"));
         known.words.push(("Jo Tester".into(), "<user>"));
@@ -1599,8 +1601,8 @@ mod tests {
             "<home>",
             "<onedrive>",
             "<game>",
-            "<nv-rs>",
-            "<nv-rs-data>",
+            "<mojave-ci>",
+            "<mojave-ci-data>",
             "<path>",
             "<save>",
             "<id>",
@@ -1610,14 +1612,14 @@ mod tests {
             assert!(body.contains(mark), "{mark} not in the header");
         }
         assert!(body.contains("An F12 note is kept as you wrote it"));
-        assert!(body.contains("nv-rs:         nv-rs Windows preview 2026-11-16.1"));
+        assert!(body.contains("mojave-ci:     mojave-ci Windows preview 2026-11-16.1"));
         assert!(body.contains("Commit:        0123456789abcdef"));
         assert!(body.contains("Processor:     Some CPU (8 threads)"));
         assert!(body.contains("Memory:        8.0 GB"));
         assert!(body.contains("Graphics card: Some Card (Vulkan)"));
-        assert!(body.contains("[nv-rs General] sPreset=fixes"));
-        assert!(body.contains("[nv-rs General] sDir=(a path, left out)"));
-        assert!(body.contains("[nv-rs General] sName=<user>"), "{body}");
+        assert!(body.contains("[mojave-ci General] sPreset=fixes"));
+        assert!(body.contains("[mojave-ci General] sDir=(a path, left out)"));
+        assert!(body.contains("[mojave-ci General] sName=<user>"), "{body}");
         assert!(body.contains("  <user>'s patch.esp"), "{body}");
         assert!(
             body.contains("F12 report made during this run: reports/003"),
@@ -1668,7 +1670,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// The F12 part of a report built for a run started 5 seconds ago whose nv-rs folder is `own`
+    /// The F12 part of a report built for a run started 5 seconds ago whose MCI folder is `own`
     /// (with the `reports` folder the test made), scrubbed by `s`.
     fn f12_built(own: &Path, s: &Scrubber) -> Option<F12> {
         let log = own.join("game-1.log");
@@ -1850,7 +1852,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// A good end makes no report; a stop makes one in nv-rs's own reports folder.
+    /// A good end makes no report; a stop makes one in MCI's own reports folder.
     #[test]
     fn after_a_run_only_a_bad_end_is_kept() {
         let root = std::env::temp_dir().join(format!("nv-launcher-after-{}", std::process::id()));

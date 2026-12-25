@@ -4503,13 +4503,7 @@ pub fn actor_in_the_way(
             }
         }
 
-
-
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-            || e.site(0x009e_6a82, &[offset.addr()]).is_none()
-        {
-            e.mem.set_f32(offset.addr() + 8, 0.0);
-        }
+        e.mem.set_f32(offset.addr() + 8, 0.0);
         let length = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_7910, crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(offset)); registers offset).f64());
         let near = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AVOID_NEAR)));
         let close = e.mem.f32(near) > length;

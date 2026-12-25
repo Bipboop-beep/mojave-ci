@@ -2603,18 +2603,6 @@ fn start_machine(e: &mut Engine, this: u32, frame: Frame) {
     );
 }
 
-/// The size [`init_light`] allocates a new point light at (the `PUSH 0xFC` at `0x792DBF`): 0xFC.
-/// JIP's H03 (group GL's row and handler) writes 0x110 into the push (its light data after the
-/// game's object); the seam `0x792DC0` answers the size (no words). One load while JIP is not
-/// installed.
-fn point_light_size(e: &mut Engine) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0079_2dc0, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    }
-}
-
 /// The light of [`love_tester_menu_init_machine`]: the radius is the dynamic model's world
 /// bound's float +0xc times 20.0 (`0102fc70`). The scene graph (`00450b80(1)`) takes the
 /// lights of the model's node (its slot +0xc; `AddAllLightsFromNode_Recurse` with the
@@ -2656,11 +2644,10 @@ fn init_light(e: &mut Engine, frame: Frame) {
     .into_ret()
     .u32();
     if found == 0 {
-        let light_size = point_light_size(e);
         let block = typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
-            crate::crt::ni_file::allocate(e, crate::word_as(light_size))
+            crate::crt::ni_file::allocate(e, crate::word_as(0xfcu32))
         )
         .into_ret()
         .u32();

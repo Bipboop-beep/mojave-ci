@@ -7,10 +7,10 @@ use crate::fsops;
 
 use super::{key_of, Source};
 
-/// The record of what the folder holds, beside it: `target` with `.nv-rs-state` added.
+/// The record of what the folder holds, beside it: `target` with `.mojave-ci-state` added.
 pub fn state_path(target: &Path) -> PathBuf {
     let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(".nv-rs-state");
+    name.push(".mojave-ci-state");
     target.with_file_name(name)
 }
 
@@ -23,7 +23,7 @@ pub(super) fn state_temporary(target: &Path) -> PathBuf {
     target.with_file_name(name)
 }
 
-const STATE_FIRST_LINE: &str = "nv-rs modgame 2";
+const STATE_FIRST_LINE: &str = "mojave-ci modgame 2";
 
 /// The record's text: a line a name, then `end` and the count. Every name in it is a valid one
 /// ([`Wanted::put`](super::Wanted::put) takes no other), so no name can make another line.

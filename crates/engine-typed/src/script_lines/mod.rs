@@ -1,22 +1,19 @@
-//! The script_lines family: the script runner's line loop and the line it runs, which xNVSE wraps
+//! The script_lines family: the script runner's line loop and the line it runs
 //! (`ScriptRunner::Run` `005e0d20`, `ParseLine` `005e13a0`, `EvaluateLine` `005e1550`, and the
-//! action list's run `005e1160`). A wrap registered over any of them clears this family's direct
-//! bit for good, so every call into them stays by address and reaches the wrap, whose call to the
-//! function it wrapped reaches the typed body here. What the bodies call in the scripts family (the
-//! expression's constructor and `Eval`, the referenced object lookup, a variable's set and the
-//! action flags' clear) goes direct while that family is direct.
+//! action list's run `005e1160`). Every call into them goes by address: a function registered over
+//! one of them clears this family's direct bit for the rest of the run. What the bodies call in
+//! the scripts family (the expression's constructor and `Eval`, the referenced object lookup, a
+//! variable's set and the action flags' clear) goes direct while that family is direct.
 //!
 //! - [`runner`]: the line loop, the action list's run, `ParseLine` and `EvaluateLine` with its
 //!   `set`, `if` and command lines;
-//! - [`params`]: the other script functions xNVSE wraps: a command's parameter read
-//!   (`Script::ParseParameters` `005accb0`), the script event mark (`Script::SetActionFlag`
-//!   `005ac750`) and the locals' deleting destructor (`0041af70`).
+//! - [`params`]: a command's parameter read (`Script::ParseParameters` `005accb0`), the script
+//!   event mark (`Script::SetActionFlag` `005ac750`) and the locals' deleting destructor
+//!   (`0041af70`).
 //!
-//! What stays by address: `ParseLine`, `EvaluateLine` and the parameter parser from the loops
-//! (xNVSE's wraps), the operand reader (`overridable.tsv`), every command's and block type's
-//! handler, the logs and the console, the locals' making and delete, and the casts. The seams stay
-//! at their points: JIP LN's kept failed scripts (`005e0fbe`, `005e1a23`, `005e1f0b`), and the
-//! seams before a block type's handler (`005e16c3`) and a command's handler (`005e2329`).
+//! What stays by address: `ParseLine`, `EvaluateLine` and the parameter parser from the loops, the
+//! operand reader (`overridable.tsv`), every command's and block type's handler, the logs and the
+//! console, the locals' making and delete, and the casts.
 //!
 //! Stage 1: the objects stay in guest memory where the game made them. **Threads and floats.**
 //! Scripts run on the main thread and the AI threads ([`Threads::Both`]). The only float maths: a

@@ -170,7 +170,7 @@ impl HidPads {
         let id = self.start_reader(path, link, reader, input_length, read)?;
         let s = self.shared.clone();
         let write = std::thread::Builder::new()
-            .name("nv-rs pad writer".into())
+            .name("MCI pad writer".into())
             .spawn(move || write_pad(&s, id, writer, model, link, output_length, rumble));
         if let Err(e) = write {
             self.shared.end(id);
@@ -231,7 +231,7 @@ impl HidPads {
         };
         let s = self.shared.clone();
         let started = std::thread::Builder::new()
-            .name("nv-rs pad reader".into())
+            .name("MCI pad reader".into())
             .spawn(move || read_pad(&s, id, reader, input_length, read));
         if let Err(e) = started {
             self.shared.end(id);

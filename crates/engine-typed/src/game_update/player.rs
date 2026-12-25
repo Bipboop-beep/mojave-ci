@@ -8,21 +8,21 @@
 //! **Native.** The exe's order of work and every call that does work stay the exe's; the player's
 //! fields are read and written in place. The controls' state (`00a24660`, every key the update
 //! asks, about 30 a frame), the controls' presses and axes (`00a24280`, `00a23390`), the player's
-//! control flags (`005a03f0`, with xNVSE's `DisablePlayerControlsAlt`), the moving tests
-//! (`004938e0`, `004997b0`), the platform swap (`004b71d0`), the time (`00457fe0`), a node's first
-//! child (`00558310`), the cell test (`00425fd0`) and the image-space update (`0086fd90`) are this
-//! family's typed calls; the other families' typed functions (the point maths, the interface's
-//! menu tests and setters, the actor mover's flags and the actor's update, the process lists'
-//! sort, the object lighting, the extra data's sounds and trespass package, the lock level, the
-//! form lookup, the float maximum) are their typed calls. The one-instruction readers are read in
-//! place: a setting's value (`00403e20`, `00408d60`, `00403df0`, `0043d4d0`: the word at +4), the
-//! audio, controls and world root singletons (`00453a70`, `00877720`, `0045c670`), a reference's
-//! cell, position and extra list (`008d6f30`, `00436aa0`, `005d43c0`), a cell's reference list
-//! (`009604f0`), a form's type (`00401170`), the frame timer's seconds (`0084d030`), the player's
-//! bytes (`004eaf60`, `005a03d0`, `005a1e50`, `005721e0`, `004d1360`), the world's flag
-//! (`00456c70`), V.A.T.S.'s mode (`00525430`), a weapon's tests (`00524b60`, `006450c0`), a form's
-//! flags (`0050d4a0`, `004ad030`, `004b9930`), a matrix's address (`006a9540`), a reference's words
-//! (`004f8960`, `005a2030`) and an animation's speed (`0088b030`, stored as the x87 does).
+//! control flags (`005a03f0`), the moving tests (`004938e0`, `004997b0`), the platform swap
+//! (`004b71d0`), the time (`00457fe0`), a node's first child (`00558310`), the cell test
+//! (`00425fd0`) and the image-space update (`0086fd90`) are this family's typed calls; the other
+//! families' typed functions (the point maths, the interface's menu tests and setters, the actor
+//! mover's flags and the actor's update, the process lists' sort, the object lighting, the extra
+//! data's sounds and trespass package, the lock level, the form lookup, the float maximum) are
+//! their typed calls. The one-instruction readers are read in place: a setting's value
+//! (`00403e20`, `00408d60`, `00403df0`, `0043d4d0`: the word at +4), the audio, controls and world
+//! root singletons (`00453a70`, `00877720`, `0045c670`), a reference's cell, position and extra
+//! list (`008d6f30`, `00436aa0`, `005d43c0`), a cell's reference list (`009604f0`), a form's type
+//! (`00401170`), the frame timer's seconds (`0084d030`), the player's bytes (`004eaf60`,
+//! `005a03d0`, `005a1e50`, `005721e0`, `004d1360`), the world's flag (`00456c70`), V.A.T.S.'s mode
+//! (`00525430`), a weapon's tests (`00524b60`, `006450c0`), a form's flags (`0050d4a0`,
+//! `004ad030`, `004b9930`), a matrix's address (`006a9540`), a reference's words (`004f8960`,
+//! `005a2030`) and an animation's speed (`0088b030`, stored as the x87 does).
 //!
 //! The player's per-frame steps of [`player_steps`] (its animations and their movement, the
 //! temporary views and the view switch, the action list, the picked and dropped references, the
@@ -38,9 +38,6 @@
 //! ammunition (`00525980`) and the item's mod effect (`004bda70`) (both the wrapped family's), the
 //! entry points (`005e58f0`), every virtual call (the slots of the player and its process are the
 //! AI family's bodies) and the scope guard (`00404eb0`, `00404ee0`).
-//!
-//! **xNVSE.** Its `DisablePlayerControlsAlt` reads (running, aiming, jumping, waiting, V.A.T.S.) are
-//! made at the same tests.
 //!
 //! **Floats.** Main only (24-bit x87 precision). A single sum, difference or product of two floats
 //! (or of a float and a double constant that a float holds exactly: 1.5, 64, 128) is the
@@ -353,13 +350,6 @@ fn copy_matrix(e: &mut Engine, destination: u32, source: u32) {
         let word = e.mem.u32(source.wrapping_add(4 * i));
         e.mem.set_u32(destination.wrapping_add(4 * i), word);
     }
-}
-
-/// Whether the mods disabled `flag` with xNVSE's `DisablePlayerControlsAlt`.
-#[inline]
-fn alt_blocked(e: &Engine, flag: u32) -> bool {
-    let alt = e.controls_alt();
-    alt != 0 && alt & flag != 0
 }
 
 /// A control's state (`00a24660` on the controls `input`): pressed (1) or held (0).
@@ -2812,12 +2802,6 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         controls::control_state(e, main_state, 9, 0)
                     ) != 0
                     || full_speed;
-                // xNVSE's `MaybePreventRunningForControllers` (a jump at 00941702, the run block's
-                // first instruction) is meant to skip to 00941792 (the walk flag) with the mods'
-                // running disabled; the shipped 6.4.9 DLL reads the flag word as a byte
-                // (`movzx eax, byte`, then `and eax, 800h`), so it never does and the gamepad
-                // still runs. The shipped DLL is matched: nothing here (the intended blocking is
-                // a candidate fixes row).
                 if run_asked {
                     let process = process_of(e, this);
                     let mut run = e.vcall(process, 0x3e4, &args![]).u32() != 7
@@ -3027,12 +3011,6 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             if (limit as f64) < weight as f64 {
                 and_word(e, word_slot, 0xfdff);
             }
-            // xNVSE's `MaybePreventRunningForNonController` (the call at 00941b60): with the mods'
-            // running disabled, the run bit (0x200) of the move flags at EBP-0x6C cleared first.
-            let alt = e.controls_alt();
-            if alt != 0 && alt & engine_core::extend::controls_alt::RUNNING != 0 {
-                and_word(e, word_slot, 0xfdff);
-            }
             let speed = typed_call!(
                 crate::ai::FAMILY,
                 0x008a_0b10,
@@ -3188,22 +3166,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 e.mem.set_u32(AIM_HOLD_WORD, 0u32);
                 e.mem.set_f32(AIM_HOLD_TIME, 0.0f32);
             } else {
-                // xNVSE's `GetControlState_Aiming_IsPressedHook` and `_IsHeldHook` (the calls at
-                // 00941f4f and 00941f5f): each read is made, and answers 0 with the mods' aiming
-                // disabled.
-                let aim = engine_core::extend::controls_alt::AIMING_OR_BLOCKING;
-                if (typed_call!(
+                if typed_call!(
                     FAMILY,
                     0x00a2_4660,
                     controls::control_state(e, main_state, 6, 1)
                 ) != 0
-                    && !alt_blocked(e, aim))
-                    || (typed_call!(
+                    || typed_call!(
                         FAMILY,
                         0x00a2_4660,
                         controls::control_state(e, main_state, 6, 0)
                     ) != 0
-                        && !alt_blocked(e, aim))
                 {
                     let process = process_of(e, this);
                     if e.vcall(process, 0x3e4, &args![]).u32() != 7
@@ -3328,14 +3300,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         }
         if !busy
             && !typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 1))
-            // xNVSE's `GetControlState_JumpingHook` (the call at 0094215f): 0 with the mods'
-            // jumping disabled.
             && typed_call!(
                 FAMILY,
                 0x00a2_4660,
                 controls::control_state(e, main_state, 0x0c, 1)
             ) != 0
-            && !alt_blocked(e, engine_core::extend::controls_alt::JUMPING)
             && !e.vcall(this, 0x358, &args![]).bool()
         {
             let node = e.vcall(this, 0x1e4, &args![]).u32();
@@ -3481,16 +3450,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 );
             }
         }
-        // The wait key. xNVSE's `WaitMenuControlPress::GetPCControlFlags_Hook` (the call at
-        // 0094239c): the control flags read (`005a03d0`, in place), then 1 with the mods' waiting
-        // disabled.
+        // The wait key, with the control flags (`005a03d0`, in place) clear.
         if typed_call!(
             FAMILY,
             0x00a2_4660,
             controls::control_state(e, main_state, 0x0f, 1)
         ) != 0
-            && !(e.mem.u8(this.wrapping_add(0x680)) != 0
-                || alt_blocked(e, engine_core::extend::controls_alt::WAIT))
+            && e.mem.u8(this.wrapping_add(0x680)) == 0
         {
             let icon = FAST_TRAVEL_ICON;
             if e.vcall(this, 0x448, &args![]).bool() {
@@ -3704,14 +3670,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 crate::save::manager_ops::fn_008509f0(e, crate::word_as(save_manager))
             );
         }
-        // xNVSE's `GetControlState_VATSHook` (the call at 00942884): 0 with the mods' V.A.T.S.
-        // disabled.
         let quick_slot = typed_call!(
             FAMILY,
             0x00a2_4660,
             controls::control_state(e, main_state, 0x10, 1)
-        ) > 0 // -0x309
-            && !alt_blocked(e, engine_core::extend::controls_alt::ENTER_VATS);
+        ) > 0; // -0x309
         let mut run_body = e.mem.u8(QUICK_MENU_HELD) != 0;
         if !run_body && quick_slot {
             run_body = !(typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 8))

@@ -992,15 +992,10 @@ fn activate_on(e: &mut Engine, manager: u32, sequence: u32) {
 }
 
 fn add_book_light(e: &mut Engine, distance: u32) {
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x007c_6f86, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    };
     let memory = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, crate::word_as(size))
+        crate::crt::ni_file::allocate(e, crate::word_as(0xfcu32))
     );
     let light = if memory != 0 {
         engine_core::typed_call!(

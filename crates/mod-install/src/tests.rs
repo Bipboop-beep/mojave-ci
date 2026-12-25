@@ -1185,8 +1185,8 @@ fn only_fsops_changes_the_disk() {
         }
         sources.push((name, std::fs::read_to_string(&path).unwrap(), &[]));
     }
-    // The `--install-mods` code of nv-rs's program and of Play.exe (Windows; the launcher's
-    // play/mod.rs): only the function that starts the chooser. Play.exe's starts nv-rs's
+    // The `--install-mods` code of MCI's program and of Play.exe (Windows; the launcher's
+    // play/mod.rs): only the function that starts the chooser. Play.exe's starts MCI's
     // program, so it may name `Command::new`.
     let root = crate_dir.join("..").join("..");
     for (file, allowed) in [
@@ -1257,12 +1257,12 @@ fn a_link_at_a_temporary_name_never_leads_a_write() {
     let plugins = dir.0.join("p").join("plugins.txt");
     std::fs::create_dir_all(plugins.parent().unwrap()).unwrap();
     let mut parts = vec![
-        (dir.0.join("modgame.nv-rs-state.part"), false),
+        (dir.0.join("modgame.mojave-ci-state.part"), false),
         (dir.0.join("p").join("plugins.txt.part"), false),
     ];
     if cfg!(unix) {
         parts.push((dir.0.join("p").join("plugins.txt.part"), true));
-        parts.push((dir.0.join("modgame.nv-rs-state.part"), true));
+        parts.push((dir.0.join("modgame.mojave-ci-state.part"), true));
     }
     for (part, symbolic) in parts {
         let _ = std::fs::remove_file(&part);
@@ -1328,10 +1328,10 @@ fn a_layer_inside_the_game_folder_is_never_made() {
     use crate::fsops::{act, Guard, Op};
     let dir = Scratch::new("layer-in-game");
     let game = game(&dir.0);
-    let layer = game.join("nv-rs").join("mods");
+    let layer = game.join("mojave-ci").join("mods");
     let guard = Guard::new(&dir.0.join("modgame"), &[game.clone(), layer.clone()], &[]).unwrap();
     assert!(act(&guard, Op::MakeDirAll(&layer)).is_err());
-    assert!(!game.join("nv-rs").exists());
+    assert!(!game.join("mojave-ci").exists());
     let plugins = dir.0.join("p.txt");
     assert!(build(
         &game,
@@ -1340,7 +1340,7 @@ fn a_layer_inside_the_game_folder_is_never_made() {
         &plugins
     )
     .is_err());
-    assert!(!game.join("nv-rs").exists());
+    assert!(!game.join("mojave-ci").exists());
 }
 
 /// The real location of a path not there yet: its nearest existing folder's, with the rest after.

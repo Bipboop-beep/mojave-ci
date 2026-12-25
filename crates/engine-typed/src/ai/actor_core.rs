@@ -4,7 +4,7 @@
 //!
 //! - `Actor::Actor` (`0087d4a0`) with the second value owner's constructor (`0087d860`) and the
 //!   fields' initializer (`0087d890`: the process, the process lists, every field's start value),
-//!   and `Actor::~Actor`'s body (`0087dcb0`, with JIP LN's deleted-flag seam at `0087de3f`).
+//!   and `Actor::~Actor`'s body (`0087dcb0`).
 //! - `Actor::CreateRagdollInstance` (`0087e130`) and the ragdoll controller's one-store setters
 //!   and getters it asks (`0087e9d0`, `0087ea20`, `0087ea40`, `0087ea60`, `0087ea80`), the body
 //!   part's IK flag tests (`0087e920`, `0087e940`), the character controller's proxy word
@@ -46,7 +46,6 @@ use crate::{
     ai_queries, animation, cell_refs, crt, dispatch, extra_data, forms, game_update, magic,
     pathing, process, render, scene,
 };
-use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_mul, x87_quiet_bits, x87_store32};
@@ -391,8 +390,7 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
 /// controller and the penetration utility deleted (slot 0 with 1); the extra data's sound handle
 /// (`0041a250`, `00418890` of the extra data list `005d43c0`) released when it plays (`00ad8ce0`,
 /// `00ad8d10`); the radio off (`00835980`); the combat target and member arrays deleted. Unless the
-/// actor's form is temporary (`004077c0`; with JIP LN's NPC perks patch its seam `0087de3f`, given
-/// the actor, answers instead when it answers), it leaves the player's combat and perceived lists,
+/// actor's form is temporary (`004077c0`), it leaves the player's combat and perceived lists,
 /// the process lists, its disposition modifiers (`0087fd20`), the lip-sync manager and the process
 /// lists' `00978660`; unless the data handler is clearing its data (`004226e0`), its magic is
 /// dispelled (`00824970` on +0x94) and the process lists forget it (`0066e100`, `0092ed60` with 1,
@@ -444,20 +442,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     );
     delete_at(e, actor.wrapping_add(TARGET_ARRAY));
     delete_at(e, actor.wrapping_add(MEMBER_ARRAY));
-    let jip_answer = if e.jip_patches() & jip_patches::NPC_PERKS != 0 {
-        e.site(0x0087_de3f, &[actor])
-    } else {
-        None
-    };
-    let temporary = match jip_answer {
-        Some(answer) => answer != 0,
-        None => typed_call!(
-            game_update::FAMILY,
-            0x0040_77c0,
-            game_update::changes::form_temporary(e, actor)
-        ),
-    };
-    if !temporary {
+    if !typed_call!(
+        game_update::FAMILY,
+        0x0040_77c0,
+        game_update::changes::form_temporary(e, actor)
+    ) {
         let player = e.mem.u32(PLAYER);
         typed_call!(
             FAMILY,

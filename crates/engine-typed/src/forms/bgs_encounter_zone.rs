@@ -57,7 +57,7 @@ const SETTING_LEVEL_SCALE: u32 = 0x011c_9550;
 /// The object `00867e30` reads the game time from.
 const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 
-/// Stores the form type byte at +4 (JIP LN may replace it).
+/// Stores the form type byte at +4.
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;

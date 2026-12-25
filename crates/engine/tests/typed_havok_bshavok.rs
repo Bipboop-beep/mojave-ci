@@ -120,7 +120,6 @@ mod states {
             2 => (0xb, 0, 2.0, 0.0),
             3 => (0xb, 0x1800, 0.5, 2.0),
             4 => (0xb, 0x100, 0.0, 0.0),
-            5 => (0xb, 0x100, 0.0, 0.0),
             _ => unreachable!(),
         };
         e.mem.set_u32(c + 0x520, state);
@@ -149,18 +148,6 @@ mod states {
         });
         e.register(UPDATE_STATE, nothing);
         e.register(ADD_FALL_TIME, nothing);
-        let jip = if scenario >= 4 {
-            engine_core::extend::jip_patches::FIXES
-        } else {
-            0
-        };
-        e.set_jip_patches(jip);
-        let slot = engine_core::extend::SiteSlot::new(engine_core::extend::Owner::Jip, 0x00cd_3fdd);
-        match scenario {
-            4 => e.on_site(slot, |_, a| Some((a[1] >> 8) & 1)),
-            5 => e.on_site(slot, |_, _| None),
-            _ => {}
-        }
         c
     }
 
@@ -170,13 +157,14 @@ mod states {
             0x00cd_3fb0,
             states::bhk_character_state_in_air_update(Ptr, Ptr)
         ))
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| vec![e.mem.alloc(0x20), air(e, c.word(0))])
         .run()
         .assert_same();
     }
 
-    /// The controller of the jumping state, set up for `scenario`.
+    /// The controller of the jumping state, set up for `scenario`: 0 and 1 (wanted states 0 and
+    /// 3) return at the head, 2 launches without a character proxy, 3 with one (the ordinary jump).
     fn jump(e: &mut Engine, scenario: u32) -> u32 {
         for addr in [0x0101_1d78, 0x0101_7718, 0x0101_6248, 0x0126_7e30] {
             e.map(addr, 16);
@@ -218,18 +206,6 @@ mod states {
         e.mem.set_f32(c + 0x540, -8.0);
         e.mem.set_u32(c + 0x3ec, 0x7000);
         e.mem.set_u32(c + 0x3f0, 5);
-        let jip = if scenario >= 3 {
-            engine_core::extend::jip_patches::FIXES
-        } else {
-            0
-        };
-        e.set_jip_patches(jip);
-        let slot = engine_core::extend::SiteSlot::new(engine_core::extend::Owner::Jip, 0x00cd_4468);
-        match scenario {
-            3 => e.on_site(slot, |_, _| Some(0)),
-            4 => e.on_site(slot, |_, _| None),
-            _ => {}
-        }
         c
     }
 
@@ -239,7 +215,7 @@ mod states {
             0x00cd_4280,
             states::bhk_character_state_jumping_update(Ptr, Ptr)
         ))
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![e.mem.alloc(0x20), jump(e, c.word(0))])
         .run()
         .assert_same();

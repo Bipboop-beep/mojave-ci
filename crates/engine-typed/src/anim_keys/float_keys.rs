@@ -3,16 +3,21 @@
 //! step, and the empty function of a key without interpolation), with the cubic Hermite value and
 //! the linear blend they share. Native maths at the running thread's precision ([`Real`]): each
 //! operation rounded as the exe's x87 code rounds it there, each float the exe stores rounded to a
-//! float.
+//! float. The value (the blend, the Hermite value, the key types' functions and `GenInterp`'s ratio)
+//! is done per call in the arithmetic exact for its inputs (`crate::native::exact!`): `f32` or
+//! `f64` for ordinary values, the x87 model (`Main24`) for the rest: on the main thread the x87
+//! keeps its exponent range, so a step beyond a float's range neither overflows nor becomes a
+//! denormal until a store, and where two NaNs meet it takes the one with the larger significand,
+//! not the operand SSE takes.
 //!
 //! `GenInterp` does the interpolation of a known key type in place, with no call: a table word
 //! holding one of the functions here. Any other word (none in the game) is called by address as the
 //! exe does.
 
 use super::key_ops::{commit_inserted_keys, grow_and_split_keys, insert_position};
-use super::search::{ratio, round, search, LOWEST_TIME};
+use super::search::{ratio, round, search, Search, LOWEST_TIME};
 use super::{Keys, FAMILY};
-use crate::native::{directed_rounding, float_precision, Main24, Real};
+use crate::native::{directed_rounding, exact, float_precision, to_float, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -41,6 +46,15 @@ fn lerp_value<R: Real>(t: R, a: R, b: R) -> u32 {
     (from_b + from_a).store()
 }
 
+/// [`hermite_value`] of the float words `[t, start, start tangent, end, end tangent]`, each loaded
+/// (`FLD dword`), in the arithmetic exact for them ([`exact!`]).
+fn hermite_words(x: [u32; 5]) -> u32 {
+    exact!(&x, {
+        let w = R::load;
+        hermite_value(w(x[0]), w(x[1]), w(x[2]), w(x[3]), w(x[4]))
+    })
+}
+
 /// `00a42070`'s cubic Hermite value at `t` (its two coefficients stored as floats, as the exe keeps
 /// them in an argument's stack word), rounded to a float.
 fn hermite_value<R: Real>(t: R, start: R, start_tangent: R, end: R, end_tangent: R) -> u32 {
@@ -62,22 +76,38 @@ fn step_value(e: &Engine, t: f32, key: u32, next: u32) -> u32 {
 
 /// What the key type's function `function` writes for the ratio `t` between `key` and `next`, done
 /// in place; `None` for a function this does not know.
-fn interpolate<R: Real>(e: &Engine, function: u32, t: u32, key: u32, next: u32) -> Option<u32> {
-    let r = R::load(t);
-    let at = |base: u32, offset: u32| ld::<R>(e, base.wrapping_add(offset));
+fn interpolate(e: &Engine, function: u32, t: u32, key: u32, next: u32) -> Option<u32> {
+    let at = |base: u32, offset: u32| e.mem.u32(base.wrapping_add(offset));
     Some(match function {
         // The empty function leaves the result word as it is: the ratio, which it held.
         NO_INTERPOLATION => t,
-        LINEAR => lerp_value(r, at(key, 4), at(next, 4)),
-        BEZIER => hermite_value(r, at(key, 4), at(key, 0xc), at(next, 4), at(next, 8)),
-        TCB => hermite_value(r, at(key, 4), at(key, 0x18), at(next, 4), at(next, 0x14)),
+        // `00a2a560` loads the keys' values (`FLD dword`) and passes them to `00a42050`.
+        LINEAR => {
+            let x = [t, at(key, 4), at(next, 4)];
+            exact!(&x, lerp_value(R::load(t), R::load(x[1]), R::load(x[2])))
+        }
+        BEZIER => hermite_words([t, at(key, 4), at(key, 0xc), at(next, 4), at(next, 8)]),
+        TCB => hermite_words([t, at(key, 4), at(key, 0x18), at(next, 4), at(next, 0x14)]),
         STEP => step_value(e, f32::from_bits(t), key, next),
         _ => return None,
     })
 }
 
+/// `GenInterp`'s ratio (`00a26ce5` to `00a26cf4`) of `time` between the keys `found` gives, in the
+/// arithmetic exact for the three times ([`exact!`]). Equal key times take the x87 model: at the
+/// time itself the ratio is `0 / 0`, the x87's negative indefinite, which `f32` and `f64` give
+/// positive on an ARM host.
+fn key_ratio(time: f64, found: &Search) -> u32 {
+    if found.previous_time == found.next_time {
+        return ratio::<Main24>(time, found);
+    }
+    // Every time is a float (`FLD dword`), so the narrowing is exact.
+    let times = [time, found.previous_time, found.next_time].map(|x| to_float(x).to_bits());
+    exact!(&times, ratio::<R>(time, found))
+}
+
 /// `GenInterp`'s value as a float word, updating `last_index` (see [`gen_interp`]).
-pub(crate) fn value<R: Real>(
+fn value(
     e: &mut Engine,
     time: f32,
     keys: u32,
@@ -98,12 +128,12 @@ pub(crate) fn value<R: Real>(
     if found.next_index >= count {
         return e.mem.u32(key.wrapping_add(4));
     }
-    let t = ratio::<R>(time, &found);
+    let t = key_ratio(time, &found);
     let next = keys.at(found.next_index);
     let function = e
         .mem
         .u32(INTERPOLATIONS.wrapping_add(key_type.wrapping_mul(4)));
-    if let Some(value) = interpolate::<R>(e, function, t, key, next) {
+    if let Some(value) = interpolate(e, function, t, key, next) {
         return value;
     }
     e.with_stack(4, |e, out| {
@@ -154,13 +184,7 @@ pub(crate) fn gen_interp_at(
     let first = count == 1 || time == LOWEST_TIME;
     let mut last = if first { 0 } else { e.mem.u32(last_index) };
     let size = key_size & 0xff;
-    let bits = if directed_rounding() {
-        value::<Main24>(e, time, keys, key_type, count, &mut last, size)
-    } else if float_precision() {
-        value::<f32>(e, time, keys, key_type, count, &mut last, size)
-    } else {
-        value::<f64>(e, time, keys, key_type, count, &mut last, size)
-    };
+    let bits = value(e, time, keys, key_type, count, &mut last, size);
     if !first {
         e.mem.set_u32(last_index, last);
     }
@@ -171,17 +195,13 @@ pub(crate) fn gen_interp_at(
 /// The linear blend of `a` and `b` by `t` (`cdecl`, three floats, the value in ST0): `t * b + (1 -
 /// t) * a`, rounded to a float.
 pub fn lerp(_e: &mut Engine, t: f32, a: f32, b: f32) -> f64 {
-    let bits = if directed_rounding() {
-        lerp_value(
-            Main24::load(t.to_bits()),
-            Main24::load(a.to_bits()),
-            Main24::load(b.to_bits()),
-        )
-    } else if float_precision() {
-        lerp_value(t, a, b)
-    } else {
-        lerp_value(f64::from(t), f64::from(a), f64::from(b))
-    };
+    let x = [t, a, b].map(f32::to_bits);
+    // `a` is `FMUL dword`'s memory operand (`00a4205a`): a signalling NaN there meets a quiet one
+    // as it is.
+    let bits = exact!(
+        &x,
+        lerp_value(R::load(x[0]), R::operand(x[1]), R::load(x[2]))
+    );
     f64::from(f32::from_bits(bits))
 }
 
@@ -199,30 +219,15 @@ pub fn hermite(
     end: f32,
     end_tangent: f32,
 ) -> f64 {
-    let bits = if directed_rounding() {
-        let w = |x: f32| Main24::load(x.to_bits());
-        hermite_value(w(t), w(start), w(start_tangent), w(end), w(end_tangent))
-    } else if float_precision() {
-        hermite_value(t, start, start_tangent, end, end_tangent)
-    } else {
-        let w = f64::from;
-        hermite_value(w(t), w(start), w(start_tangent), w(end), w(end_tangent))
-    };
-    f64::from(f32::from_bits(bits))
+    let x = [t, start, start_tangent, end, end_tangent].map(f32::to_bits);
+    f64::from(f32::from_bits(hermite_words(x)))
 }
 
 /// One of the table's functions as the exe registers it: [`interpolate`] with `function`, the value
 /// stored at `result`.
 fn interpolation(e: &mut Engine, function: u32, t: f32, key: Ptr, next: Ptr, result: Ptr) {
     let (t, key, next) = (t.to_bits(), key.addr(), next.addr());
-    let value = if directed_rounding() {
-        interpolate::<Main24>(e, function, t, key, next)
-    } else if float_precision() {
-        interpolate::<f32>(e, function, t, key, next)
-    } else {
-        interpolate::<f64>(e, function, t, key, next)
-    };
-    if let Some(value) = value {
+    if let Some(value) = interpolate(e, function, t, key, next) {
         e.mem.set_u32(result.addr(), value);
     }
 }
@@ -510,4 +515,102 @@ pub fn insert_bez(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
         commit_inserted_keys(e, keys, count, old, new);
         true
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::native::{arithmetic_in, Arithmetic, KEYS};
+    use engine_core::x87::{set_control_word, DEFAULT_CONTROL_WORD};
+
+    /// Floats at and beside the fast paths' limits (2^-12 and 2^19, both signs, the zeros), ordinary
+    /// values one apart (cancellation), the smallest denormal, `FLT_MAX` and a signalling NaN.
+    const EDGES: [u32; 16] = [
+        0,
+        0x8000_0000,
+        0x397f_ffff,
+        0x3980_0000,
+        0x3980_0001,
+        0xb980_0000,
+        0x48ff_ffff,
+        0x4900_0000,
+        0x4900_0001,
+        0xc900_0000,
+        0x3f80_0000,
+        0x3f80_0001,
+        0xbfc0_0000,
+        1,
+        0x7f7f_ffff,
+        0x7f80_0001,
+    ];
+
+    /// Every combination of `n` of [`EDGES`].
+    fn combinations<const N: usize>() -> impl Iterator<Item = [u32; N]> {
+        (0..EDGES.len().pow(N as u32)).map(|mut i| {
+            std::array::from_fn(|_| {
+                let word = EDGES[i % EDGES.len()];
+                i /= EDGES.len();
+                word
+            })
+        })
+    }
+
+    #[test]
+    fn exact_arithmetic_is_the_x87_model() {
+        // Under the main thread's word and the other threads', the blend, the Hermite value and the
+        // ratio in the arithmetic `exact!` picks give the x87 model's float; the inputs past the
+        // limits must take the model.
+        for word in [0x007f, DEFAULT_CONTROL_WORD] {
+            set_control_word(word);
+            for x in combinations::<3>() {
+                let [t, a, b] = x;
+                let w = Main24::load;
+                let model = lerp_value(w(t), Main24::operand(a), w(b));
+                let fast = exact!(&x, lerp_value(R::load(t), R::operand(a), R::load(b)));
+                assert_eq!(fast, model, "lerp {x:08x?} under {word:#06x}");
+                let search = Search {
+                    index: 0,
+                    next_index: 1,
+                    previous_time: f64::from(f32::from_bits(a)),
+                    next_time: f64::from(f32::from_bits(b)),
+                };
+                let time = f64::from(f32::from_bits(t));
+                let model = ratio::<Main24>(time, &search);
+                assert_eq!(
+                    key_ratio(time, &search),
+                    model,
+                    "ratio {x:08x?} under {word:#06x}"
+                );
+            }
+            for x in combinations::<5>() {
+                let model = {
+                    let w = Main24::load;
+                    hermite_value(w(x[0]), w(x[1]), w(x[2]), w(x[3]), w(x[4]))
+                };
+                assert_eq!(
+                    hermite_words(x),
+                    model,
+                    "hermite {x:08x?} under {word:#06x}"
+                );
+            }
+        }
+        set_control_word(0x007f);
+        assert_eq!(arithmetic_in(&[0x4900_0001], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x397f_ffff], KEYS), Arithmetic::X87);
+        set_control_word(DEFAULT_CONTROL_WORD);
+        assert_eq!(arithmetic_in(&[0x4900_0000, 1], KEYS), Arithmetic::Double);
+        assert_eq!(arithmetic_in(&[0x4900_0001], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x7f7f_ffff], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x7f80_0000], KEYS), Arithmetic::X87);
+        // Rounding down at 24 bits, the reserved precision 01 and 64 bits take the model.
+        for word in [0x047f, 0x017f, 0x037f] {
+            set_control_word(word);
+            assert_eq!(
+                arithmetic_in(&[0x3f80_0000], KEYS),
+                Arithmetic::X87,
+                "{word:#06x}"
+            );
+        }
+        set_control_word(DEFAULT_CONTROL_WORD);
+    }
 }

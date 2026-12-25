@@ -148,20 +148,11 @@ const FORMAT_NO_REFERENCE: u32 = 0x0106_9458;
 const FORMAT_NOT_A_CONDITION: u32 = 0x0106_93d8;
 /// The missing comparison global warning (`01069378`).
 const FORMAT_NO_GLOBAL: u32 = 0x0106_9378;
-/// The function table (`01190910`, 0x28 bytes per function number): +0 the
-/// name, +0x20 a word that is zero for a function that is not a condition
-/// function.
-#[cfg(test)]
-const FUNCTION_TABLE: u32 = 0x0119_0910;
-/// The entry of function `number` as the exe's immediates `00681AEB` and `00681CDE` give the
-/// table's start (moved by a built-in script extender, ADR-0016).
-fn function_entry(e: &Engine, number: u32) -> u32 {
-    e.script_tables()
-        .start
-        .wrapping_add(number.wrapping_mul(FUNCTION_ENTRY_SIZE))
-}
+/// The function table (0x28 bytes per function number): +0 the name, +0x20
+/// a word that is zero for a function that is not a condition function.
+const FUNCTION_NAME: u32 = 0x0119_0910;
+const FUNCTION_CONDITION: u32 = 0x0119_0930;
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
-const FUNCTION_ENTRY_CONDITION: u32 = 0x20;
 /// `005eb680` (`ECX` = item): the function number at +8, zero-extended.
 const FUNCTION_NUMBER: u32 = 0x005e_b680;
 /// The `GetFile` index word the exe passes (-1).
@@ -385,13 +376,13 @@ pub fn tes_condition_item_init_item(e: &mut Engine, this: Ptr<TesConditionItem>,
         });
     }
     let number = e.call(FUNCTION_NUMBER, &args![this]).u32();
-    let entry = function_entry(e, number);
-    if e.mem.u32(entry.wrapping_add(FUNCTION_ENTRY_CONDITION)) == 0 {
+    let entry = number.wrapping_mul(FUNCTION_ENTRY_SIZE);
+    if e.mem.u32(entry.wrapping_add(FUNCTION_CONDITION)) == 0 {
         e.with_stack(DESCRIPTION_SIZE, |e, buffer| {
             describe_owner(e, owner, buffer, false);
             let number = e.call(FUNCTION_NUMBER, &args![this]).u32();
-            let entry = function_entry(e, number);
-            let function_name = e.mem.u32(entry);
+            let entry = number.wrapping_mul(FUNCTION_ENTRY_SIZE);
+            let function_name = e.mem.u32(entry.wrapping_add(FUNCTION_NAME));
             let file = e.call(GET_FILE, &args![owner, ANY_FILE]).u32();
             let file_name = e.call(FILE_NAME, &args![file]).u32();
             e.call(
@@ -537,11 +528,10 @@ mod tests {
     /// Marks function `number` of the function table as a condition
     /// function or not, with a name word.
     fn function_entry(e: &mut Engine, number: u32, condition: bool) {
-        let entry = FUNCTION_TABLE + number * FUNCTION_ENTRY_SIZE;
-        e.map(entry, FUNCTION_ENTRY_SIZE);
-        e.mem.set_u32(entry, 0xabc0 + number);
-        e.mem
-            .set_u32(entry + FUNCTION_ENTRY_CONDITION, condition as u32);
+        let entry = number * FUNCTION_ENTRY_SIZE;
+        e.map(entry + FUNCTION_NAME, FUNCTION_ENTRY_SIZE);
+        e.mem.set_u32(entry + FUNCTION_NAME, 0xabc0 + number);
+        e.mem.set_u32(entry + FUNCTION_CONDITION, condition as u32);
     }
 
     /// A `COPY` double that copies.

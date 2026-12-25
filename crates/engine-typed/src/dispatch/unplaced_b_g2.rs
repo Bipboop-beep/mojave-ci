@@ -1,6 +1,6 @@
 //! Native implementations for `engine-fallout-unplaced-b` batches `unplaced-b-009` and
-//! `unplaced-b-010` (group B2, 62 functions; overridable addresses `00a239e0`, `00a30540`,
-//! `00a5b460`, `00a5b630`, `00a5b690` remain translated and are called by address).
+//! `unplaced-b-010` (group B2, 62 functions; `00a239e0`, `00a5b460`, `00a5b630`, `00a5b690` and
+//! the overridable `00a30540` are the wrapped family's and are called by address).
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;

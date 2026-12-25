@@ -243,15 +243,8 @@ fn sounds(e: &mut Engine, form: u32, mode: u32) {
         e.mem.set_u32(entry + 8, 0x7f80_1234);
     }
 }
-fn armor_replacement(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    assert_eq!(a.len(), 2);
-    assert_eq!(e.mem.u32(a[0] + 12), 0x8765);
-    assert_eq!(e.mem.u32(a[1] + 12), 0x4567);
-    Some(0x2222)
-}
 #[test]
-fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn armor_init_covers_the_lookup_fallbacks() {
     const INIT: &[u32] = &[
         0x0040_13e0,
         0x0048_cd90,
@@ -276,14 +269,6 @@ fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
             doubles(e, &[0x0047_b6a0, 0x005b_5e40]);
             e.register_double(0x0040_13e0, move |_, _| (mode == 1).into_ret());
             e.register_double(0x0048_39c0, |_, _| 0x1111u32.into_ret());
-            if mode >= 6 {
-                e.set_jip_patches(jip_patches::FIXES);
-            }
-            if matches!(mode, 4 | 5 | 8 | 9) {
-                for site in [0x0051_2f3d, 0x0051_2faf] {
-                    e.on_site(SiteSlot::new(Owner::Jip, site), armor_replacement);
-                }
-            }
             vec![form]
         })
         .run()

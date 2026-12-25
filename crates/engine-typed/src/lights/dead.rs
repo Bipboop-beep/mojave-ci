@@ -1,6 +1,6 @@
 //! Dead lights in a lighting property's light list (the fixes row "dead lights in a light list",
-//! `bDeadLightGuard` in Fallout.ini's `[nv-rs Fixes]`, `NV_DEAD_LIGHT_GUARD`; on in the fixes preset,
-//! off in vanilla).
+//! `bDeadLightGuard` in Fallout.ini's `[mojave-ci Fixes]`, `NV_DEAD_LIGHT_GUARD`; on in the fixes
+//! preset, off in vanilla).
 //!
 //! **The original's fault.** A `ShadowSceneLight`'s destructor (`00b9f0c0`) takes the light out of
 //! the lighting property of each geometry in its own geometry list (`00b9ef30`:
@@ -12,8 +12,7 @@
 //! its `spLight` stops the game: `ResortLights` (`00b70390`) asks its luminance (`00b9dbe0` reads
 //! `spLight` +0x8c: "read of unmapped memory at 0000008c" in the staged fight with JIP's projectile
 //! lights, 2026-11-22), the active-light getters read its app-culled bit, the pass staging
-//! (`00b70820`) its colour. JIP LN NVSE meets the same entries: its game patches put a null check
-//! into one of these walkers only, `GetNumberofActiveNonShadowLights` (G01, `0xB707E0`).
+//! (`00b70820`) its colour.
 //!
 //! **The row.** An entry whose light is not a live `ShadowSceneLight` (another vtable than
 //! `010b7eb8`, or `spLight` 0) is dead; a null entry is left to the walkers, which stop there as the
@@ -139,7 +138,7 @@ pub fn sweep(e: &mut Engine, property: u32, geometry: u32) -> bool {
         if SHOWN.fetch_add(1, Relaxed) < PRINTED {
             let (vtable, sp_light) = (e.mem.u32(light), e.mem.u32(light.wrapping_add(SP_LIGHT)));
             eprintln!(
-                "nv-rs: a dead light was still in a lighting property's list, taken out (the fixes row \
+                "MCI: a dead light was still in a lighting property's list, taken out (the fixes row \
                  \"dead lights in a light list\"): property {property:08x}, geometry {geometry:08x}, light \
                  {light:08x} (vtable {vtable:08x}, spLight {sp_light:08x}), the property's fence word {:08x}",
                 e.mem.u32(property.wrapping_add(FENCE))

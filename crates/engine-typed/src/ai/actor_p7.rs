@@ -25,8 +25,7 @@
 //! **Native.** Between these the calls are typed calls, and so are the calls to the other typed
 //! functions (the leaves, the AI family's and the other families'); `0041ce50` stays a call by
 //! address, as the exe pushes the hour it does not read. Every slot is called through the slot and
-//! every other callee by address, as the exe calls them; JIP LN's Agility seams in the reload and
-//! equip speeds (`008c17d9`, `008c1959`) are kept at the same point.
+//! every other callee by address, as the exe calls them.
 //!
 //! **Threads and floats.** The family runs on main and on the AI threads. The few computed floats
 //! are the exe's x87 steps at the running thread's precision (`engine_core::x87`: the stolen weight's
@@ -2197,22 +2196,13 @@ pub fn script_variable(e: &mut Engine, this: Ptr, variable: u32) -> f64 {
 /// base setting) times the factor setting, each step stored as a float, through the perk entry
 /// point `entry_point` (with the process's slot 0x148's word +8 as the perk argument), set on the
 /// player's two animation objects or the one of the actor's slot 0x1e4 by `setter` (each value
-/// pushed through `FLD`/`FSTP`). JIP LN's Agility cap answers the Agility at `agility_site` when its
-/// fixes are on.
-fn apply_speed(e: &mut Engine, agility_site: u32, this: Ptr, entry_point: u32, setter: u32) {
+/// pushed through `FLD`/`FSTP`).
+fn apply_speed(e: &mut Engine, this: Ptr, entry_point: u32, setter: u32) {
     let actor = this.addr();
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(agility_site, &[actor.wrapping_add(VALUE_OWNER)])
-    } else {
-        None
-    };
-    let agility = match jip {
-        Some(bits) => bits,
-        None => e
-            .vcall(actor.wrapping_add(VALUE_OWNER), 0xc, &args![10u32])
-            .f32()
-            .to_bits(),
-    };
+    let agility = e
+        .vcall(actor.wrapping_add(VALUE_OWNER), 0xc, &args![10u32])
+        .f32()
+        .to_bits();
     let base = setting_float_bits(e, SETTING_SPEED_BASE);
     let difference = x87_store32(x87_sub(x87_load32(agility), x87_m32(base)));
     let factor = setting_float_bits(e, SETTING_SPEED_FACTOR);
@@ -2279,10 +2269,10 @@ fn set_speed(e: &mut Engine, setter: u32, animation: u32, speed: f32) {
 }
 
 // Typed from 008c17c0
-/// The reload speed ([`apply_speed`] with the perk entry point 0x25 and JIP LN's seam at
-/// `008c17d9`), on each animation object's float +0x118.
+/// The reload speed ([`apply_speed`] with the perk entry point 0x25), on each animation
+/// object's float +0x118.
 pub fn update_reload_speed(e: &mut Engine, this: Ptr) {
-    apply_speed(e, 0x008c_17d9, this, 0x25, 0x008c_1920);
+    apply_speed(e, this, 0x25, 0x008c_1920);
 }
 
 // Typed from 008c1920
@@ -2293,10 +2283,10 @@ pub fn set_float_118(e: &mut Engine, this: Ptr, value: f32) {
 }
 
 // Typed from 008c1940
-/// The equip speed ([`apply_speed`] with the perk entry point 0x26 and JIP LN's seam at
-/// `008c1959`), on each animation object's float +0x11c.
+/// The equip speed ([`apply_speed`] with the perk entry point 0x26), on each animation
+/// object's float +0x11c.
 pub fn update_equip_speed(e: &mut Engine, this: Ptr) {
-    apply_speed(e, 0x008c_1959, this, 0x26, 0x008c_1aa0);
+    apply_speed(e, this, 0x26, 0x008c_1aa0);
 }
 
 // Typed from 008c1aa0

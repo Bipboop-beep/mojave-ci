@@ -299,7 +299,6 @@ const GET_TRANSLATION: u32 = 0x0045_bb80;
 const GET_VATS_SPECIAL_EFFECT: u32 = 0x0051f510;
 const GET_WEAPON_TYPE: u32 = 0x00446390;
 const GET_WORLD_BOUND: u32 = 0x0043_d450;
-const GF_ASKED: u32 = 0x0535_0000;
 const GRAPH_TABLE: u32 = 0x0300_4000;
 const HAIR_LIST: u32 = 0x0045_bb80;
 const HALF_DOUBLE: u32 = 0x0101_1588;
@@ -2311,24 +2310,6 @@ fn n085_ret(eax: u32) -> Ret {
     }
 }
 
-fn gf_handlers(e: &mut Engine, word: u32, answer: bool) {
-    use engine_core::extend::{Owner, SiteSlot};
-    e.map(GF_ASKED, 0x1000);
-    e.mem.set_u32(GF_ASKED + 8, u32::from(answer));
-    e.mem.set_u32(GF_ASKED + 12, u32::from(answer));
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0052_51a3), |e, a| {
-        assert!(a.is_empty());
-        e.mem.set_u32(GF_ASKED, e.mem.u32(GF_ASKED) + 1);
-        (e.mem.u32(GF_ASKED + 8) != 0).then_some(1)
-    });
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0052_48ef), |e, a| {
-        assert!(a.is_empty());
-        e.mem.set_u32(GF_ASKED + 4, e.mem.u32(GF_ASKED + 4) + 1);
-        (e.mem.u32(GF_ASKED + 12) != 0).then_some(1)
-    });
-    e.set_jip_patches(word);
-}
-
 fn slot_tree(e: &mut Engine, g: &Graph, slot_word: u32) -> (u32, u32) {
     let accepted = property_of_kind(e, 3);
     let rejected = property_of_kind(e, 0xd);
@@ -2454,28 +2435,6 @@ fn make_reference(e: &mut Engine, three_d: u32, health: f32) -> u32 {
 
 fn take_log(e: &mut Engine) -> Vec<(u32, Vec<u32>)> {
     e.call_log.take().unwrap_or_default()
-}
-
-fn g16_player_casing(word: u32, answer: bool) -> (f32, Vec<Vec<u32>>, usize, u32) {
-    let mut e = Engine::new();
-    let w = weapon(&mut e);
-    let (actor, debris, _) = casing_scene(&mut e, true);
-    e.set_global(PLAYER_CHARACTER, actor);
-    returning(&mut e, PLAYER_GET_CURRENT_3D, 0x5000);
-    let biped = recording(&mut e, PLAYER_BIPED_FLAG);
-    map_pages(&mut e, &[NODE_FILTER, TWO]);
-    e.set_global(TWO, 2.0f32);
-    e.register_double(MIN_FLOAT, |_, a| Ret {
-        st0: f32::from_bits(a[0]).min(f32::from_bits(a[1])) as f64,
-        ..Ret::default()
-    });
-    let finish = recording(&mut e, DEBRIS_FINISH);
-    gf_handlers(&mut e, word, answer);
-    e.call(0x0052_4db0, &args![w, actor]);
-    let lifetime = f32::from_bits(debris.borrow()[0][2]);
-    let finished = finish.borrow().clone();
-    let tests = biped.borrow().len();
-    (lifetime, finished, tests, e.mem.u32(GF_ASKED))
 }
 
 fn weapon(e: &mut Engine) -> Ptr<TesObjectWeap> {
@@ -4292,46 +4251,6 @@ fn prepare_casing_for_the_first_person_player_is_finished_and_has_a_capped_lifet
         ..Ret::default()
     });
     let _ = recording(e, DEBRIS_FINISH);
-    args![w, actor].to_vec()
-}
-
-fn prepare_g16_seam_answer_gives_the_player_the_third_person_casing_variant_0(
-    e: &mut Engine,
-) -> Vec<u32> {
-    use engine_core::extend::jip_patches;
-
-    let word = [
-        jip_patches::FIXES,
-        jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::FO3_WPN_DEGRADATION,
-    ][0];
-
-    let (_lifetime, _finished, _tests, _asked) = g16_player_casing(word, true);
-
-    let (_lifetime, _finished, _tests, _asked) = g16_player_casing(word, false);
-
-    let w = weapon(e);
-    let (actor, _debris, _) = casing_scene(e, true);
-    gf_handlers(e, word, true);
-    args![w, actor].to_vec()
-}
-
-fn prepare_g16_seam_answer_gives_the_player_the_third_person_casing_variant_1(
-    e: &mut Engine,
-) -> Vec<u32> {
-    use engine_core::extend::jip_patches;
-
-    let word = [
-        jip_patches::FIXES,
-        jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::FO3_WPN_DEGRADATION,
-    ][1];
-
-    let (_lifetime, _finished, _tests, _asked) = g16_player_casing(word, true);
-
-    let (_lifetime, _finished, _tests, _asked) = g16_player_casing(word, false);
-
-    let w = weapon(e);
-    let (actor, _debris, _) = casing_scene(e, true);
-    gf_handlers(e, word, true);
     args![w, actor].to_vec()
 }
 
@@ -8026,7 +7945,7 @@ fn records_tes_object_weap_expel_shell_casing() {
     ))
     .control_words(ROUNDING_BY_THREAD)
     .family_with_doubles(&engine_typed::scene::SCENE)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_casing_needs_an_actor_a_model_and_the_node(e, 0),
@@ -8038,8 +7957,6 @@ fn records_tes_object_weap_expel_shell_casing() {
         6 => prepare_casing_is_not_spawned_out_of_range(e, 1),
         7 => prepare_casing_flies_along_the_nodes_rotation_with_a_spread(e),
         8 => prepare_casing_for_the_first_person_player_is_finished_and_has_a_capped_lifetime(e),
-        9 => prepare_g16_seam_answer_gives_the_player_the_third_person_casing_variant_0(e),
-        10 => prepare_g16_seam_answer_gives_the_player_the_third_person_casing_variant_1(e),
         _ => unreachable!(),
     })
     .run()

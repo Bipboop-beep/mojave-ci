@@ -49,7 +49,7 @@ ENVIRONMENT:
 #[cfg(not(windows))]
 const FIND_USAGE: &str = "
 LINUX AND MACOS:
-    nv-viewer --find   print nv-rs's own folder, the game folders found (Steam, Heroic, Lutris)
+    nv-viewer --find   print MCI's own folder, the game folders found (Steam, Heroic, Lutris)
                        and the game's save folders found in Proton's and Wine's prefixes, one a
                        line, fields split by tabs: own FOLDER / warning TEXT / game STORE FOLDER /
                        saves FROM FOLDER; in each field every byte but ASCII letters, digits and
@@ -83,7 +83,7 @@ fn build_mods(raw: &[OsString]) {
     let [game, own, loose] = [1, 2, 3].map(|i| raw.get(i).map(PathBuf::from));
     let (Some(game), Some(own), Some(loose)) = (game, own, loose) else {
         eprintln!(
-            "error: --build-mods needs the game's folder, nv-rs's own folder and the mods folder"
+            "error: --build-mods needs the game's folder, MCI's own folder and the mods folder"
         );
         host::end_process(2);
     };
@@ -113,13 +113,13 @@ fn install_mods(raw: &[OsString]) {
                 game,
                 installs,
                 loose,
-                // What an installer that asks for a script extender is told: the ones this
-                // build has, none in the game as it is released.
-                extenders: host::extenders::provided(),
+                // What an installer that asks for a script extender is told: the game program
+                // has none.
+                extenders: Vec::new(),
                 play_with_mods: if cfg!(windows) {
                     "choose \"Play with mods\"".to_owned()
                 } else {
-                    "start nv-rs with ./play.sh --mods".to_owned()
+                    "start MCI with ./play.sh --mods".to_owned()
                 },
                 room: mod_chooser::room_on_drive,
             })

@@ -28,7 +28,11 @@
 //! quantizer keep the exe's long x87 chains with comparisons at unstored precision (a `FCOM`
 //! between two stack words the native code cannot reproduce as `f32`/`f64` steps), so they model
 //! each step with the [`engine_core::x87`] helpers, which answer both control words as the exe
-//! does; their module docs say so.
+//! does; their module docs say so. The POV search's rotations (`006a0520`, `006a0580`), the
+//! barycentric height (`006b9cf0`, `00697980`) and the 2D barycentric coordinates (`006b9820`)
+//! run in plain floats where their inputs keep every step exact
+//! ([`exact!`](crate::native::exact)), and otherwise on the x87 model
+//! ([`Main24`](crate::native::Main24)), which keeps the x87's exponent range and NaN choice.
 
 use self::layout::StaticAvoidNode;
 

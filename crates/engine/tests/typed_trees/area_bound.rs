@@ -565,9 +565,9 @@ fn area_bound_walls_round_by_thread() {
 
 /// What [`boxes`] sets up: the cell (an interior 1; an exterior with a grid of two 2, of none 0, or
 /// without one 3); what is missing (the `hkpWorld` 1, the `bhkWorld` 2, the first body's object 3,
-/// with JIP LN NVSE's game patches in, or 4, without them and address 0 mapped); the bodies with
-/// a Havok world, a bit each; the one whose transform puts another in its place; and what the boxes
-/// leave as it starts (all 1, the maximum's x 2, the minimum's 3).
+/// with address 0 mapped); the bodies with a Havok world, a bit each; the one whose transform puts
+/// another in its place; and what the boxes leave as it starts (all 1, the maximum's x 2, the
+/// minimum's 3).
 const BOXES: [[u32; 5]; 22] = [
     [2, 0, 5, 0, 0],
     [1, 0, 0, 0, 0],
@@ -590,7 +590,7 @@ const BOXES: [[u32; 5]; 22] = [
     [0, 0, 5, 0, 0],
     [3, 0, 5, 0, 0],
     [2, 3, 5, 0, 0],
-    [2, 4, 0, 0, 0],
+    [2, 3, 0, 0, 0],
 ];
 
 const BOX_INPUTS: &[Input] = &[
@@ -676,15 +676,9 @@ fn boxes(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.set_u32(grid + 0xc, if kind == 2 { 2 } else { 0 });
     e.mem.set_u32(grid + 0x10, slots);
     if missing == 3 {
-        // The first body's wrapper holds no object: `0043b560` answers 0, whose word `00559450` reads
-        // as 0 with JIP's null check, so the body is passed over.
-        e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-        e.mem.set_u32(bodies[0] + 8, 0);
-    }
-    if missing == 4 {
-        // No patches: `00559450` reads address 0, mapped here and 0, so the body is passed over as
-        // with them. (A word that isn't 0 would send the game on to the missing object: the crash
-        // JIP's null check is for.)
+        // The first body's wrapper holds no object: `0043b560` answers 0, and `00559450` then reads
+        // address 0, mapped here and 0, so the body is passed over. (A word that isn't 0 would send
+        // the game on to the missing object.)
         e.map(0, 0x1000);
         e.mem.set_u32(0, 0);
         e.mem.set_u32(bodies[0] + 8, 0);

@@ -1,23 +1,24 @@
-//! nv-rs's launcher: one window in the look of the game's own terminal (read from the player's
+//! MCI's launcher: one window in the look of the game's own terminal (read from the player's
 //! installed game; the port's own plain look before the game is found), from which the player
 //! plays. On Windows it is the package's Play.exe and does what Play.exe did (crate::play); on
-//! Linux and macOS it is `nv-rs` and runs the package's play.sh in its terminal (crate::play_unix).
+//! Linux and macOS it is `mojave-ci` and runs the package's play.sh in its terminal
+//! (crate::play_unix).
 //!
-//!   nv-rs                       the start screen (the game's intro before it, the first time)
-//!   nv-rs --mods | --mod-manager | --import-saves | --install-mods | --check | --game FOLDER
+//!   mojave-ci                   the start screen (the game's intro before it, the first time)
+//!   mojave-ci --mods | --mod-manager | --import-saves | --install-mods | --check | --game FOLDER
 //!         | --from FOLDER
 //!                               Play.exe's actions (Windows) and play.sh's (Linux, macOS), at once
 //!
 //! For pictures and tests (nothing is written but the capture, no sound):
-//!   nv-rs --capture FILE.png [--game FOLDER] [--profile FALLOUT.INI] [--plain] [--size WxH]
+//!   mojave-ci --capture FILE.png [--game FOLDER] [--profile FALLOUT.INI] [--plain] [--size WxH]
 //!         [--intro-at MS]       the start screen (or the intro MS milliseconds in) drawn off screen
 //!         [--output FILE [--scroll N]]  or a program's output (FILE's text) as the terminal shows
 //!                               it while the program runs, scrolled up N lines from its end
-//!   nv-rs --game-card           the card and API the game will draw with on Vulkan, one line
+//!   mojave-ci --game-card       the card and API the game will draw with on Vulkan, one line
 //!
-//! `NV_RS_NO_WINDOWS=1` (scripted tests): no window at all; the action runs as Play.exe and
-//! play.sh ran it, plain play when none is named. `NV_RS_LAUNCHER_CRASH` (Windows) is set only by
-//! the launcher itself, starting Play.exe again after its window crashed (crate::stopped).
+//! `MOJAVE_CI_NO_WINDOWS=1` (scripted tests): no window at all; the action runs as Play.exe and
+//! play.sh ran it, plain play when none is named. `MOJAVE_CI_LAUNCHER_CRASH` (Windows) is set only
+//! by the launcher itself, starting Play.exe again after its window crashed (crate::stopped).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
@@ -68,7 +69,7 @@ fn capture_options(raw: &[String]) -> Result<Option<Capture>, String> {
     }
     let mut c = Capture {
         file: PathBuf::new(),
-        game: std::env::var_os("NV_RS_GAME").map(PathBuf::from),
+        game: std::env::var_os("MOJAVE_CI_GAME").map(PathBuf::from),
         profile: None,
         size: (screen::WIDTH, screen::HEIGHT),
         plain: false,
@@ -129,7 +130,7 @@ fn without_window(raw: &[String]) -> i32 {
     #[cfg(not(windows))]
     {
         let Some(script) = play_unix::script() else {
-            eprintln!("nv-rs: the folder of this program is not known");
+            eprintln!("MCI: the folder of this program is not known");
             return 1;
         };
         match std::process::Command::new("sh")
@@ -139,7 +140,7 @@ fn without_window(raw: &[String]) -> i32 {
         {
             Ok(s) => s.code().unwrap_or(1),
             Err(e) => {
-                eprintln!("nv-rs: {} could not be started: {e}", script.display());
+                eprintln!("MCI: {} could not be started: {e}", script.display());
                 127
             }
         }
@@ -169,7 +170,7 @@ fn main() {
             std::process::exit(2);
         }
     }
-    if std::env::var_os("NV_RS_NO_WINDOWS").is_some_and(|v| v == "1") {
+    if std::env::var_os("MOJAVE_CI_NO_WINDOWS").is_some_and(|v| v == "1") {
         std::process::exit(without_window(&raw));
     }
     // Never silent from here on (crate::stopped): a panic is said with its line, and on Windows a
