@@ -38,6 +38,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The repository's objects as main's last saved them (the rules job of the Check workflow,
+      # once a day): actions/checkout then fetches only what changed since, under a second against
+      # some 14 s for the whole 66 MB tree. Without that cache it fetches everything, as before.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git
+          key: git-depth1-${{ github.sha }}
+          restore-keys: git-depth1-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Without a name, rustup installs what rust-toolchain.toml asks for.
       - run: rustup toolchain install --no-self-update
@@ -48,6 +56,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # The repository's objects from the cache, as in the format job.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git
+          key: git-depth1-${{ github.sha }}
+          restore-keys: git-depth1-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --no-self-update
       - run: rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin
