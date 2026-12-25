@@ -57,7 +57,7 @@ Updated 2026-12-24
 | --- | --- | --- | --- |
 | Foundations | Complete | 1 of 1 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
-| Engine review | In progress | 8 of 52 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
+| Engine review | In progress | 9 of 52 | Check the converted code, take the script extender and its three plugins out of the code, remove unnecessary dependencies and move game data beyond the original memory limit. |
 | Game testing | Planned | 0 of 31 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | Planned | 0 of 9 | Test installation and recovery, check credits and licenses, then verify the downloads against the build we tested. |
 | After the first release | Planned | 0 of 6 | Look into mods that need the script extender or other plugins, and into engine modules that players install separately. |
@@ -87,12 +87,11 @@ Organizer, aren’t part of it. Whether and how they’ll run later is
 still open. MCI’s program is built without the script extender and
 those three plugins; the nv-rs playtest above has the script
 extender, JIP LN NVSE and UI Organizer built in. The code of the
-script extender and of JIP LN NVSE and one part taken from
-JohnnyGuitar NVSE are still in MCI’s repository, and the engine still
-holds parts of the script extender and JIP LN NVSE. All of it comes
-out before the first release. The engine can’t load external 32-bit
-plugin DLLs directly. We need to check which mods work unchanged,
-including what happens when you save, quit and come back.
+script extender is still in MCI’s repository, and the engine still
+holds parts taken from it and from JIP LN NVSE. Both come out before
+the first release. The engine can’t load external 32-bit plugin DLLs
+directly. We need to check which mods work unchanged, including what
+happens when you save, quit and come back.
 
 **Maintenance.** Our [target architecture](ARCHITECTURE.md) keeps the
 engine in one application. We want to be able to change how the engine
@@ -116,14 +115,16 @@ inputs. Each runs in the original program and in MCI with the same
 inputs, 241,792 in all, and the results are compared bit for bit. With
 the code translated from the original by machine alone, 108 inputs of
 4 functions differ. With the parts rewritten by hand that are on by
-default, 671 inputs of 61 functions differ. 565 of them differ only
-with those parts on, and 562 of those only in the bits of a result that
+default, 624 inputs of 58 functions differ. 518 of them differ only
+with those parts on, and 515 of those only in the bits of a result that
 isn’t a number. At the lower floating-point precision the game itself
-runs at, it’s 112 and 625. About 900 inputs give no comparison: the
-original calls Windows or doesn’t finish in time, both fail, or MCI
-stops at memory outside the game’s program that the original may have
-read. For 1,508 of the functions the original gave the same result for every
-input or only failed, so they show little. The differences are
+runs at, it’s 112 and 578. Of the 578, 468 differ only with those parts
+on: 434 again only in such bits, 32 in a value, and MCI stops on the
+other 2. About 900 inputs give no comparison: the original calls
+Windows or doesn’t finish in time, both fail, or MCI stops at memory
+outside the game’s program that the original may have read. For 1,508
+of the functions the original gave the same result for every input or
+only failed, so they show little. The differences are
 [listed](research/original-check/pure-default.tsv), and a change to the
 engine [mustn’t add to them](CONTRIBUTING.md#changes-to-the-games-behavior).
 
