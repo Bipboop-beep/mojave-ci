@@ -919,7 +919,6 @@ fn weapon_form_setup(e: &mut Engine, actor: u32) {
     let process = process_of(e, actor);
     let entry = weapon_entry(e, process);
     let target = entry_form(e, entry);
-    // `005ac750` (the form's action flag set) is in overridable.tsv: by address.
     e.call(SET_ACTION_FLAG, &args![target, value, 0x0040_0000u32]);
 }
 

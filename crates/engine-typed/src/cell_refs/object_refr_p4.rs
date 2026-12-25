@@ -194,8 +194,6 @@ pub fn tes_object_refr_activate(
     arg_10: u32,
     arg_14: u32,
 ) -> bool {
-    // The seam at `0x0057318E` (ADR-0016): the script extender's OnActivate, first thing.
-    e.site(0x0057_318e, &[this.addr(), activator]);
     let me = this.addr();
     let mut busy = false;
     let ash_pile = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me))

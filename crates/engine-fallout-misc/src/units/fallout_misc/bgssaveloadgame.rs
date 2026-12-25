@@ -1151,9 +1151,6 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fil
     e.call(FORM_ID_MAP_SAVE, &args![worldspace_map, file]);
     let after_maps = e.call(FILE_GET_POSITION, &args![file]).u32();
     e.set(header, SaveBodyHeader::iAfterFormIDMapsPosition, after_maps);
-    // The seam here (`0x00847C45`, ADR-0016): the script extender writes its co-save (xNVSE's
-    // `SaveGameHook`); words: the save's name.
-    e.site(0x0084_7c45, &[name]);
     let history = e.get(this, BGSSaveLoadGame::pHistory);
     e.call(
         HISTORY_ADD_NOTE,
@@ -1254,9 +1251,6 @@ pub fn bgssaveloadgame_load_game(
     for block in [slots, header.addr(), save_name, version, name] {
         e.mem.free(block);
     }
-    // The seam here (`0x00848C91`, ADR-0016): the epilogue every return passes, where the script
-    // extender learns how the load went (xNVSE's `FinishLoadGameHook`); word: the result.
-    e.site(0x0084_8c91, &[u32::from(result)]);
     result
 }
 
@@ -1323,9 +1317,6 @@ fn load_game_body(
     }
     let references_map = e.get(this, BGSSaveLoadGame::pReferencesMap);
     e.call(REFERENCES_MAP_RESET, &args![references_map]);
-    // The seam after this call (`0x00847FD9`, ADR-0016): the script extender's pre-load (xNVSE's
-    // `PreLoadGameHook`); words: the save's name.
-    e.site(0x0084_7fd9, &[name]);
     e.call(MANAGER_START_LOAD, &args![manager]);
     let io_manager = e.global::<u32>(IO_MANAGER);
     e.call(IO_MANAGER_PAUSE, &args![io_manager]);
@@ -1608,9 +1599,6 @@ fn load_game_body(
     e.set(this, BGSSaveLoadGame::cCurrentMinorVersion, 0xff);
     e.call(MANAGER_BUILD_SAVE_NAME, &args![save_name]);
     e.call(BSSTRING_SET, &args![manager + 0x30, save_name, 0u32]);
-    // The seam here (`0x00848C3C`, ADR-0016): the script extender's load callbacks (xNVSE's
-    // `LoadGameHook`); words: the save's name.
-    e.site(0x0084_8c3c, &[name]);
     let history = e.get(this, BGSSaveLoadGame::pHistory);
     e.call(
         HISTORY_ADD_NOTE,

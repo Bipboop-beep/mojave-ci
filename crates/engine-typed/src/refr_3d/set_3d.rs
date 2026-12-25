@@ -920,8 +920,6 @@ pub fn tes_object_refr_set_3d_very_simple(e: &mut Engine, this: Ptr, node: u32) 
                 crate::word_as(this)
             )
         );
-        // The seam at this call (`0x00571090`, ADR-0016): the script extender's OnRefSet3D.
-        e.site(0x0057_1090, &[this.addr()]);
         // TESObjectREFR::pLoadedData (Xbox PDB) +0x64
         let loaded = e.mem.u32(this.addr() + 0x64);
         typed_call!(
@@ -934,8 +932,6 @@ pub fn tes_object_refr_set_3d_very_simple(e: &mut Engine, this: Ptr, node: u32) 
             )
         );
     } else {
-        // The seam at this call (`0x005710AC`, ADR-0016): the script extender's OnRefUnset3D.
-        e.site(0x0057_10ac, &[this.addr()]);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_c300,

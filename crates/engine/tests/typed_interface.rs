@@ -7328,18 +7328,11 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
 fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
     // same extender test as the translation's.
-    /// The loading screen's present notification: neither the translation nor the native calls
-    /// `e.site` there yet (`extend.rs`).
-    const NOT_WIRED: u32 = 0x0071_47c4;
     const KEPT: &[(u32, &str)] = &[
         // Checked 2026-12-22 for the conversions of #69, #103 and #109: each address reaches its
         // `e.site` call under the translation's condition.
-        (0x0057_318e, "cell_refs"),
         (0x005b_cbc2, "scripts"),
-        (0x0085_762b, "forms"),
-        (0x0093_db69, "ai"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
-        (0x00850398, "save"),
         (0x005aebb1, "scripts"),
         (0x005aed78, "scripts"),
         (0x005aeda0, "scripts"),
@@ -7351,52 +7344,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x005b1c65, "scripts"),
         (0x005b2fa2, "scripts"),
         (0x005b3a8d, "scripts"),
-        (0x0072fe3e, "interface"),
-        (0x0072ff20, "interface"),
-        (0x00847c45, "save"),
-        (0x00847fd9, "save"),
-        (0x00848c3c, "save"),
-        (0x00848c91, "save"),
-        (0x0086b386, "main"),
-        (0x0087055e, "main"),
         (0x006f_67d7, "distant_terrain"),
         (0x006f_eeea, "distant_terrain"),
-        (0x0055_18a5, "game_update"),
-        (0x0086_fe75, "game_update"),
-        (0x0048_3669, "forms"),
-        (0x004c_0032, "forms"),
-        (0x0079_0461, "interface"),
-        (0x0078_f8e5, "interface"),
-        (0x0078_fe24, "interface"),
-        (0x007b_5cac, "interface"),
-        (0x007b_800e, "interface"),
-        (0x0076_717a, "interface"),
-        (0x0076_74b0, "interface"),
-        (0x007d_0b17, "interface"),
-        (0x007d_0c3e, "interface"),
-        (0x007d_33ce, "interface"),
         (0x0059_49d4, "scripts"),
         (0x005a_cb9d, "scripts"),
         (0x005a_cd0d, "script_lines"),
         (0x005e_16c3, "script_lines"),
         (0x005e_2329, "script_lines"),
-        (0x0088_caeb, "ai"),
-        (0x0088_cb97, "ai"),
-        (0x0088_cd11, "ai"),
-        (0x0057_1090, "refr_3d"),
-        (0x0057_10ac, "refr_3d"),
-        // The seams inside members this train's batches converted: each typed body keeps its
-        // `e.site`.
-        (0x0052_9a37, "cell_refs"),
-        (0x0052_9d37, "cell_refs"),
-        (0x0054_9787, "cell_refs"),
-        (0x005c_453c, "scripts"),
-        (0x005c_47b6, "scripts"),
-        // The unplaced bodies keep these hooks at the corresponding extension points.
-        (0x0057_515a, "forms"), // xNVSE dropped item
-        // xNVSE's hooks in the IK commands and the garbage collector.
-        (0x005b_6ca6, "scripts"),
-        (0x0086_80a4, "garbage"),
         // The function xNVSE's line reader takes over: the native body asks at the same point as its
         // translation.
         (0x005a_f3f0, "wrapped"),
@@ -7422,7 +7376,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     }
     let unkept: Vec<_> = found
         .iter()
-        .filter(|(seam, family, _)| *seam != NOT_WIRED && !KEPT.contains(&(*seam, *family)))
+        .filter(|(seam, family, _)| !KEPT.contains(&(*seam, *family)))
         .collect();
     assert!(
         unkept.is_empty(),

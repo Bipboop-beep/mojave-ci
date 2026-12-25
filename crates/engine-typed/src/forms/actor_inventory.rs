@@ -3367,7 +3367,6 @@ pub fn equip_item(
     cannot_wear: u8,
 ) {
     with_scope_guard(e, 0x960, |e| {
-        e.site(0x004c_0032, &[actor, form]);
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_f0e0,

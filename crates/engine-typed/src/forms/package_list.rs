@@ -75,8 +75,7 @@ const SLOT_PROCESS_PACKAGE_END: u32 = 0x59c;
 const SLOT_PROCESS_PACKAGE_START: u32 = 0x5a8;
 /// `ExtraDataList::RemoveFollower` (`00422690`: list, reference).
 const REMOVE_FOLLOWER: u32 = 0x0042_2690;
-/// `Script::SetActionFlag` (cdecl: package, extra list, flag), which a fix may replace: called by
-/// address.
+/// `Script::SetActionFlag` (cdecl: package, extra list, flag), called by address.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const ACTION_ENDED: u32 = 0x800;
 const ACTION_STARTED: u32 = 0x200;

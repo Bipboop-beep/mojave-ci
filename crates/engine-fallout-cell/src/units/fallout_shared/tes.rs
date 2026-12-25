@@ -2859,33 +2859,35 @@ pub fn tes_all_cells_in_grid_loaded(e: &mut Engine, this: Ptr<TES>) -> bool {
     true
 }
 
-/// The "cell borders in steps" row (`NV_GRID_STEPS`, OFF in every preset until its in-game check): at a grid shift in
-/// play, the new cells that `TES::GridArrayLoad`'s second loop would bring up in the shift's frame (load state 5:
-/// `0054bcf0` attaches the cell's references and queues their models, the cell goes into the buffer, its 3D's
-/// properties and update) are left pending and brought up at the start of the next grid updates
-/// (`TES::UpdateCurrentGridCell`, from the frame's update `0086fbe0`), [`GRID_STEPS_PER_FRAME`] each, in the loop's
-/// order. Each one is brought up by exactly the exe's calls with the exe's arguments; only the frame differs.
-/// The frame's update skips the grid while a menu is up (the Pip-Boy, a dialogue, VATS, the console), while the grid
-/// is held and while time is frozen, so cells pending when one opens stay pending until it closes. A straight border
-/// leaves up to `uGridsToLoad` cells pending and a diagonal one up to twice that less one: 5 and 9 on the default 5
-/// (3 and 5 grid updates), 7 and 13 on 7, 11 and 21 on 11; a grid under 5 across leaves none (the exe's single
-/// pass: on 3 the ring around the player's cell is the player's neighbours).
-/// Meanwhile the cells are "loaded but not attached", load state 5, which in the exe exists only inside
-/// `GridArrayLoad`: `TES::IsCellLoaded` (`004511e0`) counts them as loaded with either flag, so
-/// `GetDesiredProcessLevel` and `ChangeProcessLevel` treat their actors as in the loaded area, and
-/// `TESObjectCELL::AddReference` (`00548230`) attaches the 3D of a reference added to one, or queues its model, at
-/// once (`0054bcf0` later queues and attaches it again; `QueueReference` finds it in its map and does not queue it
-/// twice); the tests for state 6 (`00450ff0`: `InitHavok`, `IsActorInLoadedArea`, `ResolveNavMeshInfo`,
-/// `UpdateGridLights`) treat them as outside. Whatever needs them up first finishes them all: the next shift (before
-/// its cancel and the grid's move, so no cell is still waiting when the grid moves, as in the exe), the next grid
-/// load (`TES::GridArrayLoad`), the area's load at a far place (`004515a0`, before it stores the new centre) and
-/// `004512c0`, the area switch to or from an interior ([`fn_00453dc0`]), a change of world space (`TES::SetWorldSpace`,
-/// before it stores the new one), the grid's attach or detach
-/// (`TES::CullGridCells`, which detaches only state 6 cells), any detach of a grid slot (`GridCellArray::Detach`,
-/// also from `GridArray::DetachAll` in the game's unload of every cell `004539a0`), and a save's or a load's start
-/// ([`grid_steps_finish`], called from those entries): so no pending cell is detached before its attach, and xNVSE's
-/// OnCellDetach never comes without its OnCellAttach. Not with the loading menu up (a load, a fast travel): the
-/// exe's single pass.
+/// The "cell borders in steps" row (`NV_GRID_STEPS`, OFF in every preset until its in-game check):
+/// at a grid shift in play, the new cells that `TES::GridArrayLoad`'s second loop would bring up in
+/// the shift's frame (load state 5: `0054bcf0` attaches the cell's references and queues their
+/// models, the cell goes into the buffer, its 3D's properties and update) are left pending and
+/// brought up at the start of the next grid updates (`TES::UpdateCurrentGridCell`, from the frame's
+/// update `0086fbe0`), [`GRID_STEPS_PER_FRAME`] each, in the loop's order. Each one is brought up
+/// by exactly the exe's calls with the exe's arguments; only the frame differs. The frame's update
+/// skips the grid while a menu is up (the Pip-Boy, a dialogue, VATS, the console), while the grid
+/// is held and while time is frozen, so cells pending when one opens stay pending until it closes.
+/// A straight border leaves up to `uGridsToLoad` cells pending and a diagonal one up to twice that
+/// less one: 5 and 9 on the default 5 (3 and 5 grid updates), 7 and 13 on 7, 11 and 21 on 11; a
+/// grid under 5 across leaves none (the exe's single pass: on 3 the ring around the player's cell
+/// is the player's neighbours). Meanwhile the cells are "loaded but not attached", load state 5,
+/// which in the exe exists only inside `GridArrayLoad`: `TES::IsCellLoaded` (`004511e0`) counts
+/// them as loaded with either flag, so `GetDesiredProcessLevel` and `ChangeProcessLevel` treat
+/// their actors as in the loaded area, and `TESObjectCELL::AddReference` (`00548230`) attaches the
+/// 3D of a reference added to one, or queues its model, at once (`0054bcf0` later queues and
+/// attaches it again; `QueueReference` finds it in its map and does not queue it twice); the tests
+/// for state 6 (`00450ff0`: `InitHavok`, `IsActorInLoadedArea`, `ResolveNavMeshInfo`,
+/// `UpdateGridLights`) treat them as outside. Whatever needs them up first finishes them all: the
+/// next shift (before its cancel and the grid's move, so no cell is still waiting when the grid
+/// moves, as in the exe), the next grid load (`TES::GridArrayLoad`), the area's load at a far place
+/// (`004515a0`, before it stores the new centre) and `004512c0`, the area switch to or from an
+/// interior ([`fn_00453dc0`]), a change of world space (`TES::SetWorldSpace`, before it stores the
+/// new one), the grid's attach or detach (`TES::CullGridCells`, which detaches only state 6 cells),
+/// any detach of a grid slot (`GridCellArray::Detach`, also from `GridArray::DetachAll` in the
+/// game's unload of every cell `004539a0`), and a save's or a load's start ([`grid_steps_finish`],
+/// called from those entries): so no pending cell is detached before its attach. Not with the
+/// loading menu up (a load, a fast travel): the exe's single pass.
 pub const GRID_STEPS_PER_FRAME: usize = 2;
 
 use engine_core::grid_steps::{self, GridStepsCell};

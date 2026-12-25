@@ -13,10 +13,9 @@
 //! handles and say-to lists, the settings' and the audio's readers, the C runtime's allocation,
 //! cast and truncation, the scene's controller lookup and walk, the points' difference and the
 //! radius test). Every slot is called through the slot, and every other callee by address, as the
-//! exe calls it; the script line's action flag (`005ac750`) stays a call by address, as a script
-//! function can override it. The unit's play by sound id (`00933150`) and `IsinDialogue`
-//! (`009336c0`) are typed calls into [`super::mobile_object`]. The dialogue sound's start
-//! (`009344d0`) is in [`super::mobile_object_updates`].
+//! exe calls it. The unit's play by sound id (`00933150`) and `IsinDialogue` (`009336c0`) are typed
+//! calls into [`super::mobile_object`]. The dialogue sound's start (`009344d0`) is in
+//! [`super::mobile_object_updates`].
 //!
 //! **Threads and floats.** These run on main and on the AI threads. The radius test's band and
 //! margin sums, the said-once expiry's sums and differences, the face action's share, the

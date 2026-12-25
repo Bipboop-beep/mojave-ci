@@ -1481,9 +1481,6 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             ) != 0
             || setting_byte(e, 0x011d_eed8) != 0;
         if foreground {
-            // The extender's main-loop tick (ADR-0016 §9), where xNVSE's call replaces the
-            // renderer getter's at 0086b386; nothing happens here without it.
-            e.site(0x0086_b386, &[]);
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
@@ -6544,8 +6541,6 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
             );
         }
     }
-    // The present notification xNVSE patches in (I-8): the seam is kept here.
-    e.site(0x0087_055e, &[]);
     engine_core::typed_call!(
         crate::garbage::FAMILY,
         0x00c4_58f0,

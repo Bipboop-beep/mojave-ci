@@ -18,8 +18,7 @@
 //! bodies are not called: `00483710` (`ret`, an actor's step and the slot 0x40 of four of the six
 //! reference task vtables) and `004534f0` (`ret 4`, type 0x1e's step). A virtual call whose slot
 //! holds a typed function is that typed call, any other through the slot. `Script::InitActionList`
-//! is this family's; `SetActionFlag` (`005ac750`) can be replaced by a fix or a built-in extender:
-//! by address.
+//! is this family's; `SetActionFlag` (`005ac750`) is called by address.
 //!
 //! The reference ID set on the node (`SetReferenceIDOnScenegraph`, `004b6dc0`) is
 //! [`super::scenegraph`]'s typed call; the shadow scene node's add of the node and its lighting

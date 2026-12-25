@@ -355,8 +355,6 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 
 /// games' change tables; the source file list goes; with the last form, the registries.
 pub fn destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, TES_FORM_VTABLE);
-    // The script extender forgets what it kept for the form (its seam at this call).
-    e.site(0x0048_3669, &[this]);
     typed_call!(FAMILY, 0x0048_3c70, remove_from_data_structures(e, this));
     typed_call!(
         scene::FAMILY,

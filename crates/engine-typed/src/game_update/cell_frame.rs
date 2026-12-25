@@ -35,8 +35,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// xNVSE's `OnCellRefsLoaded` replaces the cell update's first call (`0x005518A5`): its seam.
-const SITE_CELL_REFS_LOADED: u32 = 0x0055_18a5;
 /// The cell's fields: its distant references' counts (+0xa8, +0xaa, signed shorts), the fade's
 /// percent (+0xc8) and bytes (fading to high detail +0xce, to low detail +0xcf, high detail shown
 /// +0xd0, terrain to update +0xd2), its interior data (+0x28).
@@ -325,11 +323,10 @@ fn for_each_entry(
 /// references' 3D (`large_only`), or the animated references' nodes (not those under child 4, and
 /// a form of type 0x25's only when the frustum test passes), the emittance sources' colours and
 /// the emittance lights' colours (the source's colour times the light's own) handed to each light.
-/// xNVSE's seam after the first call, at the same point.
 pub fn cell_update_3d(e: &mut Engine, cell: u32, time: f32, large_only: u8) {
-    let interior = is_interior(e, cell);
-    e.site(SITE_CELL_REFS_LOADED, &[cell]);
-    if interior && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell)) {
+    if is_interior(e, cell)
+        && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell))
+    {
         let world = typed_call!(FAMILY, 0x0045_43c0, cell_havok_world(e, cell));
         if world != 0 {
             e.vcall(world, SLOT_WATER, &args![]);

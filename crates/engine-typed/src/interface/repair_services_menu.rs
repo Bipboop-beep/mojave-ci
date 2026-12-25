@@ -1033,9 +1033,6 @@ fn vendor_fraction(e: &mut Engine, this: Ptr) -> u32 {
 /// translated.
 pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
     let mut fraction = vendor_fraction(e, this);
-    // The seam at this read (`0x007B800E`, ADR-0016): the script extender's OnRepair, the item
-    // a vendor repairs.
-    e.site(0x007b_800e, &[item]);
     let form = e.mem.u32(item.wrapping_add(8));
     let weapon = e
         .call(

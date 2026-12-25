@@ -834,9 +834,6 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             ) != 0
             || setting_byte(e, 0x011d_eed8) != 0;
         if foreground {
-            // The extender's main-loop tick (ADR-0016 §9), where xNVSE's call replaces the
-            // renderer getter's at 0086b386; nothing happens here without it.
-            e.site(0x0086_b386, &[]);
             let renderer = e.call(GET_RENDERER, &args![]).u32();
             let device = e.call(0x004d_c020, &args![renderer]).u32();
             // `TestCooperativeLevel` (0086b3a6: only the device, as the COM `this`).
@@ -3568,9 +3565,6 @@ pub fn main_on_idle_update_image_space(e: &mut Engine, _this: Ptr, running: u8) 
                 let current = list;
                 e.with_stack(4, |e, temporary| {
                     e.call(0x0063_3c90, &args![temporary, node]);
-                    // The seam at the removal (`0x0086FE75`, ADR-0016): the script extender's
-                    // OnRemoveIMOD for an instance that ran out.
-                    e.site(0x0086_fe75, &[node]);
                     e.call(0x0063_1620, &args![current, temporary]);
                     e.call(0x0045_cec0, &args![temporary]);
                 });

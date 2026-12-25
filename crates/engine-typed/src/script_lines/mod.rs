@@ -8,9 +8,9 @@
 //!
 //! - [`runner`]: the line loop, the action list's run, `ParseLine` and `EvaluateLine` with its
 //!   `set`, `if` and command lines;
-//! - [`params`]: the other script functions xNVSE wraps: a command's parameter read
-//!   (`Script::ParseParameters` `005accb0`), the script event mark (`Script::SetActionFlag`
-//!   `005ac750`) and the locals' deleting destructor (`0041af70`).
+//! - [`params`]: a command's parameter read (`Script::ParseParameters` `005accb0`, which xNVSE
+//!   wraps too), the script event mark (`Script::SetActionFlag` `005ac750`) and the locals'
+//!   deleting destructor (`0041af70`).
 //!
 //! What stays by address: `ParseLine`, `EvaluateLine` and the parameter parser from the loops
 //! (xNVSE's wraps), the operand reader (`overridable.tsv`), every command's and block type's

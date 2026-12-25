@@ -6,8 +6,8 @@
 //! xNVSE changes the exe in two ways that the port cannot copy as byte writes: it detours a
 //! function's entry to its own code, which then runs the original (`Hooks_Other.cpp`: the script
 //! context pushed around `ScriptRunner::Run` `005e0d20`), and it patches an instruction inside a
-//! function (`Hooks_Gameplay.cpp`: the main-loop call at `0086B386`). The first is a wrap, the
-//! second a seam.
+//! function (the call at `005AEBB1` in the script compiler). The first is a wrap, the second a
+//! seam.
 //!
 //! Both are fixed at build time: every address that may be wrapped and every seam is a row of a
 //! static table here ([`WRAPS`], [`SITES`]) that lists its owners in the order they run (fix
@@ -119,32 +119,13 @@ const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
 
 /// Every exe address a built-in may wrap (ADR-0016 §3, "Wrappers"), by address. Each is a
 /// function entry registered by a translation (or a fix row's copy of it) and reached by
-/// address; xNVSE detours its entry (`Hooks_Other.cpp`, `Hooks_Script.cpp` (xNVSE)). An import
-/// slot is registered by the platform layer, as Windows' loader fills it; xNVSE writes the slot.
+/// address; xNVSE detours its entry (`Hooks_Other.cpp`, `Hooks_Script.cpp` (xNVSE)).
 pub const WRAPS: &[Entry] = &[
-    // ScriptEventList destructor: the string and array variables an event list holds are freed.
-    Entry {
-        addr: 0x0041_af70,
-        owners: NVSE,
-        step: "I-5",
-    },
-    // TESObjectCELL::SetState: cell attach and detach events.
-    Entry {
-        addr: 0x0045_12a0,
-        owners: NVSE,
-        step: "I-9",
-    },
     // Script::~Script: the lists kept for lambdas that name the script name a copy of it.
     Entry {
         addr: 0x005a_a1a0,
         owners: NVSE,
         step: "I-7",
-    },
-    // ScriptEventList::SetActionFlag: the game events of the script event masks.
-    Entry {
-        addr: 0x005a_c750,
-        owners: NVSE,
-        step: "I-9",
     },
     // Script::ParseParameters: xNVSE's argument reader for extender opcodes.
     Entry {
@@ -191,13 +172,6 @@ pub const WRAPS: &[Entry] = &[
         owners: NVSE,
         step: "I-4",
     },
-    // DINPUT8 DirectInput8Create, its import slot: the keyboard and mouse devices put behind
-    // xNVSE's (`Hook_DirectInput8Create_Init` writes this slot).
-    Entry {
-        addr: 0x00fd_f02c,
-        owners: NVSE,
-        step: "I-11",
-    },
 ];
 
 /// Every seam: an instruction inside a translated function where a built-in (or a fix row whose
@@ -205,66 +179,6 @@ pub const WRAPS: &[Entry] = &[
 /// calls [`Engine::site`] there once the step named on the row has made it. xNVSE's own patch
 /// sites are added by the step that needs them.
 pub const SITES: &[Entry] = &[
-    // TESForm::~TESForm 00483630: the form extra data detour (FormExtraData; for now the cells
-    // whose references all loaded).
-    Entry {
-        addr: 0x0048_3669,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The equip of 004bffe0 (InventoryChanges): OnActorEquip (xNVSE's OnActorEquipHook).
-    Entry {
-        addr: 0x004c_0032,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // ImageSpaceModifierInstanceForm::Trigger 005299a0 and ::Stop 00529c90: OnApplyIMOD,
-    // OnRemoveIMOD.
-    Entry {
-        addr: 0x0052_9a37,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0052_9d37,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectCELL::PerformCellNodeAttach 005496b0: OnRefAttach.
-    Entry {
-        addr: 0x0054_9787,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The cell's per-frame update 00551890: OnCellRefsLoaded.
-    Entry {
-        addr: 0x0055_18a5,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectREFR::Set3DVerySimple 00571080: OnRefSet3D, OnRefUnset3D.
-    Entry {
-        addr: 0x0057_1090,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0057_10ac,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectREFR::Activate 00573170: OnActivate (xNVSE's TESObjectREFR_ActivateHook).
-    Entry {
-        addr: 0x0057_318e,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The dropped reference made in 005750a0: OnDrop, OnDropItem (xNVSE's DroppedItemHook).
-    Entry {
-        addr: 0x0057_515a,
-        owners: NVSE,
-        step: "I-9",
-    },
     // CExpression::Eval: a command inside a vanilla expression called with the script's data.
     Entry {
         addr: 0x0059_49d4,
@@ -363,28 +277,11 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-14",
     },
-    // An exit of the game in 005b6c90 (xNVSE's exit message).
-    Entry {
-        addr: 0x005b_6ca6,
-        owners: NVSE,
-        step: "I-8",
-    },
     // HelpFunction: xNVSE's listing for the filter text.
     Entry {
         addr: 0x005b_cbc2,
         owners: NVSE,
         step: "I-14",
-    },
-    // EnableFunction 005c43d0 and DisableFunction 005c45e0: OnEnable, OnDisable.
-    Entry {
-        addr: 0x005c_453c,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x005c_47b6,
-        owners: NVSE,
-        step: "I-9",
     },
     // ScriptRunner::EvaluateLine: before a block type's handler call, which xNVSE notes, and before a
     // command's, where the result is zeroed too, as at 005ACB9D.
@@ -412,162 +309,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x006f_eeea,
         owners: LOD_FIXES,
         step: "LOD Fixes",
-    },
-    // The loading screen's present in 00713fb0: the present notification. Not wired yet; when it is,
-    // the seam runs inside the interface's native section (`native_draw::Pass::Interface`, on main and
-    // on the loading thread) when NV_NATIVE_DRAW is on (REVIEW-1297 nit 2).
-    Entry {
-        addr: 0x0071_47c4,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // BarterMenu::CompleteTransaction 0072fd10: OnSell, an item bought and one sold.
-    Entry {
-        addr: 0x0072_fe3e,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0072_ff20,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // HackingMenu::DoClick 00766b80: OnTerminalHacked, OnTerminalHackFailed.
-    Entry {
-        addr: 0x0076_717a,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0076_74b0,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // LockPickMenu::DoIdle 0078eb50 and ::DoClick 00790330: OnLockPickSuccess,
-    // OnLockPickBroken, OnLockBroken.
-    Entry {
-        addr: 0x0078_f8e5,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0078_fe24,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0079_0461,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // RepairMenu::DoClick 007b5b40 and RepairServicesMenu::RepairItem 007b7f70: OnRepair.
-    Entry {
-        addr: 0x007b_5cac,
-        owners: NVSE,
-        step: "I-12",
-    },
-    Entry {
-        addr: 0x007b_800e,
-        owners: NVSE,
-        step: "I-12",
-    },
-    // Exits of the game in ChooseMainMenu 007d0a70 and 007d0bf0 (xNVSE's exit messages).
-    Entry {
-        addr: 0x007d_0b17,
-        owners: NVSE,
-        step: "I-8",
-    },
-    Entry {
-        addr: 0x007d_0c3e,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // New game in ConfirmNewGame 007d32b0: the co-save cleared.
-    Entry {
-        addr: 0x007d_33ce,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // BGSSaveLoadGame::SaveGame: the co-save written.
-    Entry {
-        addr: 0x0084_7c45,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // BGSSaveLoadGame::LoadGame: the co-save read before the .fos, after it, and post-load.
-    Entry {
-        addr: 0x0084_7fd9,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0084_8c3c,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0084_8c91,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // A save deleted (in 00850360) and one renamed (in 00857370): the co-save goes with it.
-    Entry {
-        addr: 0x0085_0398,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0085_762b,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // The form extra data detour in 00867f90 (FormExtraData; for now the cells whose references
-    // all loaded).
-    Entry {
-        addr: 0x0086_80a4,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // main: the extender's tick, in place of the call to 0043c4b0, before Main::OnIdle.
-    Entry {
-        addr: 0x0086_b386,
-        owners: NVSE,
-        step: "I-5",
-    },
-    // Main::OnIdle_UpdateImageSpace 0086fd90: OnRemoveIMOD, an instance that ran out.
-    Entry {
-        addr: 0x0086_fe75,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The present in 0086ff70 (Main::Swap in ADR-0016): the present notification.
-    Entry {
-        addr: 0x0087_055e,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // Actor::EquipObject 0088c830's three calls to Actor::AddWornItem: no OnActorEquip from the
-    // mark while they run (xNVSE's g_inActivateItemInInventory).
-    Entry {
-        addr: 0x0088_caeb,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0088_cb97,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0088_cd11,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // New game through CenterOnCell 0093db60: the co-save cleared.
-    Entry {
-        addr: 0x0093_db69,
-        owners: NVSE,
-        step: "I-10",
     },
 ];
 
@@ -720,8 +461,8 @@ impl WrapSlot {
 /// ```compile_fail
 /// use engine_core::extend::{Owner, SiteSlot};
 /// engine_core::assemble!();
-/// // No fix row is an owner of the tick.
-/// const NOT_LISTED: SiteSlot = SiteSlot::new(Owner::Row("a.row"), 0x0086_b386);
+/// // The fix row `a.row` is no owner of the LOD block's prepare.
+/// const NOT_LISTED: SiteSlot = SiteSlot::new(Owner::Row("a.row"), 0x006f_67d7);
 /// fn main() {
 ///     let _ = NOT_LISTED;
 /// }
@@ -730,9 +471,9 @@ impl WrapSlot {
 /// ```
 /// use engine_core::extend::{Owner, SiteSlot};
 /// engine_core::assemble!();
-/// const TICK: SiteSlot = SiteSlot::new(Owner::Nvse, 0x0086_b386);
+/// const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
 /// fn main() {
-///     assert_eq!(TICK.addr(), 0x0086_b386);
+///     assert_eq!(PREPARE.addr(), 0x006f_67d7);
 /// }
 /// ```
 #[derive(Debug, Clone, Copy)]
@@ -1956,9 +1697,9 @@ mod tests {
     #[test]
     fn a_seam_with_no_handler_changes_nothing() {
         let mut e = engine();
-        assert_eq!(e.site(0x0086_b386, &[1, 2]), None);
+        assert_eq!(e.site(0x006f_67d7, &[1, 2]), None);
         assert_eq!(e.site(AT, &[1]), None);
-        assert!(e.site_owners(0x0086_b386).is_empty());
+        assert!(e.site_owners(0x006f_67d7).is_empty());
     }
 
     /// Handlers run rows first, then nvse, whatever order they were registered in; the first that
@@ -1979,16 +1720,16 @@ mod tests {
         assert_eq!(e.site(AT, &[0]), None);
         assert_eq!(marks(&e), b"abn");
         // Another seam is untouched.
-        assert_eq!(e.site(0x0086_b386, &[0]), None);
+        assert_eq!(e.site(0x006f_67d7, &[0]), None);
     }
 
     #[test]
     #[should_panic(expected = "has a handler at this seam already")]
     fn a_seam_slot_takes_one_handler() {
         let mut e = engine();
-        const TICK: SiteSlot = SiteSlot::new(Owner::Nvse, 0x0086_b386);
-        e.on_site(TICK, nvse_site);
-        e.on_site(TICK, nvse_site);
+        const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
+        e.on_site(PREPARE, row_a);
+        e.on_site(PREPARE, row_a);
     }
 
     /// xNVSE's expression token buffer: 0 until a built-in sets it, then the same on a real
@@ -2032,17 +1773,15 @@ mod tests {
     #[test]
     fn the_seam_table_lists_the_extender_core_sites() {
         for a in [
-            0x0086_b386,
             0x0059_49d4,
             0x005a_cb9d,
             0x005a_cd0d,
             0x005e_16c3,
             0x005e_2329,
-            0x0084_7c45,
         ] {
             assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
         }
-        assert_eq!(SITES.len(), 60);
+        assert_eq!(SITES.len(), 20);
         // LOD Fixes and Improvements' every shape of an object LOD block, its fix row's alone.
         for a in [0x006f_67d7, 0x006f_eeea] {
             assert!(

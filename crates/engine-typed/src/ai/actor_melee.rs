@@ -19,8 +19,8 @@
 //! the dispatch family's point maths and references, the pathing family's point maths, the
 //! settings' and audio's readers, the extra data's sound handles, the C runtime's `_ftol2` and
 //! `__RTDynamicCast`). Every slot is called through the slot, and every other callee by address,
-//! as the exe calls it; `Script::SetActionFlag` (`005ac750`) and the sound's position
-//! (`00ad8b60`) stay calls by address, as a fix or an extender can override them.
+//! as the exe calls it, `Script::SetActionFlag` (`005ac750`) among them; the sound's position
+//! (`00ad8b60`) stays a call by address, as a fix or an extender can override it.
 //!
 //! **Threads and floats.** The swing and the explosion's push run on main and on the AI threads,
 //! so the family's row says both. Every computed float is the exe's x87 step at the running
@@ -95,7 +95,7 @@ const TYPE_BASE_FORM: u32 = 0x0118_46e8;
 const TYPE_CREATURE: u32 = 0x0118_3a00;
 /// `bhkFilteredCdBodyCollector`'s vtable.
 const COLLECTOR_VTABLE: u32 = 0x0108_4e54;
-/// `Script::SetActionFlag` (`cdecl`; overridable, so called by address).
+/// `Script::SetActionFlag` (`cdecl`), called by address.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// The impact record's two sound getters.
 const IMPACT_SOUND_A: u32 = 0x0068_a810;

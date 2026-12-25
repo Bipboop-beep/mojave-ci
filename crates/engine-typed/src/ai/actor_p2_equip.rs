@@ -19,10 +19,6 @@
 //! - `Actor::PutActorInChairBedQuick` (`0088d2f0`) and `Actor::GetOutofFurnitureQuick`
 //!   (`0088d640`).
 //!
-//! **Seams.** Each extender test the translation makes stays at its point: xNVSE's three
-//! `AddWornItem` calls (`0x88CAEB`, `0x88CB97`, `0x88CD11`). `SetActionFlag`
-//! (`005ac750`, overridable) is called by address.
-//!
 //! **Native.** Between these and the AI family's other functions the calls are typed calls; the
 //! other families' typed functions are typed calls too (the leaves, the extra data's lists and
 //! sound handles, the inventory count, the extra data lookup, the C runtime's dynamic cast, the
@@ -106,12 +102,6 @@ const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 
-/// A word's low byte (a byte argument or answer).
-#[allow(clippy::cast_possible_truncation)]
-fn low_byte(word: u32) -> u8 {
-    word as u8
-}
-
 /// A word as the exe's signed integer.
 fn signed(word: u32) -> i32 {
     i32::from_le_bytes(word.to_le_bytes())
@@ -139,7 +129,7 @@ fn combat_test(e: &mut Engine) -> bool {
     )
 }
 
-/// `SetActionFlag` (`005ac750`, overridable: by address) on `target` with `list`.
+/// `SetActionFlag` (`005ac750`, called by address) on `target` with `list`.
 fn set_action_flag(e: &mut Engine, target: u32, list: u32, flag: u32) {
     e.call(SET_ACTION_FLAG, &args![target, list, flag]);
 }
@@ -272,40 +262,6 @@ pub fn queue_un_equip_object(
         0x0088_d7d0,
         un_equip_object(e, this, item, count, extra, flag_a, flag_b, flag_c)
     );
-}
-
-/// The words of `AddWornItem`'s seams: the actor, the item, the count, the extra list, the flag.
-fn worn_words(actor: u32, form: u32, count: i32, extra: u32, flag: u8) -> [u32; 5] {
-    [
-        actor,
-        form,
-        u32::from_le_bytes(count.to_le_bytes()),
-        extra,
-        u32::from(flag),
-    ]
-}
-
-/// `AddWornItem` at one of `EquipObject`'s calls: the seam's answer there, or the call.
-fn add_worn_item_unless(
-    e: &mut Engine,
-    answer: Option<u32>,
-    [actor, form, count, extra, flag]: [u32; 5],
-) -> u8 {
-    match answer {
-        Some(answer) => low_byte(answer),
-        None => typed_call!(
-            FAMILY,
-            0x0088_db20,
-            add_worn_item(
-                e,
-                Ptr::new(actor),
-                Ptr::new(form),
-                signed(count),
-                Ptr::new(extra),
-                low_byte(flag)
-            )
-        ),
-    }
 }
 
 /// The torch part of `EquipObject`: for a form of type 0x1e whose sound `ITMTorchHeldEquip`
@@ -550,9 +506,11 @@ pub fn equip_object(
                 count = 1;
             }
             if health > zero {
-                let words = worn_words(actor, form, count, list, flag_b);
-                let answer = e.site(0x0088_caeb, &words);
-                add_worn_item_unless(e, answer, words);
+                typed_call!(
+                    FAMILY,
+                    0x0088_db20,
+                    add_worn_item(e, Ptr::new(actor), Ptr::new(form), count, extra, flag_b)
+                );
             } else if is_player {
                 show_message(e, CREATE_MESSAGE, BROKEN_ITEM_MESSAGE, MESSAGE_ICON);
                 action_flag_pending = false;
@@ -597,9 +555,11 @@ pub fn equip_object(
             );
         }
         TYPE_33 => {
-            let words = worn_words(actor, form, count, list, flag_b);
-            let answer = e.site(0x0088_cb97, &words);
-            add_worn_item_unless(e, answer, words);
+            typed_call!(
+                FAMILY,
+                0x0088_db20,
+                add_worn_item(e, Ptr::new(actor), Ptr::new(form), count, extra, flag_b)
+            );
             typed_call!(
                 FAMILY,
                 0x0096_27f0,
@@ -841,9 +801,12 @@ pub fn equip_object(
             if count > 1 {
                 count = 1;
             }
-            let words = worn_words(actor, form, count, list, flag_b);
-            let answer = e.site(0x0088_cd11, &words);
-            if add_worn_item_unless(e, answer, words) != 0 {
+            if typed_call!(
+                FAMILY,
+                0x0088_db20,
+                add_worn_item(e, Ptr::new(actor), Ptr::new(form), count, extra, flag_b)
+            ) != 0
+            {
                 if is_player && flag_a == 0 {
                     engine_core::typed_call!(crate::ai::FAMILY, 0x0095_ea30, crate::ai::process_actions::playercharacter_call_member_form_get_type(e, crate::word_as(player), crate::word_as(form)); words player, form; unused list);
                 } else {

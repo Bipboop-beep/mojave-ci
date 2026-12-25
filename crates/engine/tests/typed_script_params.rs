@@ -1,5 +1,5 @@
-//! The differential test of the script functions xNVSE wraps that every command line goes
-//! through (`engine_typed::script_lines::params`) and the locals' action flag set they reach
+//! The differential test of the script functions that every command line goes through
+//! (`engine_typed::script_lines::params`) and the locals' action flag set they reach
 //! (`engine_typed::scripts::run`), against their translations: a command's parameter read over
 //! every kind of parameter and every referenced-object type with forms of every kind it tests,
 //! compiled or not, with xNVSE's inline-expression seam; the script event mark; the locals'

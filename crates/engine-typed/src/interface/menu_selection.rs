@@ -3701,8 +3701,6 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
             {
                 log_setting(e, strings + 8 * (super::word(i) + 1), setting);
             }
-
-            e.site(0x0076_717a, &[base]);
             scroll_log_strings(e, this, strings, 5, 5);
             engine_core::typed_call!(
                 crate::bs_audio::FAMILY,
@@ -3835,8 +3833,6 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                     crate::game_update::readers::setting_string(e, 0x011d_339cu32)
                 );
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![strings + 0x18, PLAIN_FORMAT, text]); words strings + 0x18, PLAIN_FORMAT, text);
-
-                e.site(0x0076_74b0, &[base]);
                 scroll_log_strings(e, this, strings, 4, 4);
                 e.set(this, HackingMenu::eStage, 3);
                 if e.get(this, HackingMenu::pTerminal) != 0 {
@@ -9044,8 +9040,6 @@ pub fn start_choose_main_menu(e: &mut Engine) {
         0x007d_0b90,
         crate::interface::fields::startmenu_write_u8_at_2(e, crate::word_as(Ptr::<()>::new(main)))
     );
-
-    e.site(0x007d_0b17, &[]);
     let texture_owner = e.global::<u32>(TEXTURE_OWNER);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_7d70, crate::cell_refs::tes_p2::fn_00457d70(e, crate::word_as(texture_owner), 1u8, engine_core::Ptr::new(0), 0u8); words texture_owner, 1u32, 0u32, 0u32);
     e.with_stack(0x40, |e, name| {
@@ -9102,8 +9096,6 @@ pub fn hide_menu_models(e: &mut Engine) {
         0x005b_6cb0,
         crate::scripts::fields::tesscriptfunctions_write_u8_at_1(e, crate::word_as(main))
     );
-
-    e.site(0x007d_0c3e, &[]);
 }
 
 // Typed from 007d0e40
@@ -9477,8 +9469,6 @@ pub fn start_confirm_new_game(e: &mut Engine) {
         )
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_81c0, crate::cell_refs::tes_p2::fn_004581c0(e, 1u8); words 1u32);
-
-    e.site(0x007d_33ce, &[]);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
     engine_core::typed_call!(crate::interface::FAMILY, 0x0076_1460, crate::interface::fields::creditsmenu_write_global_u8(e, 0u8); words 0u32);
     engine_core::typed_call!(

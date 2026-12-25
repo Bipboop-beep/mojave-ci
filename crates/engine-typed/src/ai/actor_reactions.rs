@@ -20,9 +20,9 @@
 //! calls too (the leaves, the havok flag mask, the AI queries' bytes and package type, the
 //! settings' readers, the player's animation, the extra data, the C runtime's `_strnicmp`, the
 //! scene's children, the folded false answer and word +0xb8, the package's dialogue flag). Every
-//! slot is called through the slot, and every other callee by address, as the exe calls it;
-//! `Script::SetActionFlag` (`005ac750`) stays a call by address, as a fix or an extender can
-//! override it, and so do `004bda70` and `008bca90`, the wrapped family's.
+//! slot is called through the slot, and every other callee by address, as the exe calls it,
+//! among them `Script::SetActionFlag` (`005ac750`), `004bda70` and `008bca90` (the wrapped
+//! family's).
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Most floats here are moved (a slot's or a callee's answer handed back, a cache read and
@@ -97,8 +97,7 @@ fn remove_talking_actor(e: &mut Engine, list: u32) {
     );
 }
 
-/// `Script::SetActionFlag` (`005ac750`, cdecl, overridable) on `target` with the actor's extra
-/// data list.
+/// `Script::SetActionFlag` (`005ac750`, cdecl) on `target` with the actor's extra data list.
 fn set_action_flag(e: &mut Engine, this: u32, target: u32, flag: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,

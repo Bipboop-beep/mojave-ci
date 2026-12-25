@@ -1981,19 +1981,6 @@ fn is_node(e: &mut Engine, object: u32) -> bool {
     )
 }
 
-fn list_and_sound(e: &mut Engine, form: Ptr, instance: Ptr) -> Ptr {
-    add_to_list(e, instance);
-    if engine_core::typed_call!(
-        crate::pathing::FAMILY,
-        0x0044_1110,
-        crate::pathing::location::world_space(e, crate::word_as(form))
-    ) != 0
-    {
-        play_sound(e, GET_FIELD_1C, form);
-    }
-    instance
-}
-
 fn list_head(e: &mut Engine) -> u32 {
     let owner = e.global::<u32>(LIST_OWNER);
     engine_core::typed_call!(
@@ -3793,7 +3780,16 @@ fn stamp_age(e: &mut Engine, slot: Ptr) -> f32 {
 
 fn start_instance(e: &mut Engine, form: Ptr, strength: f32, target: Ptr) -> Ptr {
     let instance = new_form_instance(e, form, strength, target);
-    list_and_sound(e, form, instance)
+    add_to_list(e, instance);
+    if engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0044_1110,
+        crate::pathing::location::world_space(e, crate::word_as(form))
+    ) != 0
+    {
+        play_sound(e, GET_FIELD_1C, form);
+    }
+    instance
 }
 
 fn start_sound(e: &mut Engine, this: u32, choice: &SoundChoice) {
@@ -5433,10 +5429,7 @@ pub fn form_trigger(e: &mut Engine, form: Ptr, strength: f32, target: Ptr) -> Pt
     if form.is_null() {
         return Ptr::NULL;
     }
-    let instance = new_form_instance(e, form, strength, target);
-
-    e.site(0x0052_9a37, &[form.addr()]);
-    list_and_sound(e, form, instance)
+    start_instance(e, form, strength, target)
 }
 
 // Typed from 00529ae0
@@ -5477,7 +5470,6 @@ pub fn form_stop(e: &mut Engine, form: Ptr) {
                 crate::pathing::location::world_space(e, crate::word_as(as_form))
             ) == form.addr()
             {
-                e.site(0x0052_9d37, &[form.addr()]);
                 remove_from_list(e, node, item);
                 if engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -6819,8 +6811,6 @@ pub fn tes_object_cell_perform_cell_node_attach(
         crate::multibound::getters::shadow_scene_node(e, 0u32)
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00b5_d9f0, crate::cell_refs::lighting::update_object_lighting(e, crate::word_as(scene), crate::word_as(node_3d), 0u8); words scene, node_3d, 0u32);
-
-    e.site(0x0054_9787, &[reference.addr()]);
     lock_leave(e, this);
 }
 

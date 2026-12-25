@@ -3405,9 +3405,6 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
             e.call(SET_ACTION_FLAG, &args![vendor, extra, 0x4000u32]);
         }
         let vendor = e.get(this, BarterMenu::pVendorRef);
-        // The seam at the count's read (`0x0072FE3E`, ADR-0016): the script extender's OnSell,
-        // the vendor selling the entry's item.
-        e.site(0x0072_fe3e, &[item, vendor]);
         let count = item_count(e, item);
         let handler = e.global::<u32>(DATA_HANDLER);
         engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(item), crate::word_as(count), crate::word_as(vendor)); registers handler, item, count, vendor);
@@ -3432,10 +3429,6 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
             let player = e.global::<u32>(PLAYER);
             e.call(SET_ACTION_FLAG, &args![player, extra, 0x4000u32]);
         }
-        // The seam at the count's read (`0x0072FF20`, ADR-0016): the script extender's OnSell,
-        // the player selling the entry's item.
-        let player = e.global::<u32>(PLAYER);
-        e.site(0x0072_ff20, &[item, player]);
         let count = item_count(e, item);
         let object = item_object(e, item);
         let player = e.global::<u32>(PLAYER);

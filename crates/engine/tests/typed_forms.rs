@@ -10,12 +10,11 @@
 //! One world serves the whole unit: the unit's globals (the registries, the record writer's buffer,
 //! the save games, the data handler, the form-type table and the group tag, the big-endian byte);
 //! forms with one vtable whose slots are stand-ins, each answering a word the case sets; files,
-//! save buffers and components with the real fields the one-line bodies read; handlers at the
-//! unit's seams; and doubles for the callees by address that do real work. Most doubles answer a
-//! word the case sets; the allocator, the resize and the source file list's operations do their
-//! work on the test's own objects, so the loops over the list run as they do in the game. The
-//! bodies the typed code does in place have no double ([`IN_PLACE`]): their translations run, and
-//! `memcpy` and `memset` run as they are.
+//! save buffers and components with the real fields the one-line bodies read; and doubles for the
+//! callees by address that do real work. Most doubles answer a word the case sets; the allocator,
+//! the resize and the source file list's operations do their work on the test's own objects, so the
+//! loops over the list run as they do in the game. The bodies the typed code does in place have no
+//! double ([`IN_PLACE`]): their translations run, and `memcpy` and `memset` run as they are.
 //!
 //! `__RTDynamicCast` is the C runtime's and runs as it is, over RTTI records the world builds
 //! ([`give_casts`]): the test vtable's class finds nothing, so a form casts to null unless its case
@@ -69,8 +68,6 @@ const DEFLATED: u32 = 0x0300_3014;
 const DEFLATE_STATUS: u32 = 0x0300_3018;
 /// Whether the string local's constructor leaves it without text.
 const STRING_EMPTY: u32 = 0x0300_3020;
-/// What the seams' handlers were given: the destructor's, `SetTemporary`'s.
-const SEAMS_SEEN: u32 = 0x0300_3024;
 /// A float the chunk read puts in the chunk (its bits, 0 for none) and its offset there.
 const CHUNK_FLOAT: u32 = 0x0300_302c;
 const CHUNK_FLOAT_AT: u32 = 0x0300_3030;
@@ -421,12 +418,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(FORM_ENUM_TABLE + 12 * t + 4, 0x0101_0000 | t);
     }
     e.mem.set_u32(GROUP_TAG, GROUP_TAG_VALUE);
-    // The seam the destructor keeps (the script extender's, `00483669`): its handler notes the
-    // form it is given, so a seam not reached, or given another word, shows in memory.
-    e.on_site_for_test(0x0048_3669, |e, a| {
-        e.mem.set_u32(SEAMS_SEEN, a[0]);
-        None
-    });
     for address in [
         0x0047_0470,
         0x0046_ffb0,

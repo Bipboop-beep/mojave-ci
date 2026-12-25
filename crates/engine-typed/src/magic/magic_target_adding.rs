@@ -61,8 +61,8 @@ const ENTRY_POINT_WITHDRAWAL_DURATION: u32 = 0x18;
 const ENTRY_POINT_CHEM_DURATION: u32 = 0x19;
 
 const COMPARE_EFFECTS: u32 = 0x0082_5270;
-/// `Script::SetActionFlag` (cdecl: form, extra data list, flag), which an extender may replace, and the
-/// flag of a magic effect that hits.
+/// `Script::SetActionFlag` (cdecl: form, extra data list, flag), and the flag of a magic effect
+/// that hits.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const ACTION_MAGIC_EFFECT_HIT: u32 = 0x2000;
 /// The RTTI type descriptors beside the family's.

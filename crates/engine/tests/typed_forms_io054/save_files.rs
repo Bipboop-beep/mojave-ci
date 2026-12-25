@@ -35,7 +35,7 @@ fn stream(e: &mut Engine) -> u32 {
     file
 }
 #[test]
-fn save_file_rotation_renames_the_cosave_first_and_reopens_existing_streams() {
+fn save_file_rotation_renames_the_save_and_reopens_existing_streams() {
     Diff::new(entry!(0x0085_7370,save_files::open_save(Ptr,Ptr,Ptr,u32)->Ptr))
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(|e, c| {
@@ -64,15 +64,9 @@ fn save_file_rotation_renames_the_cosave_first_and_reopens_existing_streams() {
             });
             e.map(0x011d_e000, 0x1000);
             e.mem.set_u32(0x011d_e45c, game);
-            e.on_site_for_test(0x0085_762b, |e, a| {
-                let game = e.mem.u32(0x011d_e45c);
+            e.register_double(0x00ec_862c, move |e, a| {
                 e.mem.set_u32(game + 4, a[0]);
                 e.mem.set_u32(game + 8, a[1]);
-                None
-            });
-            e.register_double(0x00ec_862c, move |e, a| {
-                assert_eq!(e.mem.u32(game + 4), a[0]);
-                assert_eq!(e.mem.u32(game + 8), a[1]);
                 e.mem.set_u32(game + 12, 1);
                 Ret::default()
             });

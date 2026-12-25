@@ -3043,9 +3043,6 @@ pub fn fn_004bffe0(
     cannot_wear: u8,
 ) {
     with_scope_guard(e, 0x960, |e| {
-        // The seam at this call (`0x004C0032`, ADR-0016): the script extender's OnActorEquip
-        // (the actor, the item).
-        e.site(0x004c_0032, &[actor, form]);
         e.call(0x004b_f0e0, &engine_core::args![this]);
         let owner = e.get(this, InventoryChanges::pRef).addr();
         if owner != 0 {

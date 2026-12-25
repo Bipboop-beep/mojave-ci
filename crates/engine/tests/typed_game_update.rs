@@ -4870,16 +4870,8 @@ fn game_update_direct_bodies_are_not_wrapped() {
         "bodies answered in place or called directly that a fix or plugin may replace: \
          {replaced:08x?}"
     );
-    // No seam (`extend.rs`'s SITES) inside any of these bodies, except the family's kept ones,
-    // whose typed code calls `e.site` at the same point (typed_interface's KEPT list). The body
-    // holding a seam is the translated function that starts nearest below it.
-    const KEPT: &[u32] = &[
-        0x0055_18a5,
-        0x0086_fe75,
-        0x0088_caeb,
-        0x0088_cb97,
-        0x0088_cd11,
-    ];
+    // No seam (`extend.rs`'s SITES) inside any of these bodies. The body holding a seam is the
+    // translated function that starts nearest below it.
     let e = Engine::new_untyped_for_test();
     let inside: Vec<(u32, u32)> = engine_core::extend::all_sites()
         .filter_map(|site| {
@@ -4888,7 +4880,6 @@ fn game_update_direct_bodies_are_not_wrapped() {
                 .find(|&start| e.is_translated(start))?;
             direct.contains(&holder).then_some((site.addr, holder))
         })
-        .filter(|(seam, _)| !KEPT.contains(seam))
         .collect();
     assert!(
         inside.is_empty(),

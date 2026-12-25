@@ -1545,7 +1545,6 @@ pub fn script_enable_function(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0044_0da0,
             leaf::form_flag_800(e, a.this_obj)
         ) {
-            e.site(0x005c_453c, &[a.this_obj.addr()]);
             engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005a_a580,
@@ -1645,8 +1644,6 @@ pub fn script_disable_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0056_50d0, crate::forms::fallout_shared::set_extra_flag_8(e, crate::word_as(a.this_obj), 1u8); words a.this_obj, 1u32);
             }
         }
-
-        e.site(0x005c_47b6, &[a.this_obj.addr()]);
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_a500, crate::scripts::tesscript::script_add_pending_disabled_reference(e, crate::word_as(a.this_obj), crate::word_as(fade != 0)); words a.this_obj, fade != 0);
     }
     let flags = e.mem.u8(a.event_list + 4);

@@ -34,8 +34,8 @@
 //! minimum, the extra data's refraction and base form, the scene's nodes and controllers, the
 //! magic target's spell test and dispels, the actor base data's fatigue, the animation group's
 //! kind, the player's 3D and animation). Every slot is called through the slot, and every other
-//! callee by address, as the exe calls it: `Script::SetActionFlag` and the HUD message stay calls
-//! by address, as a fix can override them.
+//! callee by address, as the exe calls it, `Script::SetActionFlag` among them; the HUD message
+//! stays a call by address, as a fix can override it.
 //!
 //! **Threads and floats.** The magic update runs on main and on the AI threads, so the family's
 //! row says both. Most floats are moved (a load that quiets a signalling NaN, a sign flip, a
@@ -113,8 +113,8 @@ const TYPE_ENCHANTMENT_ITEM: u32 = 0x0118_3594;
 const TYPE_MAGIC_CASTER: u32 = 0x011a_1224;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 
-/// `Actor::DrinkPotion` (a fix replaces it), `Script::SetActionFlag` and the HUD message (fixes
-/// override them): called by address.
+/// `Actor::DrinkPotion` (a fix replaces it), `Script::SetActionFlag` and the HUD message (a fix can
+/// override it): called by address.
 const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;

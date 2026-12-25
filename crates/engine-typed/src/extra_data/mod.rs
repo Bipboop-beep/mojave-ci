@@ -27,10 +27,9 @@
 //! by address; the unit's translation that stays (`GetCanNotWear` `00418b10`) and the unit's other
 //! part files call the native functions by address too. Four functions of the part 2 and 3 ranges
 //! are other families': `ScriptLocals`' scalar deleting destructor `0041af70` (native in the script
-//! lines family, the one that holds xNVSE's wraps), a package's type `0041ca90` (the AI queries',
-//! read in place here), `GetPackageExtraTarget` `0041cb70` and `GetActorPackageData` `004212b0`
-//! (the dispatch family's), and one of part 4's: the followers' getter `00422700` (the dispatch
-//! family's).
+//! lines family), a package's type `0041ca90` (the AI queries', read in place here),
+//! `GetPackageExtraTarget` `0041cb70` and `GetActorPackageData` `004212b0` (the dispatch family's),
+//! and one of part 4's: the followers' getter `00422700` (the dispatch family's).
 //!
 //! **Native.** The exe's order of work. The lookup (`00410220`), the lock (`0040fbf0`, `0040fba0`),
 //! `AddExtra`, both `RemoveExtra`s, `ItemsInList` and the cache's clear are typed calls into their
@@ -65,11 +64,8 @@
 //! through the slot: each class has its own body. The constructors, destructors and setters of
 //! other units, `operator new` and `operator delete` are called by address.
 //!
-//! **Extenders.** xNVSE wraps `0041af70` (the script lines family's), which stays out of this
-//! family and is called by address, as a wrapped member would send the whole family by address.
-//! `GetCanNotWear` (`00418b10`) is the wrapped family's. No other extender replaces or patches
-//! these functions; xNVSE calls the getters, the setters and `AddExtraCopy` by address, which
-//! reaches them here.
+//! **Outside this family.** `0041af70` (the script lines family's) and `GetCanNotWear` (`00418b10`,
+//! the wrapped family's) are called by address.
 //!
 //! **Which thread.** Every thread that touches a list (main, the loaders, the AI threads), under
 //! the extra data lock as the exe takes it: [`Threads::Both`]. The floats are moved, not computed

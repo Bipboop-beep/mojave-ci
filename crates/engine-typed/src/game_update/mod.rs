@@ -98,11 +98,8 @@
 //! memory context's entry and exit, the list removals, the sounds, the maps' iteration and every
 //! function of the engine below.
 //!
-//! **xNVSE.** It wraps none of these functions. Two of its seams lie inside them: `OnRemoveIMOD` at
-//! the removal of an instance that ran out (`0086fe75`, in `0086fd90`), whose `e.site` the typed
-//! body keeps at the same point, and `OnCellRefsLoaded` at the cell update's first call
-//! (`005518a5`, in `00551890`), kept the same way. `TES::UpdateCurrentGridCell` (`00452580`) stays
-//! by address. xNVSE calls `Script::Run` (`005ac1e0`) by address. Its `DisablePlayerControlsAlt` is
+//! **xNVSE.** It wraps none of these functions. `TES::UpdateCurrentGridCell` (`00452580`) stays by
+//! address. xNVSE calls `Script::Run` (`005ac1e0`) by address. Its `DisablePlayerControlsAlt` is
 //! read where the translations read it (the control flags' test `005a03f0` and the update's control
 //! tests).
 //!

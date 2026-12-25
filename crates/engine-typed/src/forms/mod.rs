@@ -123,11 +123,8 @@
 //! change tables, the files' list operations, the allocator, the logger that YUP and xNVSE may
 //! replace, the one-byte components' setter, the name key); every virtual
 //! call is made through its slot, since the form classes override them.
-//! The seam inside the unit runs where it does, with the words the translation gives it: the
-//! script extender's in the destructor (`00483669`). A seam is a check inside the
-//! function, not a registration over it, so it costs the family nothing; no extender or fix row
-//! registers over any of this family's addresses (`TESObject::IsMarker` stays out, and so
-//! does `GetFormByEditorID`), so the family's calls stay direct in play.
+//! No extender or fix row registers over any of this family's addresses (`TESObject::IsMarker`
+//! stays out, and so does `GetFormByEditorID`), so the family's calls stay direct in play.
 //! Plugins' load order and form ids are untouched: the ids, the files' order in a form's list and
 //! the compile index are computed exactly as the translation computes them.
 //!
@@ -1733,8 +1730,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 #[cfg(test)]
 mod tests {
     /// No member of the family is an address an extender or a fix row wraps: a wrap there would
-    /// turn the family's direct calls off for the whole run. The seams inside its functions are
-    /// rows of the seam tables, which do not.
+    /// turn the family's direct calls off for the whole run.
     #[test]
     fn no_member_is_wrapped() {
         let members: Vec<u32> = super::funcs().iter().map(|(addr, _)| *addr).collect();
@@ -1745,8 +1741,5 @@ mod tests {
                 row.addr
             );
         }
-        let seam = 0x0048_3669;
-        assert!(engine_core::extend::all_sites().any(|row| row.addr == seam));
-        assert!(!members.contains(&seam));
     }
 }

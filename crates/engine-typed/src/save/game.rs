@@ -988,9 +988,6 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
         crate::save::save_file::get_file_position(e, crate::word_as(file))
     );
     e.mem.set_u32(header.addr().wrapping_add(0x04), after_maps);
-    // The seam here (`0x00847C45`, ADR-0016): the script extender writes its co-save (xNVSE's
-    // `SaveGameHook`); words: the save's name.
-    e.site(0x0084_7c45, &[name]);
     let history = e.mem.u32(this.addr().wrapping_add(GAME_HISTORY));
     e.call(
         HISTORY_ADD_NOTE,
@@ -1119,9 +1116,6 @@ pub fn bgssaveloadgame_load_game(e: &mut Engine, this: Ptr, file: Ptr, quiet: bo
     for block in [slots, header.addr(), save_name, version, name] {
         e.mem.free(block);
     }
-    // The seam here (`0x00848C91`, ADR-0016): the epilogue every return passes, where the script
-    // extender learns how the load went (xNVSE's `FinishLoadGameHook`); word: the result.
-    e.site(0x0084_8c91, &[u32::from(result)]);
     result
 }
 
@@ -1229,9 +1223,6 @@ fn load_game_body(
         0x0085_2b60,
         crate::save::references_map::clear_references_map(e, crate::word_as(references_map))
     );
-    // The seam after this call (`0x00847FD9`, ADR-0016): the script extender's pre-load (xNVSE's
-    // `PreLoadGameHook`); words: the save's name.
-    e.site(0x0084_7fd9, &[name]);
     typed_call!(
         crate::save::FAMILY,
         0x0085_0c20,
@@ -1934,9 +1925,6 @@ fn load_game_body(
             crate::word_as(0u32)
         )
     );
-    // The seam here (`0x00848C3C`, ADR-0016): the script extender's load callbacks (xNVSE's
-    // `LoadGameHook`); words: the save's name.
-    e.site(0x0084_8c3c, &[name]);
     let history = e.mem.u32(this.addr().wrapping_add(GAME_HISTORY));
     e.call(
         HISTORY_ADD_NOTE,

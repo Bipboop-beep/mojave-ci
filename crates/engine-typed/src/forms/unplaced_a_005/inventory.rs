@@ -1,7 +1,6 @@
 //! `TESObjectREFR` inventory and container helper methods (`00574900` to `00575590`).
 //!
-//! Preserves xNVSE's hook point (`e.site(0x0057_515a, ...)`). No floating-point operations are
-//! present.
+//! No floating-point operations are present.
 
 use super::super::{
     actor_inventory, bgsammoform, component_queries, fields, inventory_stacks, operations, tesform,
@@ -592,8 +591,8 @@ pub fn ref_add_item(e: &mut Engine, this: Ptr, item: Ptr, extra_list: u32, count
 }
 
 // Typed from 005750a0
-/// Removes items from `this`'s container (`004c37d0`), invokes the `0x0057515a` drop-hook seam,
-/// handles Rock-It Launcher ammo return and NPC weapon re-equip, and updates cell active-ref state.
+/// Removes items from `this`'s container (`004c37d0`), handles Rock-It Launcher ammo return and NPC
+/// weapon re-equip, and updates cell active-ref state.
 #[allow(clippy::too_many_arguments)]
 pub fn ref_remove_item(
     e: &mut Engine,
@@ -652,8 +651,6 @@ pub fn ref_remove_item(
             0u32
         )
     );
-    // Preserve xNVSE's DroppedItemHook seam (`0x0057515a`).
-    e.site(0x0057_515a, &[reference, item.addr(), result]);
     if e.vcall(reference, SLOT_IS_ACTOR, &[]).bool() {
         let actor = reference;
         if actor != 0
