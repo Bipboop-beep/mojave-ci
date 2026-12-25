@@ -13,7 +13,7 @@
 //! frees, a node's and an item's deletes, the trait ids by name, the tile's getters and setters,
 //! the roundings, the strings, the menu's and the interface manager's functions, the audio, the
 //! settings, the inventory and the barter formulas). The family's own functions are called
-//! through `typed_call!` except for the extender override at `007304b0`. What the exe calls
+//! through `typed_call!`, `007304b0` by address. What the exe calls
 //! that is a plain read or store is done in place: a list node's item and next (`006815c0`,
 //! `00726070`), the words at +0/+4/+8/+0xc of an object (`00559450`, `00726070`, `0044ddc0`,
 //! `0084e3a0`), the player's process (`008d8520`) and a list's emptiness (`008256d0`); the
@@ -3439,20 +3439,7 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         let extra = first_extra(e, item);
         if extra != 0 {
             let vendor = e.get(this, BarterMenu::pVendorRef);
-            {
-                // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word. This
-                // function takes none (`thiscall`), so JIP reads the word above its return address:
-                // `DoClick`'s saved ESI (its only push before the call, 0072d776; the call 0072d920).
-                // `DoClick` runs only through the menu's click slot (+0xc), from the interface
-                // manager's mouse clicks (0070d36c, 0070e3ce), gamepad (0070f6e0) and focus step
-                // (00715860). Up that chain ESI is written only with the rendered menu or the Pip-Boy
-                // manager (the manager's +0x16c / +0x174: 0070d69d, and the main loop 0086e71b) or
-                // is the caller's own. A menu object (vtables 0107841c, 010780ac) fails JIP's
-                // IsValidReference and is no form in its disabled-events map, so JIP takes the plain
-                // path, as it does for 0: 0 is handed on.
-                let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, 0);
-                e.call(SET_ACTION_FLAG, &args![vendor, extra, 0x4000u32]);
-            }
+            e.call(SET_ACTION_FLAG, &args![vendor, extra, 0x4000u32]);
         }
         let vendor = e.get(this, BarterMenu::pVendorRef);
         // The seam at the count's read (`0x0072FE3E`, ADR-0016): the script extender's OnSell,
@@ -3480,12 +3467,7 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         let extra = first_extra(e, item);
         if extra != 0 {
             let player = e.global::<u32>(PLAYER);
-            {
-                // JIP LN NVSE's MarkScriptEvent reads `DoClick`'s saved ESI here too, a menu object
-                // or the caller's own word, never a reference (see the buying loop): 0 is handed on.
-                let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, 0);
-                e.call(SET_ACTION_FLAG, &args![player, extra, 0x4000u32]);
-            }
+            e.call(SET_ACTION_FLAG, &args![player, extra, 0x4000u32]);
         }
         // The seam at the count's read (`0x0072FF20`, ADR-0016): the script extender's OnSell,
         // the player selling the entry's item.
@@ -3751,7 +3733,7 @@ pub fn barter_menu_set_filter_mode_title(e: &mut Engine, this: Ptr<BarterMenu>, 
 /// 0x18 and 0x1a, 3 types 0x1d, 0x2f and 0x19, 4 filters out the types 0x28, 0x18, 0x1a,
 /// 0x1d, 0x2f, 0x29, 0x19, 0x6c, 0x73 and 0x74, 5 keeps type 0x29; other modes keep
 /// everything. A kept item on a tile is still filtered out when its count less the tile's
-/// `"_NumBartered"` is at most 0.0. True means filtered out. An `overridable.tsv` row.
+/// `"_NumBartered"` is at most 0.0. True means filtered out.
 pub fn barter_menu_filter_mode_func(e: &mut Engine, item: u32) -> bool {
     // The argument's own stack slot, whose address the code passes on.
     e.with_stack(4, |e, argument| {

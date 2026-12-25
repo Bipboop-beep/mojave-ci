@@ -174,7 +174,7 @@ fn unpack_script_task(e: &mut Engine, task: Ptr) {
 
 // Typed from 0087b990
 /// `TaskQueueInterface::TaskUnpackFunc`: does the task its tag names. Tag 0xc runs on into 0xd;
-/// 0x2b does nothing but for JIP LN NVSE's seam.
+/// 0x2b does nothing.
 #[allow(clippy::too_many_lines)]
 pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
     let tag = e.mem.u32(task.addr());
@@ -1068,15 +1068,6 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
         }
         41 => {
             e.vcall(e.mem.u32(task.addr() + 4), 0x1fc, &args![0u32]);
-        }
-        // JIP LN NVSE's DoQueuedCmdCallHook (`InitJIPHooks`: `SafeWrite32(0x87CE34, ..)`, the jump
-        // table's entry for tag 0x2B, which the exe leaves to the default: nothing): JIP's queued
-        // command call (`QueuedCmdCall`). A seam while JIP is installed; nothing otherwise, as in
-        // the exe.
-        43 => {
-            if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x0087_ce34, &[task.addr()]);
-            }
         }
         42 => {
             let object = typed_call!(

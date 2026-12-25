@@ -1577,20 +1577,6 @@ fn fn_006264b0_forwards_to_the_count_target() {
 
 // ---- loadedareabound -------------------------------------------------------------------------
 
-thread_local! {
-    /// The answer JIP LN NVSE's ToggleNoZPosReset seam gives next, and where the word it was
-    /// asked with is recorded (a `fn` pointer seam cannot capture the case).
-    static LAB_SEAM_ANSWER: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
-    static LAB_SEAM_ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-}
-
-/// The seam at `0x6295E9`: records the word it was asked with and answers the case's answer.
-fn lab_seam(e: &mut Engine, words: &[u32]) -> Option<u32> {
-    let asked = LAB_SEAM_ASKED.with(std::cell::Cell::get);
-    e.mem.set_u32(asked, words[0]);
-    LAB_SEAM_ANSWER.with(std::cell::Cell::get)
-}
-
 /// Points `object` at a vtable at `table` with the given (byte offset, function address) slots.
 fn lab_vtable(e: &mut Engine, object: u32, table: u32, slots: &[(u32, u32)]) {
     let last = slots.iter().map(|s| s.0).max().unwrap() / 4 + 1;
@@ -1655,7 +1641,7 @@ fn bound_destructor_releases_six_phantoms_then_the_hit_map() {
 }
 
 #[test]
-fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
+fn warp_actor_builds_the_point_and_clears_the_controller_flag() {
     const ELIGIBLE: u32 = 0x0121_0000;
     const ACTOR_POINT: u32 = 0x0121_0004;
     const CURRENT_CELL: u32 = 0x0121_0008;
@@ -1682,11 +1668,7 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
     .family(&engine_typed::havok::HAVOK)
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .family(&engine_core::typed::leaf::LEAVES)
-    .inputs(&[
-        Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
-        Input::Of(&[0, 1, 2, 3]),
-        Input::Of(&[0, 1]),
-    ])
+    .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let bound: Ptr<env::loadedareabound::LoadedAreaBound> = e.new_object();
         let cell = e.mem.alloc(0x10);
@@ -1699,7 +1681,6 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         let actor_point = e.mem.alloc(12);
         let controller = e.mem.alloc(0x418);
         e.mem.set_u32(controller + 0x414, 0x20);
-        let asked = e.mem.alloc(4);
         lab_vtable(
             e,
             actor,
@@ -1724,7 +1705,7 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         });
         e.register(SET_POINT, nothing);
         e.register(COLLIDE, |_, _| 1u32.into_ret());
-        let has_controller = c.word(2) == 1;
+        let has_controller = c.word(0) == 1;
         e.register_double(CHAR_CONTROLLER, move |_, _| {
             (if has_controller { controller } else { 0 }).into_ret()
         });
@@ -1746,16 +1727,6 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         e.register_double(BODY_LOOKUP, move |_, _| body.into_ret());
         e.register(SHAPE_POINT_CHECK, nothing);
         e.register(SHAPE_TEST, |_, _| 1u32.into_ret());
-        e.set_jip_patches(c.word(0));
-        let answer = match c.word(1) {
-            0 => Some(0),
-            1 => Some(1),
-            2 => Some(2),
-            _ => None,
-        };
-        LAB_SEAM_ANSWER.with(|cell| cell.set(answer));
-        LAB_SEAM_ASKED.with(|cell| cell.set(asked));
-        e.on_site_for_test(0x0062_95e9, lab_seam);
         vec![bound.addr(), actor]
     })
     .run()

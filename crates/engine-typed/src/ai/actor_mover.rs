@@ -35,8 +35,9 @@
 //! flags' bit 2 of +0x244 (`0042ce10`); the game timer's time (`00825c00`, +0x14) and frame time
 //! (`0084d030`, the float +0xc); and the empty debug stub (`00483710`).
 //!
-//! Calls by address: `00881860` and `008ad1c0` hold an extender's seam, and `009334b0` is
-//! overridable.
+//! Called by address: `009334b0`, `005b5e40` and `006dd6f0`, which are overridable, `00587410`,
+//! `00587550`, the virtual path handler's constructor and four of the request classes' copy
+//! constructors.
 //!
 //! Floats: the AI threads and main run this, and the arithmetic is the translation's: each sum,
 //! product and quotient formed in a double and rounded once to a float where the exe stores one; a

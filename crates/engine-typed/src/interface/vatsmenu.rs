@@ -2919,8 +2919,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
 /// held direction turns the target (the menu's slot `0xC` with 3 or 2) and `+0x10D` is set.
 fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
     // The value computed from the VATS mode (0x1ea9 or 0x21f1) and the
-    // first two axis reads are never used (so JIP LN NVSE's `SetDeadZoneLS`, which rewrites
-    // that `0x1ea9` at `0x7ECA56`, changes nothing here).
+    // first two axis reads are never used.
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS));
     typed_call!(
         crate::game_update::FAMILY,
@@ -2968,8 +2967,8 @@ fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
     .i32()
     .wrapping_neg();
     // The dead zone: the exe's `0x21f1` (immediates `0x7ECAAC`, `0x7ECB3A`, `0x7ECB51`; `-0x21f1`
-    // at `0x7ECAEE`) unless JIP LN NVSE's `SetDeadZoneRS` rewrote them.
-    let dead_zone = e.pad_dead_zone_right();
+    // at `0x7ECAEE`).
+    let dead_zone: i32 = 0x21f1;
     if horizontal > dead_zone {
         if e.mem.u8(m + 0x110) == 0 {
             let time = typed_call!(
@@ -2982,7 +2981,7 @@ fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
             e.mem.set_u32(m + 0x114, time);
             e.mem.set_u8(m + 0x110, 1);
         }
-    } else if horizontal < dead_zone.wrapping_neg() {
+    } else if horizontal < -dead_zone {
         if e.mem.u8(m + 0x10f) == 0 {
             let time = typed_call!(
                 crate::scene::FAMILY,
@@ -9195,18 +9194,6 @@ fn beyond_sneak_distance(e: &mut Engine, interior: bool, distance: f32) -> bool 
     }
 }
 
-/// The seam at the line-of-sight call of [`fn_007f52c0`] (`0x7F54B1`, ADR-0016): JIP LN NVSE's
-/// AddVATSTarget hook leaves out an actor a script made not targetable, when the line of sight
-/// held. While the hook has no user: one load, and the line of sight's answer.
-#[inline]
-fn vats_target_seam(e: &mut Engine, reference: u32, seen: bool) -> bool {
-    if seen && e.hook_users(engine_core::extend::Hook::AddVATSTarget) != 0 {
-        !matches!(e.site(0x007f_54b1, &[reference]), Some(0))
-    } else {
-        seen
-    }
-}
-
 // Typed from 007f52c0
 /// cdecl: builds the target list when it is empty.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
@@ -9279,8 +9266,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                 && {
                     let player = e.global::<u32>(PLAYER);
                     let reference = e.mem.u32(entry);
-                    let seen = typed_call!(crate::ai::FAMILY, 0x0088_b880, crate::ai::actor_p2_sight::line_of_sight(e, crate::word_as(player), crate::word_as(1u32), crate::word_as(reference), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32))).into_ret().bool();
-                    vats_target_seam(e, reference, seen)
+                    typed_call!(crate::ai::FAMILY, 0x0088_b880, crate::ai::actor_p2_sight::line_of_sight(e, crate::word_as(player), crate::word_as(1u32), crate::word_as(reference), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32))).into_ret().bool()
                 };
             if !in_range {
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

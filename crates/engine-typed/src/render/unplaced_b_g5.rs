@@ -16,9 +16,6 @@ const ELEMENT_CONSTRUCTOR_E800F0: u32 = 0x00e8_00f0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-// JIP MiniMap seam.
-const JIP_RENDERER_RESET: u32 = 0x00e7_4c3c;
-
 // Texture-data layout offsets (`NiDX9SourceTextureData`, 0x84 bytes).
 const SOURCE_TEXTURE_DATA_VTABLE: u32 = 0x010e_d37c;
 const TD_TEXTURE: u32 = 0x08;
@@ -1590,7 +1587,7 @@ pub fn source_texture_create_data(e: &mut Engine, texture: Ptr, renderer: Ptr) -
 }
 
 // Typed from 00e74c00
-/// Checks D3D9 device cooperative level, running lost-device callbacks or triggering device reset (with JIP MiniMap seam).
+/// Checks D3D9 device cooperative level, running lost-device callbacks or triggering device reset.
 pub fn renderer_check_device_status(e: &mut Engine, this: Ptr) -> bool {
     let this_addr = this.addr();
     let device = e.mem.u32(this_addr.wrapping_add(RENDERER_DEVICE));
@@ -1600,9 +1597,6 @@ pub fn renderer_check_device_status(e: &mut Engine, this: Ptr) -> bool {
         e.vcall(device, DEVICE_SLOT_200, &args![0u32]);
     }
     if level == D3DERR_DEVICENOTRESET {
-        if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(JIP_RENDERER_RESET, &[]);
-        }
         return typed_call!(
             crate::shader::FAMILY,
             0x00e7_36b0,

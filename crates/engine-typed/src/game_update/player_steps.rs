@@ -33,8 +33,7 @@
 //! virtual call, and every function of the engine below.
 //!
 //! **JIP LN NVSE and the other extenders.** None of them wraps or patches one of these functions or
-//! puts a site inside one; JIP's commands call `PlayerCharacter::SetFirstPerson` (`00950110`) by
-//! address, which reaches the registration.
+//! puts a site inside one.
 //!
 //! **Floats.** Main only (24-bit x87 precision). A single sum or difference of two floats is the
 //! translation's step: widened to `f64` and rounded once to the `f32` the exe stores, which is the

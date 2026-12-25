@@ -1,14 +1,14 @@
-//! Where mods' own files are kept between sessions (the maintainer, 2026-11-16): a folder of the
-//! port's own beside the saves, one per profile, never the game's folder
-//! (`engine_platform::mod_files`, which the built-in extenders' file commands use).
+//! The port's own folder beside the saves, one per profile, never in the game's folder
+//! (`engine_platform::mod_files`). Nothing is written there; on Windows the game pads' controller
+//! database reads the player's `gamecontrollerdb.txt` from it.
 //!
 //! `NV_MOD_FILES_OUT=DIR` names it; without it, `nv-rs mod files` beside `NV_SAVE_OUT`'s folder
 //! (the launcher's `userdata\<game|mods>\Documents\My Games\FalloutNV\Saves` gives
-//! `...\My Games\FalloutNV\nv-rs mod files`). With neither, there is none: mods' settings last
-//! for the session only, and the start-up log says so in one line. A folder inside the player's
-//! Documents or AppData ([`save_out::refused`]) or inside the game's folder, by its text or by the
-//! real path it leads to (junctions, `subst`, short names resolved), is refused, with a line, and
-//! none is used; so is any folder when the game's folder cannot be told.
+//! `...\My Games\FalloutNV\nv-rs mod files`). With neither, there is none, and the start-up log
+//! says so in one line. A folder inside the player's Documents or AppData ([`save_out::refused`]) or
+//! inside the game's folder, by its text or by the real path it leads to (junctions, `subst`, short
+//! names resolved), is refused, with a line, and none is used; so is any folder when the game's
+//! folder cannot be told.
 
 use crate::save_out;
 use std::path::{Path, PathBuf};
@@ -38,7 +38,7 @@ pub fn game_folder(data: &Path) -> PathBuf {
     full.parent().map_or(full.clone(), Path::to_path_buf)
 }
 
-/// Why `dir` may not keep mods' files: the save folder's refusals ([`save_out::refused`]), or it
+/// Why `dir` may not be the port's folder: the save folder's refusals ([`save_out::refused`]), or it
 /// is the game's folder `game` or inside it, by text (without case, `/` as `\`) or by the real
 /// paths both lead to; or the game's folder is not a full path (it cannot be told).
 pub fn refused(
@@ -118,20 +118,20 @@ pub fn folder_from_with(
     let Some(dir) = chosen(mod_out, save_out) else {
         return Decision {
             folder: None,
-            line: "mod files: no folder for mods' own files (NV_MOD_FILES_OUT and NV_SAVE_OUT are not set); their settings last for this session only.".to_string(),
+            line: "mod files: no folder beside the saves (NV_MOD_FILES_OUT and NV_SAVE_OUT are not set).".to_string(),
         };
     };
     if let Some(why) = refused_with(&dir, game, player) {
         return Decision {
             folder: None,
             line: format!(
-                "mod files: {} refused ({why}); mods' own settings last for this session only.",
+                "mod files: {} refused ({why}); no folder is used.",
                 dir.display()
             ),
         };
     }
     Decision {
-        line: format!("mod files: mods' own files are kept in {}", dir.display()),
+        line: format!("mod files: the port's own folder is {}", dir.display()),
         folder: Some(dir),
     }
 }
@@ -287,7 +287,7 @@ mod tests {
         }
         let d = folder_from(None, None, game, Some(profile), &known);
         assert_eq!(d.folder, None);
-        assert!(d.line.contains("this session only"));
+        assert!(d.line.contains("no folder"), "{}", d.line);
         let d = folder_from(
             None,
             Some(PathBuf::from(
@@ -439,7 +439,7 @@ mod tests {
             "{}",
             d.line
         );
-        assert!(d.line.contains("are kept in"), "{}", d.line);
+        assert!(d.line.contains("own folder is"), "{}", d.line);
         for dir in [
             home.join("Documents/My Games/FalloutNV/nv-rs mod files"),
             game.clone(),

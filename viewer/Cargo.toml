@@ -7,11 +7,10 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
-# The plugins that can be built into the game program: crates/host's features of the same names.
-# None by default: the game as it is released has none of them.
+# The script extender that can be built into the game program: crates/host's feature of the same name.
+# Not by default: the game as it is released does not have it.
 [features]
 nvse = ["host/nvse"]
-jip = ["host/jip"]
 
 [dependencies]
 # The game's own translated code (crates/engine), started on the player's FalloutNV.exe.

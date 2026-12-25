@@ -279,19 +279,8 @@ fn location_selects_stored_actor_acquired_or_linked_reference() {
 #[path = "typed_forms/entry_point.rs"]
 mod entry_point;
 
-fn repair_override(e: &mut Engine, args: &[u32]) -> Option<u32> {
-    e.mem.set_u32(args[0] + 0x184, args[1]);
-    match e.mem.u32(args[0] + 0x180) {
-        2 => None,
-        3 => Some(0),
-        _ => Some(args[1]),
-    }
-}
-
 #[test]
-fn repair_lists_perk_and_unique_item_hook() {
-    use engine_core::extend::{Hook, Owner, SiteSlot};
-
+fn repair_lists_and_perk() {
     Diff::new(entry!(0x0047_bb50,shared_queries::repair_compatible(u32, u32)->bool))
         .family(&FORMS)
         .family(&leaf::LEAVES)
@@ -302,14 +291,12 @@ fn repair_lists_perk_and_unique_item_hook() {
         .local_at(0x005e_58f0, 2, 4)
         .inputs(&[
             Input::Of(&[0x18, 0x28]),
-            Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
         ])
         .max_cases(120)
         .setup(|e, c| {
             let kind = c.word(0);
-            let hook = c.word(1);
-            let case = c.word(2);
+            let case = c.word(1);
             e.map(0x0101_2000, 0x1000);
             e.map(0x011d_e000, 0x1000);
             let candidate = e.mem.alloc(0x190);
@@ -354,13 +341,6 @@ fn repair_lists_perk_and_unique_item_hook() {
                     _ => 1.0,
                 },
             );
-            e.mem.set_u32(candidate + 0x180, hook);
-            if hook != 0 {
-                e.add_hook_user(Hook::CheckUniqueItem, true);
-            }
-            if hook != 1 {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0047_bbec), repair_override);
-            }
             vec![
                 match case {
                     0 => 0,

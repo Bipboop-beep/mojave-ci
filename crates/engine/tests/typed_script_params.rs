@@ -2,8 +2,8 @@
 //! through (`engine_typed::script_lines::params`) and the locals' action flag set they reach
 //! (`engine_typed::scripts::run`), against their translations: a command's parameter read over
 //! every kind of parameter and every referenced-object type with forms of every kind it tests,
-//! compiled or not, with xNVSE's inline-expression seam; the script event mark with JIP LN's three
-//! seams on and off; the locals' deleting destructor; the action list's lookup and flag set.
+//! compiled or not, with xNVSE's inline-expression seam; the script event mark; the locals'
+//! deleting destructor; the action list's lookup and flag set.
 //!
 //! What stands in: the parameter types' table, the form type and compiled-flag reads, the container
 //! test, the form's +0xe8 slot, the referenced-object list, the copy, the log, the
@@ -12,7 +12,6 @@
 
 use engine as _;
 use engine_core::abi::AbiFn;
-use engine_core::extend::Hook;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -322,34 +321,13 @@ fn script_params_action_flags() {
         Input::Of(&[0x0070_0000, 0x0070_0200]),
         Input::Flag,
         Input::Flag,
-        Input::Of(&[0, 1, 2]),
-        Input::Of(&[0, 1, 2]),
         Input::Flag,
     ])
     .setup(|e, case| {
         world(e);
-        let l = locals(e, true, case.word(5) != 0);
+        let l = locals(e, true, case.word(3) != 0);
         e.mem
             .set_u32(ANSWER_LOCALS, if case.word(2) != 0 { l } else { 0 });
-        // JIP LN's seams: 0 none, 1 on and passing, 2 on and answering.
-        let mark = case.word(3);
-        e.set_hook_users(Hook::MarkScriptEvent, u32::from(mark != 0));
-        e.set_hook_users(Hook::MergeEventMask, u32::from(case.word(4) != 0));
-        e.set_hook_users(Hook::OnHitEvent, u32::from(mark != 0));
-        if mark == 2 {
-            e.on_site_for_test(0x005a_c763, |_, w| Some(w[2] & 1));
-        } else if mark == 1 {
-            e.on_site_for_test(0x005a_c763, |_, _| None);
-        }
-        if case.word(4) == 2 {
-            e.on_site_for_test(0x005a_c782, |_, w| Some(u32::from(w[1] != 0)));
-        } else if case.word(4) == 1 {
-            e.on_site_for_test(0x005a_c782, |_, _| None);
-        }
-        e.on_site_for_test(0x005a_c78a, |e, w| {
-            e.mem.set_u32(SEEN + 16, w[0] ^ w[1] ^ w[2] ^ w[3] << 4);
-            None
-        });
         let extra = if case.word(1) != 0 { 0x0073_0000 } else { 0 };
         vec![case.word(0), extra, 0x41]
     })

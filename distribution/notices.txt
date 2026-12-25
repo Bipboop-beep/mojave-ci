@@ -8,11 +8,10 @@
 # its own.
 crates/vorbis/LICENSE-libvorbis	LICENSE-libvorbis
 crates/nvse/LICENSE-msvc-stl	LICENSE-msvc-stl
-crates/jip/LICENSE-msvc-stl	LICENSE-msvc-stl-jip
 crates/nvse/LICENSE-algohol	LICENSE-algohol
 crates/nvse/LICENSE-mt19937	LICENSE-mt19937
 crates/nvse/NOTICE	NOTICE-nvse
-crates/jip/NOTICE	NOTICE-jip
+crates/engine-core/NOTICE-jip	NOTICE-jip
 vendor/wgpu-hal/LICENSE.APACHE	LICENSE-wgpu-hal.APACHE
 vendor/wgpu-hal/LICENSE.MIT	LICENSE-wgpu-hal.MIT
 crates/engine-platform/data/LICENSE-SDL_GameControllerDB	LICENSE-SDL_GameControllerDB

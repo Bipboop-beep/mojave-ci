@@ -64,7 +64,7 @@ ROOTS = [
 ]  # fmt: skip
 OTHER_PROGRAMS = ("crates/bsa/", "crates/frame-model/", "crates/nvinspect/", "crates/nv-launcher/")
 AROUND_THE_ENGINE = (
-    "viewer/", "crates/host/", "crates/play-patch/", "crates/jip/",
+    "viewer/", "crates/host/", "crates/play-patch/",
     "crates/nvse/", "crates/fomod/", "crates/game-folders/", "crates/game-profile/",
     "crates/mod-archive/", "crates/mod-chooser/", "crates/mod-install/", "distribution/",
 )  # fmt: skip

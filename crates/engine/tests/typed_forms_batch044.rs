@@ -217,14 +217,13 @@ fn climate_limits_textures_and_reports_new_weather_warnings() {
 }
 
 #[test]
-fn description_cache_hook_and_file_lookup() {
+fn description_cache_and_file_lookup() {
     Diff::new(entry!(
         0x0048_2f40,
         record_loaders::load_description(Ptr, Ptr, u32)
     ))
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+    .inputs(&[Input::Of(&[0, 1, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
-        use engine_core::extend::Hook;
         let mode = c.word(0);
         let desc = e.mem.alloc(12);
         let form = e.mem.alloc(16);
@@ -237,15 +236,6 @@ fn description_cache_hook_and_file_lookup() {
         if mode == 1 {
             e.mem.set_u32(0x011c_5490, desc);
         }
-        if mode == 2 || mode == 3 {
-            e.add_hook_user(Hook::GetDescription, true);
-        }
-        e.on_site_for_test(0x0048_2f7f, |e, a| {
-            assert_eq!(a[0], e.mem.u32(0x011c_5490));
-            let mode = e.mem.u32(a[0] + 8);
-            assert!(matches!(mode, 2 | 3));
-            (mode == 2).then_some(0)
-        });
         e.register_double(0x0040_48e0, |_, _| 5u32.into_ret());
         e.register_double(0x0040_37f0, |_, _| true.into_ret());
         e.register_double(0x0048_4e60, move |_, _| {

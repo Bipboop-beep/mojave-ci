@@ -1784,12 +1784,6 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
     e.mem.set_u16(group_at(this, slot_index), group);
     e.mem
         .set_u32(current_sequence_at(this, slot_index), sequence);
-    // The seam after the slot's stores (`0x494E19`, ADR-0016): JIP LN NVSE's SetAnimGroup hook,
-    // which makes the same two stores and then runs the play-group events, with the animation,
-    // the group, its type and the actor.
-    if e.hook_users(engine_core::extend::Hook::SetAnimGroup) != 0 {
-        e.site(0x0049_4e19, &[a, u32::from(group), kind, reference]);
-    }
 
     // Whether the new sequence can be morphed from the old one.
     if !root_is_first_person_in_menu(e, a, player) && sequence != 0 && current != 0 {

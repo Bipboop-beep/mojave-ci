@@ -415,20 +415,6 @@ fn chosen_text(path: &[u8], exists: &dyn Fn(&str) -> bool) -> String {
     text
 }
 
-/// Off Windows: the game's relative name `rel` under this system's folder `folder` (the mod files
-/// folder, `super::mod_files`), each part found there without case
-/// ([`super::host_paths::host_path_under`]) and read as [`real_path`] reads it, the readings
-/// looked for under `folder` only (never in the process's current folder).
-#[cfg(not(windows))]
-pub fn host_path_in(folder: &std::path::Path, rel: &[u8]) -> std::path::PathBuf {
-    let under = |text: &str| {
-        super::host_paths::host_path_under(folder, &super::host_paths::host_path(text))
-    };
-    under(&chosen_text(rel, &|text| {
-        std::fs::symlink_metadata(under(text)).is_ok()
-    }))
-}
-
 /// The text of the game's path `path` as [`real_path`] reads it: ASCII as it is; else each part
 /// between separators as UTF-8 when it reads so, else as bytes of the code page.
 #[cfg(not(windows))]
@@ -753,130 +739,10 @@ pub(crate) fn ntfs_key(units: &[u16]) -> Vec<u16> {
 }
 
 /// The host path of `path`, a path as the game's ANSI calls carry it ([`real_path`]; off Windows
-/// this system's path on drive Z:, `super::host_paths`): for the mod files folder
-/// ([`super::mod_files`]), which keeps a mod's names as the game passes them, and for host code
-/// that opens a file the game names (a plugin's cell tables, `host::cell_offsets`).
+/// this system's path on drive Z:, `super::host_paths`): for host code that opens a file the game
+/// names (a plugin's cell tables, `host::cell_offsets`).
 pub fn host_path(path: &[u8]) -> std::path::PathBuf {
     real_path(path)
-}
-
-/// The game's own entries of the folder at the full path `path`, as the run sees them, for the
-/// mods' files listing ([`super::mod_files::list`]): the player's entries (off Windows the
-/// folders whose names differ only in case together, as one folder to Windows, the first one's
-/// entry for a name in more than one), less the files the run deleted or renamed away, then the
-/// run's own files and folders there that the player's folder does not hold. Each is its name in
-/// the code page's bytes, as the ANSI calls answer it ([`host_name_text`]), and whether it is a
-/// folder ([`host_entries`]). A name in more than one folder, or in the player's folder and the
-/// run, is given once (compared as Windows compares names, [`name_order`]). `.` and `..` are not
-/// given, and the names are neither checked nor ordered (the caller does both). Nothing is
-/// written. The run's records are looked up by their keys' range, not scanned whole.
-pub(crate) fn folder_entries(e: &Engine, path: &[u8]) -> Vec<(Vec<u8>, bool)> {
-    let folder = key(path);
-    let disk = &state_ref!(e).disk;
-    let mut seen = std::collections::BTreeSet::new();
-    let mut out = Vec::new();
-    // A folder the game made in this run is not on the disk: only the run's own entries.
-    if !disk.directories.contains(&folder) {
-        #[cfg(windows)]
-        let hosts = vec![real_path(path)];
-        #[cfg(not(windows))]
-        let hosts = real_folders(path);
-        for (name, is_folder) in host_entries(&hosts) {
-            let k = key(&[folder.as_slice(), b"\\", &name].concat());
-            if disk.deleted.contains(&k) || !seen.insert(name_order(&name)) {
-                continue;
-            }
-            out.push((name, is_folder));
-        }
-    }
-    let prefix = [folder.as_slice(), b"\\"].concat();
-    let files = disk
-        .files
-        .range(prefix.clone()..)
-        .map(|(k, _)| k)
-        .take_while(|k| k.starts_with(&prefix));
-    let made = disk
-        .directories
-        .range(prefix.clone()..)
-        .take_while(|k| k.starts_with(&prefix));
-    for k in files.chain(made).filter(|k| in_folder(k, &folder)) {
-        let name = disk.entries.get(k).map_or_else(
-            || ansi_bytes(&last_part(k)),
-            |entry| ansi_bytes(&entry.name),
-        );
-        if !seen.insert(name_order(&name)) {
-            continue;
-        }
-        out.push((name, disk.directories.contains(k)));
-    }
-    out
-}
-
-/// The entries of the host folders `hosts` (one folder, or off Windows the folders whose names
-/// differ only in case), for the mods' files listing: each name in the code page's bytes
-/// ([`host_name_bytes`]) and whether it is a folder, from the folder read's own file type, as
-/// `FindNextFile` answers it (nothing is opened per entry). Only a link is looked through
-/// (`metadata`): it counts as what it leads to, and one whose target is gone is left out. A
-/// folder that cannot be read gives nothing. Names may repeat across `hosts`.
-pub(crate) fn host_entries(hosts: &[std::path::PathBuf]) -> Vec<(Vec<u8>, bool)> {
-    let mut out = Vec::new();
-    for host in hosts {
-        let Ok(entries) = std::fs::read_dir(host) else {
-            continue;
-        };
-        for entry in entries.filter_map(Result::ok) {
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            let is_folder = if kind.is_symlink() {
-                match std::fs::metadata(entry.path()) {
-                    Ok(target) => target.is_dir(),
-                    Err(_) => continue,
-                }
-            } else {
-                kind.is_dir()
-            };
-            out.push((host_name_bytes(&entry.file_name()), is_folder));
-        }
-    }
-    out
-}
-
-/// The UTF-16 units of a name in the code page's bytes, as Windows turns it
-/// ([`code_page::to_wide`]).
-pub(crate) fn name_wide(name: &[u8]) -> Vec<u16> {
-    code_page::to_wide(name)
-}
-
-/// Off Windows: every folder of this system under the port's folder `folder` that the game's
-/// relative folder name `rel` names, read as [`host_path_in`] reads it: the folders whose names
-/// differ only in case, which are one folder to Windows (`host_paths::host_folders_under`).
-#[cfg(not(windows))]
-pub fn host_folders_in(folder: &std::path::Path, rel: &[u8]) -> Vec<std::path::PathBuf> {
-    let under = |text: &str| {
-        super::host_paths::host_path_under(folder, &super::host_paths::host_path(text))
-    };
-    let text = chosen_text(rel, &|text| std::fs::symlink_metadata(under(text)).is_ok());
-    super::host_paths::host_folders_under(folder, &super::host_paths::host_path(&text))
-}
-
-/// The key a folder listing of the mods' files is ordered by ([`super::mod_files::list`]): the
-/// name in the code page's bytes turned to UTF-16 as Windows turns it, in NTFS's order
-/// ([`ntfs_key`]), so every system lists a folder in the order Windows does.
-pub(crate) fn name_order(name: &[u8]) -> Vec<u16> {
-    ntfs_key(&code_page::to_wide(name))
-}
-
-/// A host name in the code page's bytes, as the ANSI calls answer it ([`host_name_text`]: a
-/// character the code page cannot hold is `?`).
-pub(crate) fn host_name_bytes(name: &std::ffi::OsStr) -> Vec<u8> {
-    ansi_bytes(&host_name_text(name))
-}
-
-/// Whether the full path `path` is a directory, as `GetFileAttributesA` answers: one the game
-/// made in this run, else the player's ([`attributes`]).
-pub fn is_directory(e: &Engine, path: &[u8]) -> bool {
-    attributes(e, path).is_some_and(|a| a & FILE_ATTRIBUTE_DIRECTORY != 0)
 }
 
 /// The bytes of the file at the full path `path`: as the game made it in this run, else the
@@ -898,28 +764,6 @@ pub fn read_whole_or_error(e: &Engine, path: &[u8]) -> Result<Vec<u8>, u32> {
         return Err(ERROR_FILE_NOT_FOUND);
     }
     std::fs::read(real_path(path)).map_err(|err| host_error(&err))
-}
-
-/// The first `max` bytes of [`read_whole_or_error`]'s file, with its answers; only those bytes
-/// are read from the disk (`fread` of at most `max`).
-pub fn read_head_or_error(e: &Engine, path: &[u8], max: usize) -> Result<Vec<u8>, u32> {
-    let k = key(path);
-    if let Some(data) = state_ref!(e).disk.files.get(&k) {
-        return Ok(data[..data.len().min(max)].to_vec());
-    }
-    if state_ref!(e).disk.deleted.contains(&k) {
-        return Err(ERROR_FILE_NOT_FOUND);
-    }
-    read_head_of(&real_path(path), max).map_err(|err| host_error(&err))
-}
-
-/// The first `max` bytes of the host file `path` (a folder fails, as `std::fs::read` does).
-pub fn read_head_of(path: &std::path::Path, max: usize) -> std::io::Result<Vec<u8>> {
-    use std::io::Read as _;
-    let file = std::fs::File::open(path)?;
-    let mut bytes = Vec::new();
-    file.take(max as u64).read_to_end(&mut bytes)?;
-    Ok(bytes)
 }
 
 /// `ERROR_SHARING_VIOLATION`, `ERROR_READ_FAULT` and `ERROR_MORE_DATA` (winerror.h).
@@ -6431,10 +6275,6 @@ mod tests_ansi_names_and_links {
     }
 }
 
-/// The stand-in code pages, for other modules' tests (the mods' files listing).
-#[cfg(test)]
-pub(crate) use tests_code_pages::{Page as StandInPage, CP1252, CP932};
-
 /// The ANSI code page's rules on every platform, with stand-in code pages (1252, 932 with its
 /// lead bytes, 65001): names, Windows' order, names too long for `cFileName`, two host names
 /// with one ANSI name, double-byte names whose second byte is a `\` or an ASCII capital, the
@@ -7209,26 +7049,6 @@ mod tests_code_pages {
         assert_eq!(
             read_named(&mut e, &dir, "\u{e9}t\u{e9}.esp".as_bytes()),
             Ok(b"summer".to_vec())
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// A relative name under a folder of the port's own (the mods' kept copies) is read under
-    /// that folder only: the UTF-8 reading where nothing is there, the code page's where that
-    /// one is there; the process's current folder plays no part (review of #697, point 3).
-    #[cfg(not(windows))]
-    #[test]
-    fn a_name_under_a_folder_is_read_under_that_folder() {
-        let _page = Page::new(&CP1252);
-        let dir = scratch("kept-reading");
-        assert_eq!(
-            super::host_path_in(&dir, b"Caf\xc3\xa9.esp"),
-            dir.join("Caf\u{e9}.esp")
-        );
-        std::fs::write(dir.join("Caf\u{c3}\u{a9}.esp"), b"kept").unwrap();
-        assert_eq!(
-            super::host_path_in(&dir, b"Caf\xc3\xa9.esp"),
-            dir.join("Caf\u{c3}\u{a9}.esp")
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

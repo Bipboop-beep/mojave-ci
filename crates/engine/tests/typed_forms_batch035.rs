@@ -611,26 +611,14 @@ fn targets_match_checks_missing_extra_and_filtered_entries() {
 }
 
 #[test]
-fn set_targets_checks_jip_minimap_after_early_exits() {
+fn set_targets_stops_at_its_early_exits() {
     Diff::new(entry!(
         0x0060_f110,
         quest_log::set_quest_targets(Ptr, u32, u32)
     ))
     .family(&engine_core::typed::leaf::LEAVES)
-    .inputs(&[
-        Input::Of(&[0, 1, 5, 7]),
-        Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
-    ])
-    .setup(|e, c| {
-        e.set_jip_patches(c.word(1));
-        e.map(0x011d_ea3c, 4);
-        e.on_site_for_test(0x0060_f13a, |e, a| {
-            assert!(a.is_empty());
-            e.mem.set_u32(0x011d_ea3c, 1);
-            None
-        });
-        target_list(e, c.word(0))
-    })
+    .inputs(&[Input::Of(&[0, 1, 5, 7])])
+    .setup(|e, c| target_list(e, c.word(0)))
     .run()
     .assert_same();
 }

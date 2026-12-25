@@ -25,8 +25,8 @@
 //! (`Unused`, `Unused2`) have no handler.
 //!
 //! **Native.** The runner answers the table's word in place: when it holds one of these handlers
-//! (as in the exe) the typed body runs as a typed call ([`block_test`]); any other word (JIP LN
-//! NVSE's `MenuMode` routine, its type 0xE routine) is called through its address. Each handler
+//! (as in the exe) the typed body runs as a typed call ([`block_test`]); any other word
+//! is called through its address. Each handler
 //! parses its argument into a local on the stack, as the exe does; `Script::ParseParameters`
 //! (`005accb0`, `overridable.tsv`) is always called by address. The event flags' body and the
 //! event list's test are this family's typed calls; the event list's walk (`005a90b0`) is the
@@ -40,11 +40,9 @@
 //! A word the exe reads twice with nothing written between is read once; the slot 0x168 of
 //! `005ca470` is asked each time the exe asks it (a virtual call may answer otherwise).
 //!
-//! **Extenders.** None wraps or patches these functions. The runner keeps its seams around the
-//! block call (`005e16c3` before it, `005e1716` after it). JIP LN NVSE replaces the `MenuMode`
-//! block's word in the table with its own routine (`jip::overrides`), which the runner then calls
-//! by address. xNVSE moves the script command table: [`function_definition`] reads its start and
-//! end from [`Engine::script_tables`], as the translation does.
+//! **Extenders.** None wraps or patches these functions. The runner keeps its seam before the
+//! block call (`005e16c3`). xNVSE moves the script command table: [`function_definition`] reads its
+//! start and end from [`Engine::script_tables`], as the translation does.
 //!
 //! **Floats.** A result is the `double` 0.0 or 1.0 (`FLDZ`/`FLD1`, `FSTP double`) or, for the menu
 //! mode's condition, a byte widened to a `double` (`FILD`): exact. `005ca6e0` goes on through a

@@ -112,12 +112,7 @@ pub fn combat_procedure_switch_weapon_update(e: &mut Engine, this: Ptr) {
                     crate::word_as(1u32)
                 )
             );
-        } else if e.hook_users(engine_core::extend::Hook::LockEquipment) == 0
-            || e.site(0x009d_a8e3, &[attacker]).is_none()
-        {
-            // The seam before the unequip (`0x9DA8E3`, ADR-0016): JIP LN NVSE's LockEquipment
-            // hook, asked with the attacker; an answer leaves the weapon on (an attacker whose
-            // equipment a script locked). While the hook has no user: one load.
+        } else {
             let extra = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
             typed_call!(
                 crate::ai::FAMILY,

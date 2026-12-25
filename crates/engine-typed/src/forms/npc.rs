@@ -1617,8 +1617,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 // Typed from 00606540
 /// Rebuilds the model of an actor with its biped.
 pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, force: u8) {
-    let from_combat_style = e.hook_users(engine_core::extend::Hook::LockEquipment) != 0
-        && e.take_caller_mark(0x005c_d736);
     if !biped.is_null() {
         if force == 0 {
             for index in 0..0x14u32 {
@@ -1804,13 +1802,7 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
             {
                 weapon_out = false;
             }
-            let mark = if from_combat_style {
-                Some(e.mark_caller(engine_core::extend::Hook::LockEquipment, 0x0060_678f))
-            } else {
-                None
-            };
             e.call(0x0060_47c0, &args![this, actor, 1, weapon_out, 0, false]);
-            drop(mark);
         }
     }
     if typed_call!(

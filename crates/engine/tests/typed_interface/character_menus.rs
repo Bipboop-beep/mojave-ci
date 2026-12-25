@@ -3869,21 +3869,6 @@ fn prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(
     e.call(0x007a_ecb0, &args![menu, 1i32, 0u32]);
     e.call(0x007a_dc30, &args![menu, 4u32]);
 
-    e.set_pad_dead_zone_left(0x1eaa);
-    if stage == 3 {
-        return args![menu, 1i32, 0u32].to_vec();
-    }
-
-    e.call(0x007a_ecb0, &args![menu, 1i32, 0u32]);
-    e.call(0x007a_dc30, &args![menu, 4u32]);
-    e.set_pad_dead_zone_left(0x1ea9);
-    if stage == 4 {
-        return args![menu, 1i32, 0u32].to_vec();
-    }
-
-    e.call(0x007a_ecb0, &args![menu, 1i32, 0u32]);
-    e.call(0x007a_dc30, &args![menu, 4u32]);
-
     args![menu, -1i32, 0u32].to_vec()
 }
 
@@ -5336,7 +5321,7 @@ fn character_race_sex_menu_do_gamepad() {
         character_menus::race_sex_menu_do_gamepad(Ptr<RaceSexMenu>, i32, u32) -> bool
     ))
     .inputs(&[Input::Of(&[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     ])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5345,20 +5330,18 @@ fn character_race_sex_menu_do_gamepad() {
         2 => prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(e, 1),
         3 => prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(e, 2),
         4 => prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(e, 3),
-        5 => prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(e, 4),
-        6 => prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(e, 5),
-        7 => prepare_gamepad_ok_enters_the_next_list_with_a_sound(e, 0),
-        8 => prepare_gamepad_ok_enters_the_next_list_with_a_sound(e, 1),
-        9 => prepare_gamepad_back_walks_up_the_lists(e, 0),
-        10 => prepare_gamepad_back_walks_up_the_lists(e, 1),
-        11 => prepare_gamepad_moves_the_focus_between_the_arrows(e, 0),
-        12 => prepare_gamepad_moves_the_focus_between_the_arrows(e, 1),
-        13 => prepare_gamepad_clicks_the_child_of_the_focused_tile(e, 0),
-        14 => prepare_gamepad_clicks_the_child_of_the_focused_tile(e, 1),
-        15 => prepare_gamepad_unused_buttons_are_not_handled(e, 0),
-        16 => prepare_gamepad_unused_buttons_are_not_handled(e, 1),
-        17 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 0),
-        18 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 1),
+        5 => prepare_gamepad_ok_enters_the_next_list_with_a_sound(e, 0),
+        6 => prepare_gamepad_ok_enters_the_next_list_with_a_sound(e, 1),
+        7 => prepare_gamepad_back_walks_up_the_lists(e, 0),
+        8 => prepare_gamepad_back_walks_up_the_lists(e, 1),
+        9 => prepare_gamepad_moves_the_focus_between_the_arrows(e, 0),
+        10 => prepare_gamepad_moves_the_focus_between_the_arrows(e, 1),
+        11 => prepare_gamepad_clicks_the_child_of_the_focused_tile(e, 0),
+        12 => prepare_gamepad_clicks_the_child_of_the_focused_tile(e, 1),
+        13 => prepare_gamepad_unused_buttons_are_not_handled(e, 0),
+        14 => prepare_gamepad_unused_buttons_are_not_handled(e, 1),
+        15 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 0),
+        16 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 1),
         _ => unreachable!(),
     })
     .run()

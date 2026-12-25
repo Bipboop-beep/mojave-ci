@@ -16,7 +16,7 @@
 //! handler and no parameters: a line that calls it fails and the script stops for that run, as
 //! it does without the DLL. Its record is completed when its command is built.
 //!
-//! A plugin built in (JIP LN NVSE, `crates/jip`) grows the table past xNVSE's commands to its own
+//! A plugin built in grows the table past xNVSE's commands to its own
 //! opcodes ([`grow_to`]) and writes its records there ([`add_plugin_record`]), as xNVSE's
 //! `PluginManager` registers a plugin DLL's commands; the slots no built-in fills stay empty.
 

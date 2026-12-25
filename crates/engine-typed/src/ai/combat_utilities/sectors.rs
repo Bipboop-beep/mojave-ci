@@ -18,7 +18,7 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
+/// Called by address.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
 

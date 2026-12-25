@@ -271,14 +271,7 @@ pub fn post_parse(
         };
         let menu = e.get(this, TileMenu::pMenu);
         let id = menu_id(e, menu);
-        if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id)
-            && (e.hook_users(engine_core::extend::Hook::MenuState) == 0
-                || e.site(
-                    0x00a1_f2f9,
-                    &[u32::from_ne_bytes(id.to_ne_bytes()), u32::from(shown)],
-                )
-                .is_none())
-        {
+        if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id) {
             e.mem.set_u8(
                 MENU_ID_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
                 shown,

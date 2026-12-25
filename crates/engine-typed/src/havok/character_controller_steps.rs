@@ -269,18 +269,13 @@ pub(crate) fn copy_zero(e: &mut Engine, dst: u32, words: u32) {
 
 // Typed from 00c6d4d0
 /// `bhkCharacterController::SetVelocityModifier`: the scaled velocity over `time`, unless the
-/// running modifier is faster. JIP LN NVSE's hook at `0xC6D4E4` can answer instead.
+/// running modifier is faster.
 pub fn bhk_character_controller_set_velocity_modifier(
     e: &mut Engine,
     this: Ptr<Ctl>,
     velocity: Ptr,
     time: f32,
 ) {
-    if e.hook_users(engine_core::extend::Hook::ApplyActorVelocity) != 0
-        && e.site(0x00c6_d4e4, &[this.addr()]).is_some()
-    {
-        return;
-    }
     let scale = e.global::<f32>(INVERSE_SCALE);
     let v = load4(e, velocity.addr());
     let scaled = [fmul(v[0], scale), fmul(v[1], scale), fmul(scale, v[2]), 0.0];

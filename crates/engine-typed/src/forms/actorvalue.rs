@@ -15,9 +15,7 @@
 //! makes them: the table's lookup (`0066e920`), the components' text (`00408da0`), the string
 //! length (`0044a670` is this family's), the flag test (`00406d70`), the float min and max
 //! (`0040ebd0`, `00404010`), `_ftol2` (`00ec62c0`), and the constructor's, destructor's, loader's
-//! and writer's helpers. The seam inside the unit runs where it does: JIP LN's DamageActorValue
-//! before the modified callback (`0066ee72`), the callback called with the words as the hook
-//! leaves them.
+//! and writer's helpers.
 //!
 //! Threads: [`Threads::Both`](engine_core::typed::Threads): the loading threads run these too,
 //! so the float maths is the exe's x87 maths (`x87::*`), each result stored as the `f32` the
@@ -25,7 +23,6 @@
 
 use super::{ai_form, debug_string, fallout_shared, tesform, FAMILY};
 use engine_core::abi::Ret;
-use engine_core::extend::Hook;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_add, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -312,7 +309,6 @@ pub fn fn_0066ee10(e: &mut Engine, index: u32) -> bool {
 }
 
 // Typed from 0066ee50
-/// JIP receives the original float words before the normal path quiets signaling NaNs.
 pub fn fn_0066ee50(e: &mut Engine, owner: u32, index: u32, old: f32, delta: f32, extra: u32) {
     let info = info_of(e, index);
     if info == 0 {
@@ -322,15 +318,6 @@ pub fn fn_0066ee50(e: &mut Engine, owner: u32, index: u32, old: f32, delta: f32,
         return;
     }
     let callback = e.mem.u32(at(info, MODIFIED_CALLBACK));
-    if e.hook_users(Hook::DamageActorValue) != 0 {
-        let (old, delta) = (old.to_bits(), delta.to_bits());
-        if e.site(0x0066_ee72, &[owner, index, old, delta, extra])
-            .is_some()
-        {
-            e.call(callback, &args![owner, index, old, delta, extra]);
-            return;
-        }
-    }
     let old = x87_quiet_bits(old.to_bits());
     let delta = x87_quiet_bits(delta.to_bits());
     e.call(callback, &args![owner, index, old, delta, extra]);

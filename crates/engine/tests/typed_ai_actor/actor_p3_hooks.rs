@@ -1,7 +1,7 @@
 //! Actor hooks with the patch absent, installed without an answer, and handling the call.
 
 use super::actor_p3_world::{answer, answer_slot, eax, quiet, ACTOR, PROCESS, SPARE};
-use engine_core::extend::{jip_patches, Hook};
+use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::ai::actor_p3::{self, Actor, HitData};
@@ -25,12 +25,10 @@ const AMMO_IMPACT: u32 = 0x0089_abdc;
 const ATTACKER_WEAPON: u32 = 0x0089_b455;
 const ARMOR_DAMAGE: u32 = 0x0089_d2ff;
 const CONTROL_FLAG: u32 = 0x008a_04b2;
-const NO_HEALTH_RESET: u32 = 0x008a_0963;
 const TEAMMATE: u32 = 0x008a_0dab;
 const STEALTH: u32 = 0x008a_1291;
 const TEAMMATE_FLAG: u32 = 0x008a_131d;
 const LEVEL_SOURCE: u32 = 0x008a_147c;
-const DETECTION: u32 = 0x008a_152d;
 const LIFE_STATE: u32 = 0x008a_19cf;
 
 const MODE: u32 = 0x0310_0000;
@@ -60,8 +58,6 @@ fn record<const SITE: u32>(e: &mut Engine, args: &[u32]) -> Option<u32> {
         return None;
     }
     Some(match SITE {
-        DETECTION if mode == ADJUST => 0x1_fff9, // Add -7 to the formula.
-        DETECTION => 39,
         LEVEL_SOURCE => ACTOR + 0xa4,
         ATTACKER_WEAPON => WEAPON,
         TEAMMATE | TEAMMATE_FLAG | STEALTH | CHALLENGE if mode == ADJUST => 0x100,
@@ -75,8 +71,6 @@ fn install(e: &mut Engine, mode: u32) {
     e.mem.set_u32(MODE, mode);
     if mode != OFF {
         e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::NPC_PERKS);
-        e.set_hook_users(Hook::NoHealthReset, 1);
-        e.set_hook_users(Hook::GetDetectionValue, 1);
     }
     e.on_site_for_test(CHALLENGE, record::<CHALLENGE>);
     e.on_site_for_test(STORE_KILLER, record::<STORE_KILLER>);
@@ -85,12 +79,10 @@ fn install(e: &mut Engine, mode: u32) {
     e.on_site_for_test(ATTACKER_WEAPON, record::<ATTACKER_WEAPON>);
     e.on_site_for_test(ARMOR_DAMAGE, record::<ARMOR_DAMAGE>);
     e.on_site_for_test(CONTROL_FLAG, record::<CONTROL_FLAG>);
-    e.on_site_for_test(NO_HEALTH_RESET, record::<NO_HEALTH_RESET>);
     e.on_site_for_test(TEAMMATE, record::<TEAMMATE>);
     e.on_site_for_test(STEALTH, record::<STEALTH>);
     e.on_site_for_test(TEAMMATE_FLAG, record::<TEAMMATE_FLAG>);
     e.on_site_for_test(LEVEL_SOURCE, record::<LEVEL_SOURCE>);
-    e.on_site_for_test(DETECTION, record::<DETECTION>);
     e.on_site_for_test(LIFE_STATE, record::<LIFE_STATE>);
 }
 
@@ -114,7 +106,7 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
 }
 
 #[test]
-fn detection_override_and_teammate_sources() {
+fn detection_teammate_sources() {
     const DISTANCE_LIMIT: u32 = 0x0108_4d28;
     const FORMULA: u32 = 0x0064_2ed0;
     const SEEN: u32 = SPARE[2];
@@ -133,7 +125,7 @@ fn detection_override_and_teammate_sources() {
                 Ptr,
             ) -> i32
         ),
-        &[TEAMMATE, STEALTH, TEAMMATE_FLAG, LEVEL_SOURCE, DETECTION],
+        &[TEAMMATE, STEALTH, TEAMMATE_FLAG, LEVEL_SOURCE],
         |e| {
             e.mem.set_u32(PLAYER, ACTOR);
             e.mem.set_f64(DISTANCE_LIMIT, 8192.0);
@@ -242,13 +234,13 @@ fn combat_respects_player_controls() {
 }
 
 #[test]
-fn skip_health_reset() {
+fn health_reset() {
     compare_sites(
         entry!(
             0x008a_0960,
             actor_p3::actor_restore_full_health_and_conditions(Ptr<Actor>)
         ),
-        &[NO_HEALTH_RESET],
+        &[],
         |_| vec![ACTOR],
     );
 }

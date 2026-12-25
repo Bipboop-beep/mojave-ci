@@ -456,7 +456,7 @@ pub fn set_error_guard(e: &mut Engine, on: bool) {
     state(e).error_guard = on;
 }
 
-/// Whether [`set_error_guard`]'s row is on (JIP's script runner also caps its nesting under it).
+/// Whether [`set_error_guard`]'s row is on.
 pub fn error_guard(e: &mut Engine) -> bool {
     state(e).error_guard
 }

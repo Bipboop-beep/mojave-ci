@@ -91,10 +91,9 @@ impl Drop for Host {
     }
 }
 
-/// The rows and the plugins a build has ([`extenders`]; none in the game as it is released), in
-/// their order (`start_up_tests` pins it): the rows first, since a row may set a flag a plugin
-/// reads as it installs (`NV_JIP_INSTALLED` for JIP), and the plugins' wraps go over what the
-/// rows registered.
+/// The rows and the extender a build may have ([`extenders`]; none in the game as it is released),
+/// in their order (`start_up_tests` pins it): the rows first, since a row may set a flag the
+/// extender reads as it installs, and its wraps go over what the rows registered.
 pub(crate) fn install_rows_and_extenders(engine: &mut Engine, choice: &fixes::Choice) {
     // What differs from the exe in this run, registered over the translations (docs/FIXES.md).
     fixes::install(engine, choice);
@@ -145,8 +144,8 @@ impl Host {
         #[cfg(not(windows))]
         stop_off_windows(&exe, &engine::exe::verify)?;
         // Linux and macOS: the game's code page, chosen before anything turns a name or a text
-        // (the exe's own path, the save guard, the mod files, the INIs the extenders read, the
-        // machine table's `GetACP`), so the whole run has one page.
+        // (the exe's own path, the save guard, the folder beside the saves, the machine table's
+        // `GetACP`), so the whole run has one page.
         #[cfg(not(windows))]
         choose_code_page()?;
         // Off Windows, where the start goes on: what this build is, in the log (and on screen).
@@ -156,8 +155,7 @@ impl Host {
         // (nothing on Windows).
         save_out::prepare(data);
         let mut engine = Box::new(Engine::with_exe(&exe)?);
-        // Mods' own files (JIP's INI and file commands) kept beside the saves, never
-        // in the game's folder (`mod_files`).
+        // The port's own folder beside the saves, never in the game's folder (`mod_files`).
         engine_platform::mod_files::set_folder(&mut engine, mod_files::folder(data));
         // The play loop's patches (`crates/play-patch`, empty on main) replace the entries with
         // the same addresses.
@@ -166,9 +164,6 @@ impl Host {
         }
         install_rows_and_extenders(&mut engine, choice);
         eprintln!("{}", choice.describe());
-        for line in extenders::start_lines(&mut engine) {
-            eprintln!("{line}");
-        }
         if let Some(note) = &choice.ini_note {
             eprintln!("{note}");
         }

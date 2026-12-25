@@ -1,5 +1,5 @@
-//! `Actor` (the Xbox PDB's source unit of that name, in `fallout/ai`), part 4's run from `008ac810` to
-//! `008adcf0`: the life-state and ghost helpers and what an actor's life-state change refreshes,
+//! `Actor` (the Xbox PDB's source unit of that name, in `fallout/ai`), part 4's run from `008ac810`
+//! to `008adcf0`: the life-state and ghost helpers and what an actor's life-state change refreshes,
 //! with the getters and setters beside them.
 //!
 //! - The word +0x80 of the actor's slot-0x428 object (`008ac810`, `008ac850`, `008ac890`), the
@@ -11,8 +11,8 @@
 //!   test (`008ace90`) and `Actor::SetGhost` (`008acf10`) with the process's flag word setters
 //!   (`008acf70`, `008acfa0`).
 //! - The collision sound of the actor hitting something (`008acff0`), the move of the actor and
-//!   its followers to a place (`008ad1c0`, with JIP LN NVSE's TeleportWithPC seam at `0x8AD471`)
-//!   and to a reference (`008ad910`), with the pathing request's byte +0x9b (`008ad8f0`).
+//!   its followers to a place (`008ad1c0`) and to a reference (`008ad910`), with the pathing
+//!   request's byte +0x9b (`008ad8f0`).
 //! - The new search package (`008ad970`) and its point (`008adc20`), the process's slots 0x160 and
 //!   0x168 (`008adc50`), `Actor::GetFaceAnimationData` (`008adcb0`) and
 //!   `Actor::GetPickUpSoundName` (`008adcf0`).
@@ -47,7 +47,6 @@ use crate::{
     animation, cell_refs, crt, dispatch, distant_terrain, draw_f, extra_data, forms, game_update,
     pathing, scene,
 };
-use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -417,8 +416,8 @@ pub fn combat_strength(e: &mut Engine, this: Ptr, damage: f32) -> f32 {
 // Typed from 008acc80
 /// Refreshes the actor after a life-state change, when it has a 3D (`0043fcd0`): the 3D's
 /// `00c9bdf0` with 1.0, the face animation data's ([`face_animation_data`]) slot 0xd8 with 0, 0,
-/// `008b0b00` with 1, the character controller ([`mobile_object::char_controller`]) put in the havok
-/// world of the actor's cell (`00c70c90`, `004543c0`) when the actor is in one, the ragdoll
+/// `008b0b00` with 1, the character controller ([`mobile_object::char_controller`]) put in the
+/// havok world of the actor's cell (`00c70c90`, `004543c0`) when the actor is in one, the ragdoll
 /// controller's `00c7a8d0`, the scene graph update of the actor's animation (its slot 0x1e4) and,
 /// for the player, of the player's animation (`00950a60` with `004eaf60`). Then by the critical
 /// stage: 1 passes the actor's 3D node (slot 0x1d0) to `00c80700`; 2 calls the actor's slot 0x1c4,
@@ -679,9 +678,9 @@ pub fn set_flag_bits_44(e: &mut Engine, this: Ptr, mask: u32, set: u8) {
 // Typed from 008acff0
 /// The collision sound of the actor hitting something (`thiscall`, `RET 0x18`). With no `index`
 /// and a `hit` with a 3D (its slot 0x1d0), `index` and `kind` come from the 3D's collision object
-/// (`004b5260`, `006fa820`, `004ae6a0`, `006205a0`) when it has one. The sound's record (`006240d0`,
-/// a local) holds the position's words, 100.0, 0.5, the byte 0x24, `kind`'s byte, the actor plus
-/// `index`, 0 and `index`. With the form of the process's current item (its slot 0x148,
+/// (`004b5260`, `006fa820`, `004ae6a0`, `006205a0`) when it has one. The sound's record
+/// (`006240d0`, a local) holds the position's words, 100.0, 0.5, the byte 0x24, `kind`'s byte, the
+/// actor plus `index`, 0 and `index`. With the form of the process's current item (its slot 0x148,
 /// `0044ddc0`; its `00446390`, -1 without one): a `hit` whose slot 0x100 answers gets `00837520`
 /// with `hit` and ends there; otherwise the actor itself does unless `kind` is 6, and
 /// `ImpactMixer::PlayCollisionSound` (`00837550`) plays the record.
@@ -1025,8 +1024,7 @@ fn path_to_spot(e: &mut Engine, base: u32, leader: u32, travelled: u32) {
 /// Skipped: an actor whose slot 0x22c answers, that is disabled (`00440da0`) or `008a6210`, all
 /// while the player's byte +0x204 is set, a visible one (its 3D and `008b0190` with 7) that is not
 /// the leader or the player unless `forced` or the player sleeps or rests, one without a process,
-/// and one JIP LN NVSE's TeleportWithPC seam (`0x8AD471`) tells to wait, or, without an answer
-/// there, a waiting teammate (`00566950`, its byte +0x18d, and its `"Waiting"` value 1.0,
+/// and a waiting teammate (`00566950`, its byte +0x18d, and its `"Waiting"` value 1.0,
 /// `008c1740`). Each actor gets off its furniture, an actor that is not the leader finds a
 /// reachable spot in a loaded cell, is placed (`0087b650` and `0087b190` on the task queue when the
 /// thread is special, else its slot 0x2a8), located (`00575830`), turned (`005757d0`, `00575770`:
@@ -1155,26 +1153,16 @@ pub fn move_group(
                 node = list_next(e, node);
                 continue;
             }
-            let told = if e.hook_users(Hook::TeleportWithPC) != 0 {
-                e.site(0x008a_d471, &[actor])
-            } else {
-                None
-            };
-            let stays = match told {
-                Some(answer) => answer != 0,
-                None => {
-                    typed_call!(
-                        FAMILY,
-                        0x0056_6950,
-                        movement::is_player_teammate(e, Ptr::new(actor))
-                    ) != 0
-                        && typed_call!(
-                            FAMILY,
-                            0x008c_1740,
-                            actor_p7::script_variable(e, Ptr::new(actor), WAITING)
-                        ) == double_at(e, ONE_DOUBLE)
-                }
-            };
+            let stays = typed_call!(
+                FAMILY,
+                0x0056_6950,
+                movement::is_player_teammate(e, Ptr::new(actor))
+            ) != 0
+                && typed_call!(
+                    FAMILY,
+                    0x008c_1740,
+                    actor_p7::script_variable(e, Ptr::new(actor), WAITING)
+                ) == double_at(e, ONE_DOUBLE);
             if stays {
                 node = list_next(e, node);
                 continue;

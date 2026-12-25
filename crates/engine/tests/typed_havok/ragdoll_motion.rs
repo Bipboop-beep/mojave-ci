@@ -256,11 +256,6 @@ const WORLD_OBJECT_GET_WORLD: u32 = 0x00c8_7a40;
 const WORLD_TRANSFORM_FETCH: u32 = 0x0062_c250;
 const WRAPPED_DATA: u32 = 0x00cd_f6c0;
 const X87_SQRT: u32 = 0x00ec_6040;
-
-fn ragdoll_handler(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let _ = e.mem.u8(a[0] + 0x41);
-    Some(1)
-}
 type CallLog = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 type Words = Rc<RefCell<Vec<Vec<u32>>>>;
 type Captures = Rc<RefCell<Vec<Vec<u32>>>>;
@@ -4158,20 +4153,11 @@ fn prepare_disable_ragdoll_anim_resets_the_state_and_clears_the_bone_flags(
     args![this, 1u32].to_vec()
 }
 
-fn prepare_disable_ragdoll_anim_on_ragdoll_seam(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Hook, Owner, SiteSlot};
+fn prepare_disable_ragdoll_anim_without_bones(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine(e);
     let this = e.mem.alloc(0x300);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x00c7_c151), ragdoll_handler);
     e.mem.set_u8(this + 0x41, 1);
     if stage == 0 {
-        return args![this, 0u32].to_vec();
-    }
-
-    e.call(0x00c7c150, &args![this, 0u32]);
-
-    e.add_hook_user(Hook::OnRagdoll, true);
-    if stage == 1 {
         return args![this, 0u32].to_vec();
     }
 
@@ -6388,14 +6374,13 @@ fn motion_disable_ragdoll_anim() {
         ragdoll_motion::disable_ragdoll_anim(Ptr, u8)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_disable_ragdoll_anim_resets_the_state_and_clears_the_bone_flags(e, 0),
         1 => prepare_disable_ragdoll_anim_resets_the_state_and_clears_the_bone_flags(e, 1),
-        2 => prepare_disable_ragdoll_anim_on_ragdoll_seam(e, 0),
-        3 => prepare_disable_ragdoll_anim_on_ragdoll_seam(e, 1),
-        4 => prepare_disable_ragdoll_anim_on_ragdoll_seam(e, 2),
+        2 => prepare_disable_ragdoll_anim_without_bones(e, 0),
+        3 => prepare_disable_ragdoll_anim_without_bones(e, 1),
         _ => unreachable!(),
     })
     .run()

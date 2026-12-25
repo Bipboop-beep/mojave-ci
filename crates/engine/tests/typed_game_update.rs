@@ -3719,8 +3719,6 @@ const AIM_BOX: u32 = AIM + 0x10;
 const AIM_SIGHT: u32 = AIM + 0x14;
 const AIM_PICK: u32 = AIM + 0x18;
 const AIM_COUNT: u32 = AIM + 0x1c;
-/// The word JIP's SetPCTarget seam (`0x964675`) got.
-const AIM_SEAM_WORD: u32 = AIM + 0x20;
 const AIM_VT: u32 = AIM + 0x1000;
 const AIM_SLOT_FN: u32 = 0x00ff_9000;
 const AIM_ACTORS: u32 = AIM + 0x2000;
@@ -3765,16 +3763,15 @@ const AIM_SETS: &[(u32, u32, [u32; 3], u32)] = &[
 ];
 
 /// The aim world's tails: the line of sight, the candidate the crosshair picks (3: none of them),
-/// the current weapon's type (0: no weapon; 1 melee, 5 a gun), V.A.T.S.'s mode, and the users of
-/// JIP's SetPCTarget hook.
-const AIM_TAILS: &[(u32, u32, u32, u32, u32)] = &[
-    (1, 0, 0, 0, 0),
-    (1, 0, 5, 0, 0),
-    (1, 0, 1, 4, 0),
-    (0, 0, 0, 0, 0),
-    (1, 1, 5, 2, 1),
-    (1, 3, 5, 0, 1),
-    (1, 1, 1, 0, 0),
+/// the current weapon's type (0: no weapon; 1 melee, 5 a gun) and V.A.T.S.'s mode.
+const AIM_TAILS: &[(u32, u32, u32, u32)] = &[
+    (1, 0, 0, 0),
+    (1, 0, 5, 0),
+    (1, 0, 1, 4),
+    (0, 0, 0, 0),
+    (1, 1, 5, 2),
+    (1, 3, 5, 0),
+    (1, 1, 1, 0),
 ];
 
 /// The screen boxes `00a705f0` writes (both corners' x, then their y): inside, the exe's exact
@@ -3844,7 +3841,7 @@ fn aim_world(e: &mut Engine, seed: u32, case: u32) -> u32 {
     let p = player_world(e, seed);
     e.map(AIM, AIM_SIZE);
     let (count, hostile, distances, range) = AIM_SETS[(case >> 8) as usize];
-    let (sight, pick, weapon, mode, users) = AIM_TAILS[(case >> 4 & 0xf) as usize];
+    let (sight, pick, weapon, mode) = AIM_TAILS[(case >> 4 & 0xf) as usize];
     pw_slots!(e, 0x1d0 P);
     pw_standins!(e, 0x0093_1850 Z, 0x0045_8420 P, 0x008c_fbc0 P);
     // The candidates' vtable: the player's, alive (0x100), not sneaking (0x22c), with a 3D (0x1d0).
@@ -3942,13 +3939,6 @@ fn aim_world(e: &mut Engine, seed: u32, case: u32) -> u32 {
         };
         aim_answer(e, a, 0x008a_1710, weapon)
     });
-    if users != 0 {
-        e.set_hook_users(engine_core::extend::Hook::SetPCTarget, users);
-        e.on_site_for_test(0x0096_4675, |e, a| {
-            e.mem.set_u32(AIM_SEAM_WORD, a[0]);
-            None
-        });
-    }
     p
 }
 
@@ -3956,7 +3946,7 @@ fn aim_world(e: &mut Engine, seed: u32, case: u32) -> u32 {
 const AIM_SEEDS: &[u32] = &[1, 2];
 
 /// The auto aim over the aim world: the best actor chosen, the range it leaves, the box clauses,
-/// the cast at the best, the best dropped for a gun, SetPCTarget's seam.
+/// the cast at the best, the best dropped for a gun.
 #[test]
 fn game_update_auto_aim_candidates() {
     Diff::new(entry!(0x0096_4260, aim::update_auto_aim_actor(u32)))
@@ -4360,57 +4350,26 @@ fn game_update_player_update_waits_reaches_both_answers() {
 
 // ---- The extenders in the player's update, and the controls it tests.
 
-/// The pressed world's words: what the update's three JIP seams answer (2: no answer), and how
-/// often each was asked (`0x940998`, `0x943279`, `0x9438f6`).
-const PW_SEAM_ANSWER: u32 = PW + 0x14;
-const PW_SEAM_CALLS: u32 = PW + 0x18;
-
-/// The extender cases of [`pressed_world`]: JIP installed, what its seams answer (2: no answer),
-/// the users of JIP's InteractionDisabled hook, xNVSE's disabled controls, JIP's dead zones (left,
-/// right).
-const PW_EXTENDERS: &[(bool, u32, u32, u32, i32, i32)] = &[
-    (false, 2, 0, 0, 0x1ea9, 0x21f1),
-    (true, 0, 1, 0, 0x1ea9, 0x21f1),
-    (true, 1, 1, 0, 0x1ea9, 0x21f1),
-    (true, 2, 1, 0, 0x1ea9, 0x21f1),
-    (false, 2, 0, controls_alt::RUNNING, 0x1ea9, 0x21f1),
-    (
-        false,
-        2,
-        0,
-        controls_alt::AIMING_OR_BLOCKING,
-        0x1ea9,
-        0x21f1,
-    ),
-    (false, 2, 0, controls_alt::JUMPING, 0x1ea9, 0x21f1),
-    (false, 2, 0, controls_alt::WAIT, 0x1ea9, 0x21f1),
-    (false, 2, 0, controls_alt::ENTER_VATS, 0x1ea9, 0x21f1),
-    (false, 2, 0, controls_alt::VANILLA, 0x1ea9, 0x21f1),
-    (false, 2, 0, 0, 3, 3),
+/// The extender cases of [`pressed_world`]: xNVSE's disabled controls.
+const PW_EXTENDERS: &[u32] = &[
+    0,
+    controls_alt::RUNNING,
+    controls_alt::AIMING_OR_BLOCKING,
+    controls_alt::JUMPING,
+    controls_alt::WAIT,
+    controls_alt::ENTER_VATS,
+    controls_alt::VANILLA,
 ];
-static PW_EXTENDER_CASES: [u32; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+static PW_EXTENDER_CASES: [u32; 7] = [0, 1, 2, 3, 4, 5, 6];
 const PW_PRESSED_SEEDS: &[u32] = &[1, 2, 3, 4, 5, 6, 7, 8];
-
-/// One of the update's JIP seams (`k`): counted, its words folded, answered as the case says.
-fn pressed_seam(e: &mut Engine, a: &[u32], k: u32) -> Option<u32> {
-    let calls = PW_SEAM_CALLS + 4 * k;
-    let n = e.mem.u32(calls);
-    e.mem.set_u32(calls, n + 1);
-    fold(e, HASH, 0x5ea0_0000 | k, a);
-    match e.mem.u32(PW_SEAM_ANSWER) {
-        2 => None,
-        answer => Some(answer),
-    }
-}
 
 /// The pressed world: [`activation_world`] for `seed`, not under control and let through, with a
 /// reference under the crosshair (`00703350`) whose activate entry points list something in half
 /// the worlds (`005e58f0`), a gamepad in another quarter, and the aim (6), attack (7), jump (0xc), wait (0xf), V.A.T.S. (0x10) and ammo
 /// swap (0x12) controls bound to keys 0x20 to 0x25, each down or not, and pressed or held, by the
-/// seed. `ext` turns the extenders on as [`PW_EXTENDERS`] says. Answers the player.
+/// seed. `ext` disables the controls [`PW_EXTENDERS`] says. Answers the player.
 fn pressed_world(e: &mut Engine, seed: u32, ext: u32) -> u32 {
     let p = activation_world(e, seed, 0, 0);
-    let (jip, answer, users, alt, left, right) = PW_EXTENDERS[ext as usize];
     // Not busy (slots 0x230, 0x4bc, the word +0x108), not grabbing (+0x63c); nothing in the second
     // activation's way (`00568680`, the reference's slot 0x224, the distance tests `00885520`, a
     // weapon out: slot 0x4c8, the reference's process's state: slot 0x610), and its entry points'
@@ -4456,23 +4415,12 @@ fn pressed_world(e: &mut Engine, seed: u32, ext: u32) -> u32 {
     e.mem.set_u8(c + 0x1b94 + 0x1c + 9, 0xff);
     e.mem.set_u8(c + 0x18f8 + 0x26, 0);
     e.mem.set_u8(c + 0x19f8 + 0x26, 0);
-    if jip {
-        e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-    }
-    e.mem.set_u32(PW_SEAM_ANSWER, answer);
-    e.set_hook_users(engine_core::extend::Hook::InteractionDisabled, users);
-    e.on_site_for_test(0x0094_0998, |e, a| pressed_seam(e, a, 0));
-    e.on_site_for_test(0x0094_3279, |e, a| pressed_seam(e, a, 1));
-    e.on_site_for_test(0x0094_38f6, |e, a| pressed_seam(e, a, 2));
-    e.set_controls_alt(alt);
-    e.set_pad_dead_zone_left(left);
-    e.set_pad_dead_zone_right(right);
+    e.set_controls_alt(PW_EXTENDERS[ext as usize]);
     p
 }
 
-/// The player's update with the extenders on: JIP's three seams answering 0, 1 or nothing, xNVSE's
-/// disabled controls one by one (running, aiming, jumping, waiting, V.A.T.S., the vanilla bits),
-/// JIP's changed dead zones; the attack hold.
+/// The player's update with xNVSE's disabled controls one by one (running, aiming, jumping,
+/// waiting, V.A.T.S., the vanilla bits); the attack hold.
 #[test]
 fn game_update_player_update_extenders() {
     Diff::new(entry!(0x0093_e860, player::update(u32, f32)))
@@ -4486,47 +4434,30 @@ fn game_update_player_update_extenders() {
         .assert_same();
 }
 
-/// The pressed world reaches the extenders' arms, on the translation: each JIP seam is asked, each
-/// extender case changes what some seed's update calls (so its arm is reached and read), and the
+/// The pressed world reaches the extenders' arms, on the translation: each extender case
+/// changes what some seed's update calls (so its arm is reached and read), and the
 /// attack hold (`008a6840` or `00474a80`) is reached.
 #[test]
 fn game_update_player_update_extenders_reach_their_arms() {
-    let run = |seed: u32, ext: u32| -> (u32, [u32; 3], bool) {
+    let run = |seed: u32, ext: u32| -> (u32, bool) {
         let mut e = Engine::new_untyped_for_test();
         let p = pressed_world(&mut e, seed, ext);
         e.call(0x0093_e860, &[p, 0x3d88_8889]);
         (
             e.mem.u32(HASH),
-            [0u32, 1, 2].map(|k| e.mem.u32(PW_SEAM_CALLS + 4 * k)),
             pw_seen(&e, 0x008a_6840) || pw_seen(&e, 0x0047_4a80),
         )
     };
-    let runs: Vec<Vec<(u32, [u32; 3], bool)>> = (0..PW_EXTENDERS.len() as u32)
+    let runs: Vec<Vec<(u32, bool)>> = (0..PW_EXTENDERS.len() as u32)
         .map(|ext| PW_PRESSED_SEEDS.iter().map(|&s| run(s, ext)).collect())
         .collect();
     let mut missed = vec![];
-    if !runs[0].iter().any(|r| r.2) {
+    if !runs[0].iter().any(|r| r.1) {
         missed.push("the attack hold".to_string());
     }
     for (ext, cases) in runs.iter().enumerate().skip(1) {
         if !cases.iter().zip(&runs[0]).any(|(r, off)| r.0 != off.0) {
             missed.push(format!("extender case {ext} changes nothing"));
-        }
-    }
-    for k in 0..3 {
-        if !runs[3].iter().any(|r| r.1[k] > 0) {
-            missed.push(format!("JIP's seam {k} is never asked"));
-        }
-    }
-    for answered in [1, 2] {
-        if !runs[answered]
-            .iter()
-            .zip(&runs[3])
-            .any(|(r, none)| r.0 != none.0)
-        {
-            missed.push(format!(
-                "the seams' answer of case {answered} changes nothing"
-            ));
         }
     }
     assert!(missed.is_empty(), "{missed:?}");
@@ -4632,13 +4563,10 @@ fn game_update_controls() {
             Input::Of(&[1, 4, 6, 0xe, 0x10, 0x11, 0x13, 0x14, 0x16, 0x17, 0x1c]),
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[1, 2, 3, 4, 5, 6]),
-            // JIP's left dead zone: the exe's, or changed by `SetDeadZoneLS`.
-            Input::Of(&[0x1ea9, 0x40]),
         ])
         .setup(|e, case| {
             let c = controls_world(e, case.word(2));
             e.mem.set_u8(0x011f_35c8, u8::from(case.word(2) != 1));
-            e.set_pad_dead_zone_left(case.word(3) as i32);
             vec![c, case.word(0), case.word(1)]
         })
         .run()
@@ -4949,14 +4877,9 @@ fn game_update_direct_bodies_are_not_wrapped() {
         0x0055_18a5,
         0x0057_19ed,
         0x0086_fe75,
-        0x0088_c87a,
         0x0088_caeb,
         0x0088_cb97,
         0x0088_cd11,
-        0x0094_0998,
-        0x0094_3279,
-        0x0094_38f6,
-        0x0096_4675,
     ];
     let e = Engine::new_untyped_for_test();
     let inside: Vec<(u32, u32)> = engine_core::extend::all_sites()
@@ -5756,7 +5679,7 @@ const SB_HEAP: u32 = SB + 0x800;
 /// The vtable slots' stand-ins.
 const SB_FN: u32 = 0x00ff_a000;
 /// An extender's block routine in the extenders' code range, where JIP LN's `MenuMode` routine
-/// sits (`jip::overrides` writes it into the `MenuMode` record): not one of the exe's handlers.
+/// sits (it wrote it into the `MenuMode` record): not one of the exe's handlers.
 const SB_ROUTINE: u32 = engine_core::extend::ROUTINE_BASE + 0x1100;
 /// The exe's block table (`g_eventBlockCommandInfos`, `0118e2f0`): the handler word (+0x18) of
 /// each of its 38 records, read from the exe. Types 13 and 14 have none; 28 and 29

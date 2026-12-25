@@ -3,7 +3,7 @@
 //! `ini8-2026-11-16.txt`).
 
 use super::*;
-use crate::mod_files::{ini_value, removed_key, removed_section, section_names, written_profile};
+use crate::mod_files::{ini_value, removed_key, removed_section, written_profile};
 
 /// UTF-16 LE text with its mark, as a test writes a file.
 fn u16le(text: &str) -> Vec<u8> {
@@ -17,22 +17,15 @@ fn u16le(text: &str) -> Vec<u8> {
 const BASE: &str = "[A]\r\nx=1\r\ny=2\r\n[B]\r\nz=3\r\n";
 
 /// ini6 `U16LE ...`: read as text, changed as an ANSI file is, written back as UTF-16 LE with its
-/// mark; the A calls' arguments and answers in the ANSI code page.
+/// mark; the A calls' arguments in the ANSI code page.
 #[test]
 fn a_utf16_le_file_is_read_and_written_as_text() {
     let file = Decoded::of(&u16le(BASE));
     assert_eq!(file.encoding, Encoding::Utf16Le);
     assert!(file.writable);
-    let read = |s: &[u8], k: &[u8]| {
-        ini_value(&file.text, &file.arg(s), &file.arg(k)).map(|v| file.answer(&v))
-    };
+    let read = |s: &[u8], k: &[u8]| ini_value(&file.text, &file.arg(s), &file.arg(k));
     assert_eq!(read(b"A", b"y").unwrap(), b"2");
     assert_eq!(read(b"B", b"z").unwrap(), b"3");
-    let names: Vec<Vec<u8>> = section_names(&file.text)
-        .iter()
-        .map(|n| file.answer(n))
-        .collect();
-    assert_eq!(names, [b"A".to_vec(), b"B".to_vec()]);
     let put = |k: &[u8], v: &[u8]| {
         file.encode(&written_profile(
             &file.text,
@@ -60,16 +53,11 @@ fn a_utf16_le_file_is_read_and_written_as_text() {
     assert_eq!(file.encode(&deleted), u16le("[B]\r\nz=3\r\n"));
 }
 
-/// ini7: a character the code page lacks reads `?` (Windows' best fit is not copied: ini8's
-/// U+0100 reads `A` there), the euro reads 0x80; a write of another key keeps them all.
+/// ini7: a write of another key keeps the characters the code page lacks.
 #[test]
 fn characters_the_code_page_lacks() {
     let text = "[A]\r\nx=1\r\nj=\u{3042}\r\ne=\u{20ac}\r\n[B\u{3042}]\r\nz=3\r\n";
     let file = Decoded::of(&u16le(text));
-    let read = |k: &[u8]| file.answer(&ini_value(&file.text, b"A", k).unwrap());
-    assert_eq!(read(b"j"), b"?");
-    assert_eq!(read(b"e"), b"\x80");
-    assert_eq!(file.answer(&section_names(&file.text)[1]), b"B?");
     let changed = written_profile(&file.text, b"A", b"x", &file.arg(b"5"));
     assert_eq!(
         file.encode(&changed),
@@ -130,7 +118,6 @@ fn files_that_are_not_utf16_le_text() {
         assert_eq!(ini_value(&file.text, b"A", b"y"), None);
         assert_eq!(ini_value(&file.text, b"B", b"z"), None);
     }
-    assert!(section_names(&Decoded::of(&be).text).is_empty());
     let utf8: Vec<u8> = [0xef, 0xbb, 0xbf]
         .iter()
         .chain(BASE.as_bytes())
@@ -151,16 +138,12 @@ fn files_that_are_not_utf16_le_text() {
     assert!(Decoded::of(&[0xff, 0xfe]).mark_only());
 }
 
-/// Code page 1252 both ways: every byte's character and back; the five bytes it leaves out map
-/// to the same code points.
+/// Code page 1252's bytes as characters; the five bytes it leaves out map to the same code points.
 #[test]
-fn code_page_1252_both_ways() {
-    for b in 0u8..=255 {
-        assert_eq!(cp1252_byte(cp1252_char(b)), b, "{b:#04x}");
-    }
+fn code_page_1252_characters() {
+    assert_eq!(cp1252_char(b'A'), 'A');
+    assert_eq!(cp1252_char(0xe4), '\u{e4}');
     assert_eq!(cp1252_char(0x80), '\u{20ac}');
     assert_eq!(cp1252_char(0x9f), '\u{178}');
     assert_eq!(cp1252_char(0x81), '\u{81}');
-    assert_eq!(cp1252_byte('\u{3042}'), b'?');
-    assert_eq!(cp1252_byte('\u{100}'), b'?');
 }

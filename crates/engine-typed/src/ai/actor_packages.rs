@@ -10,8 +10,7 @@
 //! - The heading set in the reference's states 0 and 4 (`008a6a00`).
 //! - `Actor::UnlockLockDoorsProcedure` (`008a6a40`) and `Actor::EvaluatePackage` (`008a6ce0`): the
 //!   door searches around the actor, the package change and its cleanup.
-//! - `Actor::SetAnimAction` (`008a73e0`): the upper-body group's clear and the two JIP LN NVSE
-//!   seams before the process is told.
+//! - `Actor::SetAnimAction` (`008a73e0`): the upper-body group's clear before the process is told.
 //! - The two packages made on the spot (`008a75a0`, type 0x1a at the actor itself; `008a7760`, the
 //!   back-up package).
 //!
@@ -21,8 +20,7 @@
 //! extra data's follower removal and sequence word, the animation groups, the weapon and player
 //! readers, the allocation and `__RTDynamicCast`). `005ac750` stays a call by address, as a fix can
 //! override it. Every slot is called through the slot, and every other callee by address, as the
-//! exe calls it. `SetAnimAction` keeps the translation's two seams (`0x8A7549`, `0x8A7551`) behind
-//! the same hook-user tests.
+//! exe calls it.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The one computed float is the calendar's hour less 1.0 (`FSUB` of the double at `01012070`,
@@ -42,7 +40,6 @@ use super::{
     actor_steps, mobile_object, movement, FAMILY,
 };
 use crate::{animation, crt, dispatch, extra_data, forms, game_update};
-use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_quiet_bits, x87_store32, x87_sub};
@@ -741,9 +738,7 @@ fn change_package(e: &mut Engine, this: Ptr) {
 /// the anim action ([`actor_steps::anim_action`]) is 4, there is no animation or slot-2 value
 /// (`00491040`), `action` is 7, the sequence's anim group (`0048f7f0`, `005f2420`) has the entry 2
 /// in table `011977e0`, or `action` is a weapon one (2, 4 to 6, signed) that the process's weapon
-/// form (slot 0x148, its +8) does not allow (`006450c0`). Before the slot, with users of the hooks,
-/// JIP LN NVSE's ReloadWeapon seam (`0x8A7549`) and SetAnimAction seam (`0x8A7551`, whose answer
-/// skips the slot), each with the actor, the action and the sequence.
+/// form (slot 0x148, its +8) does not allow (`006450c0`).
 pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
     let actor = this.addr();
     let anim = animation_of(e, this);
@@ -846,13 +841,6 @@ pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
         }
     }
     if process_of(e, actor) == 0 {
-        return;
-    }
-    let words = [actor, action as u32, sequence];
-    if e.hook_users(Hook::ReloadWeapon) != 0 {
-        e.site(0x008a_7549, &words);
-    }
-    if e.hook_users(Hook::SetAnimAction) != 0 && e.site(0x008a_7551, &words).is_some() {
         return;
     }
     let process = process_of(e, actor);

@@ -32,7 +32,7 @@
 //! **Extenders.** None of these addresses is wrapped or hooked. JIP LN NVSE writes its own routines
 //! into `ExtraTimeLeft`'s vtable slots 0 and 4 for its keyed data (`0x10158FC`, `0x1015900`): a slot
 //! write, so callers through the vtable reach JIP's routine and `00431ef0` stays the vanilla
-//! `Compare`. JIP calls the limbs' constructor (`00430200`) by address, which reaches it here.
+//! `Compare`.
 
 use super::classes::{self, extra_with_vtable};
 use super::{access, arrays, cell_refs, dispatch, free_when, word_at};

@@ -3284,17 +3284,7 @@ fn draw_rest_in(
         let out_b = frame + 0x80;
         let temp = frame + 0x90;
         typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), 0x34u32, 1u8, crate::word_as(SOURCE_FILE_NAME), 0x221fu32));
-        // The depth clear (0x8751C6). JIP's `ToggleDepthClear` (G128) puts its hook on this call
-        // whenever JIP is in: the seam's answer skips it. Port-added: a skipped clear still marks
-        // the world as drawn for the platform (`engine_core::world_drawn::depth_clear_skipped`;
-        // the clear is where the new lighting and the sun shadows take that mark).
-        let skip_clear = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0087_51c6, &[]).is_some();
-        if skip_clear {
-            engine_core::world_drawn::depth_clear_skipped(e);
-        } else {
-            typed_call!(crate::interface::FAMILY, 0x0071_48c0, crate::interface::methods::interfacemanager_invoke_object_is_kind(e, crate::word_as(interface_arg), 0u32, 4u32));
-        }
+        typed_call!(crate::interface::FAMILY, 0x0071_48c0, crate::interface::methods::interfacemanager_invoke_object_is_kind(e, crate::word_as(interface_arg), 0u32, 4u32));
         if renderer_color_applies(e) {
             let camera = pointer_get(e, this_addr + 0xa0);
             typed_call!(crate::scene::FAMILY, 0x0071_2e60, crate::scene::frame::set_viewport(e, crate::word_as(camera), crate::word_as(CONSTANT_COLOR)));

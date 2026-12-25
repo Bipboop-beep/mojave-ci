@@ -288,13 +288,7 @@ pub fn repair_compatible(e: &mut Engine, form: u32, other: u32) -> bool {
         return false;
     }
     let kind = super::record_streams::component_form_type_of(e, other);
-    let answer = if e.hook_users(engine_core::extend::Hook::CheckUniqueItem) != 0 {
-        e.site(0x0047_bbec, &[form, kind])
-    } else {
-        None
-    };
-    let candidate =
-        answer.unwrap_or_else(|| super::record_streams::component_form_type_of(e, form));
+    let candidate = super::record_streams::component_form_type_of(e, form);
     if candidate != kind || e.vcall(form, 0x94, &args![]).bool() {
         return false;
     }

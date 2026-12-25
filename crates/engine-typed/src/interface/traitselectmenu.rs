@@ -131,8 +131,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
     }
     if gamepad_active(e) && gamepad_active(e) {
         let x = i32::from(e.global::<u16>(STICK_X) as i16);
-        // The dead zones: the exe's (immediates `0x7E7F82` and `0x7E7FAD`) unless JIP LN NVSE's
-        // `SetDeadZoneLS` and `SetDeadZoneRS` rewrote them.
+        // The dead zones: the exe's (immediates `0x7E7F82` and `0x7E7FAD`).
         let _moved_x = typed_call!(
             crate::dispatch::FAMILY,
             0x00ec_7d40,
@@ -140,7 +139,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .i32()
-            > e.pad_dead_zone_left();
+            > 0x1ea9;
         let y = i32::from(e.global::<u16>(STICK_Y) as i16);
         let _moved_y = typed_call!(
             crate::dispatch::FAMILY,
@@ -149,7 +148,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .i32()
-            > e.pad_dead_zone_right();
+            > 0x21f1;
     }
     let checkmark = |e: &Engine| e.mem.u32(base + 0x6c);
     if e.mem.i32(base + CHECKED) != -1 && checkmark(e) != 0 {

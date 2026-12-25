@@ -2007,17 +2007,6 @@ fn setup_warp_body(e: &mut Engine, s: u32) -> WarpBody {
         ..Ret::default()
     });
 
-    // JIP ToggleNoZPosReset seam 00629006: scenarios 4 (None), 5 (Some(0)), 6 (Some(1))
-    if matches!(s, 4..=6) {
-        e.set_jip_patches(jip_patches::INSTALLED);
-        let ans: engine_core::extend::SiteFn = match s {
-            4 => |_, _| None,
-            5 => |_, _| Some(0),
-            _ => |_, _| Some(1),
-        };
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), ans);
-    }
-
     WarpBody {
         this,
         reference,
@@ -2027,7 +2016,7 @@ fn setup_warp_body(e: &mut Engine, s: u32) -> WarpBody {
 }
 
 #[test]
-fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
+fn loaded_area_bound_warp_body_covers_group_and_single_x87_paths() {
     Diff::new(entry!(
         0x0062_8f90,
         unplaced_a_006::loaded_area_bound_warp_body(Ptr, u32, u32)
@@ -2042,7 +2031,7 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
     .family_with_doubles(&FORMS)
     .family_with_doubles(&PATHING)
     .family_with_doubles(&SCENE)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let s = case.word(0);
         let WarpBody {

@@ -1,8 +1,7 @@
 //! Batch ai-004, the actor's items (`engine_typed::ai::actor_p2_items`) against their
 //! translations: the trap record's vector and flag helpers, the weapon condition effects and their
 //! node key, `Actor::DamageEquipment` with the weapon's flag 8, and the container changes' queries
-//! (the worn armor, the item's weight, the item query with JIP's LockEquipment seam off and on, the
-//! base form query and the best food).
+//! (the worn armor, the item's weight, the item query, the base form query and the best food).
 //!
 //! One world: an actor and its process (each with its own vtable of stand-in slots answering the
 //! word the world sets), the player, a weapon and an armor form, a worn entry and the exe's
@@ -12,7 +11,6 @@
 //! which run for real. Each test's cases are scenarios, one per branch; only `DamageEquipment`, whose
 //! x87 difference and compares follow the precision, runs under both control words.
 
-use engine_core::extend::Hook;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::OTHER_THREADS;
@@ -46,7 +44,6 @@ const PERCENT: u32 = 17;
 
 const PLAYER: u32 = 0x011d_ea3c;
 const VATS_STATE: u32 = 0x011f_2258;
-const LOCKED: u32 = 0x10c4_ed00;
 
 fn ret(word: u32) -> Ret {
     Ret {
@@ -537,10 +534,9 @@ fn actor_p2_items_container_queries() {
     .assert_same();
 }
 
-/// The item query without changes and with them, the seam's hook without users, and with a user
-/// whose handler answers (a locked item) and one that lets the call through.
+/// The item query without changes and with them.
 #[test]
-fn actor_p2_items_item_query_and_lock_equipment_seam() {
+fn actor_p2_items_item_query() {
     Diff::new(entry!(
         0x0089_1c80,
         actor_p2_items::query_item(Ptr, Ptr) -> u32
@@ -548,22 +544,11 @@ fn actor_p2_items_item_query_and_lock_equipment_seam() {
     .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     .control_words(&[OTHER_THREADS])
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Flag])
     .setup(|e, case| {
         let w = world(e);
-        let scenario = case.word(0);
-        e.mem
-            .set_u32(w.actor + 0x44, u32::from(scenario != 0) * 0x0c4a_0000);
+        e.mem.set_u32(w.actor + 0x44, case.word(0) * 0x0c4a_0000);
         set(e, QUERY, 4);
-        if scenario >= 2 {
-            e.set_hook_users(Hook::LockEquipment, 1);
-            e.on_site_for_test(0x0089_1c86, |e, a| {
-                (e.mem.u32(a[1]) == LOCKED).then_some(0x5151)
-            });
-        }
-        if scenario == 2 {
-            e.mem.set_u32(w.weapon, LOCKED);
-        }
         vec![w.actor, w.weapon]
     })
     .run()

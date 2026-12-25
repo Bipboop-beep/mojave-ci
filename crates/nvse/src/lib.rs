@@ -6,7 +6,7 @@
 //! - I-2 [`table`]: the script command table in guest memory, as xNVSE builds it (the exe's 0x280
 //!   records, xNVSE's padding to `0x1400`, its 654 commands), and the engine's
 //!   [`ScriptTables`](engine_core::extend::ScriptTables) moved onto it, the analogue of xNVSE
-//!   patching the exe's 19 immediates; a plugin built in (`crates/jip`) grows it to its own
+//!   patching the exe's 19 immediates; a plugin built in grows it to its own
 //!   opcodes and writes its records there, as xNVSE registers a plugin DLL's commands.
 //! - I-3 [`context`]: the script context xNVSE keeps per thread around `ScriptRunner::Run` and
 //!   `InitActionList`, and the line `EvaluateLine` is running.

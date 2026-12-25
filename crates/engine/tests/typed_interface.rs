@@ -5777,7 +5777,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00ed_dd7d),
     ("wrapped", 0x00ee_1700),
     // Only the wrapped family holds these: every caller goes by address, so no other family loses its direct calls.
-    ("wrapped", 0x0041_8b10),
     ("wrapped", 0x0044_6b50),
     ("wrapped", 0x0044_8cc0),
     ("wrapped", 0x0045_dfe0),
@@ -5798,8 +5797,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0050_de20),
     ("wrapped", 0x0050_f9e0),
     ("wrapped", 0x0051_8f00),
-    ("wrapped", 0x0052_5980),
-    ("wrapped", 0x0052_5a90),
     ("wrapped", 0x0052_5b20),
     ("wrapped", 0x0052_82d0),
     ("wrapped", 0x0058_3560),
@@ -5813,7 +5810,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x005e_3630),
     ("wrapped", 0x005e_4810),
     ("wrapped", 0x0060_1c30),
-    ("wrapped", 0x0060_47c0),
     ("wrapped", 0x0061_55f0),
     ("wrapped", 0x0061_9820),
     ("wrapped", 0x0061_a380),
@@ -5824,18 +5820,13 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0065_1b50),
     ("wrapped", 0x006d_d6f0),
     ("wrapped", 0x0070_06c0),
-    ("wrapped", 0x0072_8d60),
     ("wrapped", 0x0075_6490),
-    ("wrapped", 0x0075_e650),
     ("wrapped", 0x0075_eac0),
     ("wrapped", 0x0076_bfe0),
     ("wrapped", 0x0077_2d10),
-    ("wrapped", 0x0077_a480),
-    ("wrapped", 0x0077_a5b0),
     ("wrapped", 0x0078_0140),
     ("wrapped", 0x0078_0c50),
     ("wrapped", 0x0078_0d60),
-    ("wrapped", 0x0078_2620),
     ("wrapped", 0x0078_38a0),
     ("wrapped", 0x0078_ac60),
     ("wrapped", 0x007a_cb60),
@@ -5851,7 +5842,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0088_2b90),
     ("wrapped", 0x0088_3240),
     ("wrapped", 0x0088_3800),
-    ("wrapped", 0x008a_8dd0),
     ("wrapped", 0x008b_ca90),
     ("wrapped", 0x008c_1f80),
     ("wrapped", 0x008d_4e80),
@@ -5904,7 +5894,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("topic_search", 0x0061_a310),
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.
-    ("interface", 0x0073_04b0),
     ("scripts", 0x005a_a1a0),
     ("havok", 0x00c6_5a80),
     ("havok", 0x00d5_3a80),
@@ -7058,12 +7047,6 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
             "a collision member compared in `process/bones.rs`; its typed body keeps `e.site` at its \
              seam",
         ),
-        (
-            0x0093_e860,
-            "`PlayerCharacter::Update`, a game update member answered in `game_update/frame.rs`; its \
-             typed body keeps `e.site` at JIP LN's three sites in it (00940998, 00943279, 009438f6), \
-             the only extender sites in 0093e860..0094421d",
-        ),
     ];
     // Compared, not answered: `process/bones.rs` sorts the interpolators by it for the off-by-default
     // `NV_PAR_BONES` and still calls it through the slot; kNVSE, which overrides it, is not built in.
@@ -7245,84 +7228,6 @@ fn family_sources(name: &str) -> Vec<String> {
         .collect()
 }
 
-/// The calls the translations mark as a hooked function's caller (`e.mark_caller(hook, seam)` in
-/// the translated crates' sources), as the hook's name and the seam as written there.
-fn translation_marks() -> &'static [(String, String)] {
-    static MARKS: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
-    MARKS.get_or_init(|| {
-        let mut marks = Vec::new();
-        for text in translations() {
-            if !text.contains(".mark_caller(") {
-                continue;
-            }
-            for call in bare_code(text).split(".mark_caller(").skip(1) {
-                if let Some((hook, seam)) = call.split(')').next().and_then(|w| w.rsplit_once(','))
-                {
-                    marks.push((hook_name(hook).to_string(), seam.to_string()));
-                }
-            }
-        }
-        marks
-    })
-}
-
-/// The translated crates' sources.
-fn translations() -> &'static [String] {
-    static SOURCES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    SOURCES.get_or_init(|| {
-        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut files = Vec::new();
-        for entry in std::fs::read_dir(&crates)
-            .expect("the crates folder")
-            .flatten()
-        {
-            if entry
-                .file_name()
-                .to_string_lossy()
-                .starts_with("engine-fallout-")
-            {
-                rust_files(&entry.path().join("src"), &mut files);
-            }
-        }
-        files
-            .iter()
-            .map(|f| std::fs::read_to_string(f).unwrap_or_else(|why| panic!("{f:?}: {why}")))
-            .collect()
-    })
-}
-
-/// The marks a body (without its spaces) takes (`e.take_caller_mark(seam)`), if it takes any.
-fn taken_marks(body: &str) -> Option<Vec<String>> {
-    let marks: Vec<String> = body
-        .split(".take_caller_mark(")
-        .skip(1)
-        .filter_map(|call| Some(call.split_once(')')?.0.to_string()))
-        .collect();
-    (!marks.is_empty()).then_some(marks)
-}
-
-/// The marks each translated function takes, by its address.
-fn translation_takes() -> &'static std::collections::HashMap<u32, Vec<String>> {
-    static TAKES: std::sync::OnceLock<std::collections::HashMap<u32, Vec<String>>> =
-        std::sync::OnceLock::new();
-    TAKES.get_or_init(|| {
-        translations()
-            .iter()
-            .filter(|text| text.contains(".take_caller_mark("))
-            .flat_map(|text| text.split("Translated from ").skip(1))
-            .filter_map(|body| {
-                let start = u32::from_str_radix(body.get(..8)?, 16).ok()?;
-                Some((start, taken_marks(&bare_code(body))?))
-            })
-            .collect()
-    })
-}
-
-/// A hook's name without its path (`Hook::RemoveAmmo`, `engine_core::extend::Hook::RemoveAmmo`).
-fn hook_name(path: &str) -> &str {
-    path.rsplit("::").next().unwrap_or(path)
-}
-
 /// Text with no comments and no whitespace: each line's code up to its `//`.
 fn bare_code(s: &str) -> String {
     s.lines()
@@ -7416,11 +7321,9 @@ fn called_names(body: &str) -> std::collections::HashSet<&str> {
 }
 
 /// Whether the typed body of `start` (its text from its `Typed from` mark to the next mark) calls
-/// `e.site` at `seam`, or marks its call there as the caller of a hooked function
-/// (`e.mark_caller(hook, seam)`, a seam around a call) with the hook the seam's translation marks
-/// it with ([`translation_marks`]): with the address or a constant holding it, or through a
-/// function of the family's sources that calls `e.site`, or a function that does, and is given the
-/// address or holds it, or
+/// `e.site` at `seam`: with the address or a constant holding it, or through a function of the
+/// family's sources that calls `e.site`, or a function that does, and is given the address or
+/// holds it, or
 /// through a table of the family's sources with a row `site: <seam>,` that the code reads as
 /// `e.site(spec.site, ..)`. Comments don't count: the text read is each line's code up to its `//`.
 fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
@@ -7443,17 +7346,6 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
             text.contains(&format!(".site({n},"))
                 || (text.contains(".site(spec.site,") && in_table(n))
                 || text.contains(&format!(".site({n})"))
-                || text.split(".mark_caller(").skip(1).any(|call| {
-                    call.split(')')
-                        .next()
-                        .and_then(|words| words.rsplit_once(','))
-                        .is_some_and(|(hook, at)| {
-                            at == n
-                                && translation_marks().iter().any(|(marked, seam)| {
-                                    marked == hook_name(hook) && names[..2].contains(seam)
-                                })
-                        })
-                })
         })
     };
     let mark = format!("Typed from {start:08x}");
@@ -7465,12 +7357,6 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
     }) else {
         return false;
     };
-    // At its entry a hooked function takes its caller's mark, as its translation does.
-    if seam == start
-        && taken_marks(&body).is_some_and(|m| translation_takes().get(&start) == Some(&m))
-    {
-        return true;
-    }
     let mut pending = vec![body.as_str()];
     let mut visited = std::collections::HashSet::new();
     while let Some(body) = pending.pop() {
@@ -7519,28 +7405,21 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         // Checked 2026-12-22 for the conversions of #69, #103 and #109: each address reaches its
         // `e.site` call under the translation's condition.
         (0x0046_3855, "forms"),
-        (0x0047_bbec, "forms"),
-        (0x0048_2f7f, "forms"),
         (0x004a_c645, "cell_refs"),
         (0x004a_ccf1, "cell_refs"),
         (0x004a_f0de, "cell_refs"),
         (0x004d_4c11, "forms"),
         (0x004e_400e, "cell_refs"),
         (0x0050_da73, "forms"),
-        (0x0050_fe8b, "forms"),
         (0x0051_2f3d, "forms"),
         (0x0051_2faf, "forms"),
         (0x0052_4014, "forms"),
         (0x0052_48ef, "forms"),
-        (0x0055_5c20, "forms"),
         (0x0055_a488, "cell_refs"),
-        (0x0055_d520, "cell_refs"),
         (0x0056_74d5, "cell_refs"),
         (0x0056_a30a, "cell_refs"),
         (0x0057_318e, "cell_refs"),
         (0x0057_3194, "cell_refs"),
-        (0x0057_3512, "cell_refs"),
-        (0x0057_3673, "cell_refs"),
         (0x0057_3fe8, "cell_refs"),
         (0x0057_445b, "cell_refs"),
         (0x0057_5a7f, "cell_refs"),
@@ -7550,22 +7429,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x005e_b79b, "forms"),
         (0x005f_a977, "forms"),
         (0x005f_b122, "forms"),
-        (0x0060_6540, "forms"),
-        (0x0060_678f, "forms"),
         (0x0061_cd16, "forms"),
         (0x0061_ceee, "forms"),
         (0x0061_d041, "forms"),
         (0x0061_e086, "forms"),
-        (0x0061_f184, "forms"),
         (0x0070_b285, "interface"),
-        (0x0070_d642, "interface"),
         (0x0070_e5fe, "interface"),
-        (0x0072_74e1, "interface"),
-        (0x0072_7975, "interface"),
         (0x0072_880d, "interface"),
-        (0x0072_8933, "interface"),
-        (0x0072_89ff, "interface"),
-        (0x0072_8a0c, "interface"),
         (0x0072_8e10, "interface"),
         (0x0072_94dc, "interface"),
         (0x0072_9616, "interface"),
@@ -7573,7 +7443,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0074_1705, "interface"),
         (0x0077_53b8, "interface"),
         (0x0077_57b1, "interface"),
-        (0x0077_5b9b, "interface"),
         (0x0077_7123, "interface"),
         (0x0077_765a, "interface"),
         (0x0078_a79b, "interface"),
@@ -7581,47 +7450,32 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0079_74cc, "interface"),
         (0x0079_9861, "interface"),
         (0x0079_df73, "interface"),
-        (0x0079_eba1, "interface"),
         (0x007a_9aee, "interface"),
         (0x007a_9c45, "interface"),
         (0x007a_a80f, "interface"),
-        (0x007e_66a0, "interface"),
         (0x007e_6f04, "interface"),
-        (0x007e_88b6, "interface"),
         (0x007e_ce32, "interface"),
-        (0x007f_54b1, "interface"),
         (0x0081_c095, "magic"),
         (0x0083_ad97, "audio"),
         (0x0085_762b, "forms"),
         (0x008d_5003, "ai"),
         (0x008d_535f, "ai"),
         (0x008d_aa6f, "ai"),
-        (0x0090_01c6, "ai"),
-        (0x0091_559d, "ai"),
         (0x0093_1384, "ai"),
         (0x0093_13ec, "ai"),
         (0x0093_4ac8, "ai"),
         (0x0093_9258, "ai"),
-        (0x0093_b80a, "ai"),
         (0x0093_b87f, "ai"),
-        (0x0093_bf22, "ai"),
         (0x0093_db69, "ai"),
         (0x0094_59ed, "ai"),
-        (0x0094_5a28, "ai"),
-        (0x0094_6310, "ai"),
         (0x0094_7dd2, "ai"),
-        (0x0094_a34e, "ai"),
         (0x0094_a93c, "ai"),
         (0x0094_a95f, "ai"),
         (0x0094_ab59, "ai"),
         (0x0094_ab88, "ai"),
-        (0x0094_cb35, "ai"),
         (0x0094_e4a1, "ai"),
         (0x0094_e5f6, "ai"),
-        (0x0095_2c69, "ai"),
-        (0x0095_2f6b, "ai"),
         (0x0095_400f, "ai"),
-        (0x0099_9857, "ai"),
         (0x009a_ca23, "ai"),
         (0x009a_cec6, "ai"),
         (0x009a_d2c5, "ai"),
@@ -7633,20 +7487,15 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x009c_6d3d, "ai"),
         (0x009d_10f3, "ai"),
         (0x009e_e367, "ai"),
-        // JIP MiniMap refreshes markers before the objective walk.
-        (0x0060_f13a, "forms"),
         (0x00ec_c46b, "crt"),
         // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
         (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
-        (0x0066_ee72, "forms"),
         (0x0080_ea39, "magic"),
         (0x0080_eca8, "magic"),
         (0x0081_5ee6, "magic"),
         (0x0081_6519, "magic"),
         (0x00850398, "save"),
-        (0x00494e19, "animation"),
-        (0x005aeb66, "scripts"),
         (0x005aebb1, "scripts"),
         (0x005aed78, "scripts"),
         (0x005aeda0, "scripts"),
@@ -7672,8 +7521,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x008497cd, "save"),
         (0x0086b386, "main"),
         (0x0087055e, "main"),
-        (0x00966af9, "ai"),
-        (0x009c20bf, "ai"),
         (0x0072d661, "interface"),
         (0x0072d8b4, "interface"),
         (0x0072f33d, "interface"),
@@ -7694,20 +7541,15 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0087a12a, "dispatch"),
         (0x00cd3fdd, "havok"),
         (0x00cd4468, "havok"),
-        (0x00452737, "cell_refs"),
-        (0x006295e9, "env"),
-        (0x008751c6, "main"),
         (0x009b_7e14, "ai"),
         (0x009b_ad76, "ai"),
         // JIP LN NVSE's muzzle-flash fade hook, kept behind FIXES with `e.site`.
         (0x009b_b906, "ai"),
         (0x006b_10a3, "pathing"),
-        (0x0063_4b30, "sky"),
         // Wind sampling keeps both FIXES sites and SetCurrentClimate checks INSTALLED.
         (0x0063_c4d6, "sky"),
         (0x0063_c52c, "sky"),
         (0x0063_c918, "sky"),
-        (0x0063_d4f5, "sky"),
         (0x0063_e705, "sky"),
         (0x0063_f385, "sky"),
         (0x0063_f3f7, "sky"),
@@ -7717,23 +7559,16 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_e421, "cell_refs"),
         (0x0054_e4e1, "cell_refs"),
         (0x00c6_5b5b, "collision"),
-        (0x00a1_c573, "dispatch"),
-        (0x00a1_f2f9, "dispatch"),
         (0x00a1_54dd, "dispatch"),
         (0x00a1_b032, "dispatch"),
         (0x00a1_f035, "dispatch"),
         (0x00a0_8718, "dispatch"),
         (0x00a0_871c, "dispatch"),
-        (0x006f_6df1, "distant_terrain"),
         (0x006f_67d7, "distant_terrain"),
         (0x006f_eeea, "distant_terrain"),
         (0x00a7_d6e2, "geometry"),
         (0x0055_18a5, "game_update"),
         (0x0086_fe75, "game_update"),
-        (0x0094_0998, "game_update"),
-        (0x0094_3279, "game_update"),
-        (0x0094_38f6, "game_update"),
-        (0x0096_4675, "game_update"),
         (0x00ae_acaa, "game_sound"),
         (0x0041_1978, "extra_data"),
         (0x0041_2675, "extra_data"),
@@ -7768,8 +7603,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0077_04ae, "hud"),
         (0x0077_0b0e, "hud"),
         (0x0077_14da, "hud"),
-        (0x0077_951e, "hud"),
-        (0x0077_955d, "hud"),
         (0x0070_535c, "interface"),
         (0x0071_d0d2, "interface"),
         (0x0079_0461, "interface"),
@@ -7780,7 +7613,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007b_5ced, "interface"),
         (0x007b_5dad, "interface"),
         (0x007b_58db, "interface"),
-        (0x007a_becc, "interface"),
         (0x007a_c179, "interface"),
         (0x007b_800e, "interface"),
         (0x007b_d47d, "interface"),
@@ -7791,8 +7623,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007f_c4da, "interface"),
         // JIP H03 extends the preview scene light when installed.
         (0x007f_d49f, "interface"),
-        // JIP SetTerminalModel can replace the cached model before loading.
-        (0x007f_ef0b, "interface"),
         (0x0076_717a, "interface"),
         (0x0076_74b0, "interface"),
         (0x007d_0b17, "interface"),
@@ -7809,33 +7639,19 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0059_3fbc, "scripts"),
         (0x0059_49d4, "scripts"),
         (0x005a_cb9d, "scripts"),
-        (0x005b_46aa, "scripts"),
         (0x005b_4dbc, "scripts"),
         (0x005b_54e7, "scripts"),
-        // The worn-items renewal of the combat style command: JIP LN NVSE's
-        // LockEquipment seam around its call, kept with e.site and the caller mark.
-        (0x005c_d736, "scripts"),
-        (0x0060_f4a9, "scripts"),
-        (0x005a_c763, "script_lines"),
-        (0x005a_c782, "script_lines"),
-        (0x005a_c78a, "script_lines"),
         (0x005a_cd0d, "script_lines"),
         (0x005e_0dd1, "script_lines"),
-        (0x005e_0ec9, "script_lines"),
         (0x005e_0fbe, "script_lines"),
         (0x005e_16c3, "script_lines"),
-        (0x005e_1716, "script_lines"),
         (0x005e_1a23, "script_lines"),
         (0x005e_1f0b, "script_lines"),
         (0x005e_2329, "script_lines"),
         (0x0087_de3f, "ai"),
         (0x0087_f427, "ai"),
         (0x0088_1a9c, "ai"),
-        (0x008a_7549, "ai"),
-        (0x008a_7551, "ai"),
-        (0x008a_86b0, "ai"),
         (0x008a_b6d9, "ai"),
-        (0x008a_d471, "ai"),
         (0x0089_abdc, "ai"),
         (0x0089_b455, "ai"),
         (0x0089_d2ff, "ai"),
@@ -7843,26 +7659,20 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0089_e790, "ai"),
         (0x0089_f351, "ai"),
         (0x008a_04b2, "ai"),
-        (0x008a_0963, "ai"),
         (0x008a_0dab, "ai"),
         (0x008a_1291, "ai"),
         (0x008a_131d, "ai"),
         (0x008a_147c, "ai"),
-        (0x008a_152d, "ai"),
         (0x008a_19cf, "ai"),
         (0x008b_0fbf, "ai"),
-        (0x0088_c74e, "ai"),
-        (0x0088_c87a, "ai"),
         (0x0088_caeb, "ai"),
         (0x0088_cb97, "ai"),
         (0x0088_cd11, "ai"),
         (0x0088_dcdc, "ai"),
         (0x0088_ebaa, "ai"),
-        (0x0089_1c86, "ai"),
         (0x008c_227f, "ai"),
         (0x008c_17d9, "ai"),
         (0x008c_1959, "ai"),
-        (0x008c_49b7, "ai"),
         (0x008c_7c4e, "ai"),
         (0x008c_7e18, "ai"),
         // JIP G42 supplies the move-away distance for the two back-up point queries.
@@ -7892,8 +7702,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_9787, "cell_refs"),
         (0x005c_453c, "scripts"),
         (0x005c_47b6, "scripts"),
-        (0x005c_6b8b, "scripts"),
-        (0x00c7_c151, "havok"),
         (0x0047_667d, "forms"),
         (0x0099_51b3, "ai"),
         (0x009f_50c4, "ai"),
@@ -7910,17 +7718,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0082_d416, "main"),
         (0x0082_d8ca, "main"),
         // The unplaced bodies keep these hooks at the corresponding extension points.
-        (0x0057_515a, "forms"),  // xNVSE dropped item
-        (0x0062_4958, "havok"),  // JIP reference query
-        (0x0062_9006, "havok"),  // JIP collidable query
-        (0x0064_570f, "forms"),  // JIP NPC weapon perks
-        (0x00e7_4c3c, "render"), // JIP device reset
+        (0x0057_515a, "forms"), // xNVSE dropped item
+        (0x0062_4958, "havok"), // JIP reference query
+        (0x0064_570f, "forms"), // JIP NPC weapon perks
         // JIP LN NVSE's hooks in the IK commands, the garbage collector, the task pump and the
         // character controller.
         (0x005b_6ca6, "scripts"),
         (0x0086_80a4, "garbage"),
-        (0x0087_ce34, "task_queue"),
-        (0x00c6_d4e4, "havok"),
         (0x00c7_2ea3, "havok"),
         // The functions a script extender or a game patch takes over or joins: each native body asks at
         // the same point as its translation.
@@ -7929,13 +7733,9 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x004b_f630, "wrapped"),
         (0x004c_a200, "wrapped"),
         (0x005a_f3f0, "wrapped"),
-        (0x0060_47c0, "wrapped"),
         (0x0078_0b09, "wrapped"),
-        (0x008a_8dd0, "wrapped"),
         (0x0095_f7fe, "wrapped"),
-        (0x0098_6c79, "wrapped"),
         (0x009b_6335, "wrapped"),
-        (0x009d_a8e3, "wrapped"),
         (0x00c4_4405, "wrapped"),
     ];
     let e = Engine::new_untyped_for_test();
@@ -16209,18 +16009,12 @@ fn quantity_menu_do_click_diff() {
         &[Arg::Ptr, Arg::Small, Arg::Word],
         CALLEES,
         &[0x0070_7af0],
-        &[0, 1],
-        |e, jip| {
+        &[0],
+        |e, _| {
             // The result callback a stand-in, and the open menu an object: the callback branch
             // runs instead of stopping on the arena's random callback word.
             e.mem.set_u32(0x011d_a614, arena::CODE + 0x40);
             e.mem.set_u32(0x011d_a618, arena::object(3));
-            // JIP's `ShowQuantityMenu` seam at 0x7ABECC: with JIP installed and a handler
-            // answering, its routine runs and the exe's callback is skipped.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-                e.on_site_for_test(0x007a_becc, |_, _| Some(0));
-            }
         },
     )
     .max_cases(32)

@@ -11,7 +11,7 @@
 //! reference's changed test and process, and the CRT's `atol` and `atof`.
 
 use engine as _;
-use engine_core::extend::{jip_patches, Hook};
+use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -386,14 +386,12 @@ fn script_world(e: &mut Engine, code: &[u8], magic_effect: bool) -> World {
 const SEEN: u32 = CONFIG + 0x80;
 
 /// The extenders' seams in these functions, when `on`: JIP LN's kept failed scripts (its three
-/// jumps), the seams before a block type's and a command's handler (xNVSE and JIP zero the
-/// result there), and JIP LN's script wait at the run's start and at a block's test (which here
-/// makes the test itself for block type 3, as a resumed wait does). xNVSE's wraps over the four
+/// jumps), and the seams before a block type's and a command's handler (xNVSE and JIP zero
+/// the result there). xNVSE's wraps over the four
 /// functions themselves are not in these runs: a wrap goes over the typed base when the families
 /// are registered, which a setup can't do; every call into them stays by address (`e.call`), so a
 /// wrap is reached as before.
 fn extenders(e: &mut Engine, on: bool) {
-    e.set_hook_users(Hook::ScriptWait, u32::from(on));
     if on {
         e.set_jip_patches(
             jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::NO_FAILED_SCRIPT_LOCKS,
@@ -409,20 +407,6 @@ fn extenders(e: &mut Engine, on: bool) {
                 None
             });
         }
-        e.on_site_for_test(0x005e_0ec9, |e, w| {
-            e.mem.set_u32(SEEN + 4, w[0]);
-            e.mem.set_u32(SEEN + 8, w[1]);
-            None
-        });
-        e.on_site_for_test(0x005e_1716, |e, w| {
-            if w[1] == 3 {
-                let length = e.mem.u32(w[5]);
-                e.mem.set_u32(w[5], length.wrapping_add(w[6]));
-                return Some(1);
-            }
-            e.mem.set_u32(SEEN + 12, w[0] ^ w[2] ^ w[3] ^ w[4] << 4);
-            None
-        });
     }
 }
 

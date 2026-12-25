@@ -1937,15 +1937,6 @@ fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: Wea
     let mut best_out_of_range_weapon = 0u32;
     let mut best_in_range = 0.0f32;
     let mut index = 0u32;
-    // The seam before the loop (`0x999857`, ADR-0016): JIP LN NVSE's LockEquipment hook, asked
-    // with the attacker, the acquired item and the list; for an attacker whose equipment a
-    // script locked it keeps only the held weapon (it cuts the list's count itself) and answers
-    // the index the loop starts at. While the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::LockEquipment) != 0 {
-        if let Some(start) = e.site(0x0099_9857, &[attacker, acquired, weapons]) {
-            index = start;
-        }
-    }
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapons)) {
         let entry = typed_call!(
             crate::pathing::FAMILY,

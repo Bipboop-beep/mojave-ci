@@ -625,11 +625,6 @@ pub fn load_description(e: &mut Engine, description: Ptr, form: Ptr, wanted: u32
         return;
     }
     e.mem.set_u32(OWNER, description.addr());
-    if e.hook_users(engine_core::extend::Hook::GetDescription) != 0
-        && e.site(0x0048_2f7f, &[description.addr()]).is_some()
-    {
-        return;
-    }
     typed_call!(
         magic::FAMILY,
         0x0040_37f0,

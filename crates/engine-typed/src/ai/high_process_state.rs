@@ -46,14 +46,6 @@ pub fn high_process_enter_combat(
     flag_11: u8,
     word_12: u32,
 ) -> bool {
-    // The seam at its entry (`0x9001C6`, ADR-0016): JIP LN NVSE's StartCombat hook, asked with the
-    // actor; an answer returns false (an actor a script disabled combat for). While the hook has
-    // no user: one load.
-    if e.hook_users(engine_core::extend::Hook::StartCombat) != 0
-        && e.site(0x0090_01c6, &[actor]).is_some()
-    {
-        return false;
-    }
     let base = this.addr();
     let run_once = e
         .vcall(base, PROCESS_SLOT_GET_RUN_ONCE_PACKAGE, &args![])

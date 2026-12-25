@@ -414,7 +414,7 @@ fn jip_before_main(e: &mut Engine) {
 /// The process lists' time refresh at start-up (`0x86B1EE`, `CALL 0x00970D50` on the process
 /// lists `0x011E0E80`). JIP LN NVSE's D02 (its `PostLoad`: `SAFE_WRITE_BUF(0x86B1EE, 5-byte NOP)`)
 /// removes this call and makes it at its deferred start instead (`DeferredInit`'s
-/// `ThisCall(0x970D50, ProcessManager::Get())`, the `jip` crate's `cosave::refresh_process_time`).
+/// `ThisCall(0x970D50, ProcessManager::Get())`).
 /// JIP does both whenever it is loaded, so the seam is asked while JIP answers "installed" (the
 /// same condition as the deferred call), with no words; true when JIP's handler takes the call
 /// away. Without JIP: one load, the exe's call.
@@ -5092,7 +5092,7 @@ mod tests {
                 assert!(a.is_empty());
                 let n = e.mem.u32(ASKED);
                 e.mem.set_u32(ASKED, n + 1);
-                // JIP's write (the handler in `jip`'s `game_patches/gb.rs`).
+                // JIP's write.
                 e.mem.set_u32(SKILL_MAX, 0x4120_0000);
                 None
             });

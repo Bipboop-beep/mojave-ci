@@ -142,21 +142,12 @@ terms, whose notice must be kept:
   [crates/nvse/LICENSE-algohol](crates/nvse/LICENSE-algohol)), and the MT19937 generator in
   `src/mt19937.rs` from Makoto Matsumoto's and Takuji Nishimura's reference code (BSD 3-clause
   licence: [crates/nvse/LICENSE-mt19937](crates/nvse/LICENSE-mt19937)).
-- `crates/jip` translates parts of JIP LN NVSE 57.30 (jazzisparis; GPL-3.0) and, in
-  `src/cosave.rs`, JohnnyGuitar NVSE's corrections of JIP's co-save (carxt and its contributors;
-  LGPL-2.1, used here under the GPL-3.0 as its section 3 allows); see
-  [crates/jip/NOTICE](crates/jip/NOTICE). Where a fix of JIP's changes one of the engine's own
-  functions it is written into that function and marked there: two null pointer checks, in
-  `crates/engine-bs/src/units/bsshader/bsshaderlightingproperty.rs`,
+- The engine crates hold parts translated from JIP LN NVSE 57.30 (jazzisparis; GPL-3.0); see
+  [crates/engine-core/NOTICE-jip](crates/engine-core/NOTICE-jip). Where a fix of JIP's changes
+  one of the engine's own functions it is written into that function and marked there: two null
+  pointer checks, in `crates/engine-bs/src/units/bsshader/bsshaderlightingproperty.rs`,
   `crates/engine-core/src/typed/leaf.rs` and `crates/engine-typed/src/draw/lights.rs`.
   `crates/host/src/scene_light.rs` takes structure layouts from JIP's headers.
-- The regular expression engine of JIP's `sv_RegexMatch`, `sv_RegexSearch` and
-  `sv_RegexReplace`, `crates/jip/src/ecma_regex.rs`, is derived from the Microsoft C++ Standard
-  Library's `<regex>` (MSVC 14.44, as compiled into JIP LN NVSE 57.30's `jip_nvse.dll`),
-  translated to Rust and modified to keep only the `char` and ECMAScript paths and to answer as
-  that DLL does (Microsoft Corporation, Apache-2.0 WITH LLVM-exception). The copyright line,
-  licence and changes are in [crates/jip/LICENSE-msvc-stl](crates/jip/LICENSE-msvc-stl), and
-  the module says so in its first lines.
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

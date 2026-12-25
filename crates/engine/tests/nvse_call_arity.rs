@@ -1,10 +1,9 @@
-//! Every call a built-in extender (xNVSE `crates/nvse`, JIP LN `crates/jip`) makes to one of the
-//! game's functions by a constant address passes as many argument words as that function's
-//! translation
-//! takes: a call with too few stops the game ("call has N argument words, needs more"), one with
-//! too many hands a later argument to nobody. Here because this crate registers every translation.
-//! (A player's modded game stopped that way in xNVSE's lambdas, whose two list copies passed two
-//! words of three, when this test read the jip crate only.)
+//! Every call the built-in extender (xNVSE, `crates/nvse`) makes to one of the game's functions by
+//! a constant address passes as many argument words as that function's translation takes: a call
+//! with too few stops the game ("call has N argument words, needs more"), one with too many hands
+//! a later argument to nobody. Here because this crate registers every translation. (A player's
+//! modded game stopped that way in xNVSE's lambdas, whose two list copies passed two words of
+//! three.)
 //!
 //! The test reads each crate's source (not its tests: `_tests.rs` files and `#[cfg(test)]` items
 //! are left out): each `.call(NAME, &args![..])` or `.call(NAME, &[..])` whose callee is a
@@ -36,7 +35,7 @@
 //! Not checked at all: `.vcall(this, SLOT, ..)` and `.call_next(ADDR, ..)` sites. A vtable slot's
 //! target depends on the object's class and a wrapped address's next function on what else wraps
 //! it, neither known from the text. For those, the ignored test below probes listed translations
-//! (`NV_PROBE`), and `NV_JIP_SRC` (`NV_NVSE_SRC`, ...) points a crate's test at
+//! (`NV_PROBE`), and `NV_NVSE_SRC` points the crate's test at
 //! another copy of its source (an open pull request's branch, exported).
 
 use engine as _;
@@ -47,7 +46,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 /// The extender crates the test reads.
-const CRATES: [&str; 2] = ["jip", "nvse"];
+const CRATES: [&str; 1] = ["nvse"];
 
 /// One direct call in a crate's source.
 #[derive(Debug)]
@@ -89,38 +88,13 @@ fn guesses(guessed: &[String]) -> String {
     )
 }
 
-/// The words a call listed in [`UNREAD`] passes, counted by hand.
-#[derive(Clone, Copy, Debug)]
-enum Words {
-    /// Always this many.
-    N(usize),
-    /// This many or more (a list that grows with its data).
-    AtLeast(usize),
-}
-
-impl Words {
-    fn takes(self, n: usize) -> bool {
-        match self {
-            Words::N(k) => n == k,
-            Words::AtLeast(k) => n >= k,
-        }
-    }
-    fn least(self) -> usize {
-        match self {
-            Words::N(k) | Words::AtLeast(k) => k,
-        }
-    }
-}
-
-use Words::{AtLeast, N};
-
 /// One row of [`UNREAD`]: (crate, file, callee as written, the words it passes, how they were
 /// checked).
 type Row = (
     &'static str,
     &'static str,
     &'static str,
-    Words,
+    usize,
     &'static str,
 );
 
@@ -129,203 +103,54 @@ type Row = (
 /// (`paramInfo`, `scriptData`, `thisObj`, `containingObj`, `scriptObj`, `eventList`, `result`,
 /// `opcodeOffsetPtr`), which the game's script runner passes to every command's routine.
 const UNREAD: &[Row] = &[
-    // JIP LN.
-    (
-        "jip",
-        "commands/jip_fn_actor_p2.rs",
-        "KILL_ACTOR_EXECUTE",
-        N(8),
-        "the command's own words, handed to the game's KillActor routine",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_actor_p2.rs",
-        "ATTACH_ASH_PILE",
-        N(8),
-        "the command's own words, handed to the game's AttachAshPile routine",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_actor_p2.rs",
-        "e.mem.u32(vtbl + VT_IS_CHARACTER)",
-        N(1),
-        "a vtable slot taking only `this`",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_actor_p2.rs",
-        "function",
-        AtLeast(2),
-        "a queued command's routine: the reference, 0, then the task's own words",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ccc.rs",
-        "SAY_TO",
-        N(8),
-        "the command's own words, padded with zeros to eight",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_misc_ref.rs",
-        "f",
-        N(1),
-        "a vtable slot (GetAnimData) taking only `this`",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_misc_ref.rs",
-        "destroy",
-        N(2),
-        "the reference's destructor: `this` and the free flag",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_misc_ref_insert.rs",
-        "f",
-        N(1),
-        "a vtable slot (IsBoundObject) taking only `this`",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_misc_ref_nodes.rs",
-        "f",
-        N(1),
-        "a vtable slot (IsBoundObject) taking only `this`",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_miscellaneous_scene.rs",
-        "delete",
-        N(1),
-        "a vtable slot taking only `this`",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui.rs",
-        "hash",
-        N(2),
-        "the trait map's hash routine from its vtable: the map and the key",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui.rs",
-        "equal",
-        N(3),
-        "the trait map's compare routine from its vtable: the map and two keys",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui.rs",
-        "destroy",
-        N(2),
-        "the tile's destructor: `this` and the free flag",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui.rs",
-        "handler",
-        N(3),
-        "the menu's click handler from its vtable: the menu, the tile's id and the tile",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui.rs",
-        "SHOW_MESSAGE_BOX",
-        AtLeast(9),
-        "MessageBoxExAlt's box: eight words, its buttons, then the closing 0",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_ui_text.rs",
-        "click",
-        N(3),
-        "the text edit menu's click slot (JIP's `call dword ptr ds:0x1070040`): the menu, \
-         button 1 and the OK tile",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_utility.rs",
-        "e.mem.u32(vtbl + 4)",
-        N(2),
-        "the editor-id map's hash routine from its vtable: the map and the key",
-    ),
-    (
-        "jip",
-        "commands/jip_fn_utility.rs",
-        "equal",
-        N(3),
-        "the editor-id map's compare routine from its vtable: the map and two keys",
-    ),
-    (
-        "jip",
-        "commands/rendered_textures.rs",
-        "delete",
-        N(1),
-        "a vtable slot (the deleting destructor, `NiReleaseObject`) taking only `this`",
-    ),
-    (
-        "jip",
-        "game_patches/gx.rs",
-        "delete",
-        N(1),
-        "a vtable slot taking only `this`",
-    ),
-    (
-        "jip",
-        "ui_hooks.rs",
-        "original",
-        N(3),
-        "the hooked menu's own click routine: the menu, the tile's id and the tile",
-    ),
     // xNVSE.
     (
         "nvse",
         "commands/game.rs",
         "SHOW_MESSAGE_BOX",
-        N(19),
+        19,
         "MessageBoxEx's box: eight words, ten buttons, the closing 0",
     ),
     (
         "nvse",
         "commands/game.rs",
         "OUTPUT_LOCAL_MAP_PICTURES",
-        N(8),
+        8,
         "the command's own words, handed to the game's OutputLocalMapPictures",
     ),
     (
         "nvse",
         "commands/game.rs",
         "ADD_SPELL",
-        N(8),
+        8,
         "the command's own words, handed to the game's AddSpell",
     ),
     (
         "nvse",
         "compiler.rs",
         "parse",
-        N(4),
+        4,
         "a command's parse routine from its record: the count, parameters, line and buffer",
     ),
     (
         "nvse",
         "expr.rs",
         "execute",
-        N(8),
+        8,
         "a command's routine from its record: a command's words",
     ),
     (
         "nvse",
         "functions.rs",
         "execute",
-        N(8),
+        8,
         "a command's routine from its record: a command's words",
     ),
 ];
 
-/// The source folder of extender crate `name` (`jip`, `nvse`, ...); `NV_<NAME>_SRC=FOLDER`
-/// (`NV_JIP_SRC`, `NV_NVSE_SRC`, ...) reads another copy instead (a sweep of an open pull
-/// request's files, exported from its branch).
+/// The source folder of extender crate `name` (`nvse`); `NV_<NAME>_SRC=FOLDER` (`NV_NVSE_SRC`)
+/// reads another copy instead (a sweep of an open pull request's files, exported from its
+/// branch).
 fn crate_src(name: &str) -> PathBuf {
     std::env::var_os(format!("NV_{}_SRC", name.to_ascii_uppercase()))
         .map(PathBuf::from)
@@ -1495,7 +1320,7 @@ static PROBING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Pairs crate `name`'s unread calls with [`UNREAD`]'s rows: the problems (an unlisted call, a
 /// listed one that is gone or passes other words) and the pairs.
-fn match_unread<'a>(name: &str, unread: &'a [Unread]) -> (Vec<String>, Vec<(&'a Unread, Words)>) {
+fn match_unread<'a>(name: &str, unread: &'a [Unread]) -> (Vec<String>, Vec<(&'a Unread, usize)>) {
     let mut rows: Vec<(&Row, bool)> = UNREAD
         .iter()
         .filter(|r| r.0 == name)
@@ -1507,13 +1332,13 @@ fn match_unread<'a>(name: &str, unread: &'a [Unread]) -> (Vec<String>, Vec<(&'a 
         let same = |r: &Row| r.1 == u.file && r.2 == u.callee;
         let pick = rows
             .iter()
-            .position(|(r, used)| !used && same(r) && u.words.map_or(true, |n| r.3.takes(n)))
+            .position(|(r, used)| !used && same(r) && u.words.map_or(true, |n| r.3 == n))
             .or_else(|| rows.iter().position(|(r, used)| !used && same(r)));
         match pick {
             Some(k) => {
                 rows[k].1 = true;
                 let words = rows[k].0 .3;
-                if let Some(n) = u.words.filter(|&n| !words.takes(n)) {
+                if let Some(n) = u.words.filter(|&n| n != words) {
                     problems.push(format!(
                         "{}: `{}` passes {n} words{}, UNREAD lists {words:?}",
                         u.at,
@@ -1535,7 +1360,7 @@ fn match_unread<'a>(name: &str, unread: &'a [Unread]) -> (Vec<String>, Vec<(&'a 
                 u.callee,
                 u.words
                     .filter(|_| u.guessed.is_empty())
-                    .map_or("N(?)".to_string(), |n| format!("N({n})"))
+                    .map_or("?".to_string(), |n| n.to_string())
             )),
         }
     }
@@ -1648,7 +1473,7 @@ fn check(name: &str) {
     for (u, words) in &pairs {
         let Some(addr) = u.addr else { continue };
         if let Some(&(_, least, _)) = variadic(addr) {
-            if words.least() < least {
+            if *words < least {
                 wrong.push(format!(
                     "{}: UNREAD lists {words:?} for `{}` ({addr:08x}), it takes at least {least}",
                     u.at, u.callee
@@ -1662,7 +1487,7 @@ fn check(name: &str) {
             continue;
         };
         for (form, n) in [("translation", translated), ("typed form", typed)] {
-            if !matches!(words, Words::N(k) if n == Some(*k)) {
+            if n != Some(*words) {
                 wrong.push(format!(
                     "{}: UNREAD lists {words:?} for `{}` ({addr:08x}), its {form} takes {n:?}",
                     u.at, u.callee
@@ -1686,11 +1511,6 @@ fn check(name: &str) {
     assert!(wrong.is_empty(), "{name}: wrong word counts: {wrong:#?}");
 }
 
-#[test]
-fn jip_passes_each_game_function_the_words_it_takes() {
-    check("jip");
-}
-
 /// xNVSE's lambdas called the game's two list copies with two words of three: a player's modded
 /// game stopped at the first inline function a script gave `ar_ForEach`.
 #[test]
@@ -1708,76 +1528,6 @@ fn a_callee_must_be_a_translated_function_or_a_listed_import() {
         assert_eq!(unknown_callee("x", name, slot), None, "{dll} {name}");
     }
     assert!(Engine::new_untyped_for_test().is_registered(0x0041_0220));
-}
-
-/// Virtual calls of the extenders whose target the exe fixes, whatever the object's class (every
-/// class that can be there has the same function in the slot): crate, file, the slot constant as
-/// the call writes it, the function in that slot, and which one it is. Each call there passes a
-/// `&[..]` list of `u32` words.
-const VCALLS: &[(&str, &str, &str, u32, &str)] = &[(
-    "jip",
-    "commands/jip_fn_actor_p2.rs",
-    "VT_QUEUE_EQUIP_ITEM",
-    0x0091_5950,
-    "ReloadEquippedModels' QueueEquipItem: slot 0x178 of the middle-high and high processes' \
-     vtables, MiddleHighProcess::AddQueuedItem (RET 0x2c, `this` and eleven words)",
-)];
-
-/// JIP's `ReloadEquippedModels` gave the process's `QueueEquipItem` ten words where the game's
-/// function takes eleven (JIP's header has none for the eighth, unread one): re-equipping a
-/// weapon that way stopped the game. Each [`VCALLS`] call is read from its crate's source and its
-/// words held to the registered translation's, probed as above.
-#[test]
-fn extenders_virtual_calls_with_a_fixed_target_pass_its_words() {
-    let _turn = PROBING.lock().unwrap_or_else(|e| e.into_inner());
-    let registered = Engine::new_untyped_for_test();
-    let previous = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let mut wrong = Vec::new();
-    for &(name, file, slot, target, what) in VCALLS {
-        let files = files_of(&crate_src(name));
-        let Some((_, code)) = files.iter().find(|(f, _)| f == file) else {
-            wrong.push(format!("{name}: no file {file}"));
-            continue;
-        };
-        let takes = if registered.is_registered(target) {
-            arity(Engine::new_untyped_for_test, target)
-        } else {
-            None
-        };
-        let mut found = 0;
-        let mut from = 0;
-        while let Some(at) = code[from..].find(".vcall(") {
-            let open = from + at + ".vcall".len();
-            from = open + 1;
-            let Some(parts) = call_args(code, open).map(items) else {
-                continue;
-            };
-            if parts.len() != 3 || parts[1] != slot {
-                continue;
-            }
-            found += 1;
-            let Some(list) = parts[2]
-                .strip_prefix("&[")
-                .and_then(|l| l.strip_suffix(']'))
-            else {
-                wrong.push(format!("{name} {file} {slot}: not a `&[..]` list"));
-                continue;
-            };
-            let words = 1 + items(list).len();
-            if takes != Some(words) {
-                wrong.push(format!(
-                    "{name} {file} {slot} ({what}): passes {words} words, {target:08x} takes \
-                     {takes:?}"
-                ));
-            }
-        }
-        if found == 0 {
-            wrong.push(format!("{name} {file}: no `.vcall` at {slot}"));
-        }
-    }
-    std::panic::set_hook(previous);
-    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// The reader's own rules, on made-up source.

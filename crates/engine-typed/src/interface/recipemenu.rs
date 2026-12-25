@@ -1186,15 +1186,6 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     } else {
         tile
     };
-    // Seam (JIP LN NVSE's EnableImprovedRecipeMenu: the switch's bound at `0x7274E1` raised to
-    // 15, the byte map's ids 9 to 15 and the jump table's entry for id 7 rewritten, so ids 7 and
-    // 15 go to JIP's RecipeMenuAcceptHook): words: the menu, the id; an answer means JIP's code
-    // ran in place of the switch. Asked only while JIP is installed.
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0072_74e1, &[this.addr(), id as u32]).is_some()
-    {
-        return;
-    }
     match id {
         0..=2 => {
             if e.global::<u8>(INGREDIENTS_FOCUSED) != 0 {
@@ -1568,15 +1559,7 @@ pub(crate) fn set_category_title(e: &mut Engine, tile: u32, text: u32) {
 /// without a category or a category word.
 pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
     let crafter = accepted_crafter(e);
-    // Seam (JIP LN NVSE's UnlockRecipeMenuQuantity and EnableImprovedRecipeMenu:
-    // `SafeWrite32(0x727975, ..)`, the 100 stored first): no words; an answer is the number
-    // stored instead. Asked only while JIP is installed.
-    let most = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0072_7975, &[]).unwrap_or(100)
-    } else {
-        100
-    };
-    e.set_global(CAN_MAKE, most);
+    e.set_global(CAN_MAKE, 100u32);
     if typed_call!(
         crate::pathing::FAMILY,
         0x006a_1b60,
@@ -2771,30 +2754,9 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
                     )
                 );
             }
-            // Seam (JIP LN NVSE's ToggleCraftingMessages: five bytes at `0x728933` made a jump
-            // past the message, to `0x7289FC`, while crafting messages are off): no words; an
-            // answer of 1 skips the message. Asked only while JIP is installed.
-            let quiet = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-                && e.site(0x0072_8933, &[]).is_some_and(|answer| answer != 0);
-            if !quiet {
-                crafted_message(e, chosen, total);
-            }
-        }
-        // The seam at the next output (`0x7289FF`, every pass, also with nothing chosen):
-        // JIP LN NVSE's ItemCrafted hook runs the crafting events with the chosen form and
-        // the count made times `count`. While the hook has no user: one load.
-        if e.hook_users(engine_core::extend::Hook::ItemCrafted) != 0 {
-            e.site(0x0072_89ff, &[chosen, made.wrapping_mul(count) as u32]);
+            crafted_message(e, chosen, total);
         }
         node = node_next(e, node);
-    }
-    // Seam (JIP LN NVSE's EnableImprovedRecipeMenu: `WriteRelJump(0x728A0C, RecipeMenuCloseHook)`,
-    // in place of the menu's close): words: the last form chosen; an answer means JIP's hook ran
-    // (the menu stays open). Asked only while JIP is installed.
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0072_8a0c, &[chosen]).is_some()
-    {
-        return;
     }
     engine_core::typed_call!(
         crate::interface::FAMILY,

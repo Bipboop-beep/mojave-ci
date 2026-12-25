@@ -16031,13 +16031,10 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             );
             let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
             let flag = e.mem.u32(entry + ACQUIRE_ACTION_FLAG);
-            {
-                let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, a);
-                e.call(
-                    SCRIPT_SET_ACTION_FLAG,
-                    &args![seller, flag, ACTION_FLAG_BUY],
-                );
-            }
+            e.call(
+                SCRIPT_SET_ACTION_FLAG,
+                &args![seller, flag, ACTION_FLAG_BUY],
+            );
             let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
             let form = e.mem.u32(entry + 4);
             let reference = e.mem.u32(entry);
@@ -16057,13 +16054,10 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             seller = e.mem.u32(process + LOW_TARGET);
             let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
             let flag = e.mem.u32(entry + ACQUIRE_ACTION_FLAG);
-            {
-                let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, a);
-                e.call(
-                    SCRIPT_SET_ACTION_FLAG,
-                    &args![seller, flag, ACTION_FLAG_BUY],
-                );
-            }
+            e.call(
+                SCRIPT_SET_ACTION_FLAG,
+                &args![seller, flag, ACTION_FLAG_BUY],
+            );
             let form = e.mem.u32(entry + 4);
             e.vcall(
                 seller,

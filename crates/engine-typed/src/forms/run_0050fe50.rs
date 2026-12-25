@@ -25,23 +25,13 @@ const LIST_HOLDER: u32 = 0x011c_3f2c;
 // Typed from 0050fe50
 /// The object's 3D for a reference.
 pub fn fn_0050fe50(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
-    // The seam at `0x0050FE8B` (JIP LN NVSE's GetModelPath), in place of the model path call: an
-    // answer is the reference's own path.
-    let answer = if e.hook_users(engine_core::extend::Hook::GetModelPath) != 0 {
-        e.site(0x0050_fe8b, &[this.addr(), reference.addr()])
-    } else {
-        None
-    };
-    let path = match answer {
-        Some(p) => p,
-        None => typed_call!(
-            crate::forms::FAMILY,
-            0x0050_fd90,
-            crate::forms::object::model_path(e, crate::word_as(this), crate::word_as(reference))
-        )
-        .into_ret()
-        .u32(),
-    };
+    let path = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_fd90,
+        crate::forms::object::model_path(e, crate::word_as(this), crate::word_as(reference))
+    )
+    .into_ret()
+    .u32();
     let mut result = 0u32;
     if !reference.is_null()
         && typed_call!(

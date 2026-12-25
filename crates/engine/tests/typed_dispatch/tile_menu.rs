@@ -181,17 +181,11 @@ fn post_parse() {
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
     .with(check)
-    .inputs(&[Input::Flag])
-    .setup(|e, c| {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
+    .setup(|e, _| {
         post_parse_engine(e, 0.0);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x00a1_f2f9), |_, _| Some(0));
         let menu = menu(e, 0x43c);
         let this = e.new_object::<TileMenu>();
         e.set(this, TileMenu::pMenu, menu);
-        if c.word(0) != 0 {
-            e.add_hook_user(Hook::MenuState, true);
-        }
         args![this, 0xfa3u32, 1.0f32, 0u32].to_vec()
     })
     .run()

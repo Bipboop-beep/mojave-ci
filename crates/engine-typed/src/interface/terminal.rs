@@ -9,7 +9,6 @@ use crate::{
     scene, scene_node, scripts, sky,
 };
 use engine_core::{
-    extend::Hook,
     prelude::*,
     typed::leaf,
     x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits as quiet, x87_store32},
@@ -18,13 +17,7 @@ const MODEL: u32 = 0x011d_b63c;
 const WIDE: u32 = 0x011f_9426;
 
 fn terminal_model(e: &mut Engine) -> Ptr {
-    // SetTerminalModel can release the cached node and change the path to load.
-    let replacement = if e.hook_users(Hook::SetTerminalModel) != 0 {
-        e.site(0x007f_ef0b, &[])
-    } else {
-        None
-    };
-    if replacement.unwrap_or_else(|| held(e, MODEL)) != 0 {
+    if held(e, MODEL) != 0 {
         return Ptr::new(held(e, MODEL));
     }
     let path = e.global::<u32>(0x011a_0bb0);

@@ -30,8 +30,7 @@
 //! **JIP LN NVSE.** JIP's ExtraJIP framework makes its keyed data's type (0x27) go to the head of
 //! the chain while JIP is installed (`SafeWrite8(0x40F9D7, 0)`): the site at `0040f9d7` answers in
 //! place of the table, as in the translation. Nothing else of JIP's (or of the other built-in
-//! extenders) replaces these functions or has a site in them; JIP calls `AddExtra`, `RemoveExtra`
-//! and the lock by address, which reaches them here.
+//! extenders) replaces these functions or has a site in them.
 //!
 //! **Which thread.** Every thread that touches a list (main, the loaders, the AI threads), under
 //! the extra data lock as the exe takes it. Integers only, but for the north rotation's 0.0 (a

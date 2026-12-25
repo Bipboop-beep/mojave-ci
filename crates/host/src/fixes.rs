@@ -42,14 +42,6 @@ pub static FIXES: &[Fix] = &[
     crate::topic_index::FIX,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::KEEP_COSAVE_PLUGINS,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_INSTALLED,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_COSAVE_FIXES,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_VANILLA_COMMANDS,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_GAME_PATCHES,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::SCRIPT_ERROR_GUARD,
     #[cfg(feature = "nvse")]
@@ -504,14 +496,6 @@ const NO_ADDRESS: &[&str] = &[
     crate::uncap::MENU_FIX.name,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::KEEP_COSAVE_PLUGINS.name,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_INSTALLED.name,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_COSAVE_FIXES.name,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_VANILLA_COMMANDS.name,
-    #[cfg(feature = "jip")]
-    crate::extenders::jip_ln::JIP_GAME_PATCHES.name,
     crate::lod_fixes::FIX.name,
     #[cfg(feature = "nvse")]
     crate::extenders::xnvse::SCRIPT_ERROR_GUARD.name,

@@ -3,7 +3,7 @@
 //! that state recorded before the switch existed ([`lighting_frames::before_the_switch`], which
 //! `lighting_before_switch` checks the set-ups without the switch against), and after a switch at
 //! a `Present` what a fresh start in the state switched to records, the switch's word right after
-//! the `Present`. Its own test binary: the set-up installs the frame's points for the whole run.
+//! the `Present`. Its own test binary: the set-up installs the frame draw's point for the whole run.
 
 mod lighting_frames;
 

@@ -668,22 +668,6 @@ fn marks_a_block_for_detach() {
 }
 
 const QUEUE_COMPLETE: u32 = 0x0302_0004;
-const HOOK_EXPECTED_WORDS: u32 = 0x0302_1000;
-const HOOK_MODE: u32 = HOOK_EXPECTED_WORDS + 16;
-const HOOK_CALLS: u32 = HOOK_MODE + 4;
-
-fn fixture_lod_path(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    for (i, &word) in a[..4].iter().enumerate() {
-        assert_eq!(word, e.mem.u32(HOOK_EXPECTED_WORDS + 4 * i as u32));
-    }
-    e.mem.set_u32(HOOK_CALLS, e.mem.u32(HOOK_CALLS) + 1);
-    if e.mem.u32(HOOK_MODE) == 1 {
-        e.mem.set_cstr(a[4], b"Data\\Alternate\\-19.71.nif");
-        Some(1)
-    } else {
-        None
-    }
-}
 
 fn install_task_constructor_services(e: &mut Engine, player_flag: u8, exists: bool) {
     let player = storage(e, 0xdf4);
@@ -716,9 +700,8 @@ fn install_task_constructor_services(e: &mut Engine, player_flag: u8, exists: bo
 }
 
 #[test]
-fn constructs_load_tasks_with_and_without_the_path_hook() {
-    use engine_core::extend::{Hook, Owner, SiteSlot};
-    let checked = Rc::new(Cell::new([0; 11]));
+fn constructs_load_tasks_with_each_path() {
+    let checked = Rc::new(Cell::new([0; 9]));
     let seen = checked.clone();
     let report = Diff::new(entry!(
         0x006f_6d10,
@@ -737,18 +720,16 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
     .family(&DISTANT_TERRAIN)
     .family(&animation::ANIMATION)
     .family(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(move |e, case| {
         World::new(e);
         let seed = case.word(0) as usize;
-        let (flag, high, stinger, player, has_user, mode, exists, expected) = [
+        let (flag, high, stinger, player, exists, expected) = [
             (
                 0,
                 0,
                 0,
                 0,
-                false,
-                1,
                 false,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.NIF",
             ),
@@ -757,8 +738,6 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 0,
                 0,
                 0,
-                false,
-                1,
                 true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.PostApocalypse.NIF",
             ),
@@ -768,19 +747,6 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 0,
                 3,
                 false,
-                1,
-                false,
-                "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.NIF",
-            ),
-            (0, 0, 0, 0, true, 1, true, "Alternate\\-19.71.nif"),
-            (
-                1,
-                0,
-                0,
-                0,
-                true,
-                1,
-                false,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.NIF",
             ),
             (
@@ -788,18 +754,14 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 0,
                 0,
                 0,
-                true,
-                2,
-                true,
-                "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.PostApocalypse.NIF",
+                false,
+                "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.NIF",
             ),
             (
                 0,
                 2,
                 0,
                 0,
-                true,
-                1,
                 true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.High.X-19.Y71.NIF",
             ),
@@ -808,8 +770,6 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 1,
                 0,
                 0,
-                false,
-                1,
                 true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.High.X-19.Y71.NIF",
             ),
@@ -818,8 +778,6 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 0,
                 2,
                 0,
-                true,
-                1,
                 true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Stinger\\FileWS.Level8.X-19.Y71.NIF",
             ),
@@ -829,16 +787,12 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
                 1,
                 0,
                 true,
-                1,
-                true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Stinger\\FileWS.Level8.High.X-19.Y71.NIF",
             ),
             (
                 0,
                 0,
                 0,
-                1,
-                false,
                 1,
                 true,
                 "Meshes\\Landscape\\LOD\\DirWS\\Blocks\\FileWS.Level8.X-19.Y71.PostApocalypse.NIF",
@@ -866,21 +820,9 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
         };
         let x = 0x0321_ffed;
         let y = 0xa127_0047;
-        e.map(HOOK_EXPECTED_WORDS, 24);
-        for (i, word) in [world, 8, x, y, mode, 0].into_iter().enumerate() {
-            e.mem.set_u32(HOOK_EXPECTED_WORDS + i as u32 * 4, word);
-        }
-        e.on_site(SiteSlot::new(Owner::Jip, 0x006f_6df1), fixture_lod_path);
-        if has_user {
-            e.add_hook_user(Hook::MakeObjLODPath, true);
-        }
         let seen = seen.clone();
         e.register_double(QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, move |e, a| {
             assert_eq!(a, &[task, 0]);
-            assert_eq!(
-                e.mem.u32(HOOK_CALLS),
-                u32::from(has_user && high == 0 && stinger == 0)
-            );
             assert_eq!(e.mem.cstr(e.mem.u32(task + 0x28)), expected.as_bytes());
             assert_eq!(e.mem.u32(task + 0x34), x);
             assert_eq!(e.mem.u32(task + 0x38), y);
@@ -893,7 +835,7 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
     })
     .run();
     report.assert_same();
-    assert_eq!(checked.get(), [3 * report.control_words.len(); 11]);
+    assert_eq!(checked.get(), [3 * report.control_words.len(); 9]);
 }
 
 fn install_queue_services(e: &mut Engine, replacement_world: Option<u32>) {

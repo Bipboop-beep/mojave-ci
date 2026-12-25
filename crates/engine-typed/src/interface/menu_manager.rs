@@ -7,9 +7,9 @@
 //! love tester and quantity menus).
 //!
 //! **Native.** The exe's order of work: its calls by address of functions no family types (the
-//! `Menu` base's destructor, the lists' destructors and clears, the smart pointer assignment, the
-//! timers, the other menus' creators), its virtual calls (a menu's deleting destructor and class,
-//! whatever menu it is). What it calls that is plain stores or reads is done here with no call
+//! lists' destructors and clears, the smart pointer assignment, the timers, the other menus'
+//! creators), its virtual calls (a menu's deleting destructor and class, whatever menu it is).
+//! What it calls that is plain stores or reads is done here with no call
 //! ([`IN_PLACE`] and the interface unit's [`in_place::ADDRESSES`]): the `Menu` base's, the
 //! 8-byte list's and the text edit menu's editor's constructors, `memset` of a menu's tile
 //! pointers, the sound handle's and a null smart pointer's constructors (and the array
@@ -68,8 +68,7 @@ const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 /// The debug message print (an `overridable.tsv` row) and the unknown class's text.
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const UNKNOWN_MENU_CLASS_TEXT: u32 = 0x0106_ff64;
-/// The `Menu` base's vtable (its constructor `00a1c4a0` stores it, [`menu_base`]) and its destructor
-/// (thiscall; JIP LN's menu state site is in it, so it stays a call).
+/// The `Menu` base's vtable (its constructor `00a1c4a0` stores it, [`menu_base`]).
 const MENU_VTABLE: u32 = 0x0109_5484;
 
 /// `MenuManager`'s single instance, and the table its constructor body grows to `0x54` entries

@@ -12,7 +12,7 @@
 //! What stands in: every callee with no native body (the combat style's and the weapon's getters,
 //! the weapon's ammunition and its mod effects, the actor values, `rand` and `RandomFloat`,
 //! `HandleEntryPoint`, the damage figure `00645380`, the clamps and the rounding, the tangent, the
-//! dismemberment override, the animation lookups) and the overridable `00525980`, `00525a90`,
+//! dismemberment override, the animation lookups) and the wrapped family's `00525980`, `00525a90`,
 //! `004bda70` and `00646d00`, each answering what the case holds, and the vtable slots (the actor
 //! values by index, the rest a word or a float the case holds).
 //!

@@ -22,11 +22,8 @@
 //! the other families' typed functions are typed calls too (the leaves, the package flags and the
 //! package's creation, the extra data's combat style and dismemberment, the animation groups'
 //! types, the settings, the player's animations, the C runtime's `_ftol2`). `ShouldUseAmmo`
-//! (`008a8dd0`) is the wrapped family's and is called by address everywhere: a built-in extender
-//! overrides it at its entry (JIP LN's RemoveAmmo, `overridable.tsv`), and a family holding it would
-//! go by address while that runs. The reload keeps its caller's mark around that call
-//! (`0x8A86B0`). Every slot is called through the slot, every other callee by address, as the exe
-//! calls it.
+//! (`008a8dd0`) is the wrapped family's and is called by address everywhere. Every slot is called
+//! through the slot, every other callee by address, as the exe calls it.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Every computed float is the exe's x87 step at the running thread's precision
@@ -42,7 +39,6 @@ use super::{
     mobile_object, movement, word_as, FAMILY,
 };
 use crate::{animation, crt, dispatch, draw, extra_data, forms, game_update, multibound};
-use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -58,7 +54,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const PAIN_CLOCK: u32 = 0x114;
 /// The process's pain timer (+0x344).
 const PAIN_TIMER: u32 = 0x344;
-/// `Actor::ShouldUseAmmo`, called by address (JIP LN's RemoveAmmo answers it).
+/// `Actor::ShouldUseAmmo`, called by address.
 const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
 /// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
 /// `TESObjectWEAP::GetFormClipRounds` (`004fe160`).
@@ -383,8 +379,8 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
 
 /// The clear of `008a7a90` on one animation: group 0 unless it holds the base group, groups 1, 2
 /// (unless its group's type is 0xe6 to 0xeb, signed), 3 and 7, then the base group played when slot
-/// 0 is left empty. Whether one of the slots cleared held `current` (each slot asked just before its
-/// clear, only when `current` is not 0).
+/// 0 is left empty. Whether one of the slots cleared held `current` (each slot asked just before
+/// its clear, only when `current` is not 0).
 fn clear_groups(e: &mut Engine, actor: u32, anim: u32, current: u32) -> bool {
     let held =
         |e: &mut Engine, slot: u32| current != 0 && current_sequence(e, anim, slot) == current;
@@ -733,9 +729,9 @@ pub fn is_close_to_ground(e: &mut Engine, this: Ptr, limit: f32) -> bool {
 /// plays the reload group when the clip is neither full nor at the count; `mode` above 0 tells the
 /// combat controller (`0097f7a0`). With a count, the item and the item change, the clip count is
 /// set (`006ecd40`): the count, or the clip's rounds when the actor does not use ammunition
-/// (`ShouldUseAmmo`, by address, marked at `0x8A86B0` for JIP LN's RemoveAmmo, then `004c0bf0`) or
-/// the rounds are fewer; `mode` 1 then starts the group (or keeps it, [`set_word_122`]), and the
-/// answer is true. The item is released (`004459e0`) either way.
+/// (`ShouldUseAmmo`, by address, then `004c0bf0`) or the rounds are fewer; `mode` 1 then starts the
+/// group (or keeps it, [`set_word_122`]), and the answer is true. The item is released (`004459e0`)
+/// either way.
 pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bool {
     let actor = this.addr();
     if weapon == 0 {
@@ -879,9 +875,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
     }
     let reloaded = count != 0 && item != 0 && ammo_change != 0;
     if reloaded {
-        let mark = e.mark_caller(Hook::RemoveAmmo, 0x008a_86b0);
         let should = e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool();
-        drop(mark);
         let uses_ammo = should
             || typed_call!(
                 crate::forms::FAMILY,

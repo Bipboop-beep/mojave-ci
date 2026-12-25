@@ -452,11 +452,7 @@ pub fn tes_object_refr_activate(
                 e.call(0x0070_3c00, &args![text]);
             });
         }
-        // The seam at `0x00573512` (JIP LN NVSE's DoActivate), in place of the "activated" test:
-        // an answer counts as already activated (no scripts run here).
         if me != player(e)
-            && !(e.hook_users(engine_core::extend::Hook::DoActivate) != 0
-                && e.site(0x0057_3512, &[me]).is_some())
             && !typed_call!(
                 crate::game_update::FAMILY,
                 0x0057_2d30,
@@ -561,13 +557,6 @@ pub fn tes_object_refr_activate(
             )
             .into_ret()
             .u32();
-            // The seam at `0x00573673` (JIP LN NVSE's ActivateDoor), after the teleport read: an
-            // answer is true at once (a teammate passing a locked door that leads nowhere).
-            if e.hook_users(engine_core::extend::Hook::ActivateDoor) != 0
-                && e.site(0x0057_3673, &[me, activator, door]).is_some()
-            {
-                return true;
-            }
             if door != 0 && activator == player(e) {
                 let current = player(e);
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, current));

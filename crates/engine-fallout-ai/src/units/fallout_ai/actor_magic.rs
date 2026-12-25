@@ -628,19 +628,9 @@ pub fn actor_eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: 
     }
     let singleton: u32 = e.global(OBJECT_011DE45C);
     if !e.call(FN_0047C850, &args![singleton]).bool() {
-        {
-            // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-            let _caller =
-                e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, item.addr());
-            e.call(SET_ACTION_FLAG, &args![this, extra, 2u32]);
-        }
+        e.call(SET_ACTION_FLAG, &args![this, extra, 2u32]);
         let actor_flags = e.call(REFERENCE_EXTRA_LIST, &args![this]).u32();
-        {
-            // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-            let _caller =
-                e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, item.addr());
-            e.call(SET_ACTION_FLAG, &args![item, actor_flags, 2u32]);
-        }
+        e.call(SET_ACTION_FLAG, &args![item, actor_flags, 2u32]);
     }
     let mut effects = 0u32;
     if e.vcall(item.addr(), FORM_SLOT_0XEC, &[]).bool() {
@@ -1919,13 +1909,7 @@ pub fn fn_008c48d0(
                 let own_value = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                 if caster_value != own_value {
                     let list = e.call(REFERENCE_EXTRA_LIST, &args![actor]).u32();
-                    // The seam around this call (`0x8C49B7`, ADR-0016): JIP LN NVSE's OnHitEvent
-                    // hook runs no hit events for it (its hook reads the return address
-                    // `0x8C49BC`), so the call is marked (a guard). While the hook has no
-                    // user: one load.
-                    let mark = e.mark_caller(engine_core::extend::Hook::OnHitEvent, 0x008c_49b7);
                     e.call(SET_ACTION_FLAG, &args![caster_actor, list, 0x80u32]);
-                    drop(mark);
                     let mut apply = true;
                     if e.vcall(magic_item.addr(), FORM_SLOT_0X18, &[]).i32() == 6 {
                         let enchantment = dynamic_cast(
@@ -2717,28 +2701,6 @@ mod tests {
         actor_eat(&mut e, actor, Ptr::new(item), Ptr::new(extra), true);
         assert_eq!(calls(&e, caster_slot(0x40)), vec![vec![w.caster, 0]]);
         assert!(calls(&e, ADD_EAT_DRINK_ITEM).is_empty());
-    }
-
-    /// `Actor::Eat` hands MarkScriptEvent the item at both `SetActionFlag` calls, and the word is
-    /// gone afterwards.
-    #[test]
-    fn eat_hands_mark_script_event_the_item() {
-        let (mut e, w) = setup();
-        let actor = Ptr::new(w.actor);
-        let item = object(&mut e);
-        let words = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
-        let sink = words.clone();
-        e.register_double(SET_ACTION_FLAG, move |e, a| {
-            sink.borrow_mut().push((a[0], e.caller_word()));
-            Ret::default()
-        });
-        e.set_hook_users(engine_core::extend::Hook::MarkScriptEvent, 1);
-        actor_eat(&mut e, actor, Ptr::new(item), Ptr::new(0x4444), false);
-        assert_eq!(
-            *words.borrow(),
-            vec![(w.actor, Some(item)), (item, Some(item))]
-        );
-        assert_eq!(e.caller_word(), None);
     }
 
     #[test]
@@ -3988,66 +3950,6 @@ mod tests {
         start_log(&mut e);
         apply(&mut e, true);
         assert!(calls(&e, SET_ACTION_FLAG).is_empty());
-    }
-
-    thread_local! {
-        static HIT_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    /// The mark around the caster's action flag (`0x8C49B7`, JIP LN NVSE's OnHitEvent): no user,
-    /// no mark during the call; a user, the call (once, with the same words) runs marked and the
-    /// mark is gone after it, also when the call throws and the exception is caught outside.
-    #[test]
-    fn fn_008c48d0_marks_its_action_flag_for_on_hit_event() {
-        use engine_core::extend::Hook;
-        let (mut e, w) = setup();
-        let this = Ptr::new(w.target);
-        let magic_item = object(&mut e);
-        e.mem.set_u32(magic_item + 0x18, 5);
-        e.mem.set_u32(magic_item + 0x70, 2);
-        let effect = e.mem.alloc(0x100);
-        let other_actor = e.mem.alloc(0x100);
-        e.register_double(RT_DYNAMIC_CAST, move |_, a| {
-            (if a[3] == TYPE_ACTOR {
-                other_actor
-            } else {
-                a[0]
-            })
-            .into_ret()
-        });
-        e.register(FN_008ACE90, |_, _| Ret::default());
-        e.register(FN_008230F0, |_, _| 1u32.into_ret());
-        e.register(SET_ACTION_FLAG, |e, a| {
-            let mut seen = a[..3].to_vec();
-            seen.push(u32::from(e.caller_marked(0x008c_49b7)));
-            HIT_SEEN.with(|s| s.borrow_mut().push(seen));
-            Ret::default()
-        });
-        let apply = |e: &mut Engine| {
-            fn_008c48d0(
-                e,
-                this,
-                Ptr::new(0x6002),
-                Ptr::new(magic_item),
-                Ptr::new(effect),
-                false,
-            )
-        };
-        let flag = [other_actor, w.actor + 0x44, 0x80];
-        assert!(apply(&mut e));
-        assert_eq!(
-            HIT_SEEN.with(|s| s.take()),
-            [[&flag[..], &[0]].concat()],
-            "no user"
-        );
-        e.add_hook_user(Hook::OnHitEvent, true);
-        assert!(apply(&mut e));
-        assert_eq!(HIT_SEEN.with(|s| s.take()), [[&flag[..], &[1]].concat()]);
-        assert!(!e.caller_marked(0x008c_49b7), "gone after the call");
-        e.register(SET_ACTION_FLAG, |_, _| panic!("a guest exception"));
-        let thrown = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| apply(&mut e)));
-        assert!(thrown.is_err());
-        assert!(!e.caller_marked(0x008c_49b7), "gone with the unwinding");
     }
 
     #[test]

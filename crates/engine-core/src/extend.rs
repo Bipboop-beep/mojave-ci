@@ -65,8 +65,8 @@ pub mod controls_alt {
 /// game's own code: `InitGamePatches`, `SetOptionalPatch`, `InitJIPHooks`' plain patches,
 /// `internal/patches_game.h` and `internal/hooks.h` (JIP LN NVSE); step 3.9) are on. A seam of a
 /// patch inside a translation tests its bit first, with one load, and builds its words only after
-/// that; with the bit clear the translation runs as the exe's code. `crates/jip` sets the word,
-/// before the game's threads start; it stays 0 while JIP answers "not installed".
+/// that; with the bit clear the translation runs as the exe's code. Nothing in this build sets the
+/// word: it stays 0, as while JIP answers "not installed".
 pub mod jip_patches {
     /// The patches that change the game for every player (JIP's always-on patches and its
     /// `[GamePatches]` switches, fix rows by ADR-0016 §5): JIP answers "installed" and the host's
@@ -114,7 +114,8 @@ pub enum Owner {
     Row(&'static str),
     /// xNVSE built in (`crates/nvse`).
     Nvse,
-    /// JIP LN NVSE built in (`crates/jip`); it runs after xNVSE, as JIP is xNVSE's plugin.
+    /// JIP LN NVSE built in (no crate of this build registers for it); it runs after xNVSE, as JIP
+    /// is xNVSE's plugin.
     Jip,
 }
 
@@ -162,7 +163,6 @@ pub struct Entry {
 }
 
 const NVSE: &[Owner] = &[Owner::Nvse];
-const JIP: &[Owner] = &[Owner::Jip];
 const NVSE_JIP: &[Owner] = &[Owner::Nvse, Owner::Jip];
 /// The fix row of LOD Fixes and Improvements' every shape of an object LOD block
 /// (`crates/host/src/lod_fixes.rs`), by its variable.
@@ -173,13 +173,6 @@ const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
 /// address; xNVSE detours its entry (`Hooks_Other.cpp`, `Hooks_Script.cpp` (xNVSE)). An import
 /// slot is registered by the platform layer, as Windows' loader fills it; xNVSE writes the slot.
 pub const WRAPS: &[Entry] = &[
-    // ExtraDataList::GetCanNotWear: false while JIP LN NVSE's CCCSetEquipped equips (its
-    // GetCannotWearHook replaces the function as JIP starts; reached only by address).
-    Entry {
-        addr: 0x0041_8b10,
-        owners: JIP,
-        step: "3.5d",
-    },
     // ScriptEventList destructor: the string and array variables an event list holds are freed.
     Entry {
         addr: 0x0041_af70,
@@ -256,14 +249,6 @@ pub const WRAPS: &[Entry] = &[
         owners: NVSE,
         step: "I-11",
     },
-    // XINPUT1_3 XInputGetState, its import slot, which the game's thunk 009f996e (every game
-    // read of the pad) jumps through: JIP LN NVSE's gamepad state and its changes to the game's
-    // copy (`HookXInput` jumps from that thunk, the slot's only use).
-    Entry {
-        addr: 0x00fd_f394,
-        owners: &[Owner::Jip],
-        step: "I-13",
-    },
 ];
 
 /// Every seam: an instruction inside a translated function where a built-in (or a fix row whose
@@ -271,19 +256,6 @@ pub const WRAPS: &[Entry] = &[
 /// calls [`Engine::site`] there once the step named on the row has made it. xNVSE's own patch
 /// sites (xNVSE) and JIP LN NVSE's (JIP LN NVSE) are added by the step that needs them.
 pub const SITES: &[Entry] = &[
-    // The item test 0047bb50, its second form-type call: JIP LN NVSE's CheckUniqueItem.
-    Entry {
-        addr: 0x0047_bbec,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // TESDescription::LoadDescription 00482f40, the shared text's owner stored: JIP LN NVSE's
-    // GetDescription.
-    Entry {
-        addr: 0x0048_2f7f,
-        owners: JIP,
-        step: "3.5c",
-    },
     // TESForm::~TESForm 00483630: the form extra data detour (FormExtraData; for now the cells
     // whose references all loaded).
     Entry {
@@ -291,24 +263,11 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // Animation::StartGroup_ov2 004949a0, after the slot's group and sequence stores: JIP LN
-    // NVSE's SetAnimGroup (the play-group events).
-    Entry {
-        addr: 0x0049_4e19,
-        owners: JIP,
-        step: "3.5b",
-    },
     // The equip of 004bffe0 (InventoryChanges): OnActorEquip (xNVSE's OnActorEquipHook).
     Entry {
         addr: 0x004c_0032,
         owners: NVSE,
         step: "I-9",
-    },
-    // The reference's model 0050fe50, its model path call: JIP LN NVSE's GetModelPath.
-    Entry {
-        addr: 0x0050_fe8b,
-        owners: JIP,
-        step: "3.5c",
     },
     // ImageSpaceModifierInstanceForm::Trigger 005299a0 and ::Stop 00529c90: OnApplyIMOD,
     // OnRemoveIMOD.
@@ -334,12 +293,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // The reference's name 0055d520, its entry: JIP LN NVSE's GetRefName (replaces it).
-    Entry {
-        addr: 0x0055_d520,
-        owners: JIP,
-        step: "3.5c",
-    },
     // TESObjectREFR::Set3DVerySimple 00571080: OnRefSet3D, OnRefUnset3D.
     Entry {
         addr: 0x0057_1090,
@@ -357,18 +310,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // TESObjectREFR::Activate 00573170, the activated test before the scripts run (DoActivate) and
-    // a door's teleport read (ActivateDoor): JIP LN NVSE's.
-    Entry {
-        addr: 0x0057_3512,
-        owners: JIP,
-        step: "3.5c",
-    },
-    Entry {
-        addr: 0x0057_3673,
-        owners: JIP,
-        step: "3.5c",
-    },
     // The dropped reference made in 005750a0: OnDrop, OnDropItem (xNVSE's DroppedItemHook).
     Entry {
         addr: 0x0057_515a,
@@ -380,23 +321,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x0059_49d4,
         owners: NVSE,
         step: "I-6",
-    },
-    // Script::SetActionFlag 005ac750: JIP LN NVSE's MarkScriptEvent (before the locals are read),
-    // MergeEventMask (the locals' call) and OnHitEvent (before the return, every path).
-    Entry {
-        addr: 0x005a_c763,
-        owners: JIP,
-        step: "3.5b",
-    },
-    Entry {
-        addr: 0x005a_c782,
-        owners: JIP,
-        step: "3.5b",
-    },
-    Entry {
-        addr: 0x005a_c78a,
-        owners: JIP,
-        step: "3.5b",
     },
     // The result zeroed before the handler call in the operand reader 005ac7a0: xNVSE for its
     // opcodes, JIP LN NVSE's game patch (step 3.9a, "Cmd_Execute >> *result = 0 by default") for
@@ -413,13 +337,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x005a_cd0d,
         owners: NVSE,
         step: "I-4 extract_args",
-    },
-    // ScriptCompiler::ScriptError 005aea90: the release of the formatted message (JIP's script
-    // runner reads it there while its files compile, `LogCompileError`).
-    Entry {
-        addr: 0x005a_eb66,
-        owners: JIP,
-        step: "3.10 runner",
     },
     // ScriptCompiler::Compile 005aeb90: the start of a compile (in place of the call clearing
     // the compiled flag), the check of the referenced objects (passed while a lambda compiles),
@@ -498,12 +415,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-14",
     },
-    // ShowMessage 005b4630: JIP LN NVSE's MessageDisabled (ShowMessageHook).
-    Entry {
-        addr: 0x005b_46aa,
-        owners: JIP,
-        step: "3.5a",
-    },
     // An exit of the game in 005b6c90 (xNVSE's exit message).
     Entry {
         addr: 0x005b_6ca6,
@@ -527,27 +438,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // The health-restoring command 005c6b60, after its actor test: JIP LN NVSE's NoHealthReset
-    // (with 0x8A0963).
-    Entry {
-        addr: 0x005c_6b8b,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The SetCombatStyle command 005cd650, around its call of 00606540: JIP LN NVSE's
-    // LockEquipment (its ReEquipAll hook reads the return address 0x5CD73B).
-    Entry {
-        addr: 0x005c_d736,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // ScriptRunner::Run 005e0d20, the script header's read: JIP LN NVSE's ScriptWait (which wait
-    // this run is).
-    Entry {
-        addr: 0x005e_0ec9,
-        owners: JIP,
-        step: "3.5c",
-    },
     // ScriptRunner::EvaluateLine: the result zeroed before its first and second handler calls
     // (xNVSE, and JIP LN NVSE's game patch of step 3.9a, as at 005ACB9D).
     Entry {
@@ -555,61 +445,10 @@ pub const SITES: &[Entry] = &[
         owners: NVSE_JIP,
         step: "I-4, 3.9a",
     },
-    // ScriptRunner::EvaluateLine 005e1550, a block's test after its handler: JIP LN NVSE's
-    // ScriptWait (a waiting script resumes).
-    Entry {
-        addr: 0x005e_1716,
-        owners: JIP,
-        step: "3.5c",
-    },
     Entry {
         addr: 0x005e_2329,
         owners: NVSE_JIP,
         step: "I-4, 3.9a",
-    },
-    // TESNPC 006047c0 (the default worn items equipped), its entry: JIP LN NVSE's LockEquipment
-    // (ReEquipAllHook replaces it for a locked actor).
-    Entry {
-        addr: 0x0060_47c0,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // TESNPC 00606540, its entry and its call of 006047c0: JIP LN NVSE's LockEquipment (whether
-    // this call came from the SetCombatStyle command at 0x5CD736).
-    Entry {
-        addr: 0x0060_6540,
-        owners: JIP,
-        step: "3.5b",
-    },
-    Entry {
-        addr: 0x0060_678f,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // A quest stage set done 0060f4a0, its entry: JIP LN NVSE's SetQuestStage.
-    Entry {
-        addr: 0x0060_f4a9,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // TESTopicInfo::RunResult 0061f170, after its reference test: JIP LN NVSE's RunResultScript.
-    Entry {
-        addr: 0x0061_f184,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // Sky's weather update 0063d1d0, the transition's share: JIP LN NVSE's UpdateWeather.
-    Entry {
-        addr: 0x0063_d4f5,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The actor value callback runner 0066ee50, before the call: JIP LN NVSE's DamageActorValue
-    // (the health damage and crippled limb events).
-    Entry {
-        addr: 0x0066_ee72,
-        owners: JIP,
-        step: "3.5b",
     },
     // The object LOD block's prepare 006f66e0, its mesh part's start: the block's other shapes
     // prepared too (the row of LOD Fixes and Improvements built in).
@@ -617,12 +456,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x006f_67d7,
         owners: LOD_FIXES,
         step: "LOD Fixes",
-    },
-    // The LOD block load task 006f6d10, its file name: JIP LN NVSE's MakeObjLODPath.
-    Entry {
-        addr: 0x006f_6df1,
-        owners: JIP,
-        step: "3.5c",
     },
     // BGSTerrainNode::UpdateBlockVisibility 006fee90, the mesh's shape asked for: the segments of
     // the block's other shapes shown and hidden too (the row of LOD Fixes and Improvements built
@@ -632,12 +465,6 @@ pub const SITES: &[Entry] = &[
         owners: LOD_FIXES,
         step: "LOD Fixes",
     },
-    // InterfaceManager::Idle 0070c4a0, the pointer's tile changed: JIP LN NVSE's MenuHandleMouseover.
-    Entry {
-        addr: 0x0070_d642,
-        owners: JIP,
-        step: "3.5a",
-    },
     // The loading screen's present in 00713fb0: the present notification. Not wired yet; when it is,
     // the seam runs inside the interface's native section (`native_draw::Pass::Interface`, on main and
     // on the loading thread) when NV_NATIVE_DRAW is on (REVIEW-1297 nit 2).
@@ -645,12 +472,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x0071_47c4,
         owners: NVSE,
         step: "I-8",
-    },
-    // RecipeMenu's craft 007284f0: JIP LN NVSE's ItemCrafted (OnCrafting).
-    Entry {
-        addr: 0x0072_89ff,
-        owners: JIP,
-        step: "3.5a",
     },
     // BarterMenu::CompleteTransaction 0072fd10: OnSell, an item bought and one sold.
     Entry {
@@ -674,20 +495,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // HUDMainMenu::SetInfoForRef 00775a00: JIP LN NVSE's InteractionDisabled (SetRolloverTextHook).
-    // This hook has TWO sites in JIP: the activation half is 0x943279 (PlayerCharacter::Update
-    // 0093e860, step 3.5c).
-    Entry {
-        addr: 0x0077_5b9b,
-        owners: JIP,
-        step: "3.5a",
-    },
-    // HUDMainMenu::UpdateCompass 00779070, a location discovered: JIP LN NVSE's LocationDiscover.
-    Entry {
-        addr: 0x0077_955d,
-        owners: JIP,
-        step: "3.5a",
-    },
     // LockPickMenu::DoIdle 0078eb50 and ::DoClick 00790330: OnLockPickSuccess,
     // OnLockPickBroken, OnLockBroken.
     Entry {
@@ -704,12 +511,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x0079_0461,
         owners: NVSE,
         step: "I-9",
-    },
-    // MapMenu's companion markers 0079ea30: JIP LN NVSE's CreateMapMarkers.
-    Entry {
-        addr: 0x0079_eba1,
-        owners: JIP,
-        step: "3.5a",
     },
     // RepairMenu::DoClick 007b5b40 and RepairServicesMenu::RepairItem 007b7f70: OnRepair.
     Entry {
@@ -738,24 +539,6 @@ pub const SITES: &[Entry] = &[
         addr: 0x007d_33ce,
         owners: NVSE,
         step: "I-10",
-    },
-    // TutorialMenu::Create 007e8890: JIP LN NVSE's MessageDisabled (ShowTutorialHook).
-    Entry {
-        addr: 0x007e_88b6,
-        owners: JIP,
-        step: "3.5a",
-    },
-    // VATSMenu's target list 007f52c0: JIP LN NVSE's AddVATSTarget.
-    Entry {
-        addr: 0x007f_54b1,
-        owners: JIP,
-        step: "3.5a",
-    },
-    // FORenderedTerminal::Initialize 007feeb0: JIP LN NVSE's SetTerminalModel.
-    Entry {
-        addr: 0x007f_ef0b,
-        owners: JIP,
-        step: "3.5a",
     },
     // BGSSaveLoadGame::SaveGame: the co-save written.
     Entry {
@@ -815,27 +598,6 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-8",
     },
-    // TaskQueueInterface::TaskUnpackFunc 0087b990, tag 0x2B (its jump table's entry 0087CE34, the
-    // default in the exe): JIP LN NVSE's DoQueuedCmdCallHook (InitJIPHooks), its queued calls
-    // (`QueuedCmdCall`: FireWeaponEx).
-    Entry {
-        addr: 0x0087_ce34,
-        owners: JIP,
-        step: "3.5e",
-    },
-    // Actor::QueueEquipObject 0088c650, after an aid item's EquipObject: JIP LN NVSE's EquipAidItem
-    // (the item's use events).
-    Entry {
-        addr: 0x0088_c74e,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Actor::EquipObject 0088c830, its first type test: JIP LN NVSE's LockEquipment.
-    Entry {
-        addr: 0x0088_c87a,
-        owners: JIP,
-        step: "3.5b",
-    },
     // Actor::EquipObject 0088c830's three calls to Actor::AddWornItem: no OnActorEquip from the
     // mark while they run (xNVSE's g_inActivateItemInInventory).
     Entry {
@@ -853,173 +615,11 @@ pub const SITES: &[Entry] = &[
         owners: NVSE,
         step: "I-9",
     },
-    // The inventory query 00891c80 (Actor's preferred weapon), its entry: JIP LN NVSE's
-    // LockEquipment.
-    Entry {
-        addr: 0x0089_1c86,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Actor::RestoreFullHealthAndConditions 008a0960, its entry: JIP LN NVSE's NoHealthReset (with
-    // 0x5C6B8B).
-    Entry {
-        addr: 0x008a_0963,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Actor::GetDetectionLevelAgainstActor 008a0d10, the detection formula's call: JIP LN NVSE's
-    // GetDetectionValue.
-    Entry {
-        addr: 0x008a_152d,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Actor::SetAnimAction 008a73e0, before the process is told: JIP LN NVSE's ReloadWeapon, then
-    // SetAnimAction.
-    Entry {
-        addr: 0x008a_7549,
-        owners: JIP,
-        step: "3.5b",
-    },
-    Entry {
-        addr: 0x008a_7551,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The reload 008a8420, around its Actor::ShouldUseAmmo call: JIP LN NVSE's RemoveAmmo (no fire
-    // events for that call, its return address 0x8A86B5).
-    Entry {
-        addr: 0x008a_86b0,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Actor::ShouldUseAmmo 008a8dd0, its entry: JIP LN NVSE's RemoveAmmo (replaces it; the fire
-    // weapon events).
-    Entry {
-        addr: 0x008a_8dd0,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The group move with the player 008ad1c0, the waiting test: JIP LN NVSE's TeleportWithPC.
-    Entry {
-        addr: 0x008a_d471,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The magic target's effect 008c48d0, around the caster's action flag: JIP LN NVSE's
-    // OnHitEvent (no hit events for that call, its return address 0x8C49BC).
-    Entry {
-        addr: 0x008c_49b7,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // HighProcess::EnterCombat 009001c0, its entry: JIP LN NVSE's StartCombat.
-    Entry {
-        addr: 0x0090_01c6,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // MiddleHighProcess::ResolveEquipmentQueue 009154b0, around its first Actor::EquipObject: JIP
-    // LN NVSE's LockEquipment (its EquipItem hook reads the return address 0x9155A2).
-    Entry {
-        addr: 0x0091_559d,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The player's actor value change 0093b7a0, the health ratio: JIP LN NVSE's PlayerMinHealth.
-    Entry {
-        addr: 0x0093_b80a,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The player's fast travel 0093bea0, its move call: JIP LN NVSE's PCFastTravel.
-    Entry {
-        addr: 0x0093_bf22,
-        owners: JIP,
-        step: "3.5c",
-    },
     // New game through CenterOnCell 0093db60: the co-save cleared.
     Entry {
         addr: 0x0093_db69,
         owners: NVSE,
         step: "I-10",
-    },
-    // PlayerCharacter::Update 0093e860, the activation of the reference under the crosshair: JIP LN
-    // NVSE's InteractionDisabled (its activation half; 0x775B9B is the other).
-    Entry {
-        addr: 0x0094_3279,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The player's cell change 0094cae0, its test call: JIP LN NVSE's PCCellChange.
-    Entry {
-        addr: 0x0094_cb35,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The player's target pick 00964260, after the loop: JIP LN NVSE's SetPCTarget.
-    Entry {
-        addr: 0x0096_4675,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The player's note added 00966a70, after the list add: JIP LN NVSE's AddNote.
-    Entry {
-        addr: 0x0096_6af9,
-        owners: JIP,
-        step: "3.5c",
-    },
-    // The combat group's target choice 00986c60, after the empty test: JIP LN NVSE's
-    // SetCombatTarget.
-    Entry {
-        addr: 0x0098_6c79,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // The combat inventory update 009993c0, before the weapon loop: JIP LN NVSE's LockEquipment.
-    Entry {
-        addr: 0x0099_9857,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Projectile::ProcessImpacts 009c1b70, after the processed store: JIP LN NVSE's
-    // ProjectileImpact.
-    Entry {
-        addr: 0x009c_20bf,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // CombatProcedureSwitchWeapon::Update 009da7c0, before the unequip: JIP LN NVSE's
-    // LockEquipment.
-    Entry {
-        addr: 0x009d_a8e3,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // Menu::~Menu 00a1c520 and TileMenu::PostParse 00a1f160, a menu's shown byte: JIP LN NVSE's MenuState.
-    Entry {
-        addr: 0x00a1_c573,
-        owners: JIP,
-        step: "3.5a",
-    },
-    // (The open half of MenuState.)
-    Entry {
-        addr: 0x00a1_f2f9,
-        owners: JIP,
-        step: "3.5a",
-    },
-    // bhkCharacterController::SetVelocityModifier 00c6d4d0, its entry: JIP LN NVSE's
-    // ApplyActorVelocity.
-    Entry {
-        addr: 0x00c6_d4e4,
-        owners: JIP,
-        step: "3.5b",
-    },
-    // bhkRagdollController::DisableRagdollAnim 00c7c150, its entry: JIP LN NVSE's OnRagdoll.
-    Entry {
-        addr: 0x00c7_c151,
-        owners: JIP,
-        step: "3.5b",
     },
 ];
 
@@ -1396,42 +996,6 @@ impl SunLightSeam {
     }
 }
 
-/// The pad sticks' dead zones as FalloutNV.exe's code reads them.
-///
-/// JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` (`functions_ln/ln_fn_gamepad.h` (JIP LN
-/// NVSE)) write a new number over 19 immediates each in the exe with `SafeWrite32`: the left
-/// stick's `0x1ea9` in `InterfaceManager::CheckMenuButton`, the companion wheel, the race menu's
-/// `DoGamepad`, the trait menu, VATS, `PlayerCharacter::Update` and the pad query `00a23e10`; the
-/// right stick's `0x21f1` in the race menu's `DoIdle`, the start menu's control remap, the trait
-/// menu, VATS, `PlayerCharacter::Update` and the player's look `009445b0` (the sites that compare
-/// below zero get the number negated, as JIP writes `-value` there). The port's translations of
-/// those functions read the two numbers here instead (as the script tables' immediates,
-/// [`ScriptTables`]): the code is unchanged and only the numbers move. Until a script sets them
-/// they are the exe's own, so with JIP not installed, or no `SetDeadZone*` call, every read gives
-/// the exe's immediate. One pair for the whole game: every real thread's engine shares it, and a
-/// reader takes each number with one load.
-#[derive(Debug)]
-pub struct PadDeadZones {
-    left: std::sync::atomic::AtomicI32,
-    right: std::sync::atomic::AtomicI32,
-}
-
-impl PadDeadZones {
-    /// The exe's left-stick dead zone (its immediates, e.g. `0x717B90`).
-    pub const EXE_LEFT: i32 = 0x1ea9;
-    /// The exe's right-stick dead zone (its immediates, e.g. `0x7AE57A`).
-    pub const EXE_RIGHT: i32 = 0x21f1;
-}
-
-impl Default for PadDeadZones {
-    fn default() -> PadDeadZones {
-        PadDeadZones {
-            left: std::sync::atomic::AtomicI32::new(PadDeadZones::EXE_LEFT),
-            right: std::sync::atomic::AtomicI32::new(PadDeadZones::EXE_RIGHT),
-        }
-    }
-}
-
 /// The extenders' state on an engine (fields of [`Engine`]).
 pub(crate) struct ExtendState {
     /// This engine's id (a shared slot's holder names it).
@@ -1452,15 +1016,9 @@ pub(crate) struct ExtendState {
     /// Which of JIP LN NVSE's game patches are on ([`jip_patches`], [`Engine::jip_patches`]), one word
     /// for the whole game, shared like [`ExtendState::controls_alt`].
     pub(crate) jip_patches: std::sync::Arc<std::sync::atomic::AtomicU32>,
-    /// JIP LN NVSE's hooks' user counts ([`Hook`]), one table every engine of a game shares.
-    pub(crate) hooks: std::sync::Arc<HookUsers>,
-    /// The caller marks set around the calls whose hooks read their return address
-    /// ([`Engine::mark_caller`]), shared like the counts.
+    /// The caller marks set around the calls whose seams read their return address
+    /// ([`Engine::mark_plugin_ui_message`]), shared like the word of the game patches.
     pub(crate) marks: std::sync::Arc<CallerMarks>,
-    /// The caller words ([`Engine::mark_caller_word`]), shared like the marks.
-    pub(crate) words: std::sync::Arc<CallerWords>,
-    /// The pad dead zones the game's code reads ([`PadDeadZones`]), shared like the marks.
-    pub(crate) pad_dead_zones: std::sync::Arc<PadDeadZones>,
     /// xNVSE's fixes of the game's own `set`/`if` expression code (`Hook_Script_Init`): the guest
     /// address of its token buffer (`s_ExpressionParserAltBuffer`, 0x500 bytes) once installed,
     /// 0 without it ([`Engine::expression_alt_buffer`]). Set before the threads start, copied to
@@ -1474,133 +1032,7 @@ pub(crate) struct ExtendState {
     repair_target_guard: bool,
 }
 
-/// JIP LN NVSE's on-demand hooks (`kHook_*`, `internal/hooks.h` (JIP LN NVSE)), in JIP's order.
-/// JIP patches a hook's sites in when its first user arrives (`HookInfo::ModUsers`) and puts the
-/// exe's bytes back when the last one goes; the port keeps each hook's user count as a native
-/// word that the translations read at the hook's seams before anything else
-/// ([`Engine::hook_users`]): while it is 0 the seam costs that one load and the translation goes
-/// on as the exe's code. JIP's optional `[GamePatches]` hooks (`CalculateHitDamage`, `FO3Repair`,
-/// `UpdateTimeGlobals`, `QuantitySelect`, `VoiceModulationFix`, `LoadScreenFix`) are fix rows,
-/// not listed here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Hook {
-    GetDescription,
-    PCFastTravel,
-    PCCellChange,
-    TextInputClose,
-    StartCombat,
-    SetCombatTarget,
-    NoHealthReset,
-    RemoveAmmo,
-    ActivateDoor,
-    TeleportWithPC,
-    LockEquipment,
-    MessageDisabled,
-    MenuState,
-    SetAnimAction,
-    SetAnimGroup,
-    DamageActorValue,
-    UpdateWeather,
-    MenuHandleMouseover,
-    GetDetectionValue,
-    SetPCTarget,
-    /// Two sites in JIP: the HUD's rollover (`0x775B9B`, a seam here) and the player's activation
-    /// (`PCActivateRefHook`, `0x943279` in `PlayerCharacter::Update`, `0093e860`, step 3.5c).
-    InteractionDisabled,
-    MergeEventMask,
-    MarkScriptEvent,
-    DoActivate,
-    CreateMapMarkers,
-    GetRefName,
-    SetQuestStage,
-    RunResultScript,
-    ScriptWait,
-    SetTerminalModel,
-    AddVATSTarget,
-    LocationDiscover,
-    ItemCrafted,
-    MakeObjLODPath,
-    OnHitEvent,
-    CheckUniqueItem,
-    ProjectileImpact,
-    AddNote,
-    EquipAidItem,
-    ReloadWeapon,
-    OnRagdoll,
-    PlayerMinHealth,
-    ApplyActorVelocity,
-    GetModelPath,
-}
-
-impl Hook {
-    /// How many hooks [`Hook`] lists.
-    pub const COUNT: usize = Hook::GetModelPath as usize + 1;
-}
-
-/// The hooks' user counts: one word each, shared by every engine of a game (a real thread's
-/// engine sees a count a script changed on the main thread, as every thread sees JIP's patched
-/// bytes).
-#[derive(Debug)]
-pub(crate) struct HookUsers([std::sync::atomic::AtomicU32; Hook::COUNT]);
-
-impl Default for HookUsers {
-    fn default() -> Self {
-        HookUsers(std::array::from_fn(|_| {
-            std::sync::atomic::AtomicU32::new(0)
-        }))
-    }
-}
-
 impl Engine {
-    /// How many users `hook` has (JIP's `HookInfo` count): 0 while JIP is not installed, or no
-    /// command or event of JIP's needs the hook. One load; the translations read it at the hook's
-    /// seams before calling [`Engine::site`].
-    #[inline]
-    pub fn hook_users(&self, hook: Hook) -> u32 {
-        self.extend.hooks.0[hook as usize].load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// One user more (`add`) or less for `hook` (JIP's `HookInfo::ModUsers`: never below 0).
-    /// Answers the new count. Users are added and removed by script commands on the main thread.
-    pub fn add_hook_user(&self, hook: Hook, add: bool) -> u32 {
-        use std::sync::atomic::Ordering::Relaxed;
-        let count = &self.extend.hooks.0[hook as usize];
-        // One atomic step: a change from another thread is never lost.
-        let mut old = count.load(Relaxed);
-        loop {
-            let new = if add {
-                old.saturating_add(1)
-            } else {
-                old.saturating_sub(1)
-            };
-            match count.compare_exchange_weak(old, new, Relaxed, Relaxed) {
-                Ok(_) => return new,
-                Err(now) => old = now,
-            }
-        }
-    }
-
-    /// `hook` on or off as JIP's `HookInfo::Set` (`HOOK_SET`) does: the count becomes 1 (`on`) or
-    /// 0 when the hook's state changes, and stays as it is when it is already on (any count
-    /// above 0) or off.
-    pub fn set_hook(&self, hook: Hook, on: bool) {
-        use std::sync::atomic::Ordering::Relaxed;
-        let count = &self.extend.hooks.0[hook as usize];
-        let mut old = count.load(Relaxed);
-        while (old != 0) != on {
-            match count.compare_exchange_weak(old, u32::from(on), Relaxed, Relaxed) {
-                Ok(_) => return,
-                Err(now) => old = now,
-            }
-        }
-    }
-
-    /// `hook`'s count set to `users` (JIP's `HookInfo::SetCount`, without patching anything).
-    pub fn set_hook_users(&self, hook: Hook, users: u32) {
-        self.extend.hooks.0[hook as usize].store(users, std::sync::atomic::Ordering::Relaxed);
-    }
-
     /// Marks a built-in plugin's call of the game's `QueueUIMessage` (`007052f0`) on this game
     /// thread, while JIP's fixes are in: JIP's G09 (`QueueUIMessageHook` at `0x70535C`) gives
     /// the default message time to the game's own callers (return addresses up to `0x96A262`,
@@ -1617,25 +1049,7 @@ impl Engine {
         self.mark_caller_now(PLUGIN_UI_MESSAGE)
     }
 
-    /// Marks the call made at `site` (a call whose callee's hook reads its return address) on this
-    /// game thread, while `hook` has users; the mark goes when the guard is dropped, also when a
-    /// guest exception unwinds through the call. With no user: one load, nothing marked. A
-    /// callee's handler takes the mark at its first check ([`Engine::take_caller_mark`]); a
-    /// missing mark means "not from that caller" (the count read here and the callee's seam's
-    /// read are separate, as JIP's patch and its check are).
-    ///
-    /// Inlined at each marker site, so with no user the site costs the count's load, a branch
-    /// and, at the guard's end, a test of the empty guard; the marking itself is out of line.
-    #[must_use]
-    #[inline]
-    pub fn mark_caller(&self, hook: Hook, site: u32) -> CallerMark {
-        if self.hook_users(hook) == 0 {
-            return CallerMark(None);
-        }
-        self.mark_caller_now(site)
-    }
-
-    /// [`Engine::mark_caller`]'s marking, with a user: this game thread's mark put in.
+    /// This game thread's mark at `site` put in ([`Engine::mark_plugin_ui_message`]).
     #[cold]
     #[inline(never)]
     fn mark_caller_now(&self, site: u32) -> CallerMark {
@@ -1644,86 +1058,10 @@ impl Engine {
         CallerMark(Some((self.extend.marks.clone(), key)))
     }
 
-    /// Whether the call running on this game thread was marked at `site`; the mark goes (a call
-    /// made inside it has another return address).
-    pub fn take_caller_mark(&self, site: u32) -> bool {
-        let key = (crate::thread_host::current_id(self), site);
-        self.extend.marks.lock().remove(&key)
-    }
-
-    /// Whether this game thread's call is marked at `site` (the mark kept).
+    /// Whether this game thread's call is marked at `site`.
     pub fn caller_marked(&self, site: u32) -> bool {
         let key = (crate::thread_host::current_id(self), site);
         self.extend.marks.lock().contains(&key)
-    }
-
-    /// Hands a callee's hook a word of its caller's frame (JIP's `MarkScriptEventHook` reads its
-    /// caller's first stack argument through the saved frame pointer, `[[ebp]+8]`, which the
-    /// port's frames do not have): `word` is this game thread's innermost caller word while the
-    /// guard lives and `hook` has users. With no user: one load, nothing kept. The guard pops it
-    /// also when a guest exception unwinds.
-    #[must_use]
-    #[inline]
-    pub fn mark_caller_word(&self, hook: Hook, word: u32) -> CallerWord {
-        if self.hook_users(hook) == 0 {
-            return CallerWord(None);
-        }
-        self.mark_caller_word_now(word)
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn mark_caller_word_now(&self, word: u32) -> CallerWord {
-        let thread = crate::thread_host::current_id(self);
-        let mut words = self.extend.words.lock();
-        let stack = words.entry(thread).or_default();
-        stack.push(word);
-        let depth = stack.len();
-        drop(words);
-        CallerWord(Some((self.extend.words.clone(), thread, depth)))
-    }
-
-    /// This game thread's innermost caller word ([`Engine::mark_caller_word`]), if any.
-    pub fn caller_word(&self) -> Option<u32> {
-        let thread = crate::thread_host::current_id(self);
-        self.extend
-            .words
-            .lock()
-            .get(&thread)
-            .and_then(|s| s.last().copied())
-    }
-}
-
-/// The caller words, a stack per game thread.
-#[derive(Debug, Default)]
-pub(crate) struct CallerWords(std::sync::Mutex<std::collections::HashMap<u32, Vec<u32>>>);
-
-impl CallerWords {
-    fn lock(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<u32, Vec<u32>>> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
-
-/// A caller word's guard ([`Engine::mark_caller_word`]): pops the word (and any pushed after it).
-#[derive(Debug)]
-pub struct CallerWord(Option<(std::sync::Arc<CallerWords>, u32, usize)>);
-
-impl Drop for CallerWord {
-    #[inline]
-    fn drop(&mut self) {
-        if let Some((words, thread, depth)) = self.0.take() {
-            drop_word(words, thread, depth);
-        }
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn drop_word(words: std::sync::Arc<CallerWords>, thread: u32, depth: usize) {
-    if let Some(stack) = words.lock().get_mut(&thread) {
-        stack.truncate(depth - 1);
     }
 }
 
@@ -1743,7 +1081,7 @@ impl CallerMarks {
 /// JIP's G09 site in it, `0x70535C`.
 pub const PLUGIN_UI_MESSAGE: u32 = 0x0070_535c;
 
-/// A caller mark's guard ([`Engine::mark_caller`]): drops the mark, if it is still there.
+/// A caller mark's guard ([`Engine::mark_plugin_ui_message`]): drops the mark, if it is still there.
 #[derive(Debug)]
 pub struct CallerMark(Option<(std::sync::Arc<CallerMarks>, (u32, u32))>);
 
@@ -1781,10 +1119,7 @@ impl ExtendState {
             tables: ScriptTables::default(),
             controls_alt: Default::default(),
             jip_patches: Default::default(),
-            hooks: Default::default(),
             marks: Default::default(),
-            words: Default::default(),
-            pad_dead_zones: Default::default(),
             expression_alt_buffer: 0,
             script_reference_cache_fix: false,
             script_variable_cache_fix: false,
@@ -1814,10 +1149,7 @@ impl ExtendState {
             tables: self.tables,
             controls_alt: self.controls_alt.clone(),
             jip_patches: self.jip_patches.clone(),
-            hooks: self.hooks.clone(),
             marks: self.marks.clone(),
-            words: self.words.clone(),
-            pad_dead_zones: self.pad_dead_zones.clone(),
             expression_alt_buffer: self.expression_alt_buffer,
             script_reference_cache_fix: self.script_reference_cache_fix,
             script_variable_cache_fix: self.script_variable_cache_fix,
@@ -2315,42 +1647,6 @@ impl Engine {
             .store(flags, std::sync::atomic::Ordering::Relaxed);
     }
 
-    /// The left stick's dead zone the game's code compares with ([`PadDeadZones`]): the exe's
-    /// `0x1ea9` unless JIP LN NVSE's `SetDeadZoneLS` changed it. One load.
-    #[inline]
-    pub fn pad_dead_zone_left(&self) -> i32 {
-        self.extend
-            .pad_dead_zones
-            .left
-            .load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// The right stick's dead zone the game's code compares with ([`PadDeadZones`]): the exe's
-    /// `0x21f1` unless JIP LN NVSE's `SetDeadZoneRS` changed it. One load.
-    #[inline]
-    pub fn pad_dead_zone_right(&self) -> i32 {
-        self.extend
-            .pad_dead_zones
-            .right
-            .load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// Sets [`Engine::pad_dead_zone_left`] (JIP LN NVSE's `SetDeadZoneLS`, for every thread).
-    pub fn set_pad_dead_zone_left(&self, value: i32) {
-        self.extend
-            .pad_dead_zones
-            .left
-            .store(value, std::sync::atomic::Ordering::Relaxed);
-    }
-
-    /// Sets [`Engine::pad_dead_zone_right`] (JIP LN NVSE's `SetDeadZoneRS`, for every thread).
-    pub fn set_pad_dead_zone_right(&self, value: i32) {
-        self.extend
-            .pad_dead_zones
-            .right
-            .store(value, std::sync::atomic::Ordering::Relaxed);
-    }
-
     /// Which of JIP LN NVSE's game patches are on ([`jip_patches`]'s bits), 0 while JIP answers
     /// "not installed". One load: a patch's seam in a translation tests its bit before anything
     /// else, and with the bit clear the translation runs as the exe's code.
@@ -2361,8 +1657,7 @@ impl Engine {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// Sets [`Engine::jip_patches`] (`crates/jip`: at its install and the host's row, before the
-    /// threads start; JIP's `SetOptionalPatch` command later).
+    /// Sets [`Engine::jip_patches`] (before the threads start).
     pub fn set_jip_patches(&self, bits: u32) {
         self.extend
             .jip_patches
@@ -2966,30 +2261,6 @@ mod tests {
         e.on_site(TICK, nvse_site);
     }
 
-    /// A hook's user count: 0 on a new engine, up and down by one, never below 0, one word per
-    /// hook, and the same table on a real thread's engine.
-    #[test]
-    fn hook_users_count_and_are_shared() {
-        let e = engine();
-        assert_eq!(Hook::COUNT, 44);
-        assert_eq!(e.hook_users(Hook::MenuState), 0);
-        assert_eq!(e.add_hook_user(Hook::MenuState, false), 0, "never below 0");
-        assert_eq!(e.add_hook_user(Hook::MenuState, true), 1);
-        assert_eq!(e.add_hook_user(Hook::MenuState, true), 2);
-        assert_eq!(
-            e.hook_users(Hook::MenuHandleMouseover),
-            0,
-            "one word per hook"
-        );
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert_eq!(t.hook_users(Hook::MenuState), 2);
-        assert_eq!(e.add_hook_user(Hook::MenuState, false), 1);
-        assert_eq!(t.hook_users(Hook::MenuState), 1, "a later change is seen");
-        assert_eq!(t.add_hook_user(Hook::GetModelPath, true), 1);
-        assert_eq!(e.hook_users(Hook::GetModelPath), 1);
-    }
-
     /// xNVSE's expression token buffer: 0 until a built-in sets it, then the same on a real
     /// thread's engine.
     #[test]
@@ -3027,30 +2298,6 @@ mod tests {
         assert!(t.script_variable_cache_fix());
     }
 
-    /// A caller mark: none without a user; with one, set until its guard drops (also on an
-    /// unwinding panic, as a guest exception unwinds), per game thread and site; taken once.
-    #[test]
-    fn caller_marks_follow_their_guards() {
-        let e = engine();
-        let guard = e.mark_caller(Hook::RemoveAmmo, 0x0100);
-        assert!(!e.caller_marked(0x0100), "no user");
-        drop(guard);
-        e.add_hook_user(Hook::RemoveAmmo, true);
-        let guard = e.mark_caller(Hook::RemoveAmmo, 0x0100);
-        assert!(e.caller_marked(0x0100));
-        assert!(!e.caller_marked(0x0200), "another site");
-        assert!(e.take_caller_mark(0x0100));
-        assert!(!e.take_caller_mark(0x0100), "taken");
-        drop(guard);
-        let thrown = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = e.mark_caller(Hook::RemoveAmmo, 0x0100);
-            assert!(e.caller_marked(0x0100));
-            panic!("a guest exception");
-        }));
-        assert!(thrown.is_err());
-        assert!(!e.caller_marked(0x0100), "gone with the unwinding");
-    }
-
     /// A plugin's `QueueUIMessage` mark (JIP's G09): none without JIP's fixes (the word 0 or
     /// `INSTALLED` alone); with them, set at `0x70535C` until its guard drops, also on an
     /// unwinding panic.
@@ -3081,51 +2328,6 @@ mod tests {
         );
     }
 
-    /// A caller word: none without a user; with one, the innermost guard's word, back to the
-    /// outer one when it drops (also on an unwinding panic); per game thread.
-    #[test]
-    fn caller_words_follow_their_guards() {
-        let e = engine();
-        let guard = e.mark_caller_word(Hook::MarkScriptEvent, 7);
-        assert_eq!(e.caller_word(), None, "no user");
-        drop(guard);
-        e.add_hook_user(Hook::MarkScriptEvent, true);
-        let outer = e.mark_caller_word(Hook::MarkScriptEvent, 7);
-        assert_eq!(e.caller_word(), Some(7));
-        let inner = e.mark_caller_word(Hook::MarkScriptEvent, 9);
-        assert_eq!(e.caller_word(), Some(9));
-        drop(inner);
-        assert_eq!(e.caller_word(), Some(7), "the outer one again");
-        let thrown = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = e.mark_caller_word(Hook::MarkScriptEvent, 11);
-            panic!("a guest exception");
-        }));
-        assert!(thrown.is_err());
-        assert_eq!(e.caller_word(), Some(7), "gone with the unwinding");
-        drop(outer);
-        assert_eq!(e.caller_word(), None);
-    }
-
-    /// `HOOK_SET`: on makes an off hook's count 1 and leaves an on one's; off makes any count 0.
-    /// `SetCount` stores the count.
-    #[test]
-    fn hooks_set_on_and_off_and_counts_set() {
-        let e = engine();
-        e.set_hook(Hook::RemoveAmmo, true);
-        assert_eq!(e.hook_users(Hook::RemoveAmmo), 1);
-        e.add_hook_user(Hook::RemoveAmmo, true);
-        e.add_hook_user(Hook::RemoveAmmo, true);
-        e.set_hook(Hook::RemoveAmmo, true);
-        assert_eq!(e.hook_users(Hook::RemoveAmmo), 3, "already on: kept");
-        e.set_hook(Hook::RemoveAmmo, false);
-        assert_eq!(e.hook_users(Hook::RemoveAmmo), 0);
-        e.set_hook(Hook::RemoveAmmo, false);
-        assert_eq!(e.hook_users(Hook::RemoveAmmo), 0);
-        e.set_hook_users(Hook::OnRagdoll, 5);
-        assert_eq!(e.hook_users(Hook::OnRagdoll), 5);
-        assert_eq!(e.hook_users(Hook::RemoveAmmo), 0, "one word per hook");
-    }
-
     /// The real seam table names the sites of ADR-0016 §12 for `nvse`.
     #[test]
     fn the_seam_table_lists_the_extender_core_sites() {
@@ -3140,7 +2342,7 @@ mod tests {
         ] {
             assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
         }
-        assert_eq!(SITES.len(), 120);
+        assert_eq!(SITES.len(), 60);
         // LOD Fixes and Improvements' every shape of an object LOD block, its fix row's alone.
         for a in [0x006f_67d7, 0x006f_eeea] {
             assert!(
@@ -3164,72 +2366,6 @@ mod tests {
             0x005b_3a8d,
         ] {
             assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
-        // JIP LN NVSE's UI (step 3.5a), actor (3.5b) and world (3.5c) hooks, JIP's alone.
-        for a in [
-            0x005b_46aa,
-            0x0070_d642,
-            0x0072_89ff,
-            0x0077_5b9b,
-            0x0077_955d,
-            0x0079_eba1,
-            0x007e_88b6,
-            0x007f_54b1,
-            0x007f_ef0b,
-            0x00a1_c573,
-            0x00a1_f2f9,
-            0x0049_4e19,
-            0x005a_c763,
-            0x005a_c782,
-            0x005a_c78a,
-            0x005c_6b8b,
-            0x005c_d736,
-            0x0060_47c0,
-            0x0060_6540,
-            0x0060_678f,
-            0x0066_ee72,
-            0x0087_ce34,
-            0x0088_c74e,
-            0x0088_c87a,
-            0x0089_1c86,
-            0x008a_0963,
-            0x008a_152d,
-            0x008a_7549,
-            0x008a_7551,
-            0x008a_86b0,
-            0x008a_8dd0,
-            0x008a_d471,
-            0x008c_49b7,
-            0x0090_01c6,
-            0x0091_559d,
-            0x0098_6c79,
-            0x0099_9857,
-            0x009c_20bf,
-            0x009d_a8e3,
-            0x00c6_d4e4,
-            0x00c7_c151,
-            // The world hooks (step 3.5c).
-            0x0047_bbec,
-            0x0048_2f7f,
-            0x0050_fe8b,
-            0x0055_d520,
-            0x0057_3512,
-            0x0057_3673,
-            0x005e_0ec9,
-            0x005e_1716,
-            0x0060_f4a9,
-            0x0061_f184,
-            0x0063_d4f5,
-            0x006f_6df1,
-            0x0093_b80a,
-            0x0093_bf22,
-            0x0094_3279,
-            0x0094_cb35,
-            0x0096_4675,
-            0x0096_6af9,
-        ] {
-            assert!(find(SITES, Owner::Jip, a).is_some(), "{a:08x}");
-            assert!(find(SITES, Owner::Nvse, a).is_none(), "{a:08x}");
         }
     }
 
@@ -3296,12 +2432,12 @@ mod tests {
         }];
         static AT_MAIN: [Entry; 1] = [Entry {
             addr: 5,
-            owners: JIP,
+            owners: &[Owner::Jip],
             step: "test",
         }];
         static AT_SIX: [Entry; 1] = [Entry {
             addr: 6,
-            owners: JIP,
+            owners: &[Owner::Jip],
             step: "test",
         }];
         static FINE: [&[Entry]; 1] = [&AT_SIX];
@@ -3390,41 +2526,6 @@ mod tests {
         e.set_script_tables(moved);
         assert_eq!(e.script_tables(), moved);
         assert_eq!(Engine::new().script_tables(), ScriptTables::EXE);
-    }
-
-    /// The pad dead zones are the exe's immediates (`0x1ea9` at `0x717B90` and kin, `0x21f1` at
-    /// `0x7AE57A` and kin) until set, each set alone, and one pair for every thread's engine (a
-    /// real thread's engine made before the set sees it).
-    #[test]
-    fn the_pad_dead_zones_are_the_exes_until_set_and_shared() {
-        let e = engine();
-        assert_eq!(e.pad_dead_zone_left(), 0x1ea9);
-        assert_eq!(e.pad_dead_zone_right(), 0x21f1);
-        assert_eq!(
-            (PadDeadZones::EXE_LEFT, PadDeadZones::EXE_RIGHT),
-            (7849, 8689)
-        );
-        let thread = e.extend.for_thread();
-        e.set_pad_dead_zone_left(3277);
-        assert_eq!(e.pad_dead_zone_left(), 3277);
-        assert_eq!(e.pad_dead_zone_right(), 0x21f1);
-        e.set_pad_dead_zone_right(29490);
-        assert_eq!(e.pad_dead_zone_left(), 3277);
-        assert_eq!(e.pad_dead_zone_right(), 29490);
-        let loads = |s: &ExtendState| {
-            let z = &s.pad_dead_zones;
-            (
-                z.left.load(std::sync::atomic::Ordering::Relaxed),
-                z.right.load(std::sync::atomic::Ordering::Relaxed),
-            )
-        };
-        assert_eq!(loads(&thread), (3277, 29490));
-        assert_eq!(loads(&e.extend.for_thread()), (3277, 29490));
-        let other = engine();
-        assert_eq!(
-            (other.pad_dead_zone_left(), other.pad_dead_zone_right()),
-            (0x1ea9, 0x21f1)
-        );
     }
 
     /// Two engines keep their own extension state; slots are keyed by type.

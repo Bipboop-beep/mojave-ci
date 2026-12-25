@@ -7,9 +7,8 @@
 //! local maps' updates, the quest markers, the companions' markers updated, the player marker
 //! created, set and deleted, the world map's tracking reference, the sound list's append, the
 //! waypoint path and the local map's making step. The translation is engine-fallout-interface's
-//! `mapmenu.rs`, which these functions replace at the same addresses. `DoClick` (JIP LN's sound
-//! flag seam at `0x7974cc`), `DoGamepad`, `AddMapIcons` and `AddCompanionMarkers` (extender hooks
-//! and patches) stay translated and are called by address.
+//! `mapmenu.rs`, which these functions replace at the same addresses. `DoClick`, `DoGamepad`,
+//! `AddMapIcons` and `AddCompanionMarkers` are `map_menu_updates`'s.
 //!
 //! **Native.** The exe's order of work; `MapMenu::pMe` read again after each call where the exe
 //! reads it again (a call may close the menu). The calls of functions no family types stay calls by
@@ -2419,7 +2418,7 @@ fn map_cell(e: &Engine, data: u32, offset: u32) -> i32 {
 /// cleared texture or a changed root puts the root's texture and usable size into tile 4 (`0xfcc`,
 /// `0xfcd`, `0xfce`); the map zooms by 1.0; the map rectangle comes from the data's cells (4096
 /// units each); unless tile 4 has a child 0x1a, every visible marker of the root gets a tile, and
-/// the built list is emptied and deleted. Then `AddMapIcons` (by address: extenders hook it).
+/// the built list is emptied and deleted. Then `AddMapIcons`.
 pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let mut data = world_map_data(e, field(e, at, ROOT_SPACE));
@@ -2745,7 +2744,7 @@ fn local_grid_cell(e: &mut Engine, value: u32, offset: i32) -> i32 {
 /// 0x800), the map rectangle covers the grid of cells centred on the player's; the map zooms by
 /// 1.0; the map space is the world space, else the cell. With a map space: when tile 2's map is
 /// ready, every door marker of the list at +0xe0 visible through the fog and inside the map gets a
-/// tile; then `AddMapIcons` (by address). Tiles 2 and 3 get `0xfa3` 1.
+/// tile; then `AddMapIcons`. Tiles 2 and 3 get `0xfa3` 1.
 pub fn map_menu_update_local_map(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let space = e

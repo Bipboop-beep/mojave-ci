@@ -11,7 +11,7 @@
 //! - [`actor_ammo`]: `Actor`, `008a78f0` to `008a8e50`: the fall-out behaviour test, the combat
 //!   style, `SetHasBeenEaten`, `TriggerPain` and the pain timer, `IsCloseToGround`, the reload with
 //!   `QueueReload` and the clip's count and share, the shots used, the weapon's flag and
-//!   `StopAttack` (`ShouldUseAmmo`, `008a8dd0`, is the wrapped family's: JIP LN overrides it).
+//!   `StopAttack` (`ShouldUseAmmo`, `008a8dd0`, is the wrapped family's).
 //! - [`actor_core`]: `Actor` (its Xbox PDB source unit), part 1: the constructor with its fields'
 //!   initializer, the destructor, the ragdoll set-up and its controller helpers, the package start
 //!   and end, the default inventory, the item count in a container and the one-line accessors.
@@ -38,8 +38,8 @@
 //!   and the modified value, the knock-down test, and the one-load getters those ask.
 //! - [`actor_life_state`]: `Actor`, `008ac810` to `008adcf0`: the slot-0x428 word, the cached
 //!   height and weapon value, `CalculateCombatStrength`, life states 3 and 5, `SetGhost` and the
-//!   flag words, the collision sound, the move of an actor and its followers (JIP's TeleportWithPC
-//!   seam `0x8AD471` kept), the search package, `GetFaceAnimationData` and `GetPickUpSoundName`.
+//!   flag words, the collision sound, the move of an actor and its followers, the search package,
+//!   `GetFaceAnimationData` and `GetPickUpSoundName`.
 //! - [`actor_limbs`]: the dismembered limbs (`008b52a0` to `008b6ff0`): the loose piece, the body
 //!   part data's getters, the limbs' hide, unhide, velocity, clear and create, the removal from
 //!   the world, `IsSkinnedToLimb` and `FillBoneArray`.
@@ -48,9 +48,9 @@
 //! - [`actor_magic`]: the magic half of `Actor` (the Xbox PDB's `actor_magic` unit): `Eat` and
 //!   `CastAlchemy`, the casts a hit makes, the enchantments, `CastPermanentMagic` and the permanent
 //!   magic's dispel, preload and unload, `AddSpell` and `RemoveSpell`, the actor's `MagicCaster`
-//!   and `MagicTarget` virtuals (their process forwarders, the casting step, the effect's apply
-//!   with JIP LN's OnHitEvent mark kept, `EffectAdded`, the hit shaders), the radiation resistance
-//!   multiplier, `UpdateAlpha` and the alpha multipliers, the cast powers' list and the refraction.
+//!   and `MagicTarget` virtuals (their process forwarders, the casting step, the effect's apply,
+//!   `EffectAdded`, the hit shaders), the radiation resistance multiplier, `UpdateAlpha` and the
+//!   alpha multipliers, the cast powers' list and the refraction.
 //! - [`actor_melee`]: `Actor`, `008aded0` to `008aff80`: the melee swing, the explosion's push and
 //!   its radii, the pickup sound, `GetEyeVector`, two setters, the hit caster's word, the impact
 //!   value and `bhkFilteredCdBodyCollector`'s constructor and deleting destructor.
@@ -72,9 +72,8 @@
 //!   (`0088e8d0`), with JIP LN NVSE's G120 seam.
 //! - [`actor_p2_items`]: the actor's items: the weapon condition effects and their node key,
 //!   `Actor::DamageEquipment` (the removed or dropped weapon) with the weapon's flag 8, the
-//!   container changes' queries (the worn armor, the item's weight, the item query behind JIP's
-//!   LockEquipment seam, the base form query, the best food) and the trap record's vector and
-//!   flag helpers.
+//!   container changes' queries (the worn armor, the item's weight, the item query, the base form
+//!   query, the best food) and the trap record's vector and flag helpers.
 //! - [`actor_p2_sight`]: what an actor sees (`Actor::LineOfSight` and its rays, the sight of a
 //!   point, `IsPointInViewCone`, `Has360LineOfSight`), `RestoreActorValue`, the procedure name and
 //!   the weapon reach.
@@ -122,7 +121,7 @@
 //! - [`actor_packages`]: `Actor`, `008a6630` to `008a7760`: `RemoveFleeTarget` and the flee
 //!   targets' test, the controller's flag, `IsTalking`, `IsContinuingPackageforPC`, the weapon-out
 //!   state and its setter, the heading set in states 0 and 4, `UnlockLockDoorsProcedure`,
-//!   `EvaluatePackage`, `SetAnimAction` (its two JIP seams kept) and the two packages made on the
+//!   `EvaluatePackage`, `SetAnimAction` and the two packages made on the
 //!   spot.
 //! - [`actor_pathing`]: the actor's thunks to its `ActorMover` (`008b30f0` to `008b3d50`): the
 //!   mover's creation and destruction, the goals, requests, move modes, stops, look-at and path
@@ -150,9 +149,9 @@
 //!   `HighProcess::SetActorsAnimation`, the swimming tests, the water's depth, the player's
 //!   radiation step and combat bytes, the dialogue test against the player) and the small getters
 //!   the per-frame AI asks most beside it.
-//! - [`actor_update`]: the high-process actors' per-frame update's callees (the P1 stage): the AI task
-//!   manager's test of the running thread, `Actor::UpdateMagic`, the timed update of an actor that
-//!   is not the player (the mover's elapsed time and the creature's movement sound),
+//! - [`actor_update`]: the high-process actors' per-frame update's callees (the P1 stage): the AI
+//!   task manager's test of the running thread, `Actor::UpdateMagic`, the timed update of an actor
+//!   that is not the player (the mover's elapsed time and the creature's movement sound),
 //!   `HighProcess::RandomlyPlaySpecialIdles` and `CheckforNewPackage`, `Actor::CanUseIdle`,
 //!   `IsAtPoint`, `GetHeight` and `IsEating`, `HighProcess::RemoveDetectionActor` (the list's
 //!   removal stays a call by address), and the one-load getters and setters those and

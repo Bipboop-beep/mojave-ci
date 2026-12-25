@@ -22,11 +22,10 @@
 //! clear them, which the sections take as packet entries since PR 2.0.
 //!
 //! PR 2.2 adds two more: the first person (the rest of the frame's draw, `00875110`: the depth-only
-//! clear before the arms, or JIP's `ToggleDepthClear` point in its place, the rendered menu's
-//! scene, the first-person node, the overlay) and the extra scenes (`00b6c0d0`, the one function
-//! that draws an accumulator's scene outside the world draw: the 3D menus' scenes, the Pip-Boy's
-//! screen, the HUD's 3D scene with the scope, the cube maps, the local map, JIP's rendered
-//! textures and minimap). A scene drawn inside another pass (the water's reflections, a shadow map,
+//! clear before the arms, the rendered menu's scene, the first-person node, the overlay) and the
+//! extra scenes (`00b6c0d0`, the one function that draws an accumulator's scene outside the world
+//! draw: the 3D menus' scenes, the Pip-Boy's screen, the HUD's 3D scene with the scope, the cube
+//! maps, the local map). A scene drawn inside another pass (the water's reflections, a shadow map,
 //! the first person's menu scene) is that pass's; only the main thread opens a pass's section.
 //!
 //! Stage 3's PR 3.1 adds the image space (the scene's effects chain `00b55ac0` -> `00b97900`, HDR,
@@ -72,11 +71,11 @@ pub enum Pass {
     /// The water (`004e1bc0`): the water groups' reflections and depth maps; and (PR 3.2) the
     /// frame's water pass after the first person (`00875e40`'s accumulator draw `00b65550`).
     Water = 2,
-    /// The first person (`00875110`): the depth-only clear (or JIP's skipped point), the rendered
-    /// menu's scene, the first-person node, the overlay.
+    /// The first person (`00875110`): the depth-only clear, the rendered menu's scene, the
+    /// first-person node, the overlay.
     FirstPerson = 3,
     /// An extra scene drawn outside the world draw (`00b6c0d0`): a 3D menu, the Pip-Boy's screen,
-    /// the HUD's 3D scene, a cube map, the local map, JIP's rendered textures and minimap.
+    /// the HUD's 3D scene, a cube map, the local map.
     Scene = 4,
     /// The image space (`00b55ac0`: the scene's effects chain `00b97900` and the texture stages it
     /// resets; `00b97550`: one effect drawn on its own, as the menus' background blur and the 3D
@@ -1813,7 +1812,7 @@ mod tests {
         });
         assert_eq!(opened(), vec![Pass::FirstPerson], "the scenes opened none");
         assert_eq!(CLOSED.with(Cell::get), 1);
-        // A scene on its own (a 3D menu's, JIP's rendered texture): a section of its own kind.
+        // A scene on its own (a 3D menu's, the local map's): a section of its own kind.
         pass_for_tests(&mut e, Pass::Scene, |_| assert!(in_section()));
         assert_eq!(opened(), vec![Pass::FirstPerson, Pass::Scene]);
         assert_eq!(CLOSED.with(Cell::get), 2);

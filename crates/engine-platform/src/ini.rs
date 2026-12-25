@@ -10,7 +10,7 @@ use crate::prelude::*;
 use super::{d3d9, files};
 
 /// The value of a key as `GetPrivateProfileStringA` reads it: the core's (`engine_core::mod_files`,
-/// which the extenders' mod files share); its measured answers are this file's tests.
+/// which the host shares for nv-rs's own keys); its measured answers are this file's tests.
 pub use engine_core::mod_files::ini_value;
 
 /// Where the profile functions look for the file `name` names (measured on scratch files,
@@ -178,8 +178,8 @@ pub fn get_private_profile_string_a(
 /// `NV_PREFS_OUT`, as it copies saves): `key=value` written
 /// (`engine_core::mod_files::written_profile`), a null value the key taken out (`removed_key`), a
 /// null key the section taken out (`removed_section`). Measured on scratch files with this call
-/// (2026-11-22, `build43-scratch/measure/player-bugs/ini-write`, 99 cases, and the extenders'
-/// 2026-11-16 ones the rules were made from):
+/// (2026-11-22, `build43-scratch/measure/player-bugs/ini-write`, 99 cases, and the 2026-11-16
+/// ones the rules were made from):
 /// - true, the last error 0, or `ERROR_INVALID_PARAMETER` (87) when the value, the section or the
 ///   key is empty (written all the same: `a=`, `[]`, `=6`; measured `value-empty`,
 ///   `empty-section-name`, `empty-key-name`); a file not there is made (a removal makes it
@@ -262,8 +262,8 @@ fn profile_written(
         (Some(key), None) => removed_key(&file.text, &section, &file.arg(key)),
         (Some(key), Some(value)) => {
             let mut new = written_profile(&file.text, &section, &file.arg(key), &file.arg(value));
-            // A UTF-16 file that is only its mark gets a line end first (measured with the
-            // extenders' writes: `mod_files::write_profile_string`).
+            // A UTF-16 file that is only its mark gets a line end first (measured, 2026-11-16,
+            // ini7 `bom only`: `engine_core::mod_files::text`).
             if file.mark_only() {
                 new.splice(0..0, *b"\r\n");
             }
@@ -571,46 +571,6 @@ mod tests {
                 String::from_utf8_lossy(line)
             );
         }
-    }
-
-    /// The game's own profile reads do not look in the mods' folder: a value a mod's command
-    /// wrote (`engine_core::mod_files`) is not what the import reads; the game's file is.
-    // Windows only: it builds the game's names with backslashes and drive letters, which the platform's
-    // file layer maps to host paths on Windows alone (`files::real_path` keeps a backslash
-    // as part of a name elsewhere; starting the game there is refused today).
-    #[cfg(windows)]
-    #[test]
-    fn the_games_profile_import_does_not_read_mod_files() {
-        let game = scratch("own");
-        std::fs::create_dir_all(game.0.join(r"Data\Config")).unwrap();
-        std::fs::write(game.0.join(r"Data\Config\X.ini"), b"[A]\r\nx=game\r\n").unwrap();
-        let mut e = engine();
-        e.kernel.current_directory = game.0.to_string_lossy().replace('/', "\\").into_bytes();
-        engine_core::mod_files::write_profile_string(
-            &mut e,
-            br"Data\Config\X.ini",
-            b"A",
-            b"x",
-            b"mod",
-        )
-        .unwrap();
-        assert_eq!(
-            engine_core::mod_files::profile_string(&e, br"Data\Config\X.ini", b"A", b"x").unwrap(),
-            b"mod"
-        );
-        e.mem.set_cstr(0x1000, b"A");
-        e.mem.set_cstr(0x1020, b"x");
-        e.mem.set_cstr(0x1040, br"Data\Config\X.ini");
-        let n = get_private_profile_string_a(
-            &mut e,
-            Ptr::new(0x1000),
-            Ptr::new(0x1020),
-            Ptr::NULL,
-            Ptr::new(0x1100),
-            0x40,
-            Ptr::new(0x1040),
-        );
-        assert_eq!((n, e.mem.cstr(0x1100)), (4, b"game".to_vec()));
     }
 
     /// A missing file gives the default, cut to the buffer.

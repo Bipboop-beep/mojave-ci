@@ -133,14 +133,6 @@ pub fn fn_00986c60(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> Ptr {
     {
         return Ptr::NULL;
     }
-    // The seam after the empty test (`0x986C79`, ADR-0016): JIP LN NVSE's SetCombatTarget hook,
-    // asked with the actor; an answer is the target returned (one a script forced the actor to
-    // fight, while they are in combat). While the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::SetCombatTarget) != 0 {
-        if let Some(target) = e.site(0x0098_6c79, &[actor.addr()]) {
-            return Ptr::new(target);
-        }
-    }
     // The game's locals, in one block: +0x00 the fallback time stamp,
     // +0x04 the stamp from the detection call, +0x08 its level, +0x0c / +0x0d
     // its two flags, +0x10 the actor's location, +0x20 the target's

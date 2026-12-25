@@ -12526,18 +12526,17 @@ pub(crate) mod tests {
     }
 
     /// The first person and the extra scenes are sections of their own kinds too (stage 2, PR 2.2).
-    /// An extra scene drawn into a rendered texture as `00b6c0d0` draws one for JIP's rendered
-    /// textures, the local map or the Pip-Boy's screen (the caller sets the texture's level as
-    /// target 0 and clears it outside the scene's draw; inside, the camera's viewport and the
-    /// draws), the back buffer set back between sections, a world-draw half that samples the
-    /// texture, then the first person (`00875110`: the depth-only clear before the arms, then the
-    /// arms' draws). Every call of the sections is theirs (nothing reaches the stream before a
-    /// section's end, no boundary, nothing the old way), each answers as on an engine without
-    /// sections, both models hold the same after each section and the render side gets the same
-    /// ([`NativeSim`]). Then a first-person section with the new lighting's sun shadows on: the
-    /// clear taken (its words, then the clear) and JIP's `ToggleDepthClear` point in a frame that
-    /// skips it (the words alone), each between the arms' draws; the log counts each kind of
-    /// section and the entries in the first person's row.
+    /// An extra scene drawn into a rendered texture as `00b6c0d0` draws one for the local map or
+    /// the Pip-Boy's screen (the caller sets the texture's level as target 0 and clears it outside
+    /// the scene's draw; inside, the camera's viewport and the draws), the back buffer set back
+    /// between sections, a world-draw half that samples the texture, then the first person
+    /// (`00875110`: the depth-only clear before the arms, then the arms' draws). Every call of the
+    /// sections is theirs (nothing reaches the stream before a section's end, no boundary, nothing
+    /// the old way), each answers as on an engine without sections, both models hold the same after
+    /// each section and the render side gets the same ([`NativeSim`]). Then a first-person section
+    /// with the new lighting's sun shadows on: the clear taken (its words, then the clear) between
+    /// the arms' draws; the log counts each kind of section and the entries in the first person's
+    /// row.
     #[test]
     fn the_first_person_and_an_extra_scene_are_sections_of_their_own_kinds() {
         use engine_core::native_draw::Pass;
@@ -12685,16 +12684,14 @@ pub(crate) mod tests {
             assert_eq!(*w > 0, by_kind[k] > 0, "words sent by kind {k}: {words:?}");
         }
         assert_eq!(named, [0, 0], "no target or copy inside the half");
-        // The first person with the sun shadows on: the clear's words before it, JIP's skipped
-        // point's words alone; both among the arms' draws, in order.
+        // The first person with the sun shadows on: the clear's words before it, among the arms'
+        // draws, in order.
         let draw =
             |w: &mut BulkWorld| assert_eq!(w.e.vcall(w.dev, 4 * 81, &[4, 0, 1]).u32(), D3D_OK);
         let s = Section::open_as(&mut nat.e, Pass::FirstPerson);
         draw(&mut nat);
         let taken = super::native::sunny_clear_taken_for_tests(&mut nat.e, nat.dev, 2);
         assert_eq!(taken, Some(D3D_OK), "the depth-only clear taken");
-        draw(&mut nat);
-        super::super::d3d9real::depth_clear_skipped_sunny_for_tests(&mut nat.e);
         draw(&mut nat);
         assert!(
             native_drain(&nat.log).is_empty(),
@@ -12715,9 +12712,6 @@ pub(crate) mod tests {
                 "words NVAO",
                 "words NVSS",
                 "clear 2 rects 0",
-                "draw",
-                "words NVAO",
-                "words NVSS",
                 "draw"
             ],
             "{seen:?}"
@@ -12727,13 +12721,13 @@ pub(crate) mod tests {
         assert_eq!(passes, [1, 0, 0, 2, 1, 0, 0, 0, 0, 0]);
         assert_eq!(
             entries[Pass::FirstPerson.index()],
-            [0, 0, 2, 0, 0, 4],
-            "two depth-only clears, four words"
+            [0, 0, 2, 0, 0, 2],
+            "two depth-only clears, two words"
         );
         assert_eq!(
             draws(&nat).0,
-            [1, 0, 0, 5, 2, 0, 0, 0, 0, 0],
-            "three more in the first person"
+            [1, 0, 0, 4, 2, 0, 0, 0, 0, 0],
+            "two more in the first person"
         );
     }
 
@@ -15326,45 +15320,6 @@ pub(crate) mod tests {
         let (_, _, fallbacks, _, _) =
             super::native::counts_for_tests(device_ref!(w.e)).expect("a section made");
         assert_eq!(fallbacks, 1);
-    }
-
-    /// REVIEW-1278 nit 2: the new lighting's marks at JIP's skipped depth clear (the frame's camera
-    /// and sun, the sun shadows' frame) are commands outside a section and entries of its packets
-    /// inside one, between the draws around them, with nothing sent before the section's end.
-    #[test]
-    fn the_skipped_depth_clears_words_are_entries_between_the_draws_in_a_section() {
-        use engine_core::native_draw::Pass;
-        let mut w = native_world();
-        let call =
-            |w: &mut BulkWorld, slot: u32, args: &[u32]| w.e.vcall(w.dev, 4 * slot, args).u32();
-        native_drain(&w.log);
-        super::super::d3d9real::depth_clear_skipped_sunny_for_tests(&mut w.e);
-        let seen = native_seen(&w.log);
-        assert_eq!(seen, ["SetTransform", "SetTransform"], "outside: commands");
-        let s = Section::open(&mut w.e);
-        assert_eq!(call(&mut w, 81, &[4, 0, 1]), D3D_OK);
-        super::super::d3d9real::depth_clear_skipped_sunny_for_tests(&mut w.e);
-        assert_eq!(call(&mut w, 81, &[4, 0, 1]), D3D_OK);
-        assert!(
-            native_drain(&w.log).is_empty(),
-            "nothing sent before the end"
-        );
-        s.end(&mut w.e);
-        let seen = native_seen(&w.log);
-        assert_eq!(seen.len(), 1, "{seen:?}");
-        let order: Vec<&str> = seen[0]
-            .trim_start_matches("Packets ")
-            .split("; ")
-            .filter(|e| e.starts_with("draw") || e.starts_with("words"))
-            .collect();
-        assert_eq!(
-            order,
-            ["draw", "words NVAO", "words NVSS", "draw"],
-            "{seen:?}"
-        );
-        let (_, entries) =
-            super::native::passes_for_tests(device_ref!(w.e)).expect("a section made");
-        assert_eq!(entries[Pass::Half.index()], [0, 0, 0, 0, 0, 2], "two words");
     }
 
     /// A state a section sets back to what the render side's native block holds, after the calls

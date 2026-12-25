@@ -3891,9 +3891,6 @@ pub fn release_item(e: &mut Engine, _this: u32, item: u32) {
 
 // Typed from 00c7c150
 pub fn disable_ragdoll_anim(e: &mut Engine, this: Ptr, add_to_world: u8) {
-    if e.hook_users(engine_core::extend::Hook::OnRagdoll) != 0 {
-        e.site(0x00c7_c151, &[this.addr()]);
-    }
     let base = this.addr();
     if e.mem.u8(base + 0x42) == 0 {
         return;

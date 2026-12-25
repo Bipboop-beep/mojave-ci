@@ -5082,12 +5082,6 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
         }
     }
     e.set(this, Projectile::bImpactProcessed, true);
-    // The seam after that store (`0x9C20BF`, ADR-0016): JIP LN NVSE's ProjectileImpact hook,
-    // which makes the same store and runs the projectile's impact events, with the projectile;
-    // its answer is not used. While the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::ProjectileImpact) != 0 {
-        e.site(0x009c_20bf, &[this.addr()]);
-    }
     processed
 }
 
@@ -7013,67 +7007,6 @@ mod tests {
         assert_eq!(e.get(this, Projectile::fDamage), 8.0);
     }
 
-    /// `009bbef0` with JIP's real G117 handler (installed, row on): a split-beam shot of a weapon
-    /// with count 3 and a split-beam mod of 2.0 records its ammo, the flag and 5, and its damage
-    /// (24) becomes 24 x 1.3 / 5 in JIP's float order; the exe's count is not asked.
-    #[test]
-    fn g117_real_handler_records_the_shot() {
-        use engine_core::extend::jip_patches;
-        let mut e = engine();
-        // `CreateFileA`'s import slot (the settings file): "no file", so JIP's defaults.
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        // `TESTopic::GetOwnerTopic`, which 3.9a's fix wraps with the row on.
-        e.register(0x0061_a310, |_, _| Ret::default());
-        jip::test_support::install_into(&mut e);
-        jip::game_patches::set_row(&mut e, true);
-        assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
-        e.mem.set_f32(0x0102_2004, 1.3);
-        let this = projectile(&mut e);
-        let weapon = e.mem.alloc(0x388);
-        let component = object(&mut e, 0x10);
-        e.mem.set_u32(weapon + 0x9C, e.mem.u32(component));
-        stub(&mut e, 0x7E00_0020, 30);
-        set_slot(&mut e, weapon + 0x9C, 0x10, 0x7E00_0020);
-        let ammo = e.mem.alloc(0xdc);
-        e.mem.set_u32(weapon + 0xa8, ammo);
-        e.mem.set_u8(weapon + 0x11e, 3);
-        e.mem.set_u32(weapon + 0x180, 0xc);
-        e.mem.set_f32(weapon + 0x18c, 2.0);
-        let shooter = actor(&mut e);
-        let process = object(&mut e, 0x200);
-        e.mem.set_u32(shooter + 0x68, process);
-        e.mem.set_u8(process + 0x28, 3);
-        stub(&mut e, 0x008d_8520, process);
-        let item = e.mem.alloc(0x20);
-        stub(&mut e, 0x7E00_0030, item);
-        set_slot(&mut e, process, 0x148, 0x7E00_0030);
-        stub_float(&mut e, 0x004b_cdb0, 50.0);
-        stub(&mut e, 0x0048_73d0, 100);
-        stub_float(&mut e, 0x004b_df00, 24.0);
-        stub(&mut e, 0x004b_da70, 1);
-        stub(&mut e, 0x0052_5b20, 3);
-        fn_009bbef0(
-            &mut e,
-            this,
-            Ptr::new(0x5555),
-            shooter,
-            weapon,
-            0,
-            0,
-            0,
-            0.0,
-            0.0,
-        );
-        assert!(calls(&e, 0x0052_5b20).is_empty());
-        assert_eq!(e.mem.u32(this.addr() + 0x60), ammo);
-        assert_eq!(e.mem.u8(this.addr() + 0x149), 1);
-        assert_eq!(e.mem.u8(this.addr() + 0x14a), 5);
-        assert_eq!(e.get(this, Projectile::fDamage), 24.0f32 * 1.3f32 / 5.0);
-    }
-
     #[test]
     fn destructor_fades_sound_and_frees_target() {
         let mut e = engine();
@@ -7832,49 +7765,6 @@ mod tests {
             vec![vec![this.addr() + IMPACT_LIST]]
         );
         assert!(!projectile_process_impacts(&mut e, this));
-    }
-
-    thread_local! {
-        static IMPACT_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    /// Records its words and the processed byte (`+0x90`) as it is when asked; its answer is not
-    /// used.
-    fn impact_handler(e: &mut Engine, a: &[u32]) -> Option<u32> {
-        let byte = u32::from(e.mem.u8(a[0] + 0x90));
-        IMPACT_SEEN.with(|s| s.borrow_mut().push(vec![a[0], byte]));
-        Some(0)
-    }
-
-    /// The seam after the processed store (`0x9C20BF`, JIP LN NVSE's ProjectileImpact): with a
-    /// handler and no user, it is not asked; with a user, it is asked once with the projectile,
-    /// after `+0x90` is set, and the result stays; a projectile already processed returns before
-    /// it.
-    #[test]
-    fn process_impacts_projectile_impact_seam() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        let setup = || {
-            let mut e = engine();
-            let this = projectile(&mut e);
-            let impact = e.mem.alloc(0x30);
-            let item = e.mem.alloc(4);
-            e.mem.set_u32(item, impact);
-            stub(&mut e, 0x0068_15c0, item);
-            stub(&mut e, 0x0052_5420, 1);
-            let vector = e.mem.alloc(0xC);
-            stub(&mut e, 0x009b_7010, vector);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x009c_20bf), impact_handler);
-            (e, this)
-        };
-        let (mut e, this) = setup();
-        assert!(projectile_process_impacts(&mut e, this));
-        assert!(IMPACT_SEEN.with(|s| s.borrow().is_empty()), "no user");
-        let (mut e, this) = setup();
-        e.add_hook_user(Hook::ProjectileImpact, true);
-        assert!(projectile_process_impacts(&mut e, this));
-        assert_eq!(IMPACT_SEEN.with(|s| s.take()), [vec![this.addr(), 1]]);
-        assert!(!projectile_process_impacts(&mut e, this));
-        assert!(IMPACT_SEEN.with(|s| s.borrow().is_empty()), "processed");
     }
 
     #[test]

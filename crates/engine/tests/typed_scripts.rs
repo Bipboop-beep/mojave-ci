@@ -3560,16 +3560,6 @@ fn script_commands_p4_worn_items() {
             e.mem.set_u32(actor + 0xe0, 0x0ccc);
             e.mem.set_u8(actor + 0xfc, case.word(0) as u8);
             e.mem.set_u8(actor + 0xfd, case.word(1) as u8);
-            // The seam around the worn items' renewal (JIP LN NVSE's LockEquipment): a handler
-            // records the words it is given, so both bodies must call it.
-            e.register(0x00ff_4000, |_, _| Ret::default());
-            e.on_site(
-                engine_core::extend::SiteSlot::new(engine_core::extend::Owner::Jip, 0x005c_d736),
-                |e, a| {
-                    e.call(0x00ff_4000, a);
-                    None
-                },
-            );
             c4_parse(e, case.word(2) != 0, &[9]);
             c4_args(e, actor)
         })

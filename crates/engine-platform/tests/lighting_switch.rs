@@ -1,17 +1,16 @@
-//! The new lighting switchable while playing (`want_lighting_switch`, the runs wgpu draws): both of
-//! the frame's points installed whatever the start, the switch allowed from the start, and the
+//! The new lighting switchable while playing (`want_lighting_switch`, the runs wgpu draws): the
+//! frame draw's point installed whatever the start, the switch allowed from the start, and the
 //! frame's parts the start's until the player's switch is taken at a `Present`: its own test
 //! binary, so the run-wide hooks and switches start empty.
 
 use d3d9_wgpu::scene_light::{self, Parts};
-use engine_core::world_drawn::{depth_clear_skipped_installed, world_drawn_installed};
+use engine_core::world_drawn::world_drawn_installed;
 
 // A program of its own: no engine crates above the core (it makes no engine).
 engine_core::assemble!();
 
 #[test]
-fn the_switch_installs_both_points_and_takes_effect_at_a_present() {
-    assert!(!depth_clear_skipped_installed());
+fn the_switch_installs_the_frames_point_and_takes_effect_at_a_present() {
     assert!(!world_drawn_installed());
     assert!(!scene_light::switchable());
     let start = Parts {
@@ -19,7 +18,6 @@ fn the_switch_installs_both_points_and_takes_effect_at_a_present() {
         sun_shadows: true,
     };
     engine_platform::d3d9real::want_lighting_switch(|_| None, start, 1.0);
-    assert!(depth_clear_skipped_installed());
     assert!(world_drawn_installed());
     assert!(scene_light::switchable());
     assert_eq!(scene_light::wanted(), start);

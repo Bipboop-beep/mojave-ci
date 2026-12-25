@@ -2,7 +2,7 @@
 use super::{hdr, precipitation, state, weather_fields, FAMILY};
 use crate::{cell_refs, crt, extra_data, forms, game_update};
 use engine_core::x87::x87_step;
-use engine_core::{extend::Hook, prelude::*, typed::leaf};
+use engine_core::{prelude::*, typed::leaf};
 
 const CLIMATE: u32 = 0xc;
 const CURRENT: u32 = 0x10;
@@ -169,18 +169,6 @@ fn progress(e: &mut Engine, sky: u32) -> f32 {
         return 1.0;
     }
     let hours = elapsed(e, sky);
-    if e.hook_users(Hook::UpdateWeather) != 0 {
-        let [a, b, c, d, f, g, h, i] = hours.to_le_bytes();
-        if let Some(bits) = e.site(
-            0x0063_d4f5,
-            &[
-                u32::from_le_bytes([a, b, c, d]),
-                u32::from_le_bytes([f, g, h, i]),
-            ],
-        ) {
-            return f32::from_bits(bits);
-        }
-    }
     let low = setting(e, 0x011c_cc08);
     let high = setting(e, 0x011c_cc88);
     let weather = e.mem.u32(sky + CURRENT);

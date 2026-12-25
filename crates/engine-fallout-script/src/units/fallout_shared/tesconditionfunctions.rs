@@ -9753,18 +9753,6 @@ mod tests {
 
     const JIP_FIXES: u32 = jip_patches::INSTALLED | jip_patches::FIXES;
 
-    /// JIP installed with its game patches row on (no settings file: JIP's defaults).
-    fn jip_fixes_on(e: &mut Engine) {
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        e.register(0x0061_a310, |_, _| Ret::default());
-        jip::test_support::install_into(e);
-        jip::game_patches::set_row(e, true);
-        assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
-    }
-
     /// A terminal reference (0x2000) with no lock, of the terminal 0x6000, the player's access
     /// `access`, `BGSTerminal::IsUnlocked` answering `exe_unlocked`.
     fn terminal_engine(access: u32, exe_unlocked: u32) -> Engine {
@@ -9828,33 +9816,6 @@ mod tests {
         assert!(jip_seen().is_empty());
     }
 
-    /// G70 with JIP's real handler: a terminal state whose `lockedOut` byte is 0x80 answers
-    /// unlocked (0.0) where the exe's `IsUnlocked` says locked; its lock level 3 answers locked
-    /// (1.0) where the exe says unlocked.
-    #[test]
-    fn jip_g70_real_handler_reads_the_terminal_state() {
-        for (locked_out, level, exe, expected) in [(0x80u8, 3u8, 0, 0.0), (0, 3, 1, 1.0)] {
-            let mut e = terminal_engine(0, exe);
-            // A mapped terminal: its flag byte (+0xA5) with bit 2 clear, its neighbours set.
-            let terminal = e.mem.alloc(0x100);
-            e.mem.set_u32(terminal + 0xa4, 0xffff_fdff);
-            stub(&mut e, REF_GET_BASE_FORM, terminal);
-            let extra = e.mem.alloc(0x10);
-            e.mem.set_u32(extra + 0xc, 0x5555_5555);
-            e.mem.set_u8(extra + 0xc, locked_out);
-            e.mem.set_u8(extra + 0xd, level);
-            e.register_double(0x0041_0220, move |_, w| {
-                assert_eq!(w[..2], [0x2000 + 0x44, 0x50]);
-                Ret {
-                    eax: extra,
-                    ..Ret::default()
-                }
-            });
-            jip_fixes_on(&mut e);
-            assert_eq!(run(&mut e, 0x0059_d010, 0x2000, 0, 0), (true, expected));
-        }
-    }
-
     /// An actor whose process (`008d8520`) is null or one whose furniture slot answers the
     /// furniture reference 0x7000, its base a `FURN`.
     fn furniture_engine(process_null: bool) -> (Engine, u32, u32) {
@@ -9901,20 +9862,5 @@ mod tests {
         jip_handlers(&mut e, JIP_FIXES, Some(0));
         assert_eq!(run(&mut e, 0x0059_dfe0, actor, 0, 0), (true, 0.0));
         assert!(jip_seen().is_empty());
-    }
-
-    /// G71 with JIP's real handler: a null process gives 0.0 and the trace line after it still
-    /// runs; a real process keeps the match (1.0).
-    #[test]
-    fn jip_g71_real_handler() {
-        let (mut e, actor, furniture) = furniture_engine(true);
-        jip_fixes_on(&mut e);
-        trace_on(&mut e);
-        assert_eq!(run(&mut e, 0x0059_dfe0, actor, furniture, 0), (true, 0.0));
-        let log = take_log(&mut e);
-        assert_eq!(calls_to(&log, DEBUG_PRINT).len(), 1, "the code after runs");
-        let (mut e, actor, furniture) = furniture_engine(false);
-        jip_fixes_on(&mut e);
-        assert_eq!(run(&mut e, 0x0059_dfe0, actor, furniture, 0), (true, 1.0));
     }
 }

@@ -4349,14 +4349,6 @@ pub fn hud_main_menu_set_info_for_ref(
         return false;
     }
 
-    // The seam at the reference's copy (`0x775B9B`, ADR-0016): JIP LN NVSE's
-    // InteractionDisabled hook answers no reference for one the player may not activate. While
-    // the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::InteractionDisabled) != 0 {
-        if let Some(kept) = e.site(0x0077_5b9b, &[reference.addr()]) {
-            reference = Ptr::new(kept);
-        }
-    }
     if reference.is_null() {
         let player = current_player(e);
         typed_call!(

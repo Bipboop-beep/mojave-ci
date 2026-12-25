@@ -3936,7 +3936,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         let limit: i32 = e.global(AXIS_LIMIT_POSITIVE);
 
 
-        let dead_zone = e.pad_dead_zone_right();
+        let dead_zone: i32 = 0x21f1;
         if zoom_size > dead_zone && zoom_size > turn_size {
             let denominator = limit.wrapping_sub(dead_zone);
             let reduced = engine_core::typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(zoom_size), crate::word_as(limit as u32)));
@@ -4111,7 +4111,7 @@ pub fn race_sex_menu_do_gamepad(
                 crate::interface::FAMILY,
                 0x0072_fa60,
                 crate::interface::barter_menu::fn_0072fa60(e, crate::word_as(stick))
-            ) < e.pad_dead_zone_left()
+            ) < 0x1ea9
         };
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 4u32, crate::word_as(inside)); words this, 4u32, inside);
     }

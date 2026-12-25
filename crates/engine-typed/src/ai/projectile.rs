@@ -9049,12 +9049,6 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
         }
     }
     e.set(this, Projectile::bImpactProcessed, true);
-    // The seam after that store (`0x9C20BF`, ADR-0016): JIP LN NVSE's ProjectileImpact hook,
-    // which makes the same store and runs the projectile's impact events, with the projectile;
-    // its answer is not used. While the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::ProjectileImpact) != 0 {
-        e.site(0x009c_20bf, &[this.addr()]);
-    }
     processed
 }
 

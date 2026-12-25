@@ -7,7 +7,6 @@
 use crate::crt;
 use crate::scripts;
 use engine_core::abi::Ret;
-use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -494,42 +493,15 @@ pub fn parse_parameters_entry(e: &mut Engine, words: &[u32]) -> Ret {
 // Typed from 005ac750
 /// `Script::SetActionFlag`: for an extra data list with script locals, sets `flags` on the
 /// action of `form` there (`ScriptLocals::SetActionFlag`, the scripts family's) and answers its
-/// result; otherwise false. JIP LN's three seams stay at their points: before the locals are read
-/// (`005ac763`, its answer is the result), at the locals' call (`005ac782`, its answer replaces the
-/// call) and before the result returns on every path (`005ac78a`, the hit events).
+/// result; otherwise false.
 pub fn set_action_flag(e: &mut Engine, form: u32, extra_list: Ptr, flags: u32) -> bool {
     let mut result = false;
-    'body: {
-        if extra_list.is_null() {
-            break 'body;
-        }
-        if e.hook_users(Hook::MarkScriptEvent) != 0 {
-            if let Some(answer) = e.site(0x005a_c763, &[form, extra_list.addr(), flags]) {
-                result = answer != 0;
-                break 'body;
-            }
-        }
-        if e.call(EXTRA_LIST_SCRIPT_LOCALS, &args![extra_list]).u32() != 0 {
-            let locals = e.call(EXTRA_LIST_SCRIPT_LOCALS, &args![extra_list]).u32();
-            let merged = if e.hook_users(Hook::MergeEventMask) != 0 {
-                e.site(0x005a_c782, &[locals, form, flags])
-            } else {
-                None
-            };
-            result = match merged {
-                Some(answer) => answer != 0,
-                None => typed_call!(
-                    scripts::FAMILY,
-                    0x005a_8e20,
-                    scripts::run::set_locals_action_flag(e, Ptr::new(locals), form, flags)
-                ),
-            };
-        }
-    }
-    if e.hook_users(Hook::OnHitEvent) != 0 {
-        e.site(
-            0x005a_c78a,
-            &[form, extra_list.addr(), flags, u32::from(result)],
+    if !extra_list.is_null() && e.call(EXTRA_LIST_SCRIPT_LOCALS, &args![extra_list]).u32() != 0 {
+        let locals = e.call(EXTRA_LIST_SCRIPT_LOCALS, &args![extra_list]).u32();
+        result = typed_call!(
+            scripts::FAMILY,
+            0x005a_8e20,
+            scripts::run::set_locals_action_flag(e, Ptr::new(locals), form, flags)
         );
     }
     result

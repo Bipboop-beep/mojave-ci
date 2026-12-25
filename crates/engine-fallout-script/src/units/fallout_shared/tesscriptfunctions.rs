@@ -6880,32 +6880,6 @@ mod tests {
         }
     }
 
-    /// G51 with JIP's real handler (JIP installed, the row on): a leveled list added by script
-    /// gets the health call; the weapon type is not asked.
-    #[test]
-    fn jip_g51_real_handler() {
-        let mut e = add_item_engine();
-        let list = object_with(&mut e, &[(0xe4, V_TRUE)]);
-        e.mem.set_u8(list + 4, 0x34);
-        let this_obj = object_with(&mut e, &[(0x100, V_FALSE)]);
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        e.register(0x0061_a310, |_, _| Ret::default());
-        jip::test_support::install_into(&mut e);
-        jip::game_patches::set_row(&mut e, true);
-        parse_gives(&mut e, true, &[list, 2, 0]);
-        start_log(&mut e);
-        assert!(e.call(0x005b_4be0, &args![script(this_obj)]).bool());
-        let container = calls(&e, TES_CONTAINER_CONSTRUCT)[0][0];
-        assert_eq!(
-            calls(&e, FN_00482090),
-            vec![vec![container, 3.5f32.to_bits()]]
-        );
-        assert!(calls(&e, FN_00446390).is_empty());
-    }
-
     /// Doubles for the callees of `005b4e90`. By convention of these tests,
     /// byte `+0x50` of a reference marks an actor (the RTTI cast succeeds),
     /// `+0x58` is the `double` the actor carries of every item, and, on an

@@ -102,14 +102,11 @@
 //! lies inside one: xNVSE's `OnRemoveIMOD` at the removal of an instance that ran out (`0086fe75`,
 //! in `0086fd90`), whose `e.site` the typed body keeps at the same point, and xNVSE's
 //! `OnCellRefsLoaded` at the cell update's first call (`005518a5`, in `00551890`), kept the same way.
-//! `TES::UpdateCurrentGridCell` (`00452580`, JIP's mini map seam at `00452737`) stays by address.
-//! xNVSE and JIP call `Script::Run` (`005ac1e0`) by address. JIP's animated-lights hook (H12) wraps
+//! `TES::UpdateCurrentGridCell` (`00452580`) stays by address.
+//! xNVSE calls `Script::Run` (`005ac1e0`) by address. JIP's animated-lights hook (H12) wraps
 //! the two call sites of `TES::RunAnimations` (`008c7c4e`, `008c7e18`) and calls `00455640` by
 //! address, which reaches the registration: no typed caller may fold `00455640` in.
-//! `PlayerCharacter::Update` holds three seams, kept at the same points (JIP's ammunition switch
-//! test `0x940998`, its `InteractionDisabled` activation `0x943279`, its mini map's seen bits
-//! `0x9438f6`), and the auto aim one (JIP's `SetPCTarget`, `0x964675`): see [`player`] and
-//! [`aim`]. xNVSE's `DisablePlayerControlsAlt` is read where the translations read it (the
+//! xNVSE's `DisablePlayerControlsAlt` is read where the translations read it (the
 //! control flags' test `005a03f0` and the update's control tests).
 //!
 //! **Which threads.** The script pass and the passes over the cells run on main; the grid's

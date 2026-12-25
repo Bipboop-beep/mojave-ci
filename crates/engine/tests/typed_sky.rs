@@ -5195,7 +5195,7 @@ fn hdr_first_use_registers_pairs_and_clears_weights() {
 }
 
 #[test]
-fn climate_refresh_override_midnight_and_weather_hook() {
+fn climate_refresh_override_and_midnight() {
     use engine_typed::sky::transition;
     Diff::new(entry!(0x0063_d1d0, transition::update(u32)))
         .family_with_doubles(&SKY)
@@ -5208,7 +5208,6 @@ fn climate_refresh_override_midnight_and_weather_hook() {
         .control_words(&[0x027f, 0x007f])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
-            Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
         ])
         .max_cases(130)
@@ -5244,7 +5243,7 @@ fn climate_refresh_override_midnight_and_weather_hook() {
             e.mem.set_u32(sky + 0x10, current);
             e.mem.set_u32(sky + 0x18, current);
             e.mem
-                .set_f32(sky + 0xec, if c.word(2) == 0 { 1.25 } else { 11.0 });
+                .set_f32(sky + 0xec, if c.word(1) == 0 { 1.25 } else { 11.0 });
             e.mem.set_f32(sky + 0xf0, 23.75);
             e.mem.set_f32(sky + 0x110, 0.25);
             e.mem.set_f32(sky + 0x12c, 12.0);
@@ -5297,19 +5296,6 @@ fn climate_refresh_override_midnight_and_weather_hook() {
             }
             e.register(0x0047_6be0, |_, _| 0u32.into_ret());
             e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
-            if c.word(1) != 0 {
-                e.set_hook_users(engine_core::extend::Hook::UpdateWeather, 1);
-            }
-            match c.word(1) {
-                0 | 2 => e.on_site_for_test(0x0063_d4f5, |_, a| {
-                    let elapsed = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
-                    assert!(matches!(elapsed, 0.0 | 1.5 | 11.25));
-                    Some(0.625f32.to_bits())
-                }),
-                3 => e.on_site_for_test(0x0063_d4f5, |_, _| Some(f32::NAN.to_bits())),
-                4 => e.on_site_for_test(0x0063_d4f5, |_, _| None),
-                _ => {}
-            }
             vec![sky]
         })
         .run()

@@ -125,22 +125,10 @@ pub fn fn_006270f0(e: &mut Engine, this: Ptr<LoadedAreaBound>) {
 
 // Typed from 006295e0
 /// `LoadedAreaBound::WarpActor` (Xbox PDB): finds a warp point for the actor and applies it,
-/// then clears the character controller's flag 0x20. JIP LN NVSE's ToggleNoZPosReset seam is at
-/// `0x6295E9`, in place of the point's constructor: an answer of 1 skips the warp, 0 goes on
-/// without it, and no answer builds the point as the exe does.
+/// then clears the character controller's flag 0x20.
 pub fn loaded_area_bound_warp_actor(e: &mut Engine, this: Ptr<LoadedAreaBound>, actor: Ptr) {
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0062_95e9, &[actor.addr()])
-    } else {
-        None
-    };
-    if jip.is_some_and(|answer| answer != 0) {
-        return;
-    }
     e.with_stack(12, |e, point| {
-        if jip.is_none() {
-            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-        }
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let actor_point = e.vcall(actor.addr(), 0x1f4, &[]).u32();
         typed_call!(
             FAMILY,

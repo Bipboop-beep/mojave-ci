@@ -340,26 +340,6 @@ fn a_read_keeps_a_comment_after_the_value() {
     );
 }
 
-/// Without the platform layer (this crate's tests install none) nothing is read or written.
-#[test]
-fn without_the_platform_nothing_is_read_or_written() {
-    let mut e = Engine::new();
-    assert_eq!(read(&e, br"Data\Config\MCM.ini"), None);
-    assert!(!exists(&e, br"Data\Config\MCM.ini"));
-    assert!(!write(&mut e, br"Data\Config\MCM.ini", b"x"));
-    assert_eq!(
-        write_profile_string(&mut e, b"MCM.ini", b"A", b"x", b"1"),
-        Err(ERROR_NOT_SUPPORTED)
-    );
-    assert_eq!(read_or_error(&e, b"MCM.ini"), Err(ERROR_NOT_SUPPORTED));
-    assert_eq!(
-        profile_string(&e, br"Data\Config\MCM.ini", b"A", b"x"),
-        None
-    );
-    assert_eq!(list_or_error(&e, br"Data\Config"), Err(ERROR_NOT_SUPPORTED));
-    assert!(list(&e, br"Data\Config").is_empty());
-}
-
 /// Windows' bytes for the game's own settings writes (`WritePrivateProfileStringA` through the
 /// platform's import, issue #370), measured on scratch files with the call (2026-11-22,
 /// `build43-scratch/measure/player-bugs/ini-write`, `ini-write-2026-11-22.txt` to

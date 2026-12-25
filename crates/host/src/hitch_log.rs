@@ -2323,14 +2323,14 @@ mod tests {
              a reply from the render thread"
         );
         let guarded = LockHolder {
-            site: "crates/engine-core/src/mod_files.rs:120".into(),
+            site: "crates/engine-core/src/units/platform.rs:1765".into(),
             handoffs: 3,
             wait_ns: 18_300_000,
             ..LockHolder::default()
         };
         assert_eq!(
             holder_words(&guarded),
-            "the host or main in crates/engine-core/src/mod_files.rs:120, main waited 18.3 ms; not one hold: the lock \
+            "the host or main in crates/engine-core/src/units/platform.rs:1765, main waited 18.3 ms; not one hold: the lock \
              changed hands 3 times while main waited"
         );
 

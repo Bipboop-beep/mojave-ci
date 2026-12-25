@@ -422,13 +422,13 @@ pub fn fn_00a23e10(e: &mut Engine, this: Ptr<Controls>, control: i32, mode: u32)
     let mut result = false;
     let mut mask = 0u32;
     // The dead zone of the "pushed" tests: the exe's `0x1ea9` (immediates `0xA23E5E`, `0xA23E87`;
-    // `-0x1ea9` at `0xA23E73`, `0xA23E9C`) unless JIP LN NVSE's `SetDeadZoneLS` rewrote them.
-    let threshold = e.pad_dead_zone_left();
+    // `-0x1ea9` at `0xA23E73`, `0xA23E9C`).
+    let threshold: i32 = 0x1ea9;
     match control {
         0x13 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LY)) > threshold,
-        0x14 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LY)) < threshold.wrapping_neg(),
+        0x14 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LY)) < -threshold,
         0x16 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LX)) > threshold,
-        0x17 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LX)) < threshold.wrapping_neg(),
+        0x17 => result = i32::from(e.mem.i16(GAMEPAD_THUMB_LX)) < -threshold,
         _ => {
             mask = e
                 .call(0x00a2_4080, &args![this.addr(), control as u32])
@@ -1437,26 +1437,22 @@ mod tests {
         assert_eq!(e.mem.u16(GAMEPAD_BUTTONS), 0x111);
     }
 
-    /// The four "pushed" tests read the engine's left dead zone (the exe's `0x1ea9` at
-    /// `0xA23E5E`, `0xA23E87`, its negation at `0xA23E73`, `0xA23E9C`, until JIP's
-    /// `SetDeadZoneLS` moves it): moved to 0x3000, 0x3000 is not pushed either way and 0x3001 is.
+    /// The four "pushed" tests against the left dead zone (`0x1ea9` at `0xA23E5E` and `0xA23E87`,
+    /// its negation at `0xA23E73` and `0xA23E9C`): `0x1ea9` is not pushed either way, `0x1eaa` is.
     #[test]
-    fn gamepad_queries_read_the_moved_dead_zone() {
+    fn gamepad_queries_read_the_stick_past_its_dead_zone() {
         let mut e = engine();
         let this = controls(&mut e);
         gamepad(&mut e);
-        e.set_pad_dead_zone_left(0x3000);
         for (control, at, sign) in [
             (0x13, GAMEPAD_THUMB_LY, 1i32),
             (0x14, GAMEPAD_THUMB_LY, -1),
             (0x16, GAMEPAD_THUMB_LX, 1),
             (0x17, GAMEPAD_THUMB_LX, -1),
         ] {
-            e.mem.set_u16(at, (sign * 0x2000) as u16);
+            e.mem.set_u16(at, (sign * 0x1ea9) as u16);
             assert!(!fn_00a23e10(&mut e, this, control, 0), "{control:x}");
-            e.mem.set_u16(at, (sign * 0x3000) as u16);
-            assert!(!fn_00a23e10(&mut e, this, control, 0), "{control:x}");
-            e.mem.set_u16(at, (sign * 0x3001) as u16);
+            e.mem.set_u16(at, (sign * 0x1eaa) as u16);
             assert!(fn_00a23e10(&mut e, this, control, 0), "{control:x}");
             e.mem.set_u16(at, 0);
         }

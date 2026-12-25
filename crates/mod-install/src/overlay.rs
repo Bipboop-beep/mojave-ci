@@ -18,15 +18,13 @@
 //!   macOS, a symbolic link to it instead (another file system, a drive without hard links,
 //!   Linux's protected hard links: [`falls_back_to_symlink`]); Windows needs the same NTFS drive,
 //!   and says so. A mod's file a hard link cannot reach is copied.
-//! - Nothing is ever written through a link. The port's game never writes into its Data (every
-//!   file the game makes stays in the run's memory, `engine_platform::files`; mods' own files go to
-//!   the port's folder beside the saves, refused inside the game folder, `host::mod_files`). Making
-//!   this folder only ever removes a name and makes a new one, and every change goes through
-//!   [`crate::fsops::act`] with its two guards: names made of plain parts only, and the real
-//!   location of the change inside this folder and outside the game's and every layer's folder.
-//!   A link at the folder's own place is removed itself (never followed) and the folder made
-//!   again from nothing; folders inside it are checked to be plain folders before a name is made
-//!   or removed in them.
+//! - Nothing is ever written through a link. The port's game never writes into its Data (every file
+//!   the game makes stays in the run's memory, `engine_platform::files`). Making this folder only
+//!   ever removes a name and makes a new one, and every change goes through [`crate::fsops::act`]
+//!   with its two guards: names made of plain parts only, and the real location of the change
+//!   inside this folder and outside the game's and every layer's folder. A link at the folder's own
+//!   place is removed itself (never followed) and the folder made again from nothing; folders
+//!   inside it are checked to be plain folders before a name is made or removed in them.
 //! - Only what changed is redone. What the folder holds is kept beside it ([`state_path`]): each
 //!   name with its source, size and modified time, then an `end` line with the count, written
 //!   whole (a temporary name, synced, renamed over). A start with the same game and layers reads

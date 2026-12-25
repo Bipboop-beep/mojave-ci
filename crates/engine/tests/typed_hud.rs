@@ -10,14 +10,12 @@
 //! trait name table, the player's and the references' virtual slots, the marker data's getters and
 //! setters, the discovery's message, event and stat, the marker helper, the quest target list and
 //! its records, the pools' iterators, the VATS list, its count and sort, the heading of a vector,
-//! the clamp, the menu's render test. JIP LN's two places in the compass are asked with the
-//! extenders off and on (its name answering, and the location-discovered event with a user).
+//! the clamp, the menu's render test.
 //!
 //! The typed code does its float maths in `f32` at the main thread's precision where the
 //! translation works in doubles: the floats compare within a few ulps.
 
 use engine as _;
-use engine_core::extend::{Hook, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -418,7 +416,7 @@ fn reference(e: &mut Engine, base: u32, position: [f32; 3], flags: u32) -> u32 {
 }
 
 /// The world of a compass case. `w`: [0] sneaking; [1] the markers' pattern; [2] the pools'
-/// tiles (0, 1, 2 or 6 each); [3] JIP (0 off, 1 the discover event with a user, 2 JIP's name);
+/// tiles (0, 1, 2 or 6 each); [3] unused;
 /// [4] the menu shown, the opacity fixed, the HUD 200 wide (bits 0, 1, 2); [5] the VATS actors'
 /// pattern (0x40: the first two out of range); [6] the actor mode; [7] the player's heading (bits);
 /// [9] unused. `f` ([8]): the player's x.
@@ -542,24 +540,6 @@ fn compass_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         log(e, UPDATE_MARKER, &state);
         Ret::default()
     });
-    // JIP.
-    match w(3) {
-        1 => {
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0077_955d), |e, a| {
-                log(e, 0x0077_955d, a);
-                None
-            });
-            e.add_hook_user(Hook::LocationDiscover, true);
-        }
-        2 => {
-            e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            e.on_site_for_test(0x0077_951e, |e, a| {
-                log(e, 0x0077_951e, a);
-                Some(0x0300_3e80)
-            });
-        }
-        _ => {}
-    }
     // The quest targets: three records, the second an actor (form type 0x1c), the third none.
     let mut targets = vec![];
     for k in 0..3u32 {
@@ -652,7 +632,7 @@ fn update_compass_diff() {
         Input::Flag,
         Input::Of(&[0, 1, 2, 0x3c, 0x5e, 0x3ff]),
         Input::Of(&[0, 1, 2, 3]),
-        Input::Of(&[0, 1, 2]),
+        Input::Of(&[0]),
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1, 2, 5, 6, 7, 0x38, 0x40, 0x41]),
         Input::Flag,

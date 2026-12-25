@@ -78,9 +78,7 @@ const REFERENCE_NODE_SLOT: u32 = 0x20c;
 /// Virtual slot `0x1d0` of a reference: its 3D root.
 const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 
-/// [`tes_object_weap_get_current_ammo`] through its address, as the exe's `CALL 0x525980`, so a
-/// wrap of the function sees this file's calls too (JIP LN NVSE's InitRockItLauncher jumps from
-/// its entry).
+/// [`tes_object_weap_get_current_ammo`] through its address, as the exe's `CALL 0x525980`.
 pub(crate) fn current_ammo(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr) -> u32 {
     e.call(0x0052_5980, &args![this, actor]).u32()
 }

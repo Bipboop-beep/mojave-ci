@@ -1,24 +1,15 @@
 use engine_core::{
     entry,
-    extend::{Hook, Owner, SiteSlot},
     typed::{
         diff::{Diff, Input},
         leaf,
     },
-    Engine, Ptr, Ret,
+    Ptr, Ret,
 };
 use engine_typed::{extra_data, game_update, interface::terminal, magic, multibound, scripts, sky};
 
-fn model_override(e: &mut Engine, words: &[u32]) -> Option<u32> {
-    assert!(words.is_empty());
-    // The replacement can clear the cached model or supply one before returning.
-    let model = e.mem.u32(0x011a_0bb4);
-    e.mem.set_u32(0x011d_b63c, model);
-    Some(model)
-}
-
 #[test]
-fn initialize_loads_or_reuses_models_and_honors_set_terminal_model() {
+fn initialize_loads_or_reuses_models() {
     const CALLS: &[u32] = &[
         0x0044_7080,
         0x004b_7660,
@@ -66,12 +57,7 @@ fn initialize_loads_or_reuses_models_and_honors_set_terminal_model() {
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
         .family(&sky::SKY)
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3]),
-            Input::Flag,
-            Input::Flag,
-            Input::Flag,
-        ])
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             // The translated world getter dispatches a leaf that the native getter inlines.
             e.register_double(0x0045_c670, |e, _| Ret {
@@ -127,24 +113,15 @@ fn initialize_loads_or_reuses_models_and_honors_set_terminal_model() {
             e.mem.set_u32(menu + 0x14, root);
             e.mem.set_f32(root + 0x58, 7.0);
             e.mem.set_u32(0x011d_eb7c, world);
-            let mode = c.word(0);
+            let held = c.word(0) != 0;
             let nested = c.word(1) != 0;
             let wide = c.word(2);
             let lights = c.word(3);
             e.mem.set_u8(0x011f_9426, wide as u8);
             e.mem.set_u32(0x011f_9434, 1920);
             e.mem.set_u32(0x011a_0bb0, 0x1000);
-            if mode == 1 || mode == 2 {
+            if held {
                 e.mem.set_u32(0x011d_b63c, model);
-            }
-            if mode == 3 {
-                e.mem.set_u32(0x011a_0bb4, model);
-            }
-            if mode != 1 {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x007f_ef0b), model_override);
-            }
-            if mode != 0 {
-                e.add_hook_user(Hook::SetTerminalModel, true);
             }
             for offset in [0xc, 0x18, 0x9c, 0x100] {
                 let address = 0x4567_0000 + offset;

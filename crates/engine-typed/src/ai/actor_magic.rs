@@ -21,8 +21,7 @@
 //! - The target's virtuals: an effect's multiplier (`008c40e0`), `Actor::EffectAdded`
 //!   (`008c4ab0`), the process's slot 0x5cc (`008c4cb0`), the two hit shaders (`008c4d10`,
 //!   `008c4e10`, with their ids `008c4e00`, `008c4f00`) and the target list's slot 0x38
-//!   (`008c4f10`); the target's apply (`008c48d0`), with JIP LN's OnHitEvent mark around its
-//!   action flag's call (seam `0x8C49B7`) kept in place.
+//!   (`008c4f10`); the target's apply (`008c48d0`).
 //! - `Actor::GetRadiationResistanceMult` (`008c4330`) and its reset (`008c4400`).
 //! - `Actor::UpdateAlpha` (`008c4640`), `GetAlphaMult` and `SetAlphaMult` (`008c4850`,
 //!   `008c4890`) and the process's alpha (`008c4790`, `008c47d0`, `008c47f0`, `008c4830`).
@@ -334,11 +333,10 @@ pub fn cast_worn_item(e: &mut Engine, this: Ptr, worn_item: Ptr) -> bool {
 // Typed from 008c1de0
 /// `Actor::Eat` (Xbox PDB; `RET 0xc`): nothing for no item. An item its slot 0x94 refuses is not
 /// used: the player is shown the "cannot use" message. Otherwise, unless `0047c850` answers for
-/// its object, the script action flag 2 is set on the actor's and the item's extra data (JIP LN's
-/// MarkScriptEvent handed the item); the item's effects (+0x30, when its slot 0xec says it has
-/// them) go to the caster's slot 0x40 and the cast is released, and the actor's slot 0x17c ends
-/// the use. The player, unless `consume_now`, only queues the effects
-/// (`PlayerCharacter::AddEatDrinkItem`) and ends the use when that takes them.
+/// its object, the script action flag 2 is set on the actor's and the item's extra data; the item's
+/// effects (+0x30, when its slot 0xec says it has them) go to the caster's slot 0x40 and the cast
+/// is released, and the actor's slot 0x17c ends the use. The player, unless `consume_now`, only
+/// queues the effects (`PlayerCharacter::AddEatDrinkItem`) and ends the use when that takes them.
 pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) {
     let actor = this.addr();
     if item.is_null() {
@@ -365,12 +363,7 @@ pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) 
         0x0047_c850,
         draw::shapes::answers_false(e, object)
     ) {
-        {
-            // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-            let _caller =
-                e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, item.addr());
-            e.call(SET_ACTION_FLAG, &args![this, extra, 2u32]);
-        }
+        e.call(SET_ACTION_FLAG, &args![this, extra, 2u32]);
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -379,12 +372,7 @@ pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) 
                 crate::word_as(this)
             )
         );
-        {
-            // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-            let _caller =
-                e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, item.addr());
-            e.call(SET_ACTION_FLAG, &args![item, list, 2u32]);
-        }
+        e.call(SET_ACTION_FLAG, &args![item, list, 2u32]);
     }
     let effects = if e.vcall(item.addr(), 0xec, &[]).bool() {
         item.addr().wrapping_add(0x30)
@@ -1629,7 +1617,7 @@ pub fn target_effect_multiplier(
 /// of `008230f0(caster, item, effect, 0)` on the target. Then, for an item whose list at +0xc is
 /// hostile (`00405d80`), whose type `00804b30` does not take, and a caster that is an actor with
 /// another `007af430` word than this actor's: `Script::SetActionFlag(caster actor, the actor's
-/// extra data, 0x80)`, marked for JIP LN NVSE's OnHitEvent (its seam `0x8C49B7`); the actor's
+/// extra data, 0x80)`; the actor's
 /// slot 0x4bc with (the caster actor, the effect) unless the item is of type 7, or an enchantment
 /// (type 6) of kind 2 (`005f36f0`) whose effect's holder (`00639b40`) is missing, not of type
 /// 0x29, or of type 0x29 without `flag`; and `007038b0` on the actor when the caster actor is the
@@ -1687,9 +1675,7 @@ pub fn target_apply_effect(
         0x005d_43c0,
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
-    let mark = e.mark_caller(engine_core::extend::Hook::OnHitEvent, 0x008c_49b7);
     e.call(SET_ACTION_FLAG, &args![caster_actor, list, 0x80u32]);
-    drop(mark);
     let mut apply = true;
     if e.vcall(item, 0x18, &[]).i32() == 6 {
         let enchantment = runtime_cast(e, item, TYPE_MAGIC_ITEM, TYPE_ENCHANTMENT_ITEM);

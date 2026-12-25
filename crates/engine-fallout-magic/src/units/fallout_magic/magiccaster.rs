@@ -1697,28 +1697,17 @@ mod tests {
         }
     }
 
-    /// JIP's H23 end to end: with JIP installed, the caster's cast slot `+0xC` (the exe's
-    /// `CastSpellImmediate`, `00815740`, which the actors' caster vtables hold there: `010841F4` and
-    /// `01086A0C`) reaches `FindTargets` in the same call; with `CastImmediate`'s bit set on the
-    /// actor (`+0x106`, the caster's `+0x7E`) the touch target comes from `+0x44`, without it from
-    /// `+0x18`.
+    /// The caster's cast slot `+0xC` (`CastSpellImmediate`, `00815740`, which the actors' caster
+    /// vtables hold there: `010841F4` and `01086A0C`) reaches `FindTargets` in the same call; the
+    /// touch target comes from `+0x18`.
     #[test]
-    fn cast_immediate_reaches_find_targets_through_the_cast() {
+    fn a_cast_reaches_find_targets_in_the_same_call() {
         let (mut e, caster) = touch_engine();
-        jip::test_support::install_into(&mut e);
         e.mem.set_u32(0x00a3_0000 + 0xc, 0x0081_5740);
-        let cast = |e: &mut Engine| {
-            e.call_log = Some(vec![]);
-            e.vcall(caster, 0xc, &args![0u32, 0u32, 0u32, 1.0f32, 0u32]);
-            (
-                calls_to(e, 0x00a3_1018).len(),
-                calls_to(e, 0x00a3_1044).len(),
-            )
-        };
-        e.mem.set_u8(caster + 0x7e, 0x10);
-        assert_eq!(cast(&mut e), (0, 3), "CastImmediate's bit: +0x44");
-        e.mem.set_u8(caster + 0x7e, 0);
-        assert_eq!(cast(&mut e), (1, 2), "an ordinary cast: +0x18");
+        e.call_log = Some(vec![]);
+        e.vcall(caster, 0xc, &args![0u32, 0u32, 0u32, 1.0f32, 0u32]);
+        assert_eq!(calls_to(&e, 0x00a3_1018).len(), 1);
+        assert_eq!(calls_to(&e, 0x00a3_1044).len(), 2);
     }
 
     thread_local! {

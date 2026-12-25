@@ -6,7 +6,7 @@ the "engine tests" jobs take shards 1 and up, and the workspace job shard 0, a s
 Nothing is left out: the suites come from cargo's own list of the engine's test targets, each one goes to
 exactly one shard, and a suite the table below doesn't name (a new one) is given to a shard too, with a warning.
 A shard runs its suites as the single job did: the same `test` profile (debug assertions and overflow checks on)
-and `--workspace`, so the dependencies' features are the whole workspace's (xNVSE's and JIP's `test-support`,
+and `--workspace`, so the dependencies' features are the whole workspace's (xNVSE's `test-support`,
 which other crates' tests turn on, among them).
 
   ./scripts/ci-engine-tests.ps1 -Plan -Shards 4                # the split (and, on CI, the plan job's outputs)
@@ -52,7 +52,7 @@ $Seconds = @{
     typed_ai_move = 49; typed_geometry = 47; typed_draw = 39; typed_crt = 37; typed_ai_steps = 35; typed_havok = 32
     typed_setup = 31; typed_particles = 30; typed_facegen_colours = 29; typed_ai_movement = 27
     typed_ai_actor_frame = 26; typed_magic = 26; menu_tiles = 25; typed_ai_update = 25; typed_collision = 24
-    typed_anim_values = 23; typed_process = 22; jip_call_arity = 20; typed_ai_middle_low_process = 20
+    typed_anim_values = 23; typed_process = 22; nvse_call_arity = 20; typed_ai_middle_low_process = 20
     typed_save = 18; typed_ai_step = 16; typed_speedtree = 15; typed_anim_keys = 14; typed_hud_idle = 14
     typed_render = 14; typed_script_lines = 14; typed_facegen_coords = 13; typed_facegen_pass = 13; typed_hud = 13
     typed_facegen_matrix = 11; typed_lockfree = 11; typed_multibound = 11; typed_scripts = 10

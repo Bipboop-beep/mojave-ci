@@ -2,7 +2,7 @@
 //! support probe, damage impacts, the feet of a lying shape), the shapes it builds and `Init`.
 use super::answers::*;
 use super::Hk;
-use engine_core::extend::{jip_patches, Hook};
+use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::havok::character_controller_steps as steps;
@@ -146,20 +146,11 @@ fn velocity_modifier_keeps_the_longer() {
         Input::F32,
         Input::F32Swept(1.713_f32.to_bits()),
         Input::F32Swept(0.0313_f32.to_bits()),
-        Input::Of(&[0, 1, 2]),
     ])
     .float_sweep(256)
     .setup(|e, case| {
         world(e);
         let this = controller(e, 0);
-        // JIP's ApplyActorVelocity: not used, used with an answer, used without one.
-        e.mem.set_u32(this + 0x3ec, case.word(4));
-        if case.word(4) != 0 {
-            e.add_hook_user(Hook::ApplyActorVelocity, true);
-        }
-        e.on_site_for_test(0x00c6_d4e4, |e, a| {
-            (e.mem.u32(a[0] + 0x3ec) == 1).then_some(0)
-        });
         let velocity = block(e, 0x10, &[]);
         for k in 0..3 {
             e.mem.set_u32(

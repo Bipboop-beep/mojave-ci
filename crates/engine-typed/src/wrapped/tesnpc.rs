@@ -100,11 +100,6 @@ pub fn fn_006047c0(
     _unused_2: u32,
     keep_flag: bool,
 ) {
-    if e.hook_users(engine_core::extend::Hook::LockEquipment) != 0
-        && e.site(0x0060_47c0, &[this.addr(), actor.addr()]).is_some()
-    {
-        return;
-    }
     let mut saved_flag: u8 = 1;
     if !keep_flag {
         let flag_object = e.global::<u32>(FLAG_OBJECT);

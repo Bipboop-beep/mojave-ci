@@ -1818,8 +1818,8 @@ pub fn is_skinned_to_limb(e: &mut Engine, this: Ptr, node: u32, limb: u32) -> bo
 // Typed from 008b6ff0
 /// `Actor::FillBoneArray` (Xbox PDB, `thiscall`, `RET 8`): `node` (when its slot `0xc` answers
 /// non-zero) and, recursively, its children are added to the limb bone table; without `keep` the
-/// table is cleared first (`memset`). A full table logs its message (`005b5e40` with the actor's
-/// name, `0055d520`; by address: an extender can override it) instead of adding.
+/// table is cleared first (`memset`). A full table logs its message (`005b5e40`, by address: an
+/// extender can override it; with the actor's name, `0055d520`) instead of adding.
 pub fn fill_bone_array(e: &mut Engine, this: Ptr, node: u32, keep: u8) {
     if keep == 0 {
         typed_call!(

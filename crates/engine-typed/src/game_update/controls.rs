@@ -7,8 +7,6 @@
 //!
 //! **Native.** One read of each byte the exe reads once; a binding read once per test, as the exe
 //! does. The joystick queries use dispatch and the axis conversion uses the CRT.
-//! The left stick's dead zone is JIP LN NVSE's when it rewrote it
-//! ([`Engine::pad_dead_zone_left`]), as in the translation.
 
 use super::FAMILY;
 use crate::crt;
@@ -261,14 +259,14 @@ pub fn gamepad_state(e: &mut Engine, this: u32, control: i32, mode: u32) -> bool
     if !gamepad_active(e) {
         return false;
     }
-    let dead_zone = e.pad_dead_zone_left();
+    let dead_zone: i32 = 0x1ea9;
     let stick = |e: &Engine, axis: u32| i32::from(e.mem.u16(axis) as i16);
     let mut mask = 0;
     let pushed = match control {
         0x13 => stick(e, GAMEPAD_THUMB_LY) > dead_zone,
-        0x14 => stick(e, GAMEPAD_THUMB_LY) < dead_zone.wrapping_neg(),
+        0x14 => stick(e, GAMEPAD_THUMB_LY) < -dead_zone,
         0x16 => stick(e, GAMEPAD_THUMB_LX) > dead_zone,
-        0x17 => stick(e, GAMEPAD_THUMB_LX) < dead_zone.wrapping_neg(),
+        0x17 => stick(e, GAMEPAD_THUMB_LX) < -dead_zone,
         _ => {
             mask = typed_call!(FAMILY, 0x00a2_4080, button_mask(e, this, control as u32));
             false

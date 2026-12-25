@@ -12,7 +12,6 @@
 //! the casts succeed. The translations of `008bcdd0` and `008a7d50` run on both sides.
 
 use engine_core::abi::AbiFn;
-use engine_core::extend::Hook;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::{leaf, MAIN_THREAD};
@@ -21,12 +20,10 @@ use engine_typed::ai::{actor_magic, AI};
 /// The stand-in slots (slot `s` at `VT_FN + s`) and a vtable's size; a vtable's answers follow it.
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x620;
-/// The callees' answers (a word each, by the address's bits 4 to 15), the type the dynamic casts
-/// succeed for (all for `u32::MAX`, none for 0) and whether the action flag's call ran marked for
-/// JIP LN NVSE's OnHitEvent.
+/// The callees' answers (a word each, by the address's bits 4 to 15) and the type the dynamic casts
+/// succeed for (all for `u32::MAX`, none for 0).
 const ANSWERS: u32 = 0x0300_0000;
 const CAST_TO: u32 = ANSWERS + 0x4000;
-const MARKED: u32 = CAST_TO + 4;
 
 /// The variants' bits.
 const PLAYER_BIT: u32 = 1;
@@ -116,14 +113,6 @@ fn can_cast(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[3], 5);
     }
     slot::<0x28>(e, a)
-}
-
-/// `Script::SetActionFlag` for the target's apply: notes whether it runs marked for OnHitEvent
-/// (the seam `0x8C49B7`).
-fn action_flag(e: &mut Engine, _: &[u32]) -> Ret {
-    let marked = e.caller_marked(0x008c_49b7);
-    e.mem.set_u32(MARKED, u32::from(marked));
-    Ret::default()
 }
 
 /// `__RTDynamicCast(object, 0, source, target, 0)`: the object itself when the casts succeed.
@@ -796,8 +785,8 @@ fn actor_magic_target_virtuals() {
     .run()
     .assert_same();
     // The apply: a ghost with an item of type 5 and of type 4 (its list not hostile), a permanent
-    // type, a caster that is no actor, the same `007af430` word, the apply to the player's hit
-    // with an OnHitEvent user, an item of type 7, and an enchantment of kind 2 without a holder,
+    // type, a caster that is no actor, the same `007af430` word, the apply to the player's hit,
+    // an item of type 7, and an enchantment of kind 2 without a holder,
     // with one of type 0x28, of type 0x29 without and with the flag, then of kind 1.
     Diff::new(entry!(
         0x008c_48d0,
@@ -833,10 +822,6 @@ fn actor_magic_target_virtuals() {
             let holder = if c == 7 { 0 } else { block(e, &[]) };
             answer(e, 0x0063_9b40, holder);
             answer(e, TYPE_BYTE, if c >= 9 { 0x29 } else { 0x28 });
-            e.register(0x005a_c750, action_flag);
-            if c == 5 {
-                e.add_hook_user(Hook::OnHitEvent, true);
-            }
             vec![w.actor + 0x94, caster, w.form, w.effect, u32::from(c == 10)]
         },
     )

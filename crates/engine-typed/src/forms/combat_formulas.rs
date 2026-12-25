@@ -15,7 +15,7 @@
 //! `0040ebd0`, `00404010`, `0045cd80`, `00525430`, `00566950`, `005f2370`, `005f2440`,
 //! `005f3780`, `00663b60`, `006b05d0`, `006ca4e0`, `006d2c40`, `006d6d90`, `00798420`,
 //! `0084d030`, `008d85e0`, `00923000`, `00950a60`), `__RTDynamicCast` and `_ftol2_sse`. Called by
-//! address: what has no native body and the overridable addresses (`00525980`, `00525a90`,
+//! address: what has no native body and the wrapped family's (`00525980`, `00525a90`,
 //! `004bda70`, `00646d00`). Virtual calls stay
 //! virtual. The one-line bodies are done in place: a float setting's value (`00403e20`, the
 //! setting's +4) and an integer setting's (`0043d4d0`, the same) for the fixed settings, and the

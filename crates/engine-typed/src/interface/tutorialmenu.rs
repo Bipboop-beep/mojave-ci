@@ -104,15 +104,6 @@ pub(crate) fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
 // Typed from 007e8890
 /// `TutorialMenu::Create`: builds the menu from `Data/Menus/tutorial_menu.xml`.
 pub fn tutorial_menu_create(e: &mut Engine, mut start_message: u32, with_buttons: bool) -> bool {
-    // The seam at the start (`0x7E88B6`, ADR-0016): JIP LN NVSE's MessageDisabled hook answers
-    // true without a menu for a start message a script disabled. While the hook has no user:
-    // one load.
-    if e.hook_users(engine_core::extend::Hook::MessageDisabled) != 0
-        && start_message != 0
-        && e.site(0x007e_88b6, &[start_message]).is_some()
-    {
-        return true;
-    }
     let class = typed_call!(
         crate::interface::FAMILY,
         0x007c_c6d0,

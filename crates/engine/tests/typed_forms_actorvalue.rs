@@ -12,7 +12,6 @@
 #[path = "typed_forms/chunks.rs"]
 pub mod chunks;
 use engine as _;
-use engine_core::extend::{Hook, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::forms::{actorvalue, FORMS};
@@ -367,34 +366,24 @@ fn av_0066ee10_has_modified_callback() {
 }
 
 #[test]
-fn av_0066ee50_modified_callback_seam() {
+fn av_0066ee50_modified_callback() {
     Diff::new(entry!(
         0x0066_ee50,
         actorvalue::fn_0066ee50(u32, u32, f32, f32, u32)
     ))
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Flag,
         Input::Of(&[0x3f80_0000, 0x7f80_0001]),
         Input::Of(&[0xbfc0_0000]),
         Input::Word,
     ])
     .setup(|e, case| {
         world(e);
-        let mode = case.word(0);
-        e.mem.set_u32(SCRATCH, mode);
         let info = info(e, 6);
-        if mode & 4 != 0 {
+        if case.word(0) != 0 {
             e.mem.set_u32(info + 0x54, 0x00ab_0054);
             e.register(0x00ab_0054, |_, _| Ret::default());
         }
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0066_ee72), |e, _| {
-            if e.mem.u32(SCRATCH) & 2 != 0 {
-                Some(0)
-            } else {
-                None
-            }
-        });
-        e.add_hook_user(Hook::DamageActorValue, mode & 1 != 0);
         vec![0x1111, 6, case.word(1), case.word(2), case.word(3)]
     })
     .run()

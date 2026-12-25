@@ -2737,8 +2737,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
 /// held direction turns the target (the menu's slot `0xC` with 3 or 2) and `+0x10D` is set.
 fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
     // The value computed from the VATS mode (0x1ea9 or 0x21f1) and the
-    // first two axis reads are never used (so JIP LN NVSE's `SetDeadZoneLS`, which rewrites
-    // that `0x1ea9` at `0x7ECA56`, changes nothing here).
+    // first two axis reads are never used.
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS));
     e.call(AXIS_VALUE, &args![controls, 0u32, 7u32]);
     e.call(AXIS_VALUE, &args![controls, 0u32, 8u32]);
@@ -2748,15 +2747,15 @@ fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
         .i32()
         .wrapping_neg();
     // The dead zone: the exe's `0x21f1` (immediates `0x7ECAAC`, `0x7ECB3A`, `0x7ECB51`; `-0x21f1`
-    // at `0x7ECAEE`) unless JIP LN NVSE's `SetDeadZoneRS` rewrote them.
-    let dead_zone = e.pad_dead_zone_right();
+    // at `0x7ECAEE`).
+    let dead_zone: i32 = 0x21f1;
     if horizontal > dead_zone {
         if e.mem.u8(m + 0x110) == 0 {
             let time = e.call(TIMER_MILLISECONDS, &args![TIMER]).u32();
             e.mem.set_u32(m + 0x114, time);
             e.mem.set_u8(m + 0x110, 1);
         }
-    } else if horizontal < dead_zone.wrapping_neg() {
+    } else if horizontal < -dead_zone {
         if e.mem.u8(m + 0x10f) == 0 {
             let time = e.call(TIMER_MILLISECONDS, &args![TIMER]).u32();
             e.mem.set_u32(m + 0x114, time);
@@ -6594,18 +6593,6 @@ fn beyond_sneak_distance(e: &mut Engine, interior: bool, distance: f32) -> bool 
     }
 }
 
-/// The seam at the line-of-sight call of [`fn_007f52c0`] (`0x7F54B1`, ADR-0016): JIP LN NVSE's
-/// AddVATSTarget hook leaves out an actor a script made not targetable, when the line of sight
-/// held. While the hook has no user: one load, and the line of sight's answer.
-#[inline]
-fn vats_target_seam(e: &mut Engine, reference: u32, seen: bool) -> bool {
-    if seen && e.hook_users(engine_core::extend::Hook::AddVATSTarget) != 0 {
-        !matches!(e.site(0x007f_54b1, &[reference]), Some(0))
-    } else {
-        seen
-    }
-}
-
 // Translated from 007f52c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// cdecl: builds the target list (`011db150`) when it is empty; answers
 /// true at once when it is not, else whether a target can be seen.
@@ -6704,13 +6691,11 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                 && {
                     let player = e.global::<u32>(PLAYER);
                     let reference = e.mem.u32(entry);
-                    let seen = e
-                        .call(
-                            LINE_OF_SIGHT,
-                            &args![player, 1u32, reference, 1u32, 0u32, 1u32],
-                        )
-                        .bool();
-                    vats_target_seam(e, reference, seen)
+                    e.call(
+                        LINE_OF_SIGHT,
+                        &args![player, 1u32, reference, 1u32, 0u32, 1u32],
+                    )
+                    .bool()
                 };
             if !in_range {
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -9494,13 +9479,12 @@ mod tests {
         assert!(calls(&e, MENU_FADE_STATE).is_empty());
     }
 
-    /// The gamepad stick's four dead-zone tests read the engine's right dead zone (the exe's
-    /// `0x21f1` until JIP's `SetDeadZoneRS` moves it: `0x7ECAAC`, `0x7ECAEE` negated, `0x7ECB3A`,
-    /// `0x7ECB51`): 0x2200 notes the time to the right, -0x2200 to the left; at a dead zone moved
-    /// to 0x2200 neither, and it is not inside either; inside on both axes `+0x10D` is set.
+    /// The gamepad stick's four dead-zone tests (`0x21f1` at `0x7ECAAC`, `0x7ECB3A`, `0x7ECB51`,
+    /// its negation at `0x7ECAEE`): 0x21f2 notes the time to the right, -0x21f2 to the left, at
+    /// the dead zone neither; inside on both axes `+0x10D` is set.
     #[test]
-    fn the_gamepad_stick_reads_the_moved_right_dead_zone() {
-        let run = |dead_zone: i32, horizontal: i32, axis_10: i32| {
+    fn the_gamepad_stick_reads_past_the_right_dead_zone() {
+        let run = |horizontal: i32, axis_10: i32| {
             let mut e = engine();
             let menu = open_menu(&mut e);
             e.register_double(AXIS_VALUE, move |_, a| {
@@ -9512,7 +9496,6 @@ mod tests {
             });
             e.register(ABS, |_, a| word((a[0] as i32).unsigned_abs()));
             e.register(TIMER_MILLISECONDS, |_, _| word(77));
-            e.set_pad_dead_zone_right(dead_zone);
             vats_menu_gamepad_stick(&mut e, menu, 0);
             (
                 e.mem.u8(menu + 0x110),
@@ -9520,21 +9503,13 @@ mod tests {
                 e.mem.u8(menu + 0x10d),
             )
         };
-        assert_eq!(run(0x21f1, 0x2200, 0), (1, 0, 0));
-        assert_eq!(run(0x21f1, -0x2200, 0), (0, 1, 0));
-        assert_eq!(run(0x2200, 0x2200, 0), (0, 0, 0), "at the moved dead zone");
-        assert_eq!(run(0x2200, -0x2200, 0), (0, 0, 0));
-        assert_eq!(
-            run(0x2201, 0x2200, 0x2200),
-            (0, 0, 1),
-            "inside on both axes"
-        );
-        assert_eq!(run(0x2201, 0x2200, -0x2200), (0, 0, 1));
-        assert_eq!(
-            run(0x21f1, 0x2000, 0x2200),
-            (0, 0, 0),
-            "the other axis outside"
-        );
+        assert_eq!(run(0x21f2, 0), (1, 0, 0));
+        assert_eq!(run(-0x21f2, 0), (0, 1, 0));
+        assert_eq!(run(0x21f1, 0), (0, 0, 0), "at the dead zone");
+        assert_eq!(run(-0x21f1, 0), (0, 0, 0));
+        assert_eq!(run(0x21f0, 0x21f0), (0, 0, 1), "inside on both axes");
+        assert_eq!(run(0x21f0, -0x21f0), (0, 0, 1));
+        assert_eq!(run(0x2000, 0x2200), (0, 0, 0), "the other axis outside");
     }
 
     #[test]
@@ -10105,85 +10080,6 @@ mod tests {
         assert_eq!(calls(&e, RAY_COLLECTOR_CONSTRUCT).len(), 1);
         assert_eq!(calls(&e, RAY_COLLECTOR_DESTRUCT).len(), 1);
         assert_eq!(calls(&e, CELL_GATHER)[0][5], GATHER_CALLBACK);
-    }
-
-    thread_local! {
-        static SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    /// Answers that the actor is left out.
-    fn seam_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(0)
-    }
-
-    /// The seam after the line of sight (`0x7F54B1`, JIP LN NVSE's AddVATSTarget hook): with a
-    /// handler there and no user of the hook, the line of sight's answer, the handler not asked;
-    /// with a user, asked with the reference only when the line of sight held, its answer taken.
-    #[test]
-    fn the_vats_target_seam_waits_for_a_user() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        let mut e = engine();
-        e.on_site(SiteSlot::new(Owner::Jip, 0x007f_54b1), seam_handler);
-        assert!(vats_target_seam(&mut e, 0x4000, true));
-        assert!(!vats_target_seam(&mut e, 0x4000, false));
-        assert!(SEEN.with(|s| s.take()).is_empty(), "no user: not asked");
-        e.add_hook_user(Hook::AddVATSTarget, true);
-        assert!(!vats_target_seam(&mut e, 0x4000, false));
-        assert!(
-            SEEN.with(|s| s.take()).is_empty(),
-            "no line of sight: not asked"
-        );
-        assert!(!vats_target_seam(&mut e, 0x4000, true));
-        assert_eq!(SEEN.with(|s| s.take()), vec![vec![0x4000]]);
-    }
-
-    /// The same seam inside the target list (`007f52c0`): one actor in range; without a line of
-    /// sight the handler is not asked (with or without a user); with one and a user it is asked
-    /// with exactly that reference, and its "left out" keeps the actor from the list (its
-    /// position never asked for).
-    #[test]
-    fn the_vats_target_seam_in_the_target_list() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        for (users, sight) in [(0, 0u32), (1, 0), (1, 1)] {
-            let mut e = engine();
-            e.on_site(SiteSlot::new(Owner::Jip, 0x007f_54b1), seam_handler);
-            if users == 1 {
-                e.add_hook_user(Hook::AddVATSTarget, true);
-            }
-            player(&mut e);
-            e.register(0x0150_0070, |_, _| word(0x9000));
-            let reference = object(&mut e, &[(0x1d0, 0x0150_0070)]);
-            let entry = e.mem.alloc(8);
-            e.mem.set_u32(entry, reference);
-            let node = e.mem.alloc(8);
-            e.mem.set_u32(node, entry);
-            e.mem.set_u32(node + 4, 0);
-            e.register_double(PLAYER_TARGET_LIST, move |_, _| word(node));
-            let destruction = e.mem.alloc(8);
-            e.mem.set_u32(destruction + 4, 0);
-            e.register_double(GET_DESTRUCTION_FORM, move |_, _| word(destruction));
-            e.register_double(GET_DISTANCE_FROM_REFERENCE, |_, _| float(10.0));
-            e.set_global(SETTING_VATS_MAX_ENGAGE_DISTANCE + 4, 100.0f32);
-            e.register_double(LINE_OF_SIGHT, move |_, _| word(sight));
-            e.call_log = Some(vec![]);
-            fn_007f52c0(&mut e);
-            let seen = SEEN.with(|s| s.take());
-            if sight == 1 {
-                assert_eq!(seen, vec![vec![reference]]);
-            } else {
-                assert!(seen.is_empty(), "no line of sight: not asked");
-            }
-            assert_eq!(
-                calls(&e, LINE_OF_SIGHT).len(),
-                1,
-                "the actor reached the test"
-            );
-            assert!(
-                !calls(&e, OBJECT_WORLD_POSITION).contains(&vec![0x9000]),
-                "the actor left out: its scene's position not asked for"
-            );
-        }
     }
 
     #[test]

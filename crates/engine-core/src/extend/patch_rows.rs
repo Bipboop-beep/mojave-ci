@@ -20,7 +20,6 @@
 
 use super::Entry;
 
-mod cmds;
 mod dialogue;
 mod ga;
 mod gb;
@@ -38,7 +37,7 @@ mod gt;
 mod gw;
 mod gx;
 
-/// Every file's seams: step 3.9a's, then the groups', then the commands'.
+/// Every file's seams: step 3.9a's, then the groups'.
 pub(super) const SITES: &[&[Entry]] = &[
     dialogue::SITES,
     ga::SITES,
@@ -56,7 +55,6 @@ pub(super) const SITES: &[&[Entry]] = &[
     gt::SITES,
     gw::SITES,
     gx::SITES,
-    cmds::SITES,
 ];
 
 /// Every file's wraps.
@@ -77,7 +75,6 @@ pub(super) const WRAPS: &[&[Entry]] = &[
     gt::WRAPS,
     gw::WRAPS,
     gx::WRAPS,
-    cmds::WRAPS,
 ];
 
 /// The owner list of a row here.

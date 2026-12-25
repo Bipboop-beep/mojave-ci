@@ -107,21 +107,15 @@ fn destroy() {
         .assert_same();
     Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
         .with(check)
-        .inputs(&[Input::Flag, Input::Of(&[1001, 0x43c, 0x43d])])
+        .inputs(&[Input::Of(&[1001, 0x43c, 0x43d])])
         .setup(|e, c| {
-            use engine_core::extend::{Hook, Owner, SiteSlot};
             rig(e);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x00a1_c573), |_, _| Some(0));
             e.mem.set_u32(0x011d_e104, 7);
-            let users = c.word(0);
-            if users == 1 {
-                e.add_hook_user(Hook::MenuState, true);
-            }
             let this = e.mem.alloc(0x28);
             for i in (0..0x28).step_by(4) {
                 e.mem.set_u32(this + i, 0);
             }
-            let id = c.word(1);
+            let id = c.word(0);
             e.mem.set_u32(this + 0x20, id);
             e.mem.set_u8(MENU_OPEN_BYTES + id, 1);
             args![this].to_vec()

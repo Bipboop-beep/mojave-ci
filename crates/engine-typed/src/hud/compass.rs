@@ -122,9 +122,6 @@ const LIST_ITEM: u32 = 0x0055_8dd0;
 /// The pools' iterators: the landmark and tick pools' (`0057cbe0`), the targets' (`00683520`).
 const POOL_NEXT: u32 = 0x0057_cbe0;
 const OBJECTIVE_POOL_NEXT: u32 = 0x0068_3520;
-/// JIP LN's seam at the location name (`0077951e`).
-const JIP_DISCOVER_LOCATION: u32 = 0x0077_951e;
-const JIP_LOCATION_DISCOVERED: u32 = 0x0077_955d;
 
 /// The player's virtual slots: heading (+0x2bc), position (+0x1f4), sneaking (+0x22c), the
 /// experience reward (+0x488); a reference's position (+0x1f4) and its "changed" mark (+0x48); an
@@ -659,20 +656,11 @@ pub fn update_compass(
             let marker = e.mem.u32(record + 4);
             if changed {
                 let data = e.mem.u32(record);
-                let jip_name = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-                {
-                    e.site(JIP_DISCOVER_LOCATION, &[data, record])
-                } else {
-                    None
-                };
-                let location = match jip_name {
-                    Some(name) => name,
-                    None => typed_call!(
-                        crate::cell_refs::FAMILY,
-                        0x0043_8eb0,
-                        crate::cell_refs::operations::mapmarkerdata_query(e, crate::word_as(data))
-                    ),
-                };
+                let location = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8eb0,
+                    crate::cell_refs::operations::mapmarkerdata_query(e, crate::word_as(data))
+                );
                 let title = e.call(SETTING_STRING, &args![DISCOVERED_TITLE]).u32();
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
@@ -708,10 +696,6 @@ pub fn update_compass(
                     0x004d_5c60,
                     crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(1u32))
                 );
-                if e.hook_users(engine_core::extend::Hook::LocationDiscover) != 0 {
-                    let reference = e.mem.u32(record + 4);
-                    e.site(JIP_LOCATION_DISCOVERED, &[reference]);
-                }
                 let reward = setting(e, DISCOVERY_XP);
                 let me = player(e);
                 e.vcall(me, SLOT_REWARD, &args![reward]);

@@ -1573,11 +1573,6 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
             .bool()
             {
                 crate::forms::unplaced_a_005::prepend(e, list, cell);
-                // The seam at `0x00966AF9` (JIP LN NVSE's AddNote), a new note: words the note;
-                // the answer is not used.
-                if e.hook_users(engine_core::extend::Hook::AddNote) != 0 {
-                    e.site(0x0096_6af9, &[note]);
-                }
                 let name = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0040_8da0,

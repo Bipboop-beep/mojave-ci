@@ -254,7 +254,6 @@ fn put_wheel(e: &mut Engine, value: u32) {
     e.mem.set_u16(STICK_X, x as u16);
     e.mem.set_u16(STICK_Y, y as u16);
     e.mem.set_u16(STICK_OTHER, other as u16);
-    e.set_pad_dead_zone_left(if value % 2 == 0 { 0x1ea9 } else { 4000 });
     // The angle constants, the bands and the doubles the create compares with.
     e.set_global(ZERO_DOUBLE, 0.0f64);
     e.set_global(ONE_DOUBLE, 1.0f64);

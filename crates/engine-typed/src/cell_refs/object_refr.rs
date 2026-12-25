@@ -3887,13 +3887,6 @@ pub fn fn_0055d480(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
 // Typed from 0055d520
 /// The reference's full name: `TESFullName::GetFullName` of the base object.
 pub fn fn_0055d520(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
-    // The seam at the entry `0x0055D520` (JIP LN NVSE's GetRefName replaces the function): an
-    // answer is the reference's own name.
-    if e.hook_users(engine_core::extend::Hook::GetRefName) != 0 {
-        if let Some(name) = e.site(0x0055_d520, &[this.addr()]) {
-            return name;
-        }
-    }
     let data = typed_call!(
         crate::scene::FAMILY,
         0x0089_1170,

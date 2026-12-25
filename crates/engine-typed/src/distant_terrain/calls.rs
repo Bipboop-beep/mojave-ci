@@ -48,7 +48,6 @@ pub const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 pub const LOADED_GRID_WORLD_RECT: u32 = 0x0045_1020;
 pub const LOD_LAND_OBJECT: u32 = 0x004e_a9a0;
 pub const LOD_OBJECTS_OBJECT: u32 = 0x004e_a9c0;
-pub const LOD_PATH_HOOK_SITE: u32 = 0x006f_6df1;
 pub const LOD_SHAPES_PREPARED_SITE: u32 = 0x006f_67d7;
 pub const LOD_SHAPES_SEGMENTED_SITE: u32 = 0x006f_eeea;
 pub const LOD_TREES_OBJECT: u32 = 0x004e_a9e0;

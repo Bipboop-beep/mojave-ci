@@ -139,7 +139,7 @@ pub struct State {
     pub disk: files::Disk,
     /// The process side: the ANSI command line and the environment blocks ([`process`]).
     pub process: process::Process,
-    /// Mods' own files and the port's folder that keeps them ([`mod_files`]).
+    /// The port's own folder beside the saves ([`mod_files`]).
     pub mod_files: mod_files::ModFiles,
     /// The pads behind the game's XInput ([`xinput`]): none until the host puts the system's in.
     pub pads: xinput::Pads,
@@ -523,7 +523,6 @@ pub mod units {
     /// engines made from now on (`Engine::new` runs this before it makes the kernel).
     pub fn funcs(out: &mut Vec<(u32, crate::AbiFn)>) {
         crate::install_layer(&crate::LAYER);
-        engine_core::mod_files::install(&crate::mod_files::CALLS);
         out.extend(crate::layer_funcs());
     }
 }

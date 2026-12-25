@@ -8,12 +8,11 @@
 //! marker. The case's bits pick the stand-ins' answers (each named below). Every callee that is
 //! no AI member is a stand-in answering its word; the speed flags' clear (`00884f80`), the AI
 //! family's members (but [`SIBLING_STAND_INS`] in the tests that leave the family unnamed), the
-//! form type, the leaves and the trivial bodies run as the translations on both sides. A case with [`SEAMS`] puts a handler at each of the six seams (the hooks' users and
-//! JIP's fixes bit on): with [`TAKES`] each answers [`SEAM_WORD`]'s word, else passes; JIP's
-//! `LockEquipment` seam takes the call only when the item is not held, so a held item reaches the
-//! three `AddWornItem` seams.
+//! form type, the leaves and the trivial bodies run as the translations on both sides. A case with
+//! [`SEAMS`] puts a handler at each of the four seams (JIP's fixes bit on): with [`TAKES`] each
+//! answers [`SEAM_WORD`]'s word, else passes.
 
-use engine_core::extend::{jip_patches, Hook, Owner, SiteSlot};
+use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -24,7 +23,6 @@ const VT_SLOTS: u32 = 0x800;
 /// The stand-ins' answers (one word a tag) and the seams' answer.
 const ANSWERS: u32 = 0x0300_0000;
 const SEAM_WORD: u32 = ANSWERS + 0xffc;
-const LOCK_WORD: u32 = ANSWERS + 0xff8;
 const PLAYER: u32 = 0x011d_ea3c;
 
 /// The case word: the item's form type in the low byte, then these.
@@ -247,11 +245,6 @@ fn slot<const SLOT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// A seam's handler: [`SEAM_WORD`]'s word, or none for `u32::MAX`.
 fn seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
     Some(e.mem.u32(SEAM_WORD)).filter(|w| *w != u32::MAX)
-}
-
-/// `LockEquipment`'s handler: [`LOCK_WORD`]'s word, or none for `u32::MAX`.
-fn lock(e: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(e.mem.u32(LOCK_WORD)).filter(|w| *w != u32::MAX)
 }
 
 /// An object of `size` bytes with its own vtable of stand-in slots answering 0.
@@ -511,12 +504,8 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
     set_slot(e, process, 0x28c, controller);
     // The seams.
     if case & SEAMS != 0 {
-        e.set_hook_users(Hook::EquipAidItem, 1);
-        e.set_hook_users(Hook::LockEquipment, 1);
         e.set_jip_patches(jip_patches::FIXES);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0088_c87a), lock);
         for slot in [
-            SiteSlot::new(Owner::Jip, 0x0088_c74e),
             SiteSlot::new(Owner::Nvse, 0x0088_caeb),
             SiteSlot::new(Owner::Nvse, 0x0088_cb97),
             SiteSlot::new(Owner::Nvse, 0x0088_cd11),
@@ -531,8 +520,6 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
         u32::MAX
     };
     e.mem.set_u32(SEAM_WORD, word);
-    let locked = if case & A_HELD == 0 { word } else { u32::MAX };
-    e.mem.set_u32(LOCK_WORD, locked);
     World {
         actor,
         item,
@@ -634,9 +621,9 @@ fn actor_p2_equip_reads_the_training_byte_and_a_biped_slot() {
     .assert_same();
 }
 
-/// The queues' cases: queued, or equipped at once for each reason, the aid items with JIP's
-/// `EquipAidItem` seam off and on; the items equipped at once are not held, so `EquipObject`
-/// ends early and no [`SIBLING_STAND_INS`] member is reached.
+/// The queues' cases: queued, or equipped at once for each reason, the aid items among them; the
+/// items equipped at once are not held, so `EquipObject` ends early and no [`SIBLING_STAND_INS`]
+/// member is reached.
 const QUEUE_EQUIP: [u32; 10] = [
     0x18,
     0x18 | NO_PROCESS,

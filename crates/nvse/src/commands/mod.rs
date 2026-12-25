@@ -98,7 +98,7 @@ impl Read {
             args: r.args,
         }
     }
-    /// The strict-reads check (nvse's tests; the `test-support` feature, on in jip's tests): an
+    /// The strict-reads check (nvse's tests; the `test-support` feature, on in engine tests): an
     /// argument the reader stored must be read by an accessor that receives what it stored. A
     /// read that does not match its parameter's type would otherwise give the default silently,
     /// where xNVSE's output variable receives the value.

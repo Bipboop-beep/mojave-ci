@@ -5,7 +5,6 @@
 # jumps at translated function entries, a lower bound (named constants and run-time addresses are
 # missed), the two wraps reached only through vtable words (008d9300, 0095d3f0), nv-rs's own fixes
 # preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
-00418b10	0	JIP
 0041af70	0	YUP,xNVSE
 00446b50	1	nv-rs cell entry waits for its own cell
 00448cc0	0	nv-rs loads finished in small steps
@@ -30,8 +29,6 @@
 0050de20	0	JIP
 0050f9e0	0	JIP
 00518f00	0	ITR
-00525980	0	JIP
-00525a90	0	JIP
 00525b20	0	yUI
 005282d0	0	nv-rs grid shift waits only for running cell loads
 005702e0	0	ITR
@@ -55,7 +52,6 @@
 005e13a0	0	xNVSE built in (ADR-0016)
 005e1550	0	xNVSE built in (ADR-0016)
 005e4810	0	ITR
-006047c0	0	JIP
 006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
 0061a310	1	JIP, nv-rs dialogue topic index
@@ -75,7 +71,6 @@
 0076bfe0	0	nv-rs crash and leak fixes
 00772c30	1	nv-rs crash and leak fixes
 00772d10	1	nv-rs crash and leak fixes
-0077a480	0	JIP
 0077f420	1	nv-rs crash and leak fixes
 0077f490	1	nv-rs crash and leak fixes
 00780140	1	nv-rs crash and leak fixes
@@ -103,7 +98,6 @@
 00883240	1	nv-rs half-loaded actor's level change
 00883800	1	nv-rs half-loaded actor's level change
 008a06c0	0	ITR
-008a8dd0	0	JIP
 008b39f0	0	ITR
 008bca90	0	JIP
 008c1f80	1	nv-rs crash and leak fixes
@@ -256,10 +250,3 @@
 #> 3.9 GL
 
 #> 3.9 GX
-
-#> jip-cmds
-00728d60	0	JIP
-007304b0	0	JIP
-0075e650	0	JIP
-0077a5b0	0	JIP
-00782620	0	JIP

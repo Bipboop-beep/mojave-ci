@@ -46,7 +46,7 @@
 //!   pages, the note's and challenge's loads and the note's sounds, the marker under the cursor, the
 //!   coordinates, the wheel and the zoom, the world and local maps, the quest, companion and player
 //!   markers, the waypoint path and the local map's making step. `DoClick`, `DoGamepad`,
-//!   `AddMapIcons` and `AddCompanionMarkers` stay translated (extenders patch or hook them).
+//!   `AddMapIcons` and `AddCompanionMarkers` are `map_menu_updates`'s.
 //! - [`menutopic`]: the dialogue topic menu's `MenuTopicManager` and `MenuTopic` functions (the
 //!   topic lists, the current topic, the greeting, the fill and the speech challenge) and the
 //!   older save format's reader and writer of a `MenuTopic`.

@@ -3069,12 +3069,6 @@ fn idle_enter_leave(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut Idl
             )
         );
     }
-    // The seam before the motion test (`0x70D642`, ADR-0016): JIP LN NVSE's
-    // MenuHandleMouseover hook runs the mouseover events of the menu under the pointer. While
-    // the hook has no user: one load.
-    if e.hook_users(engine_core::extend::Hook::MenuHandleMouseover) != 0 {
-        e.site(0x0070_d642, &[this.addr()]);
-    }
     if e.get(this, InterfaceManager::bMouseInMotion) != 0 {
         engine_core::typed_call!(
             crate::interface::FAMILY,

@@ -18,23 +18,23 @@
 //! - Names with bytes above 0x7F are compared with their case (ini6 `ansi other case ...`: `[\xc4rger]`
 //!   is not `[\xe4rger]`), as the ASCII-only comparison here does.
 //!
-//! What the port does with that:
+//! What the port does with that for the game's profile write (`engine_platform::ini`; its reads take
+//! every file's bytes as they are):
 //! - ANSI files (no 0 byte), UTF-8 marked ones among them: as they are.
 //! - UTF-16 LE marked files of an even length: decoded to UTF-8 for the same byte rules (UTF-8
 //!   puts no ASCII byte inside a character, so every rule sees the same lines, `[`, `=`, `;` and
-//!   blanks), the arguments taken from code page 1252, the answers given in it, the file written
-//!   back as UTF-16 LE with its mark.
-//! - Deliberate differences: a character code page 1252 lacks reads as `?` (Windows' best-fit
-//!   table is not copied: a letter like U+0100 reads `A` there); a file with a 0 byte that is not
-//!   such a UTF-16 LE file (UTF-16 BE, UTF-16 without a mark, an odd length) is read as ANSI bytes
-//!   and never written ([`Decoded::writable`]: Windows' own guess decides there). Read so, such a
-//!   file has no heading the rules find (each character's 0 byte is part of the line), so every
-//!   value reads as missing, where Windows finds some: in a UTF-16 BE file every section after
-//!   the first (ini6 `U16BE read second section`: `[B] z` reads 3), in a UTF-16 LE file without a
-//!   mark all of them (ini6 `U16LE no BOM read`: `[A] y` reads 2). Decoding an unmarked file
-//!   would need a measurement of when Windows takes a file for Unicode; not done. A UTF-16 LE
-//!   file that is only its mark is written only by `WritePrivateProfileStringA` (measured, ini7
-//!   `bom only`: a CR LF goes first), the other writes refuse it.
+//!   blanks), the arguments taken from code page 1252, the file written back as UTF-16 LE with its
+//!   mark.
+//! - Deliberate differences: a file with a 0 byte that is not such a UTF-16 LE file (UTF-16 BE,
+//!   UTF-16 without a mark, an odd length) is read as ANSI bytes and never written
+//!   ([`Decoded::writable`]: Windows' own guess decides there). Read so, such a file has no heading
+//!   the rules find (each character's 0 byte is part of the line), so every value reads as missing,
+//!   where Windows finds some: in a UTF-16 BE file every section after the first (ini6
+//!   `U16BE read second section`: `[B] z` reads 3), in a UTF-16 LE file without a mark all of
+//!   them (ini6 `U16LE no BOM read`: `[A] y` reads 2). Decoding an unmarked file would need a
+//!   measurement of when Windows takes a file for Unicode; not done. A UTF-16 LE file that is only
+//!   its mark gets a CR LF first when a key is written (measured, ini7 `bom only`); a removal
+//!   leaves it as it is.
 
 /// The characters code page 1252 has at 0x80-0x9F (the five it leaves out, 0x81, 0x8D, 0x8F, 0x90
 /// and 0x9D, map to the same code points, as Windows' `MultiByteToWideChar` maps them).
@@ -50,18 +50,6 @@ fn cp1252_char(b: u8) -> char {
         0x80..=0x9f => char::from_u32(u32::from(CP1252_HIGH[usize::from(b - 0x80)])).unwrap_or('?'),
         _ => char::from(b),
     }
-}
-
-/// A character as its code page 1252 byte, `?` when the code page lacks it.
-fn cp1252_byte(c: char) -> u8 {
-    let u = u32::from(c);
-    if u < 0x80 || (0xa0..=0xff).contains(&u) {
-        return u as u8;
-    }
-    CP1252_HIGH
-        .iter()
-        .position(|&h| u32::from(h) == u)
-        .map_or(b'?', |i| 0x80 + i as u8)
 }
 
 /// How a file's bytes are held while the profile rules work on them.
@@ -119,17 +107,6 @@ impl Decoded {
                 .map(|&b| cp1252_char(b))
                 .collect::<String>()
                 .into_bytes(),
-        }
-    }
-
-    /// Text found in this file as a call's ANSI answer.
-    pub fn answer(&self, found: &[u8]) -> Vec<u8> {
-        match self.encoding {
-            Encoding::Ansi => found.to_vec(),
-            Encoding::Utf16Le => String::from_utf8_lossy(found)
-                .chars()
-                .map(cp1252_byte)
-                .collect(),
         }
     }
 

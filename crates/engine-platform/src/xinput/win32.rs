@@ -5,10 +5,8 @@
 //! `xinput9_1_0.dll`'s ordinals 2 and 3 are other functions (measured, 2026-11-18); in the other
 //! two the names and the game's ordinals agree.
 //!
-//! Not taken: `XInputGetStateEx` (ordinal 100 of 1_3 and 1_4), which JIP LN reads the pad with
-//! and which also reports the guide button. The game reads the pad through its plain
-//! `XInputGetState`, and JIP's hook reads it through the game's import here, so the guide button
-//! is not seen (`crates/jip/src/input.rs`): an accepted difference, the game itself never reads it.
+//! Not taken: `XInputGetStateEx` (ordinal 100 of 1_3 and 1_4), which also reports the guide
+//! button. The game reads the pad through its plain `XInputGetState` and never reads that button.
 
 use super::PadSource;
 use std::ffi::c_void;

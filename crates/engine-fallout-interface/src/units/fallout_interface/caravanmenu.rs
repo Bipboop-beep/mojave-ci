@@ -6724,7 +6724,7 @@ pub(crate) fn left_stick_dead_zone(e: &mut Engine, site: u32, exe: u32) -> u32 {
     }
 }
 
-/// The D04 seams' tests (step 3.9; the rows and handlers are group GB's in `crates/jip`): test
+/// The D04 seams' tests (step 3.9; the rows are group GB's): test
 /// handlers that note their seam and answer [`d04_test::FAR`], a double far above any stick value.
 #[cfg(test)]
 pub(crate) mod d04_test {

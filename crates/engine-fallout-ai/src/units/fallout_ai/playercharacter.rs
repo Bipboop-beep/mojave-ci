@@ -1506,22 +1506,10 @@ pub fn fn_0093b7a0(
     if e.call(0x0040_6d70, &args![actor_value, 0x100u32]).bool() {
         return;
     }
-    let mut amount = amount;
     let before = if actor_value == 0x10 {
         let owner = this.addr().wrapping_add(ACTOR_VALUE_OWNER_BASE);
         let current = e.vcall(owner, 0xc, &args![0x10u32]).f32();
         let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f32();
-        // The seam at `0x0093B80A` (JIP LN NVSE's PlayerMinHealth): words the health and the
-        // change (`f32` bits); an answer is the change to make instead. JIP patches at that
-        // address, before the exe's two health reads; the seam sits after them because JIP's
-        // hook makes the same two reads (the current health, then the maximum: it calls the
-        // player's own `0x93ACB0` and `0x93AD60`, what these two virtual calls reach for the
-        // player: slots `+0xC` and `+0x20` of its actor value vtable `0x0108A974`), so the calls and their order are the same either way.
-        if e.hook_users(engine_core::extend::Hook::PlayerMinHealth) != 0 {
-            if let Some(bits) = e.site(0x0093_b80a, &[current.to_bits(), amount.to_bits()]) {
-                amount = f32::from_bits(bits);
-            }
-        }
         (current as f64 / maximum as f64) as f32
     } else {
         1.0
@@ -1842,11 +1830,6 @@ pub fn player_character_handle_position_player_request(
                 target = e
                     .get(request, PositionPlayerRequest::fast_travel_target)
                     .addr();
-            }
-            // The seam at `0x0093BF22` (JIP LN NVSE's PCFastTravel), before the move: words the
-            // target; the answer is not used.
-            if e.hook_users(engine_core::extend::Hook::PCFastTravel) != 0 {
-                e.site(0x0093_bf22, &[target]);
             }
             let player = e.global::<u32>(PLAYER_SINGLETON);
             e.call(
@@ -4494,22 +4477,8 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             (ammo_timer as f64 + delta as f64) as f32,
         );
         if e.call(0x00a2_4660, &args![main_state, 0x12u32, 1u32]).u32() != 0 {
-            // Seam (JIP LN NVSE's InitRockItLauncher, `PCAmmoSwitchHook` jumped to from
-            // `0x940998` in place of the weapon entry test): no words; an answer of 1 skips the
-            // ammo switch (the HUD's weapon is JIP's Rock-It Launcher), 0 goes on without the
-            // test. Asked only while JIP is installed.
-            let jip_skip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x0094_0998, &[])
-            } else {
-                None
-            };
-            let has_weapon = match jip_skip {
-                Some(skip) => skip == 0,
-                None => {
-                    let process = process_of(e, this);
-                    e.vcall(process, 0x148, &args![]).u32() != 0
-                }
-            };
+            let process = process_of(e, this);
+            let has_weapon = e.vcall(process, 0x148, &args![]).u32() != 0;
             if has_weapon && e.call(0x008a_16d0, &args![this]).bool() {
                 let first = e.call(0x0071_7a40, &args![1u32, 0u32]).i32();
                 let second = e.call(0x0071_7a40, &args![4u32, 0u32]).i32();
@@ -4694,9 +4663,8 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             axis_c = e.call(0x00a2_3390, &args![main_state, 0u32, 9u32]).i32();
             axis_b = e.call(0x00a2_3390, &args![main_state, 0u32, 8u32]).i32();
             // The dead zones: the exe's `0x1ea9` (immediates `0x941157`, `0x941177`) and `0x21f1`
-            // (`0x941197`) unless JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` rewrote them.
-            let (left_dead_zone, right_dead_zone) =
-                (e.pad_dead_zone_left(), e.pad_dead_zone_right());
+            // (`0x941197`).
+            let (left_dead_zone, right_dead_zone) = (0x1ea9, 0x21f1);
             if e.call(0x00ec_7d40, &args![axis_a]).i32() < left_dead_zone {
                 axis_a = 0;
             }
@@ -5561,15 +5529,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                                 }
                             } else {
                                 let activator = e.call(0x0077_8930, &args![reference]).u32();
-                                // The seam at `0x00943279` (JIP LN NVSE's InteractionDisabled,
-                                // the activation half): an answer skips the activation, as if
-                                // it had failed.
-                                let skipped = e
-                                    .hook_users(engine_core::extend::Hook::InteractionDisabled)
-                                    != 0
-                                    && e.site(0x0094_3279, &[reference]).is_some();
-                                if !skipped && activate_or_workbench(e, reference, this, activator)
-                                {
+                                if activate_or_workbench(e, reference, this, activator) {
                                     allow = false;
                                 } else {
                                     let owner = e.call(0x0056_9160, &args![reference]).u32();
@@ -5774,14 +5734,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                 e.call(0x009c_a1f0, &args![VATS_OBJECT]);
             }
         }
-        // Seam (JIP MiniMap's `UpdateCellsSeenBitsHook`, written over this call at 0x9438F6 by
-        // `InitMiniMap`): no words; an answer means JIP's own update ran in place of the game's.
-        // Asked only while JIP is installed.
-        let jip_seen_bits = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0094_38f6, &[]).is_some();
-        if !jip_seen_bits {
-            e.call(0x0055_5c20, &args![]);
-        }
+        e.call(0x0055_5c20, &args![]);
         // ---- 009438fb: tracked cell, level up, combat updates ----
         let tracked_cell = e.global::<u32>(TRACKED_CELL_011E0BB0);
         if tracked_cell == 0 || tracked_cell != e.call(0x008d_6f30, &args![this]).u32() {
@@ -7346,18 +7299,7 @@ pub fn player_character_ammo_swap_helper(
     if first_entry == 0 {
         return;
     }
-    // Seam (JIP LN NVSE's InitRockItLauncher, `RILAmmoFixHook` jumped to from `0x946310` in place
-    // of the second slot `0x148` call): words: the entry the first call gave; an answer is the
-    // entry used (0 for JIP's Rock-It Launcher: no ammo swap). Asked only while JIP is installed.
-    let jip_entry = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0094_6310, &[first_entry])
-    } else {
-        None
-    };
-    let equipped = match jip_entry {
-        Some(entry) => entry,
-        None => e.vcall(process, 0x148, &args![]).u32(),
-    };
+    let equipped = e.vcall(process, 0x148, &args![]).u32();
     let weapon = if equipped != 0 {
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, equipped))
     } else {
@@ -8498,8 +8440,8 @@ fn apply_look_input(
     let animation_scale = e.call(0x004e_3d00, &args![animation]).f64();
     let time_step = (x87_step(animation_scale) * time_step as f64).single();
     // The dead zone of the four stick tests below: the exe's `0x21f1` (immediates `0x9455F5`,
-    // `0x945644`, `0x9456F0`, `0x945710`) unless JIP LN NVSE's `SetDeadZoneRS` rewrote them.
-    let dead_zone = e.pad_dead_zone_right();
+    // `0x945644`, `0x9456F0`, `0x945710`).
+    let dead_zone: i32 = 0x21f1;
     e.call(0x004b_7210, &args![]);
     if e.call(0x004b_71d0, &args![]).u8() != 0 {
         if e.mem.u8(SECOND_STICK_FLAG) != 0 {
@@ -8622,14 +8564,7 @@ fn apply_look_input(
         pitch = 0;
         zoom = 0;
     }
-    // Seam (JIP's ToggleVanityWheel, `SafeWrite8(0x945A29, ..)`: the zoom test's `JNP` at
-    // `0x945A28` made a `JNS`, always taken, while the wheel is off): no words; an answer of 1
-    // skips the zoom block as if no zoom were read. Asked only while JIP is installed.
-    let wheel_off = zoom != 0
-        && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0094_5a28, &[])
-            .is_some_and(|answer| answer & 0xff != 0);
-    if zoom != 0 && !wheel_off && e.call(0x0096_7ae0, &args![this]).u8() == 0 {
+    if zoom != 0 && e.call(0x0096_7ae0, &args![this]).u8() == 0 {
         if e.mem.u8(FREE_CAMERA_FLAG) == 0 {
             result = 1;
         }
@@ -10927,14 +10862,7 @@ fn camera_distance_in_frame(
             )
             .u8()
             != 0;
-        // Seam (JIP's ToggleCameraCollision, `SafeWrite8(0x94A34E, ..)`: the `JZ` after the pick
-        // made a `JMP` while collision is off): no words, asked after the pick; an answer of 1
-        // leaves the camera's distance as if nothing were hit. Asked only while JIP is installed.
-        let collision_off = hit_something
-            && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0094_a34e, &[])
-                .is_some_and(|answer| answer & 0xff != 0);
-        if hit_something && !collision_off {
+        if hit_something {
             e.call(0x0045_78c0, &args![pick_origin, pick_direction]);
             let hit = e.call(0x0045_7990, &args![pick_origin]).f64();
             if (x87_step(length as f64) - hit).value() > e.global::<f64>(0x0101_1590) {
@@ -13861,42 +13789,6 @@ mod tests {
         static JIP_SEEN: RefCell<Vec<(u32, Vec<u32>)>> = const { RefCell::new(Vec::new()) };
     }
 
-    fn min_health_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        JIP_SEEN.with(|s| s.borrow_mut().push((0x0093_b80a, a.to_vec())));
-        Some((-1.0f32).to_bits())
-    }
-
-    fn fast_travel_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        JIP_SEEN.with(|s| s.borrow_mut().push((0x0093_bf22, a.to_vec())));
-        Some(1)
-    }
-
-    /// JIP LN NVSE's PlayerMinHealth seam (`0x0093B80A`): no user, not asked; with one, asked
-    /// for a health change with the health and the change, and the answer is the change made;
-    /// other values are not asked about.
-    #[test]
-    fn fn_0093b7a0_player_min_health_seam() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        let mut e = engine();
-        let this = health_world(&mut e, 0.9, 0.3, 0.8, 0.4);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0093_b80a), min_health_handler);
-        e.call(0x0093_b7a0, &args![this, 0x10u32, 4.0f32, 0x6000u32]);
-        assert!(JIP_SEEN.with(|s| s.borrow().is_empty()), "no user");
-        let mut e = engine();
-        let this = health_world(&mut e, 0.9, 0.3, 0.8, 0.4);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0093_b80a), min_health_handler);
-        e.add_hook_user(Hook::PlayerMinHealth, true);
-        e.call(0x0093_b7a0, &args![this, 0x10u32, 4.0f32, 0x6000u32]);
-        assert_eq!(
-            JIP_SEEN.with(|s| s.take()),
-            vec![(0x0093_b80a, vec![90.0f32.to_bits(), 4.0f32.to_bits()])]
-        );
-        let delta = &called(&e, 0x0088_0890)[0];
-        assert_eq!(f(delta, 2), -1.0, "the answer is the change made");
-        e.call(0x0093_b7a0, &args![this, 0x11u32, 4.0f32, 0x6000u32]);
-        assert!(JIP_SEEN.with(|s| s.borrow().is_empty()), "not health");
-    }
-
     fn fatigue_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
         JIP_SEEN.with(|s| s.borrow_mut().push((0x0093_b87f, a.to_vec())));
         Some((-1.0f32).to_bits())
@@ -13941,43 +13833,6 @@ mod tests {
         let (seen, record, reads) = run(jip_patches::FIXES, false);
         assert!(seen.is_empty());
         assert_eq!((record, reads), (-2.5, 0));
-    }
-
-    /// JIP LN NVSE's PlayerMinHealth end to end (`0x0093B80A`, JIP's real handler): with JIP
-    /// installed answering "installed" and one user of the hook, a loss that would leave the
-    /// player below 1 health (90 health, -95) is passed on as `1 - health` (-89), so the player
-    /// keeps 1; a smaller loss (-5) and a gain (+4) pass unchanged, as does any change with no
-    /// user. The hook's only user is `ToggleImmortalMode 1` (`jip::game_patches::gp`); the user
-    /// is added directly here (`add_hook_user`), the command's own tests are in that module.
-    #[test]
-    fn fn_0093b7a0_keeps_the_player_at_1_health_with_jip() {
-        use engine_core::extend::Hook;
-        let changes = |users: bool, amounts: &[f32]| -> Vec<f32> {
-            amounts
-                .iter()
-                .map(|&amount| {
-                    let mut e = engine();
-                    jip::test_support::install_into(&mut e);
-                    let this = health_world(&mut e, 0.9, 0.9, 0.8, 0.4);
-                    if users {
-                        e.add_hook_user(Hook::PlayerMinHealth, true);
-                    }
-                    e.call_log = Some(vec![]);
-                    e.call(0x0093_b7a0, &args![this, 0x10u32, amount, 0x6000u32]);
-                    f(&called(&e, 0x0088_0890)[0], 2)
-                })
-                .collect()
-        };
-        assert_eq!(
-            changes(true, &[-95.0, -5.0, 4.0]),
-            vec![-89.0, -5.0, 4.0],
-            "kept at 1 health"
-        );
-        assert_eq!(
-            changes(false, &[-95.0]),
-            vec![-95.0],
-            "no user: the change as given"
-        );
     }
 
     /// The globals of the cell-grid functions: the `TES` singleton pointer
@@ -15425,36 +15280,6 @@ mod tests {
         assert_eq!(*deleted.borrow(), vec![request.addr()]);
         // The follow-up on the player.
         assert_eq!(called(&e, 0x005d_14d0), vec![vec![this.addr(), 1]]);
-    }
-
-    /// JIP LN NVSE's PCFastTravel seam (`0x0093BF22`): no user, not asked; with one, asked with
-    /// the travel's target before the move, and the travel still happens.
-    #[test]
-    fn handling_a_fast_travel_request_pc_fast_travel_seam() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        for users in [0, 1] {
-            let mut e = engine();
-            let (world, _) = handler_world(&mut e);
-            let this = world.this;
-            e.register(0x0056_9b80, |_, _| int(0));
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0093_bf22), fast_travel_handler);
-            e.set_hook_users(Hook::PCFastTravel, users);
-            queue_request(&mut e, this, |e, r| {
-                e.set(
-                    r,
-                    PositionPlayerRequest::fast_travel_target,
-                    Ptr::new(0x7000),
-                );
-            });
-            assert!(e.call(0x0093_bea0, &args![this]).bool());
-            let seen = JIP_SEEN.with(|s| s.take());
-            if users == 0 {
-                assert!(seen.is_empty(), "no user");
-            } else {
-                assert_eq!(seen, vec![(0x0093_bf22, vec![0x7000])]);
-            }
-            assert_eq!(called(&e, 0x005e_58f0)[0][0], 0x33, "the travel ran");
-        }
     }
 
     #[test]
@@ -17057,105 +16882,6 @@ mod tests {
         assert!(called(&e, 0x0095_f6c0).is_empty());
     }
 
-    fn activation_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        JIP_SEEN.with(|s| s.borrow_mut().push((0x0094_3279, a.to_vec())));
-        Some(1)
-    }
-
-    /// JIP LN NVSE's InteractionDisabled seam in the activate button's path (`0x00943279`): no
-    /// user, not asked and the reference under the crosshair is activated; with one, asked with
-    /// the reference, and an answer skips the activation (the owner test after a failed one
-    /// still runs).
-    #[test]
-    fn update_interaction_disabled_seam() {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
-        for users in [0, 1] {
-            let mut e = engine();
-            let this = update_world(&mut e);
-            let reference = zero_object(&mut e, 0x0274_0000, &[]);
-            e.register_double(0x0070_3350, move |_, _| int(reference));
-            e.register(0x00a2_4660, |_, a| int(u32::from(a[1] == 5 && a[2] == 1)));
-            // The entry point's list is empty (`008256d0`), so the plain activation.
-            e.register(0x0082_56d0, |_, _| int(1));
-            // No attack class (`008a7570`: -1), which would block the button.
-            e.register(0x008a_7570, |_, _| int(u32::MAX));
-            e.register(0x0057_3170, |_, _| int(0));
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0094_3279), activation_handler);
-            e.set_hook_users(Hook::InteractionDisabled, users);
-            player_character_update(&mut e, this, 0.5);
-            let activations = called(&e, 0x0057_3170)
-                .iter()
-                .filter(|c| c[0] == reference)
-                .count();
-            let seen = JIP_SEEN.with(|s| s.take());
-            if users == 0 {
-                assert!(seen.is_empty(), "no user");
-                assert_eq!(activations, 1);
-            } else {
-                assert_eq!(seen, vec![(0x0094_3279, vec![reference])]);
-                assert_eq!(activations, 0, "skipped");
-            }
-            assert_eq!(called(&e, 0x0056_9160), vec![vec![reference]]);
-        }
-    }
-
-    /// JIP LN NVSE's InitRockItLauncher seam at the ammo switch key's weapon test (`0x940998`):
-    /// asked only while JIP is installed; an answer of 0 goes on to the drawn test (`008a16d0`)
-    /// without the exe's weapon entry test (the process's slot `0x148`, a weapon entry here, so
-    /// the exe's test reaches the drawn test too), 1 skips both as the exe does without a weapon;
-    /// none leaves the exe's test. Counted: the drawn tests and the slot's calls.
-    #[test]
-    fn update_ammo_switch_seam() {
-        use engine_core::extend::jip_patches;
-        const PROCESS_VTABLE: u32 = 0x0202_0000;
-        let drawn_tests = |word: u32, answer: u32| {
-            let mut e = engine();
-            let this = update_world(&mut e);
-            let entry_slot = 0x00b0_0000 + (PROCESS_VTABLE & 0xf_ffff) / 0x10 + 0x148;
-            e.register(entry_slot, |_, _| int(0x0300_0100));
-            e.mem.set_u32(PROCESS_VTABLE + 0x148, entry_slot);
-            e.register(0x00a2_4660, |_, a| {
-                int(u32::from(a[1] == 0x12 && a[2] == 1))
-            });
-            e.set_jip_patches(word);
-            match answer {
-                0 => e.on_site_for_test(0x0094_0998, |_, _| Some(0)),
-                1 => e.on_site_for_test(0x0094_0998, |_, _| Some(1)),
-                _ => e.on_site_for_test(0x0094_0998, |_, _| None),
-            }
-            player_character_update(&mut e, this, 0.5);
-            (
-                called(&e, 0x008a_16d0).len(),
-                slot_calls(&e, PROCESS_VTABLE, 0x148).len(),
-            )
-        };
-        let exe = drawn_tests(0, 0);
-        assert!(
-            exe.0 >= 1 && exe.1 >= 1,
-            "the exe's test reaches the drawn test"
-        );
-        assert_eq!(
-            drawn_tests(jip_patches::FIXES, 0),
-            exe,
-            "not installed: not asked"
-        );
-        assert_eq!(
-            drawn_tests(jip_patches::INSTALLED, 2),
-            exe,
-            "no answer: the exe's test"
-        );
-        assert_eq!(
-            drawn_tests(jip_patches::INSTALLED, 1),
-            (exe.0 - 1, exe.1 - 1),
-            "skipped: no weapon entry test, no drawn test"
-        );
-        assert_eq!(
-            drawn_tests(jip_patches::INSTALLED, 0),
-            (exe.0, exe.1 - 1),
-            "on without the weapon entry test"
-        );
-    }
-
     #[test]
     fn update_counts_the_warning_timers_down_and_resets_them_when_out() {
         let mut e = engine();
@@ -17178,28 +16904,6 @@ mod tests {
             vec![vec![this.addr(), 0.25f32.to_bits()]]
         );
         assert_eq!(called(&e, 0x0055_5c20).len(), 1);
-    }
-
-    /// JIP MiniMap's seam at the seen-bits call (0x9438F6): asked only while JIP is installed; an
-    /// answer skips the game's update, none leaves it.
-    #[test]
-    fn update_asks_jips_seen_bits_seam() {
-        use engine_core::extend::jip_patches;
-        let game_calls = |word: u32, answer: bool| {
-            let mut e = engine();
-            let this = update_world(&mut e);
-            e.set_jip_patches(word);
-            if answer {
-                e.on_site_for_test(0x0094_38f6, |_, _| Some(0));
-            } else {
-                e.on_site_for_test(0x0094_38f6, |_, _| None);
-            }
-            player_character_update(&mut e, this, 0.25);
-            called(&e, 0x0055_5c20).len()
-        };
-        assert_eq!(game_calls(0, true), 1, "not installed: not asked");
-        assert_eq!(game_calls(jip_patches::INSTALLED, true), 0);
-        assert_eq!(game_calls(jip_patches::INSTALLED, false), 1);
     }
 
     #[test]
@@ -17306,16 +17010,15 @@ mod tests {
         set[0][1]
     }
 
-    /// `Update`'s three stick tests read the engine's dead zones (the exe's `0x1ea9` at
-    /// `0x941157` and `0x941177`, `0x21f1` at `0x941197`, until JIP's `SetDeadZoneLS` and
-    /// `SetDeadZoneRS` move them): the move stick's x at 8000 sets the move flag 0x8 at a left
-    /// dead zone of 8000 or below and not at 8001; its forward/back (axis 8) at 8000 sets 0x1
-    /// (-8000: 0x2) at a left dead zone of 8000, not at 8001, and not at 8001 with the right
-    /// stick's at 8000 (the left one is read); the third axis (9) fully pushed gives the look
-    /// speed at a right dead zone of 0x7fff or below and none above.
+    /// `Update`'s stick tests against the left dead zone (`0x1ea9` at `0x941157` and `0x941177`),
+    /// each a `jge`: an axis at the constant counts, one below it does not. The move stick's x
+    /// (axis 7) sets the move flag 0x8, its forward/back (axis 8) sets 0x1 (0x2 the other way).
+    /// The third axis (9) gives the look speed only when pushed all the way: the game divides it
+    /// by `0x7fff` in whole numbers (`0x9411E1`), so its own test (`0x21f1` at `0x941197`) shows
+    /// in no result.
     #[test]
-    fn update_reads_the_moved_dead_zones() {
-        let run8 = |left: i32, right: i32, axis_7: u32, axis_8: u32, axis_9: u32| {
+    fn update_reads_the_sticks_past_their_dead_zones() {
+        let run = |axis_7: u32, axis_8: u32, axis_9: u32| {
             let mut e = engine();
             let this = update_world(&mut e);
             let slots: Vec<(u32, u32)> = (0..0x200).map(|i| (i * 4, 0x00b0_0000)).collect();
@@ -17348,37 +17051,17 @@ mod tests {
                     0x0300_0000
                 })
             });
-            e.set_pad_dead_zone_left(left);
-            e.set_pad_dead_zone_right(right);
             player_character_update(&mut e, this, 0.5);
             (move_flags(&e), e.global::<f32>(LOOK_SPEED_011A3B40))
         };
-        let run = |left: i32, right: i32, axis_7: u32, axis_9: u32| {
-            let (flags, look) = run8(left, right, axis_7, 0, axis_9);
-            (flags & 0x8 != 0, look)
-        };
-        assert!(run(0x1ea9, 0x21f1, 8000, 0).0);
-        assert!(run(8000, 0x21f1, 8000, 0).0);
-        assert!(!run(8001, 0x21f1, 8000, 0).0);
-        assert_eq!(run(0x1ea9, 0x21f1, 0, 0x7fff).1, 1.0);
-        assert_eq!(run(0x1ea9, 0x7fff, 0, 0x7fff).1, 1.0);
-        assert_eq!(run(0x1ea9, 0x8000, 0, 0x7fff).1, 0.0);
-        // Forward and back (axis 8, the `0x941177` test): the left dead zone.
-        let minus = (-8000i32) as u32;
-        for (axis_8, flag) in [(8000u32, 0x1u32), (minus, 0x2)] {
-            assert_ne!(run8(0x1ea9, 0x21f1, 0, axis_8, 0).0 & flag, 0, "the exe's");
-            assert_ne!(run8(8000, 0x21f1, 0, axis_8, 0).0 & flag, 0, "at 8000");
-            assert_eq!(
-                run8(8001, 0x21f1, 0, axis_8, 0).0 & 0x3,
-                0,
-                "inside at 8001"
-            );
-            assert_eq!(
-                run8(8001, 8000, 0, axis_8, 0).0 & 0x3,
-                0,
-                "the right stick's 8000 is not read"
-            );
+        assert_ne!(run(0x1ea9, 0, 0).0 & 0x8, 0);
+        assert_eq!(run(0x1ea8, 0, 0).0 & 0x8, 0);
+        for (sign, flag) in [(1i32, 0x1u32), (-1, 0x2)] {
+            assert_ne!(run(0, (sign * 0x1ea9) as u32, 0).0 & flag, 0, "{sign}");
+            assert_eq!(run(0, (sign * 0x1ea8) as u32, 0).0 & 0x3, 0, "{sign}");
         }
+        assert_eq!(run(0, 0, 0x7fff).1, 1.0);
+        assert_eq!(run(0, 0, 0x7ffe).1, 0.0);
     }
 
     /// The disabled controls other than `flag`: none of them changes what pressing that button
@@ -18639,48 +18322,6 @@ mod tests {
         assert_eq!(call_addresses(&e), vec![0x0094_62c0]);
     }
 
-    /// The seam at 0x946310 (JIP's InitRockItLauncher, `RILAmmoFixHook`): asked with the first
-    /// weapon entry while JIP is installed; its answer is the entry used in place of the second
-    /// call (0: no swap at all), none leaves the exe's second call.
-    #[test]
-    fn ammo_swap_seam_gives_the_weapon_entry() {
-        use engine_core::extend::jip_patches;
-        // The second call's count: the exe's (`E`), one less with an entry answered, only the
-        // first with 0 (the swap ends there).
-        let mut exe = 0;
-        for (word, answer, swaps, fewer) in [
-            (0, 0, true, 0),
-            (jip_patches::FIXES, 0, true, 0),
-            (jip_patches::INSTALLED, 0, false, usize::MAX),
-            (jip_patches::INSTALLED, 1, true, 1),
-            (jip_patches::INSTALLED, 2, true, 0),
-        ] {
-            let mut e = engine();
-            let (this, _) = ammo_world(&mut e);
-            e.set_jip_patches(word);
-            match answer {
-                0 => e.on_site_for_test(0x0094_6310, |_, a| {
-                    assert_eq!(a, &[0x5100]);
-                    Some(0)
-                }),
-                1 => e.on_site_for_test(0x0094_6310, |_, a| Some(a[0])),
-                _ => e.on_site_for_test(0x0094_6310, |_, _| None),
-            }
-            e.call(0x0094_62c0, &args![this, true, false]);
-            let calls = slot_calls(&e, 0x0268_0000, 0x148).len();
-            if word == 0 {
-                exe = calls;
-            }
-            let want = if fewer == usize::MAX { 1 } else { exe - fewer };
-            assert_eq!(calls, want, "{word:x} {answer}");
-            assert_eq!(
-                !called(&e, 0x00b0_03ec).is_empty(),
-                swaps,
-                "{word:x} {answer}"
-            );
-        }
-    }
-
     /// Every callee of `009445b0` outside this file, and of the curve
     /// helpers it uses.
     const LOOK_CALLEES: &[u32] = &[
@@ -18920,79 +18561,13 @@ mod tests {
         assert_eq!(result, 1);
     }
 
-    /// The seam at 0x945A28 (JIP's ToggleVanityWheel): asked only while JIP is installed and a
-    /// zoom was read; an answer of 1 skips the zoom block (the distance kept, `00967ae0` not
-    /// asked; the look result still 1, from the zoom read); 0, or JIP not installed, zooms as the
-    /// exe.
+    /// The look's four stick tests against the right dead zone (`0x21f1` at `0x9455F5`,
+    /// `0x945644`, `0x9456F0`, `0x945710`, each a `jge`): an axis at it counts, one below it does
+    /// not. A counted yaw or pitch has its vector measured (`00457990`); the second stick's
+    /// counted zoom reaches the zoom block (`00967ae0`).
     #[test]
-    fn the_vanity_wheel_seam_skips_the_zoom() {
-        use engine_core::extend::jip_patches;
-        for (word, answer, zooms) in [
-            (0, 1, true),
-            (jip_patches::FIXES, 1, true),
-            (jip_patches::INSTALLED, 0, true),
-            (jip_patches::INSTALLED, 1, false),
-        ] {
-            let (mut e, this) = look_world(0);
-            e.register(0x00a2_39e0, |_, a| int(if a[1] == 3 { 120 } else { 0 }));
-            e.register(0x00ec_7d40, |_, a| int((a[0] as i32).unsigned_abs()));
-            e.register(0x0099_e040, |_, _| float(1.0));
-            e.register(0x004e_3d00, |_, _| float(1.0));
-            e.register(0x0045_c670, |_, _| int(0x6000));
-            e.set_global(0x011e_0a6c, 3.0f32);
-            e.set_global(0x0120_315c, 1.0f32);
-            e.set(this, PlayerCharacter::b3rdPerson, true);
-            e.set_global(ZOOM_DISTANCE, 100.0f32);
-            e.set_global(0x011c_dc98, 0.5f32);
-            e.set_global(0x011c_d568, 500.0f32);
-            e.set_global(0x011c_d614, 1.0f32);
-            e.set_global(0x011c_da94, 10.0f32);
-            e.register_double(0x00b0_022c, |_, _| int(1));
-            put_vtable(
-                &mut e,
-                this.addr(),
-                0x026a_0000,
-                &[
-                    (0x2bc, 0x00b0_02bc),
-                    (0x214, 0x00b0_0214),
-                    (0x2c4, 0x00b0_02c4),
-                    (0x22c, 0x00b0_022c),
-                ],
-            );
-            e.set_jip_patches(word);
-            if answer == 1 {
-                e.on_site_for_test(0x0094_5a28, |_, _| Some(1));
-            } else {
-                e.on_site_for_test(0x0094_5a28, |_, _| Some(0));
-            }
-            let flags = Ptr::<()>::new(e.mem.alloc(4));
-            let result = e
-                .call(0x0094_45b0, &args![this, 0.5f32, false, flags, 0u32])
-                .u8();
-            let distance = if zooms { 50.0 } else { 100.0 };
-            assert_eq!(
-                e.global::<f32>(ZOOM_DISTANCE),
-                distance,
-                "{word:x} {answer}"
-            );
-            assert_eq!(
-                called(&e, 0x0096_7ae0).len(),
-                usize::from(zooms),
-                "{word:x}"
-            );
-            // The look result comes from the zoom read (the end's test), the wheel on or off.
-            assert_eq!(result, 1, "{word:x} {answer}");
-        }
-    }
-
-    /// The look's four stick tests read the engine's right dead zone (the exe's `0x21f1` at
-    /// `0x9455F5`, `0x945644`, `0x9456F0`, `0x945710` until JIP's `SetDeadZoneRS` moves it): an
-    /// axis at 9000 counts at the exe's dead zone and at one moved to 9000, not at 9001. A
-    /// counted yaw or pitch has its vector measured (`00457990`); the second stick's counted zoom
-    /// reaches the zoom block (`00967ae0`).
-    #[test]
-    fn the_look_reads_the_moved_right_dead_zone() {
-        let run = |dead_zone: i32, second_stick: bool, axis_9: u32, axis_10: u32| {
+    fn the_look_reads_the_stick_past_its_dead_zone() {
+        let run = |second_stick: bool, axis_9: u32, axis_10: u32| {
             let (mut e, this) = look_world(0);
             e.register(0x004b_71d0, |_, _| int(1));
             e.register_double(0x00a2_3390, move |_, a| {
@@ -19011,37 +18586,29 @@ mod tests {
             // the free camera's turn is left out.
             let process = answering_object(&mut e, 0x026b_0000, &[(0x1a8, 0), (0x610, 1)]);
             e.mem.set_u32(this.addr() + 0x68, process);
-            e.set_pad_dead_zone_right(dead_zone);
             let flags = Ptr::<()>::new(e.mem.alloc(4));
             e.call(0x0094_45b0, &args![this, 0.5f32, false, flags, 0u32]);
             (called(&e, 0x0045_7990).len(), called(&e, 0x0096_7ae0).len())
         };
-        let minus = (-9000i32) as u32;
+        let (counted, below) = (0x21f1i32, 0x21f0i32);
         // The first stick: the yaw (axis 9) and the pitch (axis 10), either way.
-        for (axis_9, axis_10) in [(9000, 0), (minus, 0), (0, 9000), (0, minus)] {
-            let outside = run(9001, false, axis_9, axis_10);
-            for dead_zone in [0x21f1, 9000] {
-                let past = run(dead_zone, false, axis_9, axis_10);
-                assert_eq!(past.0, outside.0 + 1, "{dead_zone} {axis_9:x} {axis_10:x}");
-            }
+        for sign in [1, -1] {
+            let (counted, below) = ((sign * counted) as u32, (sign * below) as u32);
+            assert_eq!(
+                run(false, counted, 0).0,
+                run(false, below, 0).0 + 1,
+                "{sign}"
+            );
+            assert_eq!(
+                run(false, 0, counted).0,
+                run(false, 0, below).0 + 1,
+                "{sign}"
+            );
         }
         // The second stick: the zoom (axis 10), then the yaw (axis 9).
-        let outside = run(9001, true, 0, 9000);
-        for dead_zone in [0x21f1, 9000] {
-            assert_eq!(
-                run(dead_zone, true, 0, 9000).1,
-                outside.1 + 1,
-                "{dead_zone}"
-            );
-        }
-        let outside = run(9001, true, 9000, 0);
-        for dead_zone in [0x21f1, 9000] {
-            assert_eq!(
-                run(dead_zone, true, 9000, 0).0,
-                outside.0 + 1,
-                "{dead_zone}"
-            );
-        }
+        let (counted, below) = (counted as u32, below as u32);
+        assert_eq!(run(true, 0, counted).1, run(true, 0, below).1 + 1);
+        assert_eq!(run(true, counted, 0).0, run(true, below, 0).0 + 1);
     }
 
     #[test]
@@ -19852,45 +19419,23 @@ mod tests {
         assert_eq!(called(&e, 0x0062_1370), vec![vec![caster, 0]]);
     }
 
-    /// The seam at 0x94A34E (JIP's ToggleCameraCollision): asked after a pick that hit, only
-    /// while JIP is installed; an answer of 1 leaves the distance as if nothing were hit (the
-    /// pick itself still made); 0, or JIP not installed, shortens it as the exe.
     #[test]
-    fn the_camera_collision_seam_ignores_the_hit() {
-        use engine_core::extend::jip_patches;
-        for (word, answer, pulled_in) in [
-            (0, 1, true),
-            (jip_patches::FIXES, 1, true),
-            (jip_patches::INSTALLED, 0, true),
-            (jip_patches::INSTALLED, 1, false),
-        ] {
-            let (mut e, this) = camera_distance_world();
-            e.set_global(CAMERA_DISTANCE, 5.0f32);
-            e.set_global(0x011c_d288, 1000.0f32);
-            e.set_global(0x011c_d568, 100.0f32);
-            e.set_global(0x011c_da94, 1.0f32);
-            e.set_global(0x011e_0934, 1.0f32);
-            e.set_global(PLAYER_FADE, 1.0f32);
-            let caster = e.mem.alloc(0x40);
-            e.mem.set_u32(this.addr() + 0x21c, caster);
-            e.register(0x0062_0bc0, |_, _| int(1));
-            e.register(0x0045_7990, |_, _| float(3.0));
-            e.set_jip_patches(word);
-            if answer == 1 {
-                e.on_site_for_test(0x0094_a34e, |_, _| Some(1));
-            } else {
-                e.on_site_for_test(0x0094_a34e, |_, _| Some(0));
-            }
-            let position = move_camera(&mut e, this, [8.0, 0.0, 0.0], [0.0, 0.0, 0.0], false);
-            assert_eq!(called(&e, 0x0062_0bc0).len(), 1, "{word:x}: the pick made");
-            if pulled_in {
-                assert_eq!(e.mem.u8(CAMERA_BLOCKED), 1, "{word:x} {answer}");
-                assert_eq!(position, [2.5, 0.0, 0.0], "{word:x} {answer}");
-            } else {
-                assert_eq!(e.mem.u8(CAMERA_BLOCKED), 0, "not blocked");
-                assert_eq!(position, [8.0, 0.0, 0.0], "the camera where it was");
-            }
-        }
+    fn a_camera_collision_pulls_the_camera_in() {
+        let (mut e, this) = camera_distance_world();
+        e.set_global(CAMERA_DISTANCE, 5.0f32);
+        e.set_global(0x011c_d288, 1000.0f32);
+        e.set_global(0x011c_d568, 100.0f32);
+        e.set_global(0x011c_da94, 1.0f32);
+        e.set_global(0x011e_0934, 1.0f32);
+        e.set_global(PLAYER_FADE, 1.0f32);
+        let caster = e.mem.alloc(0x40);
+        e.mem.set_u32(this.addr() + 0x21c, caster);
+        e.register(0x0062_0bc0, |_, _| int(1));
+        e.register(0x0045_7990, |_, _| float(3.0));
+        let position = move_camera(&mut e, this, [8.0, 0.0, 0.0], [0.0, 0.0, 0.0], false);
+        assert_eq!(called(&e, 0x0062_0bc0).len(), 1, "the pick made");
+        assert_eq!(e.mem.u8(CAMERA_BLOCKED), 1);
+        assert_eq!(position, [2.5, 0.0, 0.0]);
     }
 
     #[test]

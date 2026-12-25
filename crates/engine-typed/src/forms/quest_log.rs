@@ -322,9 +322,6 @@ pub fn set_quest_targets(e: &mut Engine, quest: Ptr, target: u32, other: u32) {
     if quest_state(e, quest) {
         return;
     }
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0060_f13a, &[]);
-    }
     let mut node = objectives(e, quest);
     while node != 0 && item(e, node) != 0 {
         if accepts(e, other, node) {

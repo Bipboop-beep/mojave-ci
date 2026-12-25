@@ -372,7 +372,7 @@ fn actor_step(e: &mut Engine, actor: u32, delta: f32) {
         } else {
             e.vcall(process, 0x500, &args![actor, 0u32]);
         }
-        // `MiddleHighProcess::ResolveEquipmentQueue` holds JIP LN's equipment seam: through the slot.
+        // `MiddleHighProcess::ResolveEquipmentQueue`, through the slot.
         e.vcall(process, 0x170, &args![actor]);
         match slot_target(e, process, 0x1d8) {
             REPARENT_WEAPON => typed_call!(

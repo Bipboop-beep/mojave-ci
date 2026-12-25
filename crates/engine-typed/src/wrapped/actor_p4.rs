@@ -39,13 +39,8 @@ layout! {
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 
 // Typed from 008a8dd0
-/// `Actor::ShouldUseAmmo`, with the script extender's own answer first when it replaces this function.
+/// `Actor::ShouldUseAmmo`.
 pub fn actor_should_use_ammo(e: &mut Engine, this: Ptr<Actor>, weapon: u32) -> bool {
-    if e.hook_users(engine_core::extend::Hook::RemoveAmmo) != 0 {
-        if let Some(answer) = e.site(0x008a_8dd0, &[this.addr(), weapon]) {
-            return answer != 0;
-        }
-    }
     if this.addr() == e.global::<u32>(PLAYER_CHARACTER) {
         return true;
     }

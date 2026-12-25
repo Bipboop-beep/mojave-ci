@@ -7,9 +7,9 @@
 //! quests with their sort and the objectives' quest filter, the radio stations with their filter
 //! and sort, the radio waveform), the array's remove and the conversation's deleting destructor.
 //! The translation is engine-fallout-interface's `mapmenu.rs`, which these functions replace at the
-//! same addresses. `DoClick` (JIP LN's sound flag seam), `DoGamepad`, `AddMapIcons` and
-//! `AddCompanionMarkers` (extender hooks) stay translated; the maps, sounds and markers are the
-//! third part's ([`super::map_menu_p3`]).
+//! same addresses. `DoClick`, `DoGamepad`, `AddMapIcons` and `AddCompanionMarkers` are
+//! `map_menu_updates`'s; the maps, sounds and markers are the third part's
+//! ([`super::map_menu_p3`]).
 //!
 //! **Native.** The exe's order of work; `MapMenu::pMe` read again after each call, as the exe does
 //! (a call may close the menu). The calls of functions no family types stay calls by address (the

@@ -5,10 +5,7 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::scripts::quest_commands;
 use engine_typed::scripts::script_args::ScriptArgs;
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
+use std::{cell::RefCell, rc::Rc};
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const ABSOLUTE_VALUE: u32 = 0x0040_8840;
 const ACTOR_BASE_DATA_GET_LEVEL: u32 = 0x0047_ded0;
@@ -598,8 +595,6 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 
 thread_local! {
-    static NO_RESET_SEEN: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-    static NO_RESET_ANSWER: Cell<Option<u32>> = const { Cell::new(None) };
     static COMBAT_MODES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
 }
 type Created = std::rc::Rc<std::cell::RefCell<Vec<(u32, [f32; 3], [f32; 3])>>>;
@@ -4060,42 +4055,6 @@ fn prepare_restore_command_does_nothing_for_a_non_actor_or_no_reference(
     e.call(0x005c_6b60, &args![a]);
 
     let a = script(e, 0);
-    args![a].to_vec()
-}
-
-fn prepare_restore_command_no_health_reset_seam(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Hook, Owner, SiteSlot};
-    let actor = restore_engine(e, QUEST_V_TRUE);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x005c_6b8b), no_reset_handler);
-    NO_RESET_ANSWER.with(|c| c.set(Some(1)));
-    let a = script(e, actor);
-    quest_start_log(e);
-    if stage == 0 {
-        return args![a].to_vec();
-    }
-
-    e.call(0x005c_6b60, &args![a]);
-
-    e.add_hook_user(Hook::NoHealthReset, true);
-    quest_start_log(e);
-    if stage == 1 {
-        return args![a].to_vec();
-    }
-
-    e.call(0x005c_6b60, &args![a]);
-
-    NO_RESET_ANSWER.with(|c| c.set(None));
-    quest_start_log(e);
-    if stage == 2 {
-        return args![a].to_vec();
-    }
-
-    e.call(0x005c_6b60, &args![a]);
-
-    let actor = restore_engine(e, QUEST_V_FALSE);
-    e.add_hook_user(Hook::NoHealthReset, true);
-    NO_RESET_SEEN.with(|s| s.take());
-    let a = script(e, actor);
     args![a].to_vec()
 }
 
@@ -8217,16 +8176,12 @@ fn execute_transfer_actor_process_values() {
 fn execute_restore_actor_health() {
     Diff::new(entry!(0x005c_6b60, quest_commands::restore_actor_health(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_restore_command_restores_health_and_the_limb_values(e),
             1 => prepare_restore_command_does_nothing_for_a_non_actor_or_no_reference(e, 0),
             2 => prepare_restore_command_does_nothing_for_a_non_actor_or_no_reference(e, 1),
-            3 => prepare_restore_command_no_health_reset_seam(e, 0),
-            4 => prepare_restore_command_no_health_reset_seam(e, 1),
-            5 => prepare_restore_command_no_health_reset_seam(e, 2),
-            6 => prepare_restore_command_no_health_reset_seam(e, 3),
             _ => unreachable!(),
         })
         .run()
@@ -8961,10 +8916,6 @@ _=>unreachable!(),
 .run().assert_same();
 }
 
-fn no_reset_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-    NO_RESET_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-    NO_RESET_ANSWER.with(|c| c.get())
-}
 fn combat_mode_answer(_: &mut Engine, a: &[u32]) -> Option<u32> {
     COMBAT_MODES.with(|m| m.borrow_mut().push(a[0]));
     Some(0x7500)

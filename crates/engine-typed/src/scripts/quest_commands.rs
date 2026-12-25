@@ -2805,12 +2805,6 @@ pub fn restore_actor_health(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() || !e.vcall(a.this_obj.addr(), 0x100, &args![]).bool() {
         return true;
     }
-    if e.hook_users(engine_core::extend::Hook::NoHealthReset) != 0
-        && e.site(0x005c_6b8b, &[a.this_obj.addr(), a.event_list])
-            .is_some()
-    {
-        return true;
-    }
     let actor = a.this_obj;
     let owner = actor.addr() + 0xa4;
     let first = e.vcall(owner, 0xc, &args![0x10u32]).f32();

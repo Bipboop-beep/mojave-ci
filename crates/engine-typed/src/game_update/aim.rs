@@ -14,9 +14,6 @@
 //! pick and its filter, the camera's rays and the ray cast, the camera matrix, the body part
 //! lookups. The emulated frame keeps the exe's layout for the locals the callees get by address.
 //!
-//! **JIP LN NVSE.** Its `SetPCTarget` seam after the candidates' loop (`0x964675`) is asked at the
-//! same point, while the hook has users, as the translation does.
-//!
 //! **Floats.** Main only. The aim box's half size (a setting times the double 0.005, the low corner
 //! negated first) goes through the x87 helpers at the running thread's precision, as it can fall
 //! below the float's normal range; the gap plus the double 128 is a sum of two floats rounded once
@@ -78,7 +75,6 @@ const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
 const BASE_FORM: u32 = 0x0041_81e0;
 const CURRENT_WEAPON: u32 = 0x008a_1710;
-const JIP_SET_PC_TARGET: u32 = 0x0096_4675;
 
 #[derive(Clone, Copy)]
 struct Frame {
@@ -404,10 +400,6 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         );
         candidate(e, f, this, camera, actor, &mut best, &mut range);
         index += 1;
-    }
-    // JIP LN's SetPCTarget seam (`0x964675`), while the hook has users; its answer not read.
-    if e.hook_users(engine_core::extend::Hook::SetPCTarget) != 0 {
-        e.site(JIP_SET_PC_TARGET, &[this]);
     }
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

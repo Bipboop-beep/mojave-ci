@@ -14,9 +14,7 @@
 //! What stays by address: the player's and the markers' virtual slots, the map marker data's getters
 //! and setters, the location's discovery (its message, the event, the stat, the experience), the
 //! quest target list and its records, the tile pools' iterators, the VATS target list and its sort,
-//! the trait name table (`Tile::AddUserTrait`), the menu's render test, `fabs`. The extenders' places
-//! in the compass stay where they are: JIP's location name (`0077951e`) and location-discovered event
-//! (`0077955d`) are asked at the same points, under the same conditions.
+//! the trait name table (`Tile::AddUserTrait`), the menu's render test, `fabs`.
 //!
 //! **Floats.** The compass runs on the main thread only ([`Threads::Main`]), so its maths is plain
 //! `f32` (ADR-0014), each operation rounded where the main thread's 24-bit precision rounds it; a

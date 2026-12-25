@@ -646,7 +646,7 @@ fn collision_ni_to_hk() {
         .assert_same();
 }
 
-/// JIP LN NVSE's G32 seam at `0xC65B5B` (crates/jip `gx::FIXED_BODY`): the answer the stand-in
+/// JIP LN NVSE's G32 seam at `0xC65B5B` (its G32 patch, fixed bodies): the answer the stand-in
 /// handler gives sits at `LOG + 0x3e00` ([`NO_ANSWER`]: it declines); it logs the words it is asked
 /// with, so a seam asked with other words, or not asked, fails the comparison.
 const SEAM_ANSWER: u32 = LOG + 0x3e00;

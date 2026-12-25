@@ -444,8 +444,8 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
     let mut new_pushed = false;
     if analog != 0 {
         // The dead zone, the exe's `0x1ea9` in its eight immediates (`0x717B90` ... `0x717C2A`,
-        // `-0x1ea9` at the four negative ones) unless JIP LN NVSE's `SetDeadZoneLS` rewrote them.
-        let threshold = e.pad_dead_zone_left();
+        // `-0x1ea9` at the four negative ones).
+        let threshold: i32 = 0x1ea9;
         let axis = |e: &Engine, address: u32| i32::from(e.mem.i16(address));
         match mask {
             1 => {
@@ -453,12 +453,12 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
                 new_pushed = axis(e, PAD_AXIS_NEW_Y) > threshold;
             }
             2 => {
-                old_pushed = axis(e, PAD_AXIS_OLD_Y) < threshold.wrapping_neg();
-                new_pushed = axis(e, PAD_AXIS_NEW_Y) < threshold.wrapping_neg();
+                old_pushed = axis(e, PAD_AXIS_OLD_Y) < -threshold;
+                new_pushed = axis(e, PAD_AXIS_NEW_Y) < -threshold;
             }
             4 => {
-                old_pushed = axis(e, PAD_AXIS_OLD_X) < threshold.wrapping_neg();
-                new_pushed = axis(e, PAD_AXIS_NEW_X) < threshold.wrapping_neg();
+                old_pushed = axis(e, PAD_AXIS_OLD_X) < -threshold;
+                new_pushed = axis(e, PAD_AXIS_NEW_X) < -threshold;
             }
             8 => {
                 old_pushed = axis(e, PAD_AXIS_OLD_X) > threshold;

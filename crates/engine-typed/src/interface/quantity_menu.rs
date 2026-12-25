@@ -10,9 +10,8 @@
 //! `Interface::PlayMenuSound` and `Interface::GetCurrentRenderedMenu` are this family's (through
 //! `typed_call!`), and what no family types stays a call by address (the menu file read, the menu
 //! from a tile, the tile's depth and visibility preparation, the print, the audio handle, the
-//! integer pair helpers, the float-to-int and the fades). JIP LN NVSE's seams at `0x7ABECC`
-//! (`ShowQuantityMenu`) and `0x7AC179` (the wheel hook, G69) are kept where the translation has
-//! them.
+//! integer pair helpers, the float-to-int and the fades). JIP LN NVSE's seam at `0x7AC179`
+//! (the wheel hook, G69) is kept where the translation has it.
 //!
 //! **Floats.** The main thread's precision, each step through engine-core's x87 steps in the
 //! exe's order (a sum, difference or product kept on the x87 stack keeps its wider exponent; a
@@ -50,9 +49,7 @@ const QUESTION_TEXT_SETTING: u32 = 0x011d_3ac8;
 const LEFT_BUTTON_SETTING: u32 = 0x011d_38b8;
 const MIDDLE_BUTTON_SETTING: u32 = 0x011d_29f4;
 const BACKGROUND_ALPHA_SETTING: u32 = 0x011d_3bc8;
-/// JIP's `ShowQuantityMenu` seam in [`quantity_menu_do_click`] and the wheel hook in
-/// [`quantity_menu_do_idle`].
-const JIP_QUANTITY_CALLBACK: u32 = 0x007a_becc;
+/// JIP's wheel hook in [`quantity_menu_do_idle`].
 const JIP_WHEEL_HOOK: u32 = 0x007a_c179;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -366,16 +363,7 @@ pub fn quantity_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     0
                 };
                 let callback = e.global::<u32>(RESULT_CALLBACK);
-                // `0x7ABECC` (JIP LN NVSE's `ShowQuantityMenu`, with JIP installed): JIP's
-                // `QuantityMenuCallback` reads this function's id from the caller's frame
-                // (`[ebp+8]`), which the call cannot carry; the seam is handed the callback, the
-                // count and the id, and an answer means JIP's routine was run (this call skipped).
-                let taken = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-                    && e.site(JIP_QUANTITY_CALLBACK, &[callback, chosen, id as u32])
-                        .is_some();
-                if !taken {
-                    e.call(callback, &args![chosen]);
-                }
+                e.call(callback, &args![chosen]);
             }
             typed_call!(super::FAMILY, 0x007a_bdf0, quantity_menu_close(e));
         }

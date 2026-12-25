@@ -14595,8 +14595,6 @@ const AV_DERIVATION: u32 = 0x4c;
 const AV_CALLBACK: u32 = 0x54;
 const AV_DEPENDENTS: u32 = 0x58;
 const AV_ENUM_COUNT: u32 = 0x98;
-/// Where the modified-callback test's seam handler notes the word it was given.
-const SEAM_SEEN: u32 = 0x0300_b000;
 
 /// The actor values' read-only floats: 100.0 and 10.0.
 fn av_floats(e: &mut Engine) {
@@ -15001,8 +14999,7 @@ fn av_has_modified_callback() {
 
 #[test]
 fn av_modified_callback() {
-    // The index: one with an info, one without; the callback: none or one; the seam: no hook
-    // user, a user whose handler passes, a user whose handler answers.
+    // The index: one with an info, one without; the callback: none or one.
     Diff::new(entry!(
         0x0066_ee50,
         actorvalue::fn_0066ee50(u32, u32, f32, f32, u32)
@@ -15015,36 +15012,16 @@ fn av_modified_callback() {
         Input::F32,
         Input::Of(&[9]),
         Input::Flag,
-        Input::Of(&[0, 1, 2]),
     ])
     .setup(|e, case| {
-        use engine_core::extend::{Hook, Owner, SiteSlot};
         world(e);
         av_lookup(e);
-        e.map(SEAM_SEEN, 0x1000);
         let index = case.word(1);
         if index < 0x4d {
             let info = av_info(e, index, 0x40);
             if case.word(5) != 0 {
                 e.mem.set_u32(info + AV_CALLBACK, 0x00ab_0054);
                 e.register(0x00ab_0054, |_, _| Ret::default());
-            }
-        }
-        match case.word(6) {
-            0 => {}
-            1 => {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0066_ee72), |e, a| {
-                    e.mem.set_u32(SEAM_SEEN, a[2]);
-                    None
-                });
-                e.add_hook_user(Hook::DamageActorValue, true);
-            }
-            _ => {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0066_ee72), |e, a| {
-                    e.mem.set_u32(SEAM_SEEN, a[2]);
-                    Some(0)
-                });
-                e.add_hook_user(Hook::DamageActorValue, true);
             }
         }
         vec![

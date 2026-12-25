@@ -1881,9 +1881,8 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         )
         .into_ret()
         .i32();
-        // The dead zone: the exe's `0x21f1` (immediates `0x7D57C0`, `0x7D57D3`) unless JIP LN NVSE's
-        // `SetDeadZoneRS` rewrote them.
-        let dead_zone = e.pad_dead_zone_right();
+        // The dead zone: the exe's `0x21f1` (immediates `0x7D57C0`, `0x7D57D3`).
+        let dead_zone: i32 = 0x21f1;
         let over_a = typed_call!(
             crate::interface::FAMILY,
             0x0072_fa60,

@@ -1563,11 +1563,6 @@ pub fn middle_high_process_resolve_equipment_queue(
                 let (object, count, extra) = (word(e, item, 0), word(e, item, 8), word(e, item, 4));
                 let (now, force, sounds) =
                     (byte(e, item, 0xd), byte(e, item, 0xe), byte(e, item, 0xf));
-                // The seam around this call (`0x91559D`, ADR-0016): JIP LN NVSE's LockEquipment
-                // hook lets the equipment queue equip a locked actor's weapon (its hook reads the
-                // return address `0x9155A2`), so the call is marked (a guard). While the
-                // hook has no user: one load.
-                let mark = e.mark_caller(engine_core::extend::Hook::LockEquipment, 0x0091_559d);
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0088_c830,
@@ -1582,7 +1577,6 @@ pub fn middle_high_process_resolve_equipment_queue(
                         crate::word_as(u32::from(sounds))
                     )
                 );
-                drop(mark);
                 let object = word(e, item, 0);
                 if typed_call!(
                     crate::dispatch::FAMILY,
@@ -11255,14 +11249,10 @@ fn make_purchase(e: &mut Engine, p: u32, actor: u32) {
     }
     let entry = word(e, p, 0x64);
     let flag_source = e.mem.u32(entry + 0x14);
-    {
-        // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-        let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, actor);
-        e.call(
-            SCRIPT_SET_ACTION_FLAG,
-            &args![seller, flag_source, 0x4000u32],
-        );
-    }
+    e.call(
+        SCRIPT_SET_ACTION_FLAG,
+        &args![seller, flag_source, 0x4000u32],
+    );
 }
 
 // Typed from 0091fee0

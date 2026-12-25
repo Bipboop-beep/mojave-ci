@@ -1733,11 +1733,6 @@ pub fn middle_high_process_resolve_equipment_queue(
                 let (object, count, extra) = (word(e, item, 0), word(e, item, 8), word(e, item, 4));
                 let (now, force, sounds) =
                     (byte(e, item, 0xd), byte(e, item, 0xe), byte(e, item, 0xf));
-                // The seam around this call (`0x91559D`, ADR-0016): JIP LN NVSE's LockEquipment
-                // hook lets the equipment queue equip a locked actor's weapon (its hook reads the
-                // return address `0x9155A2`), so the call is marked (a guard). While the
-                // hook has no user: one load.
-                let mark = e.mark_caller(engine_core::extend::Hook::LockEquipment, 0x0091_559d);
                 e.call(
                     ACTOR_EQUIP_OBJECT,
                     &args![
@@ -1750,7 +1745,6 @@ pub fn middle_high_process_resolve_equipment_queue(
                         u32::from(sounds)
                     ],
                 );
-                drop(mark);
                 let object = word(e, item, 0);
                 if e.call(FORM_TYPE, &args![object]).u32() == 0x28 {
                     let weapon = word(e, item, 0);
@@ -8262,14 +8256,10 @@ fn make_purchase(e: &mut Engine, p: u32, actor: u32) {
     }
     let entry = word(e, p, 0x64);
     let flag_source = e.mem.u32(entry + 0x14);
-    {
-        // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
-        let _caller = e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, actor);
-        e.call(
-            SCRIPT_SET_ACTION_FLAG,
-            &args![seller, flag_source, 0x4000u32],
-        );
-    }
+    e.call(
+        SCRIPT_SET_ACTION_FLAG,
+        &args![seller, flag_source, 0x4000u32],
+    );
 }
 
 // Translated from 0091fb30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -12818,52 +12808,6 @@ mod tests {
         assert_eq!(e.mem.u32(p.addr() + 0x230), 0);
     }
 
-    thread_local! {
-        static QUEUE_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    /// The mark around the queue's equip (`0x91559D`, JIP LN NVSE's LockEquipment): no user, no
-    /// mark during `Actor::EquipObject`; a user, the call (once, same words) runs marked and the
-    /// mark is gone after it, also when the call throws and is caught outside.
-    #[test]
-    fn resolve_equipment_queue_marks_its_equip_for_lock_equipment() {
-        use engine_core::extend::Hook;
-        let mut e = engine();
-        let p = process(&mut e);
-        let a = actor(&mut e);
-        let weapon = e.mem.alloc(8);
-        e.register(LIST_REMOVE_HEAD, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            Ret::default()
-        });
-        e.register(ACTOR_EQUIP_OBJECT, |e, a| {
-            let mut seen = a[..7].to_vec();
-            seen.push(u32::from(e.caller_marked(0x0091_559d)));
-            QUEUE_SEEN.with(|s| s.borrow_mut().push(seen));
-            Ret::default()
-        });
-        let equip = [a, weapon, 1, 0, 0, 0, 0];
-        queue_one(&mut e, p, weapon, 1);
-        middle_high_process_resolve_equipment_queue(&mut e, p, a);
-        assert_eq!(
-            QUEUE_SEEN.with(|s| s.take()),
-            [[&equip[..], &[0]].concat()],
-            "no user"
-        );
-        e.add_hook_user(Hook::LockEquipment, true);
-        queue_one(&mut e, p, weapon, 1);
-        middle_high_process_resolve_equipment_queue(&mut e, p, a);
-        assert_eq!(QUEUE_SEEN.with(|s| s.take()), [[&equip[..], &[1]].concat()]);
-        assert!(!e.caller_marked(0x0091_559d), "gone after the call");
-        e.register(ACTOR_EQUIP_OBJECT, |_, _| panic!("a guest exception"));
-        queue_one(&mut e, p, weapon, 1);
-        let thrown = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            middle_high_process_resolve_equipment_queue(&mut e, p, a)
-        }));
-        assert!(thrown.is_err());
-        assert!(!e.caller_marked(0x0091_559d), "gone with the unwinding");
-    }
-
     #[test]
     fn resolve_equipment_queue_waits_for_loading_files() {
         let mut e = engine();
@@ -14283,41 +14227,6 @@ mod tests {
         assert_eq!(calls(&e, ACQUIRE_OBJECT_DELETE), vec![vec![entry, 1]]);
         assert_eq!(e.mem.u32(p.addr() + 0x64), 0);
         assert_eq!(calls(&e, PROCESS_SLOTS + 0x12c), vec![vec![p.addr(), 0]]);
-    }
-
-    /// The purchase hands MarkScriptEvent the buying actor (not the seller the owner gives) at
-    /// its `SetActionFlag` call, and the word is gone afterwards.
-    #[test]
-    fn process_buy_object_hands_mark_script_event_the_actor() {
-        let mut e = engine();
-        let p = process(&mut e);
-        let a = actor(&mut e);
-        let package = thing(&mut e);
-        let reference = thing(&mut e);
-        let entry = e.mem.alloc(0x20);
-        e.mem.set_u32(entry, reference);
-        e.mem.set_u32(entry + 4, 0x66);
-        e.mem.set_u32(entry + 0x14, 0x88);
-        e.mem.set_u32(p.addr() + 0x40, 0x1000);
-        e.mem.set_u32(p.addr() + 0x64, entry);
-        e.register_double(PROCESS_SLOTS + 0x22c, move |_, _| ret(package));
-        e.register(OBJECT_SLOTS + 0x144, |_, _| ret(1));
-        e.register(REFERENCE_BASE, |_, _| ret(0x77));
-        // The reference's owner is an NPC with a reference in high: the seller.
-        e.register_double(DYNAMIC_CAST, |_, _| ret(0x6500));
-        e.register_double(GET_ACTOR_REF_IN_HIGH, |_, _| ret(0x6600));
-        e.register_double(FORM_VALUE, |_, _| ret(0));
-        e.register_double(ACTOR_PAY_GOLD_TO_ACTOR, |_, _| ret(0));
-        let words = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
-        let sink = words.clone();
-        e.register_double(SCRIPT_SET_ACTION_FLAG, move |e, a| {
-            sink.borrow_mut().push((a[0], e.caller_word()));
-            Ret::default()
-        });
-        e.set_hook_users(engine_core::extend::Hook::MarkScriptEvent, 1);
-        middle_high_process_process_buy_object(&mut e, p, a);
-        assert_eq!(*words.borrow(), vec![(0x6600, Some(a))]);
-        assert_eq!(e.caller_word(), None);
     }
 
     #[test]

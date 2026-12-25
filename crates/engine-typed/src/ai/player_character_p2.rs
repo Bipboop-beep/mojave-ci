@@ -928,11 +928,6 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
     if cell == parent {
         return;
     }
-    // The seam at `0x0094CB35` (JIP LN NVSE's PCCellChange), before the water flag's read:
-    // words the cell the player leaves; the answer is not used.
-    if e.hook_users(engine_core::extend::Hook::PCCellChange) != 0 {
-        e.site(0x0094_cb35, &[parent]);
-    }
     if engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0094_dba0,
@@ -4622,19 +4617,6 @@ pub fn fn_00952b30(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     0
 }
 
-/// JIP MiniMap's seams at the two calls of the path to the target (0x952C69 in
-/// `CheckForQuestTargetUpdate`, 0x952F6B in `SetPlayerMapMarker`; JIP's `UpdatePlacedMarkerHook`,
-/// written there by `InitMiniMap`: its flag, then the same call).
-pub(crate) const JIP_PLACED_MARKER_CHECK: u32 = 0x0095_2c69;
-pub(crate) const JIP_PLACED_MARKER_SET: u32 = 0x0095_2f6b;
-
-/// The seam at `site`: no words, no answer; asked only while JIP is installed.
-fn jip_placed_marker(e: &mut Engine, site: u32) {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]);
-    }
-}
-
 // Typed from 00952c30
 /// `PlayerCharacter::CheckForQuestTargetUpdate`.
 pub fn player_character_check_for_quest_target_update(
@@ -4646,7 +4628,6 @@ pub fn player_character_check_for_quest_target_update(
     if reference == e.global::<u32>(PLAYER_POINTER) {
         let target = e.mem.u32(player + 0x6f4);
         if target != 0 {
-            jip_placed_marker(e, JIP_PLACED_MARKER_CHECK);
             e.inline_helper().call(
                 0x0095_2d60,
                 &engine_core::args![this, target, player + 0x6f8, 0u32],
@@ -4838,7 +4819,6 @@ pub fn player_character_set_player_map_marker(
         }
     }
     let marker = e.mem.u32(player + 0x6f4);
-    jip_placed_marker(e, JIP_PLACED_MARKER_SET);
     e.inline_helper().call(
         0x0095_2d60,
         &engine_core::args![this, marker, player + 0x6f8, 0u32],

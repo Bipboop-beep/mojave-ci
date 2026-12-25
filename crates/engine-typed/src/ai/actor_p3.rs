@@ -19,14 +19,12 @@
 //! **Native.** The code follows the translation call for call: the callees other families type are
 //! typed calls, this unit's own functions and the AI family's other members are typed calls of
 //! the family, every slot is called through the slot and every other callee by address, as the exe
-//! calls it; the members that hold an extender's seam (`0087f3d0`, `0088c650`, `0088c830`,
-//! `0088e8d0`, `008a73e0`) are called by address too.
+//! calls it.
 //! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is called by address. Every
-//! `e.site`, `e.jip_patches` and `e.hook_users` check of the translation stays at its point: the
+//! `e.site` and `e.jip_patches` check of the translation stays at its point: the
 //! seams of JIP LN NVSE in `Actor::HitMe` (`0089abdc`, `0089b455`, `0089d2ff`), `Actor::Kill`
-//! (`0089dc0e`, `0089e790`, `0089f351`), the control flag test (`008a04b2`), the full restore
-//! (`008a0963`), the detection level (`008a0dab`, `008a1291`, `008a131d`, `008a147c`, `008a152d`)
-//! and the life state (`008a19cf`).
+//! (`0089dc0e`, `0089e790`, `0089f351`), the control flag test (`008a04b2`), the detection level
+//! (`008a0dab`, `008a1291`, `008a131d`, `008a147c`) and the life state (`008a19cf`).
 //!
 //! **Threads and floats.** The combat, detection and animation code runs on main and on the AI
 //! threads, so the family's row says both. Every computed float is the translation's, which
@@ -12847,13 +12845,10 @@ pub fn actor_clear_in_combat(e: &mut Engine, this: Ptr<Actor>, restore: u8) {
 }
 
 // Typed from 008a0960
-/// The full-health hook replaces the stack allocation at 008a0963, before the value-owner call.
+/// `Actor::RestoreFullHealthAndConditions`: lifts the current values of actor values `0x10` and
+/// `0x16` back to 1 when they are below 0, then restores `1000.0` of each of the values `0x1f`,
+/// `0x1d`, `0x1e`, `0x1b`, `0x1c`, `0x1a` and `0x19`.
 pub fn actor_restore_full_health_and_conditions(e: &mut Engine, this: Ptr<Actor>) {
-    if e.hook_users(engine_core::extend::Hook::NoHealthReset) != 0
-        && e.site(0x008a_0963, &[this.addr()]).is_some()
-    {
-        return;
-    }
     for actor_value in [0x10u32, 0x16] {
         let current = e.vcall(this.addr() + 0xa4, 0x14, &args![actor_value]).f32();
         if (current as f64) < e.global::<f64>(ZERO_DOUBLE) {
@@ -13701,87 +13696,64 @@ fn detection_level_against_actor(
     )
     .into_ret()
     .u32();
-    // The seam at the formula's call (`0x8A152D`, ADR-0016): JIP LN NVSE's GetDetectionValue
-    // hook, asked with `other`; an answer is JIP's forced value for it: bit 16 set adds its low
-    // half (signed) to the formula's result, clear replaces the result (the formula is not
-    // called). While the hook has no user: one load.
-    let forced = if e.hook_users(engine_core::extend::Hook::GetDetectionValue) != 0 {
-        e.site(0x008a_152d, &[other.addr()])
-    } else {
-        None
-    };
-    let formula = |e: &mut Engine| {
-        engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x0064_2ed0,
-            crate::forms::unplaced_a_009::calculate_detection_level(
-                e,
-                crate::word_as(own_perception as u32),
-                crate::word_as(other_stealth as u32),
-                crate::word_as(line_flag as u32),
-                crate::word_as(seen_now),
-                distance,
-                crate::word_as(sneak_bonus as u32),
-                0,
-                crate::word_as(stealth_flag as u32),
-                crate::word_as(armor_value),
-                crate::word_as(byte_4938e0 as u32),
-                crate::word_as(other_moving as u32),
-                crate::word_as(other_running as u32),
-                crate::word_as(this_flag_1ac as u32),
-                crate::word_as(this_in_combat as u32),
-                crate::word_as(word_472380),
-                crate::word_as(height_class),
-                crate::word_as(cell_flag_clear as u32),
-                crate::word_as(group_member_other as u32),
-                crate::word_as(package_int),
-                crate::word_as(scratch + 0x0c),
-                crate::word_as(scratch + 0x10),
-                crate::word_as(scratch + 0x14),
-                crate::word_as(this_word),
-                crate::word_as(other_word),
-                crate::word_as(armor_bonus as u32),
-            );
-            words
-                own_perception as u32,
-                other_stealth as u32,
-                line_flag as u32,
-                seen_now,
-                distance,
-                sneak_bonus as u32,
-                0u32,
-                stealth_flag as u32,
-                armor_value,
-                byte_4938e0 as u32,
-                other_moving as u32,
-                other_running as u32,
-                this_flag_1ac as u32,
-                this_in_combat as u32,
-                word_472380,
-                height_class,
-                cell_flag_clear as u32,
-                group_member_other as u32,
-                package_int,
-                scratch + 0x0c,
-                scratch + 0x10,
-                scratch + 0x14,
-                this_word,
-                other_word,
-                armor_bonus as u32
-        )
-    };
-    result = match forced {
-        None => formula(e),
-        Some(raw) => {
-            let [low, high, ..] = raw.to_le_bytes();
-            let value = i32::from(i16::from_le_bytes([low, high]));
-            if raw & 0x1_0000 != 0 {
-                formula(e).wrapping_add(value)
-            } else {
-                value
-            }
-        }
-    };
+    result = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_2ed0,
+        crate::forms::unplaced_a_009::calculate_detection_level(
+            e,
+            crate::word_as(own_perception as u32),
+            crate::word_as(other_stealth as u32),
+            crate::word_as(line_flag as u32),
+            crate::word_as(seen_now),
+            distance,
+            crate::word_as(sneak_bonus as u32),
+            0,
+            crate::word_as(stealth_flag as u32),
+            crate::word_as(armor_value),
+            crate::word_as(byte_4938e0 as u32),
+            crate::word_as(other_moving as u32),
+            crate::word_as(other_running as u32),
+            crate::word_as(this_flag_1ac as u32),
+            crate::word_as(this_in_combat as u32),
+            crate::word_as(word_472380),
+            crate::word_as(height_class),
+            crate::word_as(cell_flag_clear as u32),
+            crate::word_as(group_member_other as u32),
+            crate::word_as(package_int),
+            crate::word_as(scratch + 0x0c),
+            crate::word_as(scratch + 0x10),
+            crate::word_as(scratch + 0x14),
+            crate::word_as(this_word),
+            crate::word_as(other_word),
+            crate::word_as(armor_bonus as u32),
+        );
+        words
+            own_perception as u32,
+            other_stealth as u32,
+            line_flag as u32,
+            seen_now,
+            distance,
+            sneak_bonus as u32,
+            0u32,
+            stealth_flag as u32,
+            armor_value,
+            byte_4938e0 as u32,
+            other_moving as u32,
+            other_running as u32,
+            this_flag_1ac as u32,
+            this_in_combat as u32,
+            word_472380,
+            height_class,
+            cell_flag_clear as u32,
+            group_member_other as u32,
+            package_int,
+            scratch + 0x0c,
+            scratch + 0x10,
+            scratch + 0x14,
+            this_word,
+            other_word,
+            armor_bonus as u32
+    );
 
     if use_line == 0 || report_always != 0 || this.addr() == player_addr {
         let mut level = 0u32;

@@ -1,4 +1,4 @@
-//! Menu construction, template ownership and the menu-state hook.
+//! Menu construction, destruction and template ownership.
 use engine_core::prelude::*;
 
 pub use super::menu_archive::Menu;
@@ -27,11 +27,7 @@ pub fn construct(e: &mut Engine, this: Ptr<Menu>) -> Ptr<Menu> {
 pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
     e.mem.set_u32(this.addr(), MENU_VTABLE);
     let id = e.get(this, Menu::iClass);
-    if (1001..=0x43c).contains(&id)
-        && (e.hook_users(engine_core::extend::Hook::MenuState) == 0
-            || e.site(0x00a1_c573, &[u32::from_ne_bytes(id.to_ne_bytes()), 0])
-                .is_none())
-    {
+    if (1001..=0x43c).contains(&id) {
         e.mem.set_u8(
             MENU_OPEN_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
             0,

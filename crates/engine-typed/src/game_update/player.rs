@@ -35,16 +35,12 @@
 //! `0093a6f0`, `0093a740`, `0093dd80`, `0093df50`, `0093e750`, `0093e770`, `0093e840`, the player's
 //! other update steps from `00943xxx` to `00967xxx`, the actor's from `0088xxxx` to `008dxxxx`), the
 //! sounds, V.A.T.S., the menus not yet typed, the activation (`00573170`), the weapon's current
-//! ammunition (`00525980`) and the item's mod effect (`004bda70`) (both in `overridable.tsv`), the
+//! ammunition (`00525980`) and the item's mod effect (`004bda70`) (both the wrapped family's), the
 //! entry points (`005e58f0`), every virtual call (the slots of the player and its process are the
 //! AI family's bodies) and the scope guard (`00404eb0`, `00404ee0`).
 //!
-//! **JIP LN NVSE and xNVSE.** The three seams inside are kept at the same points: the ammunition
-//! switch's weapon test (`0x940998`, JIP's `PCAmmoSwitchHook`), the activation
-//! (`0x943279`, JIP's `InteractionDisabled`) and the cells' seen bits (`0x9438f6`, JIP's
-//! `UpdateCellsSeenBitsHook`), each asked only where the translation asks it. xNVSE's
-//! `DisablePlayerControlsAlt` reads (running, aiming, jumping, waiting, V.A.T.S.) are made at the
-//! same tests, and the gamepad's dead zones are JIP's when it rewrote them.
+//! **xNVSE.** Its `DisablePlayerControlsAlt` reads (running, aiming, jumping, waiting, V.A.T.S.) are
+//! made at the same tests.
 //!
 //! **Floats.** Main only (24-bit x87 precision). A single sum, difference or product of two floats
 //! (or of a float and a double constant that a float holds exactly: 1.5, 64, 128) is the
@@ -2276,22 +2272,8 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             controls::control_state(e, main_state, 0x12, 1)
         ) != 0
         {
-            // Seam (JIP LN NVSE's InitRockItLauncher, `PCAmmoSwitchHook` jumped to from
-            // `0x940998` in place of the weapon entry test): no words; an answer of 1 skips the
-            // ammo switch (the HUD's weapon is JIP's Rock-It Launcher), 0 goes on without the
-            // test. Asked only while JIP is installed.
-            let jip_skip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x0094_0998, &[])
-            } else {
-                None
-            };
-            let has_weapon = match jip_skip {
-                Some(skip) => skip == 0,
-                None => {
-                    let process = process_of(e, this);
-                    e.vcall(process, 0x148, &args![]).u32() != 0
-                }
-            };
+            let process = process_of(e, this);
+            let has_weapon = e.vcall(process, 0x148, &args![]).u32() != 0;
             if has_weapon
                 && (typed_call!(
                     crate::ai::FAMILY,
@@ -2684,9 +2666,8 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 controls::axis_value(e, main_state, 0, 8)
             );
             // The dead zones: the exe's `0x1ea9` (immediates `0x941157`, `0x941177`) and `0x21f1`
-            // (`0x941197`) unless JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` rewrote them.
-            let (left_dead_zone, right_dead_zone) =
-                (e.pad_dead_zone_left(), e.pad_dead_zone_right());
+            // (`0x941197`).
+            let (left_dead_zone, right_dead_zone) = (0x1ea9, 0x21f1);
             if typed_call!(
                 crate::dispatch::FAMILY,
                 0x00ec_7d40,
@@ -4239,16 +4220,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 }
                             } else {
                                 let activator = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0077_8930, crate::interface::hud_main_menu::fn_00778930(e, crate::word_as(reference)))).u32();
-                                // The seam at `0x00943279` (JIP LN NVSE's InteractionDisabled,
-                                // the activation half): an answer skips the activation, as if
-                                // it had failed.
-                                let skipped = e
-                                    .hook_users(engine_core::extend::Hook::InteractionDisabled)
-                                    != 0
-                                    && e.site(0x0094_3279, &[reference]).is_some();
-                                if !skipped
-                                    && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_3170, crate::cell_refs::object_refr_p4::tes_object_refr_activate(e, crate::word_as(reference), crate::word_as(this), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(activator)))
-                                {
+                                if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_3170, crate::cell_refs::object_refr_p4::tes_object_refr_activate(e, crate::word_as(reference), crate::word_as(this), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(activator))) {
                                     allow = false;
                                 } else {
                                     let owner = typed_call!(
@@ -4656,18 +4628,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 );
             }
         }
-        // Seam (JIP MiniMap's `UpdateCellsSeenBitsHook`, written over this call at 0x9438F6 by
-        // `InitMiniMap`): no words; an answer means JIP's own update ran in place of the game's.
-        // Asked only while JIP is installed.
-        let jip_seen_bits = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0094_38f6, &[]).is_some();
-        if !jip_seen_bits {
-            engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0055_5c20,
-                crate::forms::local_map_seen::fn_00555c20(e)
-            );
-        }
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0055_5c20,
+            crate::forms::local_map_seen::fn_00555c20(e)
+        );
         // ---- 009438fb: tracked cell, level up, combat updates ----
         let tracked_cell = e.mem.u32(TRACKED_CELL);
         if tracked_cell == 0 || tracked_cell != e.mem.u32(this.wrapping_add(0x40)) {

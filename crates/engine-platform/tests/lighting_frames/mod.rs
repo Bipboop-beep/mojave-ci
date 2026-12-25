@@ -1,9 +1,9 @@
 //! What a frame records for the new lighting, as the platform records it for the device (the
-//! integration binaries `lighting_before_switch` and `lighting_fresh_start`): a frame's four points
-//! (the scene's colour and depth clear, the frame draw's world-drawn point, the depth-only clear
-//! before the first-person arms, and the point in its place when JIP skips that clear), each with
-//! the port's `SetTransform` words recorded there by name; and what each of the four Settings
-//! states recorded before the player could switch the new lighting.
+//! integration binaries `lighting_before_switch` and `lighting_fresh_start`): a frame's three
+//! points (the scene's colour and depth clear, the frame draw's world-drawn point and the
+//! depth-only clear before the first-person arms), each with the port's `SetTransform` words
+//! recorded there by name; and what each of the four Settings states recorded before the player
+//! could switch the new lighting.
 
 #![allow(dead_code)]
 
@@ -69,8 +69,8 @@ pub fn engine() -> (Engine, Seen) {
     (e, seen)
 }
 
-/// One frame's four points ([the module](self)), what each recorded.
-pub fn frame(e: &mut Engine, seen: &Seen) -> [Vec<String>; 4] {
+/// One frame's three points ([the module](self)), what each recorded.
+pub fn frame(e: &mut Engine, seen: &Seen) -> [Vec<String>; 3] {
     let take = || std::mem::take(&mut *seen.lock().unwrap());
     take();
     d3d9real::clear(e, DEVICE, 0, 0, 3, 0, 0, 0, 0);
@@ -79,19 +79,16 @@ pub fn frame(e: &mut Engine, seen: &Seen) -> [Vec<String>; 4] {
     let world_drawn = take();
     d3d9real::clear(e, DEVICE, 0, 0, 2, 0, 0, 0, 0);
     let depth_clear = take();
-    engine_core::world_drawn::depth_clear_skipped(e);
-    let skipped = take();
-    [scene_clear, world_drawn, depth_clear, skipped]
+    [scene_clear, world_drawn, depth_clear]
 }
 
-/// What a frame recorded at its four points with the Settings `parts` (`bAmbientOcclusion`,
+/// What a frame recorded at its three points with the Settings `parts` (`bAmbientOcclusion`,
 /// `bSunShadows`) before the player could switch the new lighting (merge base 79900e075): with the
-/// ambient occlusion on, `want_scene_light` installed the world-drawn point and the depth-only
-/// clear's point and recorded the camera at both and at the depth-only clear; with the sun shadows
-/// on, `want_sun_shadows` installed the depth-only clear's point, and the scene's clear recorded
-/// the sun's world, camera and frame, the depth-only clear (and its point) the camera and then the
+/// ambient occlusion on, `want_scene_light` installed the world-drawn point and recorded the camera
+/// there and at the depth-only clear; with the sun shadows on (`want_sun_shadows`), the scene's
+/// clear recorded the sun's world, camera and frame, the depth-only clear the camera and then the
 /// sun's frame; with neither, nothing was installed and the clears recorded themselves alone.
-pub fn before_the_switch(parts: Parts) -> [Vec<String>; 4] {
+pub fn before_the_switch(parts: Parts) -> [Vec<String>; 3] {
     let (ao, sun) = (parts.ambient_occlusion, parts.sun_shadows);
     let mut scene_clear: Vec<String> = Vec::new();
     if sun {
@@ -110,14 +107,13 @@ pub fn before_the_switch(parts: Parts) -> [Vec<String>; 4] {
     } else {
         Vec::new()
     };
-    let mut marks: Vec<String> = Vec::new();
+    let mut depth_clear: Vec<String> = Vec::new();
     if ao || sun {
-        marks.push("camera (NVAO)".into());
+        depth_clear.push("camera (NVAO)".into());
     }
     if sun {
-        marks.push("sun frame (depth clear)".into());
+        depth_clear.push("sun frame (depth clear)".into());
     }
-    let mut depth_clear = marks.clone();
     depth_clear.push("Clear 2".into());
-    [scene_clear, world_drawn, depth_clear, marks]
+    [scene_clear, world_drawn, depth_clear]
 }

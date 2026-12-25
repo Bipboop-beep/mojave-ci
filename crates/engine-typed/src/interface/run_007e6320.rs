@@ -23,19 +23,10 @@ const ENTERED_TEXT: u32 = 0x011d_aed8;
 /// Offset of the embedded text editor.
 const EDITOR: u32 = 0x34;
 
-/// The seam at the click handler's start (JIP LN NVSE's `TextInputClose`).
-const JIP_TEXT_INPUT_CLOSE: u32 = 0x007e_66a0;
-
 // Typed from 007e66a0
 /// Click handler: button 1 stores the editor's text in the global string at `011daed8` and closes
 /// the menu.
-pub fn fn_007e66a0(e: &mut Engine, this: Ptr<TextEditMenu>, button: i32, tile: u32) {
-    if e.hook_users(engine_core::extend::Hook::TextInputClose) != 0
-        && e.site(JIP_TEXT_INPUT_CLOSE, &[this.addr(), button as u32, tile])
-            .is_some()
-    {
-        return;
-    }
+pub fn fn_007e66a0(e: &mut Engine, this: Ptr<TextEditMenu>, button: i32, _tile: u32) {
     if button == 1 {
         let text = typed_call!(
             crate::cell_refs::FAMILY,

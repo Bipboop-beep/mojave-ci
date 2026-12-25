@@ -19,12 +19,10 @@
 //! - `Actor::PutActorInChairBedQuick` (`0088d2f0`) and `Actor::GetOutofFurnitureQuick`
 //!   (`0088d640`).
 //!
-//! **Seams.** Each extender test the translation makes stays at its point: JIP LN NVSE's
-//! `EquipAidItem` after an aid item's equip (`0x88C74E`) and `LockEquipment` at the first type test
-//! (`0x88C87A`), both behind their hook's users; xNVSE's three `AddWornItem` calls (`0x88CAEB`,
-//! `0x88CB97`, `0x88CD11`); JIP's G14 word for a worn item's removal (`0x88DCDC`), behind the fixes
-//! bit. The calls to `SetActionFlag` (`005ac750`, overridable: by address) keep the item as the
-//! caller word JIP's `MarkScriptEvent` reads.
+//! **Seams.** Each extender test the translation makes stays at its point: xNVSE's three
+//! `AddWornItem` calls (`0x88CAEB`, `0x88CB97`, `0x88CD11`); JIP's G14 word for a worn item's
+//! removal (`0x88DCDC`), behind the fixes bit. `SetActionFlag` (`005ac750`, overridable) is called
+//! by address.
 //!
 //! **Native.** Between these and the AI family's other functions the calls are typed calls; the
 //! other families' typed functions are typed calls too (the leaves, the extra data's lists and
@@ -48,7 +46,7 @@ use super::{
 use crate::culling::layout::{NiMatrix3, NiPoint3};
 use crate::magic::{self, alchemy_item, effect_item_list, magic_target};
 use crate::{animation, crt, dispatch, draw, extra_data, game_update, pathing};
-use engine_core::extend::{jip_patches, Hook};
+use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
@@ -144,10 +142,8 @@ fn combat_test(e: &mut Engine) -> bool {
     )
 }
 
-/// `SetActionFlag` (`005ac750`, overridable: by address) on `target` with `list`, the item as the
-/// caller word JIP LN NVSE's `MarkScriptEvent` reads while it has users.
-fn set_action_flag(e: &mut Engine, item: u32, target: u32, list: u32, flag: u32) {
-    let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item);
+/// `SetActionFlag` (`005ac750`, overridable: by address) on `target` with `list`.
+fn set_action_flag(e: &mut Engine, target: u32, list: u32, flag: u32) {
     e.call(SET_ACTION_FLAG, &args![target, list, flag]);
 }
 
@@ -172,11 +168,10 @@ fn show_message(e: &mut Engine, creator: u32, setting: u32, icon: u32) {
 }
 
 // Typed from 0088c650
-/// `Actor::QueueEquipObject`: form types 0x19, 0x1d and 0x2f are equipped at once (then JIP's
-/// `EquipAidItem` seam, while the hook has users); for 0x18, 0x28, 0x29 and 0x33 the equip is made
-/// at once when the actor has no process, its process level is above 1, it is the player in a
-/// menu or the save/load object's flag 2 is set, and is queued in the process (slot 0x178)
-/// otherwise. Other types do nothing.
+/// `Actor::QueueEquipObject`: form types 0x19, 0x1d and 0x2f are equipped at once; for 0x18, 0x28,
+/// 0x29 and 0x33 the equip is made at once when the actor has no process, its process level is
+/// above 1, it is the player in a menu or the save/load object's flag 2 is set, and is queued in
+/// the process (slot 0x178) otherwise. Other types do nothing.
 #[allow(clippy::too_many_arguments)]
 pub fn queue_equip_object(
     e: &mut Engine,
@@ -234,9 +229,6 @@ pub fn queue_equip_object(
                 0x0088_c830,
                 equip_object(e, this, item, count, extra, flag_a, flag_b, flag_c)
             );
-            if e.hook_users(Hook::EquipAidItem) != 0 {
-                e.site(0x0088_c74e, &[item.addr(), actor]);
-            }
         }
         _ => {}
     }
@@ -459,13 +451,10 @@ pub fn equip_object(
         0x0088_4f80,
         actor_p2_speed::clear_cached_speeds(e, Ptr::new(actor))
     );
-    if e.hook_users(Hook::LockEquipment) != 0 && e.site(0x0088_c87a, &[form, actor]).is_some() {
-        return;
-    }
     if form_type(e, form) == AMMO && e.vcall(form, 0x94, &[]).bool() {
-        set_action_flag(e, form, actor, list, USED);
+        set_action_flag(e, actor, list, USED);
         let own = extra_list(e, actor);
-        set_action_flag(e, form, form, own, USED);
+        set_action_flag(e, form, own, USED);
         return;
     }
     if is_player
@@ -721,7 +710,7 @@ pub fn equip_object(
             e.vcall(process, 0x168, &args![change]);
         }
         FOOD => {
-            set_action_flag(e, form, actor, list, USED);
+            set_action_flag(e, actor, list, USED);
             if !e.vcall(form, 0x94, &[]).bool() {
                 typed_call!(
                     FAMILY,
@@ -819,7 +808,7 @@ pub fn equip_object(
                             )
                         );
                     }
-                    set_action_flag(e, form, actor, list, USED);
+                    set_action_flag(e, actor, list, USED);
                     if e.call(ACTOR_DRINK_POTION, &args![actor, form, list, !is_player])
                         .bool()
                     {
@@ -922,9 +911,9 @@ pub fn equip_object(
         );
     }
     if !combat_test(e) && action_flag_pending {
-        set_action_flag(e, form, actor, list, USED);
+        set_action_flag(e, actor, list, USED);
         let own = extra_list(e, actor);
-        set_action_flag(e, form, form, own, USED);
+        set_action_flag(e, form, own, USED);
     }
 }
 
@@ -1879,9 +1868,9 @@ pub fn remove_item(
     );
     if changes != 0 {
         if !combat_test(e) {
-            set_action_flag(e, form, actor, list, REMOVED);
+            set_action_flag(e, actor, list, REMOVED);
             let own = extra_list(e, actor);
-            set_action_flag(e, form, form, own, REMOVED);
+            set_action_flag(e, form, own, REMOVED);
         }
         result = e.with_stack(4, |e, local| {
             e.mem.set_u8(local.addr(), 1);

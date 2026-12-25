@@ -3235,7 +3235,7 @@ pub fn fn_008750e0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
 ///
 /// Port-added: everything after the drawing thread's join is one native section of the first
 /// person when the run asks for them (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`): the
-/// depth-only clear (or JIP's skipped point), the scenes drawn here and the overlay.
+/// depth-only clear, the scenes drawn here and the overlay.
 pub fn fn_00875110(
     e: &mut Engine,
     this: Ptr,
@@ -3297,17 +3297,7 @@ fn draw_rest_in(
             PROFILE_SCOPE_CTOR,
             &args![guard, 0x34u32, 1u32, SOURCE_FILE_NAME, 0x221fu32],
         );
-        // The depth clear (0x8751C6). JIP's `ToggleDepthClear` (G128) puts its hook on this call
-        // whenever JIP is in: the seam's answer skips it. Port-added: a skipped clear still marks
-        // the world as drawn for the platform (`engine_core::world_drawn::depth_clear_skipped`;
-        // the clear is where the new lighting and the sun shadows take that mark).
-        let skip_clear = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0087_51c6, &[]).is_some();
-        if skip_clear {
-            engine_core::world_drawn::depth_clear_skipped(e);
-        } else {
-            e.call(0x0071_48c0, &args![interface_arg, 0u32, 4u32]);
-        }
+        e.call(0x0071_48c0, &args![interface_arg, 0u32, 4u32]);
         if renderer_color_applies(e) {
             let camera = pointer_get(e, this_addr + 0xa0);
             e.call(SET_COLOR, &args![camera, CONSTANT_COLOR]);
@@ -9615,73 +9605,23 @@ mod tests_second {
         assert_eq!(calls_to(&log, PROFILE_SCOPE_CTOR).len(), 1);
     }
 
-    /// JIP's `ToggleDepthClear` seam (0x8751C6): asked only while JIP is installed; its answer
-    /// skips the depth clear, no answer leaves it. A skipped clear reaches the port-added point
-    /// `engine_core::world_drawn::depth_clear_skipped` in its place, before the rest of the draw
-    /// (the colour, the first-person arms); a clear that runs does not (the clear marks it). The
-    /// point is reached inside the first person's pass (port-added, a native section with
-    /// `NV_NATIVE_DRAW`), so its words land among that section's draws.
+    /// The frame clears the depth once (`007148c0`), before the colour of the rest of the draw.
     #[test]
-    fn frame_pass_depth_clear_asks_jips_seam() {
-        const MARK: u32 = 0x7fff_0020;
-        thread_local! {
-            static ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-            static ANSWER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-            static ARMED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-            static PASS: std::cell::Cell<Option<engine_core::native_draw::Pass>> =
-                const { std::cell::Cell::new(None) };
-        }
-        // Process-wide once installed: it calls only on this test's thread, while armed.
-        fn hook(e: &mut Engine) {
-            if ARMED.with(std::cell::Cell::get) {
-                e.call(MARK, &args![]);
-            }
-        }
-        engine_core::world_drawn::install_depth_clear_skipped(hook);
-        ARMED.with(|a| a.set(true));
-        let cases = [
-            (0, true, 1, 0),
-            (engine_core::extend::jip_patches::INSTALLED, false, 1, 1),
-            (engine_core::extend::jip_patches::INSTALLED, true, 0, 1),
-        ];
-        for (word, answer, clears, asked) in cases {
-            let (mut r, this) = scene_rig();
-            r.set(MEMBER_8C_B, &[0x6200]);
-            r.set(GET_MT_SYSTEM, &[0x1234]);
-            r.e.set_jip_patches(word);
-            ASKED.with(|a| a.set(0));
-            ANSWER.with(|a| a.set(answer));
-            PASS.with(|p| p.set(None));
-            r.e.register_double(MARK, |_, _| {
-                PASS.with(|p| p.set(engine_core::native_draw::pass_now()));
-                Ret::default()
-            });
-            r.e.on_site_for_test(0x0087_51c6, |_, _| {
-                ASKED.with(|a| a.set(a.get() + 1));
-                ANSWER.with(|a| a.get()).then_some(0)
-            });
-            let (_, log) = r.run(0x0087_5110, &args![this, 0x1000u32, 0u32, 0u32, 0x40u32]);
-            assert_eq!(
-                calls_to(&log, 0x0071_48c0).len(),
-                clears,
-                "{word:x} {answer}"
-            );
-            assert_eq!(ASKED.with(|a| a.get()), asked, "{word:x} {answer}");
-            let first = if clears == 1 { 0x0071_48c0 } else { MARK };
-            assert_eq!(
-                only(&log, &[MARK, 0x0071_48c0, SET_COLOR]),
-                [first, SET_COLOR],
-                "{word:x} {answer}"
-            );
-            let pass = (clears == 0).then_some(engine_core::native_draw::Pass::FirstPerson);
-            assert_eq!(PASS.with(std::cell::Cell::get), pass, "{word:x} {answer}");
-            assert_eq!(
-                engine_core::native_draw::pass_now(),
-                None,
-                "ended with the call"
-            );
-        }
-        ARMED.with(|a| a.set(false));
+    fn frame_pass_clears_the_depth_before_the_first_person() {
+        let (mut r, this) = scene_rig();
+        r.set(MEMBER_8C_B, &[0x6200]);
+        r.set(GET_MT_SYSTEM, &[0x1234]);
+        let (_, log) = r.run(0x0087_5110, &args![this, 0x1000u32, 0u32, 0u32, 0x40u32]);
+        assert_eq!(calls_to(&log, 0x0071_48c0).len(), 1);
+        assert_eq!(
+            only(&log, &[0x0071_48c0, SET_COLOR]),
+            [0x0071_48c0, SET_COLOR]
+        );
+        assert_eq!(
+            engine_core::native_draw::pass_now(),
+            None,
+            "ended with the call"
+        );
     }
 
     /// Port-added: the rest of the draw runs as the first person's pass

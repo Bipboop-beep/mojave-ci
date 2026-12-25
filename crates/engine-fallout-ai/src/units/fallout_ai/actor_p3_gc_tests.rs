@@ -98,9 +98,9 @@ const G119_SCRIPT: u32 = 0x0bad_5c00;
 const G119_ASKED: u32 = BASE + 0xa00;
 
 /// A hit with `weapon` (no aggressor) on [`ACTOR`] whose projectile carries an ammo with a
-/// script, the exe's calls as stand-ins, with JIP LN NVSE installed and its row on (`jip`) or a
-/// logging handler at `0x89ABDC` (answers 0); the word `word` unless `jip`.
-fn g119_world(word: u32, jip: bool, weapon: u32) -> Engine {
+/// script, the exe's calls as stand-ins, a logging handler at `0x89ABDC` (answers 0) and the word
+/// `word`.
+fn g119_world(word: u32, weapon: u32) -> Engine {
     let mut e = Engine::new();
     e.map(BASE, 0x1000);
     // The default weapon form (`0x11CA278`), which the branch without a weapon reads.
@@ -117,24 +117,12 @@ fn g119_world(word: u32, jip: bool, weapon: u32) -> Engine {
     e.mem.set_u32(G119_PROJECTILE + 0x60, G119_AMMO);
     e.set(G119_HIT, HitData::pWeapon, Ptr::new(weapon));
     e.set(G119_HIT, HitData::pSourceRef, Ptr::new(G119_PROJECTILE));
-    if jip {
-        jip::test_support::install_into(&mut e);
-        // `CreateFileA` (the settings file): "no file", so JIP's defaults; `TESTopic::GetOwnerTopic`,
-        // which 3.9a's fix wraps with the row on.
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        e.register(0x0061_a310, |_, _| Ret::default());
-        jip::game_patches::set_row(&mut e, true);
-    } else {
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0089_abdc), |e, a| {
-            e.mem.set_u32(G119_ASKED, a[0]);
-            e.mem.set_u32(G119_ASKED + 4, a[1]);
-            Some(0)
-        });
-        e.set_jip_patches(word);
-    }
+    e.on_site(SiteSlot::new(Owner::Jip, 0x0089_abdc), |e, a| {
+        e.mem.set_u32(G119_ASKED, a[0]);
+        e.mem.set_u32(G119_ASKED + 4, a[1]);
+        Some(0)
+    });
+    e.set_jip_patches(word);
     e
 }
 
@@ -181,7 +169,7 @@ fn g119_calls(log: &[(u32, Vec<u32>)], addr: u32) -> Vec<Vec<u32>> {
 #[test]
 fn g119_exe_ammo_script_while_off() {
     for word in [0, jip_patches::INSTALLED] {
-        let mut e = g119_world(word, false, G119_WEAPON);
+        let mut e = g119_world(word, G119_WEAPON);
         let log = g119_report(&mut e);
         assert_eq!(e.mem.u32(G119_ASKED), 0, "{word:08x}");
         assert_eq!(
@@ -199,7 +187,7 @@ fn g119_exe_ammo_script_while_off() {
 /// answer skips the exe's current-ammo calls and script effect; with no weapon it is not asked.
 #[test]
 fn g119_seam_in_the_weapon_branch() {
-    let mut e = g119_world(jip_patches::FIXES, false, G119_WEAPON);
+    let mut e = g119_world(jip_patches::FIXES, G119_WEAPON);
     let log = g119_report(&mut e);
     assert_eq!(
         (e.mem.u32(G119_ASKED), e.mem.u32(G119_ASKED + 4)),
@@ -207,38 +195,10 @@ fn g119_seam_in_the_weapon_branch() {
     );
     assert!(g119_calls(&log, WEAPON_GET_CURRENT_AMMO).is_empty());
     assert!(g119_calls(&log, SCRIPT_RUN_EFFECT_START).is_empty());
-    let mut e = g119_world(jip_patches::FIXES, false, 0);
+    let mut e = g119_world(jip_patches::FIXES, 0);
     let log = g119_report(&mut e);
     assert_eq!(e.mem.u32(G119_ASKED), 0, "no weapon: not asked");
     assert!(g119_calls(&log, SCRIPT_RUN_EFFECT_START).is_empty());
-}
-
-/// JIP's handler through `hit_me_report_attack`: the script of the ammo recorded in the
-/// projectile runs on the actor hit `(script, actor, 0)` (the exe's current-ammo calls skipped);
-/// with no ammo recorded or an ammo whose vtable is not `TESAmmo`'s, nothing runs.
-#[test]
-fn g119_jips_handler_runs_the_projectiles_ammo_script() {
-    let mut e = g119_world(0, true, G119_WEAPON);
-    assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
-    let log = g119_report(&mut e);
-    assert!(g119_calls(&log, WEAPON_GET_CURRENT_AMMO).is_empty());
-    assert_eq!(
-        g119_calls(&log, SCRIPT_RUN_EFFECT_START),
-        vec![vec![G119_SCRIPT, ACTOR.addr(), 0]]
-    );
-    for case in 0..2 {
-        let mut e = g119_world(0, true, G119_WEAPON);
-        match case {
-            0 => e.mem.set_u32(G119_PROJECTILE + 0x60, 0),
-            _ => e.mem.set_u32(G119_AMMO, 0x0102_6000),
-        }
-        let log = g119_report(&mut e);
-        assert!(
-            g119_calls(&log, SCRIPT_RUN_EFFECT_START).is_empty(),
-            "case {case}"
-        );
-        assert!(g119_calls(&log, WEAPON_GET_CURRENT_AMMO).is_empty());
-    }
 }
 
 // ---- Part 4: G99's seam in `Actor::HitMe` (the worn armour's damage) and G126's in
@@ -252,10 +212,9 @@ const G99_DAMAGE_SLOT: u32 = 0x00c9_93c8;
 const G99_ASKED: u32 = BASE + 0xd00;
 
 /// [`ACTOR`] with a vtable whose `0x3C8` is a stand-in, a worn armour entry ([`G99_ITEM`], its
-/// form of health 150) and a hit of armour damage 70.25; the exe's calls logged. `jip`: JIP LN
-/// NVSE installed (its own patches; the row off); else a logging handler at `0x89D2FF` answering
-/// `answer`, and the word `word`.
-fn g99_world(word: u32, jip: bool, answer: Option<u32>) -> Engine {
+/// form of health 150) and a hit of armour damage 70.25; the exe's calls logged. A logging
+/// handler at `0x89D2FF` answers `answer`; the word is `word`.
+fn g99_world(word: u32, answer: Option<u32>) -> Engine {
     let mut e = Engine::new();
     e.map(BASE, 0x1000);
     e.mem.set_u32(ACTOR.addr(), G99_VTABLE);
@@ -266,23 +225,14 @@ fn g99_world(word: u32, jip: bool, answer: Option<u32>) -> Engine {
     e.mem.set_u32(G99_ITEM + 8, G99_ARMOR);
     e.mem.set_u32(G99_ARMOR + 0x6c, 150);
     e.set(G99_HIT, HitData::fArmorDamage, 70.25f32);
-    if jip {
-        jip::test_support::install_into(&mut e);
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        jip::game_patches::set_row(&mut e, false);
-    } else {
-        e.mem.set_u32(G99_ASKED + 0x10, answer.map_or(0, |a| a + 1));
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0089_d2ff), |e, a| {
-            for (i, w) in a.iter().enumerate() {
-                e.mem.set_u32(G99_ASKED + 4 * i as u32, *w);
-            }
-            e.mem.u32(G99_ASKED + 0x10).checked_sub(1)
-        });
-        e.set_jip_patches(word);
-    }
+    e.mem.set_u32(G99_ASKED + 0x10, answer.map_or(0, |a| a + 1));
+    e.on_site(SiteSlot::new(Owner::Jip, 0x0089_d2ff), |e, a| {
+        for (i, w) in a.iter().enumerate() {
+            e.mem.set_u32(G99_ASKED + 4 * i as u32, *w);
+        }
+        e.mem.u32(G99_ASKED + 0x10).checked_sub(1)
+    });
+    e.set_jip_patches(word);
     e
 }
 
@@ -297,7 +247,7 @@ fn g99_run(e: &mut Engine, item: u32) -> Vec<(u32, Vec<u32>)> {
 #[test]
 fn g99_exe_armour_damage_while_off() {
     for word in [0, jip_patches::FIXES] {
-        let mut e = g99_world(word, false, Some(0));
+        let mut e = g99_world(word, Some(0));
         let log = g99_run(&mut e, G99_ITEM);
         assert_eq!(e.mem.u32(G99_ASKED), 0, "{word:08x}");
         assert_eq!(
@@ -313,7 +263,7 @@ fn g99_exe_armour_damage_while_off() {
 /// exe's damage and delete, no answer leaves them. No item: not asked.
 #[test]
 fn g99_seam_takes_the_span() {
-    let mut e = g99_world(jip_patches::INSTALLED, false, Some(0));
+    let mut e = g99_world(jip_patches::INSTALLED, Some(0));
     let log = g99_run(&mut e, G99_ITEM);
     assert_eq!(
         (0..3)
@@ -323,28 +273,13 @@ fn g99_seam_takes_the_span() {
     );
     assert!(g119_calls(&log, G99_DAMAGE_SLOT).is_empty());
     assert!(g119_calls(&log, ENTRY_DELETE).is_empty());
-    let mut e = g99_world(jip_patches::INSTALLED, false, None);
+    let mut e = g99_world(jip_patches::INSTALLED, None);
     let log = g99_run(&mut e, G99_ITEM);
     assert_eq!(g119_calls(&log, G99_DAMAGE_SLOT).len(), 1, "no answer");
     assert_eq!(g119_calls(&log, ENTRY_DELETE).len(), 1);
-    let mut e = g99_world(jip_patches::INSTALLED, false, Some(0));
+    let mut e = g99_world(jip_patches::INSTALLED, Some(0));
     g99_run(&mut e, 0);
     assert_eq!(e.mem.u32(G99_ASKED), 0, "no item: not asked");
-}
-
-/// JIP's handler through `damage_worn_armor`: `PlayerCharacter::DamageEquipment` by address with
-/// the smaller of 70.25 and the cap (1.0) times 150, then the delete; not the actor's `0x3C8`.
-#[test]
-fn g99_jips_handler_through_the_span() {
-    let mut e = g99_world(0, true, None);
-    assert_ne!(e.jip_patches() & jip_patches::INSTALLED, 0);
-    let log = g99_run(&mut e, G99_ITEM);
-    assert!(g119_calls(&log, G99_DAMAGE_SLOT).is_empty());
-    assert_eq!(
-        g119_calls(&log, 0x0095_08b0),
-        vec![vec![ACTOR.addr(), G99_ITEM, 70.25f32.to_bits(), 0]]
-    );
-    assert_eq!(g119_calls(&log, ENTRY_DELETE), vec![vec![G99_ITEM, 1]]);
 }
 
 const G126_PLAYER: u32 = BASE + 0x800;
@@ -380,14 +315,4 @@ fn g126_seam_replaces_the_control_flag_call() {
         player_controls_test(&mut e, G126_PLAYER),
         "no answer: the exe's"
     );
-}
-
-/// JIP's handler: the player's `+0x680` bit 0, then false once `ToggleNoMovementCombat` is on.
-#[test]
-fn g126_jips_handler() {
-    let mut e = g99_world(0, true, None);
-    e.mem.set_u8(G126_PLAYER + 0x680, 1);
-    assert!(player_controls_test(&mut e, G126_PLAYER));
-    jip::game_patches::gc::damage::set_no_movement_combat(&mut e, true);
-    assert!(!player_controls_test(&mut e, G126_PLAYER));
 }

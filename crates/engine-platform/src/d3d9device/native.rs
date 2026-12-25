@@ -2529,23 +2529,6 @@ pub(crate) fn query_issue(state: &mut DeviceState, device: u32, query: u32, flag
     true
 }
 
-/// The port's own words `words` for the render side (the new lighting's camera and sun,
-/// `crate::d3d9real`'s) as entries of this thread's open section of `this`: true; false, with
-/// nothing done, without one (the caller records them as commands).
-pub(crate) fn words(e: &mut Engine, this: u32, words: &[(u32, [u32; 16])]) -> bool {
-    if !engine_core::native_draw::in_section() {
-        return false;
-    }
-    let Some(p) = parts(raw!(e), Ptr::new(this)) else {
-        return false;
-    };
-    for (state, m) in words {
-        p.n.rec.words(*state, m);
-    }
-    p.n.entry(WORDS, words.len() as u64);
-    true
-}
-
 /// Tests: the device's `Clear(flags)` of the whole viewport taken by this thread's section of
 /// `this` with the sun shadows on and a sunny exterior camera (its words first), as a run with the
 /// new lighting takes it ([`clear`]).

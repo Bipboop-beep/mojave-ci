@@ -1592,7 +1592,7 @@ pub fn clear_flags_10(e: &mut Engine, this: Ptr, mask: u32) {
 }
 
 // Typed from 00628f90
-/// Warps an out-of-bounds rigid body (or its constraint group) to a valid location, honoring JIP seam `00629006`.
+/// Warps an out-of-bounds rigid body (or its constraint group) to a valid location.
 pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, out: u32) {
     if reference == 0 {
         return;
@@ -1612,23 +1612,8 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
             dispatch::scene::loaded_handle(e, Ptr::new(reference))
         );
         let collidable = engine_core::typed_call!(crate::env::FAMILY, 0x0062_b4e0, crate::env::shape::collidable_reference(e, crate::word_as(model))).addr();
-        let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x0062_9006, &[collidable])
-        } else {
-            None
-        };
-        match jip {
-            Some(0) => {}
-            Some(_) => return,
-            None => {
-                typed_call!(
-                    leaf::FAMILY,
-                    0x0068_15c0,
-                    leaf::same_word(e, at(0x28))
-                );
-                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_ded0, crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(at(0x70))));
-            }
-        }
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x28)));
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_ded0, crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(at(0x70))));
         e.vcall(reference, 0xf4, &args![at(0x70)]);
         typed_call!(
             dispatch::FAMILY,

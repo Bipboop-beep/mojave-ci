@@ -879,8 +879,8 @@ static SCENE_LIGHT_STRENGTH: std::sync::atomic::AtomicU32 = std::sync::atomic::A
 /// `d3d9_wgpu::scene_light::STRENGTH_RANGE`). The frame's camera and sun, as `read` finds them in
 /// the game, are recorded for the backend where the world is drawn and nothing after it yet: at
 /// the frame draw's port-added point ([`engine_core::world_drawn`], first and third person) and at
-/// each depth-only `Clear` (the game's, before its first-person arms, or the point in its place
-/// when JIP skips it; the device runs the step once a frame, at the first). Never called while off: nothing is then read or recorded.
+/// each depth-only `Clear` (the game's, before its first-person arms; the device runs the step once
+/// a frame, at the first). Never called while off: nothing is then read or recorded.
 pub fn want_scene_light(read: fn(&Engine) -> Option<SceneView>, strength: f32) {
     d3d9_wgpu::scene_light::enable(true);
     SCENE_LIGHT_STRENGTH.store(
@@ -889,14 +889,13 @@ pub fn want_scene_light(read: fn(&Engine) -> Option<SceneView>, strength: f32) {
     );
     let _ = SCENE_LIGHT.set(read);
     engine_core::world_drawn::install(world_drawn);
-    engine_core::world_drawn::install_depth_clear_skipped(depth_clear_skipped);
 }
 
 /// The new lighting switchable while playing (`d3d9_wgpu::scene_light::allow_switch`; the run's
 /// choice `start`, `host::fixes::Choice::ambient_occlusion` and `sun_shadows`, on wgpu only),
 /// before the game makes its device: the reader `read` (the game's camera and sun, the sun light's
-/// way while the sun shadows are on) and both parts' points are installed whatever the start, and
-/// each frame records the words of the parts it has on ([`d3d9_wgpu::scene_light::enabled`],
+/// way while the sun shadows are on) and the frame draw's point are installed whatever the start,
+/// and each frame records the words of the parts it has on ([`d3d9_wgpu::scene_light::enabled`],
 /// [`d3d9_wgpu::sun_shadow::enabled`]; none while both are off, so the frame is what it was). The
 /// player's switch (Shift+F11) takes effect at the game's next `Present` ([`present`]: the parts
 /// turned for the frames after it, and recorded for the device right after it). The ambient
@@ -915,7 +914,6 @@ pub fn want_lighting_switch(
     );
     let _ = SCENE_LIGHT.set(read);
     engine_core::world_drawn::install(world_drawn);
-    engine_core::world_drawn::install_depth_clear_skipped(depth_clear_skipped);
 }
 
 /// Whether the sun shadows draw this frame: wgpu draws ([`wgpu_draws`]) and the frame has them on
@@ -948,51 +946,6 @@ fn world_drawn(e: &mut Engine) {
     }
 }
 
-/// The depth-only clear skipped (`engine_core::world_drawn::depth_clear_skipped`: JIP's
-/// `ToggleDepthClear 0`; installed by [`want_scene_light`], [`want_sun_shadows`] and
-/// [`want_lighting_switch`]): the marks the clear gives ([`world_drawn_marks`]) on the game's
-/// device, under the device lock, so the first-person arms and weapon after it still neither cast
-/// nor take the sun's shadows. Nothing while the frame has neither part on.
-fn depth_clear_skipped(e: &mut Engine) {
-    if let Some(read) = frame_reader() {
-        depth_clear_skipped_lit(e, read);
-    }
-}
-
-/// [`depth_clear_skipped`] with the reader `read` (none before the game has its device or a
-/// stream for it, as at the clear).
-fn depth_clear_skipped_lit(e: &mut Engine, read: fn(&Engine) -> Option<SceneView>) {
-    let _device = engine_core::real_threads::device_guard(e);
-    // The backend's device and its stream read without a boundary (neither is a native section's
-    // state), so inside a section the words land among its draws as `native::words` writes them.
-    let this = {
-        let held = crate::device_held(e);
-        let r = &mut crate::device_raw(&mut e.device, held).real;
-        let Some(this) = r.devices.first().map(|(d, _)| *d) else {
-            return;
-        };
-        if stream_of(r, this).is_none() {
-            return;
-        }
-        this
-    };
-    world_drawn_marks(e, this, read);
-}
-
-/// What the game's depth-only clear marks (the world drawn, the first-person arms next): the
-/// frame's camera and sun for the new lighting, then with the sun shadows on
-/// ([`want_sun_shadows`]) the camera's rotation and place and the sun, after the frustum (none
-/// without a sun); draws after it (the first-person arms and weapon) neither cast nor take the
-/// shadows. Inside a native section of `this` on this thread the words are its packets' entries
-/// (stage 2, PR 2.0: in order among its draws, no boundary), else commands.
-fn world_drawn_marks(e: &mut Engine, this: u32, read: fn(&Engine) -> Option<SceneView>) {
-    let words = marks_words(e, read);
-    if words.is_empty() || super::d3d9device::native::words(e, this, &words) {
-        return;
-    }
-    record_words(e, this, &words);
-}
-
 /// The port's words `words` recorded on the device `this` (`SetTransform`s of their numbers).
 fn record_words(e: &mut Engine, this: u32, words: &[(u32, [u32; 16])]) {
     for (state, m) in words {
@@ -1008,9 +961,11 @@ fn record_words(e: &mut Engine, this: u32, words: &[(u32, [u32; 16])]) {
     }
 }
 
-/// The words [`world_drawn_marks`] records: the frame's camera and sun for the new lighting
-/// ([`scene_light_words`]), then with the sun shadows on the sun shadows' frame (none without a
-/// sun).
+/// What the game's depth-only clear marks (the world drawn, the first-person arms next): the
+/// frame's camera and sun for the new lighting ([`scene_light_words`]), then with the sun shadows
+/// on ([`want_sun_shadows`]) the camera's rotation and place and the sun, after the frustum (none
+/// without a sun); draws after it (the first-person arms and weapon) neither cast nor take the
+/// shadows.
 fn marks_words(e: &Engine, read: fn(&Engine) -> Option<SceneView>) -> Vec<(u32, [u32; 16])> {
     let mut words = Vec::new();
     let view = read(e);
@@ -1097,14 +1052,12 @@ fn scene_light_words(view: Option<&SceneView>) -> Option<[u32; 16]> {
 
 /// Turns the sun shadows on (`d3d9_wgpu::sun_shadow`; the run's choice,
 /// `host::fixes::Choice::sun_shadows`), before the game makes its device: at each depth-only
-/// `Clear` (or the frame's point in its place when JIP skips it,
-/// `engine_core::world_drawn::depth_clear_skipped`) the frame's camera (the new lighting's words) and then its rotation, place and sun, as
-/// `read` finds them in the game, are recorded for the backend. Never called while off: nothing is
-/// then read or recorded for them.
+/// `Clear` the frame's camera (the new lighting's words) and then its rotation, place and sun, as
+/// `read` finds them in the game, are recorded for the backend. Never called while off: nothing
+/// is then read or recorded for them.
 pub fn want_sun_shadows(read: fn(&Engine) -> Option<SceneView>) {
     d3d9_wgpu::sun_shadow::enable(true);
     let _ = SCENE_LIGHT.set(read);
-    engine_core::world_drawn::install_depth_clear_skipped(depth_clear_skipped);
 }
 
 /// `CreateWindowExA` made the modelled window `handle` (a child of `parent` when that is not
@@ -1729,13 +1682,6 @@ pub(crate) fn query_answers_for_tests(
 #[cfg(test)]
 pub(crate) fn query_ends_for_tests(e: &mut Engine, query: u32) -> Option<u64> {
     real(e).query_ends.get(&query).copied()
-}
-
-/// Tests: JIP's skipped depth clear's marks ([`depth_clear_skipped`]) with the sun shadows on and
-/// a sunny exterior camera ([`with_sun_for_tests`]).
-#[cfg(test)]
-pub(crate) fn depth_clear_skipped_sunny_for_tests(e: &mut Engine) {
-    with_sun_for_tests(|sunny| depth_clear_skipped_lit(e, sunny));
 }
 
 /// The rectangle at `at` (left, top, right, bottom), none for a null pointer.
@@ -4570,75 +4516,6 @@ mod tests {
         }
         d3d9_wgpu::sun_shadow::enable(false);
         TEST_WGPU_DRAWS.with(|d| d.set(None));
-    }
-
-    /// JIP's `ToggleDepthClear 0` skips the game's depth-only clear; the frame then reaches
-    /// `engine_core::world_drawn::depth_clear_skipped` in its place, whose hook records the same
-    /// marks as the clear, in the same order and with the same words: the new lighting's camera,
-    /// then the sun shadows' frame (`d3d9_wgpu::sun_shadow::STATE`, on which the device closes the
-    /// frame's casters: the first-person arms and weapon drawn after it neither cast nor take the
-    /// shadows); only the clear itself is missing. The sun shadows off: the camera only. Nothing
-    /// before the game has its device; never asked for in this binary: the point records nothing.
-    #[test]
-    fn a_skipped_depth_clear_still_marks_the_world_drawn() {
-        const DEVICE: u32 = 0x1000;
-        type Seen = std::sync::Arc<std::sync::Mutex<Vec<(u32, Vec<u32>)>>>;
-        struct Words(Seen);
-        impl d3d9_stream::Backend for Words {
-            fn execute(&mut self, cmd: Cmd<Data<'_>>) -> Reply {
-                let seen = match &cmd {
-                    Cmd::SetTransform { state, matrix, .. } => (*state, matrix.to_words().to_vec()),
-                    Cmd::Clear { flags, .. } => (*flags, Vec::new()),
-                    _ => (0, Vec::new()),
-                };
-                self.0.lock().unwrap().push(seen);
-                Reply::None
-            }
-        }
-        fn sunny(_: &Engine) -> Option<SceneView> {
-            Some(SceneView {
-                frustum: [-0.7, 0.7, 0.4, -0.4, 5.0, 5000.0],
-                ortho: false,
-                rotate: [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
-                position: [100.0, 200.0, 300.0],
-                to_sun: Some([0.2, -0.1, 0.9]),
-                sun_colour: [1.0, 0.9, 0.8],
-                interior: false,
-                world: 0x0013_b308,
-            })
-        }
-        // The switch held for the whole test: its off case too reads the run's switch.
-        let _switch = SUN_SWITCH.lock().unwrap_or_else(|p| p.into_inner());
-        let seen: Seen = std::sync::Arc::default();
-        let mut e = Engine::new();
-        real(&mut e).stream = Some(Stream::direct(Box::new(Words(std::sync::Arc::clone(
-            &seen,
-        )))));
-        let take = || std::mem::take(&mut *seen.lock().unwrap());
-        // No device yet: nothing.
-        depth_clear_skipped_lit(&mut e, sunny);
-        assert!(take().is_empty());
-        real(&mut e).devices.push((DEVICE, None));
-        let light = d3d9_wgpu::scene_light::STATE;
-        let sun = d3d9_wgpu::sun_shadow::STATE;
-        d3d9_wgpu::sun_shadow::enable(true);
-        clear_lit(&mut e, DEVICE, 0, 0, 2, 0, 0, 0, 0, Some(sunny));
-        let cleared = take();
-        depth_clear_skipped_lit(&mut e, sunny);
-        let skipped = take();
-        d3d9_wgpu::sun_shadow::enable(false);
-        let states = |got: &[(u32, Vec<u32>)]| got.iter().map(|(s, _)| *s).collect::<Vec<_>>();
-        assert_eq!(states(&cleared), [light, sun, 2]);
-        assert_eq!(states(&skipped), [light, sun]);
-        assert_eq!(skipped[..], cleared[..2]);
-        // The sun shadows off: the camera only, as at the clear.
-        depth_clear_skipped_lit(&mut e, sunny);
-        assert_eq!(states(&take()), [light]);
-        // Never asked for in this binary: the point records nothing.
-        assert!(SCENE_LIGHT.get().is_none());
-        engine_core::world_drawn::depth_clear_skipped(&mut e);
-        depth_clear_skipped(&mut e);
-        assert!(take().is_empty());
     }
 
     /// The frame draw's point where the world is drawn (`engine_core::world_drawn`, first and

@@ -1974,8 +1974,8 @@ impl Drop for KernelGuard {
 }
 
 /// The kernel lock for code outside the platform's imports that reaches the platform layer's
-/// state (`Kernel::platform`): the mod files seam (`crate::mod_files`), which the extenders'
-/// commands call on main, where game code runs without the lock. Held until the guard drops;
+/// state or the kernel's objects from a place where game code runs without the lock
+/// (`crate::units::platform::wait_without_taking`). Held until the guard drops;
 /// `None` without real threads, where one game thread runs at a time. Re-entrant. Never hold it
 /// across a call into game code, and never take it inside the device lock.
 #[track_caller]

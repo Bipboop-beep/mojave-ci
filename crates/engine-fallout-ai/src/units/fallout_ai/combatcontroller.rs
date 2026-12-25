@@ -3360,7 +3360,7 @@ mod tests {
     fn at_h16_init(e: &mut Engine, a: &[u32]) -> Option<u32> {
         let before = e.call_log.as_ref().map_or(0, Vec::len);
         H16_ASKED.with(|s| s.borrow_mut().push((0x0097_d71f, a.to_vec(), before)));
-        // What JIP's hook writes; the port's handler is the jip crate's.
+        // What JIP's hook writes (no crate of this build has a handler for it).
         e.mem.set_u32(a[1] + 0x188, 0x24);
         None
     }

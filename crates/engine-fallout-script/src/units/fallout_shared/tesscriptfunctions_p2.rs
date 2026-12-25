@@ -11570,8 +11570,7 @@ mod tests {
     /// seam's asks).
     fn play_sound_3d_jip(
         word: u32,
-        handler: Option<fn(&mut Engine, &[u32]) -> Option<u32>>,
-        render_state: Option<u32>,
+        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
     ) -> (u32, Vec<Vec<u32>>, usize, Vec<Vec<u32>>) {
         G34_ASKED.with(|s| s.borrow_mut().clear());
         let mut e = engine_c();
@@ -11581,28 +11580,8 @@ mod tests {
         let to_position = answering(&mut e, position);
         let to_object = answering(&mut e, 0x0a00_0333);
         let reference = reference_with(&mut e, &[(0x1d0, to_object), (0x1f4, to_position)], 1);
-        if let Some(node) = render_state {
-            let state = e.mem.alloc(0x20);
-            e.mem.set_u32(state + 0x10, 0x1111_1111);
-            e.mem.set_u32(state + 0x14, node);
-            e.mem.set_u32(state + 0x18, 0x2222_2222);
-            e.mem.set_u32(reference + 0x64, state);
-        }
-        match handler {
-            Some(h) => {
-                e.set_jip_patches(word);
-                e.on_site_for_test(0x005c_240d, h);
-            }
-            None => {
-                e.register(0x00fd_f088, |_, _| Ret {
-                    eax: 0xffff_ffff,
-                    ..Ret::default()
-                });
-                e.register(0x0061_a310, |_, _| Ret::default());
-                jip::test_support::install_into(&mut e);
-                jip::game_patches::set_row(&mut e, true);
-            }
-        }
+        e.set_jip_patches(word);
+        e.on_site_for_test(0x005c_240d, handler);
         parse_gives(&mut e, true, &[form]);
         start_log(&mut e);
         assert!(run(&mut e, 0x005c_22f0, script(reference)));
@@ -11631,25 +11610,15 @@ mod tests {
         use engine_core::extend::jip_patches;
         let on = jip_patches::INSTALLED | jip_patches::FIXES;
         for word in [0, jip_patches::INSTALLED] {
-            let (_, follow, plays, asked) = play_sound_3d_jip(word, Some(g34_node), None);
+            let (_, follow, plays, asked) = play_sound_3d_jip(word, g34_node);
             assert_eq!((follow, plays), (vec![vec![0x0a00_0333]], 1), "{word:x}");
             assert!(asked.is_empty(), "{word:x}");
         }
-        let (reference, follow, plays, asked) = play_sound_3d_jip(on, Some(g34_node), None);
+        let (reference, follow, plays, asked) = play_sound_3d_jip(on, g34_node);
         assert_eq!((follow, plays), (vec![vec![0x0b00_0444]], 1));
         assert_eq!(asked, vec![vec![reference]]);
-        let (reference, follow, plays, asked) = play_sound_3d_jip(on, Some(g34_none), None);
+        let (reference, follow, plays, asked) = play_sound_3d_jip(on, g34_none);
         assert_eq!((follow, plays), (vec![vec![0x0a00_0333]], 1));
         assert_eq!(asked, vec![vec![reference]]);
-    }
-
-    /// G34 with JIP's real handler: the render state's root node (+0x14); no render state: the
-    /// slot's object.
-    #[test]
-    fn jip_g34_real_handler_reads_the_render_state() {
-        let (_, follow, plays, _) = play_sound_3d_jip(0, None, Some(0x0c00_0555));
-        assert_eq!((follow, plays), (vec![vec![0x0c00_0555]], 1));
-        let (_, follow, _, _) = play_sound_3d_jip(0, None, None);
-        assert_eq!(follow, vec![vec![0x0a00_0333]]);
     }
 }

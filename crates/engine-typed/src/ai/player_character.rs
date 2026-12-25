@@ -1185,22 +1185,10 @@ pub fn fn_0093b7a0(
     {
         return;
     }
-    let mut amount = amount;
     let before = if actor_value == 0x10 {
         let owner = this.addr().wrapping_add(ACTOR_VALUE_OWNER_BASE);
         let current = e.vcall(owner, 0xc, &args![0x10u32]).f32();
         let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f32();
-        // The seam at `0x0093B80A` (JIP LN NVSE's PlayerMinHealth): words the health and the
-        // change (`f32` bits); an answer is the change to make instead. JIP patches at that
-        // address, before the exe's two health reads; the seam sits after them because JIP's
-        // hook makes the same two reads (the current health, then the maximum: it calls the
-        // player's own `0x93ACB0` and `0x93AD60`, what these two virtual calls reach for the
-        // player: slots `+0xC` and `+0x20` of its actor value vtable `0x0108A974`), so the calls and their order are the same either way.
-        if e.hook_users(engine_core::extend::Hook::PlayerMinHealth) != 0 {
-            if let Some(bits) = e.site(0x0093_b80a, &[current.to_bits(), amount.to_bits()]) {
-                amount = f32::from_bits(bits);
-            }
-        }
         to_float(current as f64 / maximum as f64)
     } else {
         1.0
@@ -1590,11 +1578,6 @@ pub fn player_character_handle_position_player_request(
                 target = e
                     .get(request, PositionPlayerRequest::fast_travel_target)
                     .addr();
-            }
-            // The seam at `0x0093BF22` (JIP LN NVSE's PCFastTravel), before the move: words the
-            // target; the answer is not used.
-            if e.hook_users(engine_core::extend::Hook::PCFastTravel) != 0 {
-                e.site(0x0093_bf22, &[target]);
             }
             let player = e.global::<u32>(PLAYER_SINGLETON);
             typed_call!(
@@ -6404,18 +6387,7 @@ pub fn player_character_ammo_swap_helper(
     if first_entry == 0 {
         return;
     }
-    // Seam (JIP LN NVSE's InitRockItLauncher, `RILAmmoFixHook` jumped to from `0x946310` in place
-    // of the second slot `0x148` call): words: the entry the first call gave; an answer is the
-    // entry used (0 for JIP's Rock-It Launcher: no ammo swap). Asked only while JIP is installed.
-    let jip_entry = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0094_6310, &[first_entry])
-    } else {
-        None
-    };
-    let equipped = match jip_entry {
-        Some(entry) => entry,
-        None => e.vcall(process, 0x148, &args![]).u32(),
-    };
+    let equipped = e.vcall(process, 0x148, &args![]).u32();
     let weapon = if equipped != 0 {
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, equipped))
     } else {
@@ -8149,8 +8121,8 @@ fn apply_look_input(
     .f64();
     let time_step = (x87_step(animation_scale) * time_step as f64).single();
     // The dead zone of the four stick tests below: the exe's `0x21f1` (immediates `0x9455F5`,
-    // `0x945644`, `0x9456F0`, `0x945710`) unless JIP LN NVSE's `SetDeadZoneRS` rewrote them.
-    let dead_zone = e.pad_dead_zone_right();
+    // `0x945644`, `0x9456F0`, `0x945710`).
+    let dead_zone: i32 = 0x21f1;
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
@@ -8402,15 +8374,7 @@ fn apply_look_input(
         pitch = 0;
         zoom = 0;
     }
-    // Seam (JIP's ToggleVanityWheel, `SafeWrite8(0x945A29, ..)`: the zoom test's `JNP` at
-    // `0x945A28` made a `JNS`, always taken, while the wheel is off): no words; an answer of 1
-    // skips the zoom block as if no zoom were read. Asked only while JIP is installed.
-    let wheel_off = zoom != 0
-        && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0094_5a28, &[])
-            .is_some_and(|answer| answer & 0xff != 0);
     if zoom != 0
-        && !wheel_off
         && typed_call!(
             crate::ai::FAMILY,
             0x0096_7ae0,
@@ -12832,14 +12796,7 @@ fn camera_distance_in_frame(
         .into_ret()
         .u8()
             != 0;
-        // Seam (JIP's ToggleCameraCollision, `SafeWrite8(0x94A34E, ..)`: the `JZ` after the pick
-        // made a `JMP` while collision is off): no words, asked after the pick; an answer of 1
-        // leaves the camera's distance as if nothing were hit. Asked only while JIP is installed.
-        let collision_off = hit_something
-            && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0094_a34e, &[])
-                .is_some_and(|answer| answer & 0xff != 0);
-        if hit_something && !collision_off {
+        if hit_something {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_78c0,

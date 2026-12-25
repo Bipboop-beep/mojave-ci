@@ -1,5 +1,4 @@
 use super::{assign_scene_pointer, coordinate_from_word, held, queue_texture, stream_object};
-use engine_core::extend::Hook;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
@@ -7,10 +6,9 @@ use super::calls::{
     ALPHA_PROPERTY_TYPE, ALPHA_SET_TEST_FUNCTION, BS_STREAM_DESTRUCT, BYTE_AT_24,
     CELL_ALL_3D_FADING_IN, GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
     GEOMETRY_SET_CONSISTENCY, LIST_APPEND, LIST_REMOVE_ITEM, LOD_OBJECTS_OBJECT,
-    LOD_PATH_HOOK_SITE, LOD_SHAPES_PREPARED_SITE, NI_ALPHA_PROPERTY_CONSTRUCT,
-    NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING,
-    RENDERER, SHADER_ID, SHADER_PROPERTY_TYPE, SPRINTF_S, STREAM_CONSTRUCT,
-    WORLD_GET_CELL_FROM_WORLD_COORD,
+    LOD_SHAPES_PREPARED_SITE, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
+    NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING, RENDERER, SHADER_ID,
+    SHADER_PROPERTY_TYPE, SPRINTF_S, STREAM_CONSTRUCT, WORLD_GET_CELL_FROM_WORLD_COORD,
 };
 use super::layout::*;
 use super::{call_loaded_list, init_update_data, world_names};
@@ -679,32 +677,7 @@ pub fn construct_load_task(
         let world_space = e.get(this, Task::world).addr();
         let x16 = crt::low_half(x);
         let y16 = crt::low_half(y);
-        let swapped = stinger == 0
-            && high_priority == 0
-            && e.hook_users(Hook::MakeObjLODPath) != 0
-            && e.site(LOD_PATH_HOOK_SITE, &[world_space, level, x, y, name])
-                .is_some();
-        if swapped {
-            if typed_call!(
-                crate::game_update::FAMILY,
-                0x0045_6a20,
-                crate::game_update::tes_helpers::file_finder_exist(
-                    e,
-                    name,
-                    NO_PATH_OUTPUT,
-                    DEFAULT_FILE_SEARCH_FLAGS,
-                    u32::MAX
-                )
-            ) == 0
-            {
-                let world_space = e.get(this, Task::world).addr();
-                typed_call!(
-                    FAMILY,
-                    0x006f_55f0,
-                    block_path(e, name, world_space, level, x16, y16)
-                );
-            }
-        } else if stinger == 0 {
+        if stinger == 0 {
             let post_apocalypse = flag != 0 || {
                 let player: u32 = e.global(PLAYER);
                 typed_call!(

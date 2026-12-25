@@ -1,7 +1,6 @@
 //! The unpacker of queued tasks: every tag with what it hands on, and the branches inside the tags
 //! that have some.
 use super::answers::*;
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -463,24 +462,16 @@ fn script_commands_put_off() {
     .assert_same();
 }
 
-/// Tag 43 is nothing in the game, and JIP LN NVSE's queued command call while that is installed.
+/// Tag 43 is nothing in the game.
 #[test]
-fn queued_command_call() {
+fn tag_43_does_nothing() {
     Diff::new(entry!(
         0x0087_b990,
         unpack::task_queue_interface_task_unpack_func(Ptr)
     ))
     .unpacker()
-    .inputs(&[Input::Flag])
-    .setup(|e, case| {
+    .setup(|e, _| {
         world(e, 0);
-        if case.word(0) != 0 {
-            e.set_jip_patches(jip_patches::INSTALLED);
-        }
-        e.on_site_for_test(0x0087_ce34, |e, a| {
-            e.mem.set_u32(a[0] + 0x1c, 0x0301_ce34);
-            None
-        });
         vec![block(e, 0x20, &[43, 0x0301_0004])]
     })
     .run()

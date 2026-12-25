@@ -10,8 +10,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// initialisation (bit 0 at `011ca214`).
 const LAST_POSITION: u32 = 0x011c_a208;
 const LAST_POSITION_INITIALIZED: u32 = 0x011c_a214;
-/// JIP's seam at this function's first byte (JIP MiniMap's `RET`).
-const JIP_SEEN_BITS_RET: u32 = 0x0055_5c20;
 /// `FLT_MAX` (`float`).
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// `4096.0` (`double`): one exterior cell.
@@ -36,11 +34,6 @@ fn int_to_float(value: i32) -> u32 {
 // Typed from 00555c20
 /// Updates the local map's seen data around the player.
 pub fn fn_00555c20(e: &mut Engine) {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(JIP_SEEN_BITS_RET, &[]).is_some()
-    {
-        return;
-    }
     let guard = e.global::<u32>(LAST_POSITION_INITIALIZED);
     if guard & 1 == 0 {
         e.set_global(LAST_POSITION_INITIALIZED, guard | 1);

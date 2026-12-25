@@ -127,7 +127,6 @@ const DOUBLE_HALF: u32 = 0x0101_1588;
 const DOUBLE_CELL_SIZE: u32 = 0x0101_7a10;
 const FLOAT_CELL_EXTENT: u32 = 0x0101_7a3c;
 const FLOAT_CELL_EXTENT_SMALL_GRID: u32 = 0x0101_7a38;
-const JIP_SMALL_GRID_TEST: u32 = 0x0045_2737;
 const LOADING_AREA_QUEUED_CELLS: u32 = 0x0101_7a18;
 const LOADING_AREA_UNLOADED_CELLS: u32 = 0x0101_79e8;
 const SCRIPT_CONTEXT: u32 = 0x011d_df38;
@@ -480,12 +479,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     let offset_y = position_y.wrapping_sub(grid_y.wrapping_shl(12).wrapping_add(0x800));
     let mut extent: f32 = e.global(FLOAT_CELL_EXTENT);
     let grids = setting_uint(e, SETTING_GRIDS_TO_LOAD);
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(JIP_SMALL_GRID_TEST, &[grids])
-    } else {
-        None
-    };
-    if jip.map_or(grids == 3, |small| small != 0) {
+    if grids == 3 {
         extent = e.global(FLOAT_CELL_EXTENT_SMALL_GRID);
     }
     let distance_x = typed_call!(

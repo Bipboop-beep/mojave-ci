@@ -1134,28 +1134,14 @@ pub fn quest_stage_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0060fb60` with `force` on every non-null item of the stage's item list. The walk stops at
 /// a null node.
 pub fn quest_stage_mark_done(e: &mut Engine, this: Ptr, quest: Ptr, force: u8) {
-    // The seam at `0x0060F4A9` (JIP LN NVSE's SetQuestStage), in place of the done tests: an
-    // answer of 0 stops, any other answer goes on.
-    let answer = if e.hook_users(engine_core::extend::Hook::SetQuestStage) != 0 {
-        e.site(0x0060_f4a9, &[this.addr(), quest.addr()])
-    } else {
-        None
-    };
-    match answer {
-        Some(0) => return,
-        Some(_) => {}
-        None => {
-            if (typed_call!(
-                crate::scripts::FAMILY,
-                0x005d_c960,
-                crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(this))
-            ) != 0)
-                && (quest.is_null()
-                    || !typed_call!(FAMILY, 0x0060_d5e0, quest_data_bit_3(e, quest)))
-            {
-                return;
-            }
-        }
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_c960,
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(this))
+    ) != 0)
+        && (quest.is_null() || !typed_call!(FAMILY, 0x0060_d5e0, quest_data_bit_3(e, quest)))
+    {
+        return;
     }
     e.mem.set_u8(this.addr() + 1, 1);
     let mut node = engine_core::typed_call!(

@@ -5378,13 +5378,7 @@ pub fn remove_items(
                                 ) as i16 as i32;
                                 set_entry_number(e, entry, held.wrapping_mul(-1));
                             }
-                            {
-                                let _caller = e.mark_caller_word(
-                                    engine_core::extend::Hook::MarkScriptEvent,
-                                    actor,
-                                );
-                                e.call(SET_ACTION_FLAG, &args![actor, split, 4u32]);
-                            }
+                            e.call(SET_ACTION_FLAG, &args![actor, split, 4u32]);
                             item_count = count;
                             count -= count;
                         } else {
@@ -5438,13 +5432,7 @@ pub fn remove_items(
                                 };
                             }
                             extra_item = 0;
-                            {
-                                let _caller = e.mark_caller_word(
-                                    engine_core::extend::Hook::MarkScriptEvent,
-                                    actor,
-                                );
-                                e.call(SET_ACTION_FLAG, &args![actor, split, 4u32]);
-                            }
+                            e.call(SET_ACTION_FLAG, &args![actor, split, 4u32]);
                             if engine_core::typed_call!(
                                 crate::forms::FAMILY,
                                 0x004b_ca60,

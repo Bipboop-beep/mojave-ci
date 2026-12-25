@@ -4,7 +4,8 @@
 //! `DumpEventHandlers`, `IsEventHandlerFirst`/`Last`, `GetHigher`/`LowerPriorityEventHandlers`, on
 //! [`crate::events`].
 //!
-//! Not here yet: JIP's LN events behind `SetEventHandler` (`GetLNEventMask`, with JIP, I-13), and
+//! JIP's LN events behind `SetEventHandler` (`GetLNEventMask`) are asked only where a JIP has given
+//! them (`ln_event`; no crate of this build does). Not here yet:
 //! `GetCurrentEventName`'s `set ... to` target (`ExtractSetStatementVar`, with the script
 //! analyser, I-14): in a `set` statement its string is a temporary, as in xNVSE when that read
 //! fails; in an expression (`let`, `eval`) it is xNVSE's.

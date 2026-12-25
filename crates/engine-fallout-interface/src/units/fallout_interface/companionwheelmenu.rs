@@ -746,10 +746,9 @@ pub fn companion_wheel_menu_do_idle(e: &mut Engine, this: Ptr<CompanionWheelMenu
     };
     // The code starts the stick's x and y at 0.0 and goes on only after reading them (FILD
     // of the words, FSTP to floats).
-    // The dead zone: the exe's `0x1ea9` (immediates `0x755552`, `0x755569`) unless JIP LN NVSE's
-    // `SetDeadZoneLS` rewrote them.
+    // The dead zone: the exe's `0x1ea9` (immediates `0x755552`, `0x755569`).
     let moved = manager_ready(e) && manager_ready(e) && {
-        let threshold = e.pad_dead_zone_left();
+        let threshold: i32 = 0x1ea9;
         let first = i32::from(e.mem.u16(STICK_Y) as i16);
         e.call(ABS, &args![first]).i32() > threshold || {
             let second = i32::from(e.mem.u16(STICK_OTHER) as i16);
@@ -2548,16 +2547,15 @@ mod n087_tests {
         assert_eq!(calls(&r.e, RT_DYNAMIC_CAST).len(), 16);
     }
 
-    /// The stick test compares with the engine's left dead zone (the exe's `0x1ea9` until JIP's
-    /// `SetDeadZoneLS` moves it: immediates `0x755552`, `0x755569`): moved to 20000, a stick at
-    /// -20000 and 1000 gives no angle; at 19999 it does again, from the first word or the second.
+    /// The stick test compares with the left dead zone (`0x1ea9` at `0x755552` and `0x755569`): a
+    /// stick at it gives no angle, one past it does, from the first word or the second.
     #[test]
-    fn do_idle_reads_the_moved_dead_zone() {
-        for (dead_zone, y, x, turns) in [
-            (20000, -20000i16, 1000i16, false),
-            (19999, -20000, 1000, true),
-            (19999, 100, -20000, true),
-            (20000, 100, -20000, false),
+    fn do_idle_reads_the_stick_past_its_dead_zone() {
+        for (y, x, turns) in [
+            (-0x1ea9i16, 1000i16, false),
+            (-0x1eaa, 1000, true),
+            (100, -0x1eaa, true),
+            (100, -0x1ea9, false),
         ] {
             let mut r = rig();
             let menu = r.menu;
@@ -2572,12 +2570,11 @@ mod n087_tests {
             r.e.register(MATH_005DC330, |_, a| {
                 f64::from(f32::from_bits(a[0])).into_ret()
             });
-            r.e.set_pad_dead_zone_left(dead_zone);
             r.e.call(0x0075_5480, &args![menu]);
             assert_eq!(
                 calls(&r.e, RT_DYNAMIC_CAST).len(),
                 if turns { 16 } else { 0 },
-                "{dead_zone} {y} {x}"
+                "{y} {x}"
             );
         }
     }

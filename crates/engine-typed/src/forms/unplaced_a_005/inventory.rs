@@ -1,7 +1,7 @@
 //! `TESObjectREFR` inventory and container helper methods (`00574900` to `00575590`).
 //!
-//! Preserves all xNVSE and JIP LN NVSE hook points (`e.site(0x0057_515a, ...)` and
-//! `e.mark_caller_word(Hook::MarkScriptEvent, ...)`). No floating-point operations are present.
+//! Preserves xNVSE's hook point (`e.site(0x0057_515a, ...)`). No floating-point operations are
+//! present.
 
 use super::super::{
     actor_inventory, bgsammoform, component_queries, fields, inventory_stacks, operations, tesform,
@@ -11,7 +11,6 @@ use crate::{
     ai, ai_queries, cell_refs, crt, dispatch, draw, extra_data, interface, refr_3d, scene, scripts,
     sky,
 };
-use engine_core::extend::Hook;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
@@ -251,10 +250,7 @@ pub fn ref_equip_item(
             );
         }
     }
-    {
-        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item);
-        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 1u32]);
-    }
+    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 1u32]);
     typed_call!(
         FAMILY,
         0x004b_ffe0,
@@ -328,10 +324,7 @@ pub fn ref_pick_up_item(
         );
     }
     let item_list = extra_data_list(e, item.addr());
-    {
-        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item.addr());
-        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, item_list, 1u32]);
-    }
+    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, item_list, 1u32]);
     let changes = get_inventory_changes(e, this);
     let mut use_plain = true;
     if e.vcall(item.addr(), 0x224, &[]).bool() {
@@ -371,10 +364,7 @@ pub fn ref_pick_up_item(
                     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change));
                     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                     let first = e.mem.u32(slot);
-                    {
-                        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item.addr());
-                        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, first, 1u32]);
-                    }
+                    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, first, 1u32]);
                 }
             }
             typed_call!(
@@ -496,10 +486,7 @@ pub fn ref_pick_up_item(
                             e.vcall(temporary, 0x10, &args![1u32]);
                         }
                     }
-                    {
-                        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item.addr());
-                        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, list, 1u32]);
-                    }
+                    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, list, 1u32]);
                     typed_call!(
                         FAMILY,
                         0x004c_29a0,
@@ -589,10 +576,7 @@ pub fn ref_add_item(e: &mut Engine, this: Ptr, item: Ptr, extra_list: u32, count
             )
         );
     }
-    {
-        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item.addr());
-        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra_list, 1u32]);
-    }
+    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra_list, 1u32]);
     let changes = get_inventory_changes(e, this);
     typed_call!(
         FAMILY,
@@ -646,10 +630,7 @@ pub fn ref_remove_item(
             cell_refs::refr_animation::has_script_or_inventory(e, reference)
         );
     }
-    {
-        let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item.addr());
-        e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra_list, 4u32]);
-    }
+    e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra_list, 4u32]);
     let changes = get_inventory_changes(e, this);
     let result = typed_call!(
         FAMILY,
@@ -841,7 +822,6 @@ pub fn ref_unequip_item(e: &mut Engine, this: Ptr, item: u32, count: u32, extra:
                 0x0047_c850,
                 draw::shapes::answers_false(e, game)
             ) {
-                let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item);
                 e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 8u32]);
             }
             typed_call!(

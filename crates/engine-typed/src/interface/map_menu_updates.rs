@@ -3262,24 +3262,13 @@ pub fn map_menu_add_companion_markers(e: &mut Engine, this: Ptr<MapMenu>) {
     remove_map_children(e, this, 0x25);
     remove_map_children(e, this, 0x26);
     let player = e.mem.u32(PLAYER);
-    // The seam at the companions' call (`0x79EBA1`, ADR-0016): JIP LN NVSE's CreateMapMarkers
-    // hook answers its own list of references with map markers instead. While the hook has no
-    // user: one load, then the exe's call.
-    let jip_list = if e.hook_users(engine_core::extend::Hook::CreateMapMarkers) != 0 {
-        e.site(0x0079_eba1, &[player])
-    } else {
-        None
-    };
-    let mut node = match jip_list {
-        Some(list) => list,
-        None => typed_call!(
-            crate::forms::FAMILY,
-            0x005e_b7e0,
-            crate::forms::fields::bgsperk_member_address_at_5fc(e, crate::word_as(player))
-        )
-        .into_ret()
-        .u32(),
-    };
+    let mut node = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_b7e0,
+        crate::forms::fields::bgsperk_member_address_at_5fc(e, crate::word_as(player))
+    )
+    .into_ret()
+    .u32();
     while node != 0 {
         let companion = node_item(e, node);
         e.with_stack(0x38, |e, path| {

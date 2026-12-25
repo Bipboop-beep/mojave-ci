@@ -71,11 +71,11 @@
 //! default scans' tables (`0x41D0F6`, `0x41D212`, `0x41D25A`) and in the buffered save's and load's
 //! jump tables (`0x427F30`, `0x42C328`), while JIP is installed; the hotkey copy of
 //! `CopyListForReference` (`0x412675`), the owner test of `CompareListForContainer` (`0x41271E`)
-//! and the reference pointer setter's persistence test (`0x41C833`), with its fixes on. JIP wraps
-//! `GetCanNotWear` (`00418b10`), the wrapped family's, and xNVSE `0041af70` (the script lines
-//! family's): both stay out of this family and are called by address, as a wrapped member would
-//! send the whole family by address. No other extender replaces or patches these functions; xNVSE
-//! and JIP call the getters, the setters and `AddExtraCopy` by address, which reaches them here.
+//! and the reference pointer setter's persistence test (`0x41C833`), with its fixes on. xNVSE
+//! wraps `0041af70` (the script lines family's), which stays out of this family and is called by
+//! address, as a wrapped member would send the whole family by address. `GetCanNotWear`
+//! (`00418b10`) is the wrapped family's. No other extender replaces or patches these functions;
+//! xNVSE calls the getters, the setters and `AddExtraCopy` by address, which reaches them here.
 //!
 //! **Which thread.** Every thread that touches a list (main, the loaders, the AI threads), under
 //! the extra data lock as the exe takes it: [`Threads::Both`]. The floats are moved, not computed

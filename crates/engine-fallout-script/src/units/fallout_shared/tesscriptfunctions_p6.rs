@@ -8339,36 +8339,7 @@ mod tests {
         );
     }
 
-    /// JIP installed with its game patches row on (no settings file: JIP's defaults).
-    fn jip_fixes_on(e: &mut Engine) {
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        e.register(0x0061_a310, |_, _| Ret::default());
-        jip::test_support::install_into(e);
-        jip::game_patches::set_row(e, true);
-        assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
-    }
-
-    /// G03 with JIP's real handler: the console-used byte set, the achievement is unlocked.
-    #[test]
-    fn jip_g03_real_handler_unlocks() {
-        let mut e = engine();
-        let this_obj = object(&mut e);
-        let a = command(&mut e, this_obj);
-        e.register(AWARDS_QUERY_INSTANCE, |_, _| 0x6000u32.into_ret());
-        e.register(AWARDS_UNLOCK, |_, _| Ret::default());
-        parse_gives(&mut e, true, &[12]);
-        e.set_global(AWARDS_DISABLED, 1u8);
-        jip_fixes_on(&mut e);
-        start_log(&mut e);
-        assert!(e.call(0x005d_3b20, &args![a]).bool());
-        assert_eq!(calls(&e, AWARDS_UNLOCK), vec![vec![0x6000, 12]]);
-    }
-
-    /// The modifier `TriggerHitShader` triggers: the image space byte set, the exe's cache word
-    /// 0x5001, the game's form map holding 0x7777 under 0x162.
+    /// The modifier `TriggerHitShader` triggers.
     fn hit_shader_modifier(e: &mut Engine) -> u32 {
         let this_obj = object(e);
         let a = command(e, this_obj);
@@ -8386,51 +8357,24 @@ mod tests {
         e.set_global(IMAGE_SPACE_ENABLED, 1u8);
         e.set_global(CACHED_GET_HIT_MODIFIER, 0x5001u32);
         e.register(IMAGE_SPACE_MODIFIER_TRIGGER, |_, _| Ret::default());
-        // The form map (`*0x011C54C0`: hash size +4, buckets +8; an item's next +0, key +4,
-        // value +8): one bucket, 0x163 then 0x162.
-        let map = e.mem.alloc(0x40);
-        e.mem.set_u32(map + 4, 1);
-        e.mem.set_u32(map + 8, map + 0x10);
-        e.mem.set_u32(map + 0x10, map + 0x14);
-        e.mem.set_u32(map + 0x14, map + 0x24);
-        e.mem.set_u32(map + 0x18, 0x163);
-        e.mem.set_u32(map + 0x1c, 0x6666);
-        e.mem.set_u32(map + 0x24, 0);
-        e.mem.set_u32(map + 0x28, 0x162);
-        e.mem.set_u32(map + 0x2c, 0x7777);
-        e.set_global(0x011c_54c0, map);
         e
     }
 
-    /// G123 through `TriggerHitShader` (which calls `GetGetHit` by address, as the exe does): JIP
-    /// not installed, the exe's cached modifier; installed (the row off: JIP's own), the form
-    /// 0x162; in immortal mode 2 (JIP's hit effects off), none.
+    /// `TriggerHitShader` calls `GetGetHit` by address: the cached modifier while the image space
+    /// byte is set, none while it is clear.
     #[test]
-    fn jip_g123_trigger_hit_shader_gets_jips_modifier() {
+    fn trigger_hit_shader_triggers_the_cached_modifier() {
         let mut e = hit_shader_engine();
-        jip::test_support::install_into_as(&mut e, false);
         assert_eq!(hit_shader_modifier(&mut e), 0x5001);
-        let mut e = hit_shader_engine();
-        e.register(0x00fd_f088, |_, _| Ret {
-            eax: 0xffff_ffff,
-            ..Ret::default()
-        });
-        jip::test_support::install_into(&mut e);
-        assert_eq!(e.jip_patches() & jip_patches::FIXES, 0);
-        assert_eq!(hit_shader_modifier(&mut e), 0x7777);
-        jip::test_support::call(&mut e, 0x28ce, &[jip::test_support::int_arg(2)]);
-        assert_eq!(hit_shader_modifier(&mut e), 0);
         e.set_global(IMAGE_SPACE_ENABLED, 0u8);
-        jip::test_support::call(&mut e, 0x28ce, &[jip::test_support::int_arg(0)]);
         assert_eq!(hit_shader_modifier(&mut e), 0, "the byte off");
     }
 
-    /// O8 with JIP's real handler through `CExpression::Eval` (the forms crate's translation), the
-    /// operands compiled doubles: 7.5 / 0.0 keeps 7.5 where the exe stops the expression (error 4,
-    /// 0); a NaN is less than 2.5 for JIP (`comisd`: unordered), not for the exe.
+    /// `CExpression::Eval` (the forms crate's translation) with compiled doubles as operands: a
+    /// division by 0.0 stops the expression (error 4, 0); a NaN is not less than 2.5.
     #[test]
-    fn jip_o8_real_handler_through_expression_eval() {
-        let eval = |on: bool, left: f64, right: f64, op: &[u8]| -> f64 {
+    fn expression_eval_stops_at_a_division_by_zero_and_no_nan_is_less() {
+        let eval = |left: f64, right: f64, op: &[u8]| -> f64 {
             let mut e = engine();
             let ops: [&[u8]; 16] = [
                 b"(", b")", b"&&", b"||", b"<=", b"<", b">=", b">", b"==", b"!=", b"-", b"+", b"*",
@@ -8442,9 +8386,6 @@ mod tests {
                 e.mem.write(entry + 5, text);
             }
             e.register_double(0x005b_5e40, |_, _| Ret::default());
-            if on {
-                jip_fixes_on(&mut e);
-            }
             let this = e.mem.alloc(0x720);
             e.call(0x0059_3490, &args![this]);
             let mut bytes = vec![b' ', b'z'];
@@ -8461,9 +8402,8 @@ mod tests {
             )
             .f64()
         };
-        assert_eq!(eval(false, 7.5, 0.0, b"/"), 0.0);
-        assert_eq!(eval(true, 7.5, 0.0, b"/"), 7.5);
-        assert_eq!(eval(false, f64::NAN, 2.5, b"<"), 0.0);
-        assert_eq!(eval(true, f64::NAN, 2.5, b"<"), 1.0);
+        assert_eq!(eval(7.5, 0.0, b"/"), 0.0);
+        assert_eq!(eval(f64::NAN, 2.5, b"<"), 0.0);
+        assert_eq!(eval(1.5, 2.5, b"<"), 1.0);
     }
 }

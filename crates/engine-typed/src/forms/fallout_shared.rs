@@ -2215,7 +2215,6 @@ pub fn close_handle_4(e: &mut Engine, this: u32) {
 }
 
 /// The position of the last seen-data update and the guard word of its one-time initialisation.
-/// The player character pointer and JIP MiniMap's seam at this function's first byte.
 /// `FLT_MAX` (a `float`), `0.0` and `4096.0` (doubles), and the float setting of the seen distance.
 const ZERO: u32 = 0x0101_2060;
 const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;

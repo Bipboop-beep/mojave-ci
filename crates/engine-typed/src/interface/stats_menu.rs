@@ -16,8 +16,8 @@
 //! the player's level and name, the Pip-Boy's knob and burst, the time, the stick, the sounds, the
 //! RTTI casts). A virtual call (an actor value, the player's perk ranks and active effects, a list
 //! box's `RemoveAll` and sort, the menu's class, deletion and click) stays virtual: the object's
-//! class is not known here, and JIP LN may hold the click slot. What the exe calls that is a plain
-//! read or store is done in place ([`IN_PLACE`] and the other files' lists): the interface manager
+//! class is not known here. What the exe calls that is a plain read or store is done in place
+//! ([`IN_PLACE`] and the other files' lists): the interface manager
 //! and its Pip-Boy, the controls, the Pip-Boy's query byte, the menu by class and the stats menu's
 //! class, a string's constructor, characters and length, a setting's text and value, the hardcore
 //! test, a node's item and next, a list's emptiness and count, the effect item's setting, key and
@@ -1913,7 +1913,7 @@ fn play_sound(e: &mut Engine, name: u32) {
     });
 }
 
-/// The menu's click (its virtual `+0xc` with an id and 0; JIP LN's click hook may hold the slot).
+/// The menu's click (its virtual `+0xc` with an id and 0).
 fn menu_click(e: &mut Engine, this: Ptr, id: u32) {
     e.vcall(this.addr(), 0xc, &args![id, 0u32]);
 }

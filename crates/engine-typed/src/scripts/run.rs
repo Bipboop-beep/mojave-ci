@@ -10,7 +10,7 @@
 //! `005e1160`: xNVSE wraps both, so the wrap runs and its own call reaches the typed base), the run
 //! count's interlocked add and subtract, the allocator and its free, the header and the elapsed
 //! time, the quest's delay, the log and the save-game names of `SetVariable`'s reports.
-//! `Script::Run` itself is in `overridable.tsv` (JIP LN and xNVSE call it): registered here at its
+//! `Script::Run` itself is in `overridable.tsv` (xNVSE calls it): registered here at its
 //! address, never called direct.
 
 use super::FAMILY;

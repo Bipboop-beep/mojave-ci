@@ -640,9 +640,6 @@ pub fn script_compiler_script_error_entry(e: &mut Engine, words: &[u32]) -> Ret 
 /// words as its argument list), then into a string "SCRIPTS: Script '%s', line %d:\n%s" with
 /// the script's name and last line number (`00406f60`), and prints it (through `00464f30`)
 /// on the console (`00703c00`) for compiler index 1, else to the log (`005b5e40`).
-///
-/// Seam (JIP's script runner): `005AEB66`, the release of the message string (words: the
-/// string), read before the string is released.
 #[allow(clippy::cast_possible_truncation)]
 fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
     let base = data.addr();
@@ -668,10 +665,6 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
             let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
             e.call(SCRIPT_LOG, &args![message]);
         }
-        // Seam: JIP's script runner reads the message here (`LogCompileError`, its call at
-        // `005AEB66`, which releases the string as the game's does): the string. No answer is
-        // read.
-        let _ = e.site(0x005a_eb66, &[string]);
         typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(string)));
     });
 }

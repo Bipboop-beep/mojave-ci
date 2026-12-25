@@ -1619,13 +1619,6 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     } else {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         let value = e.vcall(actor, 0x1e8, &args![]).u32();
-        // The seam around this call (`0x5CD736`, ADR-0016): JIP LN NVSE's LockEquipment hook
-        // re-equips differently when `TESNPC::ReEquipAll` runs for this command (its hook reads the
-        // return address `0x5CD73B`), so the call is marked (a guard). The seam itself has an
-        // `e.site` too (no handler is registered there in the built-in port; the hook is answered
-        // by the mark). While the hook has no user: one load.
-        e.site(0x005c_d736, &args![form, actor, value, 1u32]);
-        let mark = e.mark_caller(engine_core::extend::Hook::LockEquipment, 0x005c_d736);
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0060_6540,
@@ -1637,7 +1630,6 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::word_as(1u32)
             )
         );
-        drop(mark);
     }
     true
 }

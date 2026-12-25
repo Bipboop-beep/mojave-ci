@@ -642,7 +642,7 @@ fn o_input_lines() -> Vec<String> {
 /// replaces six of xNVSE's input commands with its own when it loads (`patches_cmd.h`:
 /// `DisableControl`, `EnableControl` and `TapControl` without the mask and skipping unbound
 /// keys, `IsControlDisabled` from the bound keys, `IsKeyPressed` and `IsControlPressed` reading
-/// only the sources of the flags); they come with JIP's own crate. Where they would answer
+/// only the sources of the flags); the port has no JIP. Where they would answer
 /// differently, the lines are xNVSE's: the real game printed `dis 1 1 1 0 1` (control 4 counted
 /// disabled from its button, unbound key 255 left alone) and `en 0 0 0 0 0` (the mask ignored).
 /// Every other line is the same under both.

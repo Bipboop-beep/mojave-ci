@@ -8,7 +8,7 @@
 //!   gone its removal (the VATS playback's end or the unequip) or its drop (the explosive's
 //!   projectile or the placed item), with the weapon's flag 8 at +0x100 (`00891b70`).
 //! - The container changes' queries: `Actor::GetArmorBeingWorn` (`00891b90`), the item's weight
-//!   (`00891be0`), the item query behind JIP's LockEquipment seam (`00891c80`), the base form
+//!   (`00891be0`), the item query (`00891c80`), the base form
 //!   query (`00891ce0`) and `Actor::GetBestFoodItem` (`00891d30`).
 //! - The trap record's helpers: the first lane's product (`00891060`), the spread product's
 //!   subtraction (`008910c0`) and bit 0 of the flag word at +0x10 (`00891130`, `00891150`).
@@ -18,8 +18,8 @@
 //! changes and base form, the dispatch family's vector copy, controllers and 3D, the AI queries'
 //! object type and parent cell, the settings and the audio, the world translate, the dropped item
 //! and the C runtime's `_ftol2`). Every slot is called through the slot, and every other callee
-//! by address, as the exe calls it; the weapon's ammo (`00525a90`) and the message (`007052f0`)
-//! stay calls by address, as mods replace them.
+//! by address, as the exe calls it; the message (`007052f0`) stays a call by address, as xNVSE
+//! replaces it.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The vector helpers are the exe's SSE (`MULSS`, `MULPS`, `SUBPS`): plain `f32` at any precision.
@@ -34,7 +34,6 @@ use super::{
     word_as, FAMILY,
 };
 use crate::{ai_queries, cell_refs, dispatch, draw, extra_data, game_update};
-use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
@@ -865,15 +864,7 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
 // Typed from 00891c80
 /// The container changes asked about `item` with the actor's base form (`004c7400`, the count
 /// word a local 0.0), 0 without changes (`RET 4`).
-///
-/// The seam at its entry (`0x891C86`, ADR-0016): JIP LN NVSE's LockEquipment hook, asked with the
-/// actor and the item; an answer is returned at once. While the hook has no user: one load.
 pub fn query_item(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
-    if e.hook_users(Hook::LockEquipment) != 0 {
-        if let Some(answer) = e.site(0x0089_1c86, &[this.addr(), item.addr()]) {
-            return answer;
-        }
-    }
     let changes = container_changes(e, this.addr());
     if changes == 0 {
         return 0;

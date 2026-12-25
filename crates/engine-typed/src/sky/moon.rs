@@ -129,14 +129,8 @@ pub fn moon_constructor(
                 0x32u32
             )
         );
-        // Seam (JIP LN NVSE's SetMoonTexture): an answer means JIP set the eight texture
-        // names itself, in place of the seven formatted ones.
-        let jip_named = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            && e.site(0x0063_4b30, &[t]).is_some();
-        if !jip_named {
-            for (offset, phase) in PHASE_NAMES {
-                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![t + offset, TEXTURE_FORMAT, prefix, phase]); words t + offset, TEXTURE_FORMAT, prefix, phase);
-            }
+        for (offset, phase) in PHASE_NAMES {
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![t + offset, TEXTURE_FORMAT, prefix, phase]); words t + offset, TEXTURE_FORMAT, prefix, phase);
         }
         let this_typed = this.cast::<Moon>();
         e.set(

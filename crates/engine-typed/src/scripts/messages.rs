@@ -97,14 +97,6 @@ pub fn show_message(e: &mut Engine, a: ScriptArgs) -> bool {
     if form == 0 {
         return false;
     }
-    // The seam after the message is read (`0x5B46AA`, ADR-0016): JIP LN NVSE's MessageDisabled
-    // hook answers true without showing a message a script disabled. While the hook has no user:
-    // one load.
-    if e.hook_users(engine_core::extend::Hook::MessageDisabled) != 0
-        && e.site(0x005b_46aa, &[form]).is_some()
-    {
-        return true;
-    }
     let string = e.mem.alloc(8);
     typed_call!(
         crate::magic::FAMILY,

@@ -6,13 +6,13 @@
 //! enchantment of a form, and the book flag the suitability reads.
 //!
 //! Each call the exe makes stays a call: by address to the functions no family types (the form
-//! type setter `004f15a0` and the extra list's `GetCanNotWear` `00418b10` are `overridable.tsv`
-//! rows), and through `typed_call!` to this unit's own, the effect item list's (the `MagicItem`
-//! constructor, the removal of every effect, the search for an effect setting's flag and the
-//! cost), the `TESForm` constructor and destructor (forms), the word getter at +0x34 (AI) and the biped model
-//! form's flag (draw). **Floats.** The only one is the
-//! cost: the override loaded whole (`FILD`, exact at any precision) or the effect list's cost passed
-//! on in `ST0` as it came.
+//! type setter `004f15a0` is an `overridable.tsv` row, the extra list's `GetCanNotWear` `00418b10`
+//! the wrapped family's), and through `typed_call!` to this unit's own, the effect item list's (the
+//! `MagicItem` constructor, the removal of every effect, the search for an effect setting's flag
+//! and the cost), the `TESForm` constructor and destructor (forms), the word getter at +0x34 (AI)
+//! and the biped model form's flag (draw). **Floats.** The only one is the cost: the override
+//! loaded whole (`FILD`, exact at any precision) or the effect list's cost passed on in `ST0` as it
+//! came.
 
 use crate::ai::movement;
 use crate::draw::shapes;
@@ -25,8 +25,8 @@ use super::{effect_item_list, FAMILY};
 
 image! {
     /// `EnchantmentItem` (Xbox PDB; PC offsets), 0x44 bytes: the `MagicItemForm` (the `TESForm`,
-    /// then the `MagicItem` at +0x18 with its name at +0x1c and its `EffectItemList` at +0x24), then
-    /// the `EnchantmentItemData`.
+    /// then the `MagicItem` at +0x18 with its name at +0x1c and its `EffectItemList` at +0x24),
+    /// then the `EnchantmentItemData`.
     pub struct EnchantmentItem / EnchantmentItemImage: 0x44 {
         0x00 form_vtable: u32,
         0x04 form_body: [u8; 0x14],
@@ -75,7 +75,7 @@ const EFFECT_FLAG_20000: u32 = 0x0002_0000;
 /// Callees by address: `__RTDynamicCast` (cdecl: object, offset, source type, target type,
 /// is-reference), the form's type byte (`00401170`), the form type setter (`004f15a0`, an
 /// `overridable.tsv` row), the `MagicItem` destructor (`0040a140`), an effect setting's flag
-/// (`00403e60`, `RET 4`), `ExtraDataList::GetCanNotWear` (`00418b10`, an `overridable.tsv` row),
+/// (`00403e60`, `RET 4`), `ExtraDataList::GetCanNotWear` (`00418b10`, the wrapped family's),
 /// the spell data's flags setter (`0040e230`, `RET 8`) and test (`0040e210`, `RET 4`), the word
 /// getters at +0x38 (`009e32d0`) and +0x3c (`00639b40`), the word setters at +0x38 (`0040e500`) and
 /// +0x34 (`008d7dc0`), and the free (`00401030`, cdecl).
@@ -166,8 +166,8 @@ pub fn new(e: &mut Engine, this: Ptr<EnchantmentItem>) -> Ptr<EnchantmentItem> {
 }
 
 // Typed from 00409100
-/// Sets or clears flag 1 of the data's flags (`thiscall` on the `MagicItem` base at +0x18, `RET 4`):
-/// `0040e230` on the form with 1 and whether the byte `flag` is zero.
+/// Sets or clears flag 1 of the data's flags (`thiscall` on the `MagicItem` base at +0x18,
+/// `RET 4`): `0040e230` on the form with 1 and whether the byte `flag` is zero.
 pub fn set_flag_1_unless(e: &mut Engine, this: u32, flag: u8) {
     engine_core::typed_call!(crate::magic::FAMILY, 0x0040_e230, crate::magic::methods::spellitem_set_offset(e, crate::word_as(this.wrapping_sub(MAGIC_ITEM)), 1u32, crate::word_as(u32::from(flag == 0))); words this.wrapping_sub(MAGIC_ITEM), 1u32, u32::from(flag == 0));
 }
@@ -379,8 +379,8 @@ pub fn set_cost_override(e: &mut Engine, this: Ptr<EnchantmentItem>, cost: u32) 
 }
 
 // Typed from 004094a0
-/// The enchantment's cost (`thiscall` on the effect item list at +0x24, `RET 4`, `ST0`): with flag 1
-/// of the data's flags (`0040e210`) the cost override (`00639b40`) loaded as a signed integer;
+/// The enchantment's cost (`thiscall` on the effect item list at +0x24, `RET 4`, `ST0`): with flag
+/// 1 of the data's flags (`0040e210`) the cost override (`00639b40`) loaded as a signed integer;
 /// otherwise the list's cost for no actor (`004063e0` with 0; the argument is not read).
 pub fn cost(e: &mut Engine, this: u32, _actor: u32) -> f64 {
     let form = this.wrapping_sub(EFFECT_LIST);
@@ -502,8 +502,8 @@ const SLOT_COST: u32 = 8;
 
 // Typed from 0040e600
 /// `SpellItem`'s level through its `EffectItemList` part (`thiscall(part)`): `00639b40` on the item
-/// when its flag 1 is set, else `006491d0` on the part's slot 8 float (0), stored as a float. Answers
-/// the `EAX` of whichever ran.
+/// when its flag 1 is set, else `006491d0` on the part's slot 8 float (0), stored as a float.
+/// Answers the `EAX` of whichever ran.
 pub fn spell_level(e: &mut Engine, this: u32) -> u32 {
     let item = this.wrapping_sub(EFFECT_LIST_PART);
     if engine_core::typed_call!(crate::magic::FAMILY, 0x0040_e210, crate::magic::methods::spellitem_get_offset(e, crate::word_as(item), crate::word_as(FLAG_LEVEL_FIXED)); registers item, FLAG_LEVEL_FIXED).u8() != 0 {

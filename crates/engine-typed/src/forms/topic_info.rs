@@ -7,8 +7,7 @@
 //! Natives are called with `typed_call!`. Called by address: what has no native body and the
 //! overridable addresses (`0061a310`, `00619820`, `004f15a0`, `005ac1e0`, `005b5e40`); `sprintf`
 //! (varargs). Virtual calls stay virtual. The seams stay where the translation has them:
-//! `0061cd16`, `0061ceee`, `0061d041` and `0061e086` (JIP LN's fixes) and `0061f184` (its
-//! `RunResultScript` hook).
+//! `0061cd16`, `0061ceee`, `0061d041` and `0061e086` (JIP LN's fixes).
 //!
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 
@@ -1836,9 +1835,6 @@ fn read_result_scripts(e: &mut Engine, this: u32) {
 pub fn run_result(e: &mut Engine, this: u32, index: u32, reference: u32) {
     if reference == 0 {
         return;
-    }
-    if e.hook_users(engine_core::extend::Hook::RunResultScript) != 0 {
-        e.site(0x0061_f184, &[this, index, reference]);
     }
     let script = typed_call!(FAMILY, 0x0061_eb60, result_script(e, this, index));
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
