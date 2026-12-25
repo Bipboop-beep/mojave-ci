@@ -46,4 +46,5 @@ pub mod overlay;
 pub const RECORD: &str = "mojave-ci install.txt";
 
 #[cfg(test)]
+#[path = "../unit_tests/mod.rs"]
 mod tests;
