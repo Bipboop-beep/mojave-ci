@@ -38,30 +38,15 @@ pub fn fn_009ac9c0(
         let mut constructor_owner = owner;
         if !owner.is_null() {
             if e.vcall(owner.addr(), 0x224, &args![]).bool() {
-                // 009aca23..009aca58: JIP's G30 (a fix) reads the shooter at +0xFC and runs the
-                // entry point for any actor shooter with the projectile's weapon; the seam
-                // answers the multiplier (words: the projectile, the multiplier's bits). One
-                // load while JIP is not installed.
-                let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                    e.site(0x009a_ca23, &[owner.addr(), damage_multiplier.to_bits()])
-                } else {
-                    None
-                };
-                let shooter = match jip {
-                    Some(multiplier) => {
-                        damage_multiplier = f32::from_bits(multiplier);
-                        Ptr::new(e.mem.u32(owner.addr() + 0xfc))
-                    }
-                    None => typed_call!(
-                        crate::setup::FAMILY,
-                        0x0087_4480,
-                        crate::setup::pass::word_fc(e, crate::word_as(owner))
-                    )
-                    .into_ret()
-                    .ptr::<()>(),
-                };
+                let shooter = typed_call!(
+                    crate::setup::FAMILY,
+                    0x0087_4480,
+                    crate::setup::pass::word_fc(e, crate::word_as(owner))
+                )
+                .into_ret()
+                .ptr::<()>();
                 constructor_owner = shooter;
-                if jip.is_none() && shooter == player {
+                if shooter == player {
                     let entry_value = typed_call!(
                         crate::scene::FAMILY,
                         0x0047_6c90,
@@ -371,23 +356,12 @@ fn initialize_in_scope(e: &mut Engine, this: Ptr) {
         .ptr::<()>();
         let in_face = e.mem.f32(threshold.addr()) < power && e.mem.u8(this.addr() + 0xd8) == 0;
         if in_face {
-            // 009acec6: JIP's G124 (its own) gives no image space while its hit effects are
-            // off; the seam answers it (no words), no answer calls the exe's getter. One load
-            // while JIP is not installed.
-            let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x009a_cec6, &[])
-            } else {
-                None
-            };
-            let modifier: Ptr = match jip {
-                Some(modifier) => Ptr::new(modifier),
-                None => engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-                    crate::ai::FAMILY,
-                    0x009a_d630,
-                    crate::ai::methods::tes_image_space_modifier_get_explosion_in_face(e)
-                ))
-                .ptr(),
-            };
+            let modifier: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_d630,
+                crate::ai::methods::tes_image_space_modifier_get_explosion_in_face(e)
+            ))
+            .ptr();
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0052_99a0,
@@ -755,23 +729,14 @@ fn initialize_in_scope(e: &mut Engine, this: Ptr) {
             )
             .into_ret()
             .bool();
-            // 009ad2c5: JIP's G125 (its own) skips the shake while its hit effects are off; the
-            // seam answers 1 to skip (words: the explosion). One load while JIP is not
-            // installed.
-            let skip_shake = |e: &mut Engine| {
-                e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-                    && e.site(0x009a_d2c5, &[this.addr()])
-                        .is_some_and(|skip| skip & 0xff != 0)
-            };
-            if (first_valid
+            if first_valid
                 || typed_call!(
                     crate::bs_audio::FAMILY,
                     0x00ad_8ce0,
                     crate::bs_audio::handle::is_valid(e, crate::word_as(this.addr() + 0xb8))
                 )
                 .into_ret()
-                .bool())
-                && !skip_shake(e)
+                .bool()
             {
                 let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
                 let setting = typed_call!(
@@ -1579,7 +1544,11 @@ pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
             0x009b_13a0,
             crate::ai::explosion::fn_009b13a0(e, crate::word_as(this))
         );
-        light_fade(e, this);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009b_1320,
+            crate::ai::explosion::fn_009b1320(e, crate::word_as(this))
+        );
     }
 
     let now = typed_call!(
@@ -1626,22 +1595,6 @@ pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
             );
         }
     }
-}
-
-/// The explosion's update (`009ae5d0`) at `0x9AE68C`: its light's fade (`009b1320`). JIP LN NVSE's G97 (group GK's
-/// row and handler, a fix row: the call becomes `SetExplosionLightFadeHook`) answers the seam with the explosion and
-/// sets the fade itself; one load while JIP's fixes are not in.
-fn light_fade(e: &mut Engine, this: Ptr) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x009a_e68c, &[this.addr()]).is_some()
-    {
-        return;
-    }
-    typed_call!(
-        crate::ai::FAMILY,
-        0x009b_1320,
-        crate::ai::explosion::fn_009b1320(e, crate::word_as(this))
-    );
 }
 
 // Typed from 009afaf0

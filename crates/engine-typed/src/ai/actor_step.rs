@@ -1824,7 +1824,7 @@ const FLASH_WEAPON: u32 = 0x18;
 const FLASH_REFERENCE: u32 = 0x1c;
 /// The muzzle flash's callees: the node's hidden flag (`00450f90`), the master particle addon
 /// nodes' add and removal (`00578060`, `00578170`, cdecl), `MuzzleFlash::UpdateLight` (`009bb8a0`,
-/// by address: it holds a JIP LN site), the VATS state (`011f2250`, its mode at +8), the timer rate
+/// by address), the VATS state (`011f2250`, its mode at +8), the timer rate
 /// (`00716440`: the float at `011ac3a0`), the projectile's flash duration (`00507e10`) and the
 /// enable timer's reset (the float at `0101e2bc`).
 const SET_HIDDEN: u32 = 0x0045_0f90;

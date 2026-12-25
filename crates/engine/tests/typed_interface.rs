@@ -5755,7 +5755,7 @@ const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 /// that runs, as the family's or the built-in's doc says. Each is known and left to its family's
 /// lane; a new one fails the checks below. `topic_search`'s `0061a310` (`TESTopic::GetOwnerTopic`):
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
-/// family then goes by address), JIP LN's dialogue patch wraps it (`patch_rows/dialogue.rs`).
+/// family then goes by address).
 const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // Keep host and extender replacements separate from the direct CRT and render families.
     ("wrapped", 0x0045_12a0),
@@ -5801,12 +5801,10 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0052_82d0),
     ("wrapped", 0x0058_3560),
     ("wrapped", 0x0058_54f0),
-    ("wrapped", 0x0058_e9d0),
     ("wrapped", 0x0059_5560),
     ("wrapped", 0x005a_f3f0),
     ("wrapped", 0x005b_6cd0),
     ("wrapped", 0x005c_67e0),
-    ("wrapped", 0x005d_2860),
     ("wrapped", 0x005e_3630),
     ("wrapped", 0x005e_4810),
     ("wrapped", 0x0060_1c30),
@@ -5814,9 +5812,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0061_9820),
     ("wrapped", 0x0061_a380),
     ("wrapped", 0x0061_a5a0),
-    ("wrapped", 0x0064_6260),
-    ("wrapped", 0x0064_6360),
-    ("wrapped", 0x0064_6d00),
     ("wrapped", 0x0065_1b50),
     ("wrapped", 0x006d_d6f0),
     ("wrapped", 0x0070_06c0),
@@ -5828,7 +5823,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0078_0c50),
     ("wrapped", 0x0078_0d60),
     ("wrapped", 0x0078_38a0),
-    ("wrapped", 0x0078_ac60),
     ("wrapped", 0x007a_cb60),
     ("wrapped", 0x007a_dce0),
     ("wrapped", 0x007b_4b50),
@@ -5842,7 +5836,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0088_2b90),
     ("wrapped", 0x0088_3240),
     ("wrapped", 0x0088_3800),
-    ("wrapped", 0x008b_ca90),
     ("wrapped", 0x008c_1f80),
     ("wrapped", 0x008d_4e80),
     ("wrapped", 0x0090_3180),
@@ -5858,12 +5851,10 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0098_1520),
     ("wrapped", 0x0098_6c60),
     ("wrapped", 0x009a_c5a0),
-    ("wrapped", 0x009b_5a30),
     ("wrapped", 0x009d_a7c0),
     ("wrapped", 0x009f_996e),
     ("wrapped", 0x00a0_a270),
     ("wrapped", 0x00a0_a300),
-    ("wrapped", 0x00a2_39e0),
     ("wrapped", 0x00a2_e280),
     ("wrapped", 0x00a2_f800),
     ("wrapped", 0x00a3_0540),
@@ -5871,9 +5862,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00a3_0c80),
     ("wrapped", 0x00a3_4f20),
     ("wrapped", 0x00a3_5030),
-    ("wrapped", 0x00a5_b460),
-    ("wrapped", 0x00a5_b630),
-    ("wrapped", 0x00a5_b690),
     ("wrapped", 0x00a5_fe30),
     ("wrapped", 0x00af_01e0),
     ("wrapped", 0x00af_0290),
@@ -5890,7 +5878,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00c7_3170),
     ("wrapped", 0x00e6_dc40),
     ("wrapped", 0x00e9_0c70),
-    ("wrapped", 0x00ee_820a),
     ("topic_search", 0x0061_a310),
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.
@@ -6238,9 +6225,7 @@ fn scan_ident_before(text: &str, at: usize) -> (&str, usize) {
 
 /// Uses of a slot's or a vtable's word that compare nothing (file, line): the downward pass's census
 /// key and its log line, the RTTI locator before a vtable (`FindCompleteObject`'s and
-/// `__RTDynamicCast`'s), the render probe's record of the `OnVisible` slot's word, and the actor
-/// value owner's slot 0x28 that JIP LN's detection level seam (`0x8A147C`) has called on the owner
-/// it answers.
+/// `__RTDynamicCast`'s) and the render probe's record of the `OnVisible` slot's word.
 const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
     (
         "process/bones.rs",
@@ -6256,10 +6241,6 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
         "let locator = e.mem.u32(vtable.wrapping_sub(4));",
     ),
     ("culling/probe.rs", "target,"),
-    (
-        "ai/actor_p3.rs",
-        "let function = e.mem.u32(vtable.wrapping_add(0x28));",
-    ),
     (
         "ai/active_process.rs",
         "let aggression_slot = e.mem.u32(owner_vtable + 8);",
@@ -7037,17 +7018,10 @@ fn scan_test_list(
 /// them).
 #[test]
 fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
-    const KEEPS_ITS_SITE: &[(u32, &str)] = &[
-        (
-            0x0050_ee50,
-            "a forms member compared in `forms/object.rs`; its typed body keeps `e.site` at its seam",
-        ),
-        (
-            0x00c6_5b00,
-            "a collision member compared in `process/bones.rs`; its typed body keeps `e.site` at its \
-             seam",
-        ),
-    ];
+    const KEEPS_ITS_SITE: &[(u32, &str)] = &[(
+        0x0050_ee50,
+        "a forms member compared in `forms/object.rs`; its typed body keeps `e.site` at its seam",
+    )];
     // Compared, not answered: `process/bones.rs` sorts the interpolators by it for the off-by-default
     // `NV_PAR_BONES` and still calls it through the slot; kNVSE, which overrides it, is not built in.
     const COMPARED_ONLY: &[u32] = &[0x00a3_fdb0];
@@ -7408,7 +7382,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x004a_c645, "cell_refs"),
         (0x004a_ccf1, "cell_refs"),
         (0x004a_f0de, "cell_refs"),
-        (0x004d_4c11, "forms"),
         (0x004e_400e, "cell_refs"),
         (0x0050_da73, "forms"),
         (0x0051_2f3d, "forms"),
@@ -7425,69 +7398,18 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0057_5a7f, "cell_refs"),
         (0x0057_d3b9, "forms"),
         (0x005b_cbc2, "scripts"),
-        (0x005c_240d, "scripts"),
         (0x005e_b79b, "forms"),
         (0x005f_a977, "forms"),
         (0x005f_b122, "forms"),
-        (0x0061_cd16, "forms"),
-        (0x0061_ceee, "forms"),
-        (0x0061_d041, "forms"),
-        (0x0061_e086, "forms"),
-        (0x0070_b285, "interface"),
-        (0x0070_e5fe, "interface"),
-        (0x0072_880d, "interface"),
-        (0x0072_8e10, "interface"),
-        (0x0072_94dc, "interface"),
-        (0x0072_9616, "interface"),
-        (0x0074_16d6, "interface"),
-        (0x0074_1705, "interface"),
-        (0x0077_53b8, "interface"),
-        (0x0077_57b1, "interface"),
-        (0x0077_7123, "interface"),
         (0x0077_765a, "interface"),
-        (0x0078_a79b, "interface"),
         (0x0079_2dc0, "interface"),
-        (0x0079_74cc, "interface"),
-        (0x0079_9861, "interface"),
-        (0x0079_df73, "interface"),
-        (0x007a_9aee, "interface"),
-        (0x007a_9c45, "interface"),
-        (0x007a_a80f, "interface"),
-        (0x007e_6f04, "interface"),
-        (0x007e_ce32, "interface"),
         (0x0081_c095, "magic"),
         (0x0083_ad97, "audio"),
         (0x0085_762b, "forms"),
-        (0x008d_5003, "ai"),
-        (0x008d_535f, "ai"),
-        (0x008d_aa6f, "ai"),
-        (0x0093_1384, "ai"),
-        (0x0093_13ec, "ai"),
-        (0x0093_4ac8, "ai"),
-        (0x0093_9258, "ai"),
-        (0x0093_b87f, "ai"),
         (0x0093_db69, "ai"),
-        (0x0094_59ed, "ai"),
-        (0x0094_7dd2, "ai"),
-        (0x0094_a93c, "ai"),
-        (0x0094_a95f, "ai"),
-        (0x0094_ab59, "ai"),
-        (0x0094_ab88, "ai"),
-        (0x0094_e4a1, "ai"),
-        (0x0094_e5f6, "ai"),
         (0x0095_400f, "ai"),
-        (0x009a_ca23, "ai"),
-        (0x009a_cec6, "ai"),
-        (0x009a_d2c5, "ai"),
-        (0x009a_e68c, "ai"),
-        (0x009b_5623, "ai"),
-        (0x009b_5702, "ai"),
-        (0x009b_6e81, "ai"),
         (0x009c_6cb6, "ai"),
         (0x009c_6d3d, "ai"),
-        (0x009d_10f3, "ai"),
-        (0x009e_e367, "ai"),
-        (0x00ec_c46b, "crt"),
         // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
         (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
@@ -7509,11 +7431,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x005b3a8d, "scripts"),
         (0x0072fe3e, "interface"),
         (0x0072ff20, "interface"),
-        (0x0075_bf18, "interface"),
-        (0x0075_bf97, "interface"),
-        (0x0075_d1a5, "interface"),
-        (0x0078_18b2, "interface"),
-        (0x0078_2876, "interface"),
         (0x00847c45, "save"),
         (0x00847fd9, "save"),
         (0x00848c3c, "save"),
@@ -7521,31 +7438,12 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x008497cd, "save"),
         (0x0086b386, "main"),
         (0x0087055e, "main"),
-        (0x0072d661, "interface"),
-        (0x0072d8b4, "interface"),
-        (0x0072f33d, "interface"),
-        (0x0073005c, "interface"),
-        (0x009bc241, "ai"),
-        (0x009c35f7, "ai"),
-        (0x009c3bd6, "ai"),
         (0x00846ffb, "save"),
         (0x0086b1ee, "main"),
         (0x00454576, "cell_refs"),
-        (0x009bc6d9, "ai"),
-        (0x009bdc92, "ai"),
-        (0x009699c5, "ai"),
-        (0x00969c41, "ai"),
-        (0x0059d0b3, "scripts"),
-        (0x0059e034, "scripts"),
         (0x0086ac60, "main"),
         (0x0087a12a, "dispatch"),
-        (0x00cd3fdd, "havok"),
-        (0x00cd4468, "havok"),
-        (0x009b_7e14, "ai"),
         (0x009b_ad76, "ai"),
-        // JIP LN NVSE's muzzle-flash fade hook, kept behind FIXES with `e.site`.
-        (0x009b_b906, "ai"),
-        (0x006b_10a3, "pathing"),
         // Wind sampling keeps both FIXES sites and SetCurrentClimate checks INSTALLED.
         (0x0063_c4d6, "sky"),
         (0x0063_c52c, "sky"),
@@ -7558,12 +7456,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_e2a4, "cell_refs"),
         (0x0054_e421, "cell_refs"),
         (0x0054_e4e1, "cell_refs"),
-        (0x00c6_5b5b, "collision"),
-        (0x00a1_54dd, "dispatch"),
-        (0x00a1_b032, "dispatch"),
-        (0x00a1_f035, "dispatch"),
-        (0x00a0_8718, "dispatch"),
-        (0x00a0_871c, "dispatch"),
         (0x006f_67d7, "distant_terrain"),
         (0x006f_eeea, "distant_terrain"),
         (0x00a7_d6e2, "geometry"),
@@ -7589,8 +7481,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x004f_49d2, "forms"),
         (0x004f_4f90, "forms"),
         (0x0050_ef46, "forms"),
-        (0x0067_0c30, "forms"),
-        (0x005e_592f, "forms"),
         (0x004c_0032, "forms"),
         (0x0060_7c8e, "forms"),
         (0x004c_21eb, "forms"),
@@ -7600,24 +7490,11 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x004c_3976, "forms"),
         (0x004c_afa3, "forms"),
         (0x0060_61d9, "forms"),
-        (0x0077_04ae, "hud"),
-        (0x0077_0b0e, "hud"),
-        (0x0077_14da, "hud"),
-        (0x0070_535c, "interface"),
-        (0x0071_d0d2, "interface"),
         (0x0079_0461, "interface"),
-        (0x0079_0966, "interface"),
         (0x0078_f8e5, "interface"),
         (0x0078_fe24, "interface"),
         (0x007b_5cac, "interface"),
-        (0x007b_5ced, "interface"),
-        (0x007b_5dad, "interface"),
-        (0x007b_58db, "interface"),
-        (0x007a_c179, "interface"),
         (0x007b_800e, "interface"),
-        (0x007b_d47d, "interface"),
-        (0x007b_d4a0, "interface"),
-        (0x007b_d4dd, "interface"),
         (0x007e_0c1f, "interface"),
         // JIP H03 extends the point light allocated by CreateMenuLight.
         (0x007f_c4da, "interface"),
@@ -7627,7 +7504,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0076_74b0, "interface"),
         (0x007d_0b17, "interface"),
         (0x007d_0c3e, "interface"),
-        (0x007d_333b, "interface"),
         (0x007d_33ce, "interface"),
         (0x007c_6f86, "interface"),
         (0x00a7_d7c3, "nimain"),
@@ -7636,58 +7512,16 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0040_69d4, "magic"),
         (0x0082_36fd, "magic"),
         (0x00b5_cd2a, "scene_node"),
-        (0x0059_3fbc, "scripts"),
         (0x0059_49d4, "scripts"),
         (0x005a_cb9d, "scripts"),
-        (0x005b_4dbc, "scripts"),
-        (0x005b_54e7, "scripts"),
         (0x005a_cd0d, "script_lines"),
-        (0x005e_0dd1, "script_lines"),
-        (0x005e_0fbe, "script_lines"),
         (0x005e_16c3, "script_lines"),
-        (0x005e_1a23, "script_lines"),
-        (0x005e_1f0b, "script_lines"),
         (0x005e_2329, "script_lines"),
-        (0x0087_de3f, "ai"),
-        (0x0087_f427, "ai"),
-        (0x0088_1a9c, "ai"),
-        (0x008a_b6d9, "ai"),
-        (0x0089_abdc, "ai"),
-        (0x0089_b455, "ai"),
-        (0x0089_d2ff, "ai"),
-        (0x0089_dc0e, "ai"),
-        (0x0089_e790, "ai"),
-        (0x0089_f351, "ai"),
-        (0x008a_04b2, "ai"),
-        (0x008a_0dab, "ai"),
-        (0x008a_1291, "ai"),
-        (0x008a_131d, "ai"),
-        (0x008a_147c, "ai"),
-        (0x008a_19cf, "ai"),
-        (0x008b_0fbf, "ai"),
         (0x0088_caeb, "ai"),
         (0x0088_cb97, "ai"),
         (0x0088_cd11, "ai"),
-        (0x0088_dcdc, "ai"),
-        (0x0088_ebaa, "ai"),
-        (0x008c_227f, "ai"),
-        (0x008c_17d9, "ai"),
-        (0x008c_1959, "ai"),
         (0x008c_7c4e, "ai"),
         (0x008c_7e18, "ai"),
-        // JIP G42 supplies the move-away distance for the two back-up point queries.
-        (0x009e_d3f8, "ai"),
-        (0x009e_d528, "ai"),
-        // JIP LN NVSE's combat controller seams, kept with e.site: the constructor's cleared size and
-        // its InitCombatControllerHook, and the controller size of `CombatManager`'s AddCombatant,
-        // AddGroupMember and AddPretendCombatant.
-        (0x0097_d55f, "ai"),
-        (0x0097_d71f, "ai"),
-        // Combat dialogue keeps JIP G101 and its speaker override (typed_dialogue::start_line).
-        (0x0098_4156, "ai"),
-        (0x0099_21c2, "ai"),
-        (0x0099_2352, "ai"),
-        (0x0099_2416, "ai"),
         (0x0057_1090, "refr_3d"),
         (0x0057_10ac, "refr_3d"),
         (0x0057_19ed, "refr_3d"),
@@ -7702,11 +7536,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_9787, "cell_refs"),
         (0x005c_453c, "scripts"),
         (0x005c_47b6, "scripts"),
-        (0x0047_667d, "forms"),
-        (0x0099_51b3, "ai"),
-        (0x009f_50c4, "ai"),
-        (0x0057_8e16, "cell_refs"),
-        (0x009e_6a82, "ai"),
         (0x0047_079d, "forms"),
         (0x0047_0d56, "forms"),
         (0x0052_51a3, "forms"),
@@ -7714,18 +7543,14 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0057_9942, "cell_refs"),
         (0x005d_bcfd, "scripts"),
         (0x0046_5488, "forms"),
-        (0x005d_3b69, "scripts"),
         (0x0082_d416, "main"),
         (0x0082_d8ca, "main"),
         // The unplaced bodies keep these hooks at the corresponding extension points.
         (0x0057_515a, "forms"), // xNVSE dropped item
         (0x0062_4958, "havok"), // JIP reference query
-        (0x0064_570f, "forms"), // JIP NPC weapon perks
-        // JIP LN NVSE's hooks in the IK commands, the garbage collector, the task pump and the
-        // character controller.
+        // xNVSE's hooks in the IK commands and the garbage collector.
         (0x005b_6ca6, "scripts"),
         (0x0086_80a4, "garbage"),
-        (0x00c7_2ea3, "havok"),
         // The functions a script extender or a game patch takes over or joins: each native body asks at
         // the same point as its translation.
         (0x004b_d820, "wrapped"),
@@ -7733,10 +7558,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x004b_f630, "wrapped"),
         (0x004c_a200, "wrapped"),
         (0x005a_f3f0, "wrapped"),
-        (0x0078_0b09, "wrapped"),
         (0x0095_f7fe, "wrapped"),
-        (0x009b_6335, "wrapped"),
-        (0x00c4_4405, "wrapped"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
@@ -7771,14 +7593,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     for &(seam, family) in KEPT {
         let Some(&(_, _, start)) = found.iter().find(|f| (f.0, f.1) == (seam, family)) else {
             panic!("{seam:08x} in `{family}` is no member's seam any more");
-        };
-        // Both the host and CRT enter WinMain. G112 runs at the callee's entry, once.
-        let (family, start) = if seam == 0x00ec_c46b {
-            assert_eq!(start, 0x00ec_c35d);
-            assert_eq!(members.get(&0x0086_a850), Some(&"main"));
-            ("main", 0x0086_a850)
-        } else {
-            (family, start)
         };
         let scan = scans
             .entry(family)
@@ -16050,17 +15864,7 @@ fn quantity_menu_do_idle_diff() {
         0x007a_c170,
         interface::quantity_menu::quantity_menu_do_idle(Ptr)
     ))
-    .in_arena_and(&[Arg::Ptr], CALLEES, &[], &[0, 1], |e, jip| {
-        // JIP's G69 seam at 0x7AC179: with the fix row on and a handler answering, its
-        // click of the menu's slot +0xC runs first, as the translation does.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            e.on_site_for_test(0x007a_c179, |e, w| {
-                e.vcall(w[0], 0xc, &args![9u32, 0u32]);
-                None
-            });
-        }
-    })
+    .in_arena(&[Arg::Ptr], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -16422,18 +16226,12 @@ fn fn_007052f0_diff() {
         ],
         CALLEES,
         &[],
-        Some((&[0, 1], |e, jip| {
+        Some((&[0], |e, _| {
             // The manager ready and the HUD object there, so the show runs.
             let manager = arena::object(7);
             e.mem.set_u32(0x011d_8a80, manager);
             e.mem.set_u8(manager, 1);
             e.mem.set_u32(0x011d_96c0, arena::object(9));
-            // JIP's G09 seam at 0x70535C: with the fixes on and a handler answering, its
-            // float is the subtitle's time, as the translation reads it.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                e.on_site_for_test(0x0070_535c, |_, a| Some(a[0].wrapping_add(1)));
-            }
         })),
     )
     .max_cases(32)
@@ -16795,16 +16593,7 @@ fn repair_menu_init_func_diff() {
         0x007b_57f0,
         interface::repair_menu::repair_menu_init_func(u32, u32)
     ))
-    .in_arena_and(&[Arg::Word, Arg::Word], CALLEES, &[], &[0, 1], |e, jip| {
-        // JIP's FO3 repair seam at 0x7B58DB: with the patch on and a handler answering,
-        // the repair amount it gives replaces the condition, as the translation does.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-            e.on_site_for_test(0x007b_58db, |_, a| {
-                Some(0x3f00_0000 ^ (a[0].wrapping_add(a[1]) & 0x007f_ffff))
-            });
-        }
-    })
+    .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -16821,16 +16610,12 @@ fn repair_menu_do_click_diff() {
         CALLEES,
         &[],
         &[0, 1],
-        |e, jip| {
+        |e, open| {
             // The repair list's vtable: the arena's stand-ins.
             e.mem.set_u32(arena::object(3) + 0x5c, arena::VTABLES);
-            // JIP's RepairMenuClickHook seam at 0x7B5CED: with the patch on and a handler
-            // answering "set up again" (1), the click takes that instead of the 99 test,
-            // which the item's health above 99 would otherwise pass. The click's gates
-            // (the item tile at full alpha, the shown tile's trait) are opened too.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-                e.on_site_for_test(0x007b_5ced, |_, _| Some(1));
+            // The click's gates open (the item tile at full alpha, the shown tile's trait), and
+            // the item's health at 100, above the 99 the menu sets itself up again below.
+            if open == 1 {
                 e.mem.set_u64(0x0101_e568, 255.0f64.to_bits());
                 e.register_double(0x00a0_11b0, |_, _| Ret {
                     st0: 300.0,
@@ -16859,20 +16644,7 @@ fn repair_menu_repair_item_diff() {
         interface::repair_menu::repair_menu_repair_item(Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .in_arena_and(
-        &[Arg::Object, Arg::Word],
-        CALLEES,
-        &[],
-        &[0, 1],
-        |e, jip| {
-            // JIP's DoRepairItemHook seam at 0x7B5DAD: with the patch on and a handler answering,
-            // its repair amount replaces the condition, as the translation does.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-                e.on_site_for_test(0x007b_5dad, |_, a| Some(0x3f80_0000 ^ (a[0] & 0x007f_ffff)));
-            }
-        },
-    )
+    .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -17192,20 +16964,15 @@ fn lock_pick_menu_rotate_lockpick_diff() {
         0x0079_08f0,
         interface::lock_pick_menu::lock_pick_menu_rotate_lockpick(Ptr)
     ))
-    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1], |e, jip| {
-        // The gamepad's turn, so the dead zone's seam is reached.
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1], |e, zone| {
+        // The gamepad's turn, so the dead zone is reached.
         e.register_double(0x004b_71d0, |_, _| Ret {
             eax: 1,
             ..Ret::default()
         });
-        // JIP's D04 seam at 0x790966: with JIP installed and a handler answering the address
-        // of the dead zone's double (100.0), the axis is cleared by it; the exe's own double
-        // is a NaN, which clears nothing.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            e.on_site_for_test(0x0079_0966, |_, _| Some(arena::object(60)));
-            e.mem.set_u64(arena::object(60), 100.0f64.to_bits());
-            e.mem.set_u64(0x0107_18f0, f64::NAN.to_bits());
+        // A dead zone of 100.0 clears the small axes.
+        if zone == 1 {
+            e.mem.set_u64(0x0107_18f0, 100.0f64.to_bits());
         }
     })
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
@@ -17321,7 +17088,7 @@ fn menu_console_fn_0071d0a0_diff() {
         &[Arg::Object, Arg::Word, Arg::Word],
         CALLEES,
         &[],
-        &[0, 1, 2, 3, 4],
+        &[0, 1, 2, 3],
         |e, v| {
             console_world(e, 0);
             let this = arena::object(3);
@@ -17330,13 +17097,8 @@ fn menu_console_fn_0071d0a0_diff() {
                 1 => e.mem.set_i32(this + 0x24, 1),
                 // The font breaks the text into no line: the early destructor.
                 2 => e.register_double(0x00a1_60c0, |_, _| Ret::default()),
-                // JIP's fixes' seam at 0x71D0D2 answering: both tests are skipped.
-                3 => {
-                    e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                    e.on_site_for_test(0x0071_d0d2, |_, _| Some(1));
-                }
                 // Append to the log, evict the previous line and redraw the new tail.
-                4 => {
+                3 => {
                     e.mem.set_i32(this + 0x24, 1);
                     e.mem.set_i32(0x011d_8cf4, 1);
                     e.mem.write(this + 0x810, b"console.log\0");

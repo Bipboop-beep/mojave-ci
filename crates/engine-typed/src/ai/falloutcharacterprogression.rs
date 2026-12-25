@@ -29,21 +29,12 @@ pub fn character_progression_force_level(e: &mut Engine, this: Ptr, level: u32) 
     let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     let player = e.global::<u32>(PLAYER_POINTER);
     let experience = e.vcall(player.wrapping_add(0xa4), 8, &args![0x18u32]).u32();
-    // JIP LN NVSE's "Fix SetLevel XP" (step 3.9-GE, PLAN-3.9 G23) at `0x8D535F` passes the
-    // level itself (`push eax` for `sub eax, 1; push eax`): the seam answers the level to ask.
-    // One load while the patches are off.
-    let asked = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x008d_535f, &[level])
-    } else {
-        None
-    };
-    let asked = asked.unwrap_or(level.wrapping_sub(1));
     let required = typed_call!(
         crate::forms::FAMILY,
         0x0064_8b50,
         crate::forms::actor_forms::game_play_formulas_get_required_experience_points(
             e,
-            crate::word_as(asked)
+            crate::word_as(level.wrapping_sub(1))
         )
     )
     .into_ret()

@@ -21,7 +21,6 @@
 //!   reads f64), 00408840 (abs: same mismatch). Using the typed forms would change behaviour
 //!   between direct and address mode.
 //! - Same-batch self-recursion (typed_call!(FAMILY, own_addr, ...)): 009f2ea0.
-//! - Mod seams kept: JIP LN's `e.site` row at 009bb906 in muzzle_flash_update_light.
 //!
 //! DRAFT — research only. Not built. Field offsets are from the translations' layout! images
 //! (Xbox PDB names) and need verification against the PC code before this is committed.
@@ -43,8 +42,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const MUZZLE_FLASH_B_ENABLED: u32 = 0x00;
 /// `MuzzleFlash` field `spLight` (+0x10), an `NiPointer<NiLight>`.
 const MUZZLE_FLASH_SP_LIGHT: u32 = 0x10;
-/// JIP LN NVSE's fix hook site in `UpdateLight` (the `SetMuzzleFlashFadeHook` jump).
-const JIP_MUZZLE_FLASH_FADE_HOOK: u32 = 0x009b_b906;
 
 /// The flash's light (`spLight` smart-pointer read, `00559450`).
 fn flash_light(e: &mut Engine, this: Ptr) -> u32 {
@@ -87,17 +84,6 @@ pub fn muzzle_flash_update_light(e: &mut Engine, this: Ptr) {
                 0x00b5_c940,
                 crate::scene_node::lists::add_light(e, word_as(scene), light, 1u8)
             );
-        }
-    }
-    // JIP LN NVSE's G96 (group GK's row and handler, a fix row: `SetMuzzleFlashFadeHook`, a jump
-    // here) gives the light its form's fade itself when it answers (words: the flash, its light).
-    // One load while JIP's fixes are not in.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        let light = flash_light(e, this);
-        if e.site(JIP_MUZZLE_FLASH_FADE_HOOK, &[this.addr(), light])
-            .is_some()
-        {
-            return;
         }
     }
     let value = if e.mem.u8(this.addr() + MUZZLE_FLASH_B_ENABLED) != 0 {

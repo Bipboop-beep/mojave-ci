@@ -637,7 +637,7 @@ pub fn script_trigger_hit_shader_function(e: &mut Engine, a: ScriptArgs) -> bool
     let Some([strength]) = parse_params(e, a, [1.0f32.to_bits()]) else {
         return false;
     };
-    // By address, as the exe calls it (`005d2845`): JIP LN NVSE replaces the function (G123).
+    // By address, as the exe calls it (`005d2845`).
     let modifier = e.call(0x005d_2860, &args![]).u32();
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,

@@ -9410,12 +9410,6 @@ pub fn start_confirm_new_game(e: &mut Engine) {
             )
             .u32();
     }
-
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(answer) = e.site(0x007d_333b, &[quest]) {
-            quest = answer;
-        }
-    }
     if quest == 0 {
         let text = engine_core::typed_call!(
             crate::game_update::FAMILY,

@@ -418,11 +418,6 @@ pub(crate) fn grids_to_load(e: &mut Engine) -> u32 {
     e.mem.u32(value)
 }
 
-fn jip_every_item_health(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005b_4dbc, &[]).is_some()
-}
-
 fn limit_unit(e: &mut Engine, value: f32) -> f32 {
     let limited = engine_core::typed_call!(
         crate::draw_f::FAMILY,
@@ -1529,7 +1524,7 @@ pub fn add_item(e: &mut Engine, a: ScriptArgs) -> bool {
             e.call(0x005b_5e40, &[]);
         }
 
-        if jip_every_item_health(e) || (type_0x28 && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_6390, crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(form))) < 10) {
+        if type_0x28 && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_6390, crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(form))) < 10 {
             let value: f32 = e.global(ADD_ITEM_FLOAT);
             e.call(CONTAINER_SET_HEALTH, &args![container, value]);
         }
@@ -1717,7 +1712,7 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::word_as(a.this_obj)
         )
     );
-    if a.containing_obj.addr() == player && e.site(0x005b_54e7, &[]).is_none() {
+    if a.containing_obj.addr() == player {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_4af0,

@@ -83,34 +83,6 @@ fn destroy() {
 
     Diff::new(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
         .with(check)
-        .inputs(&[Input::Flag, Input::Flag])
-        .setup(|e, c| {
-            quiet(
-                e,
-                &[
-                    MENU_SET_TILE_FOR_ID,
-                    MENU_SET_MENU_TILE,
-                    TILE_RELEASE,
-                    TILE_DESTRUCTOR,
-                ],
-            );
-            let menu = menu(e, 0x3ea);
-            e.mem.set_u8(0x011f_3479, 1);
-            let this = e.new_object::<TileMenu>();
-            e.set(this, TileMenu::pMenu, menu);
-            if c.word(0) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            }
-            if c.word(1) != 0 {
-                e.on_site_for_test(0x00a1_f035, |_, _| Some(0));
-            }
-            args![this].to_vec()
-        })
-        .run()
-        .assert_same();
-
-    Diff::new(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
-        .with(check)
         .setup(|e, _| {
             quiet(e, &[TILE_RELEASE, TILE_DESTRUCTOR]);
             let this = e.new_object::<TileMenu>();

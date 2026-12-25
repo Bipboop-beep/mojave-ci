@@ -10,8 +10,7 @@
 //! `Interface::PlayMenuSound` and `Interface::GetCurrentRenderedMenu` are this family's (through
 //! `typed_call!`), and what no family types stays a call by address (the menu file read, the menu
 //! from a tile, the tile's depth and visibility preparation, the print, the audio handle, the
-//! integer pair helpers, the float-to-int and the fades). JIP LN NVSE's seam at `0x7AC179`
-//! (the wheel hook, G69) is kept where the translation has it.
+//! integer pair helpers, the float-to-int and the fades).
 //!
 //! **Floats.** The main thread's precision, each step through engine-core's x87 steps in the
 //! exe's order (a sum, difference or product kept on the x87 stack keeps its wider exponent; a
@@ -49,8 +48,6 @@ const QUESTION_TEXT_SETTING: u32 = 0x011d_3ac8;
 const LEFT_BUTTON_SETTING: u32 = 0x011d_38b8;
 const MIDDLE_BUTTON_SETTING: u32 = 0x011d_29f4;
 const BACKGROUND_ALPHA_SETTING: u32 = 0x011d_3bc8;
-/// JIP's wheel hook in [`quantity_menu_do_idle`].
-const JIP_WHEEL_HOOK: u32 = 0x007a_c179;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`) and the sound handle's
@@ -430,12 +427,6 @@ pub fn quantity_menu_do_gamepad_up_event(
 
 // Typed from 007ac170
 pub fn quantity_menu_do_idle(e: &mut Engine, this: Ptr) {
-    // `0x7AC179` (JIP LN NVSE's `QttMenuEnableWheelHook`, G69, with the fix row on): a moved
-    // mouse wheel clicks the plus or minus button (the menu's slot +0xC) first; the answer is
-    // not used. One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(JIP_WHEEL_HOOK, &[this.addr()]);
-    }
     let field = e.mem.u32(this.addr() + 0x34);
     let value = get_float64(e, field, 0xfc4);
     let previous = e.mem.u32(this.addr() + 0x40);

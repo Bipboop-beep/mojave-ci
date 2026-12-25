@@ -11162,24 +11162,13 @@ const PF_CREATED_TYPES: &[u32] = &[
 fn pf_create_package() {
     Diff::new(entry!(0x0067_0b90, package::create_package(i32) -> u32))
         .pf_caller()
-        .inputs(&[
-            Input::Of(PF_CREATED_TYPES),
-            Input::Flag,
-            Input::Of(&[0, 1, 2]),
-        ])
+        .inputs(&[Input::Of(PF_CREATED_TYPES), Input::Flag])
         .setup(|e, case| {
             ob_world(e);
             pf_doubles(e);
             e.mem.set_u32(FORM_COUNT, 5);
             e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(NEW_FAILS, case.word(1));
-            // JIP LN installed (1: its H16 seam answers nothing, 2: the 0x18c size it patches in).
-            if case.word(2) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            }
-            if case.word(2) == 2 {
-                e.on_site_for_test(0x0067_0c30, |_, _| Some(0x18c));
-            }
             vec![case.word(0)]
         })
         .run()

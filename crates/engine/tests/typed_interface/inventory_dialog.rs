@@ -1043,7 +1043,7 @@ fn setting_value(e: &mut Engine, value: u32) {
     e.register_double(SETTING_VALUE_ADDRESS, move |_, _| word.into_ret());
 }
 
-fn big_stack(e: &mut Engine, gold: u32) -> Ptr<ContainerMenu> {
+fn big_stack(e: &mut Engine) -> Ptr<ContainerMenu> {
     let this = container(e);
     e.set_global(CURRENT_ITEM, 0x7000u32);
     e.set_global(ITEM_ENTERED, 1u8);
@@ -1053,7 +1053,6 @@ fn big_stack(e: &mut Engine, gold: u32) -> Ptr<ContainerMenu> {
     e.mem.set_i32(setting, 1);
     answer(e, SETTING_VALUE_ADDRESS, setting);
     answer(e, ITEM_OBJECT, 0x7100);
-    answer(e, IS_GOLD, gold);
     answer(e, WORD_AT_FOUR, 5);
     stub(
         e,
@@ -1868,26 +1867,12 @@ fn prepare_do_click_on_a_big_stack_opens_the_quantity_menu(e: &mut Engine) -> Ve
     args![this, 20i32, 0u32].to_vec()
 }
 
-fn prepare_jip_o9_keys_take_straight_to_the_callback(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::jip_patches::{FIXES, INSTALLED, QTT_SELECT_SHORT_KEYS};
-    let on = INSTALLED | FIXES | QTT_SELECT_SHORT_KEYS;
-    let (word, handler) = [
-        (0, never as engine_core::extend::SiteFn),
-        (INSTALLED | FIXES, never),
-        (on, nothing),
-        (on, keyed),
-    ][stage as usize];
-    let this = big_stack(e, 1);
-    e.set_jip_patches(word);
-    e.on_site_for_test(0x0075_bf97, handler);
-    args![this, 20i32, 0u32].to_vec()
-}
-
-fn prepare_jip_o9_skips_the_weightless_test(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::jip_patches::{FIXES, INSTALLED, QTT_SELECT_SHORT_KEYS};
-    let this = big_stack(e, 0);
-    e.set_jip_patches(INSTALLED | FIXES | QTT_SELECT_SHORT_KEYS);
-    e.on_site_for_test(0x0075_bf18, skip);
+fn prepare_do_click_weighs_an_item_that_is_not_gold(e: &mut Engine) -> Vec<u32> {
+    let this = big_stack(e);
+    answer(e, IS_GOLD, 0);
+    answer(e, 0x004d_1360, 1);
+    answer(e, 0x0048_ebc0, 0);
+    e.map(ZERO_DOUBLE & !0xfff, 0x1000);
     args![this, 20i32, 0u32].to_vec()
 }
 
@@ -3776,18 +3761,14 @@ fn interaction_container_menu_do_click() {
         inventory_dialog::container_menu_do_click(Ptr<ContainerMenu>, i32, u32)
     ))
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_do_click_steps_the_items_filter_until_something_shows(e),
         1 => prepare_do_click_take_all_and_close(e, 0),
         2 => prepare_do_click_take_all_and_close(e, 1),
         3 => prepare_do_click_on_a_big_stack_opens_the_quantity_menu(e),
-        4 => prepare_jip_o9_keys_take_straight_to_the_callback(e, 0),
-        5 => prepare_jip_o9_keys_take_straight_to_the_callback(e, 1),
-        6 => prepare_jip_o9_keys_take_straight_to_the_callback(e, 2),
-        7 => prepare_jip_o9_keys_take_straight_to_the_callback(e, 3),
-        8 => prepare_jip_o9_skips_the_weightless_test(e),
+        4 => prepare_do_click_weighs_an_item_that_is_not_gold(e),
         _ => unreachable!(),
     })
     .run()
@@ -4545,20 +4526,4 @@ fn interaction_dialog_menu_create() {
         })
         .run()
         .assert_same();
-}
-
-fn never(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    panic!("a seam asked with its bit clear")
-}
-
-fn nothing(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    None
-}
-
-fn keyed(_: &mut Engine, w: &[u32]) -> Option<u32> {
-    Some(w[0] - 2)
-}
-
-fn skip(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(1)
 }

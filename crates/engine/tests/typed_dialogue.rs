@@ -1,5 +1,4 @@
 use engine as _;
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::ai::dialogue;
@@ -16,8 +15,7 @@ fn start_line() {
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .inputs(&[
             Input::Of(&[
-                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-                23,
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
             ]),
             Input::Flag,
             Input::Flag,
@@ -110,24 +108,11 @@ fn start_line() {
             });
             e.register_double(0x122c, |_, _| 0u32.into_ret());
             e.register_double(0x1214, move |_, _| u32::from(case == 10).into_ret());
-            // JIP G101 can select an ally, decline the line, or stay disabled.
-            if (21..=23).contains(&case) {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0098_4156), |e, words| {
-                    assert_eq!(&words[1..4], &[0, 2, 2]);
-                    e.mem.set_u32(words[0] + 0x600, 1);
-                    Some(e.mem.u32(words[0] + 0x604))
-                });
-                if case != 23 {
-                    e.set_jip_patches(jip_patches::FIXES);
-                }
-                e.mem
-                    .set_u32(actor + 0x604, if case == 22 { 0 } else { 0x4567 });
-            }
-            e.register_double(0x1280, move |e, a| {
-                if (21..=23).contains(&case) {
-                    assert_eq!(e.mem.u32(actor + 0x600), u32::from(case != 23));
-                    assert_eq!(a[1], if case == 21 { 0x4567 } else { actor });
-                    assert_eq!([a[5], a[6], a[8]], [u32::from(case != 21); 3]);
+            e.register_double(0x1280, move |_, a| {
+                // The actor speaks the line itself, with these three words set.
+                if case == 21 {
+                    assert_eq!(a[1], actor);
+                    assert_eq!([a[5], a[6], a[8]], [1; 3]);
                 }
                 said.into_ret()
             });

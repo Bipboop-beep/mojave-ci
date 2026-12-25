@@ -117,13 +117,6 @@ pub(crate) mod jip_seam {
         only_for(None);
         seen();
     }
-    /// The same at a seam whose row another group writes (`Engine::on_site_for_test`).
-    pub(crate) fn put_unlisted(e: &mut Engine, addr: u32, answer: Option<u32>) {
-        e.on_site_for_test(addr, handler);
-        answer_with(answer);
-        only_for(None);
-        seen();
-    }
     pub(crate) fn answer_with(answer: Option<u32>) {
         ANSWER.with(|c| c.set(answer));
     }

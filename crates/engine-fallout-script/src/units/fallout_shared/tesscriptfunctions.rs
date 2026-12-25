@@ -1374,8 +1374,7 @@ pub fn fn_005b4be0(e: &mut Engine, a: ScriptArgs) -> bool {
             let _ = MSG_ADD_ITEM_FAILED;
             e.call(0x005b_5e40, &[]);
         }
-        // JIP LN NVSE's G51 (`SafeWrite16(0x5B4DBC, 0x19EB)`, step 3.9): the jump over both tests.
-        if jip_every_item_health(e) || (type_0x28 && e.call(FN_00446390, &args![form]).i32() < 10) {
+        if type_0x28 && e.call(FN_00446390, &args![form]).i32() < 10 {
             let value: f32 = e.global(ADD_ITEM_FLOAT);
             e.call(FN_00482090, &args![container, value]);
         }
@@ -1391,15 +1390,6 @@ pub fn fn_005b4be0(e: &mut Engine, a: ScriptArgs) -> bool {
         e.call(TES_CONTAINER_DESTRUCT, &args![container]);
     });
     true
-}
-
-/// JIP LN NVSE's G51 (`SafeWrite16(0x5B4DBC, 0x19EB)`, step 3.9): `AddItem`'s two tests before the
-/// container items' health call (a weapon form, its weapon type below 10) are jumped over, so the
-/// call (`00482090` with the float at `0x10231E0`) is made for every added form. The fixes' bit is
-/// tested first; true when JIP's handler at `0x5B4DBC` takes the jump.
-fn jip_every_item_health(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005b_4dbc, &[]).is_some()
 }
 
 // Translated from 005b4e90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1613,11 +1603,7 @@ pub fn fn_005b53d0(e: &mut Engine, a: ScriptArgs) -> bool {
     let player = player(e);
     e.call(CHECK_QUEST_TARGET_UPDATE, &args![player, a.this_obj]);
     if a.containing_obj.addr() == player {
-        // Seam (JIP's G60, `RemoveMeHook` at `0x5B54E7`): an answer stands for the menu refresh
-        // (`00704af0`; JIP asks for its own refresh at the next main loop pass instead).
-        if e.site(0x005b_54e7, &[]).is_none() {
-            e.call(FN_00704AF0, &args![]);
-        }
+        e.call(FN_00704AF0, &args![]);
     }
     false
 }
@@ -6785,98 +6771,26 @@ mod tests {
         assert!(!e.call(0x005b_4be0, &args![script(this_obj)]).bool());
     }
 
-    // ---- JIP LN NVSE's G51 seam (0x5B4DBC) ----
-
-    thread_local! {
-        static G51_ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-    }
-
-    fn g51_takes(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        assert!(a.is_empty(), "no words");
-        G51_ASKED.with(|c| c.set(c.get() + 1));
-        Some(1)
-    }
-
-    fn g51_none(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        assert!(a.is_empty(), "no words");
-        G51_ASKED.with(|c| c.set(c.get() + 1));
-        None
-    }
-
-    /// `AddItem` of `form` (count 2) on a plain reference with the word `word` and `handler` at
-    /// the seam: (the health calls, the weapon type calls, the hand-over calls, the seam's asks).
-    #[allow(clippy::type_complexity)]
-    fn add_item_g51(
-        kind: u8,
-        word: u32,
-        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
-    ) -> (Vec<Vec<u32>>, usize, Vec<Vec<u32>>, u32, u32) {
-        G51_ASKED.with(|c| c.set(0));
-        let mut e = add_item_engine();
-        let form = object_with(&mut e, &[(0xe4, V_TRUE)]);
-        e.mem.set_u8(form + 4, kind);
-        let this_obj = object_with(&mut e, &[(0x100, V_FALSE)]);
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x005b_4dbc, handler);
-        parse_gives(&mut e, true, &[form, 2, 0]);
-        start_log(&mut e);
-        assert!(e.call(0x005b_4be0, &args![script(this_obj)]).bool());
-        let container = calls(&e, TES_CONTAINER_CONSTRUCT)[0][0];
-        (
-            calls(&e, FN_00482090),
-            calls(&e, FN_00446390).len(),
-            calls(&e, FN_004821A0),
-            container,
-            G51_ASKED.with(|c| c.get()),
-        )
-    }
-
-    /// G51 off (not installed; installed with the row off): an armour (type 0x18) gets no health
-    /// call, a weapon of type 5 does; the seam is not asked. Optional switches without `FIXES`
-    /// do not turn it on.
+    /// Only a weapon (form type 0x28) of a type below 10 gets the container items' health call,
+    /// before the container is handed over.
     #[test]
-    fn jip_g51_off_keeps_the_weapon_test() {
-        use engine_core::extend::jip_patches::{
-            DOUBLE_PRECISION, INSTALLED, NO_FAILED_SCRIPT_LOCKS,
-        };
-        for word in [
-            0,
-            INSTALLED,
-            INSTALLED | NO_FAILED_SCRIPT_LOCKS | DOUBLE_PRECISION,
-        ] {
-            let (health, types, _, _, asked) = add_item_g51(0x18, word, g51_takes);
-            assert_eq!((health.len(), types, asked), (0, 0, 0), "{word:x}");
-            let (health, types, _, container, asked) = add_item_g51(0x28, word, g51_takes);
-            assert_eq!(health, vec![vec![container, 3.5f32.to_bits()]], "{word:x}");
-            assert_eq!((types, asked), (1, 0), "{word:x}");
-        }
-    }
-
-    /// G51 on: asked (no words) before both tests; a taken jump gives the armour the health call
-    /// (the weapon type not asked) and the container is still handed over after it; an answer of
-    /// none keeps the exe's tests. The gate is the `FIXES` bit alone: the bare bit, the bit with
-    /// `INSTALLED`, and with optional switches too.
-    #[test]
-    fn jip_g51_on_every_form_gets_the_health_call() {
-        use engine_core::extend::jip_patches::{
-            DOUBLE_PRECISION, FIXES, INSTALLED, NO_FAILED_SCRIPT_LOCKS,
-        };
-        for on in [
-            FIXES,
-            INSTALLED | FIXES,
-            INSTALLED | FIXES | NO_FAILED_SCRIPT_LOCKS | DOUBLE_PRECISION,
-        ] {
-            let (health, types, handed, container, asked) = add_item_g51(0x18, on, g51_takes);
-            assert_eq!(health, vec![vec![container, 3.5f32.to_bits()]], "{on:x}");
-            assert_eq!((types, asked), (0, 1), "{on:x}");
-            assert_eq!(handed.len(), 1, "the code after the jump runs ({on:x})");
-            // A weapon: the weapon type is not asked when the jump is taken.
-            let (health, types, _, _, asked) = add_item_g51(0x28, on, g51_takes);
-            assert_eq!((health.len(), types, asked), (1, 0, 1), "{on:x}");
-            let (health, types, _, _, asked) = add_item_g51(0x18, on, g51_none);
-            assert_eq!((health.len(), types, asked), (0, 0, 1), "{on:x}");
-            let (health, types, _, _, asked) = add_item_g51(0x28, on, g51_none);
-            assert_eq!((health.len(), types, asked), (1, 1, 1), "{on:x}");
+    fn add_item_sets_the_health_of_a_weapon_type_below_10() {
+        for (kind, types, health) in [(0x18, 0, 0), (0x28, 1, 1)] {
+            let mut e = add_item_engine();
+            let form = object_with(&mut e, &[(0xe4, V_TRUE)]);
+            e.mem.set_u8(form + 4, kind);
+            let this_obj = object_with(&mut e, &[(0x100, V_FALSE)]);
+            parse_gives(&mut e, true, &[form, 2, 0]);
+            start_log(&mut e);
+            assert!(e.call(0x005b_4be0, &args![script(this_obj)]).bool());
+            let container = calls(&e, TES_CONTAINER_CONSTRUCT)[0][0];
+            assert_eq!(calls(&e, FN_00446390).len(), types, "{kind:x}");
+            assert_eq!(
+                calls(&e, FN_00482090),
+                vec![vec![container, 3.5f32.to_bits()]; health],
+                "{kind:x}"
+            );
+            assert_eq!(calls(&e, FN_004821A0).len(), 1, "{kind:x}");
         }
     }
 
@@ -7116,11 +7030,6 @@ mod tests {
         );
         // The target is the player: the interface is refreshed.
         assert_eq!(calls(&e, FN_00704AF0).len(), 1);
-        // The seam at 0x5B54E7 (JIP's G60): an answer stands for the refresh.
-        e.on_site_for_test(0x005b_54e7, |_, _| Some(0));
-        start_log(&mut e);
-        assert!(!e.call(0x005b_53d0, &args![a]).bool());
-        assert!(calls(&e, FN_00704AF0).is_empty());
 
         // Not an actor, not the player: no worn entry, no refresh.
         e.register(DYNAMIC_CAST, |_, _| 0u32.into_ret());

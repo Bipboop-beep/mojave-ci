@@ -1,5 +1,4 @@
 use engine_core::abi::{Arg, RetVal};
-use engine_core::extend::jip_patches::{FIXES, INSTALLED};
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::scripts::command_queries;
@@ -4422,7 +4421,8 @@ fn prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(
 
     e.call(0x005b_53d0, &args![a]);
 
-    e.on_site_for_test(0x005b_54e7, |_, _| Some(0));
+    e.register_double(DYNAMIC_CAST, |_, _| 0u32.into_ret());
+    e.set_global(PLAYER, 0x4444u32);
     start_log(e);
     if stage == 1 {
         return args![a].to_vec();
@@ -4430,17 +4430,8 @@ fn prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(
 
     e.call(0x005b_53d0, &args![a]);
 
-    e.register_double(DYNAMIC_CAST, |_, _| 0u32.into_ret());
-    e.set_global(PLAYER, 0x4444u32);
     start_log(e);
     if stage == 2 {
-        return args![a].to_vec();
-    }
-
-    e.call(0x005b_53d0, &args![a]);
-
-    start_log(e);
-    if stage == 3 {
         return args![script(this_obj)].to_vec();
     }
 
@@ -5182,27 +5173,6 @@ fn prepare_add_item_walks_a_form_list_and_reports_failure(e: &mut Engine, stage:
     e.call(0x005b_4be0, &args![script(0)]);
 
     parse_gives(e, false, &[]);
-    args![script(this_obj)].to_vec()
-}
-
-fn prepare_health_hook(e: &mut Engine, flags: u32, installed: bool) -> Vec<u32> {
-    add_item_engine(e);
-    let list = object_with(e, &[(0xe4, V_TRUE)]);
-    e.mem.set_u8(list + 4, 0x34);
-    let this_obj = object_with(e, &[(0x100, V_FALSE)]);
-    e.register_double(0x00fd_f088, |_, _| Ret {
-        eax: 0xffff_ffff,
-        ..Ret::default()
-    });
-    e.register_double(0x0061_a310, |_, _| Ret::default());
-    e.set_jip_patches(flags);
-    if installed {
-        e.on_site_for_test(0x005b_4dbc, |_, _| Some(1));
-    } else {
-        e.on_site_for_test(0x005b_4dbc, |_, _| None);
-    }
-    parse_gives(e, true, &[list, 2, 0]);
-    start_log(e);
     args![script(this_obj)].to_vec()
 }
 
@@ -6758,14 +6728,13 @@ fn command_script_set_target_refraction() {
 fn command_transfer_items() {
     Diff::new(entry!(0x005b_53d0, command_queries::transfer_items(ScriptArgs) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 0),
             1 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 1),
             2 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 2),
             3 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 3),
-            4 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 4),
             _ => unreachable!(),
         })
         .run()
@@ -6954,7 +6923,7 @@ fn command_create_marker() {
 fn command_add_item() {
     Diff::new(entry!(0x005b_4be0, command_queries::add_item(ScriptArgs) -> bool))
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_add_item_rolls_a_leveled_list_at_the_references_level(e),
@@ -6963,12 +6932,6 @@ fn command_add_item() {
             3 => prepare_add_item_walks_a_form_list_and_reports_failure(e, 1),
             4 => prepare_add_item_walks_a_form_list_and_reports_failure(e, 2),
             5 => prepare_add_item_walks_a_form_list_and_reports_failure(e, 3),
-            6 => prepare_health_hook(e, 0, true),
-            7 => prepare_health_hook(e, 0, false),
-            8 => prepare_health_hook(e, FIXES, true),
-            9 => prepare_health_hook(e, FIXES, false),
-            10 => prepare_health_hook(e, INSTALLED | FIXES, true),
-            11 => prepare_health_hook(e, INSTALLED | FIXES, false),
             _ => unreachable!(),
         })
         .run()

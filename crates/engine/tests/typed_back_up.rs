@@ -1,6 +1,5 @@
-//! Direction, navmesh results and JIP's separate distance hooks for the two package paths.
+//! Direction, distances and navmesh results for the two package paths.
 use engine as _;
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::{
     diff::{Case, Diff, Input},
@@ -26,17 +25,6 @@ fn setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     e.mem.set_f64(0x0101_7cf8, 1e-6);
     e.mem.set_f32(0x0102_226c, 200.0);
     e.register(0x00ff_11e0, |_, a| (a[0] + 4).into_ret());
-    if c.word(0) != 0 {
-        e.set_jip_patches(jip_patches::INSTALLED);
-    }
-    if c.word(0) != 1 {
-        e.on_site(SiteSlot::new(Owner::Jip, 0x009e_d3f8), |_, _| {
-            Some(50.0f32.to_bits())
-        });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x009e_d528), |_, _| {
-            Some(75.0f32.to_bits())
-        });
-    }
     e.register_double(0x0057_5d70, |_, _| 17u32.into_ret());
     e.register_double(0x006d_7110, |e, a| {
         e.mem.set_f32(a[4] + 8, 123.0);
@@ -49,7 +37,7 @@ fn setup(e: &mut Engine, c: &Case) -> Vec<u32> {
         a[0].into_ret()
     });
     let actor = reference(e, 100.0, 0.0);
-    let other = match c.word(1) {
+    let other = match c.word(0) {
         0 => 0,
         1 => reference(e, 0.0, 0.0),
         2 => actor,
@@ -57,7 +45,7 @@ fn setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     };
     vec![
         e.mem.alloc(12),
-        if c.word(2) == 0 { 0 } else { actor },
+        if c.word(1) == 0 { 0 } else { actor },
         other,
     ]
 }
@@ -68,7 +56,7 @@ fn interior_point() {
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::dispatch::DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(setup)
         .run()
         .assert_same();
@@ -80,7 +68,7 @@ fn exterior_point() {
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::dispatch::DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(setup)
         .run()
         .assert_same();
@@ -110,7 +98,6 @@ fn initialize() {
         .family(&engine_typed::ai::AI)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .inputs(&[
-            Input::Of(&[0, 2]),
             Input::Flag,
             Input::Flag,
             Input::Of(&[0, 1, 2]),
@@ -121,14 +108,14 @@ fn initialize() {
             let package = e.mem.alloc(0x90);
             let dest = e.mem.alloc(0x10);
             e.mem.set_u32(package + 0x30, dest);
-            let cell = if c.word(3) == 0 {
+            let cell = if c.word(2) == 0 {
                 0
             } else {
                 let p = e.mem.alloc(0x30);
-                e.mem.set_u8(p + 0x24, u8::from(c.word(3) == 1));
+                e.mem.set_u8(p + 0x24, u8::from(c.word(2) == 1));
                 p
             };
-            let fail_size = c.word(4);
+            let fail_size = c.word(3);
             e.register_double(0x0040_1000, move |e, a| {
                 if a[0] == fail_size {
                     0u32.into_ret()

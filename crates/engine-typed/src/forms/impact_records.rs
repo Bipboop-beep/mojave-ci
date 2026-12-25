@@ -940,19 +940,11 @@ fn create_explosion_near_bound(e: &mut Engine, reference: Ptr, holder: u32, expl
     );
     let is_projectile_like = e.vcall(reference.addr(), 0x224, &args![]).bool();
     if is_projectile_like {
-        let source = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            e.site(0x0047_667d, &[reference.addr()])
-        } else {
-            None
-        };
-        let extra = match source {
-            Some(source) => source,
-            None => engine_core::typed_call!(
-                crate::setup::FAMILY,
-                0x0087_4480,
-                crate::setup::pass::word_fc(e, crate::word_as(reference))
-            ),
-        };
+        let extra = engine_core::typed_call!(
+            crate::setup::FAMILY,
+            0x0087_4480,
+            crate::setup::pass::word_fc(e, crate::word_as(reference))
+        );
         words.extend_from_slice(&[extra, 0, word]);
     } else {
         words.extend_from_slice(&[reference.addr(), reference.addr(), word]);

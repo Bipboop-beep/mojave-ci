@@ -478,26 +478,18 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
                 )
             );
             if actor && !e.vcall(this.addr(), 0x22c, &args![0u32]).bool() {
-                // JIP LN NVSE's InitRagdollControllerHook (step 3.9-GE, PLAN-3.9 H11) at `0x931384`
-                // skips this call for the player when the root node is the one of the last call
-                // and a ragdoll controller is there: the seam answers whether it is skipped. One
-                // load while the patches are off.
-                if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-                    || e.site(0x0093_1384, &[this.addr(), geometry]).is_none()
-                {
-                    typed_call!(
-                        crate::ai::FAMILY,
-                        0x0087_e130,
-                        crate::ai::actor_core::create_ragdoll_instance(
-                            e,
-                            crate::word_as(this),
-                            crate::word_as(geometry),
-                            crate::word_as(1u32),
-                            crate::word_as(1u32),
-                            crate::word_as(0u32)
-                        )
-                    );
-                }
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0087_e130,
+                    crate::ai::actor_core::create_ragdoll_instance(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(geometry),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
+                );
                 if this.addr() == e.global::<u32>(0x011d_ea3c) && e.mem.u32(this.addr() + 0xac) != 0
                 {
                     let ragdoll = e.mem.u32(this.addr() + 0xac);
@@ -529,14 +521,21 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
         && typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) == 0
         && this.addr() != e.global::<u32>(0x011d_ea3c)
         && actor
-        // JIP LN NVSE's "Fix immobile creatures free-falling to the ground" (PLAN-3.9 G29, the
-        // row and handler are group GX's) replaces the rest of this test and its block
-        // (`0x9313EC` to `0x931431`): the seam (words: the actor, the character controller)
-        // answers whether it did. One load while the patches are off.
-        && (e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-            || e.site(0x0093_13ec, &[this.addr(), controller.addr()]).is_none())
-        && typed_call!(crate::extra_data::FAMILY, 0x0041_81e0, crate::extra_data::access::save_form(e, crate::word_as(this))).into_ret().u32() != 0
-        && !typed_call!(crate::ai::FAMILY, 0x0087_eeb0, crate::ai::movement::turret_behavior(e, crate::word_as(this))).into_ret().bool()
+        && typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_81e0,
+            crate::extra_data::access::save_form(e, crate::word_as(this))
+        )
+        .into_ret()
+        .u32()
+            != 0
+        && !typed_call!(
+            crate::ai::FAMILY,
+            0x0087_eeb0,
+            crate::ai::movement::turret_behavior(e, crate::word_as(this))
+        )
+        .into_ret()
+        .bool()
     {
         let process = e.mem.u32(this.addr() + 0x68);
         if !typed_call!(
@@ -945,18 +944,7 @@ pub fn fn_009344d0(
                         .ptr::<u8>();
                     e.vcall(process.addr(), 0x2ec, &args![first_process_value]);
                 }
-                // JIP LN NVSE's `bVoiceModulationFix` (switch 13; step 3.9-GE, PLAN-3.9 O13) at
-                // `0x934AC8`: the seam answers the flags (0x80000 added unless the base form's
-                // flag 0x2000 is set). One load while the switch is off.
-                let jip = if e.jip_patches()
-                    & engine_core::extend::jip_patches::VOICE_MODULATION_FIX
-                    != 0
-                {
-                    e.site(0x0093_4ac8, &[this.addr()])
-                } else {
-                    None
-                };
-                let mut flags = jip.unwrap_or(0x104);
+                let mut flags = 0x104;
                 let sound = typed_call!(
                     crate::forms::FAMILY,
                     0x005e_3fa0,

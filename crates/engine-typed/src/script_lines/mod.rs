@@ -15,8 +15,8 @@
 //! What stays by address: `ParseLine`, `EvaluateLine` and the parameter parser from the loops
 //! (xNVSE's wraps), the operand reader (`overridable.tsv`), every command's and block type's
 //! handler, the logs and the console, the locals' making and delete, and the casts. The seams stay
-//! at their points: JIP LN's kept failed scripts (`005e0fbe`, `005e1a23`, `005e1f0b`), and the
-//! seams before a block type's handler (`005e16c3`) and a command's handler (`005e2329`).
+//! at their points: before a block type's handler (`005e16c3`) and a command's handler
+//! (`005e2329`).
 //!
 //! Stage 1: the objects stay in guest memory where the game made them. **Threads and floats.**
 //! Scripts run on the main thread and the AI threads ([`Threads::Both`]). The only float maths: a

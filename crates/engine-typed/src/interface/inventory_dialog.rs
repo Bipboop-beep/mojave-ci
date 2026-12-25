@@ -785,26 +785,23 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         crate::forms::FAMILY,
         0x0048_1f10,
         crate::forms::methods::tes_container_is_gold(e, crate::word_as(object))
-    ) || (!(e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS
-        != 0
-        && e.site(0x0075_bf18, &[]).is_some())
-        && {
-            let player = player_actor(e);
-            let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::is_hardcore(e, crate::word_as(player)); registers player).u8();
-            let object = typed_call!(
-                leaf::FAMILY,
-                0x0044_ddc0,
-                leaf::word_at_8(e, current_item(e))
-            );
-            let weight = engine_core::typed_call!(
+    ) || {
+        let player = player_actor(e);
+        let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::is_hardcore(e, crate::word_as(player)); registers player).u8();
+        let object = typed_call!(
+            leaf::FAMILY,
+            0x0044_ddc0,
+            leaf::word_at_8(e, current_item(e))
+        );
+        let weight = engine_core::typed_call!(
                 crate::forms::FAMILY, 0x0048_ebc0,
                 crate::forms::record_values::form_weight(e, crate::word_as(object), crate::word_as(flag));
                 registers object, flag
             ).f64();
 
-            let zero = e.global::<f64>(ZERO_DOUBLE);
-            weight <= zero
-        });
+        let zero = e.global::<f64>(ZERO_DOUBLE);
+        weight <= zero
+    };
     let companion_take = light
         && matches!(e.get(this, ContainerMenu::eContainerMode), 1 | 2)
         && e.get(this, ContainerMenu::plbCurrListbox) == this.addr() + CONTAINER;
@@ -815,23 +812,6 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
     )
     .into_ret()
     .i32();
-
-    let chosen = if e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS != 0 {
-        e.site(0x0075_bf97, &[count as u32])
-    } else {
-        None
-    };
-    if let Some(chosen) = chosen {
-        engine_core::typed_call!(
-            crate::interface::FAMILY,
-            0x0075_dc80,
-            crate::interface::inventory_dialog::container_menu_item_select_callback(
-                e,
-                crate::word_as(chosen)
-            )
-        );
-        return;
-    }
     let setting = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -5128,10 +5108,7 @@ pub fn container_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))
         .into_ret()
         .i32();
-
-    let named = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0075_d1a5, &[tile, item, count as u32]).is_some();
-    if !named && count > 1 {
+    if count > 1 {
         e.with_stack(0x80, |e, text| {
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
             let name = engine_core::typed_call!(
@@ -8473,19 +8450,8 @@ pub fn inventory_menu_is_item_repairable(
     } else {
         0
     };
-    if item != 0 {
-        let jip = if e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-            e.site(0x0078_18b2, &[item])
-        } else {
-            None
-        };
-        let refused = match jip {
-            Some(inventory_answer) => inventory_answer == 0,
-            None => rounded_health(e, item) == full,
-        };
-        if refused {
-            return false;
-        }
+    if item != 0 && rounded_health(e, item) == full {
+        return false;
     }
     if item == 0 || object == 0 {
         return false;
@@ -8868,10 +8834,7 @@ pub fn inventory_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))
         .into_ret()
         .i32();
-
-    let named = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0078_2876, &[tile, item, count as u32]).is_some();
-    if !named && count > 1 {
+    if count > 1 {
         e.with_stack(0x80, |e, buffer| {
             let format = if e.call(ITEM_GET_MOD_SLOTS, &args![item]).bool() {
                 MOD_COUNT_FORMAT

@@ -287,47 +287,30 @@ pub fn high_process_calculate_move_mode(
     {
         return 0;
     }
-    // 008daa6f: JIP's G62 (a fix) replaces the three run tests: the seam answers the move mode
-    // to return, or 0 to go on (words: the actor, the running package). One load while JIP is
-    // not installed.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x008d_aa6f, &[actor.addr(), package])
-    } else {
-        None
-    };
-    match jip {
-        Some(0) => {}
-        Some(mode) => return mode,
-        None => {
-            if typed_call!(
-                crate::ai::FAMILY,
-                0x008d_8220,
-                crate::ai::fields::middle_high_process_is_current_weapon_grenade(
-                    e,
-                    crate::word_as(actor)
-                )
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_8220,
+        crate::ai::fields::middle_high_process_is_current_weapon_grenade(e, crate::word_as(actor))
+    )
+    .into_ret()
+    .bool()
+        || (package != 0
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0067_a480,
+                crate::forms::package_flags::pack_flag_2000(e, crate::word_as(package))
             )
             .into_ret()
-            .bool()
-                || (package != 0
-                    && typed_call!(
-                        crate::forms::FAMILY,
-                        0x0067_a480,
-                        crate::forms::package_flags::pack_flag_2000(e, crate::word_as(package))
-                    )
-                    .into_ret()
-                    .bool())
-                || typed_call!(
-                    crate::ai_queries::FAMILY,
-                    0x0049_3bb0,
-                    crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
-                )
-                .into_ret()
-                .bool()
-            {
-                return 0x201;
-            }
-        }
+            .bool())
+        || typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0049_3bb0,
+            crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
+        )
+        .into_ret()
+        .bool()
+    {
+        return 0x201;
     }
     if run_flag != 0 {
         return 0x201;

@@ -8,8 +8,7 @@
 //!
 //! What stands in: every sub-update the update calls by address (each logs its words), the value's
 //! own setters (they log what the tile setters hand them), the trait name lookups, the tiles' fades
-//! and reaction lists, the clock, the screen size answers. JIP LN's three places (H21 at the HUD
-//! tiles' update, O14 at the sneak test, G10 at the message time) are asked with JIP off and on.
+//! and reaction lists, the clock, the screen size answers.
 //!
 //! The typed update does its few float sums in `f32` at the main thread's precision: the floats
 //! compare within a few ulps.
@@ -205,21 +204,20 @@ const TILES: [u32; 25] = [
 
 /// The world of a case. `w`: [0] the player (0 with its process, 1 none, 2 no process); [1] the
 /// 200 ms gate (0 passed, 1 not yet, 2 the first call); [2] the damage timers (0 unset, 1 recent,
-/// 2 old, 3 one of each); [3] JIP (0 off, 1 fixes in with H21 and G10 answering, 2 the sneak fix
-/// answering 1, 3 answering 0x100); [4] sneaking (bit 0), the sneak meter shown (bit 1), the fades
-/// finished (bit 2); [5] the region text and subtitle: shown (bits 0, 1), past their timeout (bit
-/// 2), the hold trait (bit 3), the compass shown (bit 4); [6] the enemy: there (bit 0), in VATS
-/// (bit 1), dead (bit 2), interface mode 4 (bit 3), its tile's state 2 (bit 4), perceived (bit 5),
-/// detecting (bit 6), sneaking (bit 7); [7] quests: forced reminders (bit 0), the timer clear (bit
-/// 1), the game state 2 (bit 2), kill (bit 3), the subtitles: none (bit 4), two (bit 5), no current
-/// (bit 6); [8] messages: none (0), one with its tiles clear (1), one shown and timed out (2), one
-/// shown, not timed out (3); [11] the action prompt
-/// shown (bit 1). `f` ([9], [10]): the player's heading, the screen width.
+/// 2 old, 3 one of each); [3] sneaking (bit 0), the sneak meter shown (bit 1), the fades finished
+/// (bit 2); [4] the region text and subtitle: shown (bits 0, 1), past their timeout (bit 2), the
+/// hold trait (bit 3), the compass shown (bit 4); [5] the enemy: there (bit 0), in VATS (bit 1),
+/// dead (bit 2), interface mode 4 (bit 3), its tile's state 2 (bit 4), perceived (bit 5), detecting
+/// (bit 6), sneaking (bit 7); [6] quests: forced reminders (bit 0), the timer clear (bit 1), the
+/// game state 2 (bit 2), kill (bit 3), the subtitles: none (bit 4), two (bit 5), no current (bit
+/// 6); [7] messages: none (0), one with its tiles clear (1), one shown and timed out (2), one
+/// shown, not timed out (3); [10] the action prompt shown (bit 1). `f` ([8], [9]): the player's
+/// heading, the screen width.
 fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     world(e);
     let w = |i: usize| case.word(i);
-    let heading = case.f32(9);
-    let screen = case.f32(10);
+    let heading = case.f32(8);
+    let screen = case.f32(9);
     // The HUD menu (also `this`), its tiles.
     let menu = e.mem.alloc(0x300);
     e.mem.set_u32(0x011d_96c0, menu);
@@ -241,7 +239,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         ret_f(f64::from(heading))
     });
     e.register_double(VT_FN + 0x1f4, move |_, _| ret(position));
-    let sneaking_answer = u32::from(w(6) & 0x80 != 0);
+    let sneaking_answer = u32::from(w(5) & 0x80 != 0);
     e.register_double(VT_FN + 0x22c, move |e, a| {
         log(e, VT_FN + 0x22c, a);
         ret(sneaking_answer)
@@ -307,12 +305,12 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         let t = at(e, offset);
         set_trait(e, t, id, value);
     }
-    // [11]: the action prompt (+0x9C) shown (bit 1).
-    if w(11) & 2 != 0 {
+    // [10]: the action prompt (+0x9C) shown (bit 1).
+    if w(10) & 2 != 0 {
         let t = at(e, 0x9c);
         set_trait(e, t, 0xfa3, 1.0);
     }
-    let fades = w(5);
+    let fades = w(4);
     for (bit, offset) in [(1u32, 0x64u32), (2, 0x68)] {
         let t = at(e, offset);
         set_trait(e, t, 0xfa9, if fades & bit != 0 { 180.0 } else { 0.0 });
@@ -326,14 +324,14 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     }
     let t = at(e, 0x128);
     set_trait(e, t, 0xfa3, if fades & 16 != 0 { 1.0 } else { 0.0 });
-    let sneak = w(4);
+    let sneak = w(3);
     let t = at(e, 0x88);
     set_trait(e, t, 0xfa9, if sneak & 2 != 0 { 150.0 } else { 0.0 });
     let finished = u32::from(sneak & 4 != 0);
     logging(e, 0x00a0_7fc0, ret(finished));
     logging(e, 0x0049_97b0, ret(sneak & 1));
     // The enemy.
-    let enemy_bits = w(6);
+    let enemy_bits = w(5);
     let enemy = if enemy_bits & 1 != 0 {
         let evt = e.mem.alloc(0x300);
         for slot in (0..0x300).step_by(4) {
@@ -373,7 +371,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.set_u8(0x011d_97c0, 1);
     logging(e, 0x0057_9690, ret(u32::from(enemy_bits & 2 != 0)));
     // Quests.
-    let quests = w(7);
+    let quests = w(6);
     e.mem.set_u8(menu + 0x205, u8::from(quests & 1 != 0));
     e.mem
         .set_u32(menu + 0x248, if quests & 2 != 0 { 0 } else { 100 });
@@ -412,14 +410,13 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     logging(e, 0x0077_5230, ret(next_text));
     logging(e, 0x005c_bb50, ret(0x0300_3100));
     // Messages.
-    let messages = w(8);
+    let messages = w(7);
     logging(e, 0x005a_e380, ret(u32::from(messages != 0)));
     let t = at(e, 0x94);
     set_trait(e, t, 0xfa9, if messages >= 2 { 100.0 } else { 0.0 });
     let message = e.mem.alloc(0x420);
-    let text = if w(3) == 1 { 0x204 } else { 0x104 };
     e.mem.set_f32(
-        message + text + 0x208,
+        message + 0x104 + 0x208,
         if messages == 3 { 60.0 } else { 2.0 },
     );
     e.mem.set_u32(menu + 0x18c, message);
@@ -456,36 +453,6 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     ] {
         logging(e, at_fn, Ret::default());
     }
-    // JIP.
-    match w(3) {
-        1 => {
-            e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            e.on_site_for_test(0x0077_04ae, |e, a| {
-                log(e, 0x0077_04ae, a);
-                None
-            });
-            e.on_site_for_test(0x0077_14da, |e, a| {
-                log(e, 0x0077_14da, a);
-                Some(0x204)
-            });
-        }
-        2 => {
-            e.set_jip_patches(engine_core::extend::jip_patches::SNEAK_BOUNDING_BOX_FIX);
-            e.on_site_for_test(0x0077_0b0e, |e, a| {
-                log(e, 0x0077_0b0e, a);
-                Some(1)
-            });
-        }
-        3 => {
-            // Only the low byte is the answer: 0x100 is "not sneaking".
-            e.set_jip_patches(engine_core::extend::jip_patches::SNEAK_BOUNDING_BOX_FIX);
-            e.on_site_for_test(0x0077_0b0e, |e, a| {
-                log(e, 0x0077_0b0e, a);
-                Some(0x100)
-            });
-        }
-        _ => {}
-    }
     e.mem.set_u32(LOG, 0);
     vec![menu]
 }
@@ -497,7 +464,6 @@ fn do_idle_diff() {
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2]),
-            Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3, 4, 6, 7]),
             Input::Of(&[0, 1, 2, 3, 7, 0xb, 0x18, 0x1a, 0x1f]),

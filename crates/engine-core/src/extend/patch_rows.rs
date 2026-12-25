@@ -20,62 +20,17 @@
 
 use super::Entry;
 
-mod dialogue;
-mod ga;
-mod gb;
-mod gc;
-mod gd;
-mod ge;
 mod gf;
 mod gh1;
 mod gh2;
-mod gk;
 mod gl;
-mod gp;
-mod gs;
-mod gt;
 mod gw;
-mod gx;
 
-/// Every file's seams: step 3.9a's, then the groups'.
-pub(super) const SITES: &[&[Entry]] = &[
-    dialogue::SITES,
-    ga::SITES,
-    gb::SITES,
-    gc::SITES,
-    gd::SITES,
-    ge::SITES,
-    gf::SITES,
-    gh1::SITES,
-    gh2::SITES,
-    gl::SITES,
-    gk::SITES,
-    gp::SITES,
-    gs::SITES,
-    gt::SITES,
-    gw::SITES,
-    gx::SITES,
-];
+/// Every file's seams.
+pub(super) const SITES: &[&[Entry]] = &[gf::SITES, gh1::SITES, gh2::SITES, gl::SITES, gw::SITES];
 
 /// Every file's wraps.
-pub(super) const WRAPS: &[&[Entry]] = &[
-    dialogue::WRAPS,
-    ga::WRAPS,
-    gb::WRAPS,
-    gc::WRAPS,
-    gd::WRAPS,
-    ge::WRAPS,
-    gf::WRAPS,
-    gh1::WRAPS,
-    gh2::WRAPS,
-    gl::WRAPS,
-    gk::WRAPS,
-    gp::WRAPS,
-    gs::WRAPS,
-    gt::WRAPS,
-    gw::WRAPS,
-    gx::WRAPS,
-];
+pub(super) const WRAPS: &[&[Entry]] = &[gf::WRAPS, gh1::WRAPS, gh2::WRAPS, gl::WRAPS, gw::WRAPS];
 
 /// The owner list of a row here.
 const JIP: &[super::Owner] = &[super::Owner::Jip];

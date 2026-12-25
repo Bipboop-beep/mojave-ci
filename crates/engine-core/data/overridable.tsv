@@ -34,7 +34,6 @@
 005702e0	0	ITR
 00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
 005854f0	1	nv-rs cell offsets for every plugin
-0058e9d0	0	JIP
 00593870	0	script or frame function
 00595560	0	JIP
 005aa1a0	0	xNVSE
@@ -46,7 +45,6 @@
 005b5e40	0	YUP,xNVSE
 005b6cd0	0	NVTF
 005c67e0	0	YUP,xNVSE
-005d2860	0	JIP
 005e0d20	0	script or frame function
 005e1160	0	script or frame function
 005e13a0	0	xNVSE built in (ADR-0016)
@@ -54,13 +52,10 @@
 005e4810	0	ITR
 006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
-0061a310	1	JIP, nv-rs dialogue topic index
+0061a310	1	nv-rs dialogue topic index
 0061a380	1	nv-rs dialogue topic index
 0061a5a0	1	nv-rs dialogue topic index
 00623cb0	0	ITR
-00646260	0	JIP
-00646360	0	JIP
-00646d00	0	JIP
 00651b50	0	nv-rs part lock left before face-gen loads
 0068f320	0	ITR
 006dd6f0	0	nv-rs crash and leak fixes
@@ -77,7 +72,6 @@
 00780c50	1	nv-rs crash and leak fixes
 00780d60	1	nv-rs crash and leak fixes
 007838a0	1	nv-rs mod fit worn question
-0078ac60	0	JIP
 007acb60	0	nv-rs facial hair by race folder
 007adce0	0	nv-rs facial hair by race folder
 007b4b50	0	nv-rs facial hair by race folder
@@ -99,7 +93,6 @@
 00883800	1	nv-rs half-loaded actor's level change
 008a06c0	0	ITR
 008b39f0	0	ITR
-008bca90	0	JIP
 008c1f80	1	nv-rs crash and leak fixes
 008d4e80	0	ITR
 008d9300	0	JIP (H01, its muzzle flash hook: a wrap reached through HighProcess' vtable word 01087f1c)
@@ -116,14 +109,12 @@
 00981520	0	ITR
 00986c60	0	ITR
 009ac5a0	0	fixes preset guard
-009b5a30	0	JIP
 009da7c0	0	ITR
 009f996e	0	JIP
 00a09330	0	ITR
 00a09410	0	ITR
 00a0a270	0	ITR
 00a0a300	0	ITR
-00a239e0	0	JIP
 00a2e1b0	0	kNVSE
 00a2e280	0	kNVSE
 00a2f800	0	kNVSE
@@ -137,9 +128,6 @@
 00a39960	0	kNVSE
 00a3fdb0	0	kNVSE
 00a41110	0	kNVSE
-00a5b460	0	JIP
-00a5b630	0	JIP
-00a5b690	0	JIP
 00a5fe30	1	nv-rs texture files read before the renderer's lock
 00a61890	0	nv-rs crash and leak fixes
 00a61a60	0	nv-rs crash and leak fixes
@@ -216,21 +204,8 @@
 00ed0dbe	0	HeapReplacer
 00eddd7d	0	HeapReplacer
 00ee1700	0	HeapReplacer
-00ee820a	0	JIP
 # Step 3.9 (JIP LN NVSE game patches): one block per group (measure/jip/PLAN-3.9-groups.md). A group adds
 # the addresses it wraps (with "JIP") in its own block only; addresses rise within a block and are never listed twice.
-#> 3.9 GA
-
-#> 3.9 GB
-
-#> 3.9 GC
-
-#> 3.9 GD
-
-#> 3.9 GE
-
-#> 3.9 GP
-
 #> 3.9 GH1
 
 #> 3.9 GH2
@@ -239,8 +214,6 @@
 004f15a0	0	JIP
 00601c30	0	JIP
 
-#> 3.9 GS
-
 #> 3.9 GW
 005e3630	0	JIP
 00867a40	0	JIP
@@ -248,5 +221,3 @@
 00af0290	0	JIP
 
 #> 3.9 GL
-
-#> 3.9 GX

@@ -3325,16 +3325,7 @@ fn say_play_sound(
         (false, true) => base_flags | 0x101,
         (false, false) => base_flags | 0x105,
         (true, true) => base_flags | 0x102,
-        (true, false) => {
-            let flags = base_flags | 0x106;
-            let jip =
-                if e.jip_patches() & engine_core::extend::jip_patches::VOICE_MODULATION_FIX != 0 {
-                    e.site(0x0057_8e16, &[flags])
-                } else {
-                    None
-                };
-            jip.unwrap_or(flags)
-        }
+        (true, false) => base_flags | 0x106,
     };
     assign_handle_by_filename(e, handle, buffer, flags);
     if !ignore_3d && model_of(e, this) != 0 {

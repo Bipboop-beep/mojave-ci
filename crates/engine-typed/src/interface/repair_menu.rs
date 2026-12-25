@@ -573,18 +573,7 @@ pub fn repair_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
             crate::word_as(1u32)
         )
     )));
-    // `0x7B58DB` (JIP LN NVSE's `SetRepairListValuesHook`, O2, with `bEnableFO3Repair`): JIP's
-    // repair amount from the two healths replaces the condition below (to `0x7B592A`). One load
-    // while off.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-        e.site(0x007b_58db, &[health, broken_health])
-    } else {
-        None
-    };
-    let limited = match jip {
-        Some(bits) => f64::from(f32::from_bits(bits)),
-        None => repaired_limit(e, health, broken_health),
-    };
+    let limited = repaired_limit(e, health, broken_health);
     set_float(e, tile, 0x1004, x87_store32(limited));
 }
 
@@ -825,31 +814,22 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         0x0071_ae60,
         item_list_box::list_box_num_unfiltered(e, Ptr::new(base + REPAIR_LIST))
     ) == 1;
-    // `0x7B5CED` (JIP LN NVSE's `RepairMenuClickHook`, O2, with `bEnableFO3Repair`; JIP's `JBE`
-    // at `0x7B5D05`): JIP's answer (1: set up again) replaces the 99 test. One load while off.
-    let again =
-        if !last && e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-            e.site(0x007b_5ced, &[])
-        } else {
-            None
-        };
-    let done = last
-        || again.map(|a| a == 0).unwrap_or_else(|| {
-            let broken = broken_item(e);
-            let health = f64::from(engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x004b_cdb0,
-                crate::forms::component_queries::item_change_get_item_health(
-                    e,
-                    crate::word_as(broken),
-                    crate::word_as(1u32)
-                )
-            ));
-            !matches!(
-                health.partial_cmp(&e.global::<f64>(NINETY_NINE_DOUBLE)),
-                Some(std::cmp::Ordering::Less) | None
+    let done = last || {
+        let broken = broken_item(e);
+        let health = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(broken),
+                crate::word_as(1u32)
             )
-        });
+        ));
+        !matches!(
+            health.partial_cmp(&e.global::<f64>(NINETY_NINE_DOUBLE)),
+            Some(std::cmp::Ordering::Less) | None
+        )
+    };
     if done {
         e.vcall(base, 0xc, &args![0xcu32, 0u32]);
     } else {
@@ -961,17 +941,7 @@ fn play_sound(e: &mut Engine, name: u32) {
 /// stack took it or for a single item; a single item's old list is removed from the entry's
 /// lists when a stack took it.
 pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
-    // `0x7B5DAD` (JIP LN NVSE's `DoRepairItemHook`, O2, with `bEnableFO3Repair`): JIP's repair
-    // amount replaces the condition (to `0x7B5E0B`). One load while off.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-        e.site(0x007b_5dad, &[item])
-    } else {
-        None
-    };
-    let mut fraction = match jip {
-        Some(bits) => bits,
-        None => repaired_fraction(e, item, 0),
-    };
+    let mut fraction = repaired_fraction(e, item, 0);
     let broken = broken_item(e);
     let form = e.mem.u32(broken.wrapping_add(8));
     let weapon = e

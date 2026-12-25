@@ -12024,18 +12024,7 @@ pub fn inventory_changes_get_repair_item_group(
     }
     for_each_fast_item(e, this, |e, item| {
         let item_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-        // JIP LN NVSE's FO3 repair (step 3.9, O2, group GB's row: `0x4D4C11`, PopulateRepairListHook)
-        // answers the test in its place while its option is on. One load while off.
-        let jip = if e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-            e.site(0x004d_4c11, &[form, item])
-        } else {
-            None
-        };
-        let accepted = match jip {
-            Some(answer) => answer as u8 != 0,
-            None => e.call(REPAIR_ITEM_TEST, &args![item_form, form]).u8() != 0,
-        };
-        if accepted {
+        if e.call(REPAIR_ITEM_TEST, &args![item_form, form]).u8() != 0 {
             list_call_with_item(e, LIST_ADD, list, item);
         } else {
             delete_item_change(e, item);
@@ -19147,9 +19136,6 @@ mod tests {
     fn at_4cafa3(_: &mut Engine, a: &[u32]) -> Option<u32> {
         gh1_asked(0x004c_afa3, a)
     }
-    fn at_4d4c11(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        gh1_asked(0x004d_4c11, a)
-    }
 
     /// The words a GH1 fix seam is tested under: the word clear and JIP's own bit alone (not
     /// asked), then the fix row's bit (asked).
@@ -19357,41 +19343,5 @@ mod tests {
         GH1_ANSWER.with(|v| v.set(None));
         assert_eq!(removes(&mut e), 1);
         assert_eq!(gh1_take().len(), 1);
-    }
-
-    /// JIP's FO3 repair (O2, group GB's row and handler) at `GetRepairItemGroup`'s test: off and
-    /// with only the fix row, the exe's test (one stack kept); with its option bit the inert seam is
-    /// asked with the form and each stack, and an answer stands for the test (both kept); no answer:
-    /// the exe's test. The handler is GB's: the seam is tested with `on_site_for_test`.
-    #[test]
-    fn jip_o2_repair_seam() {
-        use engine_core::extend::jip_patches;
-        let run = |word: u32, answer: Option<u32>| {
-            let mut e = fx();
-            e.on_site_for_test(0x004d_4c11, at_4d4c11);
-            e.set_jip_patches(word);
-            GH1_ANSWER.with(|v| v.set(answer));
-            e.register(REPAIR_ITEM_TEST, |e, a| {
-                returns((e.mem.u8(a[0] + F_TYPE) == 0x20 && a[1] == 0x99) as u32)
-            });
-            let (this, _, _) = stack_setup(&mut e);
-            let group = list(&mut e, &[]);
-            e.call_log = Some(vec![]);
-            e.call(0x004d4bd0, &args![this, 0x99u32, group]);
-            items(&e, group).len()
-        };
-        for word in [0, GH1_ON] {
-            assert_eq!(run(word, Some(1)), 1, "{word:x}");
-            assert!(gh1_take().is_empty());
-        }
-        let on = jip_patches::INSTALLED | jip_patches::ENABLE_FO3_REPAIR;
-        assert_eq!(run(on, Some(1)), 2);
-        let asked = gh1_take();
-        assert_eq!(asked.len(), 2);
-        assert!(asked
-            .iter()
-            .all(|(at, a)| *at == 0x004d_4c11 && a[0] == 0x99));
-        assert_eq!(run(on, None), 1);
-        assert_eq!(gh1_take().len(), 2);
     }
 }

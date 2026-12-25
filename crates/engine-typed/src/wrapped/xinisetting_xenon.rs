@@ -259,18 +259,9 @@ pub fn ini_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: P
                     } else {
                         e.mem.u32(value_slot)
                     };
-                    // JIP LN NVSE's G08 at `0x00C44405` (group GA's row and handler, a fix row:
-                    // the size 0x100 at 0xC44403 becomes 0x400):
-                    // the seam answers the size. The buffer (0x698 below the frame pointer) has 0x500 bytes up to
-                    // the name (0x198 below it). One load while JIP's fixes are not in.
-                    let size = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                        e.site(0x00c4_4405, &[0x100]).unwrap_or(0x100)
-                    } else {
-                        0x100
-                    };
                     e.call(
                         GET_PRIVATE_PROFILE_STRING,
-                        &args![section, name, current, string_text, size, file],
+                        &args![section, name, current, string_text, 0x100u32, file],
                     );
                     typed_call!(
                         crate::dispatch::FAMILY,

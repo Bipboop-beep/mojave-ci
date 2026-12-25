@@ -118,8 +118,8 @@ pub(crate) const IMPORT_LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 pub(crate) const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-/// Non-native / overridable / unmerged callees called by address.
-pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
+/// Callees called by address.
+pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
 pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;

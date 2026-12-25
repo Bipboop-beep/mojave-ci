@@ -167,16 +167,6 @@ fn tile_of(e: &Engine, this: u32, index: u32) -> u32 {
     e.mem.u32(this + 0x28 + 4 * index)
 }
 
-/// The menu tile's `max_menu_width` trait (`id`), read at `site` (`0x7A9AEE`: the room for the text;
-/// `0x7A9C45`: the menu's widest). JIP's seam there (words: the tile, the trait): answered, its
-/// answer (an `f32`'s bits) in place of the trait's value, which is then not read.
-fn max_menu_width(e: &mut Engine, site: u32, tile: u32, id: u32) -> f32 {
-    match e.site(site, &[tile, id]) {
-        Some(bits) => f32::from_bits(bits),
-        None => get_float(e, tile, id),
-    }
-}
-
 fn set_float(e: &mut Engine, tile: u32, id: u32, value: f32, flag: bool) {
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1338,7 +1328,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             .into_ret()
             .u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-            max_menu_width(e, 0x007a_9aee, menu_tile, id)
+            get_float(e, menu_tile, id)
         };
         let mut room = (x87_step(room as f64) - margin_twice).single();
         let icon_tile = tile_of(e, menu_object(e), 2);
@@ -1429,7 +1419,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             .into_ret()
             .u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-            let maximum = max_menu_width(e, 0x007a_9c45, menu_tile, id);
+            let maximum = get_float(e, menu_tile, id);
             let menu_width = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_ebd0,
@@ -2050,16 +2040,6 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
         let buffer = local(0xc8);
         let mut node = choices;
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            // JIP LN NVSE's G21 at `0x007AA80F` (group GA's row and handler, a fix row: JIP's 11
-            // bytes there read the node's item's text and jump to `0x7AA882` when it is null):
-            // a non-zero answer goes to the next node (`0x7AA882`: `node = [node+4]`), 0 copies
-            // the text as the exe does. One load while JIP's fixes are not in.
-            if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-                && e.site(0x007a_a80f, &[node]).is_some_and(|skip| skip != 0)
-            {
-                node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-                continue;
-            }
             let item = item_of(e, node);
             let text = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
             typed_call!(

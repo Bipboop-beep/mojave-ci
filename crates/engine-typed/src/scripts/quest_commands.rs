@@ -642,11 +642,6 @@ fn global_flag_text(e: &mut Engine, global: u32) -> u32 {
     }
 }
 
-fn jip_earns_achievement(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005d_3b69, &[]).is_some()
-}
-
 fn log_enable_state_parent(e: &mut Engine, a: ScriptArgs, in_script: u32, in_results: u32) {
     let named_script = !a.script_obj.is_null()
         && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, a.script_obj)) != 0;
@@ -4456,7 +4451,7 @@ pub fn script_add_achievement(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([achievement]) = parse_params(e, a, [0]) else {
         return false;
     };
-    if e.global::<u8>(AWARDS_DISABLED) == 0 || jip_earns_achievement(e) {
+    if e.global::<u8>(AWARDS_DISABLED) == 0 {
         let awards = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00af_22d0,

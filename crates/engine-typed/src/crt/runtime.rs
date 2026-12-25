@@ -6,9 +6,8 @@
 //! `__freea` are `crt_c.rs`, `crt_a.rs` and `crt_e.rs`'s.
 //!
 //! The `_malloc` body (`00ecd1c7`) is in `wrapped/crt.rs`: HeapReplacer overrides it
-//! (`overridable.tsv`), and a family on by default may not hold an overridable address (a
-//! registration over it would send the whole family by address for the run). Its callers reach it
-//! by address.
+//! (`overridable.tsv`), and a registration over a member would send this whole family by address
+//! for the run. Its callers reach it by address.
 //!
 //! What the engine does not model stays out, as in the translations: the SEH frames of the vector
 //! destructor iterator and of `doexit` (no guest exception unwinds through them), `doexit`'s

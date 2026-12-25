@@ -20,8 +20,8 @@
 //! extra data, the settings' readers, the float helpers, the pathing points, the vector maths, the
 //! scene's extra data and children, the havok layer, the scripts' variables, the C runtime's
 //! `__RTDynamicCast` and `_ftol2`) are typed calls; every slot is called through the slot and every
-//! other callee by address, as the exe calls it (`0058e9d0` is overridable). The frames are the
-//! translation's, so every local the callees get by address is where they look for it.
+//! other callee by address, as the exe calls it (`0058e9d0` is the wrapped family's). The frames
+//! are the translation's, so every local the callees get by address is where they look for it.
 //!
 //! **Threads and floats.** Both run on main and on the AI threads (the family's row). Every computed
 //! float is the exe's x87 step at the running thread's precision (`engine_core::x87`: the levelled

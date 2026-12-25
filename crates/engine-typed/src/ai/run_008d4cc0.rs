@@ -76,14 +76,6 @@ pub fn fn_008d4ff0(e: &mut Engine, this: u32, value: u32) {
             crate::word_as(value)
         )
     );
-    // JIP LN NVSE's game patch at `0x8D5003` (step 3.9-GE, PLAN-3.9 G04) returns here
-    // (`leave; ret 4`): a creature keeps the flag word it loaded. The seam answers whether the
-    // clear is skipped. One load while the patches are off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x008d_5003, &[this]).is_some()
-    {
-        return;
-    }
     e.mem.set_u32(this + 0x140, 0);
 }
 

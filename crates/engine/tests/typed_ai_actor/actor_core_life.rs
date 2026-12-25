@@ -1,8 +1,7 @@
 //! Differential coverage for `engine_typed::ai::actor_core` (batch ai-001: construction,
 //! destruction, the ragdoll set-up and the one-line accessors) against the translations: the
 //! accessors with the 3D load and the item count, the constructor with the fields' initializer, the
-//! destructor (JIP LN's deleted-flag seam on and off), the ragdoll set-up, the package start and
-//! end, and the default inventory.
+//! destructor, the ragdoll set-up, the package start and end, and the default inventory.
 //!
 //! The world of a seed: an actor (its own vtable of stand-in slots answering a word each; its
 //! process, ragdoll controller, penetration utility, combat arrays, form, turret byte, mover and
@@ -14,7 +13,6 @@
 //! both sides (the actor never hurt nor in combat, which keeps the locomotion's reload and
 //! `Actor::StopCombat` out of reach); the harness compares the calls and their words.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD};
 use engine_core::typed::leaf;
@@ -27,7 +25,6 @@ const ANSWERS: u32 = 0x0300_0000;
 const GATE_VALUE: u32 = ANSWERS + 0x800;
 const SETTINGS: u32 = ANSWERS + 0x900;
 const SEEDS: [u32; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-const NO_ANSWER: u32 = 0xffff_ffff;
 
 const PLAYER: u32 = 0x011d_ea3c;
 /// The exe's `Actor` vtable, the first of the six the constructor and the destructor put in.
@@ -127,7 +124,6 @@ const ANGLE: u32 = 0x58;
 const CONTROLLER_VALUE: u32 = 0x6f;
 const WALK_FIRST: u32 = 0x88;
 const SLASH: u32 = 0x89;
-const SEAM: u32 = 0x8a;
 const IN_STATE: u32 = 0x75;
 const SOURCE: u32 = 0x78;
 const FLAGS: u32 = 0x7a;
@@ -184,12 +180,6 @@ fn store_word(e: &mut Engine, a: &[u32]) -> Ret {
 /// A package's type (`MOVSX` of its byte +0x20), as the exe's body answers it.
 fn package_type(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u8(a[0] + 0x20) as i8 as i32 as u32)
-}
-
-/// JIP LN's deleted-flag seam: the seed's answer, or none.
-fn npc_perks_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
-    let answer = answer_of(e, SEAM);
-    (answer != NO_ANSWER).then_some(answer)
 }
 
 /// The stand-ins (each tag answers its word) and the exe's pages.
@@ -483,7 +473,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, GROUP, r.pick(&[2, 0]));
     set_answer(e, CONTROLLER_VALUE, blocks);
     set_answer(e, SLASH, r.pick(&[5, 0]));
-    set_answer(e, SEAM, r.pick(&[NO_ANSWER, 0, 1]));
     set_answer(e, IN_STATE, r.pick(&[0, 0, 1]));
     set_answer(e, SOURCE, r.pick(&[blocks, blocks, 0]));
     set_answer(e, FLAGS, r.pick(&[0x1_0003, 0]));
@@ -719,16 +708,14 @@ fn actor_core_construction() {
 
 #[test]
 fn actor_core_destruction() {
-    // JIP's NPC perks patch off or on (its seam declining, answering 0 or 1); the form temporary or
-    // not, the shutdown test, a process of each level, the accumulator, the sound handle playing,
-    // the held objects there or not. The members the destructor reaches run: the lists the
-    // clean-up and the magic's unload walk (`00717e50`) are empty. The exe's `Actor` vtable the
-    // destructor puts in holds the actor's own stand-ins (answering 0), for the members it runs on
-    // the actor after that (the interrupt package's end, the other mobile objects' clean-up).
+    // The form temporary or not, the shutdown test, a process of each level, the accumulator, the
+    // sound handle playing, the held objects there or not. The members the destructor reaches run:
+    // the lists the clean-up and the magic's unload walk (`00717e50`) are empty. The exe's `Actor`
+    // vtable the destructor puts in holds the actor's own stand-ins (answering 0), for the members
+    // it runs on the actor after that (the interrupt package's end, the other mobile objects'
+    // clean-up).
     Diff::new(entry!(0x0087_dcb0, actor_core::destroy(Ptr)))
-        .on_world(&[Input::Of(&[0, jip_patches::NPC_PERKS])], |e, w, case| {
-            e.set_jip_patches(case.word(1));
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0087_de3f), npc_perks_seam);
+        .on_world(&[], |e, w, _| {
             set_answer(e, FIRST_NODE, 0);
             let own = e.mem.u32(w.actor);
             for at in (0..VT_SLOTS).step_by(4) {

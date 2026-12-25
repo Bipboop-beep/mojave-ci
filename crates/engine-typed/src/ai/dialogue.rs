@@ -377,25 +377,10 @@ pub fn start_line(
         e.vcall(p, 0x2a4, &args![actor, topic, 0u32, 0u32, 0u32, 0u32]);
         return true;
     }
-    // JIP can redirect a death response to an ally and clear all three flags.
-    let ally = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(
-            0x0098_4156,
-            &[actor, controller, kind, sub, u32::from(flag)],
-        )
-        .unwrap_or(0)
-    } else {
-        0
-    };
-    let (speaker, said) = if ally == 0 {
-        (speaker, 1u32)
-    } else {
-        (ally, 0u32)
-    };
     e.vcall(
         actor,
         0x280,
-        &args![speaker, 0u32, 0u32, 0u32, said, said, topic, said, 0u32],
+        &args![speaker, 0u32, 0u32, 0u32, 1u32, 1u32, topic, 1u32, 0u32],
     )
     .bool()
 }

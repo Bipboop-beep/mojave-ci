@@ -14,8 +14,7 @@
 //! - The cached values' getters: each actor-level getter (`Actor::GetRadius` and its siblings)
 //!   and the process-level reader it goes through (`008be1b0` to `008bec20`).
 //!
-//! `Actor::SetPlayerTeammate` (`008bca90`) is the wrapped family's: JIP rewrites it (O18's wrap), and a
-//! family on by default may not hold a wrapped address.
+//! `Actor::SetPlayerTeammate` (`008bca90`) is the wrapped family's: it was in `overridable.tsv`.
 //!
 //! **Native.** Between these and the AI family's other functions the calls are typed calls, as are
 //! those to the other families' typed functions (the leaves, the extra data list's, the AI

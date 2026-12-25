@@ -11,7 +11,6 @@
 //! reference's changed test and process, and the CRT's `atol` and `atof`.
 
 use engine as _;
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -385,21 +384,13 @@ fn script_world(e: &mut Engine, code: &[u8], magic_effect: bool) -> World {
 /// What the seams' handlers saw, so a word handed to one differently shows in memory.
 const SEEN: u32 = CONFIG + 0x80;
 
-/// The extenders' seams in these functions, when `on`: JIP LN's kept failed scripts (its three
-/// jumps), and the seams before a block type's and a command's handler (xNVSE and JIP zero
-/// the result there). xNVSE's wraps over the four
+/// The extenders' seams in these functions, when `on`: the ones before a block type's and a
+/// command's handler (xNVSE zeroes the result there). xNVSE's wraps over the four
 /// functions themselves are not in these runs: a wrap goes over the typed base when the families
 /// are registered, which a setup can't do; every call into them stays by address (`e.call`), so a
 /// wrap is reached as before.
 fn extenders(e: &mut Engine, on: bool) {
     if on {
-        e.set_jip_patches(
-            jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::NO_FAILED_SCRIPT_LOCKS,
-        );
-        // O7's three and G24's skip of a busy runner's names and log (`0x5E0DD1`).
-        for site in [0x005e_0fbe, 0x005e_1a23, 0x005e_1f0b, 0x005e_0dd1] {
-            e.on_site_for_test(site, |_, _| Some(1));
-        }
         for site in [0x005e_16c3, 0x005e_2329] {
             e.on_site_for_test(site, |e, w| {
                 e.mem.set_u32(SEEN, w[0] ^ w[1].rotate_left(8));

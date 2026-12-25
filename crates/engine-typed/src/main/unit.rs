@@ -472,20 +472,6 @@ fn jip_custom_ini(e: &mut Engine) {
     }
 }
 
-/// The C runtime's call of `main` (`0x00ECC46B`, `CALL 0x0086A850` in `__tmainCRTStartup`, after
-/// the static initializers), where xNVSE's loader loads xNVSE and its plugins before `main` runs:
-/// JIP LN NVSE's `InitGamePatches` sets `fRepairSkillMax` there (G112, a fix, the row
-/// `NV_JIP_GAME_PATCHES`), so the value comes after the exe's static initializer and before
-/// `Main::InitTES` loads the data files (a plugin's `GMST` still sets it). The port's CRT start-up
-/// calls `main` directly, so `main` asks the seam first thing, with no words (the answer is not
-/// read). With the word's `FIXES` bit clear: one load, nothing else.
-#[inline]
-fn jip_before_main(e: &mut Engine) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x00ec_c46b, &[]);
-    }
-}
-
 /// The process lists' time refresh at start-up (`0x86B1EE`, `CALL 0x00970D50` on the process
 /// lists `0x011E0E80`). JIP LN NVSE's D02 (its `PostLoad`: `SAFE_WRITE_BUF(0x86B1EE, 5-byte NOP)`)
 /// removes this call and makes it at its deferred start instead (`DeferredInit`'s
@@ -593,7 +579,6 @@ fn scope_begin(e: &mut Engine, scope: u32, category: u32, line: u32) {
 
 // Typed from 0086a850
 pub fn main(e: &mut Engine, instance: u32, _unused_1: u32, _unused_2: u32, _unused_3: u32) -> u32 {
-    jip_before_main(e);
     e.with_stack(MAIN_FRAME_SIZE, |e, frame| {
         let ebp = frame.addr() + MAIN_FRAME_SIZE;
         run_main(e, ebp, instance)
