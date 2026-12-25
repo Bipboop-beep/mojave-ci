@@ -5621,13 +5621,6 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
     )
     .into_ret()
     .u32();
-    // JIP LN NVSE's G75 at `0x0095400F` (`HotkeyFixPlayerActivateHook`; group GH1's row and
-    // handler, a fix row): after the type read, the seam with the picked-up reference (JIP's
-    // `ClearExtraHotkeyIfUsed` takes its extra list, `+0x44`); its answer is not used. One
-    // load while the row is off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0095_400f, &[item]);
-    }
     if kind == 0x28 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
         if !typed_call!(

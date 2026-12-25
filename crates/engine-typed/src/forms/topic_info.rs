@@ -4,9 +4,9 @@
 //! game hooks and the copy.
 //!
 //! **Native.** The exe's order of reads, stores and calls stays, and so do its stack buffers.
-//! Natives are called with `typed_call!`. Called by address: what has no native body and the
-//! overridable addresses (`0061a310`, `00619820`, `004f15a0`, `005ac1e0`, `005b5e40`); `sprintf`
-//! (varargs). Virtual calls stay virtual.
+//! Natives are called with `typed_call!`. Called by address: what has no native body, the
+//! overridable addresses (`0061a310`, `00619820`, `005ac1e0`, `005b5e40`) and the wrapped family's
+//! `004f15a0`; `sprintf` (varargs). Virtual calls stay virtual.
 //!
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 

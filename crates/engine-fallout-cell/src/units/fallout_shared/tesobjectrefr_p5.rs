@@ -322,16 +322,10 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
     }
     e.vcall(world, 0xd4, &args![target, model]);
 
-    // JIP's ash pile test replaces the two compares (`0x576AF0`, step 3.9 G06).
-    let set_dynamic = match jip_ash_pile_test(e, 0x0057_6af0, this.addr()) {
-        Some(ash_pile) => ash_pile,
-        None => {
-            let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-            base == global_word(e, GLOBAL_BASE_FORM_B)
-                || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
-                    == global_word(e, GLOBAL_BASE_FORM_C)
-        }
-    };
+    let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
+    let set_dynamic = base == global_word(e, GLOBAL_BASE_FORM_B)
+        || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
+            == global_word(e, GLOBAL_BASE_FORM_C);
     if set_dynamic {
         let body = body_of(e, collision);
         let shape = e.call(0x0056_0d80, &args![body]).u32();
@@ -1983,14 +1977,6 @@ pub fn fn_00579690(e: &mut Engine, this: Ptr) -> bool {
             }
         } else {
             result = teleport_owner_test(e, me, true);
-        }
-        // JIP LN's G31 (a fix row, `WriteRelJump(0x579942, 0x579AB7)`): the door's answer is the
-        // answer; the general owner test below is passed over. Words: the reference and the
-        // door's answer; any answer of the handler takes the jump.
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-            && e.site(0x0057_9942, &[me, u32::from(result)]).is_some()
-        {
-            return result;
         }
     } else if base_form_type(e, me) == 0x27 {
         let furniture = base_form_of(e, me);
@@ -4688,18 +4674,17 @@ mod tests {
         assert!(calls_to(&log, 0x0056_d7e0).is_empty());
     }
 
-    /// JIP's ash pile test at `0x576AF0` (step 3.9 G06): not asked with the word clear or only
-    /// `FIXES`; with `INSTALLED` asked with the reference, 1 sets the motion of any base, 0x100
-    /// not even for an ash pile form, no answer leaves the compares.
+    /// Only the two pile base forms have their motion set.
     #[test]
-    fn fn_005768b0_jip_ash_pile_seam() {
-        use engine_core::extend::jip_patches;
+    fn fn_005768b0_sets_the_motion_of_the_two_pile_forms_only() {
         let mut e = engine();
         loaded_model_world(&mut e);
         let model = node(&mut e, &[]);
-        let special = form(&mut e, 0x30, 0);
+        let ash_pile = form(&mut e, 0x30, 0);
+        let goo_pile = form(&mut e, 0x30, 0);
         let other = form(&mut e, 0x30, 0);
-        e.set_global(GLOBAL_BASE_FORM_B, special);
+        e.set_global(GLOBAL_BASE_FORM_B, ash_pile);
+        e.set_global(GLOBAL_BASE_FORM_C, goo_pile);
         let refr = loaded_reference(&mut e, other, model, true);
         let cell = e.mem.alloc(0x40);
         e.mem.set_u32(refr + 0x40, cell);
@@ -4707,7 +4692,6 @@ mod tests {
         e.register(0x00ff_0021, |_, _| Ret::default());
         let world = object_with(&mut e, 0x20, &[(0xd4, 0x00ff_0021), (0x94, 0x00ff_0021)]);
         returns(&mut e, 0x0045_43c0, world);
-        super::jip_seam::put(&mut e, 0x0057_6af0, Some(1));
         let moved = |e: &mut Engine| {
             start_log(e);
             e.call(0x0057_68b0, &args![refr]);
@@ -4715,18 +4699,10 @@ mod tests {
             !calls_to(&log, 0x00c6_a350).is_empty()
         };
         assert!(!moved(&mut e));
-        e.set_jip_patches(jip_patches::FIXES);
-        assert!(!moved(&mut e));
-        assert!(super::jip_seam::seen().is_empty(), "only INSTALLED asks");
-        e.set_jip_patches(jip_patches::INSTALLED);
-        assert!(moved(&mut e), "JIP: an ash pile");
-        assert_eq!(super::jip_seam::seen(), vec![vec![refr]]);
-        e.mem.set_u32(refr + 0x20, special);
-        super::jip_seam::answer_with(Some(0x100));
-        assert!(!moved(&mut e), "JIP: not one");
-        super::jip_seam::answer_with(None);
-        assert!(moved(&mut e), "no answer: the compares");
-        super::jip_seam::seen();
+        for pile in [ash_pile, goo_pile] {
+            e.mem.set_u32(refr + 0x20, pile);
+            assert!(moved(&mut e));
+        }
     }
 
     #[test]
@@ -6936,11 +6912,10 @@ mod tests {
         );
     }
 
-    /// JIP LN's G31 seam at `0x579942` (a fix row): the door's own answer is the answer, the
-    /// general owner test after it passed over; only with the fix row's bit, and only for doors.
+    /// The general owner test runs after a door's own answer: it turns the door's no into a yes.
+    /// The early no (`00518f00`) is returned before it.
     #[test]
-    fn fn_00579690_jip_g31_door_answer_stands() {
-        use engine_core::extend::jip_patches;
+    fn fn_00579690_the_general_owner_test_follows_the_doors() {
         let mut e = engine2();
         let owner = form(&mut e, 0x2a, 0);
         stealing_world(&mut e, owner);
@@ -6949,40 +6924,9 @@ mod tests {
         // (an owned object the player does not own) says yes.
         returns(&mut e, 0x0051_8f00, 0);
         returns(&mut e, GET_TELEPORT_DATA, 0);
-        super::jip_seam::put(&mut e, 0x0057_9942, Some(1));
-        assert!(e.call(0x0057_9690, &args![door]).bool(), "the exe");
-        e.set_jip_patches(jip_patches::INSTALLED);
         assert!(e.call(0x0057_9690, &args![door]).bool());
-        assert!(super::jip_seam::seen().is_empty(), "only FIXES asks");
-        e.set_jip_patches(jip_patches::FIXES);
-        assert!(
-            !e.call(0x0057_9690, &args![door]).bool(),
-            "JIP: the door's no"
-        );
-        assert_eq!(super::jip_seam::seen(), vec![vec![door, 0]]);
-        // Any answer takes the jump (JIP's is unconditional).
-        super::jip_seam::answer_with(Some(0));
-        assert!(!e.call(0x0057_9690, &args![door]).bool());
-        super::jip_seam::answer_with(None);
-        assert!(
-            e.call(0x0057_9690, &args![door]).bool(),
-            "no answer: the exe"
-        );
-        super::jip_seam::answer_with(Some(1));
-        super::jip_seam::seen();
-        // A locked door the player may not open: the door's yes is asked with 1 and stands.
-        returns(&mut e, 0x0056_9160, 0x6000);
-        returns(&mut e, 0x0050_21a0, 1);
-        assert!(e.call(0x0057_9690, &args![door]).bool());
-        assert_eq!(super::jip_seam::seen(), vec![vec![door, 1]]);
-        // The early no (0x518f00) returns before the seam, as the exe's `jmp 0x579aba`.
         returns(&mut e, 0x0051_8f00, 1);
         assert!(!e.call(0x0057_9690, &args![door]).bool());
-        assert!(super::jip_seam::seen().is_empty());
-        // Not a door: never asked, the general test as the exe.
-        let thing = refr(&mut e, 0x30, &[]);
-        assert!(e.call(0x0057_9690, &args![thing]).bool());
-        assert!(super::jip_seam::seen().is_empty());
     }
 
     // ---- 00579ac0 -------------------------------------------------------

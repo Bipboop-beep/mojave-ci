@@ -324,9 +324,6 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     this
 }
 
-/// JIP H05 seam: copies all four bytes at +0x9C (including JIP's two light bytes at +0x9E..+0x9F).
-const JIP_H05_COPY_WORD_SITE: u32 = 0x00a6_8d6b;
-
 // Typed from 00a68d40
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
     let base = this.addr();
@@ -339,16 +336,8 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
     e.mem.set_u32(clone + FIELD_PUSH_COUNT, push_count);
     let rev_id = e.mem.u32(base + FIELD_REV_ID);
     e.mem.set_u32(clone + FIELD_REV_ID, rev_id);
-    // Preserve JIP H05 seam: copy the full word at +0x9C when JIP is installed and the site answers.
-    let copy_word = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(JIP_H05_COPY_WORD_SITE, &[]).is_some();
-    if copy_word {
-        let word = e.mem.u32(base + FIELD_ON);
-        e.mem.set_u32(clone + FIELD_ON, word);
-    } else {
-        let on = e.mem.u8(base + FIELD_ON);
-        e.mem.set_u8(clone + FIELD_ON, on);
-    }
+    let on = e.mem.u8(base + FIELD_ON);
+    e.mem.set_u8(clone + FIELD_ON, on);
 }
 
 /// This unit's functions, by exe address.

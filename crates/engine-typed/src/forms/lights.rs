@@ -314,12 +314,7 @@ fn allocate(e: &mut Engine, size: u32) -> u32 {
 fn attach_light(e: &mut Engine, form: Ptr, parent: u32, text: Ptr, slot: Ptr) -> u32 {
     let label = e.vcall(form.addr(), 0x130, &[]).u32();
     e.call(0x0040_6d00, &args![text, 0x104u32, 0x0102_90a4u32, label]);
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0050_da73, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    };
-    let block = allocate(e, size);
+    let block = allocate(e, 0xfc);
     let light = if block == 0 {
         0
     } else {

@@ -4,8 +4,8 @@
 //! The manager is a form: its 0x22 default object pointers from +0x18. The one-line bodies the
 //! exe calls are done in place (the form type `00401170`, the byte swap `00401080`, the
 //! big-endian test `00401680`); `TESForm`'s functions, `memset`/the allocator and the form
-//! leaves are typed calls, and the file reader, the logger, the form type setter (which JIP LN
-//! may replace), `00401290` and the loaded-flag test are calls by address.
+//! leaves are typed calls, and the file reader, the logger, the form type setter,
+//! `00401290` and the loaded-flag test are calls by address.
 //!
 //! No floats.
 
@@ -25,7 +25,7 @@ const OBJECT_COUNT: u32 = 0x22;
 /// The default object table (`0118c360`): per object a name pointer and, at +4, the form type
 /// byte it must have.
 const OBJECT_TABLE: u32 = 0x0118_c360;
-/// `004f15a0` (`ECX`, one stack word: the form type); JIP LN may replace it.
+/// `004f15a0` (`ECX`, one stack word: the form type).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const EDITOR_ID: u32 = 0x0103_2da4;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.

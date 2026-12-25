@@ -66,18 +66,6 @@ fn light(e: &mut Engine, this: Ptr<MagicLight>) -> u32 {
     )
 }
 
-/// The size `Init` allocates the magic light's point light at (the `PUSH 0xFC` at `0x81C094`):
-/// 0xFC. JIP's H03 (group GL's row and handler) writes 0x110 into the push (its light data after
-/// the game's object); the seam `0x81C095` answers the size (no words). One load while JIP is not
-/// installed.
-fn point_light_size(e: &mut Engine) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0081_c095, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    }
-}
-
 // Typed from 0081c030
 /// `MagicLight::Init`: `pLightObject` is the form cast to `TESObjectLIGH`.
 pub fn magic_light_init(e: &mut Engine, this: Ptr<MagicLight>, form: u32, parent: u32) {
@@ -107,11 +95,10 @@ pub fn magic_light_init(e: &mut Engine, this: Ptr<MagicLight>, form: u32, parent
     if e.get(this, MagicLight::pLightObject) == 0 {
         return;
     }
-    let size = point_light_size(e);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, crate::word_as(size))
+        crate::crt::ni_file::allocate(e, crate::word_as(0xfcu32))
     )
     .into_ret()
     .u32();

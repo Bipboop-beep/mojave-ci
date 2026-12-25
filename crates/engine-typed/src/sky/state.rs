@@ -775,13 +775,11 @@ pub(super) fn timed(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine)) {
 }
 
 // Typed from 0063c8f0
-/// Resolve the climate override before deciding whether to reload the default form.
+/// Make `requested` the current climate; without one, reload the default form when there is no
+/// current climate or `force` is set.
 pub fn set_climate(e: &mut Engine, sky: u32, requested: u32, force: bool) {
     timed(e, 0x5b8, |e| {
         let mut climate = requested;
-        if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            climate = e.site(0x0063_c918, &[requested]).unwrap_or(requested);
-        }
         if climate == 0 && (e.mem.u32(sky + 12) == 0 || force) {
             let form = typed_call!(
                 forms::FAMILY,

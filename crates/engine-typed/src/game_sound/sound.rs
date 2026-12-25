@@ -1073,9 +1073,8 @@ fn construct_fields(e: &mut Engine, this: Ptr) {
 
 // Typed from 00aeac20
 /// The constructor with a name: `BSGameSound`'s constructor, the vtable, `name` copied into
-/// `pFilename` (0x104 zero bytes without one), JIP LN NVSE's seam after the copy (its G108 fix
-/// keeps the sound's form and frequency factor at the end of the name's buffer), then the PC
-/// fields. The `NV_AUDIO_CHECK` diagnostic takes no notes here. Returns `this`.
+/// `pFilename` (0x104 zero bytes without one), then the PC fields. The `NV_AUDIO_CHECK`
+/// diagnostic takes no notes here. Returns `this`.
 pub fn construct_named(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
     engine_core::typed_call!(
         crate::bs_audio::FAMILY,
@@ -1090,9 +1089,6 @@ pub fn construct_named(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
         let length =
             typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, name)).wrapping_add(1);
         copy_name(e, filename, length, name);
-    }
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x00ae_acaa, &[this.addr()]);
     }
     construct_fields(e, this);
     this

@@ -486,29 +486,11 @@ fn set_info_inventory_action(
             set_info_action_setting(e, setting);
             *display_mask |= 2;
         } else {
-            // JIP LN NVSE's G06 at `0x0077765A` (group GH2's row and handler; JIP's own,
-            // "Recognize custom ashpile activators"): JIP's 14 bytes there replace the two
-            // compares of the base form with the ash and goo pile activators by a test of the
-            // base's ash pile bit and jump to the `JZ` at `0x777675`. The seam with the reference
-            // answers it: a low byte of 1 (an ash pile) takes the compares' "equal" path, 0 goes
-            // on to the target type test at `0x777677`. One load while JIP is not installed.
-            let jip_ash_pile = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            {
-                e.site(0x0077_765a, &[reference.addr()])
-            } else {
-                None
-            };
-            let ash_pile = match jip_ash_pile {
-                Some(answer) => answer & 0xff != 0,
-                None => {
-                    let first_base =
-                        typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    first_base == e.mem.u32(0x011c_a27c) || {
-                        let second_base =
-                            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                        second_base == e.mem.u32(0x011c_a280)
-                    }
-                }
+            let first_base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+            let ash_pile = first_base == e.mem.u32(0x011c_a27c) || {
+                let second_base =
+                    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+                second_base == e.mem.u32(0x011c_a280)
             };
             let special =
                 ash_pile || (target_type == 2 && (form_type == 0x2a || form_type == 0x2b));

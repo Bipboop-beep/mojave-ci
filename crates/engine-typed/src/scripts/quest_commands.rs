@@ -5573,17 +5573,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
             engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be60, crate::scripts::command_queries::store_interpolation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
         }
 
-
-
-        let jip_form = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            let mode = e.mem.u32(at(0x18));
-            e.site(0x005d_bcfd, &[mode])
-        } else {
-            None
-        };
-        let form = if let Some(form) = jip_form {
-            form
-        } else if e.mem.u32(at(0x18)) == 2 {
+        let form = if e.mem.u32(at(0x18)) == 2 {
             e.global::<u32>(N045_FORM_MODE_2)
         } else {
             e.global::<u32>(N045_FORM_OTHER)

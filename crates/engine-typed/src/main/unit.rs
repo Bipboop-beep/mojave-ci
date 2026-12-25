@@ -460,31 +460,6 @@ fn raise_single_processor_count(e: &mut Engine) {
     }
 }
 
-/// Before the launcher test (`0x86AC60`, the call of `004da570`). JIP LN NVSE's G115 (a fix, the
-/// row `NV_JIP_GAME_PATCHES`; `WriteRelCall(0x86AC60, ProcessCustomINI)`) applies
-/// `FalloutCustom.ini` to the INI settings there, then makes the same call: the seam is asked with
-/// no words (the answer is not read) and the exe's call follows. With the word's `FIXES` bit
-/// clear: one load, nothing else.
-#[inline]
-fn jip_custom_ini(e: &mut Engine) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0086_ac60, &[]);
-    }
-}
-
-/// The process lists' time refresh at start-up (`0x86B1EE`, `CALL 0x00970D50` on the process
-/// lists `0x011E0E80`). JIP LN NVSE's D02 (its `PostLoad`: `SAFE_WRITE_BUF(0x86B1EE, 5-byte NOP)`)
-/// removes this call and makes it at its deferred start instead (`DeferredInit`'s
-/// `ThisCall(0x970D50, ProcessManager::Get())`).
-/// JIP does both whenever it is loaded, so the seam is asked while JIP answers "installed" (the
-/// same condition as the deferred call), with no words; true when JIP's handler takes the call
-/// away. Without JIP: one load, the exe's call.
-#[inline]
-fn jip_moves_process_refresh(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(0x0086_b1ee, &[]).is_some()
-}
-
 /// Resizes the game window to the renderer's screen size: the client rectangle
 /// (`0, 0, 004dc1f0(), 004dc200()`) grown by the window's style, then `SetWindowPos` with the
 /// rectangle's left and bottom as the position and (right - left, top - bottom) as the size,
@@ -914,7 +889,6 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     );
     raise_single_processor_count(e);
 
-    jip_custom_ini(e);
     // Hand over to the launcher when the launcher is wanted and starts.
     if e.call(0x004d_a570, &args![]).bool() {
         typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
@@ -1364,13 +1338,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x008a_8150,
         crate::dispatch::lifecycle::set_field_1c(e, crate::word_as(object), 1u8); words object, 1u8);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_293cu32);
-    if !jip_moves_process_refresh(e) {
-        typed_call!(
-            crate::ai::FAMILY,
-            0x0097_0d50,
-            crate::ai::process_lists::publish_calendar(e, engine_core::Ptr::new(0x011e_0e80))
-        );
-    }
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0097_0d50,
+        crate::ai::process_lists::publish_calendar(e, engine_core::Ptr::new(0x011e_0e80))
+    );
     let data_handler = e.global::<u32>(0x011c_3f2c);
     engine_core::typed_call!(
         crate::forms::FAMILY,

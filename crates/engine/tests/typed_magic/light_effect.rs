@@ -6,7 +6,6 @@
 //! getters and point builder are named where they are reached; or its typed
 //! callees are doubled.
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -440,15 +439,6 @@ fn revert_runs_the_base_then_detaches() {
         .assert_same();
 }
 
-/// The seams of the attach: G66 skips the node's attach call, H03 sizes the light.
-fn take(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(1)
-}
-
-fn size(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(0x110)
-}
-
 /// An attach rig: the effect, its actor, the light's making and the settings. Returns the
 /// effect.
 fn attach_rig(e: &mut Engine, scenario: u32, is_player: bool) -> u32 {
@@ -537,23 +527,10 @@ fn attach_light_builds_places_and_attaches_the_light() {
     Diff::new(entry!(0x0080_e970, effect::light_effect_attach_light(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4]),
-            Input::Of(&[0, jip_patches::FIXES | jip_patches::INSTALLED]),
-            Input::Flag,
-            Input::Flag,
-        ])
-        .max_cases(80)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case| {
             let scenario = case.word(0);
-            let jip = case.word(1);
-            let answers = case.word(2) != 0;
-            let is_player = case.word(3) != 0;
-            e.set_jip_patches(jip);
-            if answers {
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0080_eca8), take);
-                e.on_site(SiteSlot::new(Owner::Jip, 0x0080_ea39), size);
-            }
+            let is_player = case.word(1) != 0;
             let this = attach_rig(e, scenario, is_player);
             vec![this]
         })

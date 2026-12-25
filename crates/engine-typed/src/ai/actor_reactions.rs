@@ -21,8 +21,8 @@
 //! settings' readers, the player's animation, the extra data, the C runtime's `_strnicmp`, the
 //! scene's children, the folded false answer and word +0xb8, the package's dialogue flag). Every
 //! slot is called through the slot, and every other callee by address, as the exe calls it;
-//! `Script::SetActionFlag` (`005ac750`) and `004bda70` stay calls by address, as a fix or an
-//! extender can override them, and so does `008bca90`, the wrapped family's.
+//! `Script::SetActionFlag` (`005ac750`) stays a call by address, as a fix or an extender can
+//! override it, and so do `004bda70` and `008bca90`, the wrapped family's.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Most floats here are moved (a slot's or a callee's answer handed back, a cache read and

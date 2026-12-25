@@ -150,27 +150,6 @@ fn find_in_area(
     })
 }
 
-/// `FindTargets`' alchemy Medicine and Survival blocks (`0x816519` to `0x816627`). JIP LN NVSE's G67
-/// (a fix, the row `NV_JIP_GAME_PATCHES`; `WriteRelJump(0x816519, EffectSkillModifiers2Hook)`)
-/// replaces both (words: the alchemy item, the active effect, the caster actor, the effectiveness's
-/// bits); answered: done, the radiation block follows. With the word's `FIXES` bit clear: one load,
-/// then the exe's blocks.
-#[inline]
-fn jip_alchemy_skills(
-    e: &mut Engine,
-    alchemy: u32,
-    active: u32,
-    actor: u32,
-    effectiveness: f32,
-) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(
-            0x0081_6519,
-            &[alchemy, active, actor, effectiveness.to_bits()],
-        )
-        .is_some()
-}
-
 /// `FindTargets`' scaling of an alchemy effect by an actor value of the
 /// caster (`scale`), with the perk entry point 0xC for value 0x10.
 fn alchemy_adjust(e: &mut Engine, actor: u32, effect: u32, scale: u32, effectiveness: f32) {
@@ -270,14 +249,7 @@ pub fn magic_caster_find_targets(
             }
         }
         if !blocked && (actor != 0 || e.vcall(this.addr(), 0x44, &[]).u32() == 0) {
-            // Seam (JIP's H23, `CastSpellHook` at `0x815EE6`): words: the caster; an answer other
-            // than 0 asks the caster's `+0x44` slot instead of `+0x18` (the cast without the
-            // animation).
-            let slot = match e.site(0x0081_5ee6, &[this.addr()]) {
-                Some(answer) if answer != 0 => 0x44,
-                _ => 0x18,
-            };
-            touch_target = e.vcall(this.addr(), slot, &[]).u32();
+            touch_target = e.vcall(this.addr(), 0x18, &[]).u32();
         }
         if touch_target == 0 {
             touch_target = e.vcall(this.addr(), 0x44, &[]).u32();
@@ -493,62 +465,60 @@ pub fn magic_caster_find_targets(
                         }
                     }
                     7 => 'alchemy: {
-                        if !jip_alchemy_skills(e, alchemy, active, actor, effectiveness) {
-                            if alchemy != 0
-                                && typed_call!(
-                                    crate::forms::FAMILY,
-                                    0x0040_29d0,
-                                    crate::forms::unplaced_a_001::alchemy_item_has_flag(
-                                        e,
-                                        Ptr::new(alchemy),
-                                        4
-                                    )
-                                ) != 0
+                        if alchemy != 0
+                            && typed_call!(
+                                crate::forms::FAMILY,
+                                0x0040_29d0,
+                                crate::forms::unplaced_a_001::alchemy_item_has_flag(
+                                    e,
+                                    Ptr::new(alchemy),
+                                    4
+                                )
+                            ) != 0
+                        {
+                            alchemy_adjust(
+                                e,
+                                actor,
+                                active,
+                                ALCHEMY_MAGNITUDE_SCALE,
+                                effectiveness,
+                            );
+                        }
+                        if alchemy != 0
+                            && typed_call!(
+                                crate::forms::FAMILY,
+                                0x0040_29d0,
+                                crate::forms::unplaced_a_001::alchemy_item_has_flag(
+                                    e,
+                                    Ptr::new(alchemy),
+                                    2
+                                )
+                            ) != 0
+                        {
+                            let item = typed_call!(
+                                leaf::FAMILY,
+                                0x0084_e3a0,
+                                leaf::word_at_c(e, active)
+                            );
+                            if engine_core::abi::RetVal::into_ret(typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_3ea0,
+                                crate::magic::operations::effectitem_query_i_actor_value(
+                                    e,
+                                    crate::word_as(item)
+                                )
+                            ))
+                            .u32()
+                                != 0x36
                             {
                                 alchemy_adjust(
                                     e,
                                     actor,
                                     active,
-                                    ALCHEMY_MAGNITUDE_SCALE,
+                                    ALCHEMY_DURATION_SCALE,
                                     effectiveness,
                                 );
-                            }
-                            if alchemy != 0
-                                && typed_call!(
-                                    crate::forms::FAMILY,
-                                    0x0040_29d0,
-                                    crate::forms::unplaced_a_001::alchemy_item_has_flag(
-                                        e,
-                                        Ptr::new(alchemy),
-                                        2
-                                    )
-                                ) != 0
-                            {
-                                let item = typed_call!(
-                                    leaf::FAMILY,
-                                    0x0084_e3a0,
-                                    leaf::word_at_c(e, active)
-                                );
-                                if engine_core::abi::RetVal::into_ret(typed_call!(
-                                    crate::magic::FAMILY,
-                                    0x0040_3ea0,
-                                    crate::magic::operations::effectitem_query_i_actor_value(
-                                        e,
-                                        crate::word_as(item)
-                                    )
-                                ))
-                                .u32()
-                                    != 0x36
-                                {
-                                    alchemy_adjust(
-                                        e,
-                                        actor,
-                                        active,
-                                        ALCHEMY_DURATION_SCALE,
-                                        effectiveness,
-                                    );
-                                    break 'alchemy;
-                                }
+                                break 'alchemy;
                             }
                         }
                         if alchemy != 0

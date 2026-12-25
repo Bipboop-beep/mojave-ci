@@ -36,7 +36,7 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_BGS_DEBRIS: u32 = 0x0118_61f4;
 
 // Non-native or overridable callees called by address.
-const SET_FORM_TYPE: u32 = 0x004f_15a0; // overridable
+const SET_FORM_TYPE: u32 = 0x004f_15a0; // the wrapped family's
 const LIST_COUNT_5AE380: u32 = 0x005a_e380;
 
 const AMMO_FORM_TYPE: u8 = 0x29;

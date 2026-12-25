@@ -16,11 +16,12 @@
 //! tile's menu and template rendering, the trait ids by name, the value actions, the allocator and
 //! free, the list's insert and appends, a node's and an item's deletes, the focus, the roundings,
 //! the inventory walk and its iterator, the item's copy, the strings, the cast, the setting's base
-//! and collection). `Tile::Value::CalculateValue` (`00a09410`), an item's mods test (`004bd820`) and
-//! the iterator's deleting destructor (`004bf630`) are `overridable.tsv` rows: by address too. The
-//! tile's getters and setters are the dispatch family's, `_ftol2` the C runtime's, the simple
-//! array's clear the dispatch family's; the list box's flag test and item count and this
-//! instance's own methods are this family's (all through `typed_call!`). What the exe calls that
+//! and collection). `Tile::Value::CalculateValue` (`00a09410`) is an `overridable.tsv` row, an
+//! item's mods test (`004bd820`) and the iterator's deleting destructor (`004bf630`) are the
+//! wrapped family's: by address too. The tile's getters and setters are the dispatch family's,
+//! `_ftol2` the C runtime's, the simple array's clear the dispatch family's; the list box's flag
+//! test and item count and this instance's own methods are this family's (all through
+//! `typed_call!`). What the exe calls that
 //! is a plain read or store is done in place ([`IN_PLACE`] and the lists of the other files): a
 //! list node's item and next, an item's data and count, the list's emptiness, the local list's and
 //! the `ListBoxItem`'s constructors, the interface manager, a form's type and a name's characters,

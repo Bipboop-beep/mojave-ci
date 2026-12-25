@@ -1,7 +1,6 @@
-//! `fallout/ai/run_008c7790` (the Xbox PDB's source unit): the destructors of the two companion classes and of their shared base, the event table's reset, stop, signal, wait and stage word, the thread-gate test, and the three fixed step sequences that drive the worker threads (with the JIP H12 seam of the animated lights step). Runs on main and on the AI threads like the rest of the family; the sequences pass floats along (a zero, and the one `00453850` reads) and compute none.
+//! `fallout/ai/run_008c7790` (the Xbox PDB's source unit): the destructors of the two companion classes and of their shared base, the event table's reset, stop, signal, wait and stage word, the thread-gate test, and the three fixed step sequences that drive the worker threads. Runs on main and on the AI threads like the rest of the family; the sequences pass floats along (a zero, and the one `00453850` reads) and compute none.
 
 use super::FAMILY;
-use engine_core::extend::jip_patches;
 use engine_core::{args, typed_call, Engine};
 
 /// The global that holds the object `0044edb0` is called on (its `+0x10` is the current
@@ -292,23 +291,14 @@ pub fn set_stage_word(e: &mut Engine, this: u32, slot: i32, stage: i32) {
     e.mem.set_i32(indexed(this, slot, 0x0c), stage);
 }
 
-/// The step `00455640` on the word at `OBJECT_D`, at `site`. JIP's H12 (its own; group GL's row
-/// and handler, `UpdateAnimatedLightsHook`) replaces the call: the seam is asked with [the word]
-/// and any answer skips it. One load while JIP is not installed.
-fn animated_lights(e: &mut Engine, site: u32) {
+/// The step `00455640` on the word at `OBJECT_D`.
+fn animated_lights(e: &mut Engine) {
     let object = e.mem.u32(OBJECT_D);
-    let jip = if e.jip_patches() & jip_patches::INSTALLED != 0 {
-        e.site(site, &[object])
-    } else {
-        None
-    };
-    if jip.is_none() {
-        typed_call!(
-            crate::game_update::FAMILY,
-            0x0045_5640,
-            crate::game_update::cells::run_animations(e, crate::word_as(object))
-        );
-    }
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_5640,
+        crate::game_update::cells::run_animations(e, crate::word_as(object))
+    );
 }
 
 // Typed from 008c7bd0
@@ -354,7 +344,7 @@ pub fn sequence_1(e: &mut Engine) {
         0x0040_fba0,
         crate::dispatch::refs::unlock(e, crate::word_as(OBJECT_B))
     );
-    animated_lights(e, 0x008c_7c4e);
+    animated_lights(e);
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fbf0,
@@ -483,7 +473,7 @@ pub fn sequence_2(e: &mut Engine) {
         super::process_lists::update_slot_350(e, crate::word_as(OBJECT_C))
     );
     signal(e, 0, 2);
-    animated_lights(e, 0x008c_7e18);
+    animated_lights(e);
     signal(e, 0, 3);
     let object = e.mem.u32(OBJECT_A);
     engine_core::typed_call!(

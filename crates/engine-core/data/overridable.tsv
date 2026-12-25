@@ -3,7 +3,7 @@
 # direct Rust calls the translations already make to it (a ratchet: repo_hygiene.rs fails on a new one,
 # and asks to lower the number when one goes), and what overrides it. Sources: the plugins' literal
 # jumps at translated function entries, a lower bound (named constants and run-time addresses are
-# missed), the two wraps reached only through vtable words (008d9300, 0095d3f0), nv-rs's own fixes
+# missed), the wrap reached only through a vtable word (0095d3f0), nv-rs's own fixes
 # preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
 0041af70	0	YUP,xNVSE
 00446b50	1	nv-rs cell entry waits for its own cell
@@ -11,23 +11,15 @@
 004512a0	0	xNVSE
 00455490	0	script or frame function
 0045dfe0	1	nv-rs dialogue topic index
-00482090	0	JIP
 00493800	0	kNVSE
 004a0370	0	NVTF
 004a03c0	0	NVTF
-004ab400	0	JIP
 004bd570	0	ITR
-004bd820	0	JIP
-004bda70	0	JIP
-004bf630	0	JIP
 004c6a10	0	fixes preset guard
-004ca200	0	JIP
 004da570	0	nv-rs a card the settings do not name is named
 004da670	0	nv-rs full screen taken as the borderless window
 004eec60	0	kNVSE
 004f0380	0	kNVSE
-0050de20	0	JIP
-0050f9e0	0	JIP
 00518f00	0	ITR
 00525b20	0	yUI
 005282d0	0	nv-rs grid shift waits only for running cell loads
@@ -35,7 +27,6 @@
 00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
 005854f0	1	nv-rs cell offsets for every plugin
 00593870	0	script or frame function
-00595560	0	JIP
 005aa1a0	0	xNVSE
 005ac1e0	0	script or frame function
 005ac750	0	script or frame function
@@ -95,7 +86,6 @@
 008b39f0	0	ITR
 008c1f80	1	nv-rs crash and leak fixes
 008d4e80	0	ITR
-008d9300	0	JIP (H01, its muzzle flash hook: a wrap reached through HighProcess' vtable word 01087f1c)
 00903180	0	kNVSE
 00932a00	0	nv-rs half-loaded actor's level change
 00932b70	1	nv-rs half-loaded actor's level change
@@ -204,20 +194,3 @@
 00ed0dbe	0	HeapReplacer
 00eddd7d	0	HeapReplacer
 00ee1700	0	HeapReplacer
-# Step 3.9 (JIP LN NVSE game patches): one block per group (measure/jip/PLAN-3.9-groups.md). A group adds
-# the addresses it wraps (with "JIP") in its own block only; addresses rise within a block and are never listed twice.
-#> 3.9 GH1
-
-#> 3.9 GH2
-
-#> 3.9 GF
-004f15a0	0	JIP
-00601c30	0	JIP
-
-#> 3.9 GW
-005e3630	0	JIP
-00867a40	0	JIP
-00af01e0	0	JIP
-00af0290	0	JIP
-
-#> 3.9 GL

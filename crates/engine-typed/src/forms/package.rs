@@ -49,8 +49,8 @@
 //! unit's own functions that do more than one line. The empty destructor of the stack schedule
 //! (`00483710`) is left out. What stays a call by address: the allocator,
 //! the subclasses' constructors, the location's and target's deleting destructors, the location's
-//! copy, the use weapon data's constructor, the form type's setter (`004f15a0`, which JIP LN may
-//! replace), the idle collection's constructor, deleting destructor, copy and compare slots, the
+//! copy, the use weapon data's constructor, the form type's setter (`004f15a0`),
+//! the idle collection's constructor, deleting destructor, copy and compare slots, the
 //! conditions' copy and compare, the location's and event actions' compares, the linked reference
 //! (`00569b80`), the assert, the count `GetAcquireRadius` takes for type 0xc (`00676280`), `InitItem`'s loader
 //! warning count, its location's, conditions', idle collection's and event actions'
@@ -86,7 +86,7 @@ const COMBAT_STYLE: u32 = 0x48;
 const EVENT_ACTIONS: [u32; 3] = [0x4c, 0x5c, 0x6c];
 const REF_COUNT: u32 = 0x7c;
 /// The vtable the constructor stores, the form type it sets and the form type's setter (`ECX` = the
-/// form: the type; JIP LN may replace it, so it is called by address).
+/// form: the type; called by address).
 const PACKAGE_VTABLE: u32 = 0x0106_847c;
 const PACKAGE_FORM_TYPE: u8 = 0x49;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;

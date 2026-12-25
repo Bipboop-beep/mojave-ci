@@ -288,21 +288,11 @@ fn rendered_menu_initialization_releases_screen_texture_after_scanlines() {
         .assert_same();
 }
 
-fn light_allocation_size(_: &mut engine_core::Engine, words: &[u32]) -> Option<u32> {
-    assert!(words.is_empty());
-    Some(0x110)
-}
 #[test]
-fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn menu_light_attaches_or_reuses_nodes() {
     use engine_typed::{ai, cell_refs, extra_data, game_update, multibound, scene};
     Diff::new(entry!(0x007f_c400,rendered::create_menu_light(Ptr,u32,Ptr)->bool))
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4, 5]),
-            Input::Of(&[0, jip_patches::FIXES, jip_patches::INSTALLED]),
-            Input::Flag,
-            Input::Flag,
-        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&game_update::GAME_UPDATE)
         .family(&extra_data::EXTRA_DATA)
@@ -312,15 +302,6 @@ fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
         .family_with_doubles(&cell_refs::CELL_REFS)
         .setup(|e, c| {
             let mode = c.word(0);
-            let installed = c.word(1) & jip_patches::INSTALLED != 0;
-            let hook = c.word(2) != 0;
-            e.set_jip_patches(c.word(1));
-            if hook {
-                e.on_site(
-                    SiteSlot::new(Owner::Jip, 0x007f_c4da),
-                    light_allocation_size,
-                );
-            }
             e.map(0x011f_9000, 0x1000);
             e.mem.set_u32(0x011f_91c8, 0x8765);
             let menu = e.mem.alloc(0xd8);
@@ -363,7 +344,7 @@ fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
                 ..Default::default()
             });
             e.register_double(0x00aa_13e0, move |_, a| {
-                assert_eq!(a[0], if installed && hook { 0x110 } else { 0xfc });
+                assert_eq!(a[0], 0xfc);
                 Ret {
                     eax: if mode == 5 { 0 } else { light },
                     ..Default::default()
@@ -394,7 +375,7 @@ fn menu_light_attaches_or_reuses_nodes_and_honors_jip_allocation_size() {
             ] {
                 e.register_double(address, |_, _| Default::default());
             }
-            vec![menu, 0x1234, if c.word(3) == 0 { 0 } else { 0x7654 }]
+            vec![menu, 0x1234, if c.word(1) == 0 { 0 } else { 0x7654 }]
         })
         .run()
         .assert_same();

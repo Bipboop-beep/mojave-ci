@@ -6,7 +6,7 @@
 //! enchantment of a form, and the book flag the suitability reads.
 //!
 //! Each call the exe makes stays a call: by address to the functions no family types (the form
-//! type setter `004f15a0` is an `overridable.tsv` row, the extra list's `GetCanNotWear` `00418b10`
+//! type setter `004f15a0` and the extra list's `GetCanNotWear` `00418b10` are
 //! the wrapped family's), and through `typed_call!` to this unit's own, the effect item list's (the
 //! `MagicItem` constructor, the removal of every effect, the search for an effect setting's flag
 //! and the cost), the `TESForm` constructor and destructor (forms), the word getter at +0x34 (AI)

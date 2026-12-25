@@ -649,36 +649,20 @@ fn scene_node_find_and_cull_light_recurse() {
     .assert_same();
 }
 
-/// The H03 seam's handler of the test: JIP's own size.
-fn at_h03(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(0x110)
-}
-
 #[test]
 fn scene_node_make_dynamic() {
-    use engine_core::extend::jip_patches;
-    // JIP's patches off, the fixes row only, installed, both; the light made dynamic. (A failed
-    // allocation would have the exe write the null light's flags: not run.)
+    // The light made dynamic. (A failed allocation would have the exe write the null light's
+    // flags: not run.)
     Diff::new(entry!(0x00b5_cd00, lists::make_dynamic(Ptr<_>, u32) -> u32))
         .node()
-        .inputs(&seeds_and(&[
-            Input::Of(&[
-                0,
-                jip_patches::FIXES,
-                jip_patches::INSTALLED,
-                jip_patches::INSTALLED | jip_patches::FIXES,
-            ]),
-            Input::Of(&[0, 1, 2]),
-        ]))
+        .inputs(&seeds_and(&[Input::Of(&[0, 1, 2])]))
         .setup(|e, case| {
             let w = node_world(e, case.word(0));
             // A fresh `NiLight`'s memory, its flags all set.
-            let fresh = block(e, 0x110, &[]);
+            let fresh = block(e, 0xfc, &[]);
             e.mem.set_u32(fresh + 0x30, 0xff);
             set_logged_answer(e, 0x2a, fresh);
-            e.on_site_for_test(0x00b5_cd2a, at_h03);
-            e.set_jip_patches(case.word(1));
-            vec![w.node, w.lights[(case.word(2) % 3) as usize]]
+            vec![w.node, w.lights[(case.word(1) % 3) as usize]]
         })
         .run()
         .assert_same();

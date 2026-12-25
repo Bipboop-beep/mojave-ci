@@ -3673,10 +3673,9 @@ const DONE_IN_PLACE: [(u32, u32); 28] = [
     (0x00d9_21d0, 0x00d9_21de),
 ];
 
-/// None of those bodies is one an extender wraps (`all_wraps`: extend.rs's and the game patches'
-/// rows; JIP LN models its vtable hooks as wraps, so the slot still holds the plain body), holds an
-/// extender's patch site (`all_sites`, the game patches' included), or is one a fix or plugin
-/// registers over (`overridable.tsv`): an answer in place would skip what the game expects to run.
+/// None of those bodies is one an extender wraps (`all_wraps`), holds an extender's patch site
+/// (`all_sites`), or is one a fix or plugin registers over (`overridable.tsv`): an answer in place
+/// would skip what the game expects to run.
 #[test]
 fn havok_slot_answers_are_not_wrapped() {
     use engine_core::extend::{all_sites, all_wraps};

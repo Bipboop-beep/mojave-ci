@@ -14,8 +14,8 @@
 //! sound handles, the AI queries, the references' getters, the animation groups, the points, the
 //! settings and readers, the scene node, the controller's target, `_ftol2`); everything else is
 //! called by address (the mover's slot 4, `008b39f0`, the sound handle's position and volume,
-//! `00ad8b60` and `00ad89e0`, and its `004f15a0`, as a fix can override them). Every slot is
-//! called through the slot.
+//! `00ad8b60` and `00ad89e0`, as a fix can override them, and the wrapped family's `004f15a0`).
+//! Every slot is called through the slot.
 //!
 //! **Threads and floats.** The update runs on main (the middle-high level's pass) and on the AI
 //! threads, so the family's row says both. Every computed float is the exe's x87 step at the

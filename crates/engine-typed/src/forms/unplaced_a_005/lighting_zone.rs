@@ -16,7 +16,7 @@ const VTABLE_LIGHTING_TEMPLATE: u32 = 0x0102_cd94;
 /// RTTI type descriptors for `TESForm` and `BGSLightingTemplate`.
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_LIGHTING_TEMPLATE: u32 = 0x0118_a8d0;
-/// Overridable form-type setter (`004f15a0`).
+/// The wrapped family's form-type setter (`004f15a0`), called by address.
 const FORM_SET_TYPE: u32 = 0x004f_15a0;
 
 /// Record tags handled by `BGSLightingTemplate::Load`.

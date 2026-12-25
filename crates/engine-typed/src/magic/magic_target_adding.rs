@@ -22,7 +22,6 @@ use super::magic_target::{
 };
 use super::FAMILY;
 use crate::{dispatch, forms, interface};
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 
 /// The target's slots (Xbox PDB): `IsInvulnerable`, `EffectAdded(effect)`,
@@ -307,7 +306,7 @@ fn change_duration(e: &mut Engine, this: Ptr<MagicTarget>, spell: u32, effect: u
             return;
         }
         let alchemy = as_alchemy_item(e, spell);
-        if alchemy == 0 || skips_chem_duration(e, alchemy, effect) {
+        if alchemy == 0 || is_hostile(e, effect) {
             return;
         }
         ENTRY_POINT_CHEM_DURATION
@@ -323,18 +322,6 @@ fn change_duration(e: &mut Engine, this: Ptr<MagicTarget>, spell: u32, effect: u
         e.mem.u32(local.addr())
     });
     set_duration(e, effect, duration);
-}
-
-/// Whether an alchemy item's effect keeps its duration. JIP LN NVSE's fix at `008236fd` answers instead
-/// when it is on.
-#[inline]
-fn skips_chem_duration(e: &mut Engine, alchemy: u32, effect: u32) -> bool {
-    if e.jip_patches() & jip_patches::FIXES != 0 {
-        if let Some(skips) = e.site(0x0082_36fd, &[alchemy, effect]) {
-            return skips != 0;
-        }
-    }
-    is_hostile(e, effect)
 }
 
 /// Gives an effect that heals a limb the one picked in the stats menu.

@@ -207,17 +207,9 @@ const HUNDRED: u32 = 0x0101_7a40;
 const CHANCE_FRAME_SIZE: u32 = 0x48;
 const HEIGHT_IN_FRAME: u32 = 0x28;
 const POINT_IN_FRAME: u32 = CHANCE_FRAME_SIZE - POINT_SIZE;
-const BATTLE_PICK_SITE: u32 = 0x004f_4f90;
-const INCIDENTAL_ID_SITE: u32 = 0x004f_49ab;
-const BATTLE_ID_SITE: u32 = 0x004f_49d2;
 
 // Typed from 004f4f90
 pub fn pick_battle_media(e: &mut Engine, this: Ptr) -> Ptr {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(media) = e.site(BATTLE_PICK_SITE, &[this.addr()]) {
-            return Ptr::new(media);
-        }
-    }
     let list = this.byte_add(SOUND_INCIDENTALS).addr();
     if list == 0 || node_item(e, list) == 0 {
         return Ptr::NULL;
@@ -847,13 +839,6 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::word_as(id)
                     )
                 );
-                if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                    if chunk == SOUND_INCIDENTAL_CHUNK {
-                        e.site(INCIDENTAL_ID_SITE, &[file.addr(), id.addr()]);
-                    } else {
-                        e.site(BATTLE_ID_SITE, &[file.addr(), id.addr()]);
-                    }
-                }
                 if chunk == SOUND_INCIDENTAL_CHUNK {
                     let value = e.mem.u32(id.addr());
                     if value != 0 {

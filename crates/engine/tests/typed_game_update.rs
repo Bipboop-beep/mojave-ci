@@ -4820,8 +4820,8 @@ fn game_update_readers() {
 /// The bodies this family's typed code answers in place or calls directly (its typed calls into
 /// this family and the others, the readers it does in place, `PlayerCharacter::Update` through the
 /// player's slot 0x2f8, `Controls::GetInstance`): none is wrapped by an extender (`extend.rs`'s
-/// wraps and the game patches' areas: a wrap has to run, so its body goes by address) or in
-/// `overridable.tsv` (a fix or a plugin may replace it).
+/// wraps: a wrap has to run, so its body goes by address) or in `overridable.tsv` (a fix or a
+/// plugin may replace it).
 #[test]
 fn game_update_direct_bodies_are_not_wrapped() {
     let mut direct: Vec<u32> = (game_update::GAME_UPDATE.funcs)()
@@ -4870,12 +4870,11 @@ fn game_update_direct_bodies_are_not_wrapped() {
         "bodies answered in place or called directly that a fix or plugin may replace: \
          {replaced:08x?}"
     );
-    // No seam (`extend.rs`'s SITES and the game patches' rows) inside any of these bodies, except
-    // the family's kept ones, whose typed code calls `e.site` at the same point (typed_interface's
-    // KEPT list). The body holding a seam is the translated function that starts nearest below it.
+    // No seam (`extend.rs`'s SITES) inside any of these bodies, except the family's kept ones,
+    // whose typed code calls `e.site` at the same point (typed_interface's KEPT list). The body
+    // holding a seam is the translated function that starts nearest below it.
     const KEPT: &[u32] = &[
         0x0055_18a5,
-        0x0057_19ed,
         0x0086_fe75,
         0x0088_caeb,
         0x0088_cb97,

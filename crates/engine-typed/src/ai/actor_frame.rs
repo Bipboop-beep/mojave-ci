@@ -1239,9 +1239,7 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
 }
 
 /// The process's flash (its slot 0x6b8): in place (0) when it holds `MiddleHighProcess`' `00acbb70`,
-/// through the slot otherwise. `HighProcess`' `008d9300` (the word at +0x3d4) is called through the
-/// slot: JIP LN wraps it (its muzzle flash hook clears the flash and the projectile node a
-/// `FireWeaponEx` flash left), and the wrap runs only through the call.
+/// through the slot otherwise, `HighProcess`' `008d9300` (the word at +0x3d4) with it.
 fn flash_of(e: &mut Engine, process: u32) -> u32 {
     match slot_target(e, process, 0x6b8) {
         ANSWERS_ZERO => 0,

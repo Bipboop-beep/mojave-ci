@@ -5,8 +5,8 @@
 //! copying and deleting effects, the queries over them (hostile, poison, an effect of a range, of a
 //! script or of a setting's flag, the usage monitor effect, the costliest effect and its skill, the
 //! total cost, an archetype's score), the effects by index, the text the menus show for the list
-//! (`BuildMenuString`, with its three JIP LN NVSE seams), and the deleting destructors of the effect
-//! item and of the stats menu's status data list.
+//! (`BuildMenuString`), and the deleting destructors of the effect item and of the stats menu's
+//! status data list.
 //!
 //! Floats: the cost and the score add floats, each step at the running thread's precision
 //! (engine-core's x87 helpers) and stored as a float where the exe stores one; the menu text's
@@ -959,72 +959,13 @@ pub fn associated_skill(e: &mut Engine, this: Ptr<EffectItemList>) -> u32 {
     )
 }
 
-/// `BuildMenuString`'s usage-monitor test (`0x406720`, `CALL 0x404730`). JIP LN NVSE's G86 (a fix,
-/// the row `NV_JIP_GAME_PATCHES`; `WriteRelCall(0x406720, GetEffectHiddenHook)`) answers it instead
-/// (words: the effect item; 1 leaves the effect out: no setting, the usage monitor, or a hidden
-/// setting). With the word's `FIXES` bit clear: one load, then the exe's call.
-#[inline]
-fn usage_monitor_or_hidden(e: &mut Engine, item: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(hidden) = e.site(0x0040_6720, &[item]) {
-            return hidden != 0;
-        }
-    }
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_4730,
-        crate::magic::methods::effect_item_is_usage_monitor_effect(e, crate::word_as(item))
-    )
-}
-
-/// Before `BuildMenuString`'s call of `StatsMenu::StatusDataList::Register` (`0x40686D`): JIP LN
-/// NVSE's G107 (a fix; `EffectItemGetModifiedDuration` at `0x7E0C1F` inside `Register` reads this
-/// function's `this` from its frame, `[[EBP]-0xD4]`) is handed the list here (words: the list; the
-/// answer is not read). With the word's `FIXES` bit clear: one load, nothing else.
-#[inline]
-fn jip_menu_list(e: &mut Engine, list: u32) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0040_686d, &[list]);
-    }
-}
-
-/// `BuildMenuString`'s Medicine and Survival scaling (`0x4069D4` to `0x406A9D`). JIP LN NVSE's G67
-/// (a fix; `WriteRelJump(0x4069D4, EffectSkillModifiers1Hook)`) replaces both blocks (words: the
-/// status entry's own magnitude, the magnitude so far, the actor value, the Medicine and Survival
-/// flags; answered: the magnitude). `None`: the exe's blocks run (with the `FIXES` bit clear: one
-/// load).
-#[inline]
-fn jip_skill_modifiers(
-    e: &mut Engine,
-    node: u32,
-    magnitude: i32,
-    actor_value: u32,
-    medicine: bool,
-    food: bool,
-) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0 {
-        return None;
-    }
-    let entry = entry_word(e, node, EffectItemData::magnitude.off);
-    e.site(
-        0x0040_69d4,
-        &[
-            entry,
-            magnitude as u32,
-            actor_value,
-            u32::from(medicine),
-            u32::from(food),
-        ],
-    )
-}
-
 // Typed from 00406620
 /// `EffectItemList::BuildMenuString` (Xbox PDB): writes the effects into `text` (`size` bytes). Each
-/// effect that is no usage monitor (the G86 seam) and whose conditions (`00409140`, when not null)
-/// hold for the player goes in: by name (`EffectItem::GetEffectName`, copied into a 0x80-byte line)
-/// when its setting has flag 0x2000, separated by `"\n"`; else into a `StatsMenu::StatusDataList`
-/// (`Register`, after the G107 seam). Then each status entry with a magnitude and an actor value is
-/// written ([`write_effect_line`]). The status list is destroyed at the end.
+/// effect that is no usage monitor and whose conditions (`00409140`, when not null) hold for the
+/// player goes in: by name (`EffectItem::GetEffectName`, copied into a 0x80-byte line) when its
+/// setting has flag 0x2000, separated by `"\n"`; else into a `StatsMenu::StatusDataList`
+/// (`Register`). Then each status entry with a magnitude and an actor value is written
+/// ([`write_effect_line`]). The status list is destroyed at the end.
 pub fn build_menu_string(e: &mut Engine, this: Ptr<EffectItemList>, text: u32, size: u32) {
     // The frame: the condition result byte (+0), the status list (+4, 12 bytes), the name string
     // (+0x10, 8 bytes), the line (+0x18, 0x84 bytes).
@@ -1051,7 +992,11 @@ pub fn build_menu_string(e: &mut Engine, this: Ptr<EffectItemList>, text: u32, s
         };
         while node != 0 && node_item(e, node) != 0 {
             let item = node_item(e, node);
-            let mut listed = !usage_monitor_or_hidden(e, item);
+            let mut listed = !engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4730,
+                crate::magic::methods::effect_item_is_usage_monitor_effect(e, crate::word_as(item))
+            );
             if listed {
                 let item = node_item(e, node);
                 if typed_call!(FAMILY, 0x0040_9140, enchantment_item::plus_1c(e, item)) != 0 {
@@ -1125,7 +1070,6 @@ pub fn build_menu_string(e: &mut Engine, this: Ptr<EffectItemList>, text: u32, s
                     );
                 } else {
                     let item = node_item(e, node);
-                    jip_menu_list(e, this.addr());
                     typed_call!(
                         interface::FAMILY,
                         0x007e_0b20,
@@ -1192,7 +1136,7 @@ fn scaled_magnitude(e: &mut Engine, magnitude: i32, factor: f64, actor_value: u3
 /// One status entry of `BuildMenuString` (`node` holds it: a magnitude and an actor value), appended
 /// to `text` after `", "` when `text` is not empty. The duration in seconds becomes hours (from
 /// 3600) or minutes (from 60), divided as a float. The magnitude is negated for an actor value
-/// flagged 0x200; scaled (the G67 seam) by the player's medicine multiplier and, unless the actor
+/// flagged 0x200; scaled by the player's medicine multiplier and, unless the actor
 /// value is radiation (0x36), the food multiplier; for radiation, when positive, by the radiation
 /// resistance (through `00406cc0`) and, with food, by the entry point 0x2c; then at least 1 when
 /// not negative. The line is `"%s %+i"` (the actor value's abbreviation, the magnitude) without a
@@ -1232,27 +1176,23 @@ fn write_effect_line(
     ) {
         magnitude = magnitude.wrapping_neg();
     }
-    if let Some(modified) = jip_skill_modifiers(e, node, magnitude, actor_value, medicine, food) {
-        magnitude = modified as i32;
-    } else {
-        if medicine {
-            let player = e.mem.u32(PLAYER);
-            let factor = typed_call!(
-                crate::ai::FAMILY,
-                0x008b_ebb0,
-                crate::ai::actor_p6b::medicine_mult(e, Ptr::new(player))
-            );
-            magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
-        }
-        if food && actor_value != VALUE_RADIATION {
-            let player = e.mem.u32(PLAYER);
-            let factor = typed_call!(
-                crate::ai::FAMILY,
-                0x008b_ec80,
-                crate::ai::actor_p7::cached_value(e, Ptr::new(player))
-            );
-            magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
-        }
+    if medicine {
+        let player = e.mem.u32(PLAYER);
+        let factor = typed_call!(
+            crate::ai::FAMILY,
+            0x008b_ebb0,
+            crate::ai::actor_p6b::medicine_mult(e, Ptr::new(player))
+        );
+        magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
+    }
+    if food && actor_value != VALUE_RADIATION {
+        let player = e.mem.u32(PLAYER);
+        let factor = typed_call!(
+            crate::ai::FAMILY,
+            0x008b_ec80,
+            crate::ai::actor_p7::cached_value(e, Ptr::new(player))
+        );
+        magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
     }
     if actor_value == VALUE_RADIATION && magnitude > 0 {
         let player = e.mem.u32(PLAYER);

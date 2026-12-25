@@ -161,31 +161,23 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             }
         }
     }
-    // JIP LN's G93 (a fix row): the handler gives the biped the item with
-    // the mod flags of the weapon an NPC holds, or answers the model part to attach.
-    let jip_part = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0057_19ed, &[me, actor, item, biped, slots])
-    } else {
-        None
-    };
-    let part = match jip_part {
-        Some(part) => part,
-        None if biped != 0 => {
-            engine_core::typed_call!(
-                crate::cell_refs::FAMILY,
-                0x004a_b750,
-                crate::cell_refs::biped_anim::fn_004ab750(
-                    e,
-                    crate::word_as(biped),
-                    crate::word_as(item),
-                    crate::word_as(slots)
-                )
-            );
-            0
-        }
+    let part = if biped != 0 {
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b750,
+            crate::cell_refs::biped_anim::fn_004ab750(
+                e,
+                crate::word_as(biped),
+                crate::word_as(item),
+                crate::word_as(slots)
+            )
+        );
+        0
+    } else if item != 0 {
         // the biped part of the item is embedded at +0x3c
-        None if item != 0 => item + 0x3c,
-        None => 0,
+        item + 0x3c
+    } else {
+        0
     };
     if part != 0 {
         engine_core::typed_call!(
@@ -541,28 +533,7 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     if process != 0 {
         let held = e.vcall(process, 0x1a0, &args![0u32]).u32();
         if held != 0 {
-            let scene = typed_call!(
-                crate::multibound::FAMILY,
-                0x0045_0b80,
-                crate::multibound::getters::shadow_scene_node(e, 0u32)
-            );
-            typed_call!(
-                crate::scene_node::FAMILY,
-                0x00b5_b1c0,
-                crate::scene_node::lists::remove_object(
-                    e,
-                    crate::word_as(scene),
-                    crate::word_as(held)
-                )
-            );
-            let skip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x0057_1f65, &[held]).is_some()
-            } else {
-                false
-            };
-            if !skip {
-                typed_call!(FAMILY, 0x0057_2160, fn_00572160(e, Ptr::new(held)));
-            }
+            remove_from_scene(e, held);
         }
         if e.vcall(me, 0x21c, &args![]).bool() {
             let node = node_of(e, me);
@@ -578,28 +549,7 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
                 )
                 .addr();
                 if weapon != 0 {
-                    let scene = typed_call!(
-                        crate::multibound::FAMILY,
-                        0x0045_0b80,
-                        crate::multibound::getters::shadow_scene_node(e, 0u32)
-                    );
-                    typed_call!(
-                        crate::scene_node::FAMILY,
-                        0x00b5_b1c0,
-                        crate::scene_node::lists::remove_object(
-                            e,
-                            crate::word_as(scene),
-                            crate::word_as(weapon)
-                        )
-                    );
-                    let skip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                        e.site(0x0057_1fdf, &[weapon]).is_some()
-                    } else {
-                        false
-                    };
-                    if !skip {
-                        typed_call!(FAMILY, 0x0057_2160, fn_00572160(e, Ptr::new(weapon)));
-                    }
+                    remove_from_scene(e, weapon);
                 }
             }
         }

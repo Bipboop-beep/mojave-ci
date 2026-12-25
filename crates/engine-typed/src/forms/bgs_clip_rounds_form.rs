@@ -2,8 +2,7 @@
 //! exe does it.
 //!
 //! The clip rounds are a byte at +4. The one-byte component getter (`00401170`) is done in place,
-//! the setter (`004f15a0`, which JIP LN may replace) is called by address, and so is
-//! `__RTDynamicCast` (`00ec43fb`).
+//! the setter (`004f15a0`) is called by address, and so is `__RTDynamicCast` (`00ec43fb`).
 //!
 //! No floats.
 
@@ -13,8 +12,8 @@ use engine_core::{args, Engine};
 const CLIP_ROUNDS: u32 = 4;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_CLIP_ROUNDS_FORM: u32 = 0x0118_68d4;
-/// `004f15a0` (`ECX` = object): stores the low byte of its argument at +4. JIP LN may replace it,
-/// so it is called by address.
+/// `004f15a0` (`ECX` = object): stores the low byte of its argument at +4. Called by
+/// address.
 const SET_BYTE_AT_4: u32 = 0x004f_15a0;
 
 /// `other` cast to a `BGSClipRoundsForm`, 0 when it is not one.

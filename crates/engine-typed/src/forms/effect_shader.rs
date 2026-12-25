@@ -9,7 +9,7 @@
 //! classes too (the same bodies at the same addresses, `006e4ef0` among them). The one-line bodies
 //! `TESForm`'s functions do in place are done in place here too: the file's chunk size and
 //! byte-swap byte, the record writer's big-endian byte. Called by address: what has no native body
-//! and `004f15a0` (JIP LN may replace it). Virtual calls stay virtual. A word the exe reads twice
+//! and `004f15a0`. Virtual calls stay virtual. A word the exe reads twice
 //! with nothing between that could change it is read once.
 //!
 //! Floats: moved words go through `FLD`/`FSTP` as in the exe, which quiets a signalling NaN; the

@@ -1,8 +1,8 @@
 //! Time-of-day image space modifiers for current and previous weather.
 use super::{colors, runs, FAMILY};
 use crate::{animation, cell_refs, crt, dispatch, forms, native::to_float, scripts};
+use engine_core::prelude::*;
 use engine_core::x87::x87_step;
-use engine_core::{extend::jip_patches, prelude::*};
 
 const CURRENT: u32 = 0x11c;
 const PREVIOUS: u32 = 0x124;
@@ -100,21 +100,7 @@ fn twilight(hour: f32, start: f32, end: f32, half: f64, dawn: bool) -> Light {
     }
 }
 
-fn daylight(
-    e: &mut Engine,
-    site: u32,
-    hour: f32,
-    start: f32,
-    end: f32,
-    (mut first, mut second): (u32, u32),
-) -> Light {
-    // G19 returns the two time indices packed into the low bytes.
-    if e.jip_patches() & jip_patches::FIXES != 0 {
-        if let Some(pair) = e.site(site, &[]) {
-            first = pair & 255;
-            second = (pair >> 8) & 255;
-        }
-    }
+fn daylight(hour: f32, start: f32, end: f32, (first, second): (u32, u32)) -> Light {
     let end = f64::from(end);
     let span = f64::from(to_float(end - f64::from(start)));
     Light {
@@ -144,10 +130,10 @@ fn lighting(e: &mut Engine, sky: u32) -> Light {
         return twilight(hour, dawn, day, half, true);
     }
     if day < hour && hour < noon {
-        return daylight(e, 0x0063_f385, hour, day, noon, (1, 4));
+        return daylight(hour, day, noon, (1, 4));
     }
     if noon < hour && hour < evening {
-        return daylight(e, 0x0063_f3f7, hour, noon, evening, (4, 1));
+        return daylight(hour, noon, evening, (4, 1));
     }
     if evening < hour && hour < dusk {
         return twilight(hour, evening, dusk, half, false);

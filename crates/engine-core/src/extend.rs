@@ -676,68 +676,14 @@ const fn no_row_wraps(table: &[Entry]) {
 
 const _: () = no_row_wraps(WRAPS);
 
-mod patch_rows;
-
-/// The seams of JIP LN NVSE's game patches (step 3.9), one table per area of the game
-/// (`extend/patch_rows/`), beside [`SITES`]: each checked as [`SITES`] is, JIP's alone, and no
-/// address listed twice in all of them and [`SITES`].
-pub const PATCH_SITES: &[&[Entry]] = patch_rows::SITES;
-/// The wraps of JIP LN NVSE's game patches, one table per area, beside [`WRAPS`] (checked the same
-/// way).
-pub const PATCH_WRAPS: &[&[Entry]] = patch_rows::WRAPS;
-
-/// Checks the area tables against the main one: each area as [`check_table`] does, its rows JIP's
-/// alone, and no address in two places.
-const fn check_areas(main: &[Entry], areas: &[&[Entry]]) {
-    let mut a = 0;
-    while a < areas.len() {
-        let area = areas[a];
-        check_table(area);
-        let mut i = 0;
-        while i < area.len() {
-            let row = area[i];
-            assert!(
-                row.owners.len() == 1 && row.owners[0].same(Owner::Jip),
-                "an area row has one owner (JIP); a seam shared with another owner is a main row"
-            );
-            let mut j = 0;
-            while j < main.len() {
-                assert!(
-                    main[j].addr != row.addr,
-                    "an area row's address has a main row: add JIP to that row"
-                );
-                j += 1;
-            }
-            let mut b = a + 1;
-            while b < areas.len() {
-                let mut k = 0;
-                while k < areas[b].len() {
-                    assert!(areas[b][k].addr != row.addr, "an address in two areas");
-                    k += 1;
-                }
-                b += 1;
-            }
-            i += 1;
-        }
-        a += 1;
-    }
-}
-
-const _: () = check_areas(SITES, PATCH_SITES);
-const _: () = check_areas(WRAPS, PATCH_WRAPS);
-
-/// Every seam's row: [`SITES`] and the game patches' areas ([`PATCH_SITES`]).
+/// Every seam's row.
 pub fn all_sites() -> impl Iterator<Item = &'static Entry> {
-    SITES
-        .iter()
-        .chain(PATCH_SITES.iter().flat_map(|t| t.iter()))
+    SITES.iter()
 }
 
-/// Every wrap's row: [`WRAPS`] and the game patches' areas ([`PATCH_WRAPS`]).
+/// Every wrap's row.
 pub fn all_wraps() -> impl Iterator<Item = &'static Entry> {
-    WRAPS
-        .iter()
-        .chain(PATCH_WRAPS.iter().flat_map(|t| t.iter()))
+    WRAPS.iter()
 }
 
 /// The index of `addr`'s row in `table` and of `owner` in it.
@@ -768,40 +714,11 @@ struct Slot {
 }
 
 impl Slot {
-    #[cfg(test)]
     const fn new(table: &'static [Entry], owner: Owner, addr: u32) -> Slot {
         match find(table, owner, addr) {
             Some((row, index)) => Slot { table, row, index },
             None => panic!("this owner and address are not listed in the table"),
         }
-    }
-
-    /// The slot in `main` or, when `main` does not list the address, in the area that does.
-    const fn in_tables(
-        main: &'static [Entry],
-        areas: &'static [&'static [Entry]],
-        owner: Owner,
-        addr: u32,
-    ) -> Slot {
-        if let Some((row, index)) = find(main, owner, addr) {
-            return Slot {
-                table: main,
-                row,
-                index,
-            };
-        }
-        let mut a = 0;
-        while a < areas.len() {
-            if let Some((row, index)) = find(areas[a], owner, addr) {
-                return Slot {
-                    table: areas[a],
-                    row,
-                    index,
-                };
-            }
-            a += 1;
-        }
-        panic!("this owner and address are not listed in the table")
     }
     const fn addr(self) -> u32 {
         self.table[self.row].addr
@@ -811,8 +728,8 @@ impl Slot {
     }
 }
 
-/// An owner's wrap at an address of [`WRAPS`] or of a game patch area ([`PATCH_WRAPS`]). Made in a
-/// `const`, an address or owner the tables do not list is a build error:
+/// An owner's wrap at an address of [`WRAPS`]. Made in a `const`, an address or owner the table
+/// does not list is a build error:
 ///
 /// ```compile_fail
 /// use engine_core::extend::{Owner, WrapSlot};
@@ -837,7 +754,7 @@ pub struct WrapSlot(Slot);
 
 impl WrapSlot {
     pub const fn new(owner: Owner, addr: u32) -> WrapSlot {
-        WrapSlot(Slot::in_tables(WRAPS, PATCH_WRAPS, owner, addr))
+        WrapSlot(Slot::new(WRAPS, owner, addr))
     }
     /// A slot of another table (the unit tests' own).
     #[cfg(test)]
@@ -852,8 +769,8 @@ impl WrapSlot {
     }
 }
 
-/// An owner's handler at a seam of [`SITES`] or of a game patch area ([`PATCH_SITES`]). Made in a
-/// `const`, a seam or owner the tables do not list is a build error:
+/// An owner's handler at a seam of [`SITES`]. Made in a `const`, a seam or owner the table does
+/// not list is a build error:
 ///
 /// ```compile_fail
 /// use engine_core::extend::{Owner, SiteSlot};
@@ -878,7 +795,7 @@ pub struct SiteSlot(Slot);
 
 impl SiteSlot {
     pub const fn new(owner: Owner, addr: u32) -> SiteSlot {
-        SiteSlot(Slot::in_tables(SITES, PATCH_SITES, owner, addr))
+        SiteSlot(Slot::new(SITES, owner, addr))
     }
     #[cfg(test)]
     const fn of(table: &'static [Entry], owner: Owner, addr: u32) -> SiteSlot {
@@ -1486,7 +1403,7 @@ impl Engine {
     }
 
     /// The dispatch check (ADR-0016 §16): every registration at an address besides its one base
-    /// must be a wrap listed for that address in [`WRAPS`] (or a game patch area's), in the table's order. Answers the
+    /// must be a wrap listed for that address in [`WRAPS`], in the table's order. Answers the
     /// chains that break it (empty when all is well): their address and their wraps' owners.
     pub fn unlisted_wraps(&self) -> Vec<(u32, Vec<Owner>)> {
         self.wrapped()
@@ -2297,53 +2214,13 @@ mod tests {
         assert!(std::panic::catch_unwind(|| check_table(&UNSORTED)).is_err());
     }
 
-    /// The game patches' area tables (step 3.9): a slot is found in an area, and the checks refuse
-    /// an area row with another owner, an address a main row has, and an address in two areas.
+    /// Result zeroing (3.9a): JIP is the second owner of xNVSE's three seams.
     #[test]
-    fn the_area_checks_find_slots_and_refuse_overlaps() {
-        const SITE: SiteSlot = SiteSlot::new(Owner::Jip, 0x005d_bcfd);
-        assert_eq!((SITE.addr(), SITE.owner()), (0x005d_bcfd, Owner::Jip));
-        const WRAP: WrapSlot = WrapSlot::new(Owner::Jip, 0x004f_15a0);
-        assert_eq!(WRAP.addr(), 0x004f_15a0);
-        assert!(all_sites().any(|s| s.addr == 0x005d_bcfd));
-        assert!(all_wraps().any(|s| s.addr == 0x004f_15a0));
-        assert!(
-            all_sites().any(|s| s.addr == 0x0086_b386),
-            "the main rows too"
-        );
-        // Result zeroing (3.9a): JIP is the second owner of xNVSE's three seams, not an area row.
+    fn jip_is_the_second_owner_of_the_result_seams() {
         for a in [0x005a_cb9d, 0x005e_16c3, 0x005e_2329] {
             let row = find(SITES, Owner::Nvse, a).unwrap().0;
             assert_eq!(find(SITES, Owner::Jip, a), Some((row, 1)), "{a:08x}");
         }
-        static MAIN: [Entry; 1] = [Entry {
-            addr: 5,
-            owners: NVSE,
-            step: "test",
-        }];
-        static NVSE_AREA: [Entry; 1] = [Entry {
-            addr: 6,
-            owners: NVSE,
-            step: "test",
-        }];
-        static AT_MAIN: [Entry; 1] = [Entry {
-            addr: 5,
-            owners: &[Owner::Jip],
-            step: "test",
-        }];
-        static AT_SIX: [Entry; 1] = [Entry {
-            addr: 6,
-            owners: &[Owner::Jip],
-            step: "test",
-        }];
-        static FINE: [&[Entry]; 1] = [&AT_SIX];
-        static OTHER_OWNER: [&[Entry]; 1] = [&NVSE_AREA];
-        static OVER_MAIN: [&[Entry]; 1] = [&AT_MAIN];
-        static TWO_AREAS: [&[Entry]; 2] = [&AT_SIX, &AT_SIX];
-        check_areas(&MAIN, &FINE);
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &OTHER_OWNER)).is_err());
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &OVER_MAIN)).is_err());
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &TWO_AREAS)).is_err());
     }
 
     fn answer_seven(_: &mut Engine, _: &[u32]) -> Option<u32> {

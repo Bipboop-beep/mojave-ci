@@ -4,12 +4,11 @@
 //!
 //! **Native.** The constructor runs `TESForm`'s (this family's typed call), stores the vtable,
 //! constructs the editor id string, sets the type to `'s'`, the value to 0.0 and the form type to
-//! 6. The record functions call `TESForm`'s chunk functions (this family's typed calls), keep the
-//! vtable slots and, in the reader, JIP LN NVSE's G52 seam where the translation has it. The copy
-//! and compare cast with `__RTDynamicCast` by address, call `TESForm`'s component copy and
-//! compare (this family's), and move the type and value through the global's getters as the exe
-//! does. The condition functions walk the player's lists through the leaves, with the x87
-//! arithmetic of the exe's order.
+//! 6. The record functions call `TESForm`'s chunk functions (this family's typed calls) and keep
+//! the vtable slots. The copy and compare cast with `__RTDynamicCast` by address, call `TESForm`'s
+//! component copy and compare (this family's), and move the type and value through the global's
+//! getters as the exe does. The condition functions walk the player's lists through the leaves,
+//! with the x87 arithmetic of the exe's order.
 //!
 //! **Which thread.** Main and the loaders' threads (the condition functions run where the game
 //! runs scripts). Floats: the stepped thresholds multiply with the running thread's x87 word
@@ -38,8 +37,6 @@ const GLOBAL_TYPE_SHORT: u8 = 0x73;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The file's actual chunk size (+0x25C): the one-line body `00401660`, done here in place.
 const FILE_CHUNK_SIZE: u32 = 0x25c;
-/// JIP LN NVSE's G52 seam in the reader (a fix row): the address the translation checks.
-const G52_SITE: u32 = 0x005a_64d7;
 const THRESHOLD: u32 = 0x28;
 /// The `double` 0.25 at `010290b0` the stepped thresholds scale by.
 const STEP: u32 = 0x0102_90b0;
@@ -225,10 +222,9 @@ pub fn save(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005a64b0
-/// `TESGlobal`'s record reader (vtable slot 0x20): false unless the record is type 6. JIP LN NVSE's
-/// G52 seam (a fix row) answering leaves the record unread and answers true. Otherwise `LoadForm`
-/// and every chunk: `EDID` (a stack buffer of the chunk's size to slot 0x134), `OBND` (slot 0xE0),
-/// `FNAM` (one byte into the type) and `FLTV` (the value). True.
+/// `TESGlobal`'s record reader (vtable slot 0x20): false unless the record is type 6. Otherwise
+/// `LoadForm` and every chunk: `EDID` (a stack buffer of the chunk's size to slot 0x134), `OBND`
+/// (slot 0xE0), `FNAM` (one byte into the type) and `FLTV` (the value). True.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if typed_call!(
         crate::forms::FAMILY,
@@ -239,11 +235,6 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         return false;
     }
     let base = this.addr();
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(G52_SITE, &[base]).is_some()
-    {
-        return true;
-    }
     typed_call!(
         FAMILY,
         0x0048_5110,

@@ -953,17 +953,6 @@ fn vector_words(e: &Engine, pointer: u32) -> [u32; 3] {
     ]
 }
 
-/// The jump at `0x5248EE` in [`fn_00523150`] taken when the actor has no process (`[ebp-0x74]`):
-/// the exe's lands on the weapon type tests (`0x524900`), and a thrown or placed weapon (types 11
-/// to 13) then calls the missing process's ammo slot. JIP LN NVSE's G20 (a fix, the row
-/// `NV_JIP_GAME_PATCHES`) writes the jump's byte `0x77` at `0x5248EF`, so it lands on `jmp
-/// 0x5249A1`, past the block: the seam at `0x5248EF` answers whether to (any answer). Asked only
-/// with no process; with the word's `FIXES` bit clear: one load, then no.
-#[inline]
-fn hand_held_block_skipped(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x0052_48ef, &[]).is_some()
-}
 /// `BGSEntryPoint::HandleEntryPoint` (Xbox PDB), `cdecl` (entry point,
 /// actor, item, pointer to the value).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -1943,12 +1932,6 @@ fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Opti
         }
     } else if shot.process != 0 {
         fire_aim_at_package(e, shot)?;
-    }
-    // Seam (JIP's H19, its gun wobble at `0x524014`, up to `0x524072`): words: the actor, the spread
-    // so far (`f32` bits); an answer is the new spread (`f32` bits), the steps below passed over.
-    if let Some(bits) = e.site(0x0052_4014, &[shot.actor.addr(), spread.to_bits()]) {
-        *spread = f32::from_bits(bits);
-        return Some(target);
     }
     // The actor's second stat widens the spread; the process adds recoil.
     let stat = typed_call!(
@@ -2967,12 +2950,8 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
             &args![(fired - adjust) as u32],
         );
     }
-    let hand_held = if shot.process == 0 && hand_held_block_skipped(e) {
-        false
-    } else {
-        (shot.process != 0 && fire_weapon_type(e, shot) == 10)
-            || (11..=13).any(|kind| fire_weapon_type(e, shot) == kind)
-    };
+    let hand_held = (shot.process != 0 && fire_weapon_type(e, shot) == 10)
+        || (11..=13).any(|kind| fire_weapon_type(e, shot) == kind);
     if hand_held {
         let mut ammo_left = false;
         if e.vcall(shot.process, PROCESS_AMMO_ITEM_SLOT, &[]).u32() != 0 {

@@ -28,7 +28,6 @@
 //! `_ftol2` the C runtime's, the karma's alignment and title the forms family's, the larger float
 //! the drawing helpers', a stage's world space the pathing family's; the list boxes' methods,
 //! `Interface::` wrappers and this file's functions are this family's (all through `typed_call!`).
-//! `StatusDataList::Register` keeps JIP LN's G107 seam at the duration's call.
 //!
 //! **Floats.** The main thread's: each x87 step the `f64` result rounded once to the float (the
 //! 24-bit step), the exe's double constants read where it reads them; a float becomes an integer
@@ -1513,30 +1512,11 @@ pub fn fn_007e09b0(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// `Register`'s `EffectItem::GetDuration` (`0x7E0C1F`, `CALL 0x4044D0`). JIP LN NVSE's G107 (a fix,
-/// the row `NV_JIP_GAME_PATCHES`; `WriteRelCall(0x7E0C1F, EffectItemGetModifiedDuration)`) answers
-/// it (words: the effect item; answered: the duration, a chem's after the player's
-/// `ModifyPositiveChemDuration` perks). With the word's `FIXES` bit clear: the exe's call.
-#[inline]
-fn effect_duration(e: &mut Engine, effect: u32) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(duration) = e.site(0x007e_0c1f, &[effect]) {
-            return duration;
-        }
-    }
-    engine_core::abi::RetVal::into_ret(typed_call!(
-        crate::magic::FAMILY,
-        0x0040_44d0,
-        crate::magic::operations::effect_item_get_duration(e, crate::word_as(effect))
-    ))
-    .u32()
-}
-
 // Typed from 007e0b20
 /// `StatsMenu::StatusDataList::Register` (Xbox PDB; an effect item): an entry with the effect's
 /// key (`007e0ce0`) gains its magnitude; otherwise a new 0x14-byte entry (`00403ba0`, in place)
 /// takes the key and the magnitude (negated when the setting has flag 4), the duration unless the
-/// setting has flag 2 (the G107 seam), and is appended to the list (`+4`).
+/// setting has flag 2, and is appended to the list (`+4`).
 pub fn stats_menu_status_data_list_register(e: &mut Engine, this: Ptr, effect: u32) {
     if effect == 0 {
         return;
@@ -1578,7 +1558,12 @@ pub fn stats_menu_status_data_list_register(e: &mut Engine, this: Ptr, effect: u
         e.mem.set_u32(block, negated);
     }
     if !setting_flag(e, effect_setting(e, effect), 2) {
-        let duration = effect_duration(e, effect);
+        let duration = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0040_44d0,
+            crate::magic::operations::effect_item_get_duration(e, crate::word_as(effect))
+        ))
+        .u32();
         e.mem.set_u32(block.wrapping_add(8), duration);
     }
     e.with_stack(4, |e, slot| {

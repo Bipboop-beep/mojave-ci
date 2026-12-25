@@ -720,7 +720,7 @@ pub fn light_data_drop(e: &mut Engine, this: u32) {
 
 // Typed from 00418f60
 /// The type 0x40 extra data's light set as [`set_light`] does; a new one is an `ExtraLight`
-/// (`004308f0`) given type 0x40 (`004f15a0`, by address: JIP LN NVSE replaces it), a failed
+/// (`004308f0`) given type 0x40 (`004f15a0`, by address), a failed
 /// allocation's null too, then added.
 pub fn set_spell_effect_light(e: &mut Engine, this: u32, light: u32) -> u32 {
     let extra = first_of_kind(e, this, KIND_SPELL_EFFECT_LIGHT);

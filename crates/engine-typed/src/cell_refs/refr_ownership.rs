@@ -4,8 +4,8 @@
 //! ownership's clear, `GetEncounterZone` and `SetEncounterZone`, `GetCalcLevel`, the actor cause
 //! extra and the small field getters between (the base form's scale, the character controller's two
 //! floats, the zone's rank and level). Most read or set an extra data of the reference's
-//! `ExtraDataList`, the linked reference's after it. The scale setter (`00567490`) stays a
-//! translation: JIP LN patches inside it (`0x5674D5`).
+//! `ExtraDataList`, the linked reference's after it. The scale setter (`00567490`) is
+//! [`super::refr_models`]'s.
 //!
 //! The reference's list is looked up again before each access, including each write
 //! to a linked reference. Called with `typed_call!` are the extra data

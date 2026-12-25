@@ -1,4 +1,3 @@
-use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -1137,22 +1136,6 @@ fn read_point(e: &Engine, at: u32) -> [u32; 3] {
     [e.mem.u32(at), e.mem.u32(at + 4), e.mem.u32(at + 8)]
 }
 
-/// Whether the attack sound is the silenced one (`0083ac30`'s byte `[ebp-0x7D]`, from `0x83AD97`
-/// on). JIP LN NVSE's G94 (a fix, the row `NV_JIP_GAME_PATCHES`; `PlayAttackSoundHook` at
-/// `0x83AD97`) decides it for any actor from the weapon its process holds and that weapon's mods
-/// (the exe: only in first person, from the player's): the seam is asked with the actor and
-/// answers the byte. Its store of the flags word `0x200000` is left out: the flags are set again
-/// before any read. With the word's `FIXES` bit clear: one load, then the exe's test.
-#[inline]
-fn jip_silenced_attack(e: &mut Engine, actor: u32) -> Option<bool> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(byte) = e.site(0x0083_ad97, &[actor]) {
-            return Some(low_byte(byte) != 0);
-        }
-    }
-    None
-}
-
 /// The mutable state `0083ac30` keeps in its locals.
 struct WeaponSound {
     position: [u32; 3],
@@ -1166,6 +1149,8 @@ struct WeaponSound {
 
 // Typed from 0083ac30
 /// Unnamed in the engine map: plays a weapon's sounds for `actor` once the record table is reset.
+/// The original's `0x200000` in the flags word before the silenced test (`0083ada6`) is left out:
+/// the word is set again before any read.
 pub fn fn_0083ac30(e: &mut Engine, weapon: u32, actor: u32, object: u32, first_person: u8) {
     if !engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -1272,9 +1257,7 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
             }
         }
     }
-    if let Some(silenced) = jip_silenced_attack(e, actor) {
-        modded = silenced;
-    } else if first_person != 0 {
+    if first_person != 0 {
         let player = e.global::<u32>(PLAYER);
         if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player)) != 0 {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));

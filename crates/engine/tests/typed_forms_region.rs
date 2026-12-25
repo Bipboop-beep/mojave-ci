@@ -471,25 +471,10 @@ fn sound_save_writes_optional_music_and_incidentals_and_each_battle_and_sound_re
         .assert_same();
 }
 
-fn expected_sound_id(e: &Engine, file: u32) -> u32 {
-    let original = e.mem.u32(file + WORD_SIZE);
-    if e.mem.u32(file + ACTUAL_CHUNK_SIZE) <= WORD_SIZE {
-        original
-    } else if e.mem.u8(file + FILE_SWAPPED_AT) == 0 {
-        original & 0x00ff_ffff
-    } else {
-        original & 0xffff_ff00
-    }
-}
-
 #[test]
 fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds() {
-    use engine_core::extend::{Owner, SiteSlot};
-
     const CAST_MUSIC: u32 = 0x0118_40fc;
     const SET_MUSIC_FN: u32 = 0x0300_1230;
-    const INCIDENTAL_ID: u32 = 0x45bb_5678;
-    const BATTLE_ID: u32 = 0x45cc_abcd;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let mode = case.word(1);
         let this = sound_io_fixture(e, 0, case.word(2) != 0, case.word(3));
@@ -497,33 +482,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         e.mem.set_u8(file + 0x40c, 0x45);
         let chunk = case.word(0);
         file_tag(e, file, chunk);
-        e.mem.set_u32(file, file);
-        e.mem
-            .set_u32(file + WORD_SIZE, if mode == 0 { 0 } else { 0x45aa_1234 });
-        e.mem.set_u32(file + MEMBER, chunk);
-        e.mem.set_u32(file + COPY_VALUE, 0);
-        e.set_jip_patches(if case.word(4) == 0 {
-            0
-        } else {
-            engine_core::extend::jip_patches::FIXES
-        });
         let swaps = case.word(2);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), |e, a| {
-            assert_eq!(a[0], e.mem.u32(a[0]));
-            assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_INCIDENTAL_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), expected_sound_id(e, a[0]));
-            e.mem.set_u32(a[0] + COPY_VALUE, 1);
-            e.mem.set_u32(a[1], INCIDENTAL_ID);
-            None
-        });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), |e, a| {
-            assert_eq!(a[0], e.mem.u32(a[0]));
-            assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_BATTLE_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), expected_sound_id(e, a[0]));
-            e.mem.set_u32(a[0] + COPY_VALUE, 1);
-            e.mem.set_u32(a[1], BATTLE_ID);
-            None
-        });
         e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
         let size = match mode {
             0 => 0,
@@ -579,7 +538,6 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Flag,
             Input::Of(&[0, 1, 2]),
-            Input::Flag,
         ])
         .expect_stops(|case| case.word(0) == SOUND_CHUNK && case.word(1) >= 2 && case.word(3) != 0)
         .setup(setup)
@@ -591,9 +549,8 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             Input::Of(&[0, 1]),
             Input::Of(&[0]),
             Input::Of(&[0]),
-            Input::Flag,
         ],
-        8,
+        4,
     ) {
         let mut e = Engine::new();
         let args = setup(&mut e, &case);
@@ -603,17 +560,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             Ptr::new(args[1])
         ));
         let incidental = case.word(0) == SOUND_INCIDENTAL_CHUNK;
-        let expected = if case.word(4) != 0 {
-            if incidental {
-                INCIDENTAL_ID
-            } else {
-                BATTLE_ID
-            }
-        } else if case.word(1) == 0 {
-            0
-        } else {
-            0x45aa_1234
-        };
+        let expected = if case.word(1) == 0 { 0 } else { 0x45aa_1234 };
         assert_eq!(
             e.mem.u32(
                 args[0]
@@ -625,7 +572,6 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             ),
             expected
         );
-        assert_eq!(e.mem.u32(args[1] + COPY_VALUE), case.word(4));
     }
 }
 
@@ -636,14 +582,10 @@ fn initialized_random_generator(e: &mut Engine) {
 }
 
 #[test]
-fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
+fn battle_media_picker_draws_and_moves_the_pick() {
     Diff::new(entry!(0x004f_4f90, region::pick_battle_media(Ptr) -> Ptr))
         .record()
-        .inputs(&[
-            Input::Of(NODE_COUNTS),
-            Input::Of(&[0, 1, 2, 3]),
-            Input::Of(&[0, 1, 2]),
-        ])
+        .inputs(&[Input::Of(NODE_COUNTS), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let this = sound_io_fixture(e, case.word(0), false, 0);
             const RANDOM_BELOW: u32 = 0x00aa_5230;
@@ -655,25 +597,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
                 draw += 1;
                 u32::from(mode != 0 && !(mode == 2 && draw == 2)).into_ret()
             });
-            let fixed = case.word(2);
-            e.set_jip_patches(if fixed == 0 {
-                0
-            } else {
-                engine_core::extend::jip_patches::FIXES
-            });
-            if fixed != 0 {
-                e.on_site(
-                    engine_core::extend::SiteSlot::new(
-                        engine_core::extend::Owner::Jip,
-                        0x004f_4f90,
-                    ),
-                    if fixed == 1 {
-                        |_, _| Some(0x1234_abcd)
-                    } else {
-                        |_, _| None
-                    },
-                );
-            }
             vec![this]
         })
         .run()

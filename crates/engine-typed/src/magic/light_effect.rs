@@ -4,8 +4,7 @@
 //! light walk, the point divide, the create and the load finishers and revert.
 //!
 //! **Native.** Calls into this family go through `typed_call!`; the `ActiveEffect` base methods,
-//! the node and renderer calls, the settings and the player's node stay by address. The JIP LN
-//! NVSE seams (`0x80ECA8` and `0x80EA39`) are kept where the translation has them.
+//! the node and renderer calls, the settings and the player's node stay by address.
 //!
 //! **Floats.** Every x87 step is computed at the running thread's precision (engine-core's x87
 //! helpers), each stored as a float where the exe stores one.
@@ -14,7 +13,6 @@ use super::active_effect;
 use super::bound_item_effect::cast as cast_to;
 use super::invisibility_effect::target_actor;
 use super::FAMILY;
-use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -64,23 +62,6 @@ fn setting_value(e: &mut Engine, setting: u32) -> u32 {
         0x0040_3e20,
         crate::game_update::readers::setting_float(e, crate::word_as(setting))
     )
-}
-
-/// `AttachLight`'s attach through the node's slot +0xDC (`0x80ECA8`). JIP LN NVSE's G66 (a
-/// fix, the row `NV_JIP_GAME_PATCHES`; 26 bytes at `0x80ECA8`) tests the node first.
-#[inline]
-fn jip_skips_attach(e: &mut Engine, node: u32) -> bool {
-    e.jip_patches() & jip_patches::FIXES != 0 && e.site(0x0080_eca8, &[node]).is_some()
-}
-
-/// The size `AttachLight` allocates the effect's point light at (the `PUSH 0xFC` at
-/// `0x80EA38`): 0xFC, or JIP's H03 seam answer when JIP is installed.
-fn point_light_size(e: &mut Engine) -> u32 {
-    if e.jip_patches() & jip_patches::INSTALLED != 0 {
-        e.site(0x0080_ea39, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    }
 }
 
 // Typed from 0080e610
@@ -263,8 +244,8 @@ pub fn light_effect_finish(e: &mut Engine, this: Ptr) {
 /// actor has no spell-effect light (`00572750`) and the light count (`011dc304`) is not
 /// above the setting at `011d1d18`: makes the setting's light form's `NiPointLight` and
 /// places it (colour, radius, float, translation), adds it to the shadow scene node,
-/// attaches it under the actor's node through the node's slot +0xDC (with the JIP seams at
-/// `0x80ECA8` and `0x80EA39`), records it on the actor (`00572770`) and counts it.
+/// attaches it under the actor's node through the node's slot +0xDC, records it on the actor
+/// (`00572770`) and counts it.
 pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
     if light(e, this) != 0 || actor == 0 {
@@ -304,11 +285,10 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         e.call(EDITOR_WARNING, &args![TEXT_NO_LIGHT]);
         return;
     }
-    let size = point_light_size(e);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, crate::word_as(size))
+        crate::crt::ni_file::allocate(e, crate::word_as(0xfcu32))
     );
     let new_light = if block != 0 {
         typed_call!(
@@ -482,10 +462,8 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
             )
         );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-        if !jip_skips_attach(e, node) {
-            let current = light(e, this);
-            e.vcall(node, 0xdc, &args![current, 1u32]);
-        }
+        let current = light(e, this);
+        e.vcall(node, 0xdc, &args![current, 1u32]);
         let current = light(e, this);
         typed_call!(
             crate::refr_3d::FAMILY,

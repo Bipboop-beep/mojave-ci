@@ -1,7 +1,6 @@
 //! Differential tests for `unplaced-a-006`'s 48 Havok listener, proxy, area-bound, water-zone
 //! and blend-setting functions (`0061f460` through `00633000`).
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -887,7 +886,7 @@ fn register_transform_copy(e: &mut Engine) {
 }
 
 #[test]
-fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync() {
+fn fo_island_listener_on_deactivate_covers_lighting_and_transform_sync() {
     Diff::new(entry!(
         0x0062_4720,
         unplaced_a_006::fo_island_listener_on_deactivate(Ptr, Ptr)
@@ -1062,17 +1061,6 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             a[0].into_ret()
         });
         register_transform_copy(e);
-
-        // JIP seam 00624958 coverage: scenarios 4 (Some(0)), 5 (Some(1)), 6 (None)
-        if matches!(s, 4..=6) {
-            e.set_jip_patches(jip_patches::INSTALLED);
-            let answer: engine_core::extend::SiteFn = match s {
-                4 => |_, _| Some(0),
-                5 => |_, _| Some(1),
-                _ => |_, _| None,
-            };
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_4958), answer);
-        }
 
         vec![this, if s == 0 { 0 } else { island }]
     })

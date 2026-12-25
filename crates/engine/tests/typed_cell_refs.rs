@@ -38,8 +38,8 @@
 //! forms and its extra data list from a seed, the work `InitScript` hands on standing in.
 //!
 //! The extra data list's functions (`0040ec80` to `00411ea0`) run on a list from a seed: its chain,
-//! its type bitmap, the thread's cache, the extra data lock and JIP's head site, the extra data's
-//! delete and the reference lists' destructors standing in; its constructors run on junk.
+//! its type bitmap, the thread's cache and the extra data lock, the extra data's delete
+//! and the reference lists' destructors standing in; its constructors run on junk.
 
 #[path = "typed_ai/locks.rs"]
 mod locks;
@@ -1841,23 +1841,19 @@ fn cell_critical_count_goes_down() {
 // it wraps); the source task (none, with a node or not, its slot 0x40 the empty body or a
 // stand-in); the game loader's word (its flag, and bit 3 beside it), the player, the large cell's
 // byte, the cast's sizes, its radius and the reference's scale (the product just below 5 that 24
-// bits round to 5, one past 2^63, which two seeds always take, a NaN); JIP's patches and its
-// handler's answer; now and then a null reference. The reference ID's walk runs on a small scene
-// graph ([`scene_graph`]).
+// bits round to 5, one past 2^63, which two seeds always take, a NaN); now and then
+// a null reference. The reference ID's walk runs on a small scene graph ([`scene_graph`]).
 
 /// A reference's `fRefScale` (+0x3c), which `TESObjectREFR::GetScale` (`00567400`, the family's)
 /// reads as itself, and the words the load's stand-ins answer from (past the pass's): its slot
-/// 0x220, its own `Load3D`, JIP's handler.
+/// 0x220, its own `Load3D`.
 const ANSWER_SCALE: u32 = 0x3c;
 const ANSWER_OTHER: u32 = 0x114;
 const ANSWER_LOAD_3D: u32 = 0x118;
-const ANSWER_JIP: u32 = 0x11c;
 /// What a stand-in slot 0x1a4 answers (`InitScript`'s form).
 const ANSWER_SCRIPT_FORM: u32 = 0x120;
 /// A cast's radius, its slot 0x1bc's answer (a float's bits).
 const CAST_RADIUS: u32 = 0x100;
-/// The node JIP's handler answers.
-const JIP_NODE: u32 = 0x0712_0000;
 
 /// The globals the load reads: the shadow scene nodes, the large cell's byte and its limit.
 const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
@@ -1877,43 +1873,29 @@ const SCENE_DOUBLES: [u32; 4] = [
     0x008c_4640, // Actor::UpdateAlpha
 ];
 
-/// The scene graph the load's walk (`004b6dc0`) meets, on JIP's node's page: JIP's node is a node
-/// (the exe's `NiNode` slots 0xc and 0x18) with one child, a geometry (the exe's geometry slots)
-/// whose list holds one shade property (its slot 0x8c the exe's `3`) with a word at +0x1c the walk
-/// accepts, so the ID is stored at its +0x70. The world's other nodes are geometries holding the
-/// same list.
-const NODE_VTABLE: u32 = JIP_NODE + 0x800;
-const GEOMETRY_VTABLE: u32 = JIP_NODE + 0x900;
-const PROPERTY_VTABLE: u32 = JIP_NODE + 0xa00;
-const JIP_GEOMETRY: u32 = JIP_NODE + 0x200;
-const PROPERTY_LIST: u32 = JIP_NODE + 0x300;
-const JIP_CHILDREN: u32 = JIP_NODE + 0x400;
-const SHADE_PROPERTY: u32 = JIP_NODE + 0x500;
-/// The node's and geometries' class (`GetRTTI`, slot 8): one with no base (+4), so an `IsKindOf`
+/// The scene graph the load's walk (`004b6dc0`) meets, on a page of its own: the world's nodes are
+/// geometries (the exe's geometry slots) whose list holds one shade property (its slot 0x8c the
+/// exe's `3`) with a word at +0x1c the walk accepts, so the ID is stored at its +0x70.
+const SCENE_GRAPH: u32 = 0x0712_0000;
+const GEOMETRY_VTABLE: u32 = SCENE_GRAPH + 0x900;
+const PROPERTY_VTABLE: u32 = SCENE_GRAPH + 0xa00;
+const PROPERTY_LIST: u32 = SCENE_GRAPH + 0x300;
+const SHADE_PROPERTY: u32 = SCENE_GRAPH + 0x500;
+/// The geometries' class (`GetRTTI`, slot 8): one with no base (+4), so an `IsKindOf`
 /// (`006532c0`) of the addon node class, which the addon nodes' walk asks (`00578060`), is false.
-const SCENE_RTTI: u32 = JIP_NODE + 0xb00;
+const SCENE_RTTI: u32 = SCENE_GRAPH + 0xb00;
 const GET_RTTI: u32 = 8;
 
 fn scene_graph(e: &mut Engine) {
-    e.map(JIP_NODE, 0x1000);
-    for vtable in [NODE_VTABLE, GEOMETRY_VTABLE] {
-        e.mem.set_u32(vtable + GET_RTTI, VT_FN + GET_RTTI);
-    }
+    e.map(SCENE_GRAPH, 0x1000);
+    e.mem.set_u32(GEOMETRY_VTABLE + GET_RTTI, VT_FN + GET_RTTI);
     e.register(VT_FN + GET_RTTI, |_, _| ret(SCENE_RTTI));
-    e.mem.set_u32(NODE_VTABLE + 0xc, 0x0068_15c0);
-    e.mem.set_u32(NODE_VTABLE + 0x18, 0x00ac_bb70);
     e.mem.set_u32(GEOMETRY_VTABLE + 0xc, 0x00ac_bb70);
     e.mem.set_u32(GEOMETRY_VTABLE + 0x18, 0x00e6_8810);
     e.mem.set_u32(PROPERTY_VTABLE + 0x8c, 0x00a6_a000);
     e.mem.set_u32(SHADE_PROPERTY, PROPERTY_VTABLE);
     e.mem.set_u32(SHADE_PROPERTY + 0x1c, 1);
     e.mem.set_u32(PROPERTY_LIST + 8, SHADE_PROPERTY);
-    e.mem.set_u32(JIP_GEOMETRY, GEOMETRY_VTABLE);
-    e.mem.set_u32(JIP_GEOMETRY + 0x24, PROPERTY_LIST);
-    e.mem.set_u32(JIP_NODE, NODE_VTABLE);
-    e.mem.set_u32(JIP_NODE + 0xa0, JIP_CHILDREN);
-    e.mem.set_u16(JIP_NODE + 0xa6, 1);
-    e.mem.set_u32(JIP_CHILDREN, JIP_GEOMETRY);
 }
 
 /// A float's bits in ST0.
@@ -1935,14 +1917,7 @@ fn set_3d(e: &mut Engine, a: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// JIP's handler at `0x45234E`: the reference's word, when it has one.
-fn jip_on_load_actor(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let node = e.mem.u32(a[0] + ANSWER_JIP);
-    (node != 0).then_some(node)
-}
-
 fn scene_stand_ins(e: &mut Engine) {
-    use engine_core::extend::{Owner, SiteSlot};
     stand_ins(e);
     for page in [0x011f_9000, 0x0119_b000, 0x0101_7000] {
         e.map(page, 0x1000);
@@ -1969,7 +1944,6 @@ fn scene_stand_ins(e: &mut Engine) {
     for slot in [0x304, 0x308, 0x40, 0xe8] {
         e.register(VT_FN + slot, nothing);
     }
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0045_234e), jip_on_load_actor);
     e.set_global(SHADOW_SCENE_NODES, 0x0333_0000u32);
     e.set_global(LARGE_LIMIT, 200.0f64);
 }
@@ -2022,12 +1996,12 @@ fn scene_node(e: &mut Engine, d: &mut Draw, culled: bool) -> u32 {
 
 /// The load's world of a seed: its words (`TES`, the reference, the cell, the source, `flag`).
 fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
-    use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
     scene_stand_ins(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x5ce4);
     // A quarter of the seeds' nodes culled.
     let culled = seed % 4 == 3;
-    e.set_jip_patches([0, 0, NPC_PERKS, NPC_WEAPON_MODS][d.next(4) as usize]);
+    // Drawn for no word: the seeds' later draws reach the branches from here on.
+    d.next(4);
     e.mem.set_u8(LARGE_STEP_ON, u8::from(d.next(4) != 0));
     let loader = e.mem.alloc(0x250);
     // The game loader's word: its flag (bit 1) or not, with bit 0 or bit 2 alone too, and a third
@@ -2145,8 +2119,8 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
         scene_node(e, &mut d, culled)
     };
     e.mem.set_u32(r + ANSWER_LOAD_3D, own_3d);
-    e.mem
-        .set_u32(r + ANSWER_JIP, if d.next(2) == 0 { 0 } else { JIP_NODE });
+    // As above.
+    d.next(2);
     // The cell, in a world space whose name is empty (its text at +0xd8 none, so the exe's empty
     // string), where the large cell's canopy shadow (00547ad0) stops.
     let cell = e.mem.alloc(0x100);
@@ -2337,7 +2311,6 @@ const SCENE_BRANCHES: &[&str] = &[
     "the inventory changes' scripts set up",
     "an ID set on the scene graph",
     "the player's ID not set",
-    "JIP's node",
     "an ID stored in the shade property",
 ];
 
@@ -2467,9 +2440,6 @@ fn the_scene_seeds_reach_every_branch() {
             }
             if called(0x008c_4640) && !called(0x004b_6dc0) {
                 hit("the player's ID not set");
-            }
-            if words(0x004b_6dc0).iter().any(|w| w[0] == JIP_NODE) {
-                hit("JIP's node");
             }
             if e.mem.u32(SHADE_PROPERTY + 0x70) == e.mem.u32(r + 0xc) {
                 hit("an ID stored in the shade property");
@@ -3525,13 +3495,12 @@ fn the_script_seeds_reach_every_branch() {
 // the type bitmap as the chain says, cleared, full, or with one type's bit flipped; the thread's
 // cache holding another list, this list with its types' first extra data, this list from before
 // the dirty count moved, or this list with no entries (a decoy extra data in every other entry);
-// the extra data lock free or held once by this thread; JIP's patches off, on, or on with a
-// handler at its head site (`0040f9d7`) answering "to the head"; and a loose extra data of a drawn
-// type in no chain, its next null or the chain's head. The functions' other arguments are each
-// Diff's inputs.
+// the extra data lock free or held once by this thread; and a loose extra data of a drawn type in
+// no chain, its next null or the chain's head. The functions' other arguments are each Diff's
+// inputs.
 
 /// The types the chains are drawn from: those `AddExtra` puts at the head (0xc, 0xd, 0xe, 0x15,
-/// 0x2b), JIP's keyed data (0x27), every type `RemoveAllDefault` keeps (0x2e, 0x38, 0x4f, 0x52,
+/// 0x2b), the time left (0x27), every type `RemoveAllDefault` keeps (0x2e, 0x38, 0x4f, 0x52,
 /// 0x54, 0x58, 0x65, 0x7b, 0x84), another (0x43), the cache's last entry (0x92), types past its
 /// entries (0x93, 0xa0) and past the bitmap (0xa8, 0xff). The first 16 are in the bitmap.
 const EXTRA_KINDS: &[u32] = &[
@@ -3558,7 +3527,6 @@ struct ExtraWorld {
     bitmap: u32,
     cache_state: u32,
     lock_held: bool,
-    jip: u32,
 }
 
 impl ExtraWorld {
@@ -3614,18 +3582,12 @@ fn junk(e: &mut Engine, n: u32) -> u32 {
     x
 }
 
-/// JIP's handler at its head site: to the head.
-fn jip_head(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(1)
-}
-
 fn extra_world(e: &mut Engine, seed: u32) -> ExtraWorld {
     extra_world_with(e, seed, true)
 }
 
 /// [`extra_world`], with the reference lists' destructors standing in or (`drops` false) not.
 fn extra_world_with(e: &mut Engine, seed: u32, drops: bool) -> ExtraWorld {
-    use engine_core::extend::{Owner, SiteSlot};
     e.map(0x011c_3000, 0x1000);
     e.map(CONTROL, 0x1000);
     if drops {
@@ -3634,12 +3596,6 @@ fn extra_world_with(e: &mut Engine, seed: u32, drops: bool) -> ExtraWorld {
         extra_stand_ins_but_drops(e);
     }
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0xf680);
-    // JIP: off, installed, installed with its head site, or off with the site's handler still there.
-    let jip = seed % 4;
-    e.set_jip_patches(if jip % 3 == 0 { 0 } else { u32::MAX });
-    if jip >= 2 {
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0040_f9d7), jip_head);
-    }
     e.mem.set_u32(EXTRA_DIRTY, 5);
     let lock_held = d.next(3) == 0;
     e.mem
@@ -3725,7 +3681,6 @@ fn extra_world_with(e: &mut Engine, seed: u32, drops: bool) -> ExtraWorld {
         bitmap,
         cache_state,
         lock_held,
-        jip,
     }
 }
 
@@ -4220,8 +4175,7 @@ fn extra_cache_extra() {
     .assert_same();
 }
 
-/// Whether a type goes to the head, under JIP's three states, for each type and a word with high
-/// bits.
+/// Whether a type goes to the head, for each type and a word with high bits.
 #[test]
 fn extra_added_at_head() {
     Diff::new(entry!(
@@ -4390,8 +4344,8 @@ fn extra_remove_extra() {
 /// The list's worlds reach what its functions branch on, checked on the world itself: an empty
 /// chain and one of five, a head type behind another extra data, a type twice in a chain, a kept
 /// type before one `RemoveAllDefault` removes and after one, a type past the bitmap in a chain,
-/// every bitmap and cache state, the lock free and held, JIP's three states, and a loose extra data
-/// whose next is the head.
+/// every bitmap and cache state, the lock free and held, and a loose extra data whose next is
+/// the head.
 #[test]
 fn the_extra_list_seeds_reach_every_branch() {
     let keeps = |k: u32| {
@@ -4409,7 +4363,6 @@ fn the_extra_list_seeds_reach_every_branch() {
         reached.insert(format!("bitmap {}", w.bitmap.max(2) - 2));
         reached.insert(format!("cache state {}", w.cache_state));
         reached.insert(format!("lock held {}", w.lock_held));
-        reached.insert(format!("JIP {}", w.jip));
         if kinds
             .iter()
             .skip(1)
@@ -4444,7 +4397,6 @@ fn the_extra_list_seeds_reach_every_branch() {
     wanted.extend((0..=3).map(|n| format!("bitmap {n}")));
     wanted.extend((0..=4).map(|n| format!("cache state {n}")));
     wanted.extend(["lock held true", "lock held false"].map(String::from));
-    wanted.extend((0..=3).map(|n| format!("JIP {n}")));
     wanted.extend(
         [0x2e, 0x38, 0x4f, 0x52, 0x54, 0x58, 0x65, 0x7b, 0x84]
             .map(|k| format!("kept type {k:#x} in a chain")),
@@ -4859,16 +4811,13 @@ fn xd_world_vtable(e: &mut Engine, w: &ExtraWorld) -> u32 {
 /// null extra data is read and added as the exe does), the read-only floats the getters and the
 /// scale setter read, the world vtable (of the class every cast finds: [`xd_world_vtable`]) with
 /// its `Compare` and slot 3, the type 0x92 copy's slot 3,
-/// `operator new` failing for some seeds, the thread's word at +0x294 in four forms, JIP's patch
-/// word in three forms where it is on, and JIP's sites of the family with its head site.
+/// `operator new` failing for some seeds, and the thread's word at +0x294 in four forms.
 fn xd_world(e: &mut Engine, seed: u32) -> ExtraWorld {
     xd_world_with(e, seed, true)
 }
 
 /// [`xd_world`], with the hash map's iterator step standing in or not ([`xd_stand_ins_with`]).
 fn xd_world_with(e: &mut Engine, seed: u32, map_step: bool) -> ExtraWorld {
-    use engine_core::extend::jip_patches::{FIXES, INSTALLED};
-    use engine_core::extend::{Owner, SiteSlot};
     let w = extra_world_with(e, seed, false);
     const ZERO_VECTOR: u32 = 0x011f_426c;
     e.map(ZERO_VECTOR, 12);
@@ -4877,11 +4826,6 @@ fn xd_world_with(e: &mut Engine, seed: u32, map_step: bool) -> ExtraWorld {
     e.mem.set_f64(COORDINATE_LIMIT, 4_096_000.0);
     const NEGATIVE_LIMIT: u32 = 0x0103_0ec8;
     e.mem.set_f64(NEGATIVE_LIMIT, -4_096_000.0);
-    // JIP on: installed with its fixes, installed alone, or its fixes alone, so a seam gated by
-    // the other bit shows.
-    if w.jip % 3 != 0 {
-        e.set_jip_patches([u32::MAX, INSTALLED, FIXES][(seed / 4 % 3) as usize]);
-    }
     e.map(0, 0x1000);
     e.map(0x0101_2000, 0x3000);
     e.mem.set_u32(0x0101_2054, (-1.0f32).to_bits());
@@ -4918,67 +4862,7 @@ fn xd_world_with(e: &mut Engine, seed: u32, map_step: bool) -> ExtraWorld {
         [0, 4, 0xffff_fffb, u32::MAX][d.next(4) as usize],
     );
     xd_stand_ins_with(e, map_step);
-    if w.jip >= 2 {
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0041_1978), jip_copy_site);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0041_2675), jip_hotkey_site);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0041_271e), jip_owner_site);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0041_c833), jip_persists_site);
-    }
     w
-}
-
-/// Where JIP's handlers at the family's three sites note each asking: a count, then rows of the
-/// site and the four words it was handed (zeros past them), so the Diff compares the words JIP's
-/// real handler reads (the copy's list, extra data, caller and the caller's flag).
-const XD_SITE_LOG: u32 = CONTROL + 0x320;
-const XD_SITE_ROWS: u32 = 6;
-
-fn xd_site_note(e: &mut Engine, site: u32, a: &[u32]) {
-    let n = e.mem.u32(XD_SITE_LOG);
-    e.mem.set_u32(XD_SITE_LOG, n.wrapping_add(1));
-    if n < XD_SITE_ROWS {
-        let row = XD_SITE_LOG + 4 + n * 20;
-        e.mem.set_u32(row, site);
-        for i in 0..4u32 {
-            let word = a.get(i as usize).copied().unwrap_or(0);
-            e.mem.set_u32(row + 4 + 4 * i, word);
-        }
-    }
-}
-
-/// The rows [`xd_site_note`] wrote: the site and its four words.
-fn xd_site_rows(e: &Engine) -> Vec<[u32; 5]> {
-    (0..e.mem.u32(XD_SITE_LOG).min(XD_SITE_ROWS))
-        .map(|n| {
-            let row = XD_SITE_LOG + 4 + n * 20;
-            std::array::from_fn(|i| e.mem.u32(row + 4 * i as u32))
-        })
-        .collect()
-}
-
-/// JIP's copy of its keyed data (`0x411978`): noted, done.
-fn jip_copy_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_1978, a);
-    Some(1)
-}
-
-/// JIP's hotkey copy (`0x412675`): noted, done.
-fn jip_hotkey_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_2675, a);
-    Some(1)
-}
-
-/// JIP's owner test (`0x41271E`): noted, an owner is no difference.
-fn jip_owner_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_271e, a);
-    Some(1)
-}
-
-/// JIP's persistence test of the reference pointer setter (`0x41C833`): noted, the reference's
-/// bit 2.
-fn jip_persists_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_c833, a);
-    Some(a[0] >> 2 & 1)
 }
 
 /// Where `place_kind` put the extra data: nowhere, at the head, at the tail, or only its bit set.
@@ -5121,8 +5005,8 @@ fn xd_source(e: &mut Engine, d: &mut Draw, kind: u32) -> u32 {
 }
 
 /// The types a copy's source list is drawn from: every list copy's copied types, a script, a
-/// count, types a copy leaves out (0x01, 0x02, 0x04, 0x15, 0x58), JIP's keyed data, a hotkey and a
-/// few with arms of their own.
+/// count, types a copy leaves out (0x01, 0x02, 0x04, 0x15, 0x58), the time left, a hotkey and a few
+/// with arms of their own.
 const XD_SOURCE_KINDS: &[u32] = &[
     0x01, 0x02, 0x04, 0x0d, 0x15, 0x16, 0x17, 0x1c, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
     0x2b, 0x2f, 0x30, 0x3f, 0x47, 0x4a, 0x58, 0x65, 0x8d, 0x92,
@@ -5153,8 +5037,7 @@ fn xd_list(e: &mut Engine, seed: u32, kinds: &[u32]) -> u32 {
 }
 
 /// A list copy's source as the copy Diffs make it: [`xd_list`]'s, with a time-left extra data
-/// (type 0x27, JIP's keyed copy) at its head in the seeds with JIP's handler at its sites, so its
-/// copy site is asked from both list copies, with both flags.
+/// (type 0x27) at its head in a quarter of the seeds.
 fn xd_copy_source(e: &mut Engine, seed: u32) -> u32 {
     let list = xd_list(e, seed, XD_SOURCE_KINDS);
     if seed % 4 == 2 {
@@ -5171,7 +5054,7 @@ fn xd_copy_source(e: &mut Engine, seed: u32) -> u32 {
 /// Another list to compare the world's with: empty, the same types with the same payloads (each
 /// `Compare`s equal), the same less its last, or one of the copies' types; but for the same list,
 /// an owner (type 0x21) at its head in the seeds [`xd_owner_first`] picks, so the container compare
-/// walks one (and JIP's owner site) under each JIP state.
+/// walks one.
 fn xd_other(e: &mut Engine, w: &ExtraWorld, seed: u32) -> u32 {
     let list = xd_other_list(e, w, seed);
     if xd_owner_first(seed) {
@@ -5185,8 +5068,7 @@ fn xd_other(e: &mut Engine, w: &ExtraWorld, seed: u32) -> u32 {
     list
 }
 
-/// Whether [`xd_other`] puts an owner first: half the seeds (each JIP state among them), not with
-/// the same list.
+/// Whether [`xd_other`] puts an owner first: half the seeds, not with the same list.
 fn xd_owner_first(seed: u32) -> bool {
     (seed / 4) % 2 == 0 && Draw(seed ^ 0x0041_27e0).next(4) != 1
 }
@@ -6633,8 +6515,9 @@ fn xd_compare_list() {
 }
 
 /// The family's worlds reach what the functions branch on: each placement of a getter's type, a
-/// failing `operator new`, the thread flag both ways, JIP's sites with JIP on, every form of the
-/// compares' other list and both answers of each compare and lookup (run as the translations).
+/// failing `operator new`, the thread flag both ways, every form of the compares' other list,
+/// an owner walked, a time left and a hotkey copied, and both answers of each compare and lookup
+/// (run as the translations).
 #[test]
 fn the_extra_data_worlds_reach_every_branch() {
     let mut reached = std::collections::BTreeSet::<String>::new();
@@ -6648,7 +6531,6 @@ fn the_extra_data_worlds_reach_every_branch() {
         reached.insert(format!("new fails {}", e.mem.u32(XD_NEW_FAILS)));
         let tls = e.tls();
         reached.insert(format!("thread flag {}", e.mem.u32(tls + 0x294) & 4 != 0));
-        reached.insert(format!("JIP {}", w.jip));
         place_kind(&mut e, &w, seed, 0x4f);
         let found = e.call(0x0041_0220, &args![w.list, 0x4fu32]).u32() != 0;
         reached.insert(format!("found {found}"));
@@ -6659,31 +6541,27 @@ fn the_extra_data_worlds_reach_every_branch() {
             .call(0x0041_26c0, &args![w.list, other, 1u32, 0u32])
             .bool();
         reached.insert(format!("container lists differ {differs}"));
-        // Without `allow` the container compare walks the owner first, where there is one, under
-        // each JIP state; with JIP's fixes and its handler its owner site is asked.
+        // Without `allow` the container compare walks the owner first, where there is one.
         let head = e.mem.u32(other + 4);
         if head != 0 && e.mem.u32(head + 4) == 0x21 {
             e.call(0x0041_26c0, &args![w.list, other, 0u32, 0u32]);
-            let asked = xd_site_rows(&e).iter().any(|r| r[0] == 0x0041_271e);
-            reached.insert(format!(
-                "an owner walked under JIP {}, site asked {asked}",
-                w.jip
-            ));
+            reached.insert("an owner walked".into());
         }
-        // The list copies, as their Diffs run them: the words JIP's copy and hotkey sites are
-        // handed.
+        // The list copies, as their Diffs run them.
         for function in [0x0041_21e0u32, 0x0041_2490] {
             for flag in [0u32, 1] {
                 let mut e = Engine::new_untyped_for_test();
                 let w = xd_world(&mut e, seed);
                 let source = xd_copy_source(&mut e, seed);
-                e.call(function, &args![w.list, source, flag]);
-                for row in xd_site_rows(&e) {
-                    reached.insert(match row[0] {
-                        0x0041_1978 => format!("copy site from {:08x} flag {}", row[3], row[4]),
-                        site => format!("site {site:08x} asked"),
-                    });
+                let mut x = e.mem.u32(source + 4);
+                while x != 0 {
+                    let kind = e.mem.u8(x + 4);
+                    if matches!(kind, 0x27 | 0x4a) {
+                        reached.insert(format!("{function:08x} flag {flag} copies {kind:#x}"));
+                    }
+                    x = e.mem.u32(x + 8);
                 }
+                e.call(function, &args![w.list, source, flag]);
             }
         }
         let source = xd_list(&mut e, seed, XD_SOURCE_KINDS);
@@ -6693,7 +6571,6 @@ fn the_extra_data_worlds_reach_every_branch() {
     let mut wanted: Vec<String> = (0..=3).map(|n| format!("placed {n}")).collect();
     wanted.extend((0..=3).map(|n| format!("other form {n}")));
     wanted.extend((0..=3).map(|n| format!("a source of {n}")));
-    wanted.extend((0..=3).map(|n| format!("JIP {n}")));
     for flag in ["false", "true"] {
         for what in [
             "thread flag",
@@ -6705,18 +6582,14 @@ fn the_extra_data_worlds_reach_every_branch() {
         }
     }
     wanted.extend(["new fails 0", "new fails 1"].map(String::from));
-    for jip in 0..=3 {
-        wanted.push(format!(
-            "an owner walked under JIP {jip}, site asked {}",
-            jip == 2
-        ));
-    }
-    for caller in [0x0041_2250, 0x0041_2523] {
+    wanted.push("an owner walked".into());
+    for function in [0x0041_21e0, 0x0041_2490] {
         for flag in 0..=1 {
-            wanted.push(format!("copy site from {caller:08x} flag {flag}"));
+            for kind in [0x27, 0x4a] {
+                wanted.push(format!("{function:08x} flag {flag} copies {kind:#x}"));
+            }
         }
     }
-    wanted.push("site 00412675 asked".to_string());
     for name in wanted {
         assert!(
             reached.contains(&name),
@@ -7953,22 +7826,15 @@ impl XeShapes for Diff {
             })
     }
 
-    /// The two default scans: a list of 0 to 5 extra data of the types they allow, an owner, worn,
-    /// JIP's keyed data and one they do not; JIP's three sites with their handlers in the seeds
-    /// with the head site's.
+    /// The two default scans: a list of 0 to 5 extra data of the types they allow (the time left,
+    /// 0x27, twice as often), an owner, worn and one they do not.
     fn xe_scan(self, worn: &'static [u32]) -> Diff {
         self.extra_data_case()
             .max_cases(EXTRA_SEEDS.len() * worn.len())
             .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(worn)])
             .setup(|e, case| {
-                use engine_core::extend::{Owner, SiteSlot};
                 let seed = case.word(0);
-                let w = xd_world(e, seed);
-                if w.jip >= 2 {
-                    e.on_site(SiteSlot::new(Owner::Jip, 0x0041_d0f6), jip_owned_site);
-                    e.on_site(SiteSlot::new(Owner::Jip, 0x0041_d212), jip_worn_site);
-                    e.on_site(SiteSlot::new(Owner::Jip, 0x0041_d25a), jip_not_worn_site);
-                }
+                xd_world(e, seed);
                 const KINDS: [u32; 13] = [
                     0x0d, 0x1c, 0x20, 0x24, 0x27, 0x2f, 0x30, 0x4a, 0x21, 0x16, 0x21, 0x27, 0x05,
                 ];
@@ -8034,22 +7900,6 @@ impl XeShapes for Diff {
                 vec![x]
             })
     }
-}
-
-/// JIP's handlers at the scans' three sites: noted, the type ends the scan.
-fn jip_owned_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_d0f6, a);
-    Some(1)
-}
-
-fn jip_worn_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_d212, a);
-    Some(1)
-}
-
-fn jip_not_worn_site(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0041_d25a, a);
-    Some(1)
 }
 
 #[test]
@@ -12610,13 +12460,8 @@ const XS_FORMAT: u32 = CONTROL + 0x5e4;
 const XS_BYTE_READS: u32 = CONTROL + 0x5e8;
 /// A type the first byte read gives instead (0 for none): a Diff that runs one arm in every seed.
 const XS_FIRST_KIND: u32 = CONTROL + 0x5ec;
-/// The world's array vtable (allocate, free, reallocate: the friend hits' time stamps), and whether
-/// JIP's handlers at the save's and load's seams take type 0x27 over (1) or leave it to the vanilla
-/// arm (0).
+/// The world's array vtable (allocate, free, reallocate: the friend hits' time stamps).
 const XS_ARRAY_VT: u32 = CONTROL + 0x5f0;
-const XS_JIP_TAKES: u32 = CONTROL + 0x5f4;
-/// Whether [`xs_world`] put JIP's handlers at the seams (1).
-const XS_JIP_HANDLERS: u32 = CONTROL + 0x5f8;
 const XS_HITS_N: u32 = CONTROL + 0x600;
 const XS_HITS: u32 = CONTROL + 0x604;
 const XS_HITS_MAX: u32 = 0x3f;
@@ -12792,23 +12637,6 @@ fn xs_extra<const A: u32, const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0] + offset, 0);
     }
     built::<K>(e, a)
-}
-
-/// JIP's type 0x27 arm of the buffered save (`0x427F30`, handed the buffer and the extra data):
-/// noted with the extra data's type and payload word, as JIP's hook reads them; it takes the type
-/// over in the seeds [`XS_JIP_TAKES`] says.
-fn jip_save_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let kind = u32::from(e.mem.u8(a[1] + 4));
-    let payload = e.mem.u32(a[1] + 0xc);
-    xd_site_note(e, 0x0042_7f30, &[a[0], a[1], kind, payload]);
-    (e.mem.u32(XS_JIP_TAKES) != 0).then_some(0)
-}
-
-/// JIP's type 0x27 arm of the buffered load (`0x42C328`, handed the list and the buffer): noted; it
-/// takes the type over in the seeds [`XS_JIP_TAKES`] says.
-fn jip_load_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    xd_site_note(e, 0x0042_c328, a);
-    (e.mem.u32(XS_JIP_TAKES) != 0).then_some(0)
 }
 
 /// The reach test's stand-ins over the part 5 file's functions the arms call (the Diffs run them as
@@ -13224,15 +13052,6 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     let array_vt = e.mem.alloc(0x10);
     xt_array_vtable(e, array_vt);
     e.mem.set_u32(XS_ARRAY_VT, array_vt);
-    // JIP's type 0x27 arms of the buffered save and load where its handler is in: taken over in
-    // half those seeds, left to the vanilla arm in the rest.
-    if w.jip >= 2 {
-        use engine_core::extend::{Owner, SiteSlot};
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0042_7f30), jip_save_seam);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0042_c328), jip_load_seam);
-        e.mem.set_u32(XS_JIP_TAKES, seed / 2 % 2);
-        e.mem.set_u32(XS_JIP_HANDLERS, 1);
-    }
     let pick = |d: &mut Draw| -> u32 {
         let i = d.next(pool.len() as u32 + 1) as usize;
         if i == 0 {
@@ -13621,37 +13440,26 @@ fn xs_clean_up_loaded() {
     .assert_same();
 }
 
-/// [`xs_world`]'s buffered world with JIP installed (with its fixes in half the seeds), its handlers
-/// at both seams taking type 0x27 over in half the seeds; with `head`, a type 0x27 extra data at the
-/// list's head that the buffer's save kind lets through.
-fn xs_jip_world(e: &mut Engine, seed: u32, head: bool) -> [u32; 3] {
-    use engine_core::extend::jip_patches::INSTALLED;
-    use engine_core::extend::{Owner, SiteSlot};
+/// [`xs_world`]'s buffered world with a time-left extra data (type 0x27) at the list's head that
+/// the buffer's save kind lets through.
+fn xs_time_left_world(e: &mut Engine, seed: u32) -> [u32; 3] {
     let [list, first, buffer] = xs_world(e, seed, true);
-    e.set_jip_patches([u32::MAX, INSTALLED][(seed % 2) as usize]);
-    if e.mem.u32(XS_JIP_HANDLERS) == 0 {
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0042_7f30), jip_save_seam);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x0042_c328), jip_load_seam);
-    }
-    e.mem.set_u32(XS_JIP_TAKES, seed / 2 % 2);
-    if head {
-        let mut d = Draw(seed ^ 0x0042_7f30);
-        let x = xd_source(e, &mut d, 0x27);
-        e.mem.set_u32(x + 8, e.mem.u32(list + 4));
-        e.mem.set_u32(list + 4, x);
-        let flags = e.mem.u8(list + 8 + 4) | 0x80;
-        e.mem.set_u8(list + 8 + 4, flags);
-        e.mem.set_u32(XS_KIND_TABLE + 4 * 0x27, 1);
-        e.mem.set_u32(buffer + 0x17, u32::MAX);
-    }
+    let mut d = Draw(seed ^ 0x0042_7f30);
+    let x = xd_source(e, &mut d, 0x27);
+    e.mem.set_u32(x + 8, e.mem.u32(list + 4));
+    e.mem.set_u32(list + 4, x);
+    let flags = e.mem.u8(list + 8 + 4) | 0x80;
+    e.mem.set_u8(list + 8 + 4, flags);
+    e.mem.set_u32(XS_KIND_TABLE + 4 * 0x27, 1);
+    e.mem.set_u32(buffer + 0x17, u32::MAX);
     [list, first, buffer]
 }
 
 /// The gates a run of `function` over the world meets, as the reach test's facts: for the buffered
 /// save each saved type whose mask has the created-only bit (with the buffer's reference created or
-/// not) and type 0x89 (with the buffer's slot 8 word or none); for the buffered load the version
-/// tests of the first type read (the lock's words from 0x10, type 0x8b's forms from 0x12, the
-/// limbs' fourth byte from 0x10).
+/// not), type 0x89 (with the buffer's slot 8 word or none) and type 0x27; for the buffered load the
+/// version tests of the first type read (the lock's words from 0x10, type 0x8b's forms from 0x12,
+/// the limbs' fourth byte from 0x10).
 fn xs_gates(e: &Engine, function: u32, list: u32, buffer: u32, first_kind: u32) -> Vec<String> {
     let mut gates = Vec::new();
     if function == 0x0042_6a30 {
@@ -13672,6 +13480,9 @@ fn xs_gates(e: &Engine, function: u32, list: u32, buffer: u32, first_kind: u32) 
                 }
                 if kind == 0x89 {
                     gates.push(format!("00426a30 type 0x89, flag {flag}"));
+                }
+                if kind == 0x27 {
+                    gates.push("00426a30 type 0x27 saved".into());
                 }
             }
             x = e.mem.u32(x + 8);
@@ -13698,11 +13509,9 @@ fn xs_gates(e: &Engine, function: u32, list: u32, buffer: u32, first_kind: u32) 
     gates
 }
 
-/// The buffered save with JIP installed and a type 0x27 extra data at the head of the list in every
-/// seed: JIP's arm noting the buffer, the extra data's type and payload, then taking the type over
-/// or leaving it to the vanilla arm.
+/// The buffered save with a time-left extra data (type 0x27) at the head of the list in every seed.
 #[test]
-fn xs_save_game_buffered_jip_arm() {
+fn xs_save_game_buffered_time_left() {
     Diff::new(entry!(
         0x0042_6a30,
         extra_data::buffered::save_game_buffered(u32, u32)
@@ -13711,17 +13520,16 @@ fn xs_save_game_buffered_jip_arm() {
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
-        let [list, _, buffer] = xs_jip_world(e, case.word(0), true);
+        let [list, _, buffer] = xs_time_left_world(e, case.word(0));
         vec![list, buffer]
     })
     .run()
     .assert_same();
 }
 
-/// The buffered loader with JIP installed and type 0x27 the first type read in every seed: JIP's
-/// arm noting the list and the buffer, then taking the type over or leaving it to the vanilla arm.
+/// The buffered loader with type 0x27, the time left, the first type read in every seed.
 #[test]
-fn xs_load_game_buffered_jip_arm() {
+fn xs_load_game_buffered_time_left() {
     Diff::new(entry!(
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
@@ -13731,7 +13539,7 @@ fn xs_load_game_buffered_jip_arm() {
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
-        let [list, _, buffer] = xs_jip_world(e, case.word(0), false);
+        let [list, _, buffer] = xs_world(e, case.word(0), true);
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
@@ -13740,7 +13548,7 @@ fn xs_load_game_buffered_jip_arm() {
 }
 
 /// The save and load functions, run as their translations over the worlds, reach what they branch
-/// on: the callees of every arm with one (each stand-in that ran), the JIP-less type 0x27 arms, the
+/// on: the callees of every arm with one (each stand-in that ran), the type 0x27 arms, the
 /// warnings for an unknown type, the old format's tag, over- and under-read messages.
 #[test]
 fn the_save_and_load_worlds_reach_every_branch() {
@@ -13749,36 +13557,27 @@ fn the_save_and_load_worlds_reach_every_branch() {
     let mut facts = std::collections::BTreeSet::<String>::new();
     let mut missing: Vec<String> = Vec::new();
     // Each run as its translation: a stop is a world the Diffs could not use, listed too. The gates
-    // of one function (its created-only and type 0x89 tests, the buffered loader's version tests,
-    // JIP's seams) are facts of that function's own runs.
-    let mut run = |seed: u32, function: u32, flags: u32, first_kind: u32, jip: bool| {
+    // of one function (its created-only and type 0x89 tests, the buffered loader's version tests)
+    // are facts of that function's own runs.
+    let mut run = |seed: u32, function: u32, flags: u32, first_kind: u32, time_left: bool| {
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut e = Engine::new_untyped_for_test();
             let buffered = function >= 0x0042_6a30;
-            let [list, first, buffer] = if jip {
-                xs_jip_world(&mut e, seed, function == 0x0042_6a30)
+            let [list, first, buffer] = if time_left {
+                xs_time_left_world(&mut e, seed)
             } else {
                 xs_world(&mut e, seed, buffered)
             };
             xs_reach_stand_ins(&mut e);
             e.call_log = Some(vec![]);
             e.mem.set_u32(XS_FIRST_KIND, first_kind);
-            let mut gates = xs_gates(&e, function, list, buffer, first_kind);
+            let gates = xs_gates(&e, function, list, buffer, first_kind);
             match function {
                 0x0042_4960 => e.call(function, &args![list, flags, 0u32, first]),
                 0x0042_2c40 | 0x0042_35e0 => e.call(function, &args![list, flags, first]),
                 0x0042_ceb0 => e.call(function, &args![list, buffer, first.max(0x40)]),
                 _ => e.call(function, &args![list, buffer]),
             };
-            let taken = e.mem.u32(XS_JIP_TAKES) != 0;
-            for row in xd_site_rows(&e) {
-                if matches!(row[0], 0x0042_7f30 | 0x0042_c328) {
-                    gates.push(format!(
-                        "{function:08x} JIP seam {:08x}, taken {taken}",
-                        row[0]
-                    ));
-                }
-            }
             let mut calls = xs_hits(&e);
             calls.extend(
                 e.call_log
@@ -13814,11 +13613,10 @@ fn the_save_and_load_worlds_reach_every_branch() {
             run(seed, function, 0, 0, false);
         }
         run(seed, 0x0042_4960, 0, 0x0c, false);
-        for first_kind in [0x2e, 0x2a, 0x8b, 0x5f] {
+        for first_kind in [0x2e, 0x2a, 0x8b, 0x5f, 0x27] {
             run(seed, 0x0042_8150, 0, first_kind, false);
         }
         run(seed, 0x0042_6a30, 0, 0, true);
-        run(seed, 0x0042_8150, 0, 0x27, true);
     }
     for fact in [
         "00426a30 created-only type, created true",
@@ -13831,10 +13629,7 @@ fn the_save_and_load_worlds_reach_every_branch() {
         "00428150 type 0x8b, version from 0x12 false",
         "00428150 type 0x5f, version from 0x10 true",
         "00428150 type 0x5f, version from 0x10 false",
-        "00426a30 JIP seam 00427f30, taken true",
-        "00426a30 JIP seam 00427f30, taken false",
-        "00428150 JIP seam 0042c328, taken true",
-        "00428150 JIP seam 0042c328, taken false",
+        "00426a30 type 0x27 saved",
     ] {
         if !facts.contains(fact) {
             missing.push(fact.into());

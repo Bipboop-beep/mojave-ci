@@ -593,9 +593,6 @@ const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 
-thread_local! {
-    static COMBAT_MODES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
-}
 type Created = std::rc::Rc<std::cell::RefCell<Vec<(u32, [f32; 3], [f32; 3])>>>;
 type SavedCalls = std::rc::Rc<std::cell::RefCell<Vec<(Vec<u32>, Vec<u8>)>>>;
 struct SwapSetup {
@@ -6515,8 +6512,6 @@ fn prepare_blend_face_needs_both_objects(e: &mut Engine, stage: u32) -> Vec<u32>
 fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: u32) -> Vec<u32> {
     base_engine(e);
 
-    COMBAT_MODES.with(|m| m.borrow_mut().clear());
-    e.on_site_for_test(0x005d_bcfd, combat_mode_answer);
     let (a, _) = script_args(e, 0);
     e.register_double(QUEST_PARSE_PARAMETERS, |_, _| ret(0));
     if stage == 0 {
@@ -6596,7 +6591,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
     let mode = [1u32, 2][0];
 
     parse_writes(e, vec![mode]);
@@ -8888,9 +8882,4 @@ fn execute_place_at_reference() {
 _=>unreachable!(),
 })
 .run().assert_same();
-}
-
-fn combat_mode_answer(_: &mut Engine, a: &[u32]) -> Option<u32> {
-    COMBAT_MODES.with(|m| m.borrow_mut().push(a[0]));
-    Some(0x7500)
 }

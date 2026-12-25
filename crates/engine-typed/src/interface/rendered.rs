@@ -356,13 +356,7 @@ fn find_node(e: &mut Engine, menu: Ptr, storage: Ptr, name: u32) -> u32 {
 fn attach_light(e: &mut Engine, menu: Ptr, source: Ptr, shadow: Ptr, frame: u32) {
     use super::components::{component_assign_pointer, component_pointer};
     use crate::{ai, animation, cell_refs, geometry, nimain, scene_node};
-    // JIP H03 can extend the point light, but only after its patches are installed.
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x007f_c4da, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    };
-    let block = typed_call!(crt::FAMILY, 0x00aa_13e0, crt::ni_file::allocate(e, size));
+    let block = typed_call!(crt::FAMILY, 0x00aa_13e0, crt::ni_file::allocate(e, 0xfc));
     let light = if block == 0 {
         0
     } else {

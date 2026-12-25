@@ -37,10 +37,9 @@ const SHRINK_ARRAY: u32 = CONTROL + 4;
 /// The string length's answer (it grows by one on each call), the string text's answer.
 const LENGTH_ANSWER: u32 = CONTROL + 8;
 const TEXT_ANSWER: u32 = CONTROL + 0xc;
-/// The RTTI cast's answer, the biped icon path's, and the seam's (0 for none).
+/// The RTTI cast's answer and the biped icon path's (0 for none).
 const CAST_ANSWER: u32 = CONTROL + 0x10;
 const ICON_ANSWER: u32 = CONTROL + 0x14;
-const SEAM_ANSWER: u32 = CONTROL + 0x18;
 /// The block the record writer's resize answers.
 const RESIZED: u32 = CONTROL + 0x1c;
 /// What the form map's lookup does not find: ids with this low byte.
@@ -862,18 +861,12 @@ fn skin_map_path() {
 
 #[test]
 fn form_texture_path() {
-    // JIP LN's fix bit: 0 off, 1 on with its seam answering nothing, 2 on with a path.
     Diff::new(entry!(
         0x0048_e730,
         component_parts::form_texture_path(u32, u32) -> u32
     ))
     .components()
-    .inputs(&[
-        Input::Of(SEEDS),
-        Input::Flag,
-        Input::Flag,
-        Input::Of(&[0, 1, 2]),
-    ])
+    .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e, case.word(0));
         let texture = patterned(e, 0x10);
@@ -905,21 +898,6 @@ fn form_texture_path() {
                 ICON_ANSWER
             }))
         });
-        if case.word(3) != 0 {
-            e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            e.mem.set_u32(
-                SEAM_ANSWER,
-                if case.word(3) == 2 {
-                    0x0740_0000 + case.word(0)
-                } else {
-                    0
-                },
-            );
-            e.on_site_for_test(0x0048_e761, |e, a| {
-                let answer = e.mem.u32(SEAM_ANSWER);
-                (answer != 0).then(|| answer ^ a[0] ^ a[1].rotate_left(8))
-            });
-        }
         let form = patterned(e, 0x20);
         vec![form, 0x0000_0100 + case.word(0)]
     })

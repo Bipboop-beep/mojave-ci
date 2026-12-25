@@ -5254,17 +5254,12 @@ pub fn model_loader_load_file(
             crate::cell_refs::queue::add_ref(e, crate::word_as(model))
         );
     }
-    let tasks_object = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0043_b230,
         crate::dispatch::scene::first_controller(e, crate::word_as(model))
     ))
-    .ptr();
-
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0044_7155, &[tasks_object.addr()]);
-    }
-    tasks_object
+    .ptr()
 }
 
 // Typed from 004471c0

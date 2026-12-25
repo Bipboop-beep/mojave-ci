@@ -29,10 +29,6 @@
 //! `0040fbf0`, given back in place); and the arrays' growth (`00cb9ce0`), which the physics code's
 //! `BSSimpleArray`s share too.
 //!
-//! **JIP LN NVSE.** Its H03 patch writes the size of the `NiLight` a light made dynamic gets
-//! (`00b5cd00`'s push at `00b5cd29`): the seam `00b5cd2a` is asked here as in the translation,
-//! behind the same test of JIP's patches.
-//!
 //! **Floats.** None worked out: the sort comparison of two lights' luminances and the moved
 //! light's point comparison only compare floats (exact under either control word, a NaN unordered
 //! as in the exe), and the radius a node's point lights get is stored as the exe's `FLD`/`FSTP`
@@ -108,8 +104,7 @@ const SHADOW_SCENE_NODE_RTTI: u32 = 0x011f_9e80;
 /// The renderer object (`011f91a8`), its shadow map release (`00b6d4c0`) and its end of the maps'
 /// drop (`00b6d130`).
 pub(super) const RENDERER: u32 = 0x011f_91a8;
-/// The size of the `NiLight` `00b5cd00` makes (its `PUSH 0xFC`; JIP's H03 answers its own size at
-/// the seam `00b5cd2a` inside that push).
+/// The size of the `NiLight` `00b5cd00` makes (its `PUSH 0xFC`).
 const NI_LIGHT_SIZE: u32 = 0xfc;
 /// `0x250` bytes: a `ShadowSceneLight`.
 pub(super) const SHADOW_SCENE_LIGHT_SIZE: u32 = 0x250;
@@ -936,22 +931,17 @@ pub fn find_and_cull_light(e: &mut Engine, this: Ptr, parent: u32, remove: u32) 
 
 // Typed from 00b5cd00
 /// A shadow light made dynamic (`thiscall(node, light)`, `ret 4`): `bDynamicLight` set; a new
-/// `NiLight` (`00a7d670`; 0xfc bytes, or the size JIP's H03 answers at its seam; null when the
-/// allocation fails) with bit 0 of its flags cleared is set to it (`SetLight`), its shadow flag set
-/// (`00b9dcb0` with 1), `bCubeShadowMap` cleared, and it is appended to `lShadowLightList` through
-/// an `NiPointer` temporary. Answers the light.
+/// `NiLight` (`00a7d670`; 0xfc bytes; null when the allocation fails) with bit 0 of its flags
+/// cleared is set to it (`SetLight`), its shadow flag set (`00b9dcb0` with 1), `bCubeShadowMap`
+/// cleared, and it is appended to `lShadowLightList` through an `NiPointer` temporary. Answers the
+/// light.
 pub fn make_dynamic(e: &mut Engine, this: Ptr, light: u32) -> u32 {
     e.mem
         .set_u8(light.wrapping_add(ShadowSceneLight::bDynamicLight.off), 1);
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x00b5_cd2a, &[]).unwrap_or(NI_LIGHT_SIZE)
-    } else {
-        NI_LIGHT_SIZE
-    };
     let memory = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, size)
+        crate::crt::ni_file::allocate(e, NI_LIGHT_SIZE)
     );
     let ni_light = if memory != 0 {
         typed_call!(

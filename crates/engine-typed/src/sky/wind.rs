@@ -12,15 +12,6 @@ pub(super) fn fraction(e: &mut Engine, weather: u32, offset: u32) -> f32 {
     )
 }
 
-fn speed(e: &mut Engine, site: u32, weather: u32) -> f32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(bits) = e.site(site, &[weather]) {
-            return f32::from_bits(bits);
-        }
-    }
-    fraction(e, weather, 0)
-}
-
 // Typed from 0063c490
 /// Blend current and previous wind speeds, then publish the time-dependent gust vector.
 pub fn update_wind(e: &mut Engine, sky: u32) {
@@ -28,14 +19,14 @@ pub fn update_wind(e: &mut Engine, sky: u32) {
     if current == 0 || !matches!(e.mem.u32(sky + 0xf8), 2 | 3) {
         return;
     }
-    let wind = speed(e, 0x0063_c4d6, current);
+    let wind = fraction(e, current, 0);
     e.mem.set_f32(sky + 0xcc, wind);
     let previous = e.mem.u32(sky + 0x14);
     if previous != 0 {
         let scaled = to_float(f64::from(wind) * f64::from(e.mem.f32(sky + 0xf4)));
         e.mem.set_f32(sky + 0xcc, scaled);
         let remaining = (x87_step(1.0) - f64::from(e.mem.f32(sky + 0xf4))).value();
-        let old = speed(e, 0x0063_c52c, previous);
+        let old = fraction(e, previous, 0);
         e.mem.set_f32(
             sky + 0xcc,
             (x87_step(f64::from(old)) * remaining + f64::from(scaled)).single(),

@@ -2,7 +2,6 @@
 
 use super::light;
 use super::particles_data::append_viewer_string;
-use engine_core::extend::jip_patches;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -70,21 +69,16 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 /// the light base constructor, the vtable `0109dd0c`, the byte +0x9D set to 2, attenuations
 /// 0, 1, 0; null when the allocation fails), given the base's members (`00a71ec0`, called
 /// on null too) and this one's three attenuations (`FLD`/`FSTP` copies, written even through
-/// a null clone, as the exe does). Answers the clone. JIP's H03 seam sizes the allocation.
+/// a null clone, as the exe does). Answers the clone.
 pub fn create_clone(
     e: &mut Engine,
     this: Ptr<NiPointLight>,
     cloning_process: Ptr,
 ) -> Ptr<NiPointLight> {
-    let size = if e.jip_patches() & jip_patches::INSTALLED != 0 {
-        e.site(0x00a7_d7c3, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    };
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, crate::word_as(size))
+        crate::crt::ni_file::allocate(e, 0xfc)
     );
     let clone = if block == 0 {
         0

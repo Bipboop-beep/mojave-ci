@@ -1,9 +1,9 @@
 //! Native fallbacks for calls that built-in hooks can intercept.
 //! Both game threads can use these integer and pointer operations.
 //!
-//! The host can redirect file reads, xNVSE can observe cell state and diagnostics,
-//! and JIP can intercept the muzzle-flash lookup. Callers dispatch by address so
-//! installing one of these hooks leaves the other families' direct calls intact.
+//! The host can redirect file reads, and xNVSE can observe cell state and diagnostics. Callers
+//! dispatch by address so installing one of these hooks leaves the other families' direct calls
+//! intact.
 //!
 //! The submodules hold functions of `overridable.tsv` (a fix of the host or a built-in extender
 //! may register over each), one module per unit, and the functions that were in that table

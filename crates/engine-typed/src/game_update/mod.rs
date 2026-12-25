@@ -103,9 +103,7 @@
 //! in `0086fd90`), whose `e.site` the typed body keeps at the same point, and xNVSE's
 //! `OnCellRefsLoaded` at the cell update's first call (`005518a5`, in `00551890`), kept the same way.
 //! `TES::UpdateCurrentGridCell` (`00452580`) stays by address.
-//! xNVSE calls `Script::Run` (`005ac1e0`) by address. JIP's animated-lights hook (H12) wraps
-//! the two call sites of `TES::RunAnimations` (`008c7c4e`, `008c7e18`) and calls `00455640` by
-//! address, which reaches the registration: no typed caller may fold `00455640` in.
+//! xNVSE calls `Script::Run` (`005ac1e0`) by address.
 //! xNVSE's `DisablePlayerControlsAlt` is read where the translations read it (the
 //! control flags' test `005a03f0` and the update's control tests).
 //!

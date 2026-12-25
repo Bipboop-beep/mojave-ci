@@ -9,7 +9,6 @@
 //! `MissileProjectile`, `MuzzleFlash`). Calls between these functions are this family's typed
 //! calls; the Havok, save-buffer, node and list helpers are other addresses' calls or the leaf
 //! family's typed calls, and virtual slots are called through the slot, as the exe calls them.
-//! The JIP seam at `0x9bad76` stays where the translation has it.
 //!
 //! **Threads and floats.** The stick value is a `FLD` copy of a float (quieting a
 //! signalling NaN) cached once in a function-local static; the save/load words and the point
@@ -734,12 +733,6 @@ pub fn muzzle_flash_construct(
     e.set(this, MuzzleFlash::bEnabled, false);
     e.set(this, MuzzleFlash::bMPSEnabled, false);
     e.set(this, MuzzleFlash::bUpdateLight, false);
-    // JIP's seam at the third flag byte's clear (`0x9BAD76`; words: `this`): answered, the
-    // byte after the three flags (JIP's "fired by `FireWeaponEx`" mark) is cleared too, as
-    // JIP's rewrite of that store clears the whole first word.
-    if e.site(0x009b_ad76, &[this.addr()]).is_some() {
-        e.mem.set_u8(this.addr().wrapping_add(3), 0);
-    }
     e.set(this, MuzzleFlash::fEnableTimer, 0.0);
     let projectile = e.get(this, MuzzleFlash::pProjectile);
     let duration = typed_call!(
