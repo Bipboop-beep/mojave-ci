@@ -53,7 +53,6 @@ pub static FIXES: &[Fix] = &[
     crate::lod_fixes::FIX,
     crate::direct_files::FIX,
     crate::crash_fixes::FIX,
-    crate::quit_audio_stop::FIX,
     DRAW_THREAD,
     HAVOK_REF_COUNTS,
     GRID_STEPS,
@@ -2012,18 +2011,18 @@ pub(crate) mod tests {
         };
         let note = |pairs: &'static [(&'static str, &'static str)]| run(pairs).0;
         // That night's run: the play folder's script, one fix's variable and nothing else.
-        let one = note(&[("NV_SETTINGS", "x"), ("NV_QUIT_AUDIO_STOP", "1")]).unwrap();
+        let one = note(&[("NV_SETTINGS", "x"), ("NV_HALF_LOADED_MOVE", "1")]).unwrap();
         assert_eq!(
             one,
-            "A launcher's play run that runs as a test because of NV_QUIT_AUDIO_STOP: Fallout.ini's [mojave-ci ...] keys are not read. \
+            "A launcher's play run that runs as a test because of NV_HALF_LOADED_MOVE: Fallout.ini's [mojave-ci ...] keys are not read. \
              This run: preset vanilla, threads stepped, render thread off, the window as the game makes it \
-             (borderless only if the game asks for full screen). For play, set bQuitAudioStop=1 in Fallout.ini's \
+             (borderless only if the game asks for full screen). For play, set bHalfLoadedMove=1 in Fallout.ini's \
              [mojave-ci Fixes] instead of the variable."
         );
         // Play.exe's test run: the file's choices passed on as variables decide, and the line says so.
         let passed = note(&[
             ("NV_SETTINGS", "x"),
-            ("NV_QUIT_AUDIO_STOP", "1"),
+            ("NV_HALF_LOADED_MOVE", "1"),
             ("NV_BORDERLESS", "1"),
             ("NV_THREADS", "real"),
             ("NV_RENDER_THREAD", "1"),
@@ -2039,7 +2038,7 @@ pub(crate) mod tests {
         assert!(!passed.contains("stepped") && !passed.contains("as the game makes it"));
         let off = note(&[
             ("NV_SETTINGS", "x"),
-            ("NV_QUIT_AUDIO_STOP", "1"),
+            ("NV_HALF_LOADED_MOVE", "1"),
             ("NV_BORDERLESS", "0"),
         ])
         .unwrap();
@@ -2104,7 +2103,7 @@ pub(crate) mod tests {
             ]),
             None
         );
-        assert_eq!(note(&[("NV_QUIT_AUDIO_STOP", "1")]), None);
+        assert_eq!(note(&[("NV_HALF_LOADED_MOVE", "1")]), None);
         assert_eq!(note(&[]), None);
     }
 

@@ -3957,7 +3957,7 @@ mod tests {
         // The fixes list: every fix row with the value the game plays it with.
         let fixes = settings_entries(settings::List::Fixes, &shown, true, Consent::Ask);
         assert!(fixes.contains(&"Fast running crash fix: On".to_string()));
-        assert!(fixes.contains(&"Quitting with threaded audio: On".to_string()));
+        assert!(fixes.contains(&"Script and physics freeze fix: On".to_string()));
         let more = settings_entries(settings::List::More, &shown, true, Consent::Ask);
         assert_eq!(more[0], "Ambient occlusion: Off");
         assert!(more.contains(&"Ambient occlusion strength: 0.7".to_string()));

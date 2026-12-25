@@ -192,7 +192,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bSunShadowsCharacters", "Characters' sun shadows", "You (in third person), people, creatures and bodies cast sun and moon shadows that move with them, in place of the game's own."),
     ("bNotBackground", "Full speed in the background", "Windows does not slow the game down while its window is not the active one. Off: Windows decides, saving power and heat."),
     ("bPauseBackdropCovers", "Full-screen pause backdrop", "The pause menu's dark backdrop covers the whole screen on screens wider than 16:9, instead of stopping short of both edges."),
-    ("bQuitAudioStop", "Quitting with threaded audio", "Quitting no longer hangs when the game's sound runs on its own thread, as Tale of Two Wastelands sets it up."),
     ("bModFitWorn", "Safe weapon mod fitting", "Fitting a weapon mod can no longer stop the game when the menu closes."),
     ("bTopicIndex", "Faster loads with dialogue mods", "The game finds where a dialogue line belongs without searching every topic: the same dialogue, faster loads with dialogue mods."),
     ("bShaderWarm", "Shaders made ready in menus", "With Direct3D 9, the graphics driver makes the game's shaders ready in the menus, not at their first use in play, where a frame would wait."),
@@ -1670,9 +1669,9 @@ mod tests {
             row("bHavokRefCounts").label(),
             "No physics wait (experimental)"
         );
-        assert!(row("bQuitAudioStop")
+        assert!(row("bGridShiftWait")
             .about()
-            .is_some_and(|t| t.contains("Quitting no longer hangs")));
+            .is_some_and(|t| t.contains("no longer freezes the game")));
         assert_eq!(Row::FrameLimit.about(), None);
         for &(key, label, text) in PLAIN {
             for word in label.split_whitespace().chain(text.split_whitespace()) {
