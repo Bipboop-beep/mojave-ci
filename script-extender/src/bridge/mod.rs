@@ -14,6 +14,8 @@ macro_rules! table {
 
 mod jit;
 pub mod listing;
+#[cfg(test)]
+mod tests;
 mod waits;
 mod win;
 mod x86;

@@ -857,8 +857,13 @@ fn handler(name: &str) -> Option<HostFn> {
                     return 0;
                 }
                 if h != u32::MAX {
+                    // Windows maps a file without moving where it stands: the game may read on.
+                    // `p + 8` holds the upper half of the position.
+                    e.mem.set_u32(p + 8, 0);
+                    let stood = eng(e, "SetFilePointer", &[h, 0, p + 8, 1]);
                     eng(e, "SetFilePointer", &[h, 0, 0, 0]);
                     eng(e, "ReadFile", &[h, at, size, p, 0]);
+                    eng(e, "SetFilePointer", &[h, stood, p + 8, 0]);
                 }
                 let id = 0x5a00_0000 + 4 * maps().len() as u32;
                 maps().insert(id, at);
