@@ -15757,6 +15757,43 @@ fn roulette_do_click_diff() {
     .assert_same();
 }
 
+/// [`put_roulette_click`] with no bet yet: nine bets set after a tenth was removed leave the
+/// current bet at 0 with the lower tile shown again.
+fn put_roulette_unbet_click(e: &mut Engine, words: &[u32]) {
+    put_roulette_click(e, &[words[0], words[1], 0]);
+}
+
+/// Every click from a bet of 0, against the translation: lowering it (id 7, the table at
+/// 007bd284's fifth arm) makes it -1, which the exe's signed compares (007bd155 `JG`, 007bd178
+/// `JGE`) raise to the minimum bet.
+#[test]
+fn roulette_do_click_from_no_bet_diff() {
+    Diff::new(engine_core::entry!(
+        0x007b_c870,
+        interface::roulette_menu::roulette_menu_do_click(Ptr, u32, u32)
+    ))
+    .in_arena_after(
+        &[Arg::Object, Arg::BetClick, Arg::Bet],
+        ROULETTE_CALLEES,
+        &[],
+        put_roulette_unbet_click,
+    )
+    .max_calls(2000)
+    .run()
+    .assert_same();
+}
+
+/// Lowering a bet of 0 with nine bets set takes the minimum bet (5), not 0.
+#[test]
+fn roulette_lowering_no_bet_takes_the_minimum() {
+    let mut e = Engine::new_untyped_for_test();
+    arena::world(&mut e, arena::SEEDS[0], ROULETTE_CALLEES, &[]);
+    let menu = arena::object(3);
+    put_roulette_unbet_click(&mut e, &[menu, 7]);
+    interface::roulette_menu::roulette_menu_do_click(&mut e, Ptr::new(menu), 7, 0);
+    assert_eq!(e.mem.u32(menu + 0x3fe8), 5); // iCurrentBet
+}
+
 /// The idle's world in one state: the menu betting with the bet list of [`put_roulette_bets`],
 /// and the state `state` (1 spin, 3 payout, 4 betting, 5 closing).
 fn put_roulette_idle(e: &mut Engine, words: &[u32], state: u32) {
