@@ -4204,6 +4204,50 @@ mod n051_tests {
     }
 
     #[test]
+    fn splitting_requires_equal_ranks_and_twice_the_bet() {
+        let mut e = engine();
+        let this = menu(&mut e);
+        let base = this.addr();
+        e.mem.set_i32(base + 0x6c, 10);
+        // 007395a0 compares the ranks themselves. A king and queen both
+        // score ten, but only a pair can split.
+        for (ranks, chips, allowed) in [
+            ([11, 11], 20, true),
+            ([11, 10], 20, false),
+            ([11, 11], 19, false),
+        ] {
+            let cards = hand(&mut e, &ranks);
+            e.mem.set_u32(base + 0xd94, cards);
+            e.mem.set_i32(base + 0x74, chips);
+            assert_eq!(e.call(0x0073_95a0, &args![this]).bool(), allowed);
+            assert_eq!(e.mem.u32(base + 0xdb0) & 4 != 0, allowed);
+        }
+    }
+
+    #[test]
+    fn doubling_counts_the_other_bet_once_and_updates_only_the_selected_hand() {
+        let mut e = engine();
+        let this = menu(&mut e);
+        let base = this.addr();
+        e.mem.set_i32(base + 0x6c, 10);
+        e.mem.set_i32(base + 0x70, 4);
+        // 00739650 accepts equality and uses a signed comparison. Keep
+        // the split flag set while the two double flags change independently.
+        e.mem.set_u32(base + 0xdb0, 4);
+        for (split, chips, allowed, flags) in [
+            (1u32, 18, true, 0x204),
+            (0, 23, false, 0x204),
+            (0, 24, true, 0x244),
+            (1, 17, false, 0x44),
+            (0, -1, false, 4),
+        ] {
+            e.mem.set_i32(base + 0x74, chips);
+            assert_eq!(e.call(0x0073_9650, &args![this, split]).bool(), allowed);
+            assert_eq!(e.mem.u32(base + 0xdb0), flags);
+        }
+    }
+
+    #[test]
     fn hand_geometry_and_arrows() {
         let mut e = engine();
         let this = menu(&mut e);
