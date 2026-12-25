@@ -1,7 +1,7 @@
 //! The processor time of the game's other threads, read from another thread: the hitch log's way to tell, when main
 //! waited for a lock another game thread held ([`crate::hitch::LockHolder`]), whether the holder was working under
-//! the lock or had been pushed off the processor by other programs. Read only around a wait of main's that already
-//! passed a millisecond, so its cost (a system call or a small file read) never lands on an ordinary frame.
+//! the lock or had been pushed off the processor by other programs. A critical section wait includes the first
+//! CPU sample, taken before queuing. Only the second sample waits for the millisecond threshold.
 //!
 //! Windows: `GetThreadTimes` on a handle the thread opened for itself at its start. Linux: the first field of
 //! `/proc/self/task/<tid>/schedstat` (nanoseconds on the processor), the thread's id read from `/proc/thread-self`
