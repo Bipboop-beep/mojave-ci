@@ -106,7 +106,7 @@ pub fn vert_handle_array_dtor(e: &mut Engine, this: Ptr) {
 // Every callee goes by address (`e.call`), also the ones of this batch and the ones already typed,
 // so the differential runs log the same calls as the translations.
 
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{exact, float_precision, to_float, Range, Real};
 
 /// The vtables the constructors and destructors store (RTTI read from the exe).
 const ARRAY_VTABLE_POV: u32 = 0x0106_b3b0;
@@ -442,33 +442,47 @@ pub fn orders_by_angle(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     }
 }
 
-/// The in-place 2D rotation of `base` by `other` at the running thread's precision `R`:
-/// `(x*ox - y*oy, y*ox + x*oy)` for [`rotate`], `(x*ox + y*oy, y*ox - x*oy)` for [`rotate_back`].
+/// The in-place 2D rotation of `base` by `other`: `(x*ox - y*oy, y*ox + x*oy)` for [`rotate`],
+/// `(x*ox + y*oy, y*ox - x*oy)` for [`rotate_back`], in plain floats where [`TURN`] shows them
+/// exact, else on the x87 model ([`Main24`](crate::native::Main24)).
 #[inline(always)]
-fn turn_in_place<R: Real>(e: &mut Engine, base: u32, other: u32, forward: bool) {
-    let x = real::<R>(f32::from_bits(e.mem.u32(base)));
-    let y = real::<R>(f32::from_bits(e.mem.u32(base + 4)));
-    let ox = real::<R>(f32::from_bits(e.mem.u32(other)));
-    let oy = real::<R>(f32::from_bits(e.mem.u32(other + 4)));
-    if forward {
-        e.mem.set_u32(base, float(x * ox - y * oy).to_bits());
-        e.mem.set_u32(base + 4, float(y * ox + x * oy).to_bits());
+fn turn_in_place(e: &mut Engine, base: u32, other: u32, forward: bool) {
+    let words = [base, base + 4, other, other + 4].map(|at| e.mem.u32(at));
+    let [first, second] = exact!(&words, TURN, turn::<R>(words, forward));
+    e.mem.set_u32(base, first);
+    e.mem.set_u32(base + 4, second);
+}
+
+/// [`turn`]'s range. At 24 bits 0 or a magnitude from 2^-63 up to (not including) 2^64: every
+/// nonzero product lies from 2^-126 up to below 2^128, in a float's normal range, where a float
+/// rounds as the x87 does with its wider exponent; a sum below 2^-126 is of two products less than
+/// a factor of two apart, exact (a whole number of 2^-149) in both; a sum beyond the largest float
+/// is an infinity in a float and on the x87's store alike. At 53 bits any finite float: a product of
+/// two floats is exact in a double and a sum of two stays in its range. No step is invalid.
+const TURN: Range = Range {
+    float: [0x2000_0000, 0x5f7f_ffff],
+    double: [0, 0x7f7f_ffff],
+};
+
+/// [`turn_in_place`] on the words `x`, `y`, `ox`, `oy`, giving the two stored. `x` and `y` go through
+/// `FLD`/`FSTP` to locals and back (006a052c..006a0537: a signalling NaN quieted), `ox` and `oy` are
+/// `FMUL` memory operands (006a0540, 006a0548: still signalling).
+#[inline(always)]
+fn turn<R: Real>(words: [u32; 4], forward: bool) -> [u32; 2] {
+    let [x, y] = [words[0], words[1]].map(R::load);
+    let [ox, oy] = [words[2], words[3]].map(R::operand);
+    let (first, second) = if forward {
+        (x * ox - y * oy, y * ox + x * oy)
     } else {
-        e.mem.set_u32(base, float(x * ox + y * oy).to_bits());
-        e.mem.set_u32(base + 4, float(y * ox - x * oy).to_bits());
-    }
+        (x * ox + y * oy, y * ox - x * oy)
+    };
+    [first.store(), second.store()]
 }
 
 // Typed from 006a0520
 /// Rotates the 2D vector `this` by `other` in place (complex product). Returns `this`.
 pub fn rotate(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    let base = this.addr();
-    let other = other.addr();
-    if float_precision() {
-        turn_in_place::<f32>(e, base, other, true);
-    } else {
-        turn_in_place::<f64>(e, base, other, true);
-    }
+    turn_in_place(e, this.addr(), other.addr(), true);
     this
 }
 
@@ -476,13 +490,7 @@ pub fn rotate(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// Rotates the 2D vector `this` back by `other` in place (product with the conjugate). Returns
 /// `this`.
 pub fn rotate_back(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    let base = this.addr();
-    let other = other.addr();
-    if float_precision() {
-        turn_in_place::<f32>(e, base, other, false);
-    } else {
-        turn_in_place::<f64>(e, base, other, false);
-    }
+    turn_in_place(e, this.addr(), other.addr(), false);
     this
 }
 
@@ -3189,4 +3197,61 @@ pub fn search_loop(e: &mut Engine, this: Ptr) -> u32 {
         e.call(SCRAP_ARRAY_DTOR, &args![array]);
         0
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{turn, TURN};
+    use crate::native::{assert_range, exact, Main24};
+    use engine_core::x87::{control_word, set_control_word};
+
+    /// [`TURN`] is 2^-63 up to the float below 2^64 at 24 bits and every finite float at 53, the
+    /// bounds its comment shows. A limit moved by one float fails this.
+    #[test]
+    fn turn_ends_at_its_bounds() {
+        assert_range(TURN, [0x2000_0000, 0x5f7f_ffff], [0, 0x7f7f_ffff]);
+    }
+
+    /// Words at and next to [`TURN`]'s edges at 24 bits (zero, 2^-63 and the float below it, just
+    /// below 2^64 and 2^64 itself), and an infinity and a signalling NaN.
+    const EDGES: [u32; 10] = [
+        0,
+        0x1fff_ffff,
+        0x2000_0000,
+        0x2000_0001,
+        0x2040_0000,
+        0x5f7f_ffff,
+        0x5f80_0000,
+        0x3f80_0000,
+        0x7f80_0000,
+        0x7fa0_0001,
+    ];
+
+    /// [`turn`] in the type [`TURN`] picks gives what the x87 model gives on every combination of
+    /// the edge words and their negatives (products at 2^-126 that cancel, products just below
+    /// 2^128 whose sum overflows the store), at both precisions. A range one exponent wider at 24
+    /// bits fails this.
+    #[test]
+    fn turn_takes_plain_arithmetic_only_where_it_is_the_x87s() {
+        let words: Vec<u32> = EDGES.iter().flat_map(|&w| [w, w | 0x8000_0000]).collect();
+        let saved = control_word();
+        for word in [0x007f, 0x027f] {
+            set_control_word(word);
+            for &x in &words {
+                for &y in &words {
+                    for &ox in &words {
+                        for &oy in &words {
+                            for forward in [true, false] {
+                                let w = [x, y, ox, oy];
+                                let got = exact!(&w, TURN, turn::<R>(w, forward));
+                                let x87 = turn::<Main24>(w, forward);
+                                assert_eq!(got, x87, "{w:08x?} {forward} {word:04x}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        set_control_word(saved);
+    }
 }

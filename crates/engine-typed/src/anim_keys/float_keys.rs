@@ -520,7 +520,7 @@ pub fn insert_bez(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::native::{arithmetic, Arithmetic};
+    use crate::native::{arithmetic_in, Arithmetic, KEYS};
     use engine_core::x87::{set_control_word, DEFAULT_CONTROL_WORD};
 
     /// Floats at and beside the fast paths' limits (2^-12 and 2^19, both signs, the zeros), ordinary
@@ -595,17 +595,21 @@ mod tests {
             }
         }
         set_control_word(0x007f);
-        assert_eq!(arithmetic(&[0x4900_0001]), Arithmetic::X87);
-        assert_eq!(arithmetic(&[0x397f_ffff]), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x4900_0001], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x397f_ffff], KEYS), Arithmetic::X87);
         set_control_word(DEFAULT_CONTROL_WORD);
-        assert_eq!(arithmetic(&[0x4900_0000, 1]), Arithmetic::Double);
-        assert_eq!(arithmetic(&[0x4900_0001]), Arithmetic::X87);
-        assert_eq!(arithmetic(&[0x7f7f_ffff]), Arithmetic::X87);
-        assert_eq!(arithmetic(&[0x7f80_0000]), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x4900_0000, 1], KEYS), Arithmetic::Double);
+        assert_eq!(arithmetic_in(&[0x4900_0001], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x7f7f_ffff], KEYS), Arithmetic::X87);
+        assert_eq!(arithmetic_in(&[0x7f80_0000], KEYS), Arithmetic::X87);
         // Rounding down at 24 bits, the reserved precision 01 and 64 bits take the model.
         for word in [0x047f, 0x017f, 0x037f] {
             set_control_word(word);
-            assert_eq!(arithmetic(&[0x3f80_0000]), Arithmetic::X87, "{word:#06x}");
+            assert_eq!(
+                arithmetic_in(&[0x3f80_0000], KEYS),
+                Arithmetic::X87,
+                "{word:#06x}"
+            );
         }
         set_control_word(DEFAULT_CONTROL_WORD);
     }
