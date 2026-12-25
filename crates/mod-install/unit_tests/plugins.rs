@@ -92,13 +92,16 @@ fn installed_plugins_follow_a_loose_plugin_list() {
         &plugin(&["FalloutNV.esm"]),
     );
     write(&installs.join("01 Mod").join(RECORD), b"name: Mod\n");
-    write(&loose.join("plugins.txt"), b"Mine.esp\r\nBase.esm");
+    write(&loose.join("Plugins.txt"), b"Mine.esp\r\nBase.esm");
+    write(&loose.join("Optional.esp"), &plugin(&[]));
     let layers = layers(&installs, &loose).unwrap();
     let plugins = dir.0.join("plugins.txt");
-    let built = build(&game, &layers, &dir.0.join("modgame"), &plugins).unwrap();
-    assert_eq!(built.added_plugins, ["DeadMoney.esm", "Mod.esp"]);
-    assert_eq!(
-        std::fs::read_to_string(&plugins).unwrap(),
-        "Mine.esp\r\nBase.esm\r\nDeadMoney.esm\r\nMod.esp\r\n"
-    );
+    for _ in 0..2 {
+        let built = build(&game, &layers, &dir.0.join("modgame"), &plugins).unwrap();
+        assert_eq!(built.added_plugins, ["DeadMoney.esm", "Mod.esp"]);
+        assert_eq!(
+            std::fs::read_to_string(&plugins).unwrap(),
+            "Mine.esp\r\nBase.esm\r\nDeadMoney.esm\r\nMod.esp\r\n"
+        );
+    }
 }

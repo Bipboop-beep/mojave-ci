@@ -691,6 +691,9 @@ pub fn build_with(
             redo.push(key);
         }
     }
+    let own_list = layers
+        .last()
+        .and_then(|l| game_folders::find_child(l, "plugins.txt"));
     if gone.is_empty() && redo.is_empty() && !from_nothing {
         // Unchanged: the folder and its record are left as they are.
         write_plugins(
@@ -699,9 +702,7 @@ pub fn build_with(
             plugins_txt,
             &layer_plugins,
             caps,
-            layers
-                .last()
-                .and_then(|l| std::fs::read(l.join("plugins.txt")).ok()),
+            own_list.and_then(|p| std::fs::read(p).ok()),
             &mut built,
         )?;
         return Ok(built);
@@ -773,9 +774,7 @@ pub fn build_with(
         plugins_txt,
         &layer_plugins,
         caps,
-        layers
-            .last()
-            .and_then(|l| std::fs::read(l.join("plugins.txt")).ok()),
+        own_list.and_then(|p| std::fs::read(p).ok()),
         &mut built,
     )?;
     Ok(built)
