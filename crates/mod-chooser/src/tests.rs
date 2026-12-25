@@ -2,6 +2,7 @@
 
 use super::*;
 use std::io::Cursor;
+use std::io::Read;
 use std::io::Write;
 
 struct Scratch(PathBuf);
