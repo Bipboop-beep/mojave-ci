@@ -1327,7 +1327,10 @@ impl PlayerMovement {
             Ok(()) => {
                 self.main_frames += 1;
                 // `NV_REPEATABLE`: the virtual clock moves on to the frame's end.
-                e.repeatable_frame_end();
+                // A test session moves it by the real time or as recorded.
+                if !crate::test_session::frame_end(e, self.main_frames) {
+                    e.repeatable_frame_end();
+                }
                 // `NV_REPEATABLE` with `NV_SOUND=out`: the sound's virtual device takes the
                 // frame's frames.
                 engine_platform::dsound::repeatable_pull(e);
@@ -1690,6 +1693,7 @@ impl crate::Host {
         } else {
             [false; 256]
         };
+        let window_keys = crate::test_session::keys(window_keys);
         for code in 0..=255u8 {
             let scripted = script
                 .iter()
@@ -1748,6 +1752,17 @@ impl crate::Host {
                 }
             }
         }
+        let crate::test_session::Mouse {
+            motion,
+            buttons,
+            pointer,
+            reactivated,
+        } = crate::test_session::mouse(crate::test_session::Mouse {
+            motion,
+            buttons,
+            pointer,
+            reactivated,
+        });
         let e = &mut self.engine;
         engine_platform::dinput::mouse_move(e, motion[0], motion[1], motion[2]);
         for (button, down) in buttons.into_iter().enumerate() {

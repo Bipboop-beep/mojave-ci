@@ -48,6 +48,7 @@ pub mod save_out;
 pub mod scene_light;
 #[cfg(test)]
 mod start_up_tests;
+pub mod test_session;
 pub mod topic_index;
 pub mod uncap;
 
@@ -185,16 +186,18 @@ impl Host {
                 "NV_REPEATABLE: a repeatable run of {frames} main frames: virtual clock, stepped threads, \
                  fixed wall clock and process id, queries waited for, window handles left out of NV_D3D9_RECORD"
             );
-        } else {
+        } else if !test_session::start(&mut engine, &exe)? {
             engine.start_real_clock();
         }
+        // A test session runs like a repeatable run, but for its clock and its end.
+        let repeats = repeatable.is_some() || test_session::on();
         // The system's own pads behind the game's XInput (`engine_platform::xinput`), one line
         // saying which, before the game's start asks for them; none in a repeatable run, which a
         // pad plugged into the machine must not change. The game's Controls settings ("360
         // Controller", vibration) still decide.
         if let Some(line) = take_pads(
             &mut engine,
-            repeatable.is_some(),
+            repeats,
             engine_platform::xinput::use_system_pads,
         ) {
             eprintln!("{line}");
@@ -204,7 +207,7 @@ impl Host {
         // test, the same on every machine), Windows' default 10. One line.
         if let Some(line) = take_pointer_speed(
             &mut engine.kernel.pointer_speed,
-            repeatable.is_some(),
+            repeats,
             engine_platform::window::pointer_speed,
         ) {
             eprintln!("{line}");
@@ -219,12 +222,11 @@ impl Host {
         // scheme before; `NV_THREADS=` with any of `nowake`, `platformcall` (slices end at any
         // platform call) or `anycall`, `notimeout` changes parts; `shuffle:SEED` draws the
         // switch points from a seed (the race tests).
-        engine.kernel.threads.scheme =
-            engine::thread_host::Scheme::from_name(Some(if repeatable.is_some() {
-                "stepped"
-            } else {
-                &choice.threads
-            }))?;
+        engine.kernel.threads.scheme = engine::thread_host::Scheme::from_name(Some(if repeats {
+            "stepped"
+        } else {
+            &choice.threads
+        }))?;
         if let Some(delay) = std::env::var("NV_WAKE_DELAY")
             .ok()
             .and_then(|v| v.trim().parse().ok())
@@ -436,10 +438,9 @@ impl Host {
     /// caller can end the process.
     pub fn repeatable_end(&mut self) -> bool {
         static FRAMES: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
-        let Some(frames) = *FRAMES.get_or_init(|| repeatable_frames().ok().flatten()) else {
-            return false;
-        };
-        if self.movement.main_frames < frames {
+        let frames = *FRAMES.get_or_init(|| repeatable_frames().ok().flatten());
+        let ran = self.movement.main_frames;
+        if !frames.is_some_and(|frames| ran >= frames) && !test_session::replay_ended() {
             return false;
         }
         self.join();
@@ -451,7 +452,7 @@ impl Host {
         if let Some(line) = engine::typed::dual_line(&self.engine) {
             eprintln!("{line}");
         }
-        eprintln!("NV_REPEATABLE: {frames} main frames run; the run ends");
+        eprintln!("NV_REPEATABLE: {ran} main frames run; the run ends");
         true
     }
 }

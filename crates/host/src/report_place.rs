@@ -261,7 +261,12 @@ fn place_for_report(e: &mut Engine) {
     if !engine_platform::d3d9real::report_place_wanted() {
         return;
     }
-    let text = read(e).map_or_else(|| "no player yet\n".to_string(), |p| text(&p));
+    let text = if crate::test_session::on() {
+        // `read` runs game code, and a replay has no report to run it for.
+        crate::test_session::place(e)
+    } else {
+        read(e).map_or_else(|| "no player yet\n".to_string(), |p| text(&p))
+    };
     engine_platform::d3d9real::set_report_place(text);
 }
 

@@ -63,6 +63,7 @@ pub fn load(e: &mut Engine, found: &Found) -> Result<(), String> {
     .unwrap_or_else(|_| Err("it stopped while it was loaded (the reason is above)".to_owned()));
     loaded.map_err(|w: String| format!("the script extender could not be started: {w}"))?;
     e.register(SHUTDOWN, end_of_game);
+    host::test_session::set_extender_plugins(x86::plugins());
     eprintln!(
         "script extender: xNVSE and {} plugins are loaded; {} game functions are changed by them",
         x86::plugins(),

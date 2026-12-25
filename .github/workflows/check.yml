@@ -24,6 +24,7 @@ jobs:
       # The part of scripts/check that holds a change of the game code to the comparisons with
       # the original program (research/original-check), on a made-up repository.
       - run: sh scripts/test-check.sh
+      - run: sh scripts/test-session/test.sh
 
   # The repository's own rules, whatever a push changes: no game files, notices and markers, and
   # that scripts/check reads the code of the game's Rust files as the lexer proc-macro2 does
