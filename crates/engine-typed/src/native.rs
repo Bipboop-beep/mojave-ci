@@ -122,7 +122,9 @@ impl Real for f64 {
     }
 }
 
-/// A value on the main thread's x87 stack (an `f64` the x87 steps keep at 24 bits).
+/// A value on the x87 stack: an `f64` each step rounds as the x87 helpers do, at the running
+/// thread's precision (24 bits on the main thread, with the x87's exponent range), with the x87's
+/// choice of NaN.
 #[derive(Clone, Copy, PartialEq, PartialOrd, Debug)]
 pub(crate) struct Main24(f64);
 

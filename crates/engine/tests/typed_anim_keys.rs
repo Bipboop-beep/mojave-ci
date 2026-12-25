@@ -860,6 +860,13 @@ fn anim_keys_lerp_as_exe() {
         lerp_bits(MAIN_THREAD, 0x7f7f_ffff, 0x3fc0_0000, 0x3fc0_0000),
         0
     );
+    // Under the other threads' word, t = inf, a the quiet NaN, b = 0: (1 - t) a is a's NaN and t b
+    // the indefinite; of the two (equal significands) the x87's sum takes the positive one, SSE the
+    // first operand's.
+    assert_eq!(
+        lerp_bits(OTHER_THREADS, 0x7f80_0000, 0x7fc0_0000, 0),
+        0x7fc0_0000
+    );
 }
 
 #[test]
@@ -900,6 +907,18 @@ fn anim_keys_bezier_as_exe() {
     // the coefficients are 2d and -3d, the x87 keeps (d + 0) * 1.5 = 1.5d exact, and the store of
     // 2.5d rounds to 2d; f32 rounds 1.5d to 2d first and gives 3d.
     assert_eq!(bezier_bits(MAIN_THREAD, 0x3fc0_0000, [1, 1], [1, 1]), 2);
+    // Under the other threads' word, the tangents the NaNs -0x7fffff and 0x7fffff (as a float's
+    // bits): their sum, the first NaN step, is the positive one on the x87 (equal significands),
+    // and every later step keeps it.
+    assert_eq!(
+        bezier_bits(
+            OTHER_THREADS,
+            0x3fc0_0000,
+            [3, 0xffff_ffff],
+            [0x8000_0000, 0x7fff_ffff]
+        ),
+        0x7fff_ffff
+    );
 }
 
 #[test]
@@ -2942,6 +2961,23 @@ fn anim_tcb_keys_first_derivative_as_exe() {
     assert_eq!(
         first_derivative_bits(MAIN_THREAD, 0x445c_4b47, [2; 9]),
         [0x0047_2422; 3]
+    );
+    // Under the other threads' word, t the quiet NaN and B's third word the NaN 0x7fffffff: 3 t B
+    // there is the NaN with the larger significand (B's) on the x87, which the rest keeps.
+    let words = [
+        0x3000_0000,
+        0x3000_0060,
+        0,
+        1,
+        2,
+        3,
+        0xffff_ffff,
+        0x8000_0000,
+        0x7fff_ffff,
+    ];
+    assert_eq!(
+        first_derivative_bits(OTHER_THREADS, 0x7fc0_0000, words),
+        [0xffff_ffff, 0x7fc0_0000, 0x7fff_ffff]
     );
 }
 
