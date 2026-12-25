@@ -14,8 +14,7 @@
 //! function directly, it calls it by its address, so the part is reached on every path (a ratchet
 //! in `overridable.tsv` holds the direct calls left).
 //!
-//! The parts, by the game's system: [`menus`] (the Pip-Boy inventory, containers, repair,
-//! companion wheel and HUD), [`textures`] (the texture list), [`pathing`] (navmesh lookups) and
+//! The parts, by the game's system: [`menus`] (item lists, repair and HUD), [`textures`] (the texture list), [`pathing`] (navmesh lookups) and
 //! [`MISSING_ANIM_FORM`] (actor animation selection).
 //!
 //! Written clean-room from behaviour specs.
@@ -53,12 +52,7 @@ const MISSING_ANIM_FORM: Part = Part {
 
 /// The parts, in the order they are installed.
 pub static PARTS: &[Part] = &[
-    menus::INVENTORY_USE,
-    menus::QUANTITY_DROP,
-    menus::INVENTORY_EQUIP,
-    menus::CONTAINER_HOVER,
     menus::REPAIR_TARGET,
-    menus::WHEEL_STIMPAK,
     menus::NAMELESS_ITEM,
     menus::MISSING_HUD_TILE,
     textures::TEXTURE_ENTRIES,
@@ -69,12 +63,6 @@ pub static PARTS: &[Part] = &[
 
 /// Every part's addresses, once each (a test holds it to [`PARTS`]).
 const ADDRESSES: &[u32] = &[
-    menus::DO_CLICK,
-    menus::DROP_CURRENT_ITEM,
-    menus::SELECT_CURRENT_ITEM,
-    menus::CONTAINER_DO_IDLE,
-    menus::DO_USE_STIM,
-    menus::DRINK_POTION,
     menus::HUD_CREATE,
     menus::HUD_SET_WORLDSPACE_TEXT,
     menus::HUD_SET_TARGET_TYPE,
@@ -260,10 +248,10 @@ mod tests {
     /// In a play run a part's own Fallout.ini line wins over the row's line, either way.
     #[test]
     fn a_parts_line_wins_over_the_rows_line() {
-        let (part, other) = (&menus::INVENTORY_USE, &menus::QUANTITY_DROP);
+        let (part, other) = (&textures::TEXTURE_ENTRIES, &textures::TEXTURE_LOOKUPS);
         let play = |name: &str| (name == "NV_SETTINGS").then(|| "x".to_string());
         let ini = |row: u8, own: u8| {
-            format!("[mojave-ci Fixes]\nbCrashFixes={row}\nbCrashFixInventoryUse={own}\n")
+            format!("[mojave-ci Fixes]\nbCrashFixes={row}\nbCrashFixTextureEntries={own}\n")
         };
         let one_on = Choice::from_texts(None, Some(&ini(0, 1)), play).unwrap();
         assert!(!one_on.is_on(&FIX));

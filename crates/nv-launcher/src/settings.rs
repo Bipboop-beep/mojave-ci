@@ -1430,8 +1430,8 @@ mod tests {
     #[test]
     fn a_crash_fix_part_follows_its_row() {
         let crash = row("bCrashFixes");
-        let part = row("bCrashFixInventoryUse");
-        let other = row("bCrashFixQuantityDrop");
+        let part = row("bCrashFixTextureEntries");
+        let other = row("bCrashFixTextureLookups");
         assert_eq!(crash.label(), "Crash and leak fixes");
         assert_eq!(part.follows(), "Crash and leak fixes");
         assert_eq!(crash.follows(), "Game fixes");
@@ -1449,7 +1449,7 @@ mod tests {
         );
         let one_on = part.apply(&row_off, "On");
         assert_eq!(
-            ini_value(&one_on.ini, FIXES_SECTION, "bCrashFixInventoryUse").map(str::trim),
+            ini_value(&one_on.ini, FIXES_SECTION, "bCrashFixTextureEntries").map(str::trim),
             Some("1")
         );
         assert_eq!(part.current(&one_on), "On");
@@ -1470,7 +1470,7 @@ mod tests {
         assert_eq!(part.now_line(&row_on), "Now: On, from Crash and leak fixes");
         let one_off = part.apply(&row_on, "Off");
         assert_eq!(
-            ini_value(&one_off.ini, FIXES_SECTION, "bCrashFixInventoryUse").map(str::trim),
+            ini_value(&one_off.ini, FIXES_SECTION, "bCrashFixTextureEntries").map(str::trim),
             Some("0")
         );
         assert_eq!(part.current(&one_off), "Off");
