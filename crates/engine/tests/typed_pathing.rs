@@ -49617,6 +49617,20 @@ fn b28_rotate_as_the_exe() {
         ),
         [0x7fff_ffff, 0x7fff_ffff]
     );
+    // Main thread, this (NaN 0x7fc00000, 0) by other (signalling NaN 0x7fa00001, 0). `ox` is the
+    // FMUL's memory operand at 006a0540 and stays signalling there, so the x87 takes the quiet
+    // NaN on the stack, x's 0x7fc00000 (a quieted 0x7fe00001 would win by its larger
+    // significand). At 006a0558 y * ox is 0 times the signalling NaN, quieted to 0x7fe00001, which
+    // wins over x * oy's 0x7fc00000 at the FADDP at 006a0563 by its significand.
+    assert_eq!(
+        rotation_by_hand(
+            pov_search::rotate,
+            MAIN_THREAD,
+            [0x7fc0_0000, 0],
+            [0x7fa0_0001, 0]
+        ),
+        [0x7fc0_0000, 0x7fe0_0001]
+    );
 }
 
 #[test]

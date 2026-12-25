@@ -56,22 +56,48 @@ pub(crate) enum Arithmetic {
 /// [`Main24`] otherwise, and under any other precision or rounding.
 #[inline]
 pub(crate) fn arithmetic(inputs: &[u32]) -> Arithmetic {
-    const LOWEST: u32 = 0x3980_0000; // 2^-12
-    const HIGHEST: u32 = 0x4900_0000; // 2^19
-    let all = |f: fn(u32) -> bool| inputs.iter().all(|bits| f(bits & 0x7fff_ffff));
+    arithmetic_in(inputs, KEYS)
+}
+
+/// The magnitudes (a float's bits without the sign, both ends included) of the inputs that keep a
+/// function's steps exact in `f32` at 24 bits (`float`) and in `f64` at 53 bits (`double`); 0 is
+/// always in. Each function's range comes with the bounds that show it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Range {
+    pub(crate) float: [u32; 2],
+    pub(crate) double: [u32; 2],
+}
+
+/// [`arithmetic`]'s range: from 2^-12 to 2^19 at 24 bits, up to 2^19 at 53.
+pub(crate) const KEYS: Range = Range {
+    float: [0x3980_0000, 0x4900_0000],
+    double: [0, 0x4900_0000],
+};
+
+/// [`arithmetic`] with the inputs' `range` in place of [`KEYS`].
+#[inline]
+pub(crate) fn arithmetic_in(inputs: &[u32], range: Range) -> Arithmetic {
+    let within = |[lowest, highest]: [u32; 2]| {
+        inputs.iter().all(|bits| {
+            let m = bits & 0x7fff_ffff;
+            m == 0 || m.wrapping_sub(lowest) <= highest - lowest
+        })
+    };
     match engine_core::x87::control_word() & 0x0f00 {
-        0x0000 if all(|m| m == 0 || m.wrapping_sub(LOWEST) <= HIGHEST - LOWEST) => {
-            Arithmetic::Float
-        }
-        0x0200 if all(|m| m <= HIGHEST) => Arithmetic::Double,
+        0x0000 if within(range.float) => Arithmetic::Float,
+        0x0200 if within(range.double) => Arithmetic::Double,
         _ => Arithmetic::X87,
     }
 }
 
-/// `$e` with `R` the type [`arithmetic`] picks for the float words `$inputs`.
+/// `$e` with `R` the type [`arithmetic`] picks for the float words `$inputs` (or
+/// [`arithmetic_in`] with `$range`).
 macro_rules! exact {
     ($inputs:expr, $e:expr) => {
-        match $crate::native::arithmetic($inputs) {
+        $crate::native::exact!($inputs, $crate::native::KEYS, $e)
+    };
+    ($inputs:expr, $range:expr, $e:expr) => {
+        match $crate::native::arithmetic_in($inputs, $range) {
             $crate::native::Arithmetic::Float => {
                 type R = f32;
                 $e
