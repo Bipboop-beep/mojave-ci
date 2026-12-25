@@ -1,7 +1,14 @@
 //! The chooser driven by typed answers, on archives and folders the tests make themselves.
 
 use super::*;
+use crate::disk::{room_limits, spare_for};
+#[cfg(unix)]
+use crate::facts::facts;
+use crate::ui::size_text;
+use mod_archive::Limits;
 use std::io::Cursor;
+use std::io::Read;
+use std::io::Write;
 
 struct Scratch(PathBuf);
 
