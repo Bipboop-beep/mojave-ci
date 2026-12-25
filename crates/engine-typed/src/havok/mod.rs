@@ -76,6 +76,22 @@ macro_rules! at_precision {
     };
 }
 
+/// `$e` with `R` the running thread's x87 stack: [`crate::native::Main24`] on main (24 bits, a
+/// double memory operand exact and the exponent kept until a store), `f64` on the Havok threads.
+/// For the steps that take double constants by `FMUL QWORD` or run several steps before a store
+/// (`00e0c09d`, `00e65dd8`, `00e65e07`, `00ca812c`), which `f32` steps would round and bound early.
+macro_rules! x87_steps {
+    ($e:expr) => {
+        if crate::native::float_precision() {
+            type R = crate::native::Main24;
+            $e
+        } else {
+            type R = f64;
+            $e
+        }
+    };
+}
+
 pub mod aabb_tree_ops;
 pub mod acoustic_space;
 pub mod actions;

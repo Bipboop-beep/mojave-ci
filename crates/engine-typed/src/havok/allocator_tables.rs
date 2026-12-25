@@ -5,22 +5,6 @@ use super::components::{
 };
 use crate::native::Real;
 use engine_core::x87::x87_step;
-
-/// `$e` with `R` the running thread's x87 stack: [`crate::native::Main24`] on main (24 bits, a
-/// double memory operand exact and the exponent kept until a store), `f64` on the Havok threads.
-/// These functions take double constants by `FMUL QWORD` and run several steps before a store
-/// (`00e0c09d`, `00e65dd8`, `00e65e07`), which `f32` steps would round and bound early.
-macro_rules! x87_steps {
-    ($e:expr) => {
-        if crate::native::float_precision() {
-            type R = crate::native::Main24;
-            $e
-        } else {
-            type R = f64;
-            $e
-        }
-    };
-}
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
