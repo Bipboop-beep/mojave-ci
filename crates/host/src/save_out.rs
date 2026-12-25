@@ -639,12 +639,12 @@ pub fn jobs(e: &Engine, watch: &mut Watch, dir: Option<&Path>, prefs: Option<&Pa
         watch.removed.remove(key);
         let job = match (save, dir, prefs) {
             (true, Some(dir), _) => {
-                let name = key.rsplit(|&b| b == b'\\').next().unwrap_or(key);
-                let name = String::from_utf8_lossy(name).into_owned();
-                let name = disk
-                    .entries
-                    .get(key)
-                    .map_or(name, |entry| entry.name.clone());
+                // The game's name is code page bytes: written under this system's text for it,
+                // as the game's next run reads its paths (`Имя.fos` for `C8 EC FF .fos` on 1251).
+                let name = disk.entries.get(key).map_or_else(
+                    || engine_platform::files::host_name(key),
+                    engine_platform::files::Entry::host_name,
+                );
                 watch.names.insert(key.clone(), name.clone());
                 Job::Write {
                     key: key.clone(),
@@ -674,16 +674,19 @@ pub fn jobs(e: &Engine, watch: &mut Watch, dir: Option<&Path>, prefs: Option<&Pa
             }
             watch.removed.insert(key.clone());
             watch.done.remove(key);
-            let name = key.rsplit(|&b| b == b'\\').next().unwrap_or(key);
-            let name = String::from_utf8_lossy(name).into_owned();
             // Off Windows the name the copy was written under in this run (the key is lower
             // case, and Linux compares names exactly); a copy from an earlier run is found by
-            // the delete itself ([`run_checked`]). Windows compares without case: as before.
+            // the delete itself ([`run_checked`]), under the key's name read as the copy was
+            // written ([`engine_platform::files::host_name`]: only its ASCII letters lower case).
+            // Windows compares without case: as before.
             let written = watch.names.remove(key);
             #[cfg(not(windows))]
-            let name = written.unwrap_or(name);
+            let name = written.unwrap_or_else(|| engine_platform::files::host_name(key));
             #[cfg(windows)]
-            let _ = written;
+            let name = {
+                let _ = written;
+                engine_platform::files::host_name(key)
+            };
             jobs.push(Job::Remove {
                 key: key.clone(),
                 target: dir.join(&name),
@@ -1323,6 +1326,106 @@ mod tests {
             look(&e, &mut watch, Some(&dir), None),
             vec!["NV_SAVE_OUT: copied quicksave.fos".to_string()]
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A save's directory entry with the game's name `name` (its code page bytes, one character
+    /// each, as the run's files hold it).
+    fn entry(name: &[u8], size: u64) -> engine_platform::files::Entry {
+        engine_platform::files::Entry {
+            name: name.iter().map(|&b| char::from(b)).collect(),
+            short: None,
+            attributes: 0x20,
+            size,
+            created: 0,
+            accessed: 0,
+            written: 0,
+        }
+    }
+
+    /// Issue #38: a save named in the game's code page (`C8 EC FF .fos` on 1251, `Имя.fos`) is
+    /// copied under this system's text for that name, the one the game's next run opens by the
+    /// same bytes; an ASCII name as it is.
+    #[test]
+    fn a_save_named_in_the_code_page_is_copied_under_its_text() {
+        let dir = std::env::temp_dir().join(format!("nv-save-page-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        engine_platform::files::measured_page_on_this_thread(Some(1251));
+        let mut e = Engine::new();
+        let saves = br"c:\scratch\my games\falloutnv\saves\";
+        // The game's name and its key's (ASCII lower case).
+        let names: [(&[u8], &[u8]); 2] = [
+            (b"\xc8\xec\xff.fos", b"\xc8\xec\xff.fos"),
+            (b"Quicksave 2.fos", b"quicksave 2.fos"),
+        ];
+        for (name, key_name) in names {
+            let key = [saves.as_slice(), key_name].concat();
+            put(&mut e, &key, b"FO3SAVEGAME");
+            engine_platform::state_mut(&mut e.kernel.platform)
+                .disk
+                .entries
+                .insert(key, entry(name, 11));
+        }
+        let mut lines = look(&e, &mut Watch::default(), Some(&dir), None);
+        lines.sort();
+        assert_eq!(
+            lines,
+            [
+                "NV_SAVE_OUT: copied Quicksave 2.fos",
+                "NV_SAVE_OUT: copied Имя.fos"
+            ]
+        );
+        assert_eq!(std::fs::read(dir.join("Имя.fos")).unwrap(), b"FO3SAVEGAME");
+        assert_eq!(
+            std::fs::read(dir.join("Quicksave 2.fos")).unwrap(),
+            b"FO3SAVEGAME"
+        );
+        // The name as one character per byte (`Èìÿ.fos`), what earlier versions wrote: not made.
+        assert!(!dir.join("\u{c8}\u{ec}\u{ff}.fos").exists());
+        // The game's path with the same bytes leads to the copy.
+        let mut game_path = format!("{}{}", dir.display(), std::path::MAIN_SEPARATOR).into_bytes();
+        game_path.extend_from_slice(b"\xc8\xec\xff.fos");
+        assert_eq!(
+            engine_platform::files::host_path(&game_path),
+            dir.join("Имя.fos")
+        );
+        engine_platform::files::measured_page_on_this_thread(None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Issue #38: a later run deletes a save whose name has a code page byte (`E9`, `é` on
+    /// 1252): the copy `Café.fos` goes, the other files stay.
+    #[test]
+    fn a_later_run_deletes_a_save_named_in_the_code_page() {
+        let dir = std::env::temp_dir().join(format!("nv-save-page-del-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["Café.fos", "Cafe.fos", "Café.nvse"] {
+            std::fs::write(dir.join(name), name).unwrap();
+        }
+        engine_platform::files::measured_page_on_this_thread(Some(1252));
+        let mut e = Engine::new();
+        let key = b"c:\\scratch\\my games\\falloutnv\\saves\\caf\xe9.fos".to_vec();
+        {
+            let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+            disk.deleted.insert(key.clone());
+            disk.gone(&key);
+        }
+        let lines = look(&e, &mut Watch::default(), Some(&dir), None);
+        // The line names the copy as found (Linux: `Café.fos`) or by the key's name, where the
+        // file system compares without case (`café.fos`).
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].eq_ignore_ascii_case("NV_SAVE_OUT: copied Café.fos (deleted)"),
+            "{lines:?}"
+        );
+        assert!(!dir.join("Café.fos").exists());
+        assert_eq!(std::fs::read(dir.join("Cafe.fos")).unwrap(), b"Cafe.fos");
+        assert_eq!(
+            std::fs::read(dir.join("Café.nvse")).unwrap(),
+            "Café.nvse".as_bytes()
+        );
+        engine_platform::files::measured_page_on_this_thread(None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

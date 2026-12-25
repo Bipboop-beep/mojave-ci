@@ -115,6 +115,16 @@ pub struct Entry {
     pub written: u64,
 }
 
+impl Entry {
+    /// [`host_name`] of the name (held as [`ansi_text`]: its characters are the game's bytes).
+    pub fn host_name(&self) -> String {
+        if self.name.is_ascii() {
+            return self.name.clone();
+        }
+        host_name(&ansi_bytes(&self.name))
+    }
+}
+
 /// A name removed from a directory in this run (deleted, or renamed away), as the file system's
 /// tunnelling keeps it: a file made or renamed in under the same name in the same directory
 /// within [`TUNNEL_TICKS`] takes its creation time and its short name (measured).
@@ -452,35 +462,66 @@ fn real_folders(path: &[u8]) -> Vec<std::path::PathBuf> {
 /// own on their thread (`StandIn`: 1252, 932 and 65001 tables), so the name, order, overflow and
 /// alias rules run on every platform; the game never does.
 mod code_page {
-    /// A stand-in code page for tests: its conversions and the length of the character a byte
-    /// starts.
-    #[cfg(test)]
+    /// A stand-in code page for tests (other crates' too, with the feature `test-support`): its
+    /// conversions and the length of the character a byte starts.
+    #[cfg(any(test, feature = "test-support"))]
     pub struct StandIn {
         pub to_wide: fn(&[u8]) -> Vec<u16>,
         pub to_ansi: fn(&[u16]) -> Vec<u8>,
         pub char_len: fn(&[u8]) -> usize,
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     thread_local! {
         static STAND_IN: std::cell::Cell<Option<&'static StandIn>> =
             const { std::cell::Cell::new(None) };
     }
 
     /// Puts `page` in place of the system's code page on this thread (`None`: the system's).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn stand_in(page: Option<&'static StandIn>) {
         STAND_IN.with(|s| s.set(page));
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     fn current() -> Option<&'static StandIn> {
         STAND_IN.with(std::cell::Cell::get)
     }
 
+    /// Windows' measured page `number` (1251 or 1252: `crate::code_page`) as a stand-in.
+    #[cfg(feature = "test-support")]
+    pub fn measured(number: u32) -> &'static StandIn {
+        fn page(number: u32) -> &'static crate::code_page::Page {
+            crate::code_page::page(number).expect("a provided page")
+        }
+        static PAGES: [(u32, StandIn); 2] = [
+            (
+                1251,
+                StandIn {
+                    to_wide: |b| page(1251).to_wide(b),
+                    to_ansi: |u| page(1251).to_ansi(u),
+                    char_len: |_| 1,
+                },
+            ),
+            (
+                1252,
+                StandIn {
+                    to_wide: |b| page(1252).to_wide(b),
+                    to_ansi: |u| page(1252).to_ansi(u),
+                    char_len: |_| 1,
+                },
+            ),
+        ];
+        PAGES
+            .iter()
+            .find(|(n, _)| *n == number)
+            .map(|(_, page)| page)
+            .unwrap_or_else(|| panic!("code page {number} is not provided"))
+    }
+
     /// Bytes of the code page as UTF-16 (`MultiByteToWideChar(CP_ACP, 0, ...)`).
     pub fn to_wide(bytes: &[u8]) -> Vec<u16> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.to_wide)(bytes);
         }
@@ -496,7 +537,7 @@ mod code_page {
     /// `日本.txt` `??.txt` on code page 1252). Every byte is given: a caller that has a field
     /// of fixed size cuts it ([`super::write_names`]).
     pub fn to_ansi(units: &[u16]) -> Vec<u8> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.to_ansi)(units);
         }
@@ -509,7 +550,7 @@ mod code_page {
     /// The length in bytes of the character `bytes` starts with: 2 for a lead byte of a
     /// double-byte page followed by a byte, a UTF-8 sequence's length on the UTF-8 page, else 1.
     pub fn char_len(bytes: &[u8]) -> usize {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.char_len)(bytes).clamp(1, bytes.len().max(1));
         }
@@ -743,6 +784,28 @@ pub(crate) fn ntfs_key(units: &[u16]) -> Vec<u16> {
 /// names (a plugin's cell tables, `host::cell_offsets`).
 pub fn host_path(path: &[u8]) -> std::path::PathBuf {
     real_path(path)
+}
+
+/// This system's name for the last part of `path`, a path or a name as the game's ANSI calls
+/// carry it, read as [`real_path`] reads each part: as UTF-8 when it reads so (every ASCII name),
+/// else as bytes of the code page (`C8 EC FF` is `Имя` on page 1251, `E9` is `é` on 1252). A copy
+/// of a file the game made is written under it (`host::save_out`), so the game's paths find it
+/// again by the game's bytes.
+pub fn host_name(path: &[u8]) -> String {
+    let at = last_separator(path).map_or(0, |i| i + 1);
+    let part = &path[at..];
+    match std::str::from_utf8(part) {
+        Ok(text) => text.to_owned(),
+        Err(_) => String::from_utf16_lossy(&code_page::to_wide(part)),
+    }
+}
+
+/// For other crates' tests (feature `test-support`): Windows' measured code page `number` (1251 or
+/// 1252) as this thread's page for the game's names, in place of the system's, on every system;
+/// `None` puts the system's back.
+#[cfg(feature = "test-support")]
+pub fn measured_page_on_this_thread(number: Option<u32>) {
+    code_page::stand_in(number.map(code_page::measured));
 }
 
 /// The bytes of the file at the full path `path`: as the game made it in this run, else the

@@ -44,5 +44,7 @@ game-folders = { path = "../game-folders" }
 [dev-dependencies]
 # Tests that apply the typed families themselves (`Engine::new_untyped_for_test`, the drawing thread's row).
 engine-core = { path = "../engine-core", features = ["test-support"] }
+# Tests that hold save names in a measured code page on their thread (`save_out`).
+engine-platform = { path = "../engine-platform", features = ["test-support"] }
 # The BSA reader the host inflate's comparison with the exe's zlib reads the archives with.
 bsa = { path = "../bsa" }
