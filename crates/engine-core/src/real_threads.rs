@@ -4192,7 +4192,12 @@ mod tests {
         );
         // The thread is blocked on the event: a timed wait on the semaphore times out.
         let wait = slot("WaitForSingleObject");
+        use crate::hitch::{since, snapshot, Count};
+        let before = snapshot();
         assert_eq!(e.call(wait, &args![semaphore, 20u32]).eax, 0x102);
+        let counts = since(&snapshot(), &before);
+        assert!(counts[Count::ObjectWaits as usize] >= 1);
+        assert!(counts[Count::ObjectWaitNs as usize] > 0);
         assert_eq!(e.mem.u32(p + 16), 0);
         e.call(slot("SetEvent"), &args![event]);
         assert_eq!(e.call(wait, &args![semaphore, 0xffff_ffffu32]).eax, 0);
