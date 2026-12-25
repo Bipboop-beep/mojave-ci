@@ -4421,13 +4421,15 @@ fn game_update_player_update_pressed_controls() {
 }
 
 /// The pressed world reaches the update's control tests, on the translation: letting a control go
-/// (its key unbound; for running, always run off) or disabling the controls (the player's flags at
-/// +0x680) changes what some seed's update calls, and the attack hold (`008a6840` or `00474a80`)
-/// is reached.
+/// (its bindings unbound; for running, always run off) or disabling the controls (the player's
+/// flags at +0x680) changes what some seed's update calls, and the attack hold (`008a6840` or
+/// `00474a80`) is reached.
 #[test]
 fn game_update_player_update_pressed_controls_reach_their_tests() {
+    // The keyboard's binding and the gamepad's.
     fn unbind(e: &mut Engine, control: u32) {
         e.mem.set_u8(PW_CONTROLS + 0x1b94 + control, 0xff);
+        e.mem.set_u8(PW_CONTROLS + 0x1be8 + control, 0xff);
     }
     type Change = fn(&mut Engine, u32);
     const CHANGES: &[(&str, Change)] = &[

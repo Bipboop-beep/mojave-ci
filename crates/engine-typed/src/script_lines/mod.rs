@@ -1,7 +1,8 @@
 //! The script_lines family: the script runner's line loop and the line it runs
 //! (`ScriptRunner::Run` `005e0d20`, `ParseLine` `005e13a0`, `EvaluateLine` `005e1550`, and the
-//! action list's run `005e1160`). Every call into them goes by address. What the bodies call in the
-//! scripts family (the expression's constructor and `Eval`, the referenced object lookup, a
+//! action list's run `005e1160`). Every call into them goes by address: a function registered over
+//! one of them clears this family's direct bit for the rest of the run. What the bodies call in
+//! the scripts family (the expression's constructor and `Eval`, the referenced object lookup, a
 //! variable's set and the action flags' clear) goes direct while that family is direct.
 //!
 //! - [`runner`]: the line loop, the action list's run, `ParseLine` and `EvaluateLine` with its

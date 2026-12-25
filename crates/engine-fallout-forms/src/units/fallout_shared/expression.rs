@@ -157,7 +157,8 @@ pub fn expression_set_error(e: &mut Engine, this: Ptr<CExpression>, code: u32) {
 /// error 2 (operator stack full) or 5 (unbalanced). A closing parenthesis
 /// pops until it pops number 0 without checking for an empty stack, as on
 /// PC. The token buffer is 0x44 bytes, and a longer token runs on past it into
-/// the stack cookie, as on PC.
+/// the stack cookie, as on PC; PC then stops at its cookie check (`00593860`),
+/// which is not translated.
 pub fn expression_to_postfix(
     e: &mut Engine,
     this: Ptr<CExpression>,

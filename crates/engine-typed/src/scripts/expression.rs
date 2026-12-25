@@ -353,7 +353,8 @@ fn token_at(
 /// table text. Answers the postfix buffer with `*length` set to its length, or null after error 2
 /// (the operator stack full) or 5 (unbalanced). A closing parenthesis pops until it pops number 0
 /// without testing for an empty stack, as the exe does. The token buffer is 0x44 bytes, and a
-/// longer token runs on past it into the stack cookie, as in the exe.
+/// longer token runs on past it into the stack cookie, as in the exe; the exe then stops at its
+/// cookie check (`00593860`), which is not translated.
 pub fn to_postfix(e: &mut Engine, this: Ptr, infix: Ptr, length: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base + ERROR, 0);

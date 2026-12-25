@@ -1,7 +1,8 @@
-//! The port's own folder beside the saves (`nv-rs mod files`), never in the game's folder. The host
-//! chooses it (`host::mod_files`, refused inside the player's Documents and AppData and the game's
-//! folder) and hands it over with [`set_folder`]. Nothing is written there; on Windows the game
-//! pads' controller database reads the player's lines from it (`xinput`: `gamecontrollerdb.txt`).
+//! The port's own folder beside the saves (`mojave-ci mod files`), never in the game's folder.
+//! The host chooses it (`host::mod_files`, refused inside the player's Documents and AppData and
+//! the game's folder) and hands it over with [`set_folder`]. Nothing is written there; on Windows
+//! the game pads' controller database reads the player's lines from it (`xinput`:
+//! `gamecontrollerdb.txt`).
 
 use crate::Engine;
 use std::path::PathBuf;

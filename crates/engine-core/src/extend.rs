@@ -3,17 +3,15 @@
 //! registered at an exe address ([`Engine::wrap`], [`Engine::call_next`]), and the seams, named
 //! extension points inside translated functions ([`Engine::site`], [`Engine::on_site`]).
 //!
-//! xNVSE changes the exe in two ways that the port cannot copy as byte writes: it detours a
-//! function's entry to its own code, which then runs the original (`Hooks_Other.cpp`: the script
-//! context pushed around `ScriptRunner::Run` `005e0d20`), and it patches an instruction inside a
-//! function (the call at `005AEBB1` in the script compiler). The first is a wrap, the second a
-//! seam.
+//! An extender changes the exe in two ways that the port cannot copy as byte writes: it detours
+//! a function's entry to its own code, which then runs the original, and it patches an
+//! instruction inside a function. The first is a wrap, the second a seam.
 //!
 //! Both are fixed at build time: every address that may be wrapped and every seam is a row of a
 //! static table here ([`WRAPS`], [`SITES`]) that lists its owners in the order they run (fix
-//! rows of the settings layer first, then `nvse`). A built-in names its place with a [`WrapSlot`]
-//! or [`SiteSlot`] made in a `const`, so a place or owner the table does not list is a build
-//! error, not a run-time surprise. With nothing installed, a wrapped address calls its
+//! rows of the settings layer first, then the extenders). A built-in names its place with a
+//! [`WrapSlot`] or [`SiteSlot`] made in a `const`, so a place or owner the table does not list is
+//! a build error, not a run-time surprise. With nothing installed, a wrapped address calls its
 //! translation as before, and a seam costs one test of an empty table.
 
 use crate::abi::{AbiFn, Ret};
@@ -41,7 +39,7 @@ const _: () = assert!(
 pub enum Owner {
     /// A fix row of the settings layer (ADR-0010), by its id. Rows run before the extenders.
     Row(&'static str),
-    /// xNVSE built in (`crates/nvse`).
+    /// xNVSE built in. No row of the tables names it today: only the tests' own tables do.
     Nvse,
 }
 
@@ -826,7 +824,7 @@ impl Engine {
         *at = Some(f);
     }
 
-    /// The seam at `addr`, called by the translation at the instruction xNVSE hooks: runs
+    /// The seam at `addr`, called by the translation at the instruction its owners hook: runs
     /// the handlers in the table's order until one takes the call, and answers its answer.
     /// `None` (nobody registered, or none took it): the translation goes on as the exe's code.
     /// With no handler anywhere this is one test.

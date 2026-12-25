@@ -315,8 +315,8 @@ mod tests {
         assert_eq!(ini_value(text, b"General", b"Back"), None);
     }
 
-    /// A `;` line is never found: a key nv-rs's `Fallout.ini` writes commented out
-    /// (`distribution/nv-rs-sections.ini`) or a player commented out is not the key, and the
+    /// A `;` line is never found: a key MCI's `Fallout.ini` writes commented out
+    /// (`distribution/mojave-ci-sections.ini`) or a player commented out is not the key, and the
     /// `[mojave-ci ...]` sections are sections like any other.
     #[test]
     fn a_commented_key_is_never_found() {

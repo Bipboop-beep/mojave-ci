@@ -5746,9 +5746,10 @@ fn the_engine_starts_with_calendar_and_cell_priority_registered() {
     assert_eq!(e.mem.u8(calendar + 0x1c), 0x55);
 }
 
-/// The families built around xNVSE's wraps (`script_lines`: the script runner's functions xNVSE
-/// wraps, also rows of `overridable.tsv`), whose doc says the family goes by address once they are
-/// wrapped: its value is the typed bodies the wraps call into.
+/// The families made of functions the original xNVSE hooks (`script_lines`: the script runner's
+/// functions and the parameter read, rows of `overridable.tsv`). Every call into them goes by
+/// address, so a function registered over one of them is reached; the registration sends the whole
+/// family by address for the rest of the run.
 const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 
 /// Members that something built in wraps or registers over, so their family goes by address while
@@ -5862,8 +5863,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00e6_dc40),
     ("wrapped", 0x00e9_0c70),
     ("topic_search", 0x0061_a310),
-    // The families converted since hold addresses that a built-in extender, fix or the
-    // host registers over, so their family goes by address while one runs.
+    // The families converted since hold addresses that an extender, a fix or the host may
+    // register over; their family goes by address from then on.
     ("scripts", 0x005a_a1a0),
     ("havok", 0x00c6_5a80),
     ("havok", 0x00d5_3a80),
@@ -5872,8 +5873,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("main", 0x0086_c600),
     ("main", 0x0087_05d0),
     ("main", 0x0087_06b0),
-    // xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry while its script command
-    // runs: the interface family goes by address while that runs.
+    // The original xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry: a function
+    // registered there sends the interface family by address for the rest of the run.
     ("interface", 0x0070_52f0),
     // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
     ("havok", 0x00c9_03a0),
@@ -5886,8 +5887,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
 
 /// A wrap an extender registers over a member of a family (its WRAPS rows) clears the whole
 /// family's direct bit for the run, so every `typed_call!` of the family goes by address from then
-/// on. So no family on by default, in any crate, holds a wrapped address, except one whose doc says
-/// it is built around that and the known ones above.
+/// on. So no family on by default, in any crate, holds a wrapped address, except the families of
+/// `BUILT_AROUND_WRAPS` and the known ones above.
 #[test]
 fn no_family_past_its_gate_holds_a_wrapped_address() {
     let wrapped: Vec<u32> = engine_core::extend::WRAPS.iter().map(|w| w.addr).collect();
@@ -7044,8 +7045,8 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
 /// addresses of `overridable.tsv`) clears the family's direct bit too, for the run, once it is
 /// registered. So no family on by default, in any crate, holds one, except the rows below, each
 /// overridden only by a plugin that is not built in (kNVSE, ITR) or by a script or frame function,
-/// so the family goes by address only while that one runs; the families built around the wraps; and
-/// the known ones above.
+/// so the family goes by address only while that one runs; the families of `BUILT_AROUND_WRAPS`;
+/// and the known ones above.
 #[test]
 fn no_family_past_its_gate_holds_an_overridable_address() {
     const ONLY_WHILE_A_PLUGIN_RUNS: &[(&str, u32)] = &[
