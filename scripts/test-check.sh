@@ -61,7 +61,7 @@ back() {
     git -C "$repo" reset -q --hard "${1:-HEAD^}"
 }
 more() {
-    for file; do printf '// more\n' >>"$repo/$file"; done
+    for file; do printf 'fn more() {}\n' >>"$repo/$file"; done
 }
 # in_name SCOPE YES|NO NAME FILE...: a change of each file changes the scope's name, or not.
 in_name() {
@@ -248,6 +248,191 @@ commit 'the engine'
 git -C "$repo" revert --no-edit HEAD >/dev/null
 expect 0 'compared with the original, as recorded' 'a revert brings the recorded files back' HEAD~2
 
+# A Rust file counts by its code. compare SAME|OTHER NAME BEFORE AFTER: the engine has the same
+# name with a file that holds BEFORE as with one that holds AFTER, or another one.
+compare() {
+    printf '%s\n' "$3" >"$engine/src/code.rs"
+    was=$(name engine)
+    printf '%s\n' "$4" >"$engine/src/code.rs"
+    if [ -z "$was" ]; then
+        fail "$2: no name"
+    elif [ "$was" = "$(name engine)" ]; then
+        if [ "$1" = same ]; then ok "$2"; else fail "$2: the name stayed"; fi
+    else
+        if [ "$1" = other ]; then ok "$2"; else fail "$2: the name changed"; fi
+    fi
+    rm -- "$engine/src/code.rs"
+}
+same() { compare same "$@"; }
+other() { compare other "$@"; }
+same 'a comment does not count' 'fn a() { 1 } // one' 'fn a() { 1 } // two " /*'
+same 'nor does a new line of comment' 'fn a() { 1 }' '// "one
+// '"'"'two
+fn a() { 1 }'
+same 'nor a doc comment' '//! one
+/// one
+fn a() {}' '/*! two */
+/** two */
+fn a() {}'
+same 'nor a block comment in a block comment' 'fn a() { 1 /* a */ + 2 }' 'fn a() { 1 /* b /* " */ c */ + 2 }'
+other 'the code after a nested block comment counts' '/* a /* b */ c */ fn a() { 1 }' '/* a /* b */ c */ fn a() { 2 }'
+same 'where a line breaks does not count' 'fn a() -> u32 { b + c }' 'fn a() -> u32 {
+    b
+        + c
+}'
+other 'an operator counts' 'fn a() { b + c }' 'fn a() { b - c }'
+other 'so does a space between two operators' 'fn a() { b && c }' 'fn a() { b & & c }'
+other 'a number' 'fn a() { 1 }' 'fn a() { 2 }'
+other 'a string' 'const A: &str = "a";' 'const A: &str = "b";'
+other 'the spaces in a string' 'const A: &str = "a b";' 'const A: &str = "a  b";'
+other 'what follows // in a string' 'const A: &str = "http://a";' 'const A: &str = "http://b";'
+other 'what follows /* in a string' 'const A: &str = "/* a */";' 'const A: &str = "/* b */";'
+other 'what follows an escaped quote' 'const A: &str = "\" // a";' 'const A: &str = "\" // b";'
+other 'what follows an escaped backslash and a string' 'const A: &str = "\\"; const B: u8 = 1;' 'const A: &str = "\\"; const B: u8 = 2;'
+other 'a raw string with "# and //' 'const A: &str = r##"a "# // a"##;' 'const A: &str = r##"a "# // b"##;'
+other 'a raw string that ends with a backslash' 'const A: &str = r"\"; const B: &str = "// a";' 'const A: &str = r"\"; const B: &str = "// b";'
+other 'a byte string' 'const A: &[u8] = b"// a";' 'const A: &[u8] = b"// b";'
+other 'a raw byte string' 'const A: &[u8] = br#""// a"#;' 'const A: &[u8] = br#""// b"#;'
+other 'a C string' 'const A: &CStr = c"// a";' 'const A: &CStr = c"// b";'
+other "the code after the character '\"'" "fn a() { b('\"'); c(1) } // \"" "fn a() { b('\"'); c(2) } // \""
+same "a comment after the character '\"' does not" "fn a() { b('\"') } // one" "fn a() { b('\"') } // two"
+other "the code after the character '/'" "fn a() { b('/', '/'); c(1) }" "fn a() { b('/', '/'); c(2) }"
+same "a comment after the character '/' does not" "fn a() { b('/')/* one */; }" "fn a() { b('/')/* two */; }"
+other 'the code after an escaped quote as a character' "fn a() { b('\\'', b'\\'', \"// a\") }" "fn a() { b('\\'', b'\\'', \"// b\") }"
+other 'a string after a lifetime' "fn a(b: &'static str) { c::<'_>(\"'// a\") }" "fn a(b: &'static str) { c::<'_>(\"'// b\") }"
+same 'a comment after a lifetime does not' "fn a<'a>(b: &'a str) {} // one'" "fn a<'a>(b: &'a str) {} // two\""
+other 'a file with a comment that does not end counts by its bytes' 'fn a() {} /* one /* */' 'fn a() {} /* two /* */'
+other 'so does one with a string that does not end' '// one
+const A: &str = "a;' '// two
+const A: &str = "a;'
+other 'and one with a bracket that does not close' '// one
+fn a() { (}' '// two
+fn a() { (}'
+
+# Items under #[cfg(test)].
+same 'a test module does not count' '#[cfg(test)]
+mod tests {
+    #[test]
+    fn t() { assert_eq!("}", a()); }
+}
+fn a() {}' '#[cfg(test)]
+mod tests {
+    #[test]
+    fn t() { assert_eq!("{", b()); }
+}
+fn a() {}'
+same 'nor does the first one of a file' 'fn a() {}' 'fn a() {}
+
+#[cfg(test)]
+#[allow(dead_code)]
+mod tests { fn t() {} }'
+same 'nor a function, a constant and a use for tests' '#![allow(dead_code)]
+#[cfg(test)]
+pub(crate) const A: [u8; 2] = [1; 2];
+#[cfg(test)]
+use b::c;
+#[cfg(test)]
+pub(super) unsafe extern "C" fn d(x: [u8; 4]) -> u32 { 1 }
+fn a() {}' '#![allow(dead_code)]
+fn a() {}'
+other 'the code after a test module counts' '#[cfg(test)]
+mod tests { fn t() {} }
+fn a() { 1 }' '#[cfg(test)]
+mod tests { fn t() {} }
+fn a() { 2 }'
+other 'the code after an array for tests' '#[cfg(test)]
+const A: [u8; 4] = [0; 4];
+fn a() { 1 }' '#[cfg(test)]
+const A: [u8; 4] = [0; 4];
+fn a() { 2 }'
+other 'a module that is no longer for tests alone' '#[cfg(test)]
+mod tests { fn t() {} }' 'mod tests { fn t() {} }'
+other 'an item that is not for tests alone' '#[cfg(any(test, windows))]
+fn a() { 1 }' '#[cfg(any(test, windows))]
+fn a() { 2 }'
+other 'the field after a field for tests' 'struct S { #[cfg(test)] pub a: u8, b: u8 } fn a() {}' 'struct S { #[cfg(test)] pub a: u8, b: u16 } fn a() {}'
+other 'the statement after a statement for tests' 'fn a() { #[cfg(test)] b(); c(1); }' 'fn a() { #[cfg(test)] b(); c(2); }'
+other 'what goes on after a block for tests' 'fn a() { #[cfg(test)] unsafe { b() } c(1); }' 'fn a() { #[cfg(test)] unsafe { b() } c(2); }'
+other 'the arm after a match arm for tests' 'fn a() { match b { #[cfg(test)] union => 1, _ => { 1 } } }' 'fn a() { match b { #[cfg(test)] union => 1, _ => { 2 } } }'
+other 'the type after a constant parameter for tests' 'struct S<#[cfg(test)] const N: usize, T> { a: u8 }' 'struct S<#[cfg(test)] const N: usize, T> { a: u16 }'
+other 'an attribute that comes to stand before another item' '#[inline]
+#[cfg(test)]
+fn t() {}
+fn a() {}' '#[inline]
+fn a() {}'
+other 'what is left of a constant for tests' 'fn a() { #[cfg(test)] const A: u8 = { 1 } - b(); }' 'fn a() { - b(); }'
+other 'an item for tests that a macro gets' 'm! { #[cfg(test)] fn a() { 1 } }' 'm! { #[cfg(test)] fn a() { 2 } }'
+other '#[cfg(test)] in a string' 'const A: &str = "#[cfg(test)] fn a() { 1 }";' 'const A: &str = "#[cfg(test)] fn a() { 2 }";'
+
+# A file that is read as text counts with its comments, unless only a test reads it.
+printf '// one\nfn r() {}\n' >"$engine/src/read.rs"
+printf 'const R: &str = include_str!("read.rs");\n' >"$engine/src/reads.rs"
+one=$(name engine)
+printf '// two\nfn r() {}\n' >"$engine/src/read.rs"
+that 'a comment in a Rust file that is read as text counts' "$(name engine)" != "$one"
+printf '#[cfg(test)]\nconst R: &str = include_str!("read.rs");\n' >"$engine/src/reads.rs"
+two=$(name engine)
+printf '// one\nfn r() {}\n' >"$engine/src/read.rs"
+that 'not when only a test reads it' "$(name engine)" = "$two"
+rm -- "$engine/src/read.rs" "$engine/src/reads.rs"
+
+# So does a file of the same name in another folder: a macro or a link can make the program read
+# that one.
+mkdir -- "$engine/src/sub"
+printf '// one\nfn r() {}\n' >"$engine/src/read.rs"
+printf '// one\nfn r() {}\n' >"$engine/src/sub/read.rs"
+printf 'const R: &str = include_str!("read.rs");\n' >"$engine/src/reads.rs"
+one=$(name engine)
+printf '// two\nfn r() {}\n' >"$engine/src/sub/read.rs"
+that 'a comment in a file of the same name in another folder counts' "$(name engine)" != "$one"
+printf 'const R: &str = include_str!("sub/./read.rs");\n' >"$engine/src/reads.rs"
+one=$(name engine)
+printf '// one\nfn r() {}\n' >"$engine/src/sub/read.rs"
+that 'also when the path to it has a `.` in the middle' "$(name engine)" != "$one"
+rm -- "$engine/src/read.rs" "$engine/src/sub/read.rs" "$engine/src/reads.rs"
+rmdir -- "$engine/src/sub"
+
+# Read in a way the script does not follow, every Rust file counts by its bytes again: the script
+# says so, and a comment changes the name, also in a file that nothing reads.
+unfollowed() {
+    printf '// one\nfn r() {}\n' >"$engine/src/read.rs"
+    printf '// one\nfn u() {}\n' >"$engine/src/unread.rs"
+    printf '%s\n' "$2" >"$engine/src/reads.rs"
+    one=$(name engine 2>/dev/null)
+    printf '// two\nfn u() {}\n' >"$engine/src/unread.rs"
+    that "$1" "$(name engine 2>/dev/null)" != "$one"
+    rm -- "$engine/src/read.rs" "$engine/src/unread.rs" "$engine/src/reads.rs"
+}
+unfollowed 'a comment counts when the path of what is read is put together' \
+    'const R: &str = include_str!(concat!("read", ".rs"));'
+printf 'macro_rules! text { ($f:expr) => { include_str!($f) }; }\n' >"$engine/src/passes.rs"
+unfollowed 'when a macro of another file passes the path on' 'const R: &str = text!("read.rs");'
+rm -- "$engine/src/passes.rs"
+unfollowed 'when the file that reads it makes macros' \
+    'macro_rules! own { () => { include_str!("read.rs") }; }'
+unfollowed 'when the string is a raw one' 'const R: &str = include_str!(r"read.rs");'
+unfollowed 'when the file is from elsewhere' 'const R: &str = include_str!("../../../elsewhere.rs");'
+unfollowed 'when the path goes up behind the name of a folder' \
+    'const R: &str = include_str!("part/../read.rs");'
+printf 'const R: &str = include_str!("read.rs");\n' >"$engine/src/part.inc"
+unfollowed 'when a file that is no Rust file reads it' 'include!("part.inc");'
+rm -- "$engine/src/part.inc"
+ln -s read.rs "$engine/src/link.rs"
+unfollowed 'when it is read through a link' 'const R: &[u8] = include_bytes!("link.rs");'
+rm -- "$engine/src/link.rs"
+printf 'const R: &str = include_str!(concat!("read", ".rs"));\n' >"$engine/src/reads.rs"
+said=$(cd -- "$repo" && python3 scripts/check --game-code 2>&1 >/dev/null)
+case $said in
+*'every Rust file counts by its bytes'*) ok 'and the script says that it does not follow it' ;;
+*) fail "the script does not say that it does not follow a path put together: $said" ;;
+esac
+rm -- "$engine/src/reads.rs"
+
+printf '// a comment\n#[cfg(test)]\nmod more_tests { fn t() {} }\n' >>"$engine/src/lib.rs"
+commit 'a comment and a test'
+expect 0 'compared with the original, as recorded' 'commits of only comments and tests pass on the record as it is'
+back
+
 # A pull request is checked as its merge into main.
 main=$(git -C "$repo" symbolic-ref --short HEAD)
 git -C "$repo" checkout -q -b change
@@ -348,7 +533,7 @@ if [ -f "$FAKE/meet" ]; then
 fi
 [ ! -f "$FAKE/outcomes.tsv" ] || cp -- "$FAKE/outcomes.tsv" "$NV_ORACLE_OUT/outcomes.tsv"
 cp -- "$FAKE/vectors.jsonl" "$NV_ORACLE_OUT/vectors.jsonl"
-[ ! -f "$FAKE/change" ] || printf '// more\n' >>"$(cat -- "$FAKE/change")"
+[ ! -f "$FAKE/change" ] || printf 'fn more() {}\n' >>"$(cat -- "$FAKE/change")"
 cat -- "$FAKE/log"
 exit "$(cat -- "$FAKE/status")"
 EOF

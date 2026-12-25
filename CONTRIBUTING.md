@@ -88,7 +88,10 @@ comparisons before merging a pull request from outside.
   and the record doesn't name the engine's new files. The script says
   what belongs to the engine: a new crate does until the script lists
   it among the crates around the engine. A change to the script itself
-  needs a record that names the current files.
+  needs a record that names the current files. Rust files count by their
+  code: a change of only comments, of line breaks between words or of test
+  code under `#[cfg(test)]`, such as a test module, usually needs no new
+  comparison. `scripts/check` says when one is needed.
 - **Cover what they don't reach.** Those functions are about one in
   eight. The comparisons run none of the crates around the engine, such
   as the viewer and the host. Most game logic depends on the game's

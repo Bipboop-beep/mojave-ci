@@ -1494,6 +1494,9 @@ dependencies = [
 [[package]]
 name = "nvinspect"
 version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+]
 
 [[package]]
 name = "nvse"

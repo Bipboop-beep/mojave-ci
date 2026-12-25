@@ -3,6 +3,7 @@
 
 Usage: scripts/check [BASE]
        scripts/check --game-code [engine|program]
+       scripts/check --code-text
 
 Looks for whitespace errors in uncommitted changes and in every commit in
 BASE..HEAD (BASE defaults to origin/main). When BASE is unknown or the range
@@ -16,13 +17,20 @@ its headings. Headings are the "#" style that this repository uses.
 Last, the comparisons with the original program. What a comparison ran on has
 a name, a hash of its files: `program` for what the game program is built
 from, `engine` for the part of it that the pure-function comparisons run,
-together with their own tools and lists. Each comparison that
+together with their own tools and lists. A Rust file counts by its code:
+comments, the amount of whitespace and items under #[cfg(test)] do not change
+the name. Any other file, and a Rust file that this script does not
+understand, counts by its bytes. Each comparison that
 research/original-check/record.tsv marks `gate` must have run on HEAD's files
 when BASE..HEAD changes them or BASE is unknown: research/original-check/run.py
 reruns the comparisons and writes the record (CONTRIBUTING.md, "Changes to the
 game's behavior"). Commits may write such a line only for HEAD's files.
 --game-code prints both names for the files as they are in the working tree,
 or the files of one of them.
+--code-text reads paths from standard input, each ended by a NUL, and writes
+for each a line and what it announces: "text <size>" and the file's code, or
+"bytes 0" when the file counts by its bytes. crates/nvinspect/tests/code_text.rs
+compares that code with what a real lexer reads.
 """
 
 import sys
@@ -47,7 +55,7 @@ LINK = re.compile(
 )
 
 # What a comparison with the original program ran on has a name: a hash of the paths and
-# contents of the files in its scope.
+# contents of the files in its scope. The content of a Rust file is its code (code_text).
 #   program  what the game program (nv-viewer) is built from: every crate but those of other
 #            programs, the viewer, the vendored crates, what picks the compiler and the
 #            dependencies, and the one file from elsewhere that its crates include
@@ -75,6 +83,9 @@ RECORD = "research/original-check/record.tsv"
 ITSELF = "scripts/check"
 # Before the content's name of a link: a link is not the file that holds its text.
 LINK_TO = "link:"
+# Before the content's name of a Rust file that is named by its code: git's id of a file's bytes
+# never starts so.
+CODE = "code:"
 # The comparisons that a change is held to, and the scope each runs on.
 GATES = {
     "pure-translated": "engine",
@@ -94,6 +105,88 @@ MODULE = re.compile(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;\s*(?://.*)?")
 MODULE_PATH = re.compile(r'\s*#\[path\s*=\s*"([^"]+)"\]\s*')
 ANY_MODULE = re.compile(r"\bmod\s+(\w+)\s*;")
 NAMED_FILE = re.compile(r'(?:\bpath\s*=\s*|\binclude!\s*\(\s*)"([^"]+)"')
+
+# A Rust file is named by its code: a comparison need not run again for a comment, a line break
+# or a test. The one error that must not happen is a change of real code that leaves the name as
+# it was, so whatever the rules below do not understand counts as it is written: an item stays
+# in, and a file goes by all its bytes.
+#
+# Block comments hold block comments. A file with more than eight in each other goes by its bytes.
+BLOCK_COMMENT = rb"/\*[^*/]*(?:\*(?!/)[^*/]*|/(?!\*)[^*/]*)*\*/"
+for _ in range(7):
+    BLOCK_COMMENT = rb"/\*[^*/]*(?:\*(?!/)[^*/]*|/(?!\*)[^*/]*|" + BLOCK_COMMENT + rb"[^*/]*)*\*/"
+# What is not plain code starts at a quote, at the letters and # right before one, or at a
+# comment's slash. Searching for these alone passes over plain code quickly.
+QUOTE_OR_COMMENT = re.compile(rb"""\"|'|/(?=[/*])""")
+BEFORE_A_QUOTE = frozenset(b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz#")
+# It is a comment (with those that follow it), a literal or a lifetime. Anything else is an error,
+# also a literal with a word, a number, a # or a lifetime right before it or a word right after
+# it: which of the letters belong to the literal depends on the edition.
+ESCAPE = rb"""\\(?:[nrt0\\'"]|x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f_]+\})"""
+NOT_PLAIN = re.compile(
+    rb"""
+    (?P<comment> //[^\n]*(?:\s+//[^\n]*)* | """ + BLOCK_COMMENT + rb""" )
+    | (?P<literal>
+        [bc]?"[^"\\]*(?:(?:""" + ESCAPE + rb"""|\\\n)[^"\\]*)*"
+        | b?r(?P<marks>\#*)".*?"(?P=marks)
+        # Before edition 2021 cr is a word before a plain string: only one that is the same in both.
+        | cr(?P<more_marks>\#*)"[^"\\]*"(?P=more_marks)
+        | b?'(?: [^'\\\n\r\t\x80-\xff] | [\xc2-\xf4][\x80-\xbf]{1,3} | """ + ESCAPE + rb""" )'
+      ) (?P<word_after>[0-9A-Za-z_])?
+    | (?P<lifetime> '[A-Za-z_][0-9A-Za-z_]*(?!["'\#0-9A-Za-z_]) )
+    """,
+    re.X | re.S,
+)
+# What code is written with once its literals are taken out; '"' stands for a literal.
+PLAIN = bytes(range(ord("0"), ord("9") + 1)) + bytes(range(ord("A"), ord("Z") + 1))
+PLAIN += bytes(range(ord("a"), ord("z") + 1)) + b" _~!@#$%^&*()-=+[]{}|;:,.<>/?'\""
+NO_DELIMITER = bytes(set(range(256)) - set(b"()[]{}"))
+DELIMITER = re.compile(rb"[()\[\]{}]")
+# The patterns from here on are of code with one space for every run of whitespace.
+TEST_ONLY = re.compile(rb"# ?\[ ?cfg ?\( ?test ?\) ?\]")
+ATTRIBUTE = re.compile(rb" ?# ?(?=\[)")
+INNER_ATTRIBUTE = re.compile(rb"# ?! ?$")
+# What a macro gets is what the macro makes of it: a group after `name!`, or after the name in
+# `macro_rules! name`. A group after `!value` is taken for one too.
+MACRO = re.compile(rb"! ?(?:(?:r#)?[0-9A-Za-z_]+ ?)?[(\[{]")
+# How an item starts, so far that nothing else does: `pub` also starts a field, `const` a
+# parameter, `unsafe` a block, `union` a pattern.
+ITEM = re.compile(
+    rb"""
+    \ ?(?:pub\b\ ?(?:\([^()]*\)\ ?)?)?
+    (?: (?:mod|struct|enum|union|(?:unsafe\ )?trait)\ NAME
+      | (?:unsafe\ )?impl\b
+      | (?:const\ )?(?:async\ )?(?:unsafe\ )?(?:extern\ ?(?:"\ ?)?)?\bfn\ NAME
+      | (?:unsafe\ )?extern\ ?(?:"\ ?)?(?=\{)
+      | extern\ crate\ NAME
+      | macro_rules\ ?!\ ?NAME
+      | (?P<ends_with_semicolon> use\b | type\ NAME | (?:const|static(?:\ mut)?)\ NAME\ ?: ) )
+    """.replace(b"NAME", rb"(?:r\#)?[A-Za-z_][0-9A-Za-z_]*\b"),
+    re.X,
+)
+ITEM_ENDS = re.compile(rb"[;()\[\]{}]")
+# After the {..} of `Name<{ 1 }>`: not the end of an item.
+IN_ANGLES = re.compile(rb" ?[>,]")
+# A file that a program reads as text counts with its comments. That is followed only where the
+# argument of include_str! or include_bytes! is one plain string and names a file of the scopes
+# that is no link. Any other use could read a Rust file in a way these lines do not see: a path
+# put together, a macro's parameter, a link, a file from elsewhere, a `..` behind a folder's name
+# (the folder could be a link), a use in a file that makes macros (a macro's words are read from
+# the folder of the file that calls it), a use in a file of the scopes that is no Rust file (it
+# could be Rust code that include! or #[path] brings in). Then every Rust file counts by its
+# bytes. Not followed at all: a build script that reads sources (crates/d3d9-wgpu/build.rs
+# does, for the name of a cache file), comments that a tool reads (nv-pure's list is made from
+# `// Translated from`; the comparisons run the committed list, which counts by its bytes), and
+# the line numbers that line!() and a panic's message hold.
+READS_TEXT = re.compile(rb'\binclude_(?:str|bytes)\b(?:\s*!\s*\(\s*"([^"\\\n]*)"\s*,?\s*\))?')
+MAKES_MACROS = re.compile(rb"\bmacro_rules\b")
+
+
+def goes_up_behind_a_name(file):
+    """Whether the path `file` has a `..` after the name of a folder."""
+    parts = file.split(b"/")
+    names = [at for at, part in enumerate(parts) if part not in (b"", b".", b"..")]
+    return bool(names) and b".." in parts[names[0] :]
 
 
 def git(*args):
@@ -217,6 +310,199 @@ def files(commit):
     return contents
 
 
+class NotUnderstood(Exception):
+    """A Rust file that goes by its bytes."""
+
+
+def without_test_items(code):
+    """The parts of the code outside its items under #[cfg(test)], as (start, end). The code has
+    one space for every run of whitespace, no comments, and '"' for every literal."""
+    marks = list(TEST_ONLY.finditer(code))
+    if not marks:
+        return [(0, len(code))]
+    other_end, opened = {}, []
+    for found in DELIMITER.finditer(code):
+        at = found.start()
+        if code[at] in b"([{":
+            opened.append(at)
+        else:
+            other_end[at] = opened.pop()
+            other_end[other_end[at]] = at
+    macros = [(found.end() - 1, other_end[found.end() - 1]) for found in MACRO.finditer(code)]
+    kept, done, in_macro = [], 0, 0
+    for mark in marks:
+        start = mark.start()
+        while macros and macros[0][0] < start:
+            in_macro = max(in_macro, macros.pop(0)[1])
+        if start < done or start < in_macro:
+            continue
+        # An item follows the start of a file or of a {..}, or what ends another item or a
+        # statement. After another attribute it stays: without it, that attribute would seem to
+        # be the next item's.
+        before = start - 1 - (code[start - 1 : start] == b" ")
+        if before >= 0 and code[before] not in b"{};":
+            opening = other_end.get(before, 0)
+            if code[before] != ord("]") or not INNER_ATTRIBUTE.search(code, max(opening - 4, 0), opening):
+                continue
+        at = mark.end()
+        while attribute := ATTRIBUTE.match(code, at):
+            at = other_end[attribute.end()] + 1
+        item = ITEM.match(code, at)
+        if not item:
+            continue
+        at = item.end()
+        while True:
+            end = ITEM_ENDS.search(code, at)
+            if not end or end[0] in b")]}":
+                raise NotUnderstood("no end of an item under #[cfg(test)]")
+            if end[0] == b";":
+                at = end.end()
+                break
+            at = other_end[end.start()] + 1
+            if end[0] == b"{":
+                break
+        # The end is the first {..}, and some items go on after it: what would be left of one
+        # could be real code elsewhere, so the whole item stays.
+        if end[0] == b"{" and (item["ends_with_semicolon"] or IN_ANGLES.match(code, at)):
+            continue
+        kept.append((done, start))
+        done = at
+    return [*kept, (done, len(code))]
+
+
+def code_text(source):
+    """The code of a Rust file: its bytes without comments and without the items under
+    #[cfg(test)], with one space for every run of whitespace outside literals."""
+    # The compiler reads these line ends as one, also in literals; git has them so in a commit.
+    source = source.replace(b"\r\n", b"\n")
+    try:
+        source.decode()
+    except UnicodeDecodeError:
+        raise NotUnderstood("not UTF-8") from None
+    if source.startswith(b"#!") and not re.match(rb"#!\s*\[", source):
+        raise NotUnderstood("a first line for a shell")
+    parts, literals, done = [], [], 0
+    while found := QUOTE_OR_COMMENT.search(source, done):
+        start = found.start()
+        while start > done and source[start - 1] in BEFORE_A_QUOTE and found[0] != b"/":
+            start -= 1
+        token = NOT_PLAIN.match(source, start)
+        if not token or token.end() <= found.start() or token["word_after"]:
+            raise NotUnderstood(f"a quote or a comment at byte {start}")
+        parts.append(source[done:start])
+        if token["literal"]:
+            literals.append(token["literal"])
+            parts.append(b'"')
+        else:
+            parts.append(token["lifetime"] or b" ")
+        done = token.end()
+    parts.append(source[done:])
+    code = b" ".join(b"".join(parts).split())
+    if other := code.translate(None, PLAIN):
+        raise NotUnderstood(f"outside literals and comments: {other[:20].decode(errors='replace')!r}")
+    delimiters, before = code.translate(None, NO_DELIMITER), None
+    while delimiters != before:
+        before = delimiters
+        delimiters = delimiters.replace(b"()", b"").replace(b"[]", b"").replace(b"{}", b"")
+    if delimiters:
+        raise NotUnderstood("a delimiter without its other end")
+    parts, kept_literals, literal, at = [], [], 0, 0
+    for start, end in without_test_items(code):
+        literal += code.count(b'"', at, start)
+        inside = code.count(b'"', start, end)
+        kept_literals += literals[literal : literal + inside]
+        parts.append(code[start:end])
+        literal, at = literal + inside, end
+    # Two spaces meet where an item was.
+    plain_parts = b" ".join(b"".join(parts).split()).split(b'"')
+    text = [b""] * (2 * len(plain_parts) - 1)
+    text[::2] = plain_parts
+    text[1::2] = kept_literals
+    return b"".join(text)
+
+
+def sources(commit, contents):
+    """The bytes of each different file of `contents` ({path: content id}), with its id."""
+    paths = {content: path for path, content in contents.items()}
+    if not commit:
+        for content, path in paths.items():
+            with open(path, "rb") as file:
+                yield content, file.read()
+        return
+    with subprocess.Popen(
+        ["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    ) as blobs:
+        for content in paths:
+            blobs.stdin.write(f"{content}\n".encode())
+            blobs.stdin.flush()
+            # "<content id> blob <size>", the bytes and a line end.
+            about = blobs.stdout.readline().split()
+            if about[1:2] != [b"blob"]:
+                sys.exit(f"git cat-file: no content {content}")
+            yield content, blobs.stdout.read(int(about[2]) + 1)[:-1]
+        blobs.stdin.close()
+
+
+# What the files of an earlier commit gave: two commits share most of their files.
+CODE_IDS = {}
+# The same for the files that are no Rust files: whether one reads a file as text.
+READS = {}
+
+
+def by_code(commit, contents):
+    """`contents` with the Rust files named by their code instead of their bytes."""
+    rust = {
+        path: content
+        for path, content in contents.items()
+        if path.endswith(".rs") and not content.startswith(LINK_TO)
+    }
+    new = {path: content for path, content in rust.items() if content not in CODE_IDS}
+    for content, source in sources(commit, new):
+        try:
+            text = code_text(source)
+        except NotUnderstood:
+            # When in doubt, the old rule: the file's bytes.
+            code, text = content, source
+        else:
+            code = CODE + hashlib.sha256(text).hexdigest()
+        # The files it reads as text: None for a use that is not one plain string, or for any
+        # use in a file that makes macros.
+        uses = [use[1] for use in READS_TEXT.finditer(text)]
+        CODE_IDS[content] = code, [None] if uses and MAKES_MACROS.search(text) else uses
+    others = {
+        path: content
+        for path, content in contents.items()
+        if not path.endswith(".rs") and not content.startswith(LINK_TO)
+    }
+    new = {path: content for path, content in others.items() if content not in READS}
+    for content, source in sources(commit, new):
+        READS[content] = [None] if READS_TEXT.search(source) else []
+    named = {**contents, **{path: CODE_IDS[content][0] for path, content in rust.items()}}
+    for path, content in contents.items():
+        for file in CODE_IDS[content][1] if path in rust else READS.get(content, []):
+            target = (
+                file is not None
+                and not goes_up_behind_a_name(file)
+                and posixpath.normpath(
+                    posixpath.join(posixpath.dirname(path), file.decode("utf-8", "replace"))
+                )
+            )
+            if not target or contents.get(target, LINK_TO).startswith(LINK_TO):
+                # When in doubt, the old rule, for every Rust file: which one it reads is not known.
+                print(
+                    f"{ITSELF}: {path} reads a file as text in a way this script does not follow: "
+                    "every Rust file counts by its bytes",
+                    file=sys.stderr,
+                )
+                return contents
+            # Every Rust file of that name, whatever its folder: a macro that another macro
+            # makes, or a link to the file that reads, reads from another folder.
+            tail = posixpath.normpath(file.decode("utf-8", "replace"))
+            tail = "/" + re.sub(r"^(?:\.\./)*", "", tail)
+            named.update({at: rust[at] for at in rust if ("/" + at).endswith(tail)})
+    return named
+
+
 def test_modules(commit, contents):
     """The module files that are built only for tests: every line that leads to one is a
     `mod name;` under #[cfg(test)], or is in a file that is itself built only for tests. A file
@@ -281,7 +567,7 @@ def test_modules(commit, contents):
 
 def scopes(commit=None):
     """The files of the two scopes in a commit, or in the working tree without one, each with
-    a name for its content: {scope: [(path, content)]}. None when the commit is unknown.
+    git's id of its bytes: {scope: [(path, content)]}. None when the commit is unknown.
 
     Left out is what no program is built from: a package's tests, benchmarks and examples,
     Markdown, and the module files that are built only for tests.
@@ -305,10 +591,14 @@ def scopes(commit=None):
 
 
 def names(commit=None):
-    """The names of the two scopes: {scope: name}. None when the commit is unknown."""
+    """The names of the two scopes: {scope: name}, from their paths, the code of their Rust files
+    and the bytes of the others. None when the commit is unknown."""
     found = scopes(commit)
-    return found and {
-        scope: hashlib.sha256("".join(f"{content} {path}\n" for path, content in listed).encode()).hexdigest()[:16]
+    if found is None:
+        return None
+    named = by_code(commit, {path: content for listed in found.values() for path, content in listed})
+    return {
+        scope: hashlib.sha256("".join(f"{named[path]} {path}\n" for path, _ in listed).encode()).hexdigest()[:16]
         for scope, listed in found.items()
     }
 
@@ -383,7 +673,22 @@ def game_code_errors(base):
         )
 
 
+def write_code_texts():
+    for path in sys.stdin.buffer.read().split(b"\0")[:-1]:
+        with open(path, "rb") as file:
+            source = file.read()
+        try:
+            text = code_text(source)
+        except NotUnderstood:
+            sys.stdout.buffer.write(b"bytes 0\n\n")
+        else:
+            sys.stdout.buffer.write(b"text %d\n%s\n" % (len(text), text))
+
+
 def main():
+    if sys.argv[1:] == ["--code-text"]:
+        write_code_texts()
+        return
     game_code = sys.argv[1:2] == ["--game-code"]
     if len(sys.argv) > 2 + game_code or sys.argv[1:2] in (["-h"], ["--help"]):
         sys.exit(__doc__)
