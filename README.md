@@ -86,7 +86,7 @@ Once MCI 1.0 is finished, we'll use it as the vanilla reference for
 dedicated mod and NVSE support. How that support will work is still
 open.
 
-Fixes for the original's own bugs and crashes wait for this stage too,
+Fixes for the original's own bugs and crashes stay out until then,
 because many mods already fix them. Our plan, which isn't built yet:
 when a mod changes the same place in the game's code as one of our
 fixes, our fix turns itself off and the mod wins. A fix comes back only

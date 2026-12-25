@@ -50,17 +50,19 @@ show it. Game code is every file the game program is built from.
 MCI 1.0 is the base version. It behaves like the original, bugs
 included, so that mods find the game they were made for. We repair
 what MCI gets wrong: where it differs from the original, crashes and
-damaged saves included. A fix for a problem the original has too, a
-convenience or an addition to the game doesn't go into MCI 1.0, even as
-an option that is off by default. Many mods fix those problems, and a
-fix of ours could get in their way. We keep pull requests that fix the
-original's crashes open. A later version can take them only if we can
-test that they don't collide with mods. Work on memory, 64 bits and
-speed is welcome when the game computes the same with the same timing.
-So is a tool that only shows or records what the game does, such as a
-frame rate display or a log, when it is off by default. If your change
-touches the game, say in the pull request what the original does and
-how you know.
+damaged saves included. That includes a fault the original's code has
+but practically never shows, when MCI's threads, timing or memory bring
+it out. A fix for a problem the original has too, a convenience or an
+addition to the game doesn't go into MCI 1.0, even as an option that is
+off by default. Many mods fix those problems, and a fix of ours could
+get in their way. We keep pull requests that fix the original's crashes
+open. A later version can take them only if we can test that they
+don't collide with mods. Work on memory, 64 bits and speed is welcome
+when the game computes the same with the same timing. So is a tool that
+only shows or records what the game does, such as a frame rate display
+or a log, when it is off by default and changes nothing while it's off.
+If your change touches the game, say in the pull request what the
+original does and how you know.
 
 How much you have to show depends on the original itself:
 
@@ -124,8 +126,8 @@ comparisons before merging a pull request from outside.
 - **Don't add to the lists.** They hold the inputs where MCI still
   differs from the original or can't be compared. When your change fixes
   one, run `run.py --accept`, check that the diff of the lists shows
-  only your fix, and commit it. A new line needs an issue and a
-  maintainer's decision.
+  only your fix, commit it and bring the README's numbers along. A new
+  line needs an issue and a maintainer's decision.
 
 If you can't run the original, say so in the pull request, and a
 maintainer runs the comparisons. We don't merge a change to the engine

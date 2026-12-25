@@ -3270,8 +3270,9 @@ const FIX_ROWS: &[(&str, bool)] = &[
 /// MCI's options in `crates/host/data/game_ini.tsv` outside `[mojave-ci Fixes]` whose default is
 /// not 0, by their variables, each with that default. The defaults are what a player gets who
 /// changes nothing, and MCI 1.0 is the base version: a changed default and a new option that
-/// starts on are a maintainer's decision. A new option that starts off (0) needs no entry, so a
-/// tool that only shows or records what the game does can be added freely.
+/// starts on are a maintainer's decision. A new option that starts off (0, or empty) needs no
+/// entry, so a tool that only shows or records what the game does can be added freely; a setting
+/// of such a tool that has a value of its own gets its entry with the tool.
 const OPTION_DEFAULTS: &[(&str, &str)] = &[
     ("NV_AO_STRENGTH", "0.7"),
     ("NV_BORDERLESS", "1"),
@@ -3402,16 +3403,19 @@ fn rows_off_in_every_preset(fixes_rs: &str) -> Option<Vec<(String, String)>> {
 /// The section of the fixes table's keys in `crates/host/data/game_ini.tsv`.
 const FIXES_SECTION: &str = "mojave-ci Fixes";
 
-/// The keys of `crates/host/data/game_ini.tsv`, as (section, variable, default).
-fn game_ini_keys(game_ini: &str) -> Vec<(&str, &str, &str)> {
+/// The keys of `crates/host/data/game_ini.tsv`, as (section, key, variable, default).
+fn game_ini_keys(game_ini: &str) -> Vec<(&str, &str, &str, &str)> {
     game_ini
         .lines()
         .filter(|line| !line.starts_with('#'))
         .filter_map(|line| {
             let mut fields = line.split('\t');
-            let section = fields.next()?;
-            let _key = fields.next()?;
-            Some((section, fields.next()?, fields.next()?))
+            Some((
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+            ))
         })
         .collect()
 }
@@ -3421,8 +3425,8 @@ fn game_ini_keys(game_ini: &str) -> Vec<(&str, &str, &str)> {
 fn fix_keys(game_ini: &str) -> Vec<(String, bool)> {
     game_ini_keys(game_ini)
         .into_iter()
-        .filter(|(section, _, _)| *section == FIXES_SECTION)
-        .map(|(_, env, value)| (env.to_string(), value == "1"))
+        .filter(|(section, ..)| *section == FIXES_SECTION)
+        .map(|(_, _, env, value)| (env.to_string(), value == "1"))
         .collect()
 }
 
@@ -3437,27 +3441,82 @@ fn option_default_problems(game_ini: &str, known: &[(&str, &str)]) -> Vec<String
     let keys = game_ini_keys(game_ini);
     let options = || {
         keys.iter()
-            .filter(|(section, _, _)| *section != FIXES_SECTION)
+            .filter(|(section, ..)| *section != FIXES_SECTION)
     };
     let mut problems = Vec::new();
-    for (_, env, value) in options() {
+    for (_, _, env, value) in options() {
         match known.iter().find(|(known, _)| known == env) {
             Some((_, default)) if default == value => {}
             Some((_, default)) => problems.push(format!(
                 "{INI} gives {env} the default {value}, and {LIST} has {default}. {WHY} changes \
                  a default"
             )),
-            None if *value == "0" => {}
+            None if *value == "0" || value.is_empty() => {}
             None => problems.push(format!(
                 "{INI} gives {env} the default {value}, and {LIST} does not have it: an \
-                 option the list does not have is off (0) by default. {WHY} adds to the list"
+                 option the list does not have is off (0) by default. {WHY} adds to the list. \
+                 A setting of a tool that is itself off (an interval, a file name) can be \
+                 added to the list in the same pull request: say so there"
             )),
         }
     }
     for (env, _) in known {
-        if !options().any(|(_, option, _)| option == env) {
+        if !options().any(|(_, _, option, _)| option == env) {
             problems.push(format!(
                 "{LIST} lists {env}, which is no longer an option of {INI}: take it out"
+            ));
+        }
+    }
+    problems
+}
+
+/// What `distribution/mojave-ci-sections.ini`, which the launcher writes into a player's
+/// `Fallout.ini`, has differently from `crates/host/data/game_ini.tsv`: a key with another value,
+/// a key the table does not have, a key of the table that is missing, and a key of
+/// `[mojave-ci Fixes]` that is not commented out. A note starts with "; "; a key that is
+/// commented out follows its ";" directly.
+fn sections_file_problems(sections: &str, game_ini: &str) -> Vec<String> {
+    const FILE: &str = "distribution/mojave-ci-sections.ini";
+    const INI: &str = "crates/host/data/game_ini.tsv";
+    const AGAIN: &str = "write the file again with scripts/game-ini-sections.sh";
+    let keys = game_ini_keys(game_ini);
+    let mut section = "";
+    let mut seen = Vec::new();
+    let mut problems = Vec::new();
+    for line in sections.lines().map(str::trim) {
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = name;
+            continue;
+        }
+        let entry = line.strip_prefix(';').unwrap_or(line);
+        let Some((key, value)) = entry.split_once('=') else {
+            continue;
+        };
+        if key.is_empty() || key.contains(' ') {
+            continue;
+        }
+        seen.push((section, key));
+        match keys.iter().find(|(s, k, ..)| *s == section && *k == key) {
+            None => problems.push(format!(
+                "{FILE}: [{section}] {key} is not a key of {INI}: {AGAIN}"
+            )),
+            Some((.., default)) if *default != value => problems.push(format!(
+                "{FILE}: [{section}] {key}={value}, and {INI} has the default {default}: a \
+                 player gets the file's value; {AGAIN}"
+            )),
+            _ => {}
+        }
+        if section == FIXES_SECTION && !line.starts_with(';') {
+            problems.push(format!(
+                "{FILE}: [{section}] {key} is not commented out: a fix follows sPreset until a \
+                 player takes the ; away; {AGAIN}"
+            ));
+        }
+    }
+    for (s, key, ..) in &keys {
+        if !seen.contains(&(*s, *key)) {
+            problems.push(format!(
+                "{FILE} has no [{s}] {key}, which {INI} has: {AGAIN}"
             ));
         }
     }
@@ -3499,7 +3558,7 @@ fn fix_table_problems(
              longer reads the table (fix_rows)"
         ));
     }
-    if has_table && off.is_none() {
+    if has_table && off.is_none() && rows.iter().any(|row| !row.part) {
         problems.push(
             "crates/host/src/fixes.rs has no OFF_IN_EVERY_PRESET: this rule can't tell which \
              rows are off (rows_off_in_every_preset)"
@@ -3971,11 +4030,82 @@ fn option_default_problems_are_found() {
     let mut with_gone = known.to_vec();
     with_gone.push(("NV_LEFT", "1"));
     one(option_default_problems(ini, &with_gone), "lists NV_LEFT");
+
+    // a tool's setting: an empty default passes, a value of its own wants an entry
+    let file = format!("{ini}mojave-ci Display\tsLogFile\tNV_LOG_FILE\t\ttext\n");
+    let empty = option_default_problems(&file, &known);
+    assert!(empty.is_empty(), "{empty:#?}");
+    let interval = format!("{ini}mojave-ci Display\tiLogInterval\tNV_LOG_INTERVAL\t500\ttext\n");
+    one(
+        option_default_problems(&interval, &known),
+        "A setting of a tool that is itself off",
+    );
 }
 
-/// The gate's comparisons in `research/original-check/record.tsv`: for each its name, the inputs
-/// that differ and the functions they are in.
-fn gate_numbers(record: &str) -> Vec<(String, String, String)> {
+/// The file the launcher writes into a player's `Fallout.ini` gives every key of
+/// `crates/host/data/game_ini.tsv` with the table's default, and the fixes' keys commented out:
+/// what a player gets who changes nothing is what the table says.
+#[test]
+fn the_sections_file_follows_the_table() {
+    let root = repo_root();
+    let sections = fs::read_to_string(root.join("distribution/mojave-ci-sections.ini")).unwrap();
+    let game_ini = fs::read_to_string(root.join("crates/host/data/game_ini.tsv")).unwrap();
+    let problems = sections_file_problems(&sections, &game_ini);
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// The rule passes notes and keys that are commented out, and finds another value, a fix that is
+/// not commented out, a key the table does not have and a key of the table that is missing.
+#[test]
+fn sections_file_problems_are_found() {
+    let ini = "# a comment\nmojave-ci Display\tbLight\tNV_LIGHT\t0\ttext\n\
+               mojave-ci Display\tiLimit\tNV_LIMIT\t120\ttext\n\
+               mojave-ci Fixes\tbKept\tNV_KEPT\t1\ttext\n";
+    let file = "; A note with a = sign.\n\n[mojave-ci Display]\n; 1 = light; 0 = none.\n\
+                bLight=0\niLimit=120\n\n[mojave-ci Fixes]\n; Remove the ; to set it.\n\
+                ;bKept=1\n";
+    let one = |problems: Vec<String>, says: &str| {
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(problems[0].contains(says), "{problems:#?}");
+    };
+    let clean = sections_file_problems(file, ini);
+    assert!(clean.is_empty(), "{clean:#?}");
+    one(
+        sections_file_problems(&file.replace("bLight=0", "bLight=1"), ini),
+        "bLight=1, and crates/host/data/game_ini.tsv has the default 0",
+    );
+    one(
+        sections_file_problems(&file.replace(";bKept=1", "bKept=1"), ini),
+        "bKept is not commented out",
+    );
+    one(
+        sections_file_problems(&file.replace(";bKept=1", ";bKept=0"), ini),
+        "bKept=0, and crates/host/data/game_ini.tsv has the default 1",
+    );
+    one(
+        sections_file_problems(&file.replace("iLimit=120\n", "iLimit=120\nbMore=1\n"), ini),
+        "bMore is not a key",
+    );
+    one(
+        sections_file_problems(&file.replace("iLimit=120\n", ""), ini),
+        "has no [mojave-ci Display] iLimit",
+    );
+}
+
+/// One of the gate's comparisons in `research/original-check/record.tsv`.
+struct Gate {
+    name: String,
+    /// The functions and the inputs it ran.
+    ran_functions: String,
+    ran_inputs: String,
+    /// The inputs that differ and the functions they are in.
+    inputs: String,
+    functions: String,
+}
+
+/// The gate's comparisons in `research/original-check/record.tsv`. A line says "5637 functions,
+/// 241792 inputs: 240319 equal, 108 differ in 4 functions, ..".
+fn gate_numbers(record: &str) -> Vec<Gate> {
     record
         .lines()
         .filter(|line| !line.starts_with('#'))
@@ -3986,11 +4116,16 @@ fn gate_numbers(record: &str) -> Vec<(String, String, String)> {
             }
             let words: Vec<&str> = fields[5].split_whitespace().collect();
             let at = words.iter().position(|word| *word == "differ")?;
-            Some((
-                fields[0].to_string(),
-                words.get(at.checked_sub(1)?)?.to_string(),
-                words.get(at + 2)?.to_string(),
-            ))
+            if !words.get(1)?.starts_with("functions") || !words.get(3)?.starts_with("inputs") {
+                return None;
+            }
+            Some(Gate {
+                name: fields[0].to_string(),
+                ran_functions: words[0].to_string(),
+                ran_inputs: words[2].to_string(),
+                inputs: words.get(at.checked_sub(1)?)?.to_string(),
+                functions: words.get(at + 2)?.to_string(),
+            })
         })
         .collect()
 }
@@ -4013,9 +4148,11 @@ fn on_one_line(text: &str) -> String {
     line
 }
 
-/// What the README's section on the comparisons lacks of the gate's record: a comparison whose
-/// differing inputs and functions the section does not give together, as "N inputs of M
-/// functions". The section's date is not held: the record gets a new one with every run.
+/// What the README's section on the comparisons lacks of the gate's record: the functions and
+/// the inputs the comparisons ran, and a comparison whose differing inputs and functions the
+/// section does not give together, as "N inputs of M functions" ("1 function"; a comparison
+/// without a differing input needs no mention). The section's date is not held: the record gets
+/// a new one with every run. The numbers taken from the lists are not held either.
 fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
     const HEAD: &str = "## What's compared with the original?";
     const RECORD: &str = "research/original-check/record.tsv";
@@ -4033,12 +4170,44 @@ fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
             gates.len()
         ));
     }
-    for (name, inputs, functions) in &gates {
-        let pair = format!("{inputs} inputs of {functions} functions");
-        let said = section
-            .match_indices(&pair)
-            .any(|(at, _)| !section[..at].ends_with(|c: char| c.is_ascii_digit()));
-        if !said {
+    // Whether the section has this text, as numbers of its own: no digit before or after it.
+    let says = |text: &str| {
+        section.match_indices(text).any(|(at, _)| {
+            !section[..at].ends_with(|c: char| c.is_ascii_digit())
+                && !section[at + text.len()..].starts_with(|c: char| c.is_ascii_digit())
+        })
+    };
+    let mut ran = BTreeSet::new();
+    for gate in &gates {
+        ran.insert((gate.ran_functions.as_str(), "functions"));
+        ran.insert((gate.ran_inputs.as_str(), "inputs"));
+    }
+    for (number, what) in ran {
+        if !says(number) {
+            problems.push(format!(
+                "README.md, \"{HEAD}\": the comparisons ran {number} {what} in {RECORD}, and \
+                 the section does not name that number: take its numbers from the record"
+            ));
+        }
+    }
+    for gate in &gates {
+        let Gate {
+            name,
+            inputs,
+            functions,
+            ..
+        } = gate;
+        if inputs == "0" {
+            continue;
+        }
+        let input = if inputs == "1" { "input" } else { "inputs" };
+        let function = if functions == "1" {
+            "function"
+        } else {
+            "functions"
+        };
+        let pair = format!("{inputs} {input} of {functions} {function}");
+        if !says(&pair) {
             problems.push(format!(
                 "README.md, \"{HEAD}\": {name} has {inputs} differing inputs in {functions} \
                  functions in {RECORD}, and the section does not say \"{pair}\": take its \
@@ -4049,9 +4218,10 @@ fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
     problems
 }
 
-/// The README's section on the comparisons gives the differing inputs and the functions of the
-/// gate's four comparisons as `research/original-check/record.tsv` has them: a new record
-/// without the README's numbers brought along fails.
+/// The README's section on the comparisons gives the functions and inputs that ran, and the
+/// differing inputs and their functions of the gate's four comparisons, as
+/// `research/original-check/record.tsv` has them: a new record without the README's numbers
+/// brought along fails.
 #[test]
 fn the_readme_gives_the_records_numbers() {
     let root = repo_root();
@@ -4062,9 +4232,10 @@ fn the_readme_gives_the_records_numbers() {
 }
 
 /// The rule reads the gate's four lines, takes a pair across a line break and a number with its
-/// thousands separator, passes another date, and finds the numbers of an older record, a wrong
-/// number of functions, two pairs exchanged, a longer number that ends the same and a pair
-/// outside the section.
+/// thousands separator, passes another date, one function and a comparison without a differing
+/// input, and finds the numbers of an older record, a wrong number of functions, two pairs
+/// exchanged, a longer number that ends the same, a pair outside the section and another number
+/// of functions that ran.
 #[test]
 fn readme_number_problems_are_found() {
     let line = |name: &str, differ: &str| {
@@ -4080,7 +4251,8 @@ fn readme_number_problems_are_found() {
         line("pure-translated-24bit", "112 differ in 5"),
         line("pure-default-24bit", "1489 differ in 43"),
     );
-    let readme = "# MCI\n\n## What's compared with the original?\n\nUpdated 2026-12-25. Of \
+    let readme = "# MCI\n\n## What's compared with the original?\n\nUpdated 2026-12-25. We \
+                  run 5,637 functions. Of \
                   241,792 inputs, 108 inputs of 4\nfunctions differ, and 567 inputs of 51 \
                   functions. At the lower precision, 112 inputs of 5 functions and 1,489 inputs \
                   of 43 functions.\n\n## Next\n\n624 inputs of 58 functions.\n";
@@ -4119,6 +4291,20 @@ fn readme_number_problems_are_found() {
     assert_eq!(readme_number_problems(&exchanged, &record).len(), 2);
     let longer = readme.replace("112 inputs of 5 ", "3112 inputs of 5 ");
     assert_eq!(readme_number_problems(&longer, &record).len(), 1);
+
+    // the functions that ran, one function, and a comparison with nothing left that differs
+    let fewer = readme.replace("5,637 functions", "5,600 functions");
+    let ran = readme_number_problems(&fewer, &record);
+    assert_eq!(ran.len(), 1, "{ran:#?}");
+    assert!(ran[0].contains("ran 5637 functions"), "{ran:#?}");
+    let repaired = record
+        .replace("108 differ in 4", "3 differ in 1")
+        .replace("112 differ in 5", "0 differ in 0");
+    let fewer = readme
+        .replace("108 inputs of 4\nfunctions", "3 inputs of 1 function")
+        .replace("112 inputs of 5 functions and ", "");
+    let passed = readme_number_problems(&fewer, &repaired);
+    assert!(passed.is_empty(), "{passed:#?}");
 
     // a pair below the section does not count, and a missing section or record is said
     let moved = readme
