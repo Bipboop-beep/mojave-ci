@@ -1609,7 +1609,7 @@ fn character_and_player_attach() {
 }
 
 /// `QueuedReference::PostProcess` against its translation: the task's slot 0x3c holding each of the
-/// exe's three attaches, or something else (JIP's attach is one), which is called through the slot.
+/// exe's three attaches, or something else, which is called through the slot.
 #[test]
 fn queued_reference_post_process() {
     Diff::new(entry!(0x0043_fdf0, cell_refs::attach::post_process(u32)))
@@ -2875,8 +2875,7 @@ fn the_walk_seeds_reach_every_branch() {
 // delete) marks it, its count at +4 0, 1, 5 or about to wrap (then the temporary's release deletes
 // it), its flags at +0x30 with bit 0 (culled) or not; the list node pool's next node, its links
 // junk or clear and its old element none, the object itself, or another object counted once
-// (deleted when let go) or three times. JIP's patches are all on for half the seeds, off for the
-// others: nothing of JIP's is reached, and the same code runs either way.
+// (deleted when let go) or three times.
 
 /// Where the objects' delete slot is registered, and where it marks an object.
 const LIGHT_VT_FN: u32 = 0x00ff_c000;
@@ -2966,7 +2965,6 @@ fn lighting_world(e: &mut Engine, seed: u32) -> [u32; 3] {
     e.map(0x011f_9000, 0x1000);
     lighting_stand_ins(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0xd9f0);
-    e.set_jip_patches(if seed % 2 == 0 { 0 } else { u32::MAX });
     let node = e.mem.alloc(0x200);
     lighting_queue(e, &mut d, node + 0x108);
     lighting_queue(e, &mut d, node + 0x114);
@@ -3055,7 +3053,7 @@ fn counted_list_add_tail() {
 /// left out by `AddObject`, each queue, the flag's byte read alone, an empty queue and one with a
 /// tail, a count that wraps, the lock taken anew and taken again by its owner, the node's old
 /// element let go (and deleted), the same element kept, the temporary's release deleting the
-/// object, junk links in the pool's node, JIP's patches on and off.
+/// object, junk links in the pool's node.
 #[test]
 fn the_lighting_seeds_reach_every_branch() {
     let mut reached = std::collections::BTreeMap::<&str, u32>::new();
@@ -3064,11 +3062,6 @@ fn the_lighting_seeds_reach_every_branch() {
             let mut e = Engine::new_untyped_for_test();
             let [node, object, _] = lighting_world(&mut e, seed);
             let mut hit = |name| *reached.entry(name).or_default() += 1;
-            hit(if e.jip_patches() == 0 {
-                "JIP's patches off"
-            } else {
-                "JIP's patches on"
-            });
             if object == 0 {
                 hit("a null object");
                 continue;
@@ -3135,8 +3128,6 @@ fn the_lighting_seeds_reach_every_branch() {
         }
     }
     for name in [
-        "JIP's patches off",
-        "JIP's patches on",
         "a null object",
         "a culled object left out by AddObject",
         "queued for an update",
@@ -3172,8 +3163,7 @@ fn the_lighting_seeds_reach_every_branch() {
 // one without a script or one with a script; its extra data list's chain of none to three extra
 // data of types 0x1d, 0x15 and 0xd (the script extra, its script none or one), the type bitmap
 // as the chain says and, now and then, type 0xd's bit the other way. The lookup's thread cache
-// starts empty and the extra data lock free. JIP's patches are all on for half the seeds, off for
-// the others: nothing of JIP's is reached, and the same code runs either way.
+// starts empty and the extra data lock free.
 
 /// The memory contexts' depth, which their doubles keep.
 const SCRIPT_SCOPE_DEPTH: u32 = CONTROL + 0x900;
@@ -3229,7 +3219,6 @@ fn script_world(e: &mut Engine, seed: u32) -> u32 {
     script_stand_ins(e);
     e.register(VT_FN + 0x1a4, answer_of::<ANSWER_SCRIPT_FORM>);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x5730);
-    e.set_jip_patches(if seed % 2 == 0 { 0 } else { u32::MAX });
     let vt = e.mem.alloc(0x200);
     let slot = [0x00ac_bb70, 0x008a_e600, VT_FN + 0x1a4][d.next(3) as usize];
     e.mem.set_u32(vt + 0x1a4, slot);
@@ -3366,8 +3355,6 @@ fn actor_script_form() {
 
 /// The branches [`the_script_seeds_reach_every_branch`] asks the seeds to reach.
 const SCRIPT_BRANCHES: &[&str] = &[
-    "JIP's patches off",
-    "JIP's patches on",
     "a deleted reference left",
     "a reference already scripted left",
     "no script extra",
@@ -3417,11 +3404,6 @@ fn the_script_seeds_reach_every_branch() {
         };
         let called = |addr: u32| !words(addr).is_empty();
         let mut hit = |name| *reached.entry(name).or_default() += 1;
-        hit(if e.jip_patches() == 0 {
-            "JIP's patches off"
-        } else {
-            "JIP's patches on"
-        });
         assert_eq!(e.mem.u32(SCRIPT_SCOPE_DEPTH), 0, "the memory context left");
         if deleted {
             assert!(!called(0x0040_4eb0));

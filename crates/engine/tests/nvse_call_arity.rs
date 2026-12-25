@@ -1194,8 +1194,7 @@ fn sites(root: &Path, types: &Types) -> Reading {
 /// platform registers them when it reads the exe's import table, which this test does not load.
 /// Each name must be one the platform provides. Any other callee nobody translated or registered
 /// is not the start of a function the engine knows, and a call there stops the game ("open
-/// function ...: not translated yet"): JIP's G94 called `0x0040A320`, an address from a header
-/// comment that is inside `0040a300` in 1.4.0.525, and stopped the game at an NPC's first shot.
+/// function ...: not translated yet").
 const IMPORT_SLOTS: [(u32, &str, &str); 15] = [
     (0x00fd_f05c, "KERNEL32.dll", "EnterCriticalSection"),
     (0x00fd_f060, "KERNEL32.dll", "GetTickCount"),
@@ -1518,12 +1517,12 @@ fn nvse_passes_each_game_function_the_words_it_takes() {
     check("nvse");
 }
 
-/// The rule for callees nobody translated: G94's old `0x0040A320` (inside `0040a300`) fails, every
-/// listed import slot is one the platform provides, and the game's `BaseExtraList::GetExtraData`
-/// that G94 calls now is translated.
+/// The rule for callees nobody translated: an address inside a function (`0x0040A320`, in
+/// `0040a300`) fails, every listed import slot is one the platform provides, and the game's
+/// `BaseExtraList::GetExtraData` (`00410220`) is translated.
 #[test]
 fn a_callee_must_be_a_translated_function_or_a_listed_import() {
-    assert!(unknown_callee("gw.rs", "GET_BY_TYPE", 0x0040_a320).is_some());
+    assert!(unknown_callee("x", "INSIDE", 0x0040_a320).is_some());
     for (slot, dll, name) in IMPORT_SLOTS {
         assert_eq!(unknown_callee("x", name, slot), None, "{dll} {name}");
     }

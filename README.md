@@ -112,10 +112,10 @@ its plugins comes after MCI 1.0. How they'll run is still open.
 
 MCI's default build leaves out the script extender and all three
 plugins. The script extender's code is still in the repository, and
-the engine still contains parts taken from it and from JIP LN NVSE.
-We'll remove that code before MCI 1.0. The nv-rs playtest above has
-the script extender, JIP LN NVSE and UI Organizer built in. MCI can't
-load external 32-bit plugin DLLs directly.
+the engine still contains parts taken from it. We'll remove that code
+before MCI 1.0. The nv-rs playtest above has the script extender,
+JIP LN NVSE and UI Organizer built in. MCI can't load external 32-bit
+plugin DLLs directly.
 
 **Maintenance.** As part of Project Purity we're cleaning up the code
 and splitting it into modules so it stays easy to read, maintain and

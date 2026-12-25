@@ -77,7 +77,7 @@
 0086e650	0	script or frame function
 0086ff70	0	script or frame function
 008705d0	0	nv-rs scripts after the AI tasks
-008706b0	1	JIP, nv-rs smooth physics drawing
+008706b0	1	nv-rs smooth physics drawing
 00881d30	1	nv-rs half-loaded actor's level change
 00882b90	1	nv-rs half-loaded actor's level change
 00883240	1	nv-rs half-loaded actor's level change
@@ -100,7 +100,6 @@
 00986c60	0	ITR
 009ac5a0	0	fixes preset guard
 009da7c0	0	ITR
-009f996e	0	JIP
 00a09330	0	ITR
 00a09410	0	ITR
 00a0a270	0	ITR

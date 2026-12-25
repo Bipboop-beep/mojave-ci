@@ -26,9 +26,7 @@
 //! The interlocked words go through the engine's direct calls of the imports
 //! ([`engine_core::sync_direct`]), as the other families' reference counts do.
 //!
-//! **JIP LN NVSE.** Nothing of JIP's (or of the other built-in extenders) replaces these functions
-//! or hooks a site in them; with JIP on (the default preset) its attach calls `TES`'s load by
-//! address, so the same code runs here with JIP on and off.
+//! **xNVSE.** It replaces none of these functions and hooks no site in them.
 //!
 //! **Which thread.** Main for the cell's load, the model updates and the animation scene graph
 //! updates (`UpdateNonRenderSafeAITasks` calls the parallel one on main); a caller on another

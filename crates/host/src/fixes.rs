@@ -172,11 +172,11 @@ pub const LOAD_STEPS: Fix = Fix {
 /// (its destructor `00b9f0c0` takes it out only of the properties of the geometries in its own list,
 /// and `RemoveLight` `00b717a0` does nothing on a fenced property), and the original then reads
 /// through the light's cleared `spLight` in `ResortLights` (`00b70390`), the active-light walks and
-/// the pass staging: a stop seen in the staged fight with JIP's projectile lights (2026-11-22). JIP's
-/// game patches guard one of those walkers only (G01, `0xB707E0`). With the row such an entry is
-/// taken out and the object's passes rebuilt (at each lighting property's `GetRenderPasses`: the
-/// typed `00b67be0` and, hooked here, the translated `00bb4740` and `00c058f0`), the walks skip it,
-/// and the first few are printed (`engine_typed::lights::dead`, `engine::dead_lights`).
+/// the pass staging: a stop seen in the staged fight with JIP's projectile lights (2026-11-22).
+/// With the row such an entry is taken out and the object's passes rebuilt (at each lighting
+/// property's `GetRenderPasses`: the typed `00b67be0` and, hooked here, the translated `00bb4740`
+/// and `00c058f0`), the walks skip it, and the first few are printed
+/// (`engine_typed::lights::dead`, `engine::dead_lights`).
 pub const DEAD_LIGHTS: Fix = Fix {
     name: "dead lights in a light list",
     env: "NV_DEAD_LIGHT_GUARD",

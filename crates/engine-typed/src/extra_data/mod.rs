@@ -36,35 +36,34 @@
 //! `AddExtra`, both `RemoveExtra`s, `ItemsInList` and the cache's clear are typed calls into their
 //! families; a function of this family calls another as a typed call. The one-instruction leaves
 //! the exe calls are done in place: an extra data's type (`004f1540`) and next (`0044ddc0`,
-//! `00403550`), a list node's item and next (`006815c0`, `00726070`), a handle's word (`00559450`,
-//! with JIP LN NVSE's null check as the leaf has it), a buffer's form (`007af430`), the type
-//! bitmap's test (`0040fe80`), `BSExtraData`'s constructor (`0040ec80`), the sound handle's
-//! constructors, compares and empty destructor, the audio buoy marker's empty copy (`004534f0`),
-//! the small records' constructors, a form's id (`0084e3a0`), a package's type (`0041ca90`), a time
-//! stamp's byte (`0086a460`), the save/load singleton's test that always answers false
-//! (`0047c850`), an `NiPointer`'s compare with a pointer (`00822510`), a getter's temporary
-//! `NiPointer` made from null (`00633c90`, released by `0045cec0`: 0), and for part 3 a simple
-//! list's test for an item (`005f65d0`) and for emptiness (`008256d0`), a form's type (`00401170`),
-//! a reference's extra list (`005d43c0`), the store of a payload word (`0041fd00`), a portal's two
-//! rooms (`009707f0`, `00420ba0`), the enable state parent's flag leaves and the constructors of
-//! the file's own classes, and for part 4 the radius and radiation constructors (`004222f0`,
-//! `00422420`) where their setters build one, the data handler's `bClearingData` (`004226e0`, whose
-//! answer the follower removal never uses) and a one-word local's store (`008c71b0`), and for the
-//! save and load functions the save-load object's and the buffers' accessors, an array's count and
-//! element, a reference's parent cell, a list node's item store and a created form's id (each
-//! file's header lists them), and for part 5 a form's flags word and its bit test, the byte at +0xc
-//! of an extra data, the say-to topic info's topic store, the water zone map's counts, placement
-//! `new`, the compare of two counted pointers, a 4-byte `memmove`, the memory manager's address and
-//! a list held at +0x28 of its object, and for the objects unit an array's element (`006a7ad0`), a
-//! form's process (`008d8520`), the guards' word compare (`009a3830`) and a reference's angles
-//! (`00430830`), and for its last 86 `NiPoint3`'s constructor (`00416870`); the empty simple list's
-//! constructor (`0096a2d0`), the world location's (`006d5320`) and `REF_DECAL_DATA`'s (`0055a400`),
-//! which store nothing or two null words, are done in place by the whole family.
-//! Each type, next or word is read once where the exe reads it again with nothing in between that
-//! could change it. A virtual call (an extra data's slot 0 delete, its slot 4 `Compare`, the type
-//! 0x92 copy's slot 0xc, a primitive's slot 0) stays a call through the slot: each class has its
-//! own body. The constructors, destructors and setters of other units, `operator new` and `operator
-//! delete` are called by address.
+//! `00403550`), a list node's item and next (`006815c0`, `00726070`), a handle's word (`00559450`),
+//! a buffer's form (`007af430`), the type bitmap's test (`0040fe80`), `BSExtraData`'s constructor
+//! (`0040ec80`), the sound handle's constructors, compares and empty destructor, the audio buoy
+//! marker's empty copy (`004534f0`), the small records' constructors, a form's id (`0084e3a0`), a
+//! package's type (`0041ca90`), a time stamp's byte (`0086a460`), the save/load singleton's test
+//! that always answers false (`0047c850`), an `NiPointer`'s compare with a pointer (`00822510`), a
+//! getter's temporary `NiPointer` made from null (`00633c90`, released by `0045cec0`: 0), and for
+//! part 3 a simple list's test for an item (`005f65d0`) and for emptiness (`008256d0`), a form's
+//! type (`00401170`), a reference's extra list (`005d43c0`), the store of a payload word
+//! (`0041fd00`), a portal's two rooms (`009707f0`, `00420ba0`), the enable state parent's flag
+//! leaves and the constructors of the file's own classes, and for part 4 the radius and radiation
+//! constructors (`004222f0`, `00422420`) where their setters build one, the data handler's
+//! `bClearingData` (`004226e0`, whose answer the follower removal never uses) and a one-word
+//! local's store (`008c71b0`), and for the save and load functions the save-load object's and the
+//! buffers' accessors, an array's count and element, a reference's parent cell, a list node's item
+//! store and a created form's id (each file's header lists them), and for part 5 a form's flags
+//! word and its bit test, the byte at +0xc of an extra data, the say-to topic info's topic store,
+//! the water zone map's counts, placement `new`, the compare of two counted pointers, a 4-byte
+//! `memmove`, the memory manager's address and a list held at +0x28 of its object, and for the
+//! objects unit an array's element (`006a7ad0`), a form's process (`008d8520`), the guards' word
+//! compare (`009a3830`) and a reference's angles (`00430830`), and for its last 86 `NiPoint3`'s
+//! constructor (`00416870`); the empty simple list's constructor (`0096a2d0`), the world location's
+//! (`006d5320`) and `REF_DECAL_DATA`'s (`0055a400`), which store nothing or two null words, are
+//! done in place by the whole family. Each type, next or word is read once where the exe reads it
+//! again with nothing in between that could change it. A virtual call (an extra data's slot 0
+//! delete, its slot 4 `Compare`, the type 0x92 copy's slot 0xc, a primitive's slot 0) stays a call
+//! through the slot: each class has its own body. The constructors, destructors and setters of
+//! other units, `operator new` and `operator delete` are called by address.
 //!
 //! **Extenders.** xNVSE wraps `0041af70` (the script lines family's), which stays out of this
 //! family and is called by address, as a wrapped member would send the whole family by address.
@@ -104,7 +103,7 @@ pub mod setters;
 use crate::{cell_refs, crt, dispatch};
 use dispatch::layout::LightLock;
 use engine_core::ptr::Ptr;
-use engine_core::typed::{leaf, Family, FamilyId, Threads};
+use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// This family's bit: what each `typed_call!` of it names. Id 46: the next after the highest in use
@@ -1065,15 +1064,10 @@ fn word_at(e: &Engine, extra: u32, offset: u32) -> u32 {
     e.mem.u32(extra.wrapping_add(offset))
 }
 
-/// The word a handle points at, in place (`00559450`): a null handle as the leaf answers it (0 with
-/// JIP LN NVSE's null check in, else the game's read of address 0).
+/// The word a handle points at, in place (`00559450`).
 #[inline]
-fn read_word(e: &mut Engine, at: u32) -> u32 {
-    if at == 0 {
-        leaf::word_at_0_of_null(e)
-    } else {
-        e.mem.u32(at)
-    }
+fn read_word(e: &Engine, at: u32) -> u32 {
+    e.mem.u32(at)
 }
 
 /// A list node's next, in place (`00726070`'s `MOV EAX,[ECX+4]`).

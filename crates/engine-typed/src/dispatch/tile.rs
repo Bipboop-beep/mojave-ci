@@ -789,9 +789,10 @@ pub fn value_destructor(e: &mut Engine, this: Ptr) {
 }
 
 /// The C runtime's `_stricmp` (`00ec68e4`) and `strcmp` (`00ec6da0`) through the crt family, the
-/// menus root (`00706cd0`), the interface manager's globals tile (`00706cf0`: its word at +0xA0, `globalsTile` in JIP LN's layout), the path's split (`00a018d0`: the word before the
-/// parentheses as a text-table code, the name inside them copied out), `Tile::GetMenu`
-/// (`00a03c90`) and `Tile::GetMenuTile` (`00a03d40`).
+/// menus root (`00706cd0`), the interface manager's globals tile (`00706cf0`: the manager's word
+/// at +0xA0, read by `004fd400`), the path's split (`00a018d0`: the word before the parentheses as
+/// a text-table code, the name inside them copied out), `Tile::GetMenu` (`00a03c90`) and
+/// `Tile::GetMenuTile` (`00a03d40`).
 const MENUS_ROOT: u32 = 0x0070_6cd0;
 const GLOBALS_TILE: u32 = 0x0070_6cf0;
 /// The split's buffer for the name (`char[0x104]` in the exe's frame).

@@ -47,7 +47,7 @@ const FRUSTUM_NEAR: u32 = 0x10;
 const FRUSTUM_FAR: u32 = 0x14;
 const FRUSTUM_SIZE: u32 = 0x1c;
 /// The scene graph's `GetFarDistance` (slot 0x100) and a node's `AttachChild(child, first)` (slot
-/// 0xdc, which JIP LN hooks: always by address).
+/// 0xdc, always called through the slot).
 const SLOT_GET_FAR_DISTANCE: u32 = 0x100;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 /// The two `GetFarDistance`s the slot holds: `BSSceneGraph`'s and `SceneGraph`'s.

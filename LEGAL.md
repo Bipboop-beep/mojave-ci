@@ -142,12 +142,6 @@ terms, whose notice must be kept:
   [crates/nvse/LICENSE-algohol](crates/nvse/LICENSE-algohol)), and the MT19937 generator in
   `src/mt19937.rs` from Makoto Matsumoto's and Takuji Nishimura's reference code (BSD 3-clause
   licence: [crates/nvse/LICENSE-mt19937](crates/nvse/LICENSE-mt19937)).
-- The engine crates hold parts translated from JIP LN NVSE 57.30 (jazzisparis; GPL-3.0); see
-  [crates/engine-core/NOTICE-jip](crates/engine-core/NOTICE-jip). Where a fix of JIP's changes
-  one of the engine's own functions it is written into that function and marked there: two null
-  pointer checks, in `crates/engine-bs/src/units/bsshader/bsshaderlightingproperty.rs`,
-  `crates/engine-core/src/typed/leaf.rs` and `crates/engine-typed/src/draw/lights.rs`.
-  `crates/host/src/scene_light.rs` takes structure layouts from JIP's headers.
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

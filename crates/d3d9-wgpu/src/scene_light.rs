@@ -331,8 +331,8 @@ pub struct GameView {
     pub sun_colour: [f32; 3],
     /// Whether the current cell is an interior.
     pub interior: bool,
-    /// The world space the camera is in (`TES` +0x88, `currentWrldspc` in JIP LN NVSE's `GameData.h`:
-    /// the game's pointer, only compared), 0 indoors or when unknown: the sun shadows forget the
+    /// The world space the camera is in (`TES` +0x88, `TES::pWorldSpace` in the Xbox PDB: the
+    /// game's pointer, only compared), 0 indoors or when unknown: the sun shadows forget the
     /// casters they keep when it changes (`crate::sun_shadow::WORLD_STATE`).
     pub world: u32,
 }

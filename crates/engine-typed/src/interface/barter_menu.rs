@@ -164,18 +164,10 @@ fn next_node(e: &Engine, node: u32) -> u32 {
     e.mem.u32(node.wrapping_add(4))
 }
 
-/// The word at +0 (`00559450`), with the null check JIP LN NVSE's game patches add.
+/// The word at +0 (`00559450`).
 #[inline(always)]
 fn word_at_0(e: &Engine, at: u32) -> u32 {
-    if at == 0 {
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-            0
-        } else {
-            e.mem.u32(0)
-        }
-    } else {
-        e.mem.u32(at)
-    }
+    e.mem.u32(at)
 }
 
 /// The object of an item (`0044ddc0`: the word at +8).

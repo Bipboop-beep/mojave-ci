@@ -3877,7 +3877,7 @@ fn load_data_handles_null_header_and_override_side_effects() {
         .setup(|e, case| {
             e.register(SET_OVERRIDE, |e, a| {
                 e.mem.set_u8(a[0] + DATA_OVERRIDE, a[1] as u8);
-                // This call may be replaced by JIP and change the source before its next read.
+                // This stand-in changes the source before its next read.
                 let source = e.mem.u32(a[0]);
                 e.mem
                     .set_u8(source + DATA_IGNORE, e.mem.u8(source + DATA_IGNORE) ^ 1);

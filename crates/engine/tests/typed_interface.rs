@@ -5838,7 +5838,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0098_6c60),
     ("wrapped", 0x009a_c5a0),
     ("wrapped", 0x009d_a7c0),
-    ("wrapped", 0x009f_996e),
     ("wrapped", 0x00a0_a270),
     ("wrapped", 0x00a0_a300),
     ("wrapped", 0x00a2_e280),

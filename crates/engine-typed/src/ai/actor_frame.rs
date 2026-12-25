@@ -234,16 +234,14 @@ fn player_sleeping(e: &mut Engine, player: u32) -> bool {
 
 // Typed from 008d83e0
 /// The run-once package's first word (`thiscall(process)`: `00559450` of the package embedded at
-/// +0xe4, its word 0). `00559450` carries JIP LN's null check (a null `this` answers 0); this
-/// `this` is a process plus 0xe4, never null.
+/// +0xe4, its word 0).
 pub fn run_once_package(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0xe4))
 }
 
 // Typed from 008d8480
 /// `MiddleHighProcess::GetCharController` (Xbox PDB): the controller the pointer at +0x138 holds
-/// (`00559450`, in place; its JIP LN null check never applies: the `this` is a process plus
-/// 0x138, never null).
+/// (`00559450`, in place).
 pub fn process_char_controller(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0x138))
 }
@@ -1292,8 +1290,7 @@ fn lip_synch_start_of(e: &mut Engine, process: u32) -> u32 {
 /// lip-sync animation, its fraction at the count of 33 ms steps the animation's time is past the
 /// start time goes to `0049bdc0`; a count past the animation's end clears it (slot 0x744 with 0)
 /// and the start time (slot 0x74c with 0, [`set_lip_synch_start_time`] in place). The lip-sync
-/// animation's end (`00559450` of it, in place) is read only once it is tested non-zero, so
-/// `00559450`'s JIP LN null check never applies.
+/// animation's end (`00559450` of it, in place) is read only once it is tested non-zero.
 fn lip_synch_step(e: &mut Engine, actor: u32, animation: u32) {
     let process = process_of(e, actor);
     if lip_synch_of(e, process) == 0 {

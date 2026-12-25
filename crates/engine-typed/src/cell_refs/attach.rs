@@ -7,13 +7,9 @@
 //! 1.62 ms a frame with what it calls; most of it is `TES`'s load of the reference into the scene
 //! (`00451ef0`), typed in [`super::scene`] and called here as its typed call.
 //!
-//! **Which attach runs.** With JIP LN NVSE built in and answering "installed" (the default preset),
-//! JIP writes its own attach into the slot 0x3c of four of the six vtables (`QueuedReference`,
-//! `QueuedCharacter`, `QueuedCreature`, `QueuedPlayer`); the tree's and the actor's keep the exe's.
-//! So the post-process calls its typed attach only when the slot holds the exe's function, and
-//! JIP's through the slot. JIP's attach calls the cell's two counters (`00440a10`, `00440a50`) and
-//! the queued map's removal (`009062e0`, the lock-free family's) by address, so it reaches their
-//! typed bodies too.
+//! **Which attach runs.** The slot 0x3c of each of the six vtables holds one of the exe's three
+//! attaches. The post-process calls the typed one the slot names, and anything else through the
+//! slot.
 //!
 //! **Native.** The order of work and every call that does work stay the exe's. Done in place: the
 //! task's state test (`00449130`, state 6 is the one `QueuedReference::Cancel` sets), the form flag
@@ -69,8 +65,8 @@ const CELL_CRITICAL_COUNT: u32 = 0xa0;
 
 // Typed from 0043fdf0
 /// `QueuedReference::PostProcess` (Xbox PDB, `thiscall(task)`): the task's slot 0x3c (`Attach`). The
-/// exe's three attaches are their typed calls when the slot holds them; anything else (JIP's
-/// attach) through the slot.
+/// exe's three attaches are their typed calls when the slot holds them; anything else goes through
+/// the slot.
 pub fn post_process(e: &mut Engine, this: u32) {
     match slot_target(e, this, SLOT_ATTACH) {
         ATTACH => typed_call!(FAMILY, 0x0044_0ba0, attach(e, this)),

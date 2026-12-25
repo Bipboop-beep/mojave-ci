@@ -1,9 +1,8 @@
 //! The differential test of every typed function of the script_lines family
 //! (`engine_typed::script_lines`) against its translation: the runner's line loop, the action
 //! list's run, `ParseLine` and `EvaluateLine` with its `BEGIN`, `set`, `if`, `elseif`, `else`,
-//! `endif` and command lines, in execute and parse mode, with JIP LN's kept failed scripts on and
-//! off. The expressions go through the scripts family (on in every run), so the lines reach the
-//! typed evaluator as in play.
+//! `endif` and command lines, in execute and parse mode. The expressions go through the scripts
+//! family (on in every run), so the lines reach the typed evaluator as in play.
 //!
 //! The script's header (`00500940`) is the scripts family's own getter. What stands in: the casts,
 //! the locals' owners and setters, the globals' set, the console and the logs, the command table
@@ -515,12 +514,11 @@ fn script_lines_evaluate_line() {
 
 /// The block records' handlers answered in place (`script_blocks::block_test`): `Begin` lines of
 /// block types 0 to 3 whose records hold the exe's handlers (`GameMode` `005c42a0`, `MenuMode`
-/// `005c4240` or JIP LN's routine in its word, `OnActivate` `005ca3f0`, `OnAdd` `005ca200`): the
-/// typed runner reaches the handler the record names, as the translation does, and JIP's word by
-/// its address. The handlers go by address here (this file's world stands in for `00450ff0`, a
-/// game update member, so that family is not named); typed_game_update.rs compares their
-/// bodies. The extenders' seams on or off, with or without a reference, the action flags' and
-/// the menu mode test's answers either way.
+/// `005c4240` or a stand-in in its word, `OnActivate` `005ca3f0`, `OnAdd` `005ca200`): the typed
+/// runner reaches the handler the record names, as the translation does. The handlers go by
+/// address here (this file's world stands in for `00450ff0`, a game update member, so that family
+/// is not named); typed_game_update.rs compares their bodies. The extenders' seams on or off, with
+/// or without a reference, the action flags' and the menu mode test's answers either way.
 #[test]
 fn script_lines_evaluate_line_block_handlers() {
     Diff::new(entry!(

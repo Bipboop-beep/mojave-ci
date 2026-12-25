@@ -5677,8 +5677,7 @@ const SB_PTRS: u32 = SB + 0x780;
 const SB_HEAP: u32 = SB + 0x800;
 /// The vtable slots' stand-ins.
 const SB_FN: u32 = 0x00ff_a000;
-/// An extender's block routine in the extenders' code range, where JIP LN's `MenuMode` routine
-/// sits (it wrote it into the `MenuMode` record): not one of the exe's handlers.
+/// An extender's block routine in the extenders' code range: not one of the exe's handlers.
 const SB_ROUTINE: u32 = engine_core::extend::ROUTINE_BASE + 0x1100;
 /// The exe's block table (`g_eventBlockCommandInfos`, `0118e2f0`): the handler word (+0x18) of
 /// each of its 38 records, read from the exe. Types 13 and 14 have none; 28 and 29
@@ -6448,11 +6447,11 @@ fn block_outcome(handler: u32, seed: u32) -> BlockOutcome {
 
 /// REVIEW-1320 M1: the runner's in-place answer of the block record's word
 /// (`script_blocks::block_test`, on by default) with only the game update family on. For each of
-/// the 34 handlers of the exe's block table and an extender's routine (JIP LN's `MenuMode`
-/// routine's place), over the seeds: the handler's answer, the result's `double`, the stand-ins'
-/// marks and hash and the memory after are the translation's, which calls the word by address.
-/// Each table word's typed body runs as a direct call (the family is direct at its address); the
-/// routine goes by its address (its own mark).
+/// the 34 handlers of the exe's block table and an extender's routine, over the seeds: the
+/// handler's answer, the result's `double`, the stand-ins' marks and hash and the memory after are
+/// the translation's, which calls the word by address. Each table word's typed body runs as a
+/// direct call (the family is direct at its address); the routine goes by its address (its own
+/// mark).
 #[test]
 fn game_update_block_test_answers_the_table_in_place() {
     let mut words: Vec<u32> = Vec::new();

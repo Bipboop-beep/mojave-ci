@@ -10,5 +10,5 @@ description = "FalloutNV.exe translated function by function: the Gamebryo units
 engine-core = { path = "../engine-core" }
 
 [dev-dependencies]
-# `Engine::on_site_for_test` for the JIP game patch seams' tests (step 3.9).
+# The tests use the core's `native_draw::testing`.
 engine-core = { path = "../engine-core", features = ["test-support"] }
