@@ -14169,7 +14169,9 @@ fn barter_menu_do_enter_diff() {
 
 /// [`put_barter`] with one item in the vendor's list, whose tile is `Arg::Word`'s object. With `current`
 /// 0 no list is current yet, as when the mouse goes straight to an item: the menu then finds the side
-/// the item is on.
+/// the item is on (its virtual call that makes that side current is a stand-in, so the function ends
+/// there). Else the vendor's list is current and the item is its highlighted one, so the function goes
+/// on to the item's card and description.
 fn put_barter_vendor_item(e: &mut Engine, current: u32) {
     put_barter(e, 0);
     let me = arena::object(3);
@@ -14179,6 +14181,8 @@ fn put_barter_vendor_item(e: &mut Engine, current: u32) {
     e.mem.set_u32(me + 0xdc, item);
     e.mem.set_u32(me + 0xe0, 0);
     e.mem.set_u32(item, item_tile);
+    e.mem.set_u32(item + 4, arena::object(7));
+    e.mem.set_u32(me + 0xe8, item_tile);
     // The menu's own words at +4 and +8 read as a list end after one node, so a walk that starts at the
     // menu instead of its list stops with another answer, not never.
     e.mem.set_u32(me + 4, menu_tile);
