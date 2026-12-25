@@ -99,9 +99,7 @@
 //! function of the engine below.
 //!
 //! **xNVSE.** It wraps none of these functions. `TES::UpdateCurrentGridCell` (`00452580`) stays by
-//! address. xNVSE calls `Script::Run` (`005ac1e0`) by address. Its `DisablePlayerControlsAlt` is
-//! read where the translations read it (the control flags' test `005a03f0` and the update's control
-//! tests).
+//! address. xNVSE calls `Script::Run` (`005ac1e0`) by address.
 //!
 //! **Which threads.** The script pass and the passes over the cells run on main; the grid's
 //! managed-node steps run under the world manager's step (`00453550`), and a reference's script run

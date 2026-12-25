@@ -219,8 +219,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
     ("bLODFixesInstalled", "Full distant LOD", "Distant buildings and objects made with LOD generators draw whole, not only the first part of each block, as with LOD Fixes and Improvements."),
     ("bDirectFiles", "More mods and larger files", "The game reads its files directly, without its limits of about 140 plugins and 2 GB for a file or an archive."),
-    ("bNVSERefReload", "Script variable reuse fix", "A mod's script that puts another object into a reference variable uses the new one, as with xNVSE; off, it can get the old one again, as in the original."),
-    ("bNVSEVarSearch", "Script number variable fix", "A script that reads a number variable always looks it up, as with xNVSE; off, it can read an old one the game remembers, as in the original."),
     ("bHavokRefCounts", "No physics wait", "The game no longer waits for the physics step to end each time it takes up or lets go of a physics object, so frames stall less. Still being checked."),
 ];
 
@@ -332,7 +330,7 @@ fn words_of(key: &str, max: usize) -> String {
     }
     let mut out = String::new();
     for (i, w) in words.iter().enumerate() {
-        // A word in capitals (NVSE, LOD) stays as it is; the others in small letters after the first.
+        // A word in capitals (LOD, AI) stays as it is; the others in small letters after the first.
         let caps = w.chars().filter(char::is_ascii_uppercase).count() > 1;
         let w = if i == 0 || caps {
             w.clone()
@@ -1630,7 +1628,10 @@ mod tests {
             None
         );
         assert_eq!(words_of("bCellEntryWait", LABEL_MAX), "Cell entry wait");
-        assert_eq!(words_of("bNVSERefReload", LABEL_MAX), "NVSE ref reload");
+        assert_eq!(
+            words_of("bLODFixesInstalled", LABEL_MAX),
+            "LOD fixes installed"
+        );
         assert_eq!(
             words_of("bTheVeryLongKeyNameThatGoesOnAndOnPastTheRow", LABEL_MAX),
             "The very long key name that"

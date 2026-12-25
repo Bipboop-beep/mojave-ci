@@ -1010,14 +1010,6 @@ pub fn script_show_sleep_wait_menu(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if second == 1 {
-        let alt = e.controls_alt();
-        if alt != 0 {
-            use engine_core::extend::controls_alt::{SLEEP, WAIT};
-            let flag = if first != 0 { SLEEP } else { WAIT };
-            if alt & flag != 0 {
-                return true;
-            }
-        }
         let player = commands::player(e).addr();
         typed_call!(
             crate::ai::FAMILY,

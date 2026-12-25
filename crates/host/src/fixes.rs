@@ -40,8 +40,6 @@ pub static FIXES: &[Fix] = &[
     crate::mod_fit_worn::FIX,
     crate::fader_cover::FIX,
     crate::topic_index::FIX,
-    SCRIPT_REFERENCE_RELOAD,
-    SCRIPT_VARIABLE_SEARCH,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,
     LOAD_STEPS,
@@ -367,38 +365,6 @@ fn install_shader_warm(e: &mut Engine) {
     engine_platform::d3d9real::want_shader_warm(e, true);
 }
 
-/// xNVSE's `kResolveRefVarPatchAddr` (`005ac530`, `Hook_Script_Init`): the game keeps the last
-/// reference a script looked up (script, index, locals) and answers it again without reading the
-/// variable, so a script that has assigned another form since gets the old one. xNVSE makes the
-/// lookup read the variable each time. It changes the game's own scripts too, so it is a row.
-pub const SCRIPT_REFERENCE_RELOAD: Fix = Fix {
-    name: "script references read again after an assignment",
-    env: "NV_NVSE_REF_RELOAD",
-    addresses: &[],
-    summary: "a script that assigns another form to a reference variable gets the new form at its next use, as with xNVSE; the game can answer the old one",
-    install: install_script_reference_reload,
-};
-
-fn install_script_reference_reload(e: &mut Engine) {
-    e.enable_script_reference_cache_fix();
-}
-
-/// xNVSE's `kResolveNumericVarPatchAddr` (`005a9168`, `Hook_Script_Init`): the game keeps the
-/// address of the last number variable a script read (locals, id) and reads through it again, also
-/// when the locals' list has another variable under that id since. xNVSE makes the lookup search
-/// the list each time ("causes issues with function scripts").
-pub const SCRIPT_VARIABLE_SEARCH: Fix = Fix {
-    name: "script variables searched for on every read",
-    env: "NV_NVSE_VAR_SEARCH",
-    addresses: &[],
-    summary: "a script that reads a number variable gets the one its variable list holds now, as with xNVSE; the game can read the one it remembers from the last read, which may be gone",
-    install: install_script_variable_search,
-};
-
-fn install_script_variable_search(e: &mut Engine) {
-    e.enable_script_variable_cache_fix();
-}
-
 /// The world's draw on a thread of its own (step 2; EXPERIMENTAL, off in every preset, [`OFF_IN_EVERY_PRESET`]):
 /// the world pass posts the world draw (`00b6ba20` and `00b6b930`) to a drawing thread and joins it at the next
 /// frame's start, before the controls are read, or earlier where the frame's tail reaches what the draw uses
@@ -474,8 +440,6 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
 const NO_ADDRESS: &[&str] = &[
     crate::uncap::MENU_FIX.name,
     crate::lod_fixes::FIX.name,
-    SCRIPT_REFERENCE_RELOAD.name,
-    SCRIPT_VARIABLE_SEARCH.name,
     SHADER_WARM.name,
     DEAD_LIGHTS.name,
     THREAD_HEAP.name,
@@ -1892,32 +1856,6 @@ pub(crate) mod tests {
             line.ends_with(&format!(", frame limit 90; threads {PLAY_THREADS}")),
             "{line}"
         );
-    }
-
-    /// Script references are read again in the fixes preset only.
-    #[test]
-    fn the_reference_reload_is_a_row_of_the_fixes_preset() {
-        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
-            .unwrap()
-            .is_on(&SCRIPT_REFERENCE_RELOAD));
-        assert!(!Choice::vanilla().is_on(&SCRIPT_REFERENCE_RELOAD));
-        let mut e = Engine::new();
-        assert!(!e.script_reference_cache_fix());
-        (SCRIPT_REFERENCE_RELOAD.install)(&mut e);
-        assert!(e.script_reference_cache_fix());
-    }
-
-    /// Number variables are searched for on every read in the fixes preset only.
-    #[test]
-    fn the_variable_search_is_a_row_of_the_fixes_preset() {
-        assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes")]))
-            .unwrap()
-            .is_on(&SCRIPT_VARIABLE_SEARCH));
-        assert!(!Choice::vanilla().is_on(&SCRIPT_VARIABLE_SEARCH));
-        let mut e = Engine::new();
-        assert!(!e.script_variable_cache_fix());
-        (SCRIPT_VARIABLE_SEARCH.install)(&mut e);
-        assert!(e.script_variable_cache_fix());
     }
 
     /// Freeze the three owners at their second lock. Try rather than block so the vanilla

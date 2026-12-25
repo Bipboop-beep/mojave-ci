@@ -12051,17 +12051,6 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
             group = queued_attack_group(e, this, anim0, weapon, group);
             break 'select;
         }
-        // xNVSE's `PreventRememberingAttackInputs` (a jump at 009489fb, the press check): with the
-        // mods' attacking disabled and the weapon out, straight to 00949676, the release handling,
-        // so no press or hold is remembered.
-        let alt = e.controls_alt();
-        if alt != 0
-            && alt & engine_core::extend::controls_alt::ATTACKING != 0
-            && process_flag(e, this, 0x454)
-        {
-            released_attack(e, this, input, anim0, weapon, &mut ready);
-            break 'select;
-        }
         if button_state(e, input, 4, 1) && e.mem.u8(ATTACK_BUTTON_LATCH) == 0 {
             if !process_flag(e, this, 0x454) {
                 let bits = typed_call!(
@@ -12393,25 +12382,14 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
                 group = 0xa9;
             }
         }
-        // xNVSE's `PreventFiring` (the call at 00949cf1): with the mods' attacking disabled the
-        // attack does not start.
-        let alt = e.controls_alt();
-        let started = if alt != 0 && alt & engine_core::extend::controls_alt::ATTACKING != 0 {
-            false
-        } else {
-            typed_call!(
-                crate::ai::FAMILY,
-                0x0089_3a40,
-                crate::ai::actor_p3::actor_start_attack(
-                    e,
-                    crate::word_as(this),
-                    crate::word_as(group)
-                )
-            )
-            .into_ret()
-            .u8()
-                != 0
-        };
+        let started = typed_call!(
+            crate::ai::FAMILY,
+            0x0089_3a40,
+            crate::ai::actor_p3::actor_start_attack(e, crate::word_as(this), crate::word_as(group))
+        )
+        .into_ret()
+        .u8()
+            != 0;
         if started
             && weapon != 0
             && (typed_call!(

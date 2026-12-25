@@ -36,31 +36,6 @@ const _: () = assert!(
         && ROUTINE_BASE < crate::mem::EXTENDER_CODE.end
 );
 
-/// xNVSE's `TogglePlayerControlsAlt::DisabledControlsFlags` (`PluginAPI.h`): the bits of
-/// [`Engine::controls_alt`].
-pub mod controls_alt {
-    pub const MOVEMENT: u32 = 1 << 0;
-    pub const LOOKING: u32 = 1 << 1;
-    pub const PIPBOY: u32 = 1 << 2;
-    pub const FIGHTING: u32 = 1 << 3;
-    pub const POV: u32 = 1 << 4;
-    pub const ROLLOVER_TEXT: u32 = 1 << 5;
-    pub const SNEAKING: u32 = 1 << 6;
-    /// `kVanillaFlags`: the seven controls the game's own byte (`PlayerCharacter +0x680`) has.
-    pub const VANILLA: u32 = 0x7f;
-    pub const ATTACKING: u32 = 1 << 7;
-    pub const ENTER_VATS: u32 = 1 << 8;
-    pub const JUMPING: u32 = 1 << 9;
-    pub const AIMING_OR_BLOCKING: u32 = 1 << 10;
-    pub const RUNNING: u32 = 1 << 11;
-    pub const SLEEP: u32 = 1 << 12;
-    pub const WAIT: u32 = 1 << 13;
-    pub const FAST_TRAVEL: u32 = 1 << 14;
-    pub const RELOAD: u32 = 1 << 15;
-    /// `kAllFlags`.
-    pub const ALL: u32 = 0xffff;
-}
-
 /// Who may own a wrap or a seam handler, in the order they run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Owner {
@@ -611,20 +586,11 @@ pub(crate) struct ExtendState {
     pub(crate) active: std::collections::HashMap<u32, Vec<Active>>,
     pub(crate) sites: crate::engine::AddrMap<u32, SiteHandlers>,
     pub(crate) tables: ScriptTables,
-    /// xNVSE's `TogglePlayerControlsAlt::g_disabledControls` (`Hooks_Gameplay.cpp`): the controls
-    /// the mods disabled with `DisablePlayerControlsAlt`, one word for the whole game (every real
-    /// thread's engine shares it). The translated functions xNVSE patches read it with one load
-    /// ([`Engine::controls_alt`]) and with 0 run the exe's path; `nvse` writes it.
-    pub(crate) controls_alt: std::sync::Arc<std::sync::atomic::AtomicU32>,
     /// xNVSE's fixes of the game's own `set`/`if` expression code (`Hook_Script_Init`): the guest
     /// address of its token buffer (`s_ExpressionParserAltBuffer`, 0x500 bytes) once installed,
     /// 0 without it ([`Engine::expression_alt_buffer`]). Set before the threads start, copied to
     /// each thread's engine.
     pub(crate) expression_alt_buffer: u32,
-    /// xNVSE's reference-cache fix (005AC530); set before thread engines are copied.
-    pub(crate) script_reference_cache_fix: bool,
-    /// xNVSE's numeric variable cache fix (005A9168); set before thread engines are copied.
-    pub(crate) script_variable_cache_fix: bool,
     /// Keep a repair menu's current item alive across inventory rebuilds.
     repair_target_guard: bool,
 }
@@ -645,10 +611,7 @@ impl ExtendState {
             active: std::collections::HashMap::new(),
             sites: Default::default(),
             tables: ScriptTables::default(),
-            controls_alt: Default::default(),
             expression_alt_buffer: 0,
-            script_reference_cache_fix: false,
-            script_variable_cache_fix: false,
             repair_target_guard: false,
         }
     }
@@ -673,10 +636,7 @@ impl ExtendState {
             active: std::collections::HashMap::new(),
             sites: self.sites.clone(),
             tables: self.tables,
-            controls_alt: self.controls_alt.clone(),
             expression_alt_buffer: self.expression_alt_buffer,
-            script_reference_cache_fix: self.script_reference_cache_fix,
-            script_variable_cache_fix: self.script_variable_cache_fix,
             repair_target_guard: self.repair_target_guard,
         }
     }
@@ -1151,24 +1111,6 @@ impl Engine {
         None
     }
 
-    /// xNVSE's `g_disabledControls` ([`ExtendState`]): the player controls the mods disabled with
-    /// `DisablePlayerControlsAlt` (xNVSE's `TogglePlayerControlsAlt` flags), 0 when none. The
-    /// translated functions xNVSE patches for them read it here, one load, and with 0 run the
-    /// exe's path untouched.
-    #[inline]
-    pub fn controls_alt(&self) -> u32 {
-        self.extend
-            .controls_alt
-            .load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// Sets [`Engine::controls_alt`] (the built-in xNVSE's commands).
-    pub fn set_controls_alt(&self, flags: u32) {
-        self.extend
-            .controls_alt
-            .store(flags, std::sync::atomic::Ordering::Relaxed);
-    }
-
     /// xNVSE's two fixes of the game's own expression code, when the built-in xNVSE installed
     /// them (`Hook_Script_Init`), else 0: the address of the 0x500-byte token buffer
     /// (`s_ExpressionParserAltBuffer`) that `CExpression`'s infix-to-postfix conversion
@@ -1186,32 +1128,6 @@ impl Engine {
     /// start).
     pub fn set_expression_alt_buffer(&mut self, buffer: u32) {
         self.extend.expression_alt_buffer = buffer;
-    }
-
-    /// Whether xNVSE's stale reference fix is on (005AC530, `Hook_Script_Init`; the host's row
-    /// `NV_NVSE_REF_RELOAD`).
-    /// The game's reference lookup reloads the form from the local even on repeated lookups.
-    #[inline]
-    pub fn script_reference_cache_fix(&self) -> bool {
-        self.extend.script_reference_cache_fix
-    }
-
-    /// Enables [`Engine::script_reference_cache_fix`] before the game starts its threads.
-    pub fn enable_script_reference_cache_fix(&mut self) {
-        self.extend.script_reference_cache_fix = true;
-    }
-
-    /// Whether xNVSE's stale numeric variable fix is on (005A9168, `Hook_Script_Init`; the host's
-    /// row `NV_NVSE_VAR_SEARCH`).
-    /// The game's variable lookup searches the locals' list even on repeated lookups.
-    #[inline]
-    pub fn script_variable_cache_fix(&self) -> bool {
-        self.extend.script_variable_cache_fix
-    }
-
-    /// Enables [`Engine::script_variable_cache_fix`] before the game starts its threads.
-    pub fn enable_script_variable_cache_fix(&mut self) {
-        self.extend.script_variable_cache_fix = true;
     }
 
     /// Enables the repair target crash fix for this run, before the game threads start.
@@ -1743,30 +1659,6 @@ mod tests {
         let mut t = engine();
         t.extend = e.extend.for_thread();
         assert_eq!(t.expression_alt_buffer(), 0x7f10_0000);
-    }
-
-    /// xNVSE's reference-cache fix: off until its row switches it on, then on for a real thread's
-    /// engine too.
-    #[test]
-    fn the_script_reference_cache_fix_reaches_the_threads() {
-        let mut e = engine();
-        assert!(!e.script_reference_cache_fix());
-        e.enable_script_reference_cache_fix();
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert!(t.script_reference_cache_fix());
-    }
-
-    /// The same for xNVSE's numeric variable cache fix, which is a switch of its own.
-    #[test]
-    fn the_script_variable_cache_fix_reaches_the_threads() {
-        let mut e = engine();
-        assert!(!e.script_variable_cache_fix());
-        e.enable_script_variable_cache_fix();
-        assert!(!e.script_reference_cache_fix());
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert!(t.script_variable_cache_fix());
     }
 
     /// The real seam table names the sites of ADR-0016 §12 for `nvse`.

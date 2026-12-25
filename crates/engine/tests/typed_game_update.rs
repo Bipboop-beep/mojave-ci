@@ -13,7 +13,6 @@
 //! translations' calls (`ignore_calls`).
 
 use engine as _;
-use engine_core::extend::controls_alt;
 use engine_core::prelude::*;
 use engine_core::real_threads::registered_behind_lock;
 use engine_core::typed::diff::{Diff, Input};
@@ -4348,27 +4347,16 @@ fn game_update_player_update_waits_reaches_both_answers() {
     }
 }
 
-// ---- The extenders in the player's update, and the controls it tests.
+// ---- The controls the player's update tests.
 
-/// The extender cases of [`pressed_world`]: xNVSE's disabled controls.
-const PW_EXTENDERS: &[u32] = &[
-    0,
-    controls_alt::RUNNING,
-    controls_alt::AIMING_OR_BLOCKING,
-    controls_alt::JUMPING,
-    controls_alt::WAIT,
-    controls_alt::ENTER_VATS,
-    controls_alt::VANILLA,
-];
-static PW_EXTENDER_CASES: [u32; 7] = [0, 1, 2, 3, 4, 5, 6];
 const PW_PRESSED_SEEDS: &[u32] = &[1, 2, 3, 4, 5, 6, 7, 8];
 
 /// The pressed world: [`activation_world`] for `seed`, not under control and let through, with a
 /// reference under the crosshair (`00703350`) whose activate entry points list something in half
 /// the worlds (`005e58f0`), a gamepad in another quarter, and the aim (6), attack (7), jump (0xc), wait (0xf), V.A.T.S. (0x10) and ammo
 /// swap (0x12) controls bound to keys 0x20 to 0x25, each down or not, and pressed or held, by the
-/// seed. `ext` disables the controls [`PW_EXTENDERS`] says. Answers the player.
-fn pressed_world(e: &mut Engine, seed: u32, ext: u32) -> u32 {
+/// seed. Answers the player.
+fn pressed_world(e: &mut Engine, seed: u32) -> u32 {
     let p = activation_world(e, seed, 0, 0);
     // Not busy (slots 0x230, 0x4bc, the word +0x108), not grabbing (+0x63c); nothing in the second
     // activation's way (`00568680`, the reference's slot 0x224, the distance tests `00885520`, a
@@ -4415,52 +4403,67 @@ fn pressed_world(e: &mut Engine, seed: u32, ext: u32) -> u32 {
     e.mem.set_u8(c + 0x1b94 + 0x1c + 9, 0xff);
     e.mem.set_u8(c + 0x18f8 + 0x26, 0);
     e.mem.set_u8(c + 0x19f8 + 0x26, 0);
-    e.set_controls_alt(PW_EXTENDERS[ext as usize]);
     p
 }
 
-/// The player's update with xNVSE's disabled controls one by one (running, aiming, jumping,
-/// waiting, V.A.T.S., the vanilla bits); the attack hold.
+/// The player's update with its controls pressed or held; the attack hold.
 #[test]
-fn game_update_player_update_extenders() {
+fn game_update_player_update_pressed_controls() {
     Diff::new(entry!(0x0093_e860, player::update(u32, f32)))
         .players()
-        .inputs(&[Input::Of(PW_PRESSED_SEEDS), Input::Of(&PW_EXTENDER_CASES)])
+        .inputs(&[Input::Of(PW_PRESSED_SEEDS)])
         .setup(|e, case| {
-            let p = pressed_world(e, case.word(0), case.word(1));
+            let p = pressed_world(e, case.word(0));
             vec![p, 0x3d88_8889]
         })
         .run()
         .assert_same();
 }
 
-/// The pressed world reaches the extenders' arms, on the translation: each extender case
-/// changes what some seed's update calls (so its arm is reached and read), and the
-/// attack hold (`008a6840` or `00474a80`) is reached.
+/// The pressed world reaches the update's control tests, on the translation: letting a control go
+/// (its key unbound; for running, always run off) or disabling the controls (the player's flags at
+/// +0x680) changes what some seed's update calls, and the attack hold (`008a6840` or `00474a80`)
+/// is reached.
 #[test]
-fn game_update_player_update_extenders_reach_their_arms() {
-    let run = |seed: u32, ext: u32| -> (u32, bool) {
-        let mut e = Engine::new_untyped_for_test();
-        let p = pressed_world(&mut e, seed, ext);
-        e.call(0x0093_e860, &[p, 0x3d88_8889]);
-        (
-            e.mem.u32(HASH),
-            pw_seen(&e, 0x008a_6840) || pw_seen(&e, 0x0047_4a80),
-        )
-    };
-    let runs: Vec<Vec<(u32, bool)>> = (0..PW_EXTENDERS.len() as u32)
-        .map(|ext| PW_PRESSED_SEEDS.iter().map(|&s| run(s, ext)).collect())
-        .collect();
-    let mut missed = vec![];
-    if !runs[0].iter().any(|r| r.1) {
-        missed.push("the attack hold".to_string());
+fn game_update_player_update_pressed_controls_reach_their_tests() {
+    fn unbind(e: &mut Engine, control: u32) {
+        e.mem.set_u8(PW_CONTROLS + 0x1b94 + control, 0xff);
     }
-    for (ext, cases) in runs.iter().enumerate().skip(1) {
-        if !cases.iter().zip(&runs[0]).any(|(r, off)| r.0 != off.0) {
-            missed.push(format!("extender case {ext} changes nothing"));
+    type Change = fn(&mut Engine, u32);
+    const CHANGES: &[(&str, Change)] = &[
+        ("running", |e, p| e.mem.set_u8(p + 0x651, 0)),
+        ("aiming", |e, _| unbind(e, 6)),
+        ("jumping", |e, _| unbind(e, 0xc)),
+        ("waiting", |e, _| unbind(e, 0xf)),
+        ("V.A.T.S.", |e, _| unbind(e, 0x10)),
+        ("the control flags", |e, p| e.mem.set_u8(p + 0x680, 0x7f)),
+    ];
+    let run = |change: Change| -> Vec<(u32, bool)> {
+        PW_PRESSED_SEEDS
+            .iter()
+            .map(|&seed| {
+                let mut e = Engine::new_untyped_for_test();
+                let p = pressed_world(&mut e, seed);
+                change(&mut e, p);
+                e.call(0x0093_e860, &[p, 0x3d88_8889]);
+                (
+                    e.mem.u32(HASH),
+                    pw_seen(&e, 0x008a_6840) || pw_seen(&e, 0x0047_4a80),
+                )
+            })
+            .collect()
+    };
+    let pressed = run(|_, _| {});
+    let mut missed = vec![];
+    if !pressed.iter().any(|r| r.1) {
+        missed.push("the attack hold");
+    }
+    for &(control, change) in CHANGES {
+        if !run(change).iter().zip(&pressed).any(|(r, p)| r.0 != p.0) {
+            missed.push(control);
         }
     }
-    assert!(missed.is_empty(), "{missed:?}");
+    assert!(missed.is_empty(), "not reached: {missed:?}");
 }
 
 /// The player's step answered in place: with the player's slot 0x2f8 holding
@@ -4795,13 +4798,9 @@ fn game_update_readers() {
         .inputs(&[
             Input::Of(&[0, 1, 0x10, 0x40, 0x7f, 0x80]),
             Input::Of(&[1, 2, 3, 4]),
-            // xNVSE's disabled controls: none, running only (not a vanilla bit), the vanilla bits,
-            // one of them, the others.
-            Input::Of(&[0, 0x800, 0x7f, 0x10, 0x2700]),
         ])
         .setup(|e, case| {
             let p = player_world(e, case.word(1));
-            e.set_controls_alt(case.word(2));
             vec![p, case.word(0)]
         })
         .run()
@@ -4885,29 +4884,6 @@ fn game_update_direct_bodies_are_not_wrapped() {
         inside.is_empty(),
         "seams inside bodies answered in place or called directly (seam, body): {inside:08x?}"
     );
-    // The extenders' patches no table holds, inside a body of this family, and the typed body's
-    // stand-in for each: xNVSE's `ModifyPlayerControlFlags` (a jump at `005a03f7`, in the
-    // control flags' test `005a03f0`) is modelled by the mods' disabled controls
-    // (`Engine::controls_alt`), which the typed body reads.
-    const UNLISTED_PATCHES: &[(u32, u32, &str)] = &[(0x005a_03f7, 0x005a_03f0, "controls_alt()")];
-    let readers = include_str!("../../engine-typed/src/game_update/readers.rs");
-    for &(patch, body, model) in UNLISTED_PATCHES {
-        assert!(
-            direct.contains(&body),
-            "{body:08x} (xNVSE's patch {patch:08x}) is no longer this family's body: drop the row"
-        );
-        let start = readers
-            .find(&format!("// Typed from {body:08x}"))
-            .unwrap_or_else(|| panic!("{body:08x}'s typed body is not in readers.rs"));
-        let rest = &readers[start..];
-        let end = rest[1..]
-            .find("// Typed from ")
-            .map_or(rest.len(), |n| n + 1);
-        assert!(
-            rest[..end].contains(model),
-            "{body:08x}'s typed body no longer reads {model}, the stand-in for {patch:08x}"
-        );
-    }
 }
 
 /// The quick keys' toggle (control 0xe) with a state and the flags' bit 3 set: the bit cleared and

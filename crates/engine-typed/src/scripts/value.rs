@@ -94,9 +94,7 @@ fn take_u8(e: &Engine, code: u32, offset: u32) -> u8 {
 pub fn get_variable(e: &mut Engine, this: Ptr, id: u32, script: Ptr) -> f64 {
     let tls = e.tls();
     let mut variable = 0u32;
-    // xNVSE 6.4.9, `Hook_Script_Init` (005A9168): always search the list.
-    if !e.script_variable_cache_fix()
-        && e.mem.u32(tls + TLS_LAST_LOCALS) == this.addr()
+    if e.mem.u32(tls + TLS_LAST_LOCALS) == this.addr()
         && e.mem.u32(tls + TLS_LAST_VARIABLE_ID) == id
     {
         variable = e.mem.u32(tls + TLS_LAST_VARIABLE);
@@ -144,9 +142,7 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
         return 0;
     }
     let tls = e.tls();
-    // xNVSE 6.4.9, `Hook_Script_Init` (005AC530): always take the cache-miss path.
-    if !e.script_reference_cache_fix()
-        && e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr()
+    if e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr()
         && e.mem.u32(tls + TLS_LAST_REF_INDEX) == index
         && e.mem.u32(tls + TLS_LAST_REF_LOCALS) == locals
     {
