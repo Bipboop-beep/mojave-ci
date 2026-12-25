@@ -1010,17 +1010,17 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     e.with_stack(0x80, |e, buffer| {
         show_item_line(e, this, item, fraction, 0x54, buffer);
     });
-    let tile = e.mem.u32(base + 0x50);
-    let after = e.call(TILE_GET_FLOAT, &args![tile, 0x1004u32]).f64();
-    let tile = e.mem.u32(base + 0x3c);
-    let before = e.call(TILE_GET_FLOAT, &args![tile, 0x1004u32]).f64();
+    let tile50 = e.mem.u32(base + 0x50);
+    let after = e.call(TILE_GET_FLOAT, &args![tile50, 0x1004u32]).f64();
+    let tile3c = e.mem.u32(base + 0x3c);
+    let before = e.call(TILE_GET_FLOAT, &args![tile3c, 0x1004u32]).f64();
     let condition_gain = x87_store32(x87_mul(x87_sub(after, before), hundred));
     let value_trait = e.global::<u32>(VALUE_TRAIT_011DA7E8);
-    let tile = e.mem.u32(base + 0x54);
-    let after = e.call(TILE_GET_FLOAT, &args![tile, value_trait]).f64();
+    let tile54 = e.mem.u32(base + 0x54);
+    let after = e.call(TILE_GET_FLOAT, &args![tile54, value_trait]).f64();
     let value_trait = e.global::<u32>(VALUE_TRAIT_011DA7E8);
-    let tile = e.mem.u32(base + 0x40);
-    let before = e.call(TILE_GET_FLOAT, &args![tile, value_trait]).f64();
+    let tile40 = e.mem.u32(base + 0x40);
+    let before = e.call(TILE_GET_FLOAT, &args![tile40, value_trait]).f64();
     let value_gain = x87_store32(x87_sub(after, before));
     let condition_gain = x87_store32(
         e.call(
@@ -1046,8 +1046,8 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
             &args![text, 0x40u32, PERCENT_FORMAT_010734B0, whole],
         );
         e.call(APPEND, &args![text, 0x40u32, PERCENT_TEXT]);
-        let tile = e.mem.u32(base + 0x44);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
+        let tile44 = e.mem.u32(base + 0x44);
+        e.call(TILE_SET_STRING, &args![tile44, 0xfc4u32, text, 1u32]);
         let whole = e
             .call(FTOL2, &args![x87_add(x87_load32(value_gain), half)])
             .u32();
@@ -1055,8 +1055,8 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
             FORMAT,
             &args![text, 0x40u32, PERCENT_FORMAT_010734B0, whole],
         );
-        let tile = e.mem.u32(base + 0x48);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
+        let tile48 = e.mem.u32(base + 0x48);
+        e.call(TILE_SET_STRING, &args![tile48, 0xfc4u32, text, 1u32]);
     });
     let cost_trait = e.global::<u32>(REPAIR_COST_TRAIT_011DA7E4);
     let cost = e.call(TILE_GET_FLOAT, &args![tile, cost_trait]).f64();
@@ -1064,8 +1064,8 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     e.with_stack(0x40, |e, text| {
         let format = e.call(SETTING_STRING, &args![SETTING_011D3CF4]).u32();
         e.call(FORMAT, &args![text, 0x40u32, format, cost]);
-        let tile = e.mem.u32(base + 0x58);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
+        let tile58 = e.mem.u32(base + 0x58);
+        e.call(TILE_SET_STRING, &args![tile58, 0xfc4u32, text, 1u32]);
     });
     let can_repair = e.global::<u32>(CAN_REPAIR_TRAIT_011DA7DC);
     let alpha = if e.call(TILE_IS_TRUE, &args![tile, can_repair]).bool() {
