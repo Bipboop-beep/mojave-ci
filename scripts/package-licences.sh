@@ -10,14 +10,15 @@
 #   sh scripts/package-licences.sh --folders CRATES  the path crates' folders (the workspace's and
 #                                                    vendor/), as cargo tree gave them, a line each
 #
-# The checks:
+# The checks (Cargo.lock is also script-extender/Cargo.lock, that of app/nv-viewer-se, if it is there):
 # - every package of Cargo.lock comes from crates.io (source "registry+"): there is no rule yet for
 #   a crate from Git or another source, so such a crate is refused;
 # - THIRD-PARTY-NOTICES.txt has an entry `NAME VERSION` for each crates.io package of Cargo.lock;
 # - every crates.io crate of the program has its folder distribution/licenses/NAME-VERSION;
 # - none of the program's crates is the script extender (nvse) or one of its plugins (jip,
 #   johnnyguitar, uio): a package is the game alone. All four are gone from the repository and
-#   stay refused. A crate is one of them by its name, and a path crate also by a
+#   stay refused. (script-extender, the crate of the Linux package's app/nv-viewer-se, is none of
+#   them.) A crate is one of them by its name, and a path crate also by a
 #   name that starts with one of those four and "-" or "_" (nvse-core), or by a folder on its
 #   path inside the repository that is named so (crates/nvse, crates/nvse/core,
 #   crates/nvse-core), under any name;
@@ -62,7 +63,7 @@ trap 'exit 1' HUP INT TERM
 
 # Cargo.lock's packages with a source: crates.io's own, or refused.
 [ -f Cargo.lock ] || { problem "no Cargo.lock here (run from the repository's root)"; exit 1; }
-tr -d '\r' <Cargo.lock | awk '
+{ cat Cargo.lock; [ ! -f script-extender/Cargo.lock ] || cat script-extender/Cargo.lock; } | tr -d '\r' | awk '
     /^\[\[package\]\]/ { name = ""; version = "" }
     /^name = / { name = $3 }
     /^version = / { version = $3 }

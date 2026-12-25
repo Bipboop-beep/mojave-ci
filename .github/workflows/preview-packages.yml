@@ -142,10 +142,11 @@ jobs:
         run: rustup toolchain install
       # The sound output (cpal's ALSA backend) links libasound: its development files and
       # pkg-config to build; its run-time library is in distribution/unix/libraries.txt, which
-      # play.sh checks before a start.
+      # play.sh checks before a start. app/nv-viewer-se builds its Windows part with
+      # i686-w64-mingw32-gcc.
       - name: Install the Linux build packages
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev gcc-mingw-w64-i686
       # Compiling engine-typed takes more than the runner's memory (21.7 GB, measured in the fork).
       - name: Add 16 GB of swap
         if: runner.os == 'Linux'

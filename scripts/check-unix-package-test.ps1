@@ -68,6 +68,8 @@ $crashText = "# made up for the test`nhttps://0123abcd@o1.ingest.example.org/42`
 [System.IO.File]::WriteAllText($crashFile, $crashText)
 # The launcher: a program too, compared with the game as nv-viewer is.
 $launcher = [byte[]](0x7f, 0x45, 0x4c, 0x46) + (Bytes 55 20000)
+# The Linux package's program of the experimental script extender mode.
+$extender = [byte[]](0x7f, 0x45, 0x4c, 0x46) + (Bytes 77 10000)
 # The stand-in for gh: `gh auth status` ends with FAKE_GH_AUTH; anything else prints FAKE_GH_JSON's file.
 $fakeGh = Join-Path $Scratch 'fake-gh.cmd'
 [System.IO.File]::WriteAllText($fakeGh, "@echo off`r`nif `"%1`"==`"auth`" exit /b %FAKE_GH_AUTH%`r`ntype `"%FAKE_GH_JSON%`"`r`nexit /b 0`r`n")
@@ -101,6 +103,9 @@ function Defaults {
     # The package's crash-reports.txt ($null: none).
     $script:crash = $null
     $script:crashName = 'crash-reports.txt'
+    # A Linux package's app/nv-viewer-se ($null: none), and its SHA256 in BUILD.txt ('': its own).
+    $script:se = $extender
+    $script:seSum = ''
     # A Windows ZIP instead of a .tar.gz.
     $script:windows = $false
     # The check run without -Checker, with the stand-in for cargo.
@@ -114,10 +119,12 @@ function Windows([string]$packageName) {
     $script:answer.workflowName = 'Preview package (Windows)'
     $script:readme = "mojave-ci Windows preview`r`n`r`nWhat works`r`n----------`r`nThe whole game runs.`r`nA second line of it.`r`n`r`nNot this paragraph.`r`n"
 }
+$macTestName = 'mojave-ci-preview-macos-arm64-test'
 $winTestName = 'mojave-ci-preview-2026-12-18.1-windows-x64-test'
 $winReleaseName = 'mojave-ci-preview-2026-12-18.1-windows-x64'
 
-# A made-up package: CASE's folder with play.sh, mojave-ci, app/nv-viewer (PROGRAM's bytes), BUILD.txt and
+# A made-up package: CASE's folder with play.sh, mojave-ci, app/nv-viewer (PROGRAM's bytes), for
+# Linux app/nv-viewer-se ($se's bytes), BUILD.txt and
 # $crash's crash-reports.txt (for Windows: Play.exe and app\FalloutNV.exe, no play.sh), named $name,
 # archived (with $extra's entries too) as a .tar.gz (for Windows a .zip) with its .sha256; then
 # check-unix-package.ps1 on it, the stand-in gh answering $answer (headSha: the commit unless the case
@@ -135,6 +142,12 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
     if ($programSum -eq '') { $programSum = Sha $exe }
     $launcherFile = Join-Path $package $(if ($script:windows) { 'Play.exe' } else { 'mojave-ci' })
     [System.IO.File]::WriteAllBytes($launcherFile, $launcher)
+    $seLines = @()
+    if ($name -match 'linux-x86_64' -and $null -ne $script:se) {
+        $seFile = Join-Path $package 'app/nv-viewer-se'
+        [System.IO.File]::WriteAllBytes($seFile, $script:se)
+        $seLines = @("app/nv-viewer-se SHA256: $(if ($script:seSum -eq '') { Sha $seFile } else { $script:seSum })")
+    }
     if ($script:windows) {
         # As package-playtest.ps1 writes it: CRLF, the SHA256s in upper case, the Play.exe line.
         $build = @("mojave-ci Windows preview 2026-12-18.1", "Source commit: $commit", "app\FalloutNV.exe SHA256: $($programSum.ToUpperInvariant())",
@@ -146,7 +159,7 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
         & $tar -a -cf $archive -C $dir $name $script:extra 2>$null
         $ErrorActionPreference = 'Stop'
     } else {
-        $build = @("mojave-ci linux-x86_64 preview test", "Source commit: $commit", "app/nv-viewer SHA256: $programSum",
+        $build = @("mojave-ci linux-x86_64 preview test", "Source commit: $commit", "app/nv-viewer SHA256: $programSum") + $seLines + @(
             "mojave-ci SHA256: $(Sha $launcherFile)",
             "Platform: linux-x86_64 (x86_64-unknown-linux-gnu), Cargo profile release", $built,
             "Source: https://github.com/$repository/tree/$commit")
@@ -204,8 +217,9 @@ Check "P CHECKED.txt names the commit" ($text.Contains("Source commit: $onMain")
 Check "P CHECKED.txt links the source in origin's repository" ($text.Contains("https://github.com/$repository/tree/$onMain)"))
 Check "P CHECKED.txt names the system it was checked on" ($text -match "Checked on [0-9-]{10} by the project, on $system, with package-check --game --max-run 4096 against")
 Check "P CHECKED.txt has the program's line" ($text -match 'nv-viewer: 30004 bytes, shares 0 runs .* longest 0')
+Check "P CHECKED.txt has the script extender program's line" ($text -match 'nv-viewer-se: 10004 bytes, shares 0 runs .* longest 0')
 Check "P CHECKED.txt has the launcher's line" ($text -match 'mojave-ci: 20004 bytes, shares 0 runs .* longest 0')
-Check "P CHECKED.txt has the 0 hits line" ($text -match '5 files, 0 needles: 0 hits')
+Check "P CHECKED.txt has the 0 hits line" ($text -match '6 files, 0 needles: 0 hits')
 Check "P CHECKED.txt ends with the READ ME's paragraph" ($text.Contains("What this build can do today (from the package's READ ME):`nThe program goes on to start the game.`nA second line of it.") -and -not $text.Contains('Not this paragraph'))
 Check "P archive unchanged" ((Sha $archive) -eq $before)
 Check "P extraction removed" (@(Get-ChildItem -LiteralPath $work -Force).Count -eq 0)
@@ -259,7 +273,7 @@ $script:crash = $crashText
 $st = Package 'release' $elf $onMain $github '' $false
 Check "P2 a release package passes" ($st -eq 0)
 $text = if (Test-Path -LiteralPath $checked) { Get-Content -LiteralPath $checked -Raw } else { Get-Content -LiteralPath $log -Raw }
-Check "P2 CHECKED.txt has the 0 hits line" ($text -match '6 files, 0 needles: 0 hits')
+Check "P2 CHECKED.txt has the 0 hits line" ($text -match '7 files, 0 needles: 0 hits')
 if ($st -ne 0) { Write-Host $text }
 $script:name = $releaseName
 Refused 'C1 a release package without crash-reports.txt' (Package 'release-no-crash' $elf $onMain $github '' $false) "has no crash-reports.txt"
@@ -320,6 +334,24 @@ Refused 'L a long run of the game in the program' (Package 'run' $copied $onMain
 # No game program (app/nv-viewer not an ELF file): it is not compared, and that is refused.
 $text = [System.Text.Encoding]::ASCII.GetBytes("just text, no program`n")
 Refused 'N no program to compare' (Package 'none' $text $onMain $github '' $false) "names no app/nv-viewer"
+# The same for the Linux package's app/nv-viewer-se: there, named by BUILD.txt, a program, and
+# without the game's data.
+$script:se = $null
+Refused 'E1 a Linux package without app/nv-viewer-se' (Package 'se-none' $elf $onMain $github '' $false) "the package has no app/nv-viewer-se"
+$script:seSum = '1' * 64
+Refused 'E2 an app/nv-viewer-se BUILD.txt does not name' (Package 'se-sum' $elf $onMain $github '' $false) "app/nv-viewer-se's SHA256"
+$script:se = $text
+Refused 'E3 an app/nv-viewer-se that is no program' (Package 'se-text' $elf $onMain $github '' $false) "names no app/nv-viewer-se"
+$script:se = $copied
+Refused 'E4 a long run of the game in app/nv-viewer-se' (Package 'se-run' $elf $onMain $github '' $false) "package-check found something"
+# A macOS package has no such program, and passes without it.
+$script:name = $macTestName
+$st = Package 'mac' $elf $onMain $github '' $false
+Check "PM a macOS package passes" ($st -eq 0)
+$text = if (Test-Path -LiteralPath $checked) { Get-Content -LiteralPath $checked -Raw } else { Get-Content -LiteralPath $log -Raw }
+Check "PM CHECKED.txt has the 0 hits line" ($text -match '5 files, 0 needles: 0 hits')
+Check "PM CHECKED.txt names no app/nv-viewer-se" (-not $text.Contains('nv-viewer-se'))
+if ($st -ne 0) { Write-Host $text }
 
 # The Windows ZIP from its own workflow: the same checks, its own programs, BUILD.txt and READ ME.
 Windows $winTestName

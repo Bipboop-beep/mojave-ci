@@ -3,7 +3,7 @@ Checks a preview package that GitHub Actions built without the game, on a machin
 before it is published, and writes the text published beside it: a Linux or macOS .tar.gz
 (.github/workflows/preview-packages.yml) or the Windows .zip (.github/workflows/preview-package-windows.yml).
 The archive itself is never changed: it is published byte for byte as GitHub built it, so the Unix
-permissions inside a .tar.gz (play.sh, mojave-ci and app/nv-viewer executable) stay exactly as they were made on Linux or
+permissions inside a .tar.gz (play.sh, mojave-ci and the programs in app executable) stay exactly as they were made on Linux or
 macOS, and its .sha256 stays valid. (Re-packing on Windows would lose them: NTFS keeps no Unix modes.)
 
   ./scripts/check-unix-package.ps1 -Archive <downloaded>\mojave-ci-preview-linux-x86_64-test.tar.gz -Game '<game folder>\FalloutNV.exe'
@@ -20,7 +20,7 @@ What it checks, each one a refusal (status 1, nothing written) when it fails:
 2. The archive's own list (read before extracting): only plain files and folders (no links), every
    name under "<base>/", no "..", no two names equal when case is ignored.
 3. It holds one package folder, <base>, with BUILD.txt and its programs (a .tar.gz: play.sh, mojave-ci
-   and app/nv-viewer; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
+   and app/nv-viewer, for Linux also app/nv-viewer-se; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
    BUILD.txt names; and READ ME.txt, whose first paragraph under "What this build can do today" (each
    Unix system's own words; the Windows READ ME's "What works") ends CHECKED.txt. A release package
    (a name without -test) holds crash-reports.txt, a test build none.
@@ -31,7 +31,7 @@ What it checks, each one a refusal (status 1, nothing written) when it fails:
    (the workflow's run-name names its input); and the commit is on origin's main (git fetch, then
    git merge-base --is-ancestor), so the published source link holds.
 5. package-check --game <FalloutNV.exe> --max-run 4096 on the extracted folder ends with status 0,
-   read as many files as the archive lists, and names both programs of 3 with their longest runs shared with
+   read as many files as the archive lists, and names every program of 3 with their longest runs shared with
    the game (no data of the game's program in it); for a release package also --crash-reports
    (its crash-reports.txt is the repository's, a public key only).
 Then it writes <archive name without .tar.gz or .zip>.CHECKED.txt beside the archive: which run built it, from
@@ -82,6 +82,8 @@ if ($name.EndsWith('.tar.gz')) {
     $workflow = 'Preview packages (Linux, macOS)'
     $canDoHeading = 'What this build can do today'
     $z = 'z'
+    # The Linux package's program of the experimental script extender mode.
+    if ($name -match 'linux-x86_64') { $programs.Insert(1, 'app/nv-viewer-se', 'app/nv-viewer-se') }
 } elseif ($name.EndsWith('.zip')) {
     $extension = '.zip'
     $programs = [ordered]@{ 'app/FalloutNV.exe' = 'app\FalloutNV.exe'; 'Play.exe' = 'Play.exe' }
@@ -266,7 +268,7 @@ try {
     $ErrorActionPreference = 'Stop'
     $output | ForEach-Object { Write-Host $_ }
     if ($status -ne 0) { Refuse "package-check found something or could not check (status $status)" }
-    # Each program (the game program, then the launcher) compared with the game.
+    # Each program (the game program first, the launcher last) compared with the game.
     $programLines = @()
     foreach ($program in $programs.Keys) {
         $pattern = '(^|[\\/])' + ([regex]::Escape($program) -replace '/', '[\\/]') + ': [0-9]+ bytes, shares .* longest ([0-9]+)$'

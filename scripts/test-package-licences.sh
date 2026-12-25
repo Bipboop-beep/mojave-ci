@@ -147,6 +147,21 @@ make_repo
 printf 'far v0.1.0 (%s/elsewhere/far)\n' "$tmp" >>"$repo/crates.txt"
 expect_fail "a path crate outside the repository fails" "path crates outside the repository"
 
+# script-extender's own lock file is held to the same rules.
+second_lock() { # NAME VERSION SOURCE
+    mkdir -p -- "$repo/script-extender"
+    printf 'version = 4\n\n[[package]]\nname = "a"\nversion = "1.0"\nsource = "registry+x"\n\n[[package]]\nname = "%s"\nversion = "%s"\nsource = "%s"\n' \
+        "$1" "$2" "$3" >"$repo/script-extender/Cargo.lock"
+}
+make_repo
+second_lock s 3.0 registry+x
+expect_fail "a package of script-extender/Cargo.lock without its entry fails" "THIRD-PARTY-NOTICES.txt has no entry for: s 3.0"
+printf '\ns 3.0\n' >>"$repo/distribution/THIRD-PARTY-NOTICES.txt"
+run
+if [ "$status" = 0 ] && [ ! -s "$tmp/err" ]; then ok "and passes with it"; else bad "with its entry: status $status; $(cat "$tmp/err")"; fi
+second_lock s 3.0 git+x
+expect_fail "a crate from Git in script-extender/Cargo.lock fails" "not from crates.io (from Git or another source)"
+
 for extender in nvse jip johnnyguitar uio; do
     make_repo
     printf '%s v0.1.0 (%s/crates/%s)\n' "$extender" "$repo" "$extender" >>"$repo/crates.txt"
@@ -184,10 +199,10 @@ for extender in nvse jip johnnyguitar uio; do
     expect_fail "a crate in the folder ${extender}_macros fails" "a package is the game alone: own "
 done
 # No extender: a crates.io crate whose name starts like one, and path crates whose name or folder
-# only holds an extender's letters.
+# only holds an extender's letters; nor the crate of the Linux package's app/nv-viewer-se.
 make_repo
-printf 'uio-sys v1.0\nnvsetools v0.1.0 (%s/crates/own)\njipper v0.1.0 (%s/crates/jipper)\nfluid v0.1.0 (%s/crates/studio)\n' "$repo" "$repo" "$repo" >>"$repo/crates.txt"
-mkdir -p -- "$repo/distribution/licenses/uio-sys-1.0" "$repo/crates/own" "$repo/crates/jipper" "$repo/crates/studio"
+printf 'uio-sys v1.0\nnvsetools v0.1.0 (%s/crates/own)\njipper v0.1.0 (%s/crates/jipper)\nfluid v0.1.0 (%s/crates/studio)\nscript-extender v0.1.0 (%s/script-extender)\n' "$repo" "$repo" "$repo" "$repo" >>"$repo/crates.txt"
+mkdir -p -- "$repo/distribution/licenses/uio-sys-1.0" "$repo/crates/own" "$repo/crates/jipper" "$repo/crates/studio" "$repo/script-extender"
 run
 if [ "$status" = 0 ] && [ ! -s "$tmp/err" ]; then ok "crates named like an extender pass"; else bad "crates named like an extender: status $status; $(cat "$tmp/err")"; fi
 # Nor is the repository's own path part of a crate's folder: a checkout below folders named like

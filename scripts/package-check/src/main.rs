@@ -19,6 +19,9 @@
 //!   hold `crash-reports.txt` with that text (line ends aside), a DSN with a public key only (the
 //!   crash service the launcher sends a report to when the player agrees).
 //!
+//! - With `--elf FILE` (a path in the package): the package must hold FILE, and as a Linux program
+//!   (the Linux package's `app/nv-viewer-se`).
+//!
 //! Prints what it finds; status 1 when a needle is found or a shared run is over the limit, 2 when
 //! a `--game` file can't be read or the command line is wrong (a `--max-run` that isn't a number
 //! included), and when nothing would be checked: FOLDER missing, not a folder or without files, or
@@ -328,9 +331,11 @@ struct Arguments {
     /// `--crash-reports FILE`: the package's `crash-reports.txt` must be there and hold FILE's text
     /// (the repository's `distribution/crash-reports.txt`), a DSN with a public key only.
     crash_reports: Option<PathBuf>,
+    /// `--elf FILE`: the package must hold FILE as a Linux program (ELF).
+    elf: Vec<String>,
 }
 
-const USAGE: &str = "usage: package-check FOLDER [--needle TEXT]... [--program-needle TEXT]... [--program-needle-exact TEXT]... [--game FILE]... [--max-run BYTES] [--notices LIST] [--crash-reports FILE]";
+const USAGE: &str = "usage: package-check FOLDER [--needle TEXT]... [--program-needle TEXT]... [--program-needle-exact TEXT]... [--game FILE]... [--max-run BYTES] [--notices LIST] [--crash-reports FILE] [--elf FILE]...";
 
 /// The command line after the program's name. A switch without its value, an unknown switch or a
 /// `--max-run` that isn't a number is an error: a limit that was asked for is never dropped.
@@ -355,6 +360,7 @@ fn parse_arguments(args: &[String]) -> Result<Arguments, String> {
             "--game" => out.games.push(PathBuf::from(value?)),
             "--notices" => out.notices = Some(PathBuf::from(value?)),
             "--crash-reports" => out.crash_reports = Some(PathBuf::from(value?)),
+            "--elf" => out.elf.push(value?),
             "--max-run" => {
                 let n = value?;
                 let limit = n
@@ -380,6 +386,7 @@ fn main() {
         max_run,
         notices,
         crash_reports,
+        elf,
     } = match parse_arguments(&args) {
         Ok(arguments) => arguments,
         Err(why) => {
@@ -563,6 +570,10 @@ fn main() {
             }
         }
     }
+    for name in missing_elf(&folder, &elf) {
+        println!("MISSING program {name} (not there, or not a Linux program)");
+        bad += 1;
+    }
     std::process::exit(i32::from(bad != 0));
 }
 
@@ -599,6 +610,17 @@ fn missing_notices(folder: &Path, list: &str) -> Vec<String> {
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .map(|line| line.split('\t').nth(1).unwrap_or("").trim().to_string())
         .filter(|name| name.is_empty() || !folder.join("licenses").join(name).is_file())
+        .collect()
+}
+
+/// The names of `wanted` that are not in `folder` as Linux programs (ELF, by their first bytes).
+fn missing_elf<'a>(folder: &Path, wanted: &'a [String]) -> Vec<&'a str> {
+    wanted
+        .iter()
+        .map(String::as_str)
+        .filter(|name| {
+            !std::fs::read(folder.join(name)).is_ok_and(|data| data.starts_with(b"\x7fELF"))
+        })
         .collect()
 }
 
@@ -680,6 +702,28 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A program `--elf` names must be in the package, and as a Linux program: a text file or
+    /// another system's program of that name is not one.
+    #[test]
+    fn a_program_asked_for_must_be_there_as_elf() {
+        let dir = std::env::temp_dir().join(format!("package-check-elf-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("app")).unwrap();
+        let parsed = parse_arguments(&args(&["pkg", "--elf", "app/nv-viewer-se"])).unwrap();
+        assert_eq!(parsed.elf, ["app/nv-viewer-se"]);
+        assert!(parse_arguments(&args(&["pkg", "--elf"])).is_err());
+        assert_eq!(missing_elf(&dir, &parsed.elf), ["app/nv-viewer-se"]);
+        let file = dir.join("app/nv-viewer-se");
+        for other in [&b"#!/bin/sh\n"[..], b"MZ", b"\xcf\xfa\xed\xfe", b""] {
+            std::fs::write(&file, other).unwrap();
+            assert_eq!(missing_elf(&dir, &parsed.elf), ["app/nv-viewer-se"]);
+        }
+        std::fs::write(&file, b"\x7fELF\x02\x01").unwrap();
+        assert!(missing_elf(&dir, &parsed.elf).is_empty());
+        assert!(missing_elf(&dir, &[]).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// Review of #632 (round 5): a folder that does not exist, is a file, or holds no files is a
     /// problem (status 2), not "0 files, 0 hits"; one with a file is checked.
     #[test]
@@ -728,6 +772,10 @@ mod tests {
     fn programs_are_known_by_extension_or_first_bytes() {
         assert!(is_program(Path::new("app/FalloutNV.exe"), b"MZ"));
         assert!(is_program(Path::new("app/nv-viewer"), b"\x7fELF\x02\x01"));
+        assert!(is_program(
+            Path::new("app/nv-viewer-se"),
+            b"\x7fELF\x02\x01"
+        ));
         assert!(is_program(
             Path::new("app/nv-viewer"),
             &[0xcf, 0xfa, 0xed, 0xfe, 0x0c]

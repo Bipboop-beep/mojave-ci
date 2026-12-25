@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs scripts/package-playtest.sh whole on this checkout with stand-ins for the two programs it
+# Runs scripts/package-playtest.sh whole on this checkout with stand-ins for the programs it
 # would build (--use-built: no Rust build), and checks the archive it makes: every step after the
 # build (the licence checks on cargo tree's real list, the staging, the notices copy, BUILD.txt,
 # the archive and its listing) runs as in a real package. The stand-in package-check passes
@@ -45,6 +45,9 @@ trap 'kill $pids 2>/dev/null; exit 1' HUP INT TERM
 standins() {
     mkdir -p -- "$tmp/target/release"
     printf '#!/bin/sh\necho stand-in program\n' >"$tmp/target/release/nv-viewer"
+    # (For macOS too, whose package must leave it out although it is there.)
+    printf '#!/bin/sh\necho stand-in script extender program\n' >"$tmp/target/release/nv-viewer-se"
+    chmod 755 "$tmp/target/release/nv-viewer-se"
     printf '#!/bin/sh\necho stand-in launcher\n' >"$tmp/target/release/mojave-ci"
     printf '#!/bin/sh\nprintf "%%s\n" "$@" >"$0.args"\nexit 0\n' >"$tmp/target/release/package-check"
     chmod 755 "$tmp/target/release/nv-viewer" "$tmp/target/release/mojave-ci" "$tmp/target/release/package-check"
@@ -97,6 +100,18 @@ package() {
         for file in play.sh mojave-ci app/nv-viewer BUILD.txt LICENSE LEGAL.md THIRD-PARTY-NOTICES.txt "READ ME.txt"; do
             check "$label: the archive holds $file" grep -qxF -e "$name/$file" "$tmp/entries"
         done
+        tar -xzf "$archive" -C "$tmp" "$name/BUILD.txt"
+        # The script extender mode's program: in the Linux package, executable and named in
+        # BUILD.txt after nv-viewer; nowhere in the macOS package.
+        if [ "$system" = linux-x86_64 ]; then
+            check "$label: the archive holds app/nv-viewer-se, executable" sh -c 'tar -tvzf "$1" | grep -E "^-rwxr-xr-x .* $2\$" >/dev/null' x "$archive" "$name/app/nv-viewer-se"
+            sum=$(sha256sum "$tmp/target/release/nv-viewer-se" | cut -d ' ' -f 1)
+            check "$label: BUILD.txt has its SHA256 after nv-viewer's" [ "$(sed -n '/^app\/nv-viewer SHA256: /{n;p;}' "$tmp/$name/BUILD.txt")" = "app/nv-viewer-se SHA256: $sum" ]
+            check "$label: BUILD.txt says what app/nv-viewer-se is" grep -q '^app/nv-viewer-se is the program of the experimental script extender mode' "$tmp/$name/BUILD.txt"
+        else
+            check "$label: the archive holds no nv-viewer-se" sh -c '! grep -q nv-viewer-se "$1"' x "$tmp/entries"
+            check "$label: BUILD.txt names no nv-viewer-se" sh -c '! grep -q nv-viewer-se "$1"' x "$tmp/$name/BUILD.txt"
+        fi
         # Every notice of distribution/notices.txt under its own name.
         tab=$(printf '\t')
         tr -d '\r' <"$repo/distribution/notices.txt" | grep -v '^#' >"$tmp/notices"
@@ -109,7 +124,6 @@ package() {
         check "$label: the archive holds licenses/$first" grep -qxF -e "$name/licenses/$first" "$tmp/entries"
         # A test build never sends crash reports: no crash service file in it.
         check "$label: the test build holds no crash-reports.txt" sh -c '! grep -qxF -e "$1" "$2"' x "$name/crash-reports.txt" "$tmp/entries"
-        tar -xzf "$archive" -C "$tmp" "$name/BUILD.txt"
         check "$label: BUILD.txt links the source in the project's repository" grep -qxF -e "Source: https://github.com/phase-1ne/mojave-ci/tree/$(git -C "$repo" rev-parse HEAD)" "$tmp/$name/BUILD.txt"
     fi
     if [ -f "$recorded" ]; then
@@ -117,6 +131,10 @@ package() {
     fi
     # Every needle of the list after a --needle, byte for byte.
     if [ -f "$recorded" ]; then
+        # package-check must find app/nv-viewer-se in a Linux package, and is not asked in another.
+        want=''
+        [ "$system" != linux-x86_64 ] || want=app/nv-viewer-se
+        check "$label: package-check was asked for the right programs" [ "$(awk 'previous == "--elf" { print } { previous = $0 }' "$recorded")" = "$want" ]
         awk 'previous == "--needle" { print } { previous = $0 }' "$recorded" >"$tmp/given"
         while IFS= read -r needle; do
             check "$label: package-check got the needle $needle" grep -qxF -e "$needle" "$tmp/given"
@@ -256,6 +274,16 @@ chain_release() {
     refused "a package of both kinds" "give one of them" --game-check-later --test-build
     printf 'not the game\n' >"$tmp/FalloutNV.exe"
     refused "--game-check-later with a game" "with --game the check is made here" --game-check-later --game "$tmp/FalloutNV.exe"
+    if [ "$system" = linux-x86_64 ]; then
+        # script-extender's build settings checked before anything else is done.
+        sed 's/^codegen-units = .*/codegen-units = 7/' "$tmp/rel/script-extender/Cargo.toml" >"$tmp/changed.toml"
+        cp -- "$tmp/changed.toml" "$tmp/rel/script-extender/Cargo.toml"
+        git -C "$tmp/rel" -c user.name=test -c user.email=test@example.invalid commit -q -m "Other settings (test only)" -- script-extender/Cargo.toml
+        refused "a script-extender with other build settings" "differs from the root Cargo.toml's in codegen-units" --test-build
+        git -C "$tmp/rel" reset -q --hard HEAD~1
+        rm -f -- "$tmp/target/release/nv-viewer-se"
+        refused "a Linux package without app/nv-viewer-se" "no script extender program" --test-build
+    fi
 }
 
 chain() { # NAME: chain_NAME in the background, in $tmp/NAME, its output in $tmp/NAME.log
@@ -303,6 +331,23 @@ if [ -n "$checker" ]; then
     status=0
     "$checker" "$tmp/plain" "$@" >"$tmp/real" 2>&1 || status=$?
     check "package-check passes a program without a plugin's path (status $status)" [ "$status" = 0 ]
+    # The words forbidden in the game program are forbidden in app/nv-viewer-se beside it.
+    mkdir -p -- "$tmp/second/app"
+    cp -- "$tmp/plain/app/nv-viewer" "$tmp/second/app/nv-viewer"
+    printf '\177ELF a stand-in program with fnv_decomp in it\n' >"$tmp/second/app/nv-viewer-se"
+    status=0
+    "$checker" "$tmp/second" --program-needle fnv_decomp >"$tmp/real" 2>&1 || status=$?
+    check "package-check refuses an app/nv-viewer-se holding fnv_decomp (status $status)" [ "$status" = 1 ]
+    check "package-check names that program" grep -q 'FOUND "fnv_decomp".*app/nv-viewer-se' "$tmp/real"
+    # A Linux package without app/nv-viewer-se is refused, and one with it passes.
+    status=0
+    "$checker" "$tmp/plain" --elf app/nv-viewer-se >"$tmp/real" 2>&1 || status=$?
+    check "package-check refuses a package without app/nv-viewer-se (status $status)" [ "$status" = 1 ]
+    check "package-check names app/nv-viewer-se" grep -qF -e "MISSING program app/nv-viewer-se" "$tmp/real"
+    cp -- "$tmp/plain/app/nv-viewer" "$tmp/plain/app/nv-viewer-se"
+    status=0
+    "$checker" "$tmp/plain" --elf app/nv-viewer-se >"$tmp/real" 2>&1 || status=$?
+    check "package-check passes one with it (status $status)" [ "$status" = 0 ]
     while IFS= read -r needle; do
         printf '\177ELF a stand-in program with %s in it\n' "$needle" >"$tmp/built-in/app/nv-viewer"
         status=0

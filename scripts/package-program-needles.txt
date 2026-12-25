@@ -3,6 +3,9 @@
 # panics name), with the path separator of the system that built it. The engine and the game
 # program are built without them (FRO-236); a package is the game alone.
 #
+# The Linux package's app/nv-viewer-se (the experimental script extender mode) is built from another
+# folder, script-extender, which is not listed here.
+#
 # The paths are those of the four crates' folders (all four are gone from the repository; their
 # lines stay, so a program built from an older state is refused too). A crate of theirs in another
 # folder (crates/nvse-core, say) needs its own two lines here: scripts/package-licences.sh refuses

@@ -75,8 +75,11 @@ done
 case $version in
 '' | [!a-zA-Z0-9]* | *[!a-zA-Z0-9._-]*) fail "--version must be letters, digits, '.', '_' or '-' (for example 2026-11-16.1)" ;;
 esac
+# The program of the experimental script extender mode, app/nv-viewer-se (from the folder
+# script-extender, a Cargo workspace of its own), is in the Linux package only.
+extender=0
 case $system in
-linux-x86_64) triple=x86_64-unknown-linux-gnu ;;
+linux-x86_64) triple=x86_64-unknown-linux-gnu; extender=1 ;;
 macos-arm64) triple=aarch64-apple-darwin ;;
 *) fail "--system must be linux-x86_64 or macos-arm64" ;;
 esac
@@ -130,7 +133,15 @@ sha256() {
     fi
 }
 
-# The licences: every crates.io package of Cargo.lock has its THIRD-PARTY-NOTICES.txt entry, every
+# script-extender has a Cargo.lock and build profiles of its own: refused where they differ from the
+# game program's.
+if [ "$extender" = 1 ]; then
+    python3 scripts/check-script-extender-manifest "$root" ||
+        fail "script-extender would not be built from the game program's packages and settings (the lines above say why)"
+fi
+
+# The licences: every crates.io package of Cargo.lock and of script-extender/Cargo.lock has its
+# THIRD-PARTY-NOTICES.txt entry, every
 # crates.io crate of this system's program its folder distribution/licenses/<name>-<version>, and
 # every licence or notice file of its path crates (the workspace's, vendor/) is in
 # distribution/notices.txt; a crate from Git or a path crate outside the repository is refused
@@ -144,6 +155,11 @@ cargo tree --locked --target "$triple" -p nv-viewer -e normal --prefix none --fo
 # The launcher's crates too (mojave-ci, crates/nv-launcher).
 cargo tree --locked --target "$triple" -p nv-launcher -e normal --prefix none --format '{p}' >>"$crates" ||
     fail "cargo tree did not list the launcher's crates"
+# And those of the script extender mode's program, where the package has it.
+if [ "$extender" = 1 ]; then
+    cargo tree --locked --target "$triple" --manifest-path script-extender/Cargo.toml -e normal --prefix none --format '{p}' >>"$crates" ||
+        fail "cargo tree did not list the crates of the script extender mode's program"
+fi
 licences=0
 sh scripts/package-licences.sh "$crates" || licences=1
 rm -f -- "$crates"
@@ -162,12 +178,19 @@ if [ "$use_built" = 0 ]; then
     CARGO_TARGET_DIR=$target
     export CARGO_TARGET_DIR
     cargo build --locked --profile "$profile" -p nv-viewer -p nv-launcher || fail "the game program or the launcher did not build"
+    # Into the same target folder, with the same flags. (It needs i686-w64-mingw32-gcc, Ubuntu's
+    # gcc-mingw-w64-i686.)
+    if [ "$extender" = 1 ]; then
+        cargo build --locked --profile "$profile" --manifest-path script-extender/Cargo.toml || fail "the script extender mode's program did not build"
+    fi
     unset RUSTFLAGS
     cargo build --release --locked --manifest-path scripts/package-check/Cargo.toml || fail "package-check did not build"
 fi
 [ -f "$checker" ] || checker=$checker.exe
 [ -f "$programs/nv-viewer" ] || fail "no program at $programs/nv-viewer (build it, or leave out --use-built)"
 [ -f "$programs/mojave-ci" ] || fail "no launcher at $programs/mojave-ci (build it, or leave out --use-built)"
+[ "$extender" = 0 ] || [ -f "$programs/nv-viewer-se" ] ||
+    fail "no script extender program at $programs/nv-viewer-se (build it, or leave out --use-built)"
 [ -f "$checker" ] || fail "no package-check at $target/release (build it, or leave out --use-built)"
 
 name=mojave-ci-preview-$system
@@ -183,6 +206,7 @@ mkdir -p -- "$stage/app" "$stage/licenses"
 # Our own programs and the start script: the launcher (mojave-ci, the terminal window; it runs play.sh)
 # beside play.sh (the plain-terminal way in), the game program in app.
 cp -- "$programs/nv-viewer" "$stage/app/nv-viewer"
+[ "$extender" = 0 ] || cp -- "$programs/nv-viewer-se" "$stage/app/nv-viewer-se"
 cp -- "$programs/mojave-ci" "$stage/mojave-ci"
 cp -- distribution/unix/play.sh "$stage/play.sh"
 # The READ ME play.sh --mods puts in the mods folder it makes in MCI's own folder.
@@ -224,11 +248,12 @@ done
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
 chmod 755 "$stage/play.sh" "$stage/mojave-ci" "$stage/app/nv-viewer"
+[ "$extender" = 0 ] || chmod 755 "$stage/app/nv-viewer-se"
 
-# What the program needs of the system it starts on.
+# What the programs in app need of the system they start on (Linux: the newer glibc of the two).
 case $system in
 linux-*)
-    glibc=$(objdump -T "$stage/app/nv-viewer" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
+    glibc=$(objdump -T "$stage/app/nv-viewer" "$stage/app/nv-viewer-se" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
     needs="Needs: Linux on x86-64 with glibc ${glibc:-(not read: objdump missing)} or newer, and a Vulkan driver"
     ;;
 macos-*)
@@ -237,6 +262,7 @@ macos-*)
     ;;
 esac
 sha=$(sha256 "$stage/app/nv-viewer" | cut -d ' ' -f 1)
+[ "$extender" = 0 ] || extender_sha=$(sha256 "$stage/app/nv-viewer-se" | cut -d ' ' -f 1)
 launcher_sha=$(sha256 "$stage/mojave-ci" | cut -d ' ' -f 1)
 # The source link in every mode: any archive that gets out names its source. A GitHub run links to
 # the repository it belongs to; a package made elsewhere to this repository, phase-1ne/mojave-ci,
@@ -244,7 +270,7 @@ launcher_sha=$(sha256 "$stage/mojave-ci" | cut -d ' ' -f 1)
 repository=${GITHUB_REPOSITORY:-phase-1ne/mojave-ci}
 source="Source: https://github.com/$repository/tree/$commit"
 # Without the game (every GitHub build): said as it is, with what happens before publishing.
-[ -n "$game" ] || note "Checked against the game: not where it was built (no game there). A package the project publishes is checked first against the game's own FalloutNV.exe (package-check --game --max-run 4096: no data of the game's program in this program), and that check's date and result are published beside the archive (its name with .CHECKED.txt for .tar.gz)."
+[ -n "$game" ] || note "Checked against the game: not where it was built (no game there). A package the project publishes is checked first against the game's own FalloutNV.exe (package-check --game --max-run 4096: no data of the game's program in the package's programs), and that check's date and result are published beside the archive (its name with .CHECKED.txt for .tar.gz)."
 [ "$game_later" = 0 ] || note "A release package: it is published only with that CHECKED.txt beside it."
 # Who built it: GitHub's run (its address and branch) or the packager's own machine. A run that
 # packaged another commit than its own (the workflow's input) says both.
@@ -258,15 +284,18 @@ else
     built="Built by scripts/package-playtest.sh on the packager's own machine ($(uname -sm)); this exact build was not started before it was packed."
 fi
 # What was checked: this script makes no archive unless all of it passed (the steps below).
-checked="Checked when packaged (no archive is made otherwise): only the package's own file list and file types; no trace of the build machine (its folders, user name) and no disassembler names in the program (package-check); every licence notice of the program's own and vendored crates in licenses/; one package folder in the archive holding every packaged file"
+checked="Checked when packaged (no archive is made otherwise): only the package's own file list and file types; no trace of the build machine (its folders, user name) and no disassembler names in the programs (package-check); every licence notice of the program's own and vendored crates in licenses/; one package folder in the archive holding every packaged file"
 if [ -n "$game" ]; then
-    checked="$checked; no data of the game's FalloutNV.exe in the program (package-check --game --max-run 4096)"
+    checked="$checked; no data of the game's FalloutNV.exe in the programs (package-check --game --max-run 4096)"
 fi
 {
     printf '%s\n' "mojave-ci $system preview $version" "Source commit: $commit" \
-        "app/nv-viewer SHA256: $sha" "mojave-ci SHA256: $launcher_sha" \
+        "app/nv-viewer SHA256: $sha"
+    [ "$extender" = 0 ] || printf '%s\n' "app/nv-viewer-se SHA256: $extender_sha"
+    printf '%s\n' "mojave-ci SHA256: $launcher_sha" \
         "Platform: $system ($triple), Cargo profile $profile" "$needs" \
         "$built" "$checked." "$source"
+    [ "$extender" = 0 ] || printf '%s\n' "app/nv-viewer-se is the program of the experimental script extender mode (Linux x86-64 only)."
     [ -z "$notes" ] || printf '\n%s' "$notes"
 } >"$stage/BUILD.txt"
 
@@ -305,10 +334,10 @@ done
 for needle in FUN_ DAT_ LAB_; do
     set -- "$@" --program-needle-exact "$needle"
 done
-# Nothing of the script extender or of one of its plugins in the programs: a package is the game
-# alone, and --use-built packs whatever the target folder holds. Their crates' source paths, which
-# a program built with one of them holds: scripts/package-program-needles.txt, which the Windows
-# script reads too.
+# Nothing of the former built-in script extender or of one of its plugins in the programs:
+# --use-built packs whatever the target folder holds. Their crates' source paths, which a program
+# built with one of them holds: scripts/package-program-needles.txt, which the Windows script reads
+# too. (app/nv-viewer-se is built from the folder script-extender, which the list does not name.)
 [ -f scripts/package-program-needles.txt ] || fail "scripts/package-program-needles.txt is missing"
 listed=0
 while IFS= read -r needle || [ -n "$needle" ]; do
@@ -324,6 +353,7 @@ if [ -n "$game" ]; then
     set -- "$@" --game "$game" --max-run 4096
 fi
 set -- "$@" --notices distribution/notices.txt
+[ "$extender" = 0 ] || set -- "$@" --elf app/nv-viewer-se
 # A release package carries the crash service's file as the repository has it; a test build none.
 if [ "$test_build" = 0 ]; then
     set -- "$@" --crash-reports distribution/crash-reports.txt
@@ -364,7 +394,9 @@ unlisted=$(cd -- "$out" && find "$name" -type f | while IFS= read -r file; do
     grep -qxF -e "$file" "$listing" || printf '%s ' "$file"
 done)
 [ -z "$unlisted" ] || { rm -f -- "$listing"; fail_archive "the archive lacks: $unlisted"; }
-for file in "$name/play.sh" "$name/mojave-ci" "$name/app/nv-viewer"; do
+set -- "$name/play.sh" "$name/mojave-ci" "$name/app/nv-viewer"
+[ "$extender" = 0 ] || set -- "$@" "$name/app/nv-viewer-se"
+for file in "$@"; do
     grep -qxF -e "$file" "$listing" || { rm -f -- "$listing"; fail_archive "the archive has no $file"; }
 done
 rm -f -- "$listing"
