@@ -115,6 +115,16 @@ pub struct Entry {
     pub written: u64,
 }
 
+impl Entry {
+    /// [`host_name`] of the name (held as [`ansi_text`]: its characters are the game's bytes).
+    pub fn host_name(&self) -> String {
+        if self.name.is_ascii() {
+            return self.name.clone();
+        }
+        host_name(&ansi_bytes(&self.name))
+    }
+}
+
 /// A name removed from a directory in this run (deleted, or renamed away), as the file system's
 /// tunnelling keeps it: a file made or renamed in under the same name in the same directory
 /// within [`TUNNEL_TICKS`] takes its creation time and its short name (measured).
@@ -333,46 +343,29 @@ pub fn full_path(e: &Engine, name: &[u8]) -> Vec<u8> {
     path
 }
 
-/// The host path of a path as the game's ANSI calls carry it. Each part between separators that
-/// reads as UTF-8 is taken as it is (the install folder's name, which the host gives as UTF-8,
-/// and every ASCII name), and any other part as bytes of the ANSI code page, turned to Unicode
-/// as Windows' `...A` calls turn it ([`code_page::to_wide`], `MultiByteToWideChar(CP_ACP)`: a
-/// name `FindFirstFileA` answered in that code page, such as `E9 74 E9 2E 74 78 74` for
-/// `été.txt`, opens; measured, `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part that
-/// is both valid UTF-8 and meant as code page bytes is read as UTF-8. The separators are found
-/// character by character ([`separators`]), so a double-byte character whose second byte is
-/// `0x5C` stays one character.
-///
-/// On Linux and macOS the text is then this system's path as [`super::host_paths::host_path`]
-/// makes it: drive `Z:` taken off, `\` as `/`, each name found in its folder without case.
+/// The host path of a path as the game's ANSI calls carry it, its text as [`chosen_text`] reads
+/// it. Each part between separators that reads as UTF-8 is taken as it is (the install folder's
+/// name, which the host gives as UTF-8, and every ASCII name), and any other part as bytes of the
+/// ANSI code page, turned to Unicode as Windows' `...A` calls turn it ([`code_page::to_wide`],
+/// `MultiByteToWideChar(CP_ACP)`: a name `FindFirstFileA` answered in that code page, such as
+/// `E9 74 E9 2E 74 78 74` for `été.txt`, opens; measured,
+/// `measure/xnvse-rest/findfile-ansi-2026-11-14.txt`). A part outside ASCII that reads as UTF-8
+/// is read as code page bytes when the path up to it is there under that reading: a name a
+/// listing gave in the code page whose bytes also read as UTF-8 (`CafÃ©.esp`, listed as
+/// `43 61 66 C3 A9 2E ...`, which as UTF-8 is `Café.esp`) opens, even beside a `Café.esp`. The
+/// separators are found character by character ([`separators`]), so a double-byte character
+/// whose second byte is `0x5C` stays one character.
 #[cfg(windows)]
 fn real_path(path: &[u8]) -> std::path::PathBuf {
-    if path.is_ascii() {
-        return std::path::PathBuf::from(String::from_utf8_lossy(path).into_owned());
-    }
-    let mut wide: Vec<u16> = Vec::with_capacity(path.len());
-    let mut start = 0;
-    let cuts = separators(path);
-    for end in cuts.iter().map(|&at| at + 1).chain([path.len()]) {
-        let part = &path[start..end];
-        match std::str::from_utf8(part) {
-            Ok(text) => wide.extend(text.encode_utf16()),
-            Err(_) => wide.extend(code_page::to_wide(part)),
-        }
-        start = end;
-    }
-    {
-        use std::os::windows::ffi::OsStringExt;
-        std::path::PathBuf::from(std::ffi::OsString::from_wide(&wide))
-    }
+    std::path::PathBuf::from(chosen_text(path, &|text| {
+        std::fs::symlink_metadata(text).is_ok()
+    }))
 }
 
-/// Off Windows: the path's text as Windows' `real_path` reads it (each part UTF-8 or code page
-/// bytes), then this system's path ([`super::host_paths::host_path`]). A part outside ASCII that
-/// reads as UTF-8 and is not in its folder under that reading is read as code page bytes when
-/// that reading is (part by part, so the install folder's own UTF-8 name stays as it is): a name
-/// the game was given by a listing in the code page whose bytes also read as UTF-8 (the file
-/// `CafÃ©.esp` is listed as `43 61 66 C3 A9 2E ...`, which as UTF-8 is `Café.esp`) opens.
+/// Off Windows: the path's text as Windows' `real_path` reads it ([`chosen_text`]: each part
+/// UTF-8 or code page bytes, part by part, so the install folder's own UTF-8 name stays as it
+/// is), then this system's path ([`super::host_paths::host_path`]): drive `Z:` taken off, `\` as
+/// `/`, each name found in its folder without case.
 #[cfg(not(windows))]
 fn real_path(path: &[u8]) -> std::path::PathBuf {
     super::host_paths::host_path(&chosen_text(path, &|text| {
@@ -381,13 +374,14 @@ fn real_path(path: &[u8]) -> std::path::PathBuf {
 }
 
 /// The text of the game's path `path` with each part read as [`real_path`] reads it: ASCII as it
-/// is; a part that is not UTF-8 as code page bytes; a part outside ASCII that is UTF-8 as UTF-8,
-/// unless the path up to it is not there (`exists`) under that reading and is under the code
-/// page's reading.
-#[cfg(not(windows))]
+/// is; a part that is not UTF-8 as code page bytes; a part outside ASCII that is UTF-8 as code
+/// page bytes when the path up to it is there (`exists`) under that reading, else as UTF-8. The
+/// code page's reading comes first because it is the one Windows gives the game's bytes, and the
+/// one a listing and a copied-out save ([`host_name`]) use: of `CafÃ©.fos` and `Café.fos` side
+/// by side, `43 61 66 C3 A9 2E ...` is the first on 1252.
 fn chosen_text(path: &[u8], exists: &dyn Fn(&str) -> bool) -> String {
     if path.is_ascii() {
-        return game_text(path);
+        return String::from_utf8_lossy(path).into_owned();
     }
     let mut text = String::with_capacity(path.len());
     let mut start = 0;
@@ -402,7 +396,7 @@ fn chosen_text(path: &[u8], exists: &dyn Fn(&str) -> bool) -> String {
                     let whole = format!("{text}{reading}");
                     exists(whole.trim_end_matches(['\\', '/']))
                 };
-                if !so_far(utf8) && so_far(&as_code_page) {
+                if so_far(&as_code_page) {
                     text.push_str(&as_code_page);
                 } else {
                     text.push_str(utf8);
@@ -413,27 +407,6 @@ fn chosen_text(path: &[u8], exists: &dyn Fn(&str) -> bool) -> String {
         }
     }
     text
-}
-
-/// The text of the game's path `path` as [`real_path`] reads it: ASCII as it is; else each part
-/// between separators as UTF-8 when it reads so, else as bytes of the code page.
-#[cfg(not(windows))]
-fn game_text(path: &[u8]) -> String {
-    if path.is_ascii() {
-        return String::from_utf8_lossy(path).into_owned();
-    }
-    let mut wide: Vec<u16> = Vec::with_capacity(path.len());
-    let mut start = 0;
-    let cuts = separators(path);
-    for end in cuts.iter().map(|&at| at + 1).chain([path.len()]) {
-        let part = &path[start..end];
-        match std::str::from_utf8(part) {
-            Ok(text) => wide.extend(text.encode_utf16()),
-            Err(_) => wide.extend(code_page::to_wide(part)),
-        }
-        start = end;
-    }
-    String::from_utf16_lossy(&wide)
 }
 
 /// Off Windows: every folder of this system the game's folder `path` names, as one folder
@@ -452,35 +425,66 @@ fn real_folders(path: &[u8]) -> Vec<std::path::PathBuf> {
 /// own on their thread (`StandIn`: 1252, 932 and 65001 tables), so the name, order, overflow and
 /// alias rules run on every platform; the game never does.
 mod code_page {
-    /// A stand-in code page for tests: its conversions and the length of the character a byte
-    /// starts.
-    #[cfg(test)]
+    /// A stand-in code page for tests (other crates' too, with the feature `test-support`): its
+    /// conversions and the length of the character a byte starts.
+    #[cfg(any(test, feature = "test-support"))]
     pub struct StandIn {
         pub to_wide: fn(&[u8]) -> Vec<u16>,
         pub to_ansi: fn(&[u16]) -> Vec<u8>,
         pub char_len: fn(&[u8]) -> usize,
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     thread_local! {
         static STAND_IN: std::cell::Cell<Option<&'static StandIn>> =
             const { std::cell::Cell::new(None) };
     }
 
     /// Puts `page` in place of the system's code page on this thread (`None`: the system's).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn stand_in(page: Option<&'static StandIn>) {
         STAND_IN.with(|s| s.set(page));
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     fn current() -> Option<&'static StandIn> {
         STAND_IN.with(std::cell::Cell::get)
     }
 
+    /// Windows' measured page `number` (1251 or 1252: `crate::code_page`) as a stand-in.
+    #[cfg(feature = "test-support")]
+    pub fn measured(number: u32) -> &'static StandIn {
+        fn page(number: u32) -> &'static crate::code_page::Page {
+            crate::code_page::page(number).expect("a provided page")
+        }
+        static PAGES: [(u32, StandIn); 2] = [
+            (
+                1251,
+                StandIn {
+                    to_wide: |b| page(1251).to_wide(b),
+                    to_ansi: |u| page(1251).to_ansi(u),
+                    char_len: |_| 1,
+                },
+            ),
+            (
+                1252,
+                StandIn {
+                    to_wide: |b| page(1252).to_wide(b),
+                    to_ansi: |u| page(1252).to_ansi(u),
+                    char_len: |_| 1,
+                },
+            ),
+        ];
+        PAGES
+            .iter()
+            .find(|(n, _)| *n == number)
+            .map(|(_, page)| page)
+            .unwrap_or_else(|| panic!("code page {number} is not provided"))
+    }
+
     /// Bytes of the code page as UTF-16 (`MultiByteToWideChar(CP_ACP, 0, ...)`).
     pub fn to_wide(bytes: &[u8]) -> Vec<u16> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.to_wide)(bytes);
         }
@@ -496,7 +500,7 @@ mod code_page {
     /// `日本.txt` `??.txt` on code page 1252). Every byte is given: a caller that has a field
     /// of fixed size cuts it ([`super::write_names`]).
     pub fn to_ansi(units: &[u16]) -> Vec<u8> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.to_ansi)(units);
         }
@@ -509,7 +513,7 @@ mod code_page {
     /// The length in bytes of the character `bytes` starts with: 2 for a lead byte of a
     /// double-byte page followed by a byte, a UTF-8 sequence's length on the UTF-8 page, else 1.
     pub fn char_len(bytes: &[u8]) -> usize {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(page) = current() {
             return (page.char_len)(bytes).clamp(1, bytes.len().max(1));
         }
@@ -743,6 +747,29 @@ pub(crate) fn ntfs_key(units: &[u16]) -> Vec<u16> {
 /// names (a plugin's cell tables, `host::cell_offsets`).
 pub fn host_path(path: &[u8]) -> std::path::PathBuf {
     real_path(path)
+}
+
+/// This system's name for the last part of `path`, a path or a name as the game's ANSI calls
+/// carry it, as Windows names the file the game makes: the bytes of the code page (`C8 EC FF` is
+/// `Имя` on page 1251, `C5 B8` is `Её` there and `C3 A9` is `Ã©` on 1252, though both also read
+/// as UTF-8), an ASCII name as it is. A copy of a file the game made is written under it
+/// (`host::save_out`): a listing gives the same bytes back ([`code_page::to_ansi`]) and an open
+/// by them finds it ([`real_path`] tries the code page's reading first).
+pub fn host_name(path: &[u8]) -> String {
+    let at = last_separator(path).map_or(0, |i| i + 1);
+    let part = &path[at..];
+    if part.is_ascii() {
+        return String::from_utf8_lossy(part).into_owned();
+    }
+    String::from_utf16_lossy(&code_page::to_wide(part))
+}
+
+/// For other crates' tests (feature `test-support`): Windows' measured code page `number` (1251 or
+/// 1252) as this thread's page for the game's names, in place of the system's, on every system;
+/// `None` puts the system's back.
+#[cfg(feature = "test-support")]
+pub fn measured_page_on_this_thread(number: Option<u32>) {
+    code_page::stand_in(number.map(code_page::measured));
 }
 
 /// The bytes of the file at the full path `path`: as the game made it in this run, else the
@@ -6996,7 +7023,7 @@ mod tests_code_pages {
 
     /// Off Windows, a name a listing gave in the code page whose bytes also read as UTF-8 opens:
     /// `CafÃ©.esp` is listed as `43 61 66 C3 A9 2E 65 73 70` (1252), which as UTF-8 reads
-    /// `Café.esp`; that name is not there, so the bytes are read as the code page's.
+    /// `Café.esp`; the code page's reading is there, so the bytes are read as the code page's.
     #[cfg(not(windows))]
     #[test]
     fn a_listed_name_whose_bytes_also_read_as_utf8_opens() {
