@@ -62,8 +62,7 @@ use std::path::{Path, PathBuf};
 mod plugins;
 mod state;
 
-use plugins::OFFICIAL;
-pub use plugins::{masters, plugin_list};
+pub use plugins::{masters, plugin_list, OFFICIAL};
 pub use state::state_path;
 use state::{parse_state, state_temporary, state_text};
 

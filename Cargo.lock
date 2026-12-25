@@ -1311,6 +1311,7 @@ name = "mod-chooser"
 version = "0.1.0"
 dependencies = [
  "fomod",
+ "game-folders",
  "libc",
  "mod-archive",
  "mod-install",

@@ -7,6 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+game-folders = { path = "../game-folders" }
 fomod = { path = "../fomod" }
 mod-archive = { path = "../mod-archive" }
 mod-install = { path = "../mod-install" }

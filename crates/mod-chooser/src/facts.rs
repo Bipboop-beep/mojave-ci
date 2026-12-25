@@ -67,24 +67,25 @@ fn unreadable(folder: &Path, e: &std::io::Error) -> String {
     )
 }
 
-/// What the player has, for the installers' questions: every file of the game's Data, of the
-/// installed mods and of the loose mods folder (as "Play with mods" lays it over the game) counts
-/// as there and switched on (the port switches on every plugin it plays with).
+/// Files and plugin states for the installers' questions, in the order the first match wins.
 pub(crate) fn facts(places: &Places) -> Result<Facts, String> {
     facts_with(places, MAX_FACT_FILES, MAX_FACT_DEPTH)
 }
 
-/// [`facts`] with these caps (tests lower them), each folder counted on its own; `Err` in words
-/// past one, or when a folder can't be read.
+/// Each folder has its own limits. Stop if any folder is unreadable or over a limit.
 pub(crate) fn facts_with(
     places: &Places,
     max_files: usize,
     max_depth: usize,
 ) -> Result<Facts, String> {
+    use mod_install::overlay::OFFICIAL;
+    use FileState::{Active, Inactive};
     let mut plugins = Vec::new();
-    // One root: its files, relative, `/` between the parts; a `layer` (an installed mod, the loose
-    // mods folder) leaves out what "Play with mods" leaves out at its top (archives, READ ME,
-    // plugins.txt, the install record, the kept archives).
+    let list = game_folders::find_child(&places.loose, "plugins.txt")
+        .and_then(|p| std::fs::read(p).ok())
+        .map(|b| String::from_utf8_lossy(&b).into_owned());
+    let names: Option<std::collections::HashSet<_>> =
+        list.map(|s| s.lines().map(|l| l.trim().to_lowercase()).collect());
     let mut walk = |root: &Path, layer: bool| -> Result<(), String> {
         let mut files = 0usize;
         let mut stack = vec![(root.to_path_buf(), String::new(), 0usize)];
@@ -104,11 +105,7 @@ pub(crate) fn facts_with(
                     ));
                 }
                 let name = entry.file_name().to_string_lossy().into_owned();
-                let path = if relative.is_empty() {
-                    name.clone()
-                } else {
-                    format!("{relative}/{name}")
-                };
+                let path = format!("{relative}{name}");
                 let kind = entry
                     .file_type()
                     .map_err(|e| unreadable(&entry.path(), &e))?;
@@ -127,23 +124,33 @@ pub(crate) fn facts_with(
                             full_path(&entry.path()).display()
                         ));
                     }
-                    stack.push((entry.path(), path, depth + 1));
+                    stack.push((entry.path(), format!("{path}/"), depth + 1));
                 } else if kind.is_file() {
-                    plugins.push((path, FileState::Active));
+                    let n = name.to_lowercase();
+                    let state = match &names {
+                        _ if !top || (!n.ends_with(".esp") && !n.ends_with(".esm")) => Active,
+                        _ if n == "falloutnv.esm" || (layer && root != places.loose) => Active,
+                        Some(set) if set.contains(&n) => Active,
+                        None if layer || OFFICIAL.iter().any(|m| n.eq_ignore_ascii_case(m)) => {
+                            Active
+                        }
+                        _ => Inactive,
+                    };
+                    plugins.push((path, state));
                 }
             }
         }
         Ok(())
     };
-    if let Some(data) = mod_install::overlay::game_data(&places.game) {
-        walk(&data, false)?;
-    }
     let installed = installs::installed(&places.installs)
         .map_err(|e| format!("the installed mods could not be read: {e}"))?;
     for mod_folder in installed {
         walk(&mod_folder.folder, true)?;
     }
     walk(&places.loose, true)?;
+    if let Some(data) = mod_install::overlay::game_data(&places.game) {
+        walk(&data, false)?;
+    }
     Ok(Facts {
         plugins,
         game_version: Some(GAME_VERSION.to_owned()),

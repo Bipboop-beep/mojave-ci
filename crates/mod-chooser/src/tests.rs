@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::disk::{room_limits, spare_for};
-#[cfg(unix)]
 use crate::facts::facts;
 use crate::ui::size_text;
+use fomod::config::FileState;
 use mod_archive::Limits;
 use std::io::Cursor;
 use std::io::Read;
@@ -748,6 +748,38 @@ fn an_installer_with_no_steps() {
     assert!(nothing_installed(&places));
     let said = run_with(&places, "1\nyes\n\n");
     assert!(said.contains("Installed Small (1 files)"), "{said}");
+}
+
+#[test]
+fn installer_distinguishes_disabled_plugins_from_missing_files() {
+    let dir = Scratch::new("facts-plugins");
+    let places = dir.places();
+    let data = places.game.join("Data");
+    let installed = places.installs.join("01 One");
+    std::fs::create_dir_all(&installed).unwrap();
+    std::fs::write(installed.join(mod_install::RECORD), b"name: One\n").unwrap();
+    std::fs::write(installed.join("One.esp"), b"TES4").unwrap();
+    std::fs::create_dir_all(&places.loose).unwrap();
+    for name in ["Other.esp", "One.esp"] {
+        std::fs::write(data.join(name), b"TES4").unwrap();
+    }
+    for name in ["On.esp", "Off.ESM", "Mesh.nif"] {
+        std::fs::write(places.loose.join(name), b"file").unwrap();
+    }
+    let check = |name: &str, expected| {
+        let files = facts(&places).unwrap().plugins;
+        assert_eq!(files.iter().find(|(n, _)| n == name).unwrap().1, expected);
+    };
+    check("Other.esp", FileState::Inactive);
+    check("DeadMoney.esm", FileState::Active);
+    check("Off.ESM", FileState::Active);
+    std::fs::write(places.loose.join("Plugins.txt"), b"on.ESP\r\nOther.esp").unwrap();
+    check("On.esp", FileState::Active);
+    check("Off.ESM", FileState::Inactive);
+    check("Other.esp", FileState::Active);
+    check("One.esp", FileState::Active);
+    check("FalloutNV.esm", FileState::Active);
+    check("Mesh.nif", FileState::Active);
 }
 
 /// The files read for the installers' questions: each folder counted on its own (two under the
