@@ -501,12 +501,8 @@ pub fn script_help_function(e: &mut Engine, a: ScriptArgs) -> bool {
         print_help_entry(e, COMMAND_TABLE + index * HELP_ENTRY_SIZE, filter);
     }
     console_print(e, &args![HEADER_SCRIPT_FUNCTIONS]);
-    // 005bcbc2: a built-in script extender lists the script functions itself (xNVSE's
-    // `PatchHelpCommand`, which jumps past the loop to 005bcdb6).
-    if e.site(0x005b_cbc2, &[filter]).is_none() {
-        for index in 0..HELP_FUNCTION_COUNT {
-            print_help_entry(e, FUNCTION_TABLE + index * HELP_ENTRY_SIZE, filter);
-        }
+    for index in 0..HELP_FUNCTION_COUNT {
+        print_help_entry(e, FUNCTION_TABLE + index * HELP_ENTRY_SIZE, filter);
     }
     if e.mem.u8(filter) != 0 {
         console_print(e, &args![HEADER_GAME_SETTINGS]);

@@ -23,7 +23,7 @@ const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
-/// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
+/// `Script::ParseParameters`, by address.
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The script log, the "variable not found" format, `"UNKNOWN"` and the line being run.
 const SCRIPT_LOG: u32 = 0x005b_5e40;
@@ -208,9 +208,6 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
 /// command table; with `parse` set only its parameters are parsed and the answer is false;
 /// otherwise its handler runs with the command signature's eight words. Any other marker (`f`, `l`
 /// or `s`) is a 16-bit variable id read from the locals. False when the data cannot be read.
-///
-/// Seam `005acb9d` before a command's handler (ADR-0016): the opcode, the record and the result's
-/// address.
 #[allow(clippy::too_many_arguments)]
 pub fn read_operand(
     e: &mut Engine,
@@ -422,7 +419,6 @@ pub fn read_operand(
         if handler == 0 {
             return false;
         }
-        e.site(0x005a_cb9d, &[function_id, definition, out]);
         e.call(
             handler,
             &args![

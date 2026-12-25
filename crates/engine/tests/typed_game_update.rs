@@ -6342,8 +6342,7 @@ fn game_update_script_block_add_event() {
         .assert_same();
 }
 
-/// The command record lookup over each range's edges, with the exe's script table and with a
-/// table an extender moved and made longer (xNVSE's).
+/// The command record lookup over each range's edges.
 #[test]
 fn game_update_function_definition() {
     Diff::new(entry!(
@@ -6351,37 +6350,23 @@ fn game_update_function_definition() {
         script_blocks::function_definition(i32) -> u32
     ))
     .blocks()
-    .inputs(&[
-        Input::Of(&[
-            0,
-            0xff,
-            0x100,
-            0x150,
-            0x1cc,
-            0x1cd,
-            0xfff,
-            0x1000,
-            0x1159,
-            0x127f,
-            0x1280,
-            0x1281,
-            0x23ff,
-            0x2400,
-            0x8000_0000,
-            0xffff_ffff,
-        ]),
-        Input::Flag,
-    ])
-    .setup(|e, case| {
-        if case.word(1) != 0 {
-            e.set_script_tables(engine_core::extend::ScriptTables {
-                start: 0x0400_0000,
-                end: 0x0400_0000 + 0x1400 * 0x28,
-                max_opcode: 0x2400,
-            });
-        }
-        vec![case.word(0)]
-    })
+    .inputs(&[Input::Of(&[
+        0,
+        0xff,
+        0x100,
+        0x150,
+        0x1cc,
+        0x1cd,
+        0xfff,
+        0x1000,
+        0x1159,
+        0x127f,
+        0x1280,
+        0x1281,
+        0x8000_0000,
+        0xffff_ffff,
+    ])])
+    .setup(|_, case| vec![case.word(0)])
     .run()
     .assert_same();
 }

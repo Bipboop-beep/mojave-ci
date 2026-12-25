@@ -7326,34 +7326,11 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
 /// it.
 #[test]
 fn no_member_of_a_family_on_by_default_holds_a_seam() {
-    // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
-    // same extender test as the translation's.
+    // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, under the
+    // translation's condition.
     const KEPT: &[(u32, &str)] = &[
-        // Checked 2026-12-22 for the conversions of #69, #103 and #109: each address reaches its
-        // `e.site` call under the translation's condition.
-        (0x005b_cbc2, "scripts"),
-        // The seams inside members the run converted: each typed body keeps its `e.site`.
-        (0x005aebb1, "scripts"),
-        (0x005aed78, "scripts"),
-        (0x005aeda0, "scripts"),
-        (0x005afedb, "scripts"),
-        (0x005b0a3f, "scripts"),
-        (0x005b0f68, "scripts"),
-        (0x005b17dd, "scripts"),
-        (0x005b19ba, "scripts"),
-        (0x005b1c65, "scripts"),
-        (0x005b2fa2, "scripts"),
-        (0x005b3a8d, "scripts"),
         (0x006f_67d7, "distant_terrain"),
         (0x006f_eeea, "distant_terrain"),
-        (0x0059_49d4, "scripts"),
-        (0x005a_cb9d, "scripts"),
-        (0x005a_cd0d, "script_lines"),
-        (0x005e_16c3, "script_lines"),
-        (0x005e_2329, "script_lines"),
-        // The function xNVSE's line reader takes over: the native body asks at the same point as its
-        // translation.
-        (0x005a_f3f0, "wrapped"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();

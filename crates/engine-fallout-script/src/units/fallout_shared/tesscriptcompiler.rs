@@ -16,15 +16,12 @@ const GET_FUNCTION_DEF: u32 = 0x005b_1120;
 // Translated from 005b1120 (PC disassembly, FalloutNV.exe 1.4.0.525)
 /// `ScriptCompiler::GetFunctionDef` (Xbox PDB), `cdecl`: the address of the
 /// definition of a command opcode in the console table (0x100..=0x1cc) or
-/// the script table (0x1000..=0x127f), signed comparisons; null otherwise. The script table's
-/// end (`005B115E`) and start (`005B1172`) are immediates xNVSE patches: read from
-/// [`Engine::script_tables`] (ADR-0016), the exe's own unless a built-in extender moved them.
-pub fn script_compiler_get_function_def(e: &mut Engine, opcode: i32) -> Ptr {
-    let tables = e.script_tables();
+/// the script table (0x1000..=0x127f), signed comparisons; null otherwise.
+pub fn script_compiler_get_function_def(_e: &mut Engine, opcode: i32) -> Ptr {
     if (0x100..0x1cd).contains(&opcode) {
         Ptr::new(CONSOLE_COMMANDS + (opcode - 0x100) as u32 * 0x28)
-    } else if (0x1000..tables.max_opcode as i32).contains(&opcode) {
-        Ptr::new(tables.record(opcode as u32))
+    } else if (0x1000..0x1280).contains(&opcode) {
+        Ptr::new(SCRIPT_COMMANDS + (opcode - 0x1000) as u32 * 0x28)
     } else {
         Ptr::NULL
     }
@@ -33,9 +30,6 @@ pub fn script_compiler_get_function_def(e: &mut Engine, opcode: i32) -> Ptr {
 /// The opcode word (+8) of the entry just past each table (0x1CD console
 /// entries, 0x280 script entries): the tables' end markers.
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
-/// The script table's end marker as the exe reads it; the code reads it through
-/// [`Engine::script_tables`] (`end + 8`).
-#[cfg(test)]
 const SCRIPT_END_OPCODE: u32 = 0x0119_6d18;
 /// `Error` (`0040fbe0`, engine map; `cdecl`, a format and its words) and the
 /// two messages: "The script function list doesn't have all the names
@@ -50,11 +44,9 @@ const CONSOLE_LIST_INCOMPLETE: u32 = 0x0103_7458;
 /// `ScriptCompiler::ScriptCompiler` (Xbox PDB; `thiscall`, no stack words):
 /// checks that the script command table ends with opcode `0x1280` and the
 /// console table with `0x1CD` (the entries past their ends), reporting each
-/// mismatch through `Error`. Returns `this`. The script table's end (`005AEA59`) and its highest
-/// opcode (`005AEA5D`) are read from [`Engine::script_tables`] (ADR-0016).
+/// mismatch through `Error`. Returns `this`.
 pub fn script_compiler_script_compiler(e: &mut Engine, this: Ptr) -> Ptr {
-    let tables = e.script_tables();
-    if e.mem.u32(tables.end.wrapping_add(8)) != tables.max_opcode {
+    if e.mem.u32(SCRIPT_END_OPCODE) != 0x1280 {
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words SCRIPT_LIST_INCOMPLETE);
     }
     if e.mem.u32(CONSOLE_END_OPCODE) != 0x1cd {
@@ -521,34 +513,12 @@ fn report(e: &mut Engine, data: Ptr, format: u32) {
 /// (`CompileLine`) with its number as the last line number; the data size takes the output
 /// offset, and when the referenced objects verify the script is initialised (`Script::Init`)
 /// and marked compiled (`007f7c90` with 1): true.
-///
-/// Seams (xNVSE's run-time compiler hooks): `005AEBB1` in place of the call clearing the
-/// compiled flag (words: the script, the compile data; an answer of 0 fails, 2 succeeds at once,
-/// another goes on without the call), `005AED78` before the check of the referenced objects
-/// (an answer passes it) and `005AEDA0`, the epilogue every exit passes (words: the result, the
-/// compile data; an answer is the result).
 pub fn script_compiler_compile(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
-    let compiled = compile_body(e, this, script, data);
-    match e.site(0x005a_eda0, &[u32::from(compiled), data.addr()]) {
-        Some(result) => result != 0,
-        None => compiled,
-    }
-}
-
-/// `ScriptCompiler::Compile` up to its epilogue.
-fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
     let base = data.addr();
     if script == 0 || base == 0 {
         return false;
     }
-    match e.site(0x005a_ebb1, &[script, base]) {
-        None => {
-            e.call(SCRIPT_COMPILED_FLAG, &args![script, 0u32]);
-        }
-        Some(0) => return false,
-        Some(2) => return true,
-        Some(_) => {}
-    }
+    e.call(SCRIPT_COMPILED_FLAG, &args![script, 0u32]);
     let header = e.call(SCRIPT_HEADER_OF, &args![script]).u32();
     let quest = e.mem.u8(header.wrapping_add(0x10));
     e.mem.set_u8(base.wrapping_add(0x38), quest);
@@ -600,9 +570,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
     }
     let size = word_at(e, base, 0x24);
     e.mem.set_u32(base.wrapping_add(0x30), size);
-    if e.site(0x005a_ed78, &[base]).is_none()
-        && !e.call(0x005a_fa50, &engine_core::args![data]).bool()
-    {
+    if !e.call(0x005a_fa50, &engine_core::args![data]).bool() {
         return false;
     }
     e.call(SCRIPT_INIT, &args![script, data]);
@@ -698,7 +666,6 @@ pub fn script_compiler_get_next_expression(e: &mut Engine, _this: Ptr, data: Ptr
     };
     let number = word_at(e, base, 0x1c).wrapping_add(1);
     e.mem.set_u32(line, number);
-    // xNVSE overrides the line reader (overridable.tsv), so the call goes through its address.
     let read = e.call(0x005a_f3f0, &args![data, line]).u32();
     if read == 0 {
         let error = word_at(e, line, 0x418);
@@ -830,11 +797,6 @@ pub fn script_line_script_line(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn script_compiler_get_next_line(e: &mut Engine, data: Ptr, line: Ptr) -> u32 {
     let base = data.addr();
     let line = line.addr();
-    // Seam 005AF3F0 (words: the compile data, the line): answered, xNVSE's own line reader ran in
-    // place of this one (its `PatchGameCommandParser`), the answer the bytes it read.
-    if let Some(read) = e.site(0x005a_f3f0, &[base, line]) {
-        return read;
-    }
     let start = word_at(e, base, 0).wrapping_add(word_at(e, base, 4));
     let mut read = 0u32;
     let mut skipping = true;
@@ -1263,17 +1225,12 @@ pub fn script_compile_data_get_referenced_object_ov2(e: &mut Engine, this: Ptr, 
 // Translation incomplete: 005afeb0 - the /GS stack cookie check (00ec408c) is not translated.
 /// `ScriptCompiler::IsValidVariableName` (Xbox PDB), `cdecl` (a name): false for a null or
 /// empty name, an editor id of a form, or a function name (`GetFunction` on a word holding
-/// it); true otherwise. The stack cookie check is not translated. Seam `005AFEDB` (words: the
-/// name): in place of the form lookup, its answer is the form (xNVSE answers none).
+/// it); true otherwise. The stack cookie check is not translated.
 pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool {
     if name == 0 || e.mem.i8(name) == 0 {
         return false;
     }
-    let form = match e.site(0x005a_fedb, &[name]) {
-        Some(form) => form,
-        None => e.call(FORM_BY_EDITOR_ID, &args![name]).u32(),
-    };
-    if form != 0 {
+    if e.call(FORM_BY_EDITOR_ID, &args![name]).u32() != 0 {
         return false;
     }
     e.with_stack(0x214, |e, word| {
@@ -1461,10 +1418,6 @@ fn put_u16(e: &mut Engine, out: u32, count: &mut u32, value: u16) {
 /// referenced object (`'Z'` and its index; reported when unknown). Other characters are
 /// copied. Answers the output length (a 0 after it), 0 on an error. The stack cookie check is
 /// not translated.
-///
-/// Seam `005B17DD`, before the compile function's call (words: the line on the stack, the
-/// command's opcode): xNVSE's inline expressions need the line's command word (+0x410), which
-/// the exe leaves unset there.
 pub fn script_compiler_replace_variables_and_functions(
     e: &mut Engine,
     _this: Ptr,
@@ -1541,12 +1494,6 @@ pub fn script_compiler_replace_variables_and_functions(
                         e.mem.set_u32(line + 0x40c, 0);
                         let number = e.mem.u32(line_number);
                         e.mem.set_u32(line, number);
-                        // Seam 005B17DD, the compile function's call (words: the line, the
-                        // command's opcode): the exe leaves this line's command word (+0x410)
-                        // unset; the inline-expression seam (005B1C65) reads it, so a handler
-                        // writes the opcode there. No answer is read.
-                        let opcode = e.mem.u32(word + 0x208);
-                        let _ = e.site(0x005b_17dd, &[line, opcode]);
                         let ok = e
                             .call(
                                 compile,
@@ -1628,21 +1575,10 @@ fn find_in_table(e: &mut Engine, word: u32, table: u32, count: i32, name_first: 
 /// script command table (`01190910`, 0x280 entries) and the console command table
 /// (`0118e8e0`, 0xCD entries); a match makes it a command (kind `'X'`, the entry's opcode):
 /// true.
-///
-/// Seam `005B19BA` (words: the word), the script table's loop: an answer of 1 found the word
-/// (xNVSE's name map), another goes on to the console commands.
 pub fn script_compiler_get_function(e: &mut Engine, word: u32) -> bool {
-    if find_in_table(e, word, BLOCK_TABLE, 0x10, true) {
-        return true;
-    }
-    match e.site(0x005b_19ba, &[word]) {
-        Some(1) => true,
-        Some(_) => find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false),
-        None => {
-            find_in_table(e, word, SCRIPT_COMMANDS, 0x280, false)
-                || find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false)
-        }
-    }
+    find_in_table(e, word, BLOCK_TABLE, 0x10, true)
+        || find_in_table(e, word, SCRIPT_COMMANDS, 0x280, false)
+        || find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false)
 }
 
 // Translated from 005b1a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2091,12 +2027,9 @@ pub fn script_compiler_compile_line(
             }
             0x6 | 0x8 => {
                 e.mem.set_u32(position, 0);
-                // Seam 005B0A3F: an answer passes over the parentheses check (to 005B0A91).
-                if e.site(0x005b_0a3f, &[]).is_none() {
-                    let start = e.mem.u32(position);
-                    if !e.call(0x005b_1a90, &engine_core::args![text, start]).bool() {
-                        return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
-                    }
+                let start = e.mem.u32(position);
+                if !e.call(0x005b_1a90, &engine_core::args![text, start]).bool() {
+                    return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
                 }
                 e.call(0x005b_1b60, &engine_core::args![text, position]);
                 let start = e.mem.u32(position);
@@ -2192,15 +2125,11 @@ pub fn script_compiler_compile_line(
         let opcode = e.mem.i32(line.wrapping_add(0x410));
         let declaration = opcode >= 0x12 && (opcode <= 0x14 || opcode == 0x1f);
         if !declaration {
-            // Seam 005B0F68 (words: the compile data, the line): an answer replaces the size
-            // check (xNVSE grows the data instead).
-            if e.site(0x005b_0f68, &[base, line]).is_none() {
-                let end = word_at(e, base, 0x24)
-                    .wrapping_add(word_at(e, line, 0x40c))
-                    .wrapping_add(0xa);
-                if end >= MAX_SCRIPT_SIZE {
-                    return fail_with(e, TEXT_MAX_SCRIPT_SIZE);
-                }
+            let end = word_at(e, base, 0x24)
+                .wrapping_add(word_at(e, line, 0x40c))
+                .wrapping_add(0xa);
+            if end >= MAX_SCRIPT_SIZE {
+                return fail_with(e, TEXT_MAX_SCRIPT_SIZE);
             }
             let put = |e: &mut Engine, value: u16| {
                 let at = word_at(e, base, 0x20).wrapping_add(word_at(e, base, 0x24));
@@ -2603,14 +2532,6 @@ fn compile_value_parameter(
 ) -> Option<bool> {
     let p = parameter;
     let word = p.word;
-    // Seam 005B2FA2, the read of the byte map: xNVSE writes the double type's (0x2C) entry
-    // (005B3C30) as the integer and float types' case, so with an answer a double compiles
-    // through that case's float path (any type there but 1 and 0x17 is a float).
-    let kind = if kind == 0x2c && e.site(0x005b_2fa2, &[]).is_some() {
-        2
-    } else {
-        kind
-    };
     match kind {
         0 => {
             line_put_u16(e, line, length as u16);
@@ -2807,11 +2728,7 @@ pub fn script_compiler_standard_compile(
         loop {
             let entry = parameters.wrapping_add((index as i32 as u32).wrapping_mul(0xc));
             if i32::from(index) >= i32::from(count) {
-                // Seam 005B3A8D: an answer passes over the end-of-line check (xNVSE, while a
-                // command inside an expression parses).
-                if word_at(e, line, 0x208) < word_at(e, line, 0x204)
-                    && e.site(0x005b_3a8d, &[]).is_none()
-                {
+                if word_at(e, line, 0x208) < word_at(e, line, 0x204) {
                     let name = e.mem.u32(entry);
                     script_compiler_script_error(e, data, TEXT_EXPECTED_END_OF_LINE, &[name]);
                     return false;
@@ -2821,20 +2738,6 @@ pub fn script_compiler_standard_compile(
             let kind = word_at(e, entry, 4);
             let allow = e.mem.u8(PARAMETER_TYPES.wrapping_add(kind.wrapping_mul(8)));
             e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(word)]);
-            // Seam 005B1C65, the parameter's word read (words: the line, the compile data, the
-            // parameters, the index): xNVSE's inline expression in parentheses. Answered 1, the
-            // parameter is compiled (the next one follows); 0, a syntax error (false).
-            match e.site(
-                0x005b_1c65,
-                &[line, data.addr(), parameters, u32::from(index as u16)],
-            ) {
-                Some(0) => return false,
-                Some(_) => {
-                    index = index.wrapping_add(1);
-                    continue;
-                }
-                None => {}
-            }
             let length = e
                 .call(
                     0x005a_f5f0,
@@ -3321,34 +3224,6 @@ mod tests {
             );
         }
     }
-
-    /// With the script table moved (a built-in extender, ADR-0016), the script range follows the
-    /// descriptor (xNVSE's patched immediates `005B115E`, `005B1172`); the console range does not
-    /// move.
-    #[test]
-    fn the_script_range_follows_the_moved_table() {
-        let mut e = Engine::new();
-        e.set_script_tables(engine_core::extend::ScriptTables {
-            start: 0x7f00_0000,
-            end: 0x7f00_0000 + 0x68e * 0x28,
-            max_opcode: 0x168e,
-        });
-        let cases: &[(i32, u32)] = &[
-            (0x100, 0x0118_e8e0),
-            (0x1000, 0x7f00_0000),
-            (0x1280, 0x7f00_0000 + 0x280 * 0x28),
-            (0x1400, 0x7f00_0000 + 0x400 * 0x28),
-            (0x168d, 0x7f00_0000 + 0x68d * 0x28),
-            (0x168e, 0),
-        ];
-        for &(opcode, expected) in cases {
-            assert_eq!(
-                e.call(0x005b1120, &args![opcode]).u32(),
-                expected,
-                "{opcode:x}"
-            );
-        }
-    }
 }
 
 #[cfg(test)]
@@ -3746,6 +3621,23 @@ mod n045_tests {
         assert_eq!(e.mem.u32(d + 0x14), 0xd);
     }
 
+    /// A referenced object with neither a form nor a variable fails the compile after its lines:
+    /// the script is not initialised and its compiled flag stays cleared.
+    #[test]
+    fn compile_fails_on_an_unknown_referenced_object() {
+        let mut e = rig();
+        let s = script(&mut e);
+        let d = data(&mut e);
+        let unknown = ref_object(&mut e, b"C", 0, 0);
+        push(&mut e, d + 0x44, unknown);
+        e.call_log = Some(vec![]);
+        assert!(!e.call(0x005a_eb90, &[0, s, d]).bool());
+        assert_eq!(errors(&e), vec![TEXT_UNKNOWN_REFERENCED_OBJECT]);
+        let log = e.call_log.take().unwrap();
+        assert_eq!(only(&log, SCRIPT_COMPILED_FLAG), vec![vec![s, 0]]);
+        assert!(only(&log, SCRIPT_INIT).is_empty());
+    }
+
     #[test]
     fn compile_needs_a_scriptname_first() {
         let mut e = rig();
@@ -3929,87 +3821,6 @@ mod n045_tests {
         ];
         assert_eq!(lines, want.map(|(n, t)| (n, t.to_vec())));
         assert_eq!(e.mem.u32(d + 4) as usize, script.len() + 1);
-    }
-
-    /// The seam at the line reader's entry (`0x5AF3F0`, xNVSE's own reader in its place), with
-    /// the compile data and the line as words: answered, the answer is the read and the game's
-    /// reader does not run (the line untouched); unanswered, it runs.
-    #[test]
-    fn get_next_line_seam_answered_runs_no_game_reader() {
-        use std::cell::RefCell;
-        thread_local! {
-            static WORDS: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
-        }
-        let mut e = rig();
-        let d = data(&mut e);
-        let input = text(&mut e, b"set x\r\nend");
-        e.mem.set_u32(d, input);
-        let l = line(&mut e, 0, 0, b"");
-        e.on_site_for_test(0x005a_f3f0, |_, w| {
-            WORDS.with(|s| *s.borrow_mut() = w.to_vec());
-            Some(77)
-        });
-        assert_eq!(e.call(0x005a_f3f0, &[d, l]).u32(), 77);
-        assert_eq!(WORDS.with(|s| s.borrow().clone()), vec![d, l]);
-        assert_eq!(e.mem.u32(l + 0x204), 0, "the line untouched");
-        let mut e = rig();
-        let d = data(&mut e);
-        let input = text(&mut e, b"set x\r\nend");
-        e.mem.set_u32(d, input);
-        let l = line(&mut e, 0, 0, b"");
-        assert_eq!(
-            e.call(0x005a_f3f0, &[d, l]).u32(),
-            7,
-            "unanswered: the game's"
-        );
-    }
-
-    /// The seam at each parameter's word read (`0x5B1C65`, xNVSE's inline expression), with the
-    /// line, the compile data, the parameters and the index as words: 1 goes on with the next
-    /// parameter without reading a word, 0 fails the line, no answer reads the word.
-    #[test]
-    fn standard_compile_parameter_seam() {
-        use std::cell::RefCell;
-        thread_local! {
-            static CALLS: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-        }
-        fn first_is_an_expression(e: &mut Engine, w: &[u32]) -> Option<u32> {
-            CALLS.with(|c| c.borrow_mut().push(w.to_vec()));
-            if w[3] == 0 {
-                // What xNVSE's expression leaves: its bytes written, the offset past it.
-                let line = w[0];
-                let len = e.mem.u32(line + 0x40c);
-                e.mem.write(line + 0x20c + len, &[0xff, 0xff]);
-                e.mem.set_u32(line + 0x40c, len + 2);
-                e.mem.set_u32(line + 0x208, 4);
-                Some(1)
-            } else {
-                None
-            }
-        }
-        let mut e = rig();
-        let d = data(&mut e);
-        e.mem.set_u8(PARAMETER_TYPES + 8, 1);
-        e.register(IS_AN_INTEGER, |_, _| ret(1));
-        e.register(TEXT_TO_INTEGER, |_, _| ret(42));
-        let p = parameters(&mut e, &[(1, 0), (1, 0)]);
-        e.on_site_for_test(0x005b_1c65, first_is_an_expression);
-        let l = line(&mut e, 1, 0x1000, b"(x) 42");
-        assert!(e.call(0x005b_1ba0, &[2, p, l, d]).bool());
-        assert_eq!(
-            e.mem.bytes(l + 0x20c, e.mem.u32(l + 0x40c)),
-            vec![2, 0, 0xff, 0xff, 0x6e, 42, 0, 0, 0]
-        );
-        assert_eq!(
-            CALLS.with(|c| c.borrow().clone()),
-            vec![vec![l, d, p, 0], vec![l, d, p, 1]]
-        );
-        let mut e = rig();
-        let d = data(&mut e);
-        let p = parameters(&mut e, &[(1, 0)]);
-        e.on_site_for_test(0x005b_1c65, |_, _| Some(0));
-        let l = line(&mut e, 1, 0x1000, b"(x");
-        assert!(!e.call(0x005b_1ba0, &[1, p, l, d]).bool(), "a syntax error");
     }
 
     #[test]
@@ -4255,24 +4066,22 @@ mod n045_tests {
         assert_eq!(errors(&e), vec![TEXT_UNKNOWN_COMMAND]);
     }
 
-    /// Seam 005B17DD: before a command's compile function runs on the line on the stack, asked
-    /// with that line (holding the rest of the text, its command word +0x410 left 0 as the exe
-    /// leaves it) and the command's opcode; what a handler writes there the compile sees.
+    /// A command with parameters: its compile function gets the parameter count, the parameters
+    /// and a line of its own with the rest of the text and the outer line's number; what it wrote
+    /// follows the opcode with its size, and the text it read is passed over.
     #[test]
-    fn replace_variables_and_functions_names_the_nested_command() {
-        use std::cell::RefCell;
+    fn replace_variables_and_functions_compiles_a_nested_command() {
         thread_local! {
-            static SEEN: RefCell<Vec<(u32, Vec<u8>, u32)>> = const { RefCell::new(Vec::new()) };
+            static SEEN: std::cell::RefCell<Vec<(u32, u32, Vec<u8>, u32)>> =
+                const { std::cell::RefCell::new(Vec::new()) };
         }
-        fn seen(e: &mut Engine, w: &[u32]) -> Option<u32> {
-            let entry = (w[1], e.mem.cstr(w[0] + 4), e.mem.u32(w[0] + 0x410));
+        fn compile(e: &mut Engine, a: &[u32]) -> Ret {
+            let line = a[2];
+            let entry = (a[0], a[1], e.mem.cstr(line + 4), e.mem.u32(line));
             SEEN.with(|s| s.borrow_mut().push(entry));
-            e.mem.set_u32(w[0] + 0x410, w[1]);
-            None
-        }
-        fn compile_sees(e: &mut Engine, a: &[u32]) -> Ret {
-            let entry = (0, vec![], e.mem.u32(a[2] + 0x410));
-            SEEN.with(|s| s.borrow_mut().push(entry));
+            e.mem.write(line + 0x20c, &[0xaa, 0xbb]);
+            e.mem.set_u32(line + 0x40c, 2);
+            e.mem.set_u32(line + 0x208, 2);
             ret(1)
         }
         let mut e = rig();
@@ -4282,15 +4091,19 @@ mod n045_tests {
         e.mem.set_u16(SCRIPT_COMMANDS + 0x12, 1);
         e.mem.set_u32(SCRIPT_COMMANDS + 0x14, p);
         e.mem.set_u32(SCRIPT_COMMANDS + 0x1c, 0x0103_f000);
-        e.register(0x0103_f000, compile_sees);
-        e.on_site_for_test(0x005b_17dd, seen);
-        let t = text(&mut e, b"GetV 7");
+        e.register(0x0103_f000, compile);
+        let t = text(&mut e, b"GetV 7+");
         let out = e.mem.alloc(0x40);
         let number = e.mem.alloc(4);
-        assert_ne!(e.call(0x005b_1570, &[0, d, number, t, out]).u32(), 0);
+        e.mem.set_u32(number, 12);
+        let n = e.call(0x005b_1570, &[0, d, number, t, out]).u32();
+        assert_eq!(
+            e.mem.bytes(out, n),
+            vec![0x58, 0x00, 0x10, 2, 0, 0xaa, 0xbb, b'+']
+        );
         assert_eq!(
             SEEN.with(|s| s.borrow().clone()),
-            vec![(0x1000, b" 7".to_vec(), 0), (0, vec![], 0x1000)]
+            vec![(1, p, b" 7+".to_vec(), 12)]
         );
     }
 
@@ -4309,6 +4122,10 @@ mod n045_tests {
         let w = word(&mut e, b"TGM");
         assert!(e.call(0x005b_1910, &[w]).bool());
         assert_eq!(e.mem.u32(w + 0x208), 0x105);
+        command(&mut e, b"set", 0x15);
+        let w = word(&mut e, b"Set");
+        assert!(e.call(0x005b_1910, &[w]).bool());
+        assert_eq!((e.mem.u8(w + 0x204), e.mem.u32(w + 0x208)), (0x58, 0x15));
         let w = word(&mut e, b"nothing");
         assert!(!e.call(0x005b_1910, &[w]).bool());
         assert_eq!(e.mem.u8(w + 0x204), 0);
@@ -4359,6 +4176,25 @@ mod n045_tests {
         e.call_log = Some(vec![]);
         assert!(!e.call(0x005a_ff40, &[0, 0x9900, d, l]).bool());
         assert_eq!(errors(&e), vec![TEXT_MISSING_TO]);
+        // The line takes 12 bytes, 8 of them its data: it fits while the offset, those 8 and 10
+        // more stay below 0x4000.
+        for (offset, fits) in [(0x3fed, true), (0x3fee, false)] {
+            e.mem.set_u32(d + 0x24, offset);
+            let l = line(&mut e, 3, 0x15, b" x to 5");
+            e.call_log = Some(vec![]);
+            assert_eq!(e.call(0x005a_ff40, &[0, 0x9900, d, l]).bool(), fits);
+            let reported = if fits {
+                vec![]
+            } else {
+                vec![TEXT_MAX_SCRIPT_SIZE]
+            };
+            assert_eq!(errors(&e), reported);
+        }
+        // An `if` with an open parenthesis is reported.
+        let l = line(&mut e, 4, 0x16, b" (x");
+        e.call_log = Some(vec![]);
+        assert!(!e.call(0x005a_ff40, &[0, 0x9900, d, l]).bool());
+        assert_eq!(errors(&e), vec![TEXT_MISMATCHED_PARENTHESES]);
     }
 
     #[test]
@@ -4447,15 +4283,17 @@ mod n045_tests {
         assert!(!e.call(0x005b_1ba0, &[1, p3, l, d]).bool());
         assert_eq!(errors(&e), vec![TEXT_EXPECTED_END_OF_LINE]);
         assert_eq!(e.mem.bytes(l + 0x20c, 5), vec![1, 0, 1, 0, b'a']);
-        // An unhandled value type is logged.
-        let p4 = parameters(&mut e, &[(3, 0)]);
-        let l = line(&mut e, 1, 0x1000, b" a");
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005b_1ba0, &[1, p4, l, d]).bool());
-        assert_eq!(
-            only(e.call_log.as_ref().unwrap(), SCRIPT_LOG),
-            vec![vec![TEXT_TYPE_UNIMPLEMENTED, 3]]
-        );
+        // An unhandled value type (0x2C, a double, is one) is logged.
+        for kind in [3, 0x2c] {
+            let p4 = parameters(&mut e, &[(kind, 0)]);
+            let l = line(&mut e, 1, 0x1000, b" a");
+            e.call_log = Some(vec![]);
+            assert!(!e.call(0x005b_1ba0, &[1, p4, l, d]).bool());
+            assert_eq!(
+                only(e.call_log.as_ref().unwrap(), SCRIPT_LOG),
+                vec![vec![TEXT_TYPE_UNIMPLEMENTED, kind]]
+            );
+        }
     }
 
     #[test]
@@ -4510,202 +4348,6 @@ mod n045_tests {
             vec![
                 1, 0, 0x72, 1, 0, 0, 0, 2, 0, 1, 0, 3, 0, b'Y', b'e', b's', 1, 0, 2, 0, b'N', b'o'
             ]
-        );
-    }
-
-    thread_local! {
-        /// Each seam's answer for the next call, and the words each was given.
-        static ANSWERS: std::cell::RefCell<std::collections::HashMap<u32, u32>> =
-            std::cell::RefCell::new(std::collections::HashMap::new());
-        static SEEN: std::cell::RefCell<Log> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    macro_rules! seam {
-        ($name:ident, $addr:expr) => {
-            fn $name(_: &mut Engine, a: &[u32]) -> Option<u32> {
-                SEEN.with(|s| s.borrow_mut().push(($addr, a.to_vec())));
-                ANSWERS.with(|m| m.borrow().get(&$addr).copied())
-            }
-        };
-    }
-    seam!(begin_seam, 0x005a_ebb1);
-    seam!(references_seam, 0x005a_ed78);
-    seam!(end_seam, 0x005a_eda0);
-    seam!(name_form_seam, 0x005a_fedb);
-    seam!(parentheses_seam, 0x005b_0a3f);
-    seam!(size_seam, 0x005b_0f68);
-    seam!(function_seam, 0x005b_19ba);
-    seam!(end_of_line_seam, 0x005b_3a8d);
-
-    fn answer(addr: u32, v: Option<u32>) {
-        ANSWERS.with(|m| match v {
-            Some(v) => m.borrow_mut().insert(addr, v),
-            None => m.borrow_mut().remove(&addr),
-        });
-    }
-
-    fn seen(addr: u32) -> Vec<Vec<u32>> {
-        SEEN.with(|s| only(&s.borrow(), addr))
-    }
-
-    /// xNVSE's seams in the compiler (its run-time compiler hooks): each translation takes the
-    /// handler's answer in place of the exe's step, and with no answer goes on as the exe.
-    #[test]
-    fn xnvses_seams_take_their_places() {
-        use engine_core::extend::{Owner, SiteSlot};
-        let mut e = rig();
-        for (addr, f) in [
-            (0x005a_ebb1, begin_seam as engine_core::extend::SiteFn),
-            (0x005a_ed78, references_seam),
-            (0x005a_eda0, end_seam),
-            (0x005a_fedb, name_form_seam),
-            (0x005b_0a3f, parentheses_seam),
-            (0x005b_0f68, size_seam),
-            (0x005b_19ba, function_seam),
-            (0x005b_3a8d, end_of_line_seam),
-        ] {
-            e.on_site(SiteSlot::new(Owner::Nvse, addr), f);
-        }
-        let s = script(&mut e);
-        let d = data(&mut e);
-        // The start: 0 fails without clearing the flag, 2 succeeds at once; the end sees the
-        // result and its answer is the result.
-        answer(0x005a_ebb1, Some(0));
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005a_eb90, &[0, s, d]).bool());
-        assert!(only(e.call_log.as_ref().unwrap(), SCRIPT_COMPILED_FLAG).is_empty());
-        assert_eq!(seen(0x005a_ebb1).last(), Some(&vec![s, d]));
-        assert_eq!(seen(0x005a_eda0).last(), Some(&vec![0, d]));
-        answer(0x005a_ebb1, Some(2));
-        assert!(e.call(0x005a_eb90, &[0, s, d]).bool());
-        answer(0x005a_ebb1, Some(1));
-        answer(0x005a_eda0, Some(0));
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005a_eb90, &[0, s, d]).bool());
-        assert_eq!(
-            only(e.call_log.as_ref().unwrap(), SCRIPT_COMPILED_FLAG),
-            vec![vec![s, 1]],
-            "the start's call is left out, the end's made"
-        );
-        assert_eq!(seen(0x005a_eda0).last(), Some(&vec![1, d]));
-        answer(0x005a_eda0, None);
-        // The referenced objects' check: an answer passes it.
-        let bad = ref_object(&mut e, b"C", 0, 0);
-        push(&mut e, d + 0x44, bad);
-        assert!(!e.call(0x005a_eb90, &[0, s, d]).bool());
-        answer(0x005a_ed78, Some(1));
-        assert!(e.call(0x005a_eb90, &[0, s, d]).bool());
-        answer(0x005a_ed78, None);
-        answer(0x005a_ebb1, None);
-        // A block type's name is found in the block table before the seam is reached.
-        let block = text(&mut e, b"GameMode");
-        e.mem.set_u32(BLOCK_TABLE + 4, block);
-        let w = word(&mut e, b"gamemode");
-        let before = seen(0x005b_19ba).len();
-        answer(0x005b_19ba, Some(0));
-        assert!(e.call(0x005b_1910, &[w]).bool());
-        assert_eq!(seen(0x005b_19ba).len(), before);
-        answer(0x005b_19ba, None);
-        // GetFunction: 1 found it; another answer leaves only the console commands.
-        command(&mut e, b"set", 0x15);
-        let w = word(&mut e, b"anything");
-        answer(0x005b_19ba, Some(1));
-        assert!(e.call(0x005b_1910, &[w]).bool());
-        assert_eq!(seen(0x005b_19ba).last(), Some(&vec![w]));
-        answer(0x005b_19ba, Some(0));
-        let w = word(&mut e, b"set");
-        assert!(!e.call(0x005b_1910, &[w]).bool());
-        answer(0x005b_19ba, None);
-        assert!(e.call(0x005b_1910, &[w]).bool());
-        // IsValidVariableName: the answer is the form.
-        e.register(FORM_BY_EDITOR_ID, |_, _| ret(0x10));
-        let n = text(&mut e, b"count");
-        answer(0x005a_fedb, Some(0));
-        assert!(e.call(0x005a_feb0, &[n]).bool());
-        answer(0x005a_fedb, None);
-        assert!(!e.call(0x005a_feb0, &[n]).bool());
-        // StandardCompile's end-of-line check.
-        let p = parameters(&mut e, &[(0, 0)]);
-        let l = line(&mut e, 1, 0x1000, b" a b");
-        answer(0x005b_3a8d, Some(1));
-        assert!(e.call(0x005b_1ba0, &[1, p, l, d]).bool());
-        answer(0x005b_3a8d, None);
-        let l = line(&mut e, 1, 0x1000, b" a b");
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005b_1ba0, &[1, p, l, d]).bool());
-        assert_eq!(errors(&e), vec![TEXT_EXPECTED_END_OF_LINE]);
-        // CompileLine: the size limit (the data near 0x4000 bytes) and an if's parentheses.
-        let v = variable(&mut e, b"x", 3, 0);
-        push(&mut e, d + 0x3c, v);
-        e.register(EXPRESSION_TO_POSTFIX, |e, a| {
-            let p = e.mem.alloc(4);
-            e.mem.write(p, &[1, 2, 3]);
-            e.mem.set_u32(a[2], 3);
-            ret(p)
-        });
-        e.mem.set_u32(d + 0x24, 0x3ff8);
-        let l = line(&mut e, 1, 0x15, b" x to 5");
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005a_ff40, &[0, 0x9900, d, l]).bool());
-        assert_eq!(errors(&e), vec![TEXT_MAX_SCRIPT_SIZE]);
-        e.mem.set_u32(d + 0x24, 0x3ff8);
-        answer(0x005b_0f68, Some(1));
-        let l = line(&mut e, 1, 0x15, b" x to 5");
-        e.call_log = Some(vec![]);
-        assert!(e.call(0x005a_ff40, &[0, 0x9900, d, l]).bool());
-        assert_eq!(seen(0x005b_0f68).last(), Some(&vec![d, l]));
-        answer(0x005b_0f68, None);
-        let l = line(&mut e, 1, 0x16, b" (x");
-        e.call_log = Some(vec![]);
-        e.call(0x005a_ff40, &[0, 0x9900, d, l]);
-        assert_eq!(errors(&e), vec![TEXT_MISMATCHED_PARENTHESES]);
-        answer(0x005b_0a3f, Some(1));
-        let l = line(&mut e, 1, 0x16, b" (x");
-        e.call_log = Some(vec![]);
-        e.call(0x005a_ff40, &[0, 0x9900, d, l]);
-        assert!(!errors(&e).contains(&TEXT_MISMATCHED_PARENTHESES));
-        assert_eq!(seen(0x005b_0a3f).last(), Some(&vec![]));
-    }
-
-    seam!(double_seam, 0x005b_2fa2);
-
-    /// xNVSE's double type (0x2C): with its type table entry (a variable allowed, no object) and
-    /// the seam's answer, a double parameter compiles through the float case: `z` and the double
-    /// for a number, the variable's kind and id for a local; with no answer it is unimplemented.
-    #[test]
-    fn a_double_parameter_compiles_as_a_float_with_xnvse() {
-        use engine_core::extend::{Owner, SiteSlot};
-        let mut e = rig();
-        e.on_site(SiteSlot::new(Owner::Nvse, 0x005b_2fa2), double_seam);
-        let d = data(&mut e);
-        e.mem.set_u16(PARAMETER_TYPES + 0x2c * 8, 1);
-        e.register(IS_A_FLOAT, |_, _| ret(1));
-        e.register(ATOF, |_, _| Ret {
-            st0: 2.5,
-            ..Ret::default()
-        });
-        let p = parameters(&mut e, &[(0x2c, 0)]);
-        answer(0x005b_2fa2, Some(1));
-        let l = line(&mut e, 1, 0x1000, b" 2.5");
-        assert!(e.call(0x005b_1ba0, &[1, p, l, d]).bool());
-        let mut want = vec![1, 0, b'z'];
-        want.extend_from_slice(&2.5f64.to_le_bytes());
-        assert_eq!(e.mem.bytes(l + 0x20c, e.mem.u32(l + 0x40c)), want);
-        let v = variable(&mut e, b"x", 3, 0);
-        push(&mut e, d + 0x3c, v);
-        let l = line(&mut e, 1, 0x1000, b" x");
-        assert!(e.call(0x005b_1ba0, &[1, p, l, d]).bool());
-        assert_eq!(
-            e.mem.bytes(l + 0x20c, e.mem.u32(l + 0x40c)),
-            vec![1, 0, 0x66, 3, 0]
-        );
-        answer(0x005b_2fa2, None);
-        let l = line(&mut e, 1, 0x1000, b" 2.5");
-        e.call_log = Some(vec![]);
-        assert!(!e.call(0x005b_1ba0, &[1, p, l, d]).bool());
-        assert_eq!(
-            only(e.call_log.as_ref().unwrap(), SCRIPT_LOG),
-            vec![vec![TEXT_TYPE_UNIMPLEMENTED, 0x2c]]
         );
     }
 

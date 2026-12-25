@@ -11,11 +11,6 @@ const TEXT_LINE_TOO_LONG: u32 = 0x0103_7620;
 pub fn script_compiler_get_next_line(e: &mut Engine, data: Ptr, line: Ptr) -> u32 {
     let base = data.addr();
     let line = line.addr();
-    // Seam 005AF3F0 (words: the compile data, the line): answered, xNVSE's own line reader ran in
-    // place of this one (its `PatchGameCommandParser`), the answer the bytes it read.
-    if let Some(read) = e.site(0x005a_f3f0, &[base, line]) {
-        return read;
-    }
     let start = word_at(e, base, 0).wrapping_add(word_at(e, base, 4));
     let mut read = 0u32;
     let mut skipping = true;

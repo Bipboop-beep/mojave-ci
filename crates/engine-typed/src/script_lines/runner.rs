@@ -23,7 +23,7 @@ const DELETE_LOCALS: u32 = 0x0041_af70;
 const ALLOCATE: u32 = 0x0040_1000;
 /// `CExpression`'s destructor.
 const EXPRESSION_DESTRUCT: u32 = 0x0048_3710;
-/// The wrapped pair, by address (xNVSE).
+/// `ParseLine` and `EvaluateLine`, by address.
 const PARSE_LINE: u32 = 0x005e_13a0;
 const EVALUATE_LINE: u32 = 0x005e_1550;
 /// The script log, the console, the runner's error report and error code, the cast, the parameter
@@ -130,14 +130,13 @@ fn new_expression(e: &mut Engine, expression: Ptr) {
 
 // Typed from 005e0d20
 /// The runner's line loop: runs `script`'s compiled lines through `ParseLine` and `EvaluateLine`
-/// (both by address, where xNVSE wraps them) until the data ends, a parse fails (the script's data
-/// size is then cleared), a line fails, or a `return` (opcode 0x1e). The runner keeps the
-/// container, the reference's form and the locals (fresh ones, deleted afterwards, when none are
-/// given). A magic-effect script stores `effect_start`, `effect_finish` and `elapsed` in the
-/// locals' effect block (made when missing). Unless `keep_actions` or a line failed, the
-/// locals' action list is processed. With the debug text shown the run's time goes to the script's
-/// profiler timer. Answers the "references changed" byte, cleared on entry; a busy runner logs and
-/// runs nothing.
+/// (both by address) until the data ends, a parse fails (the script's data size is then cleared), a
+/// line fails, or a `return` (opcode 0x1e). The runner keeps the container, the reference's form
+/// and the locals (fresh ones, deleted afterwards, when none are given). A magic-effect script
+/// stores `effect_start`, `effect_finish` and `elapsed` in the locals' effect block (made when
+/// missing). Unless `keep_actions` or a line failed, the locals' action list is processed. With the
+/// debug text shown the run's time goes to the script's profiler timer. Answers the "references
+/// changed" byte, cleared on entry; a busy runner logs and runs nothing.
 #[allow(clippy::too_many_arguments)]
 pub fn run_lines(
     e: &mut Engine,
@@ -554,8 +553,6 @@ struct Line {
 /// (0x19), `end`, a reference prefix and `scriptname` (0x11, 0x1c, 0x1d: nothing), and every other
 /// opcode a command through its record. `parse_only` reads parameters and expressions without
 /// effects. False when the line failed (logged).
-///
-/// Seams: `005e16c3` before the block type's handler; `005e2329` before a command's handler.
 #[allow(clippy::too_many_arguments)]
 pub fn run_line(
     e: &mut Engine,
@@ -660,10 +657,6 @@ pub fn run_line(
         let succeeded = handler != 0 && {
             let locals = e.mem.u32(me + 8);
             let container = e.mem.u32(me);
-            // The seam before the block type's handler (`005e16c3`, ADR-0016): the block record's
-            // opcode, the record and the result's address.
-            let record = entry - 0x10;
-            e.site(0x005e_16c3, &[e.mem.u32(record + 8), record, result]);
             // The table's word answered in place: one of the exe's handlers runs as its typed body
             // (the game update family's), any other word by address.
             let words = script_blocks::Command {
@@ -1117,11 +1110,8 @@ fn evaluate_command(e: &mut Engine, at: &Line, command: i32) -> bool {
         if e.mem.u8(definition + 0x25) != 0 {
             e.mem.set_u8(at.this + 0xa1, 1);
         }
-        let succeeded = handler != 0 && {
-            // The seam before the handler (`005e2329`, ADR-0016): the opcode, the record and the
-            // result's address.
-            e.site(0x005e_2329, &[command as u32, definition, result]);
-            e.call(
+        let succeeded = handler != 0
+            && e.call(
                 handler,
                 &args![
                     parameters,
@@ -1134,8 +1124,7 @@ fn evaluate_command(e: &mut Engine, at: &Line, command: i32) -> bool {
                     cursor
                 ],
             )
-            .bool()
-        };
+            .bool();
         if !succeeded {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, at.script));
             let name = name_of(e, at.script.addr());

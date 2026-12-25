@@ -135,7 +135,7 @@ fn set_action_flag(e: &mut Engine, target: u32, list: u32, flag: u32) {
 }
 
 /// Shows a message: `creator` (`00403df0`, typed, or `004c69f0`) makes it from the setting, then
-/// `QueueUIMessage` (`007052f0`, overridable: by address) shows it with the icon and the duration
+/// `QueueUIMessage` (`007052f0`, by address) shows it with the icon and the duration
 /// (`FLD`/`FSTP`: a signalling NaN quieted).
 fn show_message(e: &mut Engine, creator: u32, setting: u32, icon: u32) {
     let duration = x87_quiet_bits(e.mem.u32(MESSAGE_DURATION));

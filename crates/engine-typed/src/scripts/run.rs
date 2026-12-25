@@ -7,10 +7,9 @@
 //! action list's flags (`005a8ea0`).
 //!
 //! What stays by address: the runner's line loop and the action list's run (`005e0d20`,
-//! `005e1160`: xNVSE wraps both, so the wrap runs and its own call reaches the typed base), the run
-//! count's interlocked add and subtract, the allocator and its free, the header and the elapsed
-//! time, the quest's delay, the log and the save-game names of `SetVariable`'s reports.
-//! `Script::Run` itself is in `overridable.tsv` (xNVSE calls it): registered here at its
+//! `005e1160`), the run count's interlocked add and subtract, the allocator and its free, the
+//! header and the elapsed time, the quest's delay, the log and the save-game names of
+//! `SetVariable`'s reports. `Script::Run` itself is in `overridable.tsv`: registered here at its
 //! address, never called direct.
 
 use super::FAMILY;
@@ -35,7 +34,7 @@ const RUN_DEPTH: u32 = 0x011c_aedc;
 const AT_EXIT: u32 = 0x00ec_658f;
 const MANAGER_DESTRUCT: u32 = 0x00fc_b1f0;
 const RUNNER_SIZE: u32 = 0xa4;
-/// The two wrapped runner functions (xNVSE), by address.
+/// The runner's line loop and the action list's run, by address.
 const RUN_LINES: u32 = 0x005e_0d20;
 const BUILD_ACTION_LIST: u32 = 0x005e_1160;
 const ALLOCATE: u32 = 0x0040_1000;
@@ -292,8 +291,8 @@ pub fn manager_instance(e: &mut Engine) -> Ptr {
 /// `ScriptRunManager::Run`: the outermost run (the run count 1 after its add) uses the cached
 /// runner, made on first use, current for the call; a nested run makes a temporary runner, current
 /// for the call, then restores the runner that was current and frees the temporary. Both pass the
-/// eight words on to the runner's line loop (by address: xNVSE wraps it); the float is quieted as
-/// its `FLD`/`FSTP` does.
+/// eight words on to the runner's line loop (by address); the float is quieted as its `FLD`/`FSTP`
+/// does.
 #[allow(clippy::too_many_arguments)]
 pub fn manager_run(
     e: &mut Engine,
@@ -372,8 +371,8 @@ pub fn runner_is_busy(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 005e2730
-/// `ScriptRunManager::InitActionList`: builds the action list (by address: xNVSE wraps it) in the
-/// cached runner (made on first use), or in a temporary one while the cached one is busy.
+/// `ScriptRunManager::InitActionList`: builds the action list (by address) in the cached runner
+/// (made on first use), or in a temporary one while the cached one is busy.
 ///
 /// **Not 1:1 off the main thread**: there the action list is always built in a temporary runner
 /// and the cached one is not touched. The cached runner is the one main runs its scripts in, and

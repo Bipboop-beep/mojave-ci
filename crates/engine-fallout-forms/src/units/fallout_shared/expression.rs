@@ -156,7 +156,8 @@ pub fn expression_set_error(e: &mut Engine, this: Ptr<CExpression>, code: u32) {
 /// postfix buffer with `*length` set to its length, or null after setting
 /// error 2 (operator stack full) or 5 (unbalanced). A closing parenthesis
 /// pops until it pops number 0 without checking for an empty stack, as on
-/// PC. The token buffer is 0x44 bytes, as on PC.
+/// PC. The token buffer is 0x44 bytes, and a longer token runs on past it into
+/// the stack cookie, as on PC.
 pub fn expression_to_postfix(
     e: &mut Engine,
     this: Ptr<CExpression>,
@@ -176,14 +177,11 @@ pub fn expression_to_postfix(
     e.mem.set_u8(write, b')');
     e.mem.set_u8(write + 1, 0);
     let operators = Ptr::new(base + OPERATORS);
-    // xNVSE's fix (`ExpressionParserBufferOverflowHook_1/_2`, `005935D0` and `005937DE`): the
-    // token is read into and copied from its 0x500-byte buffer, so a token longer than the stack
-    // buffer no longer overwrites the cursor and the kind after it.
-    let alt = e.expression_alt_buffer();
-    e.with_stack(0x44 + 12, |e, work| {
-        let token = if alt != 0 { Ptr::new(alt) } else { work };
-        let cursor = work.byte_add(0x44);
-        let kind = work.byte_add(0x48);
+    // Stack locals of the PC frame from EBP-0x60 to EBP: the kind (EBP-0x60), the cursor
+    // (EBP-0x54), the token buffer (EBP-0x48) and the stack cookie's word (EBP-4).
+    e.with_stack(0x60, |e, kind| {
+        let cursor = kind.byte_add(0xc);
+        let token = kind.byte_add(0x18);
         e.mem.set_u32(cursor.addr(), base + INFIX);
         let mut out = base + POSTFIX;
         e.mem.set_u8(out, 0);
@@ -328,9 +326,7 @@ pub fn expression_next_token(
         }
         if byte == b'X' {
             let opcode = i32::from(e.mem.i16(source.wrapping_add(1)));
-            // The highest opcode is the immediate `0059390A`, moved with the table by a built-in
-            // script extender (ADR-0016).
-            if (0x1000..e.script_tables().max_opcode as i32).contains(&opcode) {
+            if (0x1000..0x1280).contains(&opcode) {
                 let size = e.mem.i16(source.wrapping_add(3)).wrapping_add(5) as i32;
                 e.call(MEMCPY, &args![write, source, size]);
                 write = write.wrapping_add(size as u32);
@@ -448,11 +444,6 @@ fn idiv(dividend: i32, divisor: i32) -> (i32, i32) {
 /// zero divisor is error 4, or with `parse` replaced by the double 1.0 (an
 /// integer operand then reads that double's low word, 0). One operand
 /// must remain (error 5 otherwise).
-///
-/// Seam `005949D4`, the compiled operand's call outside parse mode (xNVSE's
-/// `ExpressionEvalRunCommandHook`), with the token's address in the
-/// expression's own bytes: an answer is the call's result, made on the
-/// script's data (`crates/nvse`).
 #[allow(clippy::too_many_arguments)] // PC receiver plus seven stack words.
 pub fn expression_eval(
     e: &mut Engine,
@@ -478,18 +469,10 @@ pub fn expression_eval(
     // 0x47 is the "skip push" flag at EBP-0x251) directly before the copy
     // of the bytes (EBP-0x250); then the current operand (EBP-0x10), the
     // copy cursor, the source position, the kind and the operand offset.
-    // With xNVSE's fix (`SafeWrite8(0x593DB6, 7)`, `SafeWrite16(0x593E5A, 0xF8B4)`: a frame
-    // 0x400 bytes larger and the token buffer at EBP-0x74C) the token buffer starts 0x4B4 bytes
-    // further down, 0x4FC bytes before the copy, so no token reaches the flag or the copy.
-    let moved = if e.expression_alt_buffer() != 0 {
-        0x4b4
-    } else {
-        0
-    };
-    e.with_stack(moved + 0x48 + 0x208 + 16 + 16, |e, frame| {
+    e.with_stack(0x48 + 0x208 + 16 + 16, |e, frame| {
         let token = frame.addr();
-        let skip_push = token + moved + 0x47;
-        let copy = token + moved + 0x48;
+        let skip_push = token + 0x47;
+        let copy = token + 0x48;
         let current = copy + 0x208;
         let cursor = current + 16;
         let position = cursor + 4;
@@ -589,44 +572,22 @@ pub fn expression_eval(
                                 parse as u32
                             ],
                         );
-                    } else if !{
-                        // Seam 005949D4, this call (xNVSE's `ExpressionEvalRunCommandHook`;
-                        // words: the result's address, the offset's address, the reference,
-                        // the container, the script, the locals, the token's address in the
-                        // expression's own bytes, the copy cursor less the copy less the token's
-                        // size added to them, as xNVSE reckons it): an answer is the result of
-                        // the call made on the script's data instead of the token's copy.
-                        let at = data
-                            .addr()
-                            .wrapping_add(e.mem.u32(cursor).wrapping_sub(copy).wrapping_sub(size));
-                        let words = [
-                            current + 8,
-                            offset,
-                            reference,
-                            container,
-                            script,
-                            locals,
-                            at,
-                        ];
-                        match e.site(0x0059_49d4, &words) {
-                            Some(answer) => answer != 0,
-                            None => e
-                                .call(
-                                    0x005a_c7a0,
-                                    &args![
-                                        current + 8,
-                                        token,
-                                        offset,
-                                        reference,
-                                        container,
-                                        script,
-                                        locals,
-                                        0u32
-                                    ],
-                                )
-                                .bool(),
-                        }
-                    } {
+                    } else if !e
+                        .call(
+                            0x005a_c7a0,
+                            &args![
+                                current + 8,
+                                token,
+                                offset,
+                                reference,
+                                container,
+                                script,
+                                locals,
+                                0u32
+                            ],
+                        )
+                        .bool()
+                    {
                         expression_set_error(e, this, 5);
                         return 0.0;
                     }
@@ -1230,46 +1191,6 @@ mod tests {
         }
     }
 
-    /// Seam 005949D4 (xNVSE's `ExpressionEvalRunCommandHook`): outside parse mode a compiled
-    /// operand's call is asked first, with the result's and the offset's addresses, the context
-    /// and the token's own address in the expression's bytes (after two spaces, `data + 2`; the
-    /// second token after a space, `data + 6`); an answer is the call's result and the operand
-    /// reader is not called on the token's copy.
-    #[test]
-    fn eval_asks_the_command_call_seam_with_the_tokens_own_address() {
-        use std::cell::RefCell;
-        thread_local! {
-            static ASKED: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-        }
-        fn answer(e: &mut Engine, w: &[u32]) -> Option<u32> {
-            ASKED.with(|a| a.borrow_mut().push(w.to_vec()));
-            e.mem.set_f64(w[0], 2.5);
-            Some(1)
-        }
-        let mut e = Engine::new();
-        table_fixture(&mut e);
-        let this = expression(&mut e);
-        let bytes = b"  s\x02\x00 s\x03\x00 +";
-        let data = e.mem.alloc(16);
-        e.mem.write(data, bytes);
-        e.register_double(0x005ac7a0, |_, _| {
-            panic!("the operand reader on the token's copy")
-        });
-        e.on_site_for_test(0x0059_49d4, answer);
-        let value = e
-            .call(
-                0x00593db0,
-                &args![this, data, 0x11u32, 0x22u32, 0x33u32, 0x44u32, 11i32, 0u8],
-            )
-            .f64();
-        assert_eq!(value, 5.0);
-        let asked = ASKED.with(|a| a.borrow().clone());
-        assert_eq!(asked.len(), 2);
-        for (words, at) in asked.iter().zip([data + 2, data + 6]) {
-            assert_eq!(&words[2..], &[0x11, 0x22, 0x33, 0x44, at]);
-        }
-    }
-
     #[test]
     fn eval_a_failed_operand_read_is_error_five_outside_parse_mode() {
         let mut e = Engine::new();
@@ -1301,96 +1222,6 @@ mod tests {
         let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
         assert_eq!(e.call(0x00593db0, &words).f64(), 0.0);
         assert_eq!(e.get(this, CExpression::m_ExpressionError), 5);
-    }
-
-    /// With xNVSE's fix (a built-in extender set the token buffer: `SafeWrite8(0x593DB6, 7)`,
-    /// `SafeWrite16(0x593E5A, 0xF8B4)`) the token buffer lies 0x4B4 bytes further from the copy
-    /// of the bytes, so the same 72-byte token is pushed and its value read; tokens up to the
-    /// new room (0x4FB bytes before the flag) leave the flag alone.
-    #[test]
-    fn eval_a_long_token_with_xnvses_buffer_is_pushed() {
-        let mut e = Engine::new();
-        table_fixture(&mut e);
-        let this = expression(&mut e);
-        let alt = e.mem.alloc(0x500);
-        e.set_expression_alt_buffer(alt);
-        let mut bytes = vec![b' ', b'X', 0x00, 0x10, 67, 0];
-        bytes.extend([7u8; 67]);
-        let data = e.mem.alloc(bytes.len() as u32);
-        e.mem.write(data, &bytes);
-        e.register_double(0x005ac7a0, |e, a| {
-            e.mem.set_f64(a[0], 2.5);
-            1u32.into_ret()
-        });
-        let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
-        assert_eq!(e.call(0x00593db0, &words).f64(), 2.5);
-        assert_eq!(e.get(this, CExpression::m_ExpressionError), 0);
-        // Eval's token buffer is its own frame's, not the conversion's buffer.
-        assert!(e.mem.bytes(alt, 0x500).iter().all(|&b| b == 0));
-        // A token as long as the bytes allow (0x1FF bytes of a 0x200-byte expression) is
-        // pushed too, and the token buffer lies exactly 0x4FC bytes before the copy (its
-        // operand slot is 0x208 bytes after the copy): xNVSE's token buffer at EBP-0x74C
-        // against the copy at EBP-0x250.
-        thread_local! {
-            static SEEN: std::cell::Cell<(u32, u32)> = const { std::cell::Cell::new((0, 0)) };
-        }
-        let mut bytes = vec![b' ', b'X', 0x00, 0x10, 0xfa, 0x01];
-        bytes.extend([7u8; 0x1fa]);
-        assert_eq!(bytes.len(), 0x200);
-        let data = e.mem.alloc(bytes.len() as u32);
-        e.mem.write(data, &bytes);
-        e.register_double(0x005ac7a0, |e, a| {
-            SEEN.with(|s| s.set((a[0], a[1])));
-            e.mem.set_f64(a[0], 4.5);
-            1u32.into_ret()
-        });
-        let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
-        assert_eq!(e.call(0x00593db0, &words).f64(), 4.5);
-        assert_eq!(e.get(this, CExpression::m_ExpressionError), 0);
-        let (operand, token) = SEEN.with(std::cell::Cell::get);
-        let copy = operand - 8 - 0x208;
-        assert_eq!(copy - token, 0x4fc);
-        // The token went there (its first byte is overwritten by the end of the reading).
-        assert_eq!(e.mem.bytes(token + 1, 5), bytes[2..7]);
-    }
-
-    /// The infix-to-postfix conversion with xNVSE's buffer reads its tokens into that buffer:
-    /// a quoted string of 0x50 bytes (past the 0x44-byte stack buffer, whose overflow reaches the
-    /// cursor) is copied through whole and the conversion ends normally.
-    #[test]
-    fn postfix_reads_tokens_into_xnvses_buffer() {
-        let run = |fix: bool, infix: &[u8]| {
-            let mut e = Engine::new();
-            table_fixture(&mut e);
-            let this = expression(&mut e);
-            let alt = e.mem.alloc(0x500);
-            if fix {
-                e.set_expression_alt_buffer(alt);
-            }
-            let text = e.mem.alloc(infix.len() as u32 + 1);
-            e.mem.write(text, infix);
-            let length = e.mem.alloc(4);
-            e.mem.set_u32(length, infix.len() as u32);
-            let out = e.call(0x00593500, &args![this, text, length]).u32();
-            let postfix = e.mem.bytes(out, e.mem.u32(length));
-            (out, postfix, e.mem.bytes(alt, 0x51))
-        };
-        let mut infix = b"\"".to_vec();
-        infix.extend([b'a'; 0x4e]);
-        infix.extend(b"\"+1");
-        let (out, postfix, token) = run(true, &infix);
-        assert_ne!(out, 0);
-        let mut want = b" ".to_vec();
-        want.extend_from_slice(&infix[..0x50]);
-        want.extend(b" 1 +");
-        assert_eq!(postfix, want);
-        // The string went through the buffer: its bytes past the later, shorter tokens remain.
-        assert_eq!(&token[2..0x50], &infix[2..0x50]);
-        // Without the fix the buffer is not used (a short expression: a long token would overrun
-        // the stack buffer into the cursor, as on PC).
-        let (_, postfix, token) = run(false, b"1+2");
-        assert_eq!(postfix, b" 1 2 +");
-        assert!(token.iter().all(|&b| b == 0));
     }
 
     #[test]
@@ -1481,6 +1312,27 @@ mod tests {
                 [b"(", *infix, b")"].concat()
             );
         }
+    }
+
+    /// A token past the 0x44-byte buffer runs away from the cursor and the kind, which lie below
+    /// it: the text is read on to its end (the stack cookie it hits on PC is not translated).
+    #[test]
+    fn postfix_a_long_token_leaves_the_cursor_and_the_kind_alone() {
+        let mut e = Engine::new();
+        table_fixture(&mut e);
+        let this = expression(&mut e);
+        let name = [b'a'; 0x50];
+        let infix = [&name[..], b"+1"].concat();
+        let text = e.mem.alloc(infix.len() as u32);
+        e.mem.write(text, &infix);
+        let length = e.mem.alloc(4);
+        e.mem.set_u32(length, infix.len() as u32);
+        let out = e.call(0x00593500, &args![this, text, length]).u32();
+        assert_eq!(out, this.addr() + POSTFIX);
+        assert_eq!(
+            e.mem.bytes(out, e.mem.u32(length)),
+            [b" ", &name[..], b" 1 +"].concat()
+        );
     }
 
     #[test]

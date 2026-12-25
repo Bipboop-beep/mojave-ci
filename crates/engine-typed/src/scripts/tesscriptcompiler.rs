@@ -7,8 +7,8 @@
 //! A body is `thiscall` or `cdecl` as the translation says. Callees of this unit are called as
 //! the translation calls them (plain Rust calls between its own functions, `e.call` for
 //! everything else); the `leaf` family's small accessors are `typed_call!`s, as the translation
-//! makes them. `005af3f0` (`GetNextLine`) stays a translation: xNVSE overrides it
-//! (`overridable.tsv`), so it is called with `e.call` and keeps its seam.
+//! makes them. `005af3f0` (`GetNextLine`) is called with `e.call` (`overridable.tsv`); its typed
+//! form is the `wrapped` family's.
 //!
 //! **Threads and floats.** The code runs where scripts run, on the main thread or an AI thread
 //! (the family says `Threads::Both`). Its only float is the double `atof` writes into a line's
@@ -161,8 +161,9 @@ image! {
 /// command table (opcodes 0x1000 to 0x127f).
 const CONSOLE_COMMANDS: u32 = 0x0118_e8e0;
 const SCRIPT_COMMANDS: u32 = 0x0119_0910;
-/// The opcode word (+8) of the entry just past the console table.
+/// The opcode word (+8) of the entry just past each table.
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
+const SCRIPT_END_OPCODE: u32 = 0x0119_6d18;
 
 /// `BSStringT<char>`: constructor, destructor, `Set(text, length)` and the C-string assign.
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
@@ -609,11 +610,9 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, 
 // Typed from 005aea50
 /// `ScriptCompiler::ScriptCompiler`: checks that the script command table ends with opcode
 /// `0x1280` and the console table with `0x1CD`, reporting each mismatch through `Error`.
-/// Returns `this`. The script table's end and highest opcode are read from
-/// [`Engine::script_tables`] (ADR-0016).
+/// Returns `this`.
 pub fn script_compiler_script_compiler(e: &mut Engine, this: Ptr) -> Ptr {
-    let tables = e.script_tables();
-    if e.mem.u32(tables.end.wrapping_add(8)) != tables.max_opcode {
+    if e.mem.u32(SCRIPT_END_OPCODE) != 0x1280 {
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words SCRIPT_LIST_INCOMPLETE);
     }
     if e.mem.u32(CONSOLE_END_OPCODE) != 0x1cd {
@@ -685,43 +684,21 @@ fn report(e: &mut Engine, data: Ptr, format: u32) {
 /// number as the last line number; the data size takes the output offset, and when the
 /// referenced objects verify the script is initialised (`Script::Init`) and marked compiled
 /// (`007f7c90` with 1): true.
-///
-/// Seams (xNVSE's run-time compiler hooks): `005AEBB1` in place of the call clearing the
-/// compiled flag (words: the script, the compile data; an answer of 0 fails, 2 succeeds at
-/// once, another goes on without the call), `005AED78` before the check of the referenced
-/// objects (an answer passes it) and `005AEDA0`, the epilogue every exit passes (words: the
-/// result, the compile data; an answer is the result).
 pub fn script_compiler_compile(
     e: &mut Engine,
     this: Ptr,
     script: u32,
     data: Ptr<CompileData>,
 ) -> bool {
-    let compiled = compile_body(e, this, script, data);
-    match e.site(0x005a_eda0, &[u32::from(compiled), data.addr()]) {
-        Some(result) => result != 0,
-        None => compiled,
-    }
-}
-
-/// `ScriptCompiler::Compile` up to its epilogue.
-fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) -> bool {
     let base = data.addr();
     if script == 0 || base == 0 {
         return false;
     }
-    match e.site(0x005a_ebb1, &[script, base]) {
-        None => {
-            typed_call!(
-                crate::interface::FAMILY,
-                0x007f_7c90,
-                crate::interface::fields::write_u8_at_2a(e, crate::word_as(script), 0u8)
-            );
-        }
-        Some(0) => return false,
-        Some(2) => return true,
-        Some(_) => {}
-    }
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_7c90,
+        crate::interface::fields::write_u8_at_2a(e, crate::word_as(script), 0u8)
+    );
     let header = typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,
@@ -804,13 +781,11 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     }
     let size = word_at(e, base, 0x24);
     e.mem.set_u32(base.wrapping_add(0x30), size);
-    if e.site(0x005a_ed78, &[base]).is_none()
-        && !engine_core::typed_call!(
-            crate::scripts::FAMILY,
-            0x005a_fa50,
-            script_compile_data_verify_referenced_object_list(e, data)
-        )
-    {
+    if !engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_fa50,
+        script_compile_data_verify_referenced_object_list(e, data)
+    ) {
         return false;
     }
     typed_call!(
@@ -1003,7 +978,7 @@ pub fn script_compiler_get_next_expression(
     };
     let number = word_at(e, base, 0x1c).wrapping_add(1);
     e.mem.set_u32(line, number);
-    // xNVSE overrides the line reader (overridable.tsv), so the call goes through its address.
+    // By address (overridable.tsv).
     let read = e.call(0x005a_f3f0, &args![data, line]).u32();
     if read == 0 {
         let error = word_at(e, line, 0x418);
@@ -1691,17 +1666,12 @@ pub fn script_compile_data_get_referenced_object_ov2(
 // Typed from 005afeb0
 /// `ScriptCompiler::IsValidVariableName` (`cdecl`: a name): false for a null or empty name,
 /// an editor id of a form, or a function name (`GetFunction` on a word holding it); true
-/// otherwise. Seam `005AFEDB` (words: the name): in place of the form lookup, its answer is the
-/// form (xNVSE answers none).
+/// otherwise.
 pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool {
     if name == 0 || e.mem.i8(name) == 0 {
         return false;
     }
-    let form = match e.site(0x005a_fedb, &[name]) {
-        Some(form) => form,
-        None => e.call(FORM_BY_EDITOR_ID, &args![name]).u32(),
-    };
-    if form != 0 {
+    if e.call(FORM_BY_EDITOR_ID, &args![name]).u32() != 0 {
         return false;
     }
     e.with_stack(0x214, |e, word| {
@@ -1932,21 +1902,10 @@ fn find_in_table(e: &mut Engine, word: u32, table: u32, count: i32, name_first: 
 /// (`_stricmp`) in the block table (`0118cb50`, 16 entries, compared name first), the script
 /// command table (`01190910`, 0x280 entries) and the console command table (`0118e8e0`, 0xCD
 /// entries); a match makes it a command (kind `'X'`, the entry's opcode): true.
-///
-/// Seam `005B19BA` (words: the word), the script table's loop: an answer of 1 found the word
-/// (xNVSE's name map), another goes on to the console commands.
 pub fn script_compiler_get_function(e: &mut Engine, word: u32) -> bool {
-    if find_in_table(e, word, BLOCK_TABLE, 0x10, true) {
-        return true;
-    }
-    match e.site(0x005b_19ba, &[word]) {
-        Some(1) => true,
-        Some(_) => find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false),
-        None => {
-            find_in_table(e, word, SCRIPT_COMMANDS, 0x280, false)
-                || find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false)
-        }
-    }
+    find_in_table(e, word, BLOCK_TABLE, 0x10, true)
+        || find_in_table(e, word, SCRIPT_COMMANDS, 0x280, false)
+        || find_in_table(e, word, CONSOLE_COMMANDS, 0xcd, false)
 }
 
 // Typed from 005b1a90
@@ -2475,16 +2434,13 @@ pub fn script_compiler_compile_line(
             }
             0x6 | 0x8 => {
                 e.mem.set_u32(position, 0);
-                // Seam 005B0A3F: an answer passes over the parentheses check (to 005B0A91).
-                if e.site(0x005b_0a3f, &[]).is_none() {
-                    let start = e.mem.u32(position);
-                    if !engine_core::typed_call!(
-                        crate::scripts::FAMILY,
-                        0x005b_1a90,
-                        fn_005b1a90(e, text, start)
-                    ) {
-                        return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
-                    }
+                let start = e.mem.u32(position);
+                if !engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_1a90,
+                    fn_005b1a90(e, text, start)
+                ) {
+                    return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
                 }
                 engine_core::typed_call!(
                     crate::scripts::FAMILY,
@@ -2603,15 +2559,11 @@ pub fn script_compiler_compile_line(
         let opcode = e.mem.i32(line.wrapping_add(0x410));
         let declaration = opcode >= 0x12 && (opcode <= 0x14 || opcode == 0x1f);
         if !declaration {
-            // Seam 005B0F68 (words: the compile data, the line): an answer replaces the size
-            // check (xNVSE grows the data instead).
-            if e.site(0x005b_0f68, &[base, line]).is_none() {
-                let end = word_at(e, base, 0x24)
-                    .wrapping_add(word_at(e, line, 0x40c))
-                    .wrapping_add(0xa);
-                if end >= MAX_SCRIPT_SIZE {
-                    return fail_with(e, TEXT_MAX_SCRIPT_SIZE);
-                }
+            let end = word_at(e, base, 0x24)
+                .wrapping_add(word_at(e, line, 0x40c))
+                .wrapping_add(0xa);
+            if end >= MAX_SCRIPT_SIZE {
+                return fail_with(e, TEXT_MAX_SCRIPT_SIZE);
             }
             let put = |e: &mut Engine, value: u16| {
                 let at = word_at(e, base, 0x20).wrapping_add(word_at(e, base, 0x24));
@@ -2678,10 +2630,6 @@ fn put_u16(e: &mut Engine, out: u32, count: &mut u32, value: u16) {
 /// appended and whose offset is skipped; without, a 16-bit 0), or a referenced object (`'Z'`
 /// and its index; reported when unknown). Other characters are copied. Answers the output
 /// length (a 0 after it), 0 on an error.
-///
-/// Seam `005B17DD`, before the compile function's call (words: the line on the stack, the
-/// command's opcode): xNVSE's inline expressions need the line's command word (+0x410), which
-/// the exe leaves unset there.
 pub fn script_compiler_replace_variables_and_functions(
     e: &mut Engine,
     _this: Ptr,
@@ -2786,12 +2734,6 @@ pub fn script_compiler_replace_variables_and_functions(
                         e.mem.set_u32(line + 0x40c, 0);
                         let number = e.mem.u32(line_number);
                         e.mem.set_u32(line, number);
-                        // Seam 005B17DD, the compile function's call (words: the line, the
-                        // command's opcode): the exe leaves this line's command word (+0x410)
-                        // unset; the inline-expression seam (005B1C65) reads it, so `crates/nvse`
-                        // writes the opcode there. No answer is read.
-                        let opcode = e.mem.u32(word + 0x208);
-                        let _ = e.site(0x005b_17dd, &[line, opcode]);
                         let ok = e
                             .call(
                                 compile,
@@ -3241,14 +3183,6 @@ fn compile_value_parameter(
 ) -> Option<bool> {
     let p = parameter;
     let word = p.word;
-    // Seam 005B2FA2, the read of the byte map: xNVSE writes the double type's (0x2C) entry
-    // (005B3C30) as the integer and float types' case, so with an answer a double compiles
-    // through that case's float path (any type there but 1 and 0x17 is a float).
-    let kind = if kind == 0x2c && e.site(0x005b_2fa2, &[]).is_some() {
-        2
-    } else {
-        kind
-    };
     match kind {
         0 => {
             line_put_u16(e, line, length as u16);
@@ -3485,10 +3419,7 @@ pub fn script_compiler_standard_compile(
         loop {
             let entry = parameters.wrapping_add((index as i32 as u32).wrapping_mul(0xc));
             if i32::from(index) >= i32::from(count) {
-                // Seam 005B3A8D: an answer passes over the end-of-line check.
-                if word_at(e, line, 0x208) < word_at(e, line, 0x204)
-                    && e.site(0x005b_3a8d, &[]).is_none()
-                {
+                if word_at(e, line, 0x208) < word_at(e, line, 0x204) {
                     let name = e.mem.u32(entry);
                     script_error(e, data.cast(), TEXT_EXPECTED_END_OF_LINE, &[name]);
                     return false;
@@ -3502,20 +3433,6 @@ pub fn script_compiler_standard_compile(
                 0x005a_f310,
                 fn_005af310(e, Ptr::new(word))
             );
-            // Seam 005B1C65, the parameter's word read (words: the line, the compile data, the
-            // parameters, the index): xNVSE's inline expression in parentheses. Answered 1, the
-            // parameter is compiled (the next one follows); 0, a syntax error (false).
-            match e.site(
-                0x005b_1c65,
-                &[line, data.addr(), parameters, u32::from(index as u16)],
-            ) {
-                Some(0) => return false,
-                Some(_) => {
-                    index = index.wrapping_add(1);
-                    continue;
-                }
-                None => {}
-            }
             let length = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005a_f5f0,

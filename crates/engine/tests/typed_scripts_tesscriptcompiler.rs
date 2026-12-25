@@ -658,34 +658,6 @@ fn compile_reads_the_header_and_initialises_the_script() {
 }
 
 #[test]
-fn compile_respects_the_nvse_seams() {
-    Diff::new(entry!(
-        0x005a_eb90,
-        tesscriptcompiler::script_compiler_compile(
-            Ptr,
-            u32,
-            Ptr<tesscriptcompiler::CompileData>,
-        ) -> bool
-    ))
-    .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(|e, case| {
-        world(e);
-        let header = e.mem.alloc(0x14);
-        e.register_double(SCRIPT_HEADER_OF, move |_, _| ret(header));
-        let d = data(e);
-        match case.word(0) {
-            0 => e.on_site_for_test(0x005a_ebb1, |_, _| Some(0)),
-            1 => e.on_site_for_test(0x005a_ebb1, |_, _| Some(2)),
-            _ => e.on_site_for_test(0x005a_eda0, |_, w| Some(u32::from(w[0] == 0))),
-        }
-        vec![0, 0x9900, d]
-    })
-    .run()
-    .assert_same();
-}
-
-#[test]
 fn compile_partial_script_names_and_runs_the_compile() {
     Diff::new(entry!(
         0x005a_edb0,
@@ -986,7 +958,7 @@ fn valid_variable_names_are_not_forms_or_functions() {
         tesscriptcompiler::script_compiler_is_valid_variable_name(u32) -> bool
     ))
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
         command(e, b"set", 0x15);
@@ -995,12 +967,7 @@ fn valid_variable_names_are_not_forms_or_functions() {
             1 => text(e, b"Set"),
             2 => text(e, b""),
             3 => 0,
-            4 => {
-                e.register(FORM_BY_EDITOR_ID, |_, _| ret(0x10));
-                text(e, b"count")
-            }
             _ => {
-                e.on_site_for_test(0x005a_fedb, |_, _| Some(0));
                 e.register(FORM_BY_EDITOR_ID, |_, _| ret(0x10));
                 text(e, b"count")
             }
@@ -1120,13 +1087,13 @@ fn replace_variables_and_functions_codes_words() {
         ) -> u32
     ))
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
         let d = data(e);
         let item = variable(e, b"x", 3, 0);
         push(e, d + 0x3c, item);
-        command(e, b"GetX", 0x1010);
+        command(e, b"GetX", 0x1000);
         let t = match case.word(0) {
             0 => text(e, b"x + 1"),
             1 => text(e, b"GetX"),
@@ -1142,10 +1109,6 @@ fn replace_variables_and_functions_codes_words() {
                     e.mem.set_u32(a[2] + 0x40c, size + 1);
                     e.mem.set_u32(a[2] + 0x208, 2);
                     ret(1)
-                });
-                e.on_site_for_test(0x005b_17dd, |e, w| {
-                    e.mem.set_u32(w[0] + 0x410, w[1]);
-                    None
                 });
                 text(e, b"GetX 7")
             }
@@ -1166,7 +1129,7 @@ fn get_function_searches_the_three_tables() {
         tesscriptcompiler::script_compiler_get_function(u32) -> bool
     ))
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
         let block = text(e, b"GameMode");
@@ -1180,15 +1143,7 @@ fn get_function_searches_the_three_tables() {
             0 => b"gamemode".to_vec(),
             1 => b"TGM".to_vec(),
             2 => b"nothing".to_vec(),
-            3 => b"set".to_vec(),
-            4 => {
-                e.on_site_for_test(0x005b_19ba, |_, _| Some(1));
-                b"anything".to_vec()
-            }
-            _ => {
-                e.on_site_for_test(0x005b_19ba, |_, _| Some(0));
-                b"set".to_vec()
-            }
+            _ => b"set".to_vec(),
         };
         let w = word(e, &s);
         vec![w]
@@ -1400,7 +1355,7 @@ fn compile_line_compiles_each_kind_of_line() {
 }
 
 #[test]
-fn compile_line_respects_its_seams() {
+fn compile_line_checks_the_size_limit_and_an_ifs_parentheses() {
     Diff::new(entry!(
         0x005a_ff40,
         tesscriptcompiler::script_compiler_compile_line(
@@ -1411,7 +1366,7 @@ fn compile_line_respects_its_seams() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
         let d = data(e);
@@ -1423,15 +1378,13 @@ fn compile_line_respects_its_seams() {
             e.mem.set_u32(a[2], 3);
             ret(p)
         });
-        let l = if case.word(0) == 0 {
-            // The size limit is replaced by the seam's answer.
-            e.mem.set_u32(d + 0x24, 0x3ff8);
-            e.on_site_for_test(0x005b_0f68, |_, _| Some(1));
-            line(e, 1, 0x15, b" x to 5")
-        } else {
-            // The parentheses check is passed over by the seam's answer.
-            e.on_site_for_test(0x005b_0a3f, |_, _| Some(1));
-            line(e, 1, 0x16, b" (x")
+        let l = match case.word(0) {
+            // The line's 8 bytes of data and 10 more reach 0x3fff, then 0x4000 (too much).
+            0 | 1 => {
+                e.mem.set_u32(d + 0x24, 0x3fed + case.word(0));
+                line(e, 1, 0x15, b" x to 5")
+            }
+            _ => line(e, 1, 0x16, b" (x"),
         };
         vec![0, 0x9900, d, l]
     })

@@ -87,189 +87,18 @@ pub struct Entry {
     pub step: &'static str,
 }
 
-const NVSE: &[Owner] = &[Owner::Nvse];
 /// The fix row of LOD Fixes and Improvements' every shape of an object LOD block
 /// (`crates/host/src/lod_fixes.rs`), by its variable.
 const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
 
-/// Every exe address a built-in may wrap (ADR-0016 §3, "Wrappers"), by address. Each is a
-/// function entry registered by a translation (or a fix row's copy of it) and reached by
-/// address; xNVSE detours its entry (`Hooks_Other.cpp`, `Hooks_Script.cpp` (xNVSE)).
-pub const WRAPS: &[Entry] = &[
-    // Script::~Script: the lists kept for lambdas that name the script name a copy of it.
-    Entry {
-        addr: 0x005a_a1a0,
-        owners: NVSE,
-        step: "I-7",
-    },
-    // Script::ParseParameters: xNVSE's argument reader for extender opcodes.
-    Entry {
-        addr: 0x005a_ccb0,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // ScriptRunner::Run: the script context pushed and popped.
-    Entry {
-        addr: 0x005e_0d20,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner InitActionList: the script context pushed and popped.
-    Entry {
-        addr: 0x005e_1160,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner::ParseLine: the data cursor of the line.
-    Entry {
-        addr: 0x005e_13a0,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner::EvaluateLine: the current line recorded.
-    Entry {
-        addr: 0x005e_1550,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // QueueUIMessage: returns at once while AddSpellNS runs AddSpell (xNVSE's ToggleUIMessages
-    // writes a `ret` at its entry), a command batch after I-4.
-    Entry {
-        addr: 0x0070_52f0,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // PlayerCharacter::Reload 0095d3f0, the function the player's vtable slot 0108ae28 holds
-    // (xNVSE's `MaybePreventReload` writes the slot; the exe reaches the function only through
-    // it): a reload refused while the mods disabled reloading (DisablePlayerControlsAlt).
-    Entry {
-        addr: 0x0095_d3f0,
-        owners: NVSE,
-        step: "I-4",
-    },
-];
+/// Every exe address a built-in may wrap, by address: a function entry registered by a translation
+/// (or a fix row's copy of it) and reached by address. Empty: no built-in wraps one.
+pub const WRAPS: &[Entry] = &[];
 
 /// Every seam: an instruction inside a translated function where a built-in (or a fix row whose
 /// patch is inside a large function) takes part (ADR-0016 §12), by address. The translation
-/// calls [`Engine::site`] there once the step named on the row has made it. xNVSE's own patch
-/// sites are added by the step that needs them.
+/// calls [`Engine::site`] there once the step named on the row has made it.
 pub const SITES: &[Entry] = &[
-    // CExpression::Eval: a command inside a vanilla expression called with the script's data.
-    Entry {
-        addr: 0x0059_49d4,
-        owners: NVSE,
-        step: "I-6",
-    },
-    // The result zeroed before the handler call in the operand reader 005ac7a0, for xNVSE's
-    // opcodes.
-    Entry {
-        addr: 0x005a_cb9d,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // Script::ParseParameters 005accb0: each parameter's start (0x5ACD0D), asked only at 0xFFFF,
-    // xNVSE's inline expression: the read ends there for xNVSE's reader (the row
-    // `xnvse.extract_args`, OverrideWithExtractArgsEx's part for the game's opcodes).
-    Entry {
-        addr: 0x005a_cd0d,
-        owners: NVSE,
-        step: "I-4 extract_args",
-    },
-    // ScriptCompiler::Compile 005aeb90: the start of a compile (in place of the call clearing
-    // the compiled flag), the check of the referenced objects (passed while a lambda compiles),
-    // and the epilogue every exit passes (the end of a compile).
-    Entry {
-        addr: 0x005a_ebb1,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005a_ed78,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005a_eda0,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::GetNextLine 005af3f0: xNVSE's line reader in its place (ParseNextLine,
-    // PatchGameCommandParser).
-    Entry {
-        addr: 0x005a_f3f0,
-        owners: NVSE,
-        step: "I-14 B14",
-    },
-    // ScriptCompiler::IsValidVariableName 005afeb0: the form lookup (none with xNVSE).
-    Entry {
-        addr: 0x005a_fedb,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::CompileLine 005aff40: an if's parentheses check (passed over), and the
-    // 0x4000-byte limit of a script's data (the data grows instead).
-    Entry {
-        addr: 0x005b_0a3f,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005b_0f68,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::ReplaceVariablesAndFunctions 005b1570: the call of a command's compile
-    // function on its line on the stack (0x5B17DD), whose command word (+0x410) the exe leaves
-    // unset: the command's opcode written there, for the inline-expression seam's opcode rule.
-    Entry {
-        addr: 0x005b_17dd,
-        owners: NVSE,
-        step: "I-14 extract_args",
-    },
-    // ScriptCompiler::GetFunction: the hashed name lookup over the extended table.
-    Entry {
-        addr: 0x005b_19ba,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::StandardCompile 005b1ba0: each parameter's word read (0x5B1C65), where a
-    // `(` starts an inline expression (xNVSE's InlineExpressionHook, PatchGameCommandParser).
-    Entry {
-        addr: 0x005b_1c65,
-        owners: NVSE,
-        step: "I-14 B14",
-    },
-    // ScriptCompiler::StandardCompile 005b1ba0: the byte map's read for a value parameter (xNVSE
-    // maps the double type to the integer and float case), and the end-of-line check (off while
-    // a command inside an expression parses).
-    Entry {
-        addr: 0x005b_2fa2,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005b_3a8d,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // HelpFunction: xNVSE's listing for the filter text.
-    Entry {
-        addr: 0x005b_cbc2,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptRunner::EvaluateLine: before a block type's handler call, which xNVSE notes, and before a
-    // command's, where the result is zeroed too, as at 005ACB9D.
-    Entry {
-        addr: 0x005e_16c3,
-        owners: NVSE,
-        step: "I-4",
-    },
-    Entry {
-        addr: 0x005e_2329,
-        owners: NVSE,
-        step: "I-4",
-    },
     // The object LOD block's prepare 006f66e0, its mesh part's start: the block's other shapes
     // prepared too (the row of LOD Fixes and Improvements built in).
     Entry {
@@ -401,15 +230,6 @@ impl Slot {
 ///     let _ = NOT_LISTED;
 /// }
 /// ```
-///
-/// ```
-/// use engine_core::extend::{Owner, WrapSlot};
-/// engine_core::assemble!();
-/// const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
-/// fn main() {
-///     assert_eq!(RUN.addr(), 0x005e_0d20);
-/// }
-/// ```
 #[derive(Debug, Clone, Copy)]
 pub struct WrapSlot(Slot);
 
@@ -493,57 +313,6 @@ pub(crate) struct Active {
     depth: usize,
 }
 
-/// The script command table's place as FalloutNV.exe's code reads it (ADR-0016 §2, option A).
-///
-/// xNVSE copies the exe's script command table into its own memory, appends its commands and
-/// its plugins' and writes the new numbers over 19 immediates in 13 exe functions
-/// (`CommandTable.cpp` `kPatch_ScriptCommands_Start`, `_End`, `_MaxIdx` (xNVSE)). The port's
-/// translations read those immediates from here instead: the code is unchanged and only the
-/// numbers move. With no extender installed every read gives the exe's immediate
-/// ([`ScriptTables::EXE`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ScriptTables {
-    /// The first `CommandInfo` record (opcode `0x1000`); the exe's immediate `0x01190910`.
-    /// Field addresses are this plus the field's offset (`+0x10` needs a reference, `+0x12`
-    /// the parameter count, `+0x14` the parameters, `+0x20` the eval), as the exe's
-    /// `0x01190920`, `0x01190922`, `0x01190924`, `0x01190930`.
-    pub start: u32,
-    /// One past the last record; the exe reads the opcode word of the record there
-    /// (`end + 8`, the immediate `0x01196d18` at `005AEA59`).
-    pub end: u32,
-    /// One past the highest script opcode: `0x1280` in the exe (`0059390A`, `005AEA5D`,
-    /// `005B115E`; that minus `0x1000` at `005B19A3` and `005BCBE3`).
-    pub max_opcode: u32,
-}
-
-impl ScriptTables {
-    /// FalloutNV.exe 1.4.0.525's own table: 0x280 records of 0x28 bytes from `0x01190910`.
-    pub const EXE: ScriptTables = ScriptTables {
-        start: 0x0119_0910,
-        end: 0x0119_6d10,
-        max_opcode: 0x1280,
-    };
-    /// The size of one `CommandInfo` record.
-    pub const RECORD: u32 = 0x28;
-    /// The first script opcode.
-    pub const FIRST_OPCODE: u32 = 0x1000;
-
-    /// The address of `opcode`'s record (`0x1000` and up; not checked).
-    pub fn record(self, opcode: u32) -> u32 {
-        self.start.wrapping_add(
-            opcode
-                .wrapping_sub(Self::FIRST_OPCODE)
-                .wrapping_mul(Self::RECORD),
-        )
-    }
-}
-
-impl Default for ScriptTables {
-    fn default() -> ScriptTables {
-        ScriptTables::EXE
-    }
-}
-
 /// The host installs this lock-free slot before starting game threads. Both versions of
 /// LoadFaceGenModel must release the part lock early only with the matching model-map fix.
 #[derive(Default)]
@@ -585,12 +354,6 @@ pub(crate) struct ExtendState {
     /// something only on its own thread.
     pub(crate) active: std::collections::HashMap<u32, Vec<Active>>,
     pub(crate) sites: crate::engine::AddrMap<u32, SiteHandlers>,
-    pub(crate) tables: ScriptTables,
-    /// xNVSE's fixes of the game's own `set`/`if` expression code (`Hook_Script_Init`): the guest
-    /// address of its token buffer (`s_ExpressionParserAltBuffer`, 0x500 bytes) once installed,
-    /// 0 without it ([`Engine::expression_alt_buffer`]). Set before the threads start, copied to
-    /// each thread's engine.
-    pub(crate) expression_alt_buffer: u32,
     /// Keep a repair menu's current item alive across inventory rebuilds.
     repair_target_guard: bool,
 }
@@ -610,16 +373,14 @@ impl ExtendState {
             chains: Default::default(),
             active: std::collections::HashMap::new(),
             sites: Default::default(),
-            tables: ScriptTables::default(),
-            expression_alt_buffer: 0,
             repair_target_guard: false,
         }
     }
 
-    /// The state a real thread's engine starts with ([`Engine::thread_context`]): the same wraps, seam
-    /// handlers and script tables (installed before the threads start), its own links running,
-    /// the shared slots ([`Engine::share_ext`]) and no slot of its own (a built-in's per-engine
-    /// state does not cross threads).
+    /// The state a real thread's engine starts with ([`Engine::thread_context`]): the same wraps
+    /// and seam handlers (installed before the threads start), its own links running, the shared
+    /// slots ([`Engine::share_ext`]) and no slot of its own (a built-in's per-engine state does not
+    /// cross threads).
     pub(crate) fn for_thread(&self) -> ExtendState {
         ExtendState {
             id: next_engine_id(),
@@ -635,8 +396,6 @@ impl ExtendState {
             chains: self.chains.clone(),
             active: std::collections::HashMap::new(),
             sites: self.sites.clone(),
-            tables: self.tables,
-            expression_alt_buffer: self.expression_alt_buffer,
             repair_target_guard: self.repair_target_guard,
         }
     }
@@ -788,22 +547,6 @@ fn next_engine_id() -> u64 {
 pub(crate) type SiteHandlers = (&'static [Entry], Box<[Option<SiteFn>]>);
 
 impl Engine {
-    /// Where the script command table is ([`ScriptTables`]): the exe's own unless an extender
-    /// moved it. The translations of the 13 functions whose immediates xNVSE patches read it.
-    #[inline]
-    pub fn script_tables(&self) -> ScriptTables {
-        self.extend.tables
-    }
-
-    /// Moves the script command table (an extender's install, as xNVSE's `ApplyPatch`).
-    pub fn set_script_tables(&mut self, tables: ScriptTables) {
-        debug_assert!(
-            self.real.is_none(),
-            "the script tables moved after real threads started (their engines copied them before)"
-        );
-        self.extend.tables = tables;
-    }
-
     /// The extension slot of type `T` on this engine, made with `T::default()` at first use: a
     /// built-in's state per engine instance (tests run several engines at once; no
     /// thread-locals). Reached only while no other borrow of the engine is held, so no reference
@@ -1109,25 +852,6 @@ impl Engine {
             }
         }
         None
-    }
-
-    /// xNVSE's two fixes of the game's own expression code, when the built-in xNVSE installed
-    /// them (`Hook_Script_Init`), else 0: the address of the 0x500-byte token buffer
-    /// (`s_ExpressionParserAltBuffer`) that `CExpression`'s infix-to-postfix conversion
-    /// (`00593500`) reads its tokens into instead of its 0x44-byte stack buffer
-    /// (`ExpressionParserBufferOverflowHook_1/_2` at `005935D0` and `005937DE`). A non-zero
-    /// value also means `CExpression::Eval` (`00593db0`) has its token buffer moved 0x400 bytes
-    /// lower in a frame grown by 0x400 (`SafeWrite8(0x593DB6, 7)`, `SafeWrite16(0x593E5A,
-    /// 0xF8B4)`), clear of the copy of the expression's bytes. One load; 0 runs the exe's layout.
-    #[inline]
-    pub fn expression_alt_buffer(&self) -> u32 {
-        self.extend.expression_alt_buffer
-    }
-
-    /// Sets [`Engine::expression_alt_buffer`] (the built-in xNVSE's install, before the threads
-    /// start).
-    pub fn set_expression_alt_buffer(&mut self, buffer: u32) {
-        self.extend.expression_alt_buffer = buffer;
     }
 
     /// Enables the repair target crash fix for this run, before the game threads start.
@@ -1558,40 +1282,15 @@ mod tests {
         assert_eq!(e.call(0x0000_1100, &[0]).eax, 7);
     }
 
-    /// The dispatch check passes wraps listed in `WRAPS` and names a chain that is not (here one
-    /// made through the tests' own table, the only way to make one).
+    /// The dispatch check names a chain that is not listed in `WRAPS` (here one made through the
+    /// tests' own table, the only way to make one).
     #[test]
     fn the_dispatch_check_allows_only_listed_wraps() {
-        fn run_wrap(e: &mut Engine, a: &[u32]) -> Ret {
-            e.call_next(0x005e_0d20, a)
-        }
-        const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
         let mut e = engine();
-        e.register(0x005e_0d20, base);
-        e.register(0x0000_1300, callee);
-        e.wrap(RUN, run_wrap);
-        assert_eq!(e.call(0x005e_0d20, &[1]).eax, 2);
-        assert!(e.unlisted_wraps().is_empty());
         e.register(0x0000_1100, base);
+        assert!(e.unlisted_wraps().is_empty());
         e.wrap(NVSE_AT, nvse_wrap);
         assert_eq!(e.unlisted_wraps(), [(0x0000_1100, vec![Owner::Nvse])]);
-    }
-
-    /// Every wrap address of the real table is listed for `nvse`, and the slots name them.
-    #[test]
-    fn the_wrap_table_lists_the_interpreter_entries() {
-        const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
-        assert_eq!((RUN.addr(), RUN.owner()), (0x005e_0d20, Owner::Nvse));
-        for a in [
-            0x005e_0d20,
-            0x005e_1160,
-            0x005e_13a0,
-            0x005e_1550,
-            0x005a_ccb0,
-        ] {
-            assert!(find(WRAPS, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
-        assert!(find(WRAPS, Owner::Row("a.row"), 0x005e_0d20).is_none());
     }
 
     const AT: u32 = 0x0000_1200;
@@ -1648,55 +1347,16 @@ mod tests {
         e.on_site(PREPARE, row_a);
     }
 
-    /// xNVSE's expression token buffer: 0 until a built-in sets it, then the same on a real
-    /// thread's engine.
+    /// The real seam table lists the two seams of LOD Fixes and Improvements' every shape of an
+    /// object LOD block, for its fix row alone.
     #[test]
-    fn the_expression_buffer_reaches_the_threads() {
-        let mut e = engine();
-        assert_eq!(e.expression_alt_buffer(), 0);
-        e.set_expression_alt_buffer(0x7f10_0000);
-        assert_eq!(e.expression_alt_buffer(), 0x7f10_0000);
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert_eq!(t.expression_alt_buffer(), 0x7f10_0000);
-    }
-
-    /// The real seam table names the sites of ADR-0016 §12 for `nvse`.
-    #[test]
-    fn the_seam_table_lists_the_extender_core_sites() {
-        for a in [
-            0x0059_49d4,
-            0x005a_cb9d,
-            0x005a_cd0d,
-            0x005e_16c3,
-            0x005e_2329,
-        ] {
-            assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
-        assert_eq!(SITES.len(), 20);
-        // LOD Fixes and Improvements' every shape of an object LOD block, its fix row's alone.
+    fn the_seam_table_lists_the_lod_fixes_seams() {
+        assert_eq!(SITES.len(), 2);
         for a in [0x006f_67d7, 0x006f_eeea] {
             assert!(
                 find(SITES, Owner::Row("NV_LOD_FIXES_INSTALLED"), a).is_some(),
                 "{a:08x}"
             );
-        }
-        // The run-time compiler's (I-14), xNVSE's.
-        for a in [
-            0x005a_ebb1,
-            0x005a_ed78,
-            0x005a_eda0,
-            0x005a_f3f0,
-            0x005a_fedb,
-            0x005b_0a3f,
-            0x005b_0f68,
-            0x005b_17dd,
-            0x005b_19ba,
-            0x005b_1c65,
-            0x005b_2fa2,
-            0x005b_3a8d,
-        ] {
-            assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
         }
     }
 
@@ -1717,6 +1377,7 @@ mod tests {
             step: "test",
         }];
         assert!(std::panic::catch_unwind(|| check_table(&DUP)).is_err());
+        const NVSE: &[Owner] = &[Owner::Nvse];
         static UNSORTED: [Entry; 2] = [
             Entry {
                 addr: 2,
@@ -1749,33 +1410,6 @@ mod tests {
             e.on_site_for_test(0x0040_1234, answer_seven)
         }));
         assert!(again.is_err());
-    }
-
-    /// With nothing installed, every read of the descriptor gives the exe's immediates: the table
-    /// start `0x01190910` (`005B1172` and the field addresses `0x01190920`, `0x01190922`,
-    /// `0x01190924`, `0x01190930`), the end marker `0x01196d18` (`005AEA59`), the highest opcode
-    /// `0x1280` (`0059390A`, `005AEA5D`, `005B115E`).
-    #[test]
-    fn the_script_tables_are_the_exes_until_moved() {
-        let mut e = engine();
-        let t = e.script_tables();
-        assert_eq!(t, ScriptTables::EXE);
-        assert_eq!(t.start, 0x0119_0910);
-        assert_eq!(
-            [0x10, 0x12, 0x14, 0x20].map(|f| t.start + f),
-            [0x0119_0920, 0x0119_0922, 0x0119_0924, 0x0119_0930]
-        );
-        assert_eq!(t.end + 8, 0x0119_6d18);
-        assert_eq!(t.max_opcode, 0x1280);
-        assert_eq!(t.record(0x127f), 0x0119_0910 + 0x27f * 0x28);
-        let moved = ScriptTables {
-            start: 0x7f00_0000,
-            end: 0x7f00_0000 + 0x28,
-            max_opcode: 0x1001,
-        };
-        e.set_script_tables(moved);
-        assert_eq!(e.script_tables(), moved);
-        assert_eq!(Engine::new().script_tables(), ScriptTables::EXE);
     }
 
     /// Two engines keep their own extension state; slots are keyed by type.

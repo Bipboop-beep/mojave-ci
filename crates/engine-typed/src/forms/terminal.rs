@@ -7,7 +7,7 @@
 //! **Native.** The exe's order of reads, stores and calls stays, and so do its stack buffers.
 //! Natives are called with `typed_call!`; `0041bf80` and `00709470` log the words the exe pushes
 //! (a whole -1, a sixth 0) that their callees don't read. Called by address: what has no native
-//! body and the overridable addresses (`005b5e40`, `005ac1e0`, `007052f0`). Virtual calls stay
+//! body, the overridable addresses (`005b5e40`, `005ac1e0`) and `007052f0`. Virtual calls stay
 //! virtual. The one-line bodies are done in place: `005d43c0` (+0x44: a reference's extra data
 //! list, a script's referenced objects), a list node's item and empty test (`006815c0`,
 //! `008256d0`), the form type (`00401170`), the record writer's big-endian byte (`00401500`) and a

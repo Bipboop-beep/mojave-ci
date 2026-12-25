@@ -4,10 +4,9 @@
 //!
 //! The expressions are generated: every operator on integer, double and mixed operands (doubles
 //! from the harness's list and its float sweep), the text literals, every compiled operand kind
-//! (`s l f r G Z n z X`, quoted texts), the errors, the long tokens, parse mode, xNVSE's two
-//! changes to this code (its 0x500-byte token buffer with the moved frame, and its command call at
-//! the seam `005949d4`). `real_scda_expressions` (opt-in, needs the game's data) runs every
-//! expression of `FalloutNV.esm`'s compiled scripts the same way.
+//! (`s l f r G Z n z X`, quoted texts), the errors, the long tokens and parse mode.
+//! `real_scda_expressions` (opt-in, needs the game's data) runs every expression of
+//! `FalloutNV.esm`'s compiled scripts the same way.
 //!
 //! What stands in: the CRT's `atol` and `atof` (decimal parsers), `strlen`, the script log, and
 //! what the operand reader calls by address (the form lookups, the locals' owners, the inventory,
@@ -368,31 +367,6 @@ fn eval_words(e: &mut Engine, bytes: &[u8], context: [u32; 4], parse: u32) -> Ve
     ]
 }
 
-/// xNVSE's two changes to the evaluator, when `on`: its 0x500-byte token buffer (which also moves
-/// `Eval`'s token buffer down its grown frame) and its command call at seam `005949d4`.
-fn xnvse(e: &mut Engine, on: bool) {
-    if on {
-        let buffer = e.mem.alloc(0x500);
-        e.set_expression_alt_buffer(buffer);
-        e.on_site_for_test(0x0059_49d4, xnvse_command_call);
-    }
-}
-
-/// xNVSE's command call: the operand read on the script's own bytes (here by the game's reader, by
-/// address), so a typed and a translated evaluator hand it the same words.
-fn xnvse_command_call(e: &mut Engine, w: &[u32]) -> Option<u32> {
-    let offset = w[1];
-    let at = w[6];
-    e.mem.set_u32(offset, 0);
-    let ok = e
-        .call(
-            0x005a_c7a0,
-            &args![w[0], at, offset, w[2], w[3], w[4], w[5], 0u32],
-        )
-        .u32();
-    Some(ok)
-}
-
 /// What every `Eval` comparison names: the families and the NaN payloads.
 trait Common {
     fn common(self) -> Diff;
@@ -536,7 +510,7 @@ fn scripts_eval_midpoints_and_rounding_modes() {
 }
 
 /// Texts, literals, the modulo and division cases that do not fault, the errors and the long
-/// tokens; parse mode, xNVSE on and off.
+/// tokens, in parse mode and outside it.
 const TEXTS: &[&str] = &[
     "3 4 +",
     "3 4 -",
@@ -599,7 +573,7 @@ fn text_stops(template: &str, parse: bool) -> bool {
 }
 
 #[test]
-fn scripts_eval_texts_errors_and_extenders() {
+fn scripts_eval_texts_and_errors() {
     let templates: Vec<u32> = (0..TEXTS.len() as u32).collect();
     let templates: &'static [u32] = templates.leak();
     Diff::new(entry!(
@@ -607,12 +581,11 @@ fn scripts_eval_texts_errors_and_extenders() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[Input::Of(templates), Input::Flag, Input::Flag])
+    .inputs(&[Input::Of(templates), Input::Flag])
     .max_cases(512)
     .expect_stops(|case| text_stops(TEXTS[case.word(0) as usize], case.word(1) != 0))
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(2) != 0);
         let template = TEXTS[case.word(0) as usize];
         let mut bytes = Vec::new();
         for t in template.split(' ').filter(|t| !t.is_empty()) {
@@ -655,7 +628,7 @@ const COMPILED: &[&[u8]] = &[
 ];
 
 #[test]
-fn scripts_eval_compiled_operands_with_extenders() {
+fn scripts_eval_compiled_operands() {
     let templates: Vec<u32> = (0..COMPILED.len() as u32).collect();
     let templates: &'static [u32] = templates.leak();
     Diff::new(entry!(
@@ -663,13 +636,12 @@ fn scripts_eval_compiled_operands_with_extenders() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[Input::Of(templates), Input::Flag, Input::Flag, Input::Flag])
+    .inputs(&[Input::Of(templates), Input::Flag, Input::Flag])
     .max_cases(512)
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(2) != 0);
         let w = script_world(e, 0);
-        e.mem.set_u32(ANSWER_HANDLER, case.word(3));
+        e.mem.set_u32(ANSWER_HANDLER, case.word(2));
         eval_words(
             e,
             COMPILED[case.word(0) as usize],
@@ -767,10 +739,9 @@ fn scripts_to_postfix() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(sources), Input::Flag])
+    .inputs(&[Input::Of(sources)])
     .setup(|e, case| {
         world(e);
-        xnvse(e, case.word(1) != 0);
         let this = new_expression(e);
         let index = case.word(0) as usize;
         // The last case: 65 open parentheses, past the operator stack's 64 words.
@@ -1285,8 +1256,8 @@ fn expressions_of(code: &[u8], out: &mut Vec<Vec<u8>>) {
 
 /// `NV_DATA="...\Data" cargo test -p engine --test typed_scripts -- --ignored real_scda`: every
 /// expression of `FalloutNV.esm`'s compiled scripts (up to `NV_EXPRESSIONS`, default 3000), typed
-/// against translated in the same script world, xNVSE on and off. Nothing of the game's is
-/// stored; the expressions' referenced objects and commands beyond the world's answer as missing.
+/// against translated in the same script world. Nothing of the game's is stored; the expressions'
+/// referenced objects and commands beyond the world's answer as missing.
 #[test]
 #[ignore = "needs the player's FalloutNV.esm (set NV_DATA)"]
 fn real_scda_expressions() {
@@ -1317,11 +1288,10 @@ fn real_scda_expressions() {
         expression::eval(Ptr<_>, Ptr<_>, u32, u32, u32, u32, i32, u8) -> f64
     ))
     .common()
-    .inputs(&[Input::Of(indices), Input::Flag])
-    .max_cases(count * 2)
+    .inputs(&[Input::Of(indices)])
+    .max_cases(count)
     .setup(move |e, case| {
         world(e);
-        xnvse(e, case.word(1) != 0);
         let w = script_world(e, 0);
         eval_words(
             e,

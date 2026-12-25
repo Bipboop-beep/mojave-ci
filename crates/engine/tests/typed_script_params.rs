@@ -2,8 +2,8 @@
 //! (`engine_typed::script_lines::params`) and the locals' action flag set they reach
 //! (`engine_typed::scripts::run`), against their translations: a command's parameter read over
 //! every kind of parameter and every referenced-object type with forms of every kind it tests,
-//! compiled or not, with xNVSE's inline-expression seam; the script event mark; the locals'
-//! deleting destructor; the action list's lookup and flag set.
+//! compiled or not; the script event mark; the locals' deleting destructor; the action list's
+//! lookup and flag set.
 //!
 //! What stands in: the parameter types' table, the form type and compiled-flag reads, the container
 //! test, the form's +0xe8 slot, the referenced-object list, the copy, the log, the
@@ -260,20 +260,13 @@ fn script_params_plain_types() {
     let lists: &'static [u32] = (0..PLAIN.len() as u32).collect::<Vec<_>>().leak();
     Diff::new((0x005a_ccb0, params::parse_parameters_entry as AbiFn))
         .common()
-        .inputs(&[Input::Of(lists), Input::Flag, Input::Flag, Input::Flag])
+        .inputs(&[Input::Of(lists), Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
             e.mem.set_u32(ANSWER_COMPILED, case.word(1));
-            // xNVSE's inline expression: its seam answers when on.
-            if case.word(2) != 0 {
-                e.on_site_for_test(0x005a_cd0d, |e, w| {
-                    e.mem.set_u32(SEEN + 12, w[0] ^ w[1]);
-                    Some(1)
-                });
-            }
             let s = script(e);
             let (types, data) = PLAIN[case.word(0) as usize];
-            let p = if case.word(3) != 0 {
+            let p = if case.word(2) != 0 {
                 0
             } else {
                 parameter_list(e, types)

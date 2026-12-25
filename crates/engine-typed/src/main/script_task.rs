@@ -4,6 +4,10 @@
 use engine_core::prelude::*;
 use engine_core::{typed_call, AbiFn};
 
+/// The script command table: 0x28 bytes per command from 0x1000, the parameter count at +0x12 and
+/// the parameter descriptors at +0x14.
+const SCRIPT_COMMANDS: u32 = 0x0119_0910;
+
 // Typed from 0087a8b0
 /// Queues a script command with its parameters packed by the command table's types: a double as a
 /// float, a form as its id. Those past the eighth word are dropped.
@@ -32,18 +36,12 @@ pub fn queue_script_command(e: &mut Engine, words: &[u32]) -> Ret {
         e.mem.set_u32(task + 8, id);
         let mut next = arguments;
         let mut slot = 3u32;
-        // The table's start plus 0x10, as the immediates `0087A909` and `0087A948` give it (moved
-        // by a built-in script extender, ADR-0016).
-        let entry = e
-            .script_tables()
-            .start
-            .wrapping_add(0x10)
-            .wrapping_add(command.wrapping_sub(0x1000).wrapping_mul(0x28));
-        let count = e.mem.u16(entry.wrapping_add(2));
+        let entry = SCRIPT_COMMANDS.wrapping_add(command.wrapping_sub(0x1000).wrapping_mul(0x28));
+        let count = e.mem.u16(entry.wrapping_add(0x12));
         let mut index = 0i32;
         while index < i32::from(count) {
             if slot < 8 {
-                let descriptors = e.mem.u32(entry.wrapping_add(4));
+                let descriptors = e.mem.u32(entry.wrapping_add(0x14));
                 let kind = e.mem.u32(
                     descriptors
                         .wrapping_add((index as u32).wrapping_mul(0xc))

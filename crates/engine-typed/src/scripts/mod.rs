@@ -24,11 +24,9 @@
 //!
 //! What stays by address: the tokenizer (`00593870`; a built-in of it reaches every caller there),
 //! the operand reader (`005ac7a0`, a script or frame function of `overridable.tsv`), the CRT's
-//! `atol` and `atof`, every script command's handler, the error reports, and the seams the
-//! extenders hook: xNVSE's command call inside `Eval` (`005949d4`) and the seam before a command's
-//! handler in the operand reader (`005acb9d`). The command bodies keep their callees by address
-//! too: `Script::ParseParameters` (`005accb0`), the condition functions, and everything else the
-//! exe calls from them.
+//! `atol` and `atof`, every script command's handler and the error reports. The command bodies keep
+//! their callees by address too: `Script::ParseParameters` (`005accb0`), the condition functions,
+//! and everything else the exe calls from them.
 //!
 //! Stage 1: the objects stay in guest memory where the game made them; each function stays
 //! registered at its exe address. **Threads and floats.** Scripts run on the main thread and on the
@@ -848,7 +846,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005a_cc70, tesscript::script_put_numeric_id_in_double(u32, u32)),
         entry!(0x005a_cc90, tesscript::fn_005acc90(u32, u32)),
         // The compiler functions of tesscriptcompiler.rs (005ae490-005b3cd0). `005af3f0`
-        // (`GetNextLine`) is left a translation: xNVSE overrides it (overridable.tsv).
+        // (`GetNextLine`) is in the `wrapped` family and goes by address (overridable.tsv).
         entry!(0x005a_e490, tesscriptcompiler::script_compile_data_script_compile_data(Ptr<tesscriptcompiler::CompileData>) -> Ptr<tesscriptcompiler::CompileData>),
         entry!(0x005a_e5c0, tesscriptcompiler::script_compile_data_destructor(Ptr<tesscriptcompiler::CompileData>)),
         entry!(0x005a_e670, tesscriptcompiler::fn_005ae670(Ptr<tesscriptcompiler::CompileData>)),

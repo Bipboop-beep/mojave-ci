@@ -380,25 +380,8 @@ fn script_world(e: &mut Engine, code: &[u8], magic_effect: bool) -> World {
     }
 }
 
-/// What the seams' handlers saw, so a word handed to one differently shows in memory.
+/// What the block handlers' callees were handed, so a word given differently shows in memory.
 const SEEN: u32 = CONFIG + 0x80;
-
-/// The extenders' seams in these functions, when `on`: the ones before a block type's and a
-/// command's handler (xNVSE zeroes the result there). xNVSE's wraps over the four
-/// functions themselves are not in these runs: a wrap goes over the typed base when the families
-/// are registered, which a setup can't do; every call into them stays by address (`e.call`), so a
-/// wrap is reached as before.
-fn extenders(e: &mut Engine, on: bool) {
-    if on {
-        for site in [0x005e_16c3, 0x005e_2329] {
-            e.on_site_for_test(site, |e, w| {
-                e.mem.set_u32(SEEN, w[0] ^ w[1].rotate_left(8));
-                e.mem.set_f64(w[2], 0.0);
-                None
-            });
-        }
-    }
-}
 
 trait Common {
     fn common(self) -> Diff;
@@ -471,12 +454,10 @@ fn script_lines_evaluate_line() {
         Input::Of(&[0, 1, 3, 6]),
         Input::Flag,
         Input::Flag,
-        Input::Flag,
     ])
     .max_cases(640)
     .setup(|e, case| {
         world(e);
-        extenders(e, case.word(7) != 0);
         let (opcode, bytes) = LINES[case.word(0) as usize];
         let mut code = vec![0u8; 4];
         code.extend_from_slice(bytes);
@@ -517,8 +498,8 @@ fn script_lines_evaluate_line() {
 /// `005c4240` or a stand-in in its word, `OnActivate` `005ca3f0`, `OnAdd` `005ca200`): the typed
 /// runner reaches the handler the record names, as the translation does. The handlers go by
 /// address here (this file's world stands in for `00450ff0`, a game update member, so that family
-/// is not named); typed_game_update.rs compares their bodies. The extenders' seams on or off, with
-/// or without a reference, the action flags' and the menu mode test's answers either way.
+/// is not named); typed_game_update.rs compares their bodies. With or without a reference, the
+/// action flags' and the menu mode test's answers either way.
 #[test]
 fn script_lines_evaluate_line_block_handlers() {
     Diff::new(entry!(
@@ -531,11 +512,9 @@ fn script_lines_evaluate_line_block_handlers() {
         Input::Flag,
         Input::Flag,
         Input::Flag,
-        Input::Flag,
     ])
     .setup(|e, case| {
         world(e);
-        extenders(e, case.word(3) != 0);
         let menu_mode = if case.word(1) != 0 {
             BLOCK_HANDLER
         } else {
@@ -550,7 +529,7 @@ fn script_lines_evaluate_line_block_handlers() {
         // The parser is the family's own (`script_lines`, by address from the handlers): with no
         // parameter list or the world's, it reads a count of 0 and answers true. The action flags
         // and the menu mode test answer the case's flag.
-        e.mem.set_u32(ANSWER_BLOCK, case.word(4));
+        e.mem.set_u32(ANSWER_BLOCK, case.word(3));
         e.register(0x0041_b3a0, |e, a| {
             e.mem.set_u32(SEEN + 0x14, a[0] ^ a[1]);
             ret(e.mem.u32(ANSWER_BLOCK))
@@ -646,12 +625,10 @@ fn script_lines_run() {
         Input::Flag,
         Input::Flag,
         Input::Flag,
-        Input::Flag,
     ])
     .max_cases(512)
     .setup(|e, case| {
         world(e);
-        extenders(e, case.word(5) != 0);
         let w = script_world(e, SCRIPTS[case.word(0) as usize], case.word(3) != 0);
         e.mem.set_u32(ANSWER_HANDLER, 1);
         e.mem.set_u32(ANSWER_BLOCK, 1);
@@ -667,7 +644,7 @@ fn script_lines_run() {
             e.mem.set_u32(other + 0x10, effect);
         }
         // A null reference is how every quest script runs.
-        let reference = if case.word(6) != 0 { 0 } else { form(e, 0x3b) };
+        let reference = if case.word(5) != 0 { 0 } else { form(e, 0x3b) };
         vec![
             w.runner,
             w.script,
@@ -703,7 +680,7 @@ fn script_lines_run() {
 
 /// The line loop's rarer paths (the review of #867): the magic effect's block made on the first
 /// run (none in the locals), the profiler's timing with the debug text shown, a null reference,
-/// with the extenders' seams on and off, every script above.
+/// every script above.
 #[test]
 fn script_lines_run_effect_block_and_profiler() {
     let scripts_: &'static [u32] = (0..SCRIPTS.len() as u32).collect::<Vec<_>>().leak();
@@ -717,19 +694,17 @@ fn script_lines_run_effect_block_and_profiler() {
         Input::Flag,
         Input::Of(&[0, 1, 2]),
         Input::Flag,
-        Input::Flag,
     ])
     .max_cases(256)
     .setup(|e, case| {
         world(e);
-        extenders(e, case.word(3) != 0);
         // 0: no magic effect; 1: a magic effect with its block made; 2: one without (made now).
         let magic = case.word(2);
         let w = script_world(e, SCRIPTS[case.word(0) as usize], magic != 0);
         e.mem.set_u32(ANSWER_HANDLER, 1);
         e.mem.set_u32(ANSWER_BLOCK, 1);
         e.mem.set_u32(ANSWER_BLOCK_RESULT, 1);
-        e.mem.set_u32(ANSWER_PROFILE, case.word(4));
+        e.mem.set_u32(ANSWER_PROFILE, case.word(3));
         if magic == 1 {
             let effect = e.mem.alloc(8);
             e.mem.set_u32(w.locals + 0x10, effect);
@@ -955,8 +930,8 @@ fn real_world(e: &mut Engine) {
 
 /// `NV_DATA="...\Data" cargo test -p engine --test typed_script_lines -- --ignored real_scda`:
 /// `FalloutNV.esm`'s compiled scripts (up to `NV_SCRIPTS`, default 400) run whole through the line
-/// loop, typed against translated, the extenders' seams on and off, with given and fresh locals,
-/// and with a null reference (as quest scripts run).
+/// loop, typed against translated, with given and fresh locals, and with a null reference (as quest
+/// scripts run).
 /// Nothing of the game's is stored; referenced objects beyond the world's four answer as missing
 /// (such a line fails as in the game with a missing reference), every command succeeds.
 #[test]
@@ -990,16 +965,15 @@ fn real_scda_scripts() {
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
     .common()
-    .inputs(&[Input::Of(indices), Input::Flag, Input::Of(&[0, 1, 2])])
-    .max_cases(count * 6)
+    .inputs(&[Input::Of(indices), Input::Of(&[0, 1, 2])])
+    .max_cases(count * 3)
     .setup(move |e, case| {
         world(e);
         real_world(e);
-        extenders(e, case.word(1) != 0);
         let w = script_world(e, &all[case.word(0) as usize], false);
         // 0: fresh locals; 1: given locals; 2: given locals and a null reference (a quest script).
-        let locals = if case.word(2) != 0 { w.locals } else { 0 };
-        let reference = if case.word(2) == 2 { 0 } else { form(e, 0x3b) };
+        let locals = if case.word(1) != 0 { w.locals } else { 0 };
+        let reference = if case.word(1) == 2 { 0 } else { form(e, 0x3b) };
         vec![
             w.runner,
             w.script,
