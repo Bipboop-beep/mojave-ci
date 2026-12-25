@@ -253,7 +253,7 @@ pub fn left_out(name: &str, is_dir: bool) -> bool {
 
 /// Where a name in the folder comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Source {
+struct Source {
     path: PathBuf,
     /// A game file (linked, symbolic link allowed) or a mod's (linked, else copied).
     game: bool,
@@ -293,7 +293,7 @@ fn source(entry: &std::fs::DirEntry, game: bool) -> std::io::Result<Option<Sourc
 }
 
 /// A name's key: Unicode lower case (Windows compares names without case, beyond ASCII too).
-pub(crate) fn key_of(spelled: &str) -> String {
+fn key_of(spelled: &str) -> String {
     spelled.to_lowercase()
 }
 

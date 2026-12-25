@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 /// The official masters a mod may name, in the game's load order.
-pub(crate) const OFFICIAL: [&str; 9] = [
+pub(super) const OFFICIAL: [&str; 9] = [
     "DeadMoney.esm",
     "HonestHearts.esm",
     "OldWorldBlues.esm",

@@ -14,7 +14,7 @@ pub fn state_path(target: &Path) -> PathBuf {
     target.with_file_name(name)
 }
 
-pub(crate) fn state_temporary(target: &Path) -> PathBuf {
+pub(super) fn state_temporary(target: &Path) -> PathBuf {
     let mut name = state_path(target)
         .file_name()
         .unwrap_or_default()
@@ -26,8 +26,8 @@ pub(crate) fn state_temporary(target: &Path) -> PathBuf {
 const STATE_FIRST_LINE: &str = "nv-rs modgame 2";
 
 /// The record's text: a line a name, then `end` and the count. Every name in it is a valid one
-/// ([`Wanted::put`] takes no other), so no name can make another line.
-pub(crate) fn state_text(files: &BTreeMap<String, (String, Source)>) -> String {
+/// ([`Wanted::put`](super::Wanted::put) takes no other), so no name can make another line.
+pub(super) fn state_text(files: &BTreeMap<String, (String, Source)>) -> String {
     let mut out = String::from(STATE_FIRST_LINE);
     out.push('\n');
     for (spelled, s) in files.values() {
@@ -54,7 +54,7 @@ fn trusted_name(spelled: &str) -> bool {
 
 /// The record read back: (spelled name, source) by key; `None` when it is not a whole, valid
 /// record (its first line, a valid name on every line, an `end` line with the right count last).
-pub(crate) fn parse_state(text: &str) -> Option<BTreeMap<String, (String, Source)>> {
+pub(super) fn parse_state(text: &str) -> Option<BTreeMap<String, (String, Source)>> {
     let mut lines = text.lines();
     if lines.next()? != STATE_FIRST_LINE {
         return None;
