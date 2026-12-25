@@ -320,27 +320,6 @@ while IFS= read -r needle || [ -n "$needle" ]; do
     listed=$((listed + 1))
 done <scripts/package-program-needles.txt
 [ "$listed" -gt 0 ] || fail "scripts/package-program-needles.txt lists no needle"
-# And their switches' names, while the game program still has tables of them: the third column of
-# crates/host/data/extenders/*.tsv, which only a build with one of their features holds. The
-# tables go when the plugins' code does; the list above stays. A table that is there must be read:
-# one that cannot be, or a row without a name, stops the package.
-for table in crates/host/data/extenders/*.tsv; do
-    # (No table: the pattern itself.)
-    [ -e "$table" ] || continue
-    plugin_switches=$(awk -F '\t' '{ gsub(/\r/, "") }
-        !/^#/ && NF { print (NF >= 3 && $3 != "" ? $3 : "a row without a third column") }' "$table") ||
-        fail "$table cannot be read"
-    [ -n "$plugin_switches" ] || continue
-    while IFS= read -r needle; do
-        case $needle in
-        NV_ | NV_*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) fail "$table: no switch's name: $needle" ;;
-        NV_*) set -- "$@" --program-needle "$needle" ;;
-        *) fail "$table: no switch's name: $needle" ;;
-        esac
-    done <<SWITCHES
-$plugin_switches
-SWITCHES
-done
 if [ -n "$game" ]; then
     set -- "$@" --game "$game" --max-run 4096
 fi

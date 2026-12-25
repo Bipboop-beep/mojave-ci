@@ -17,12 +17,9 @@
 # needles over a file holding a Windows user folder in UTF-16, which it must refuse.
 #
 # The same for what tells a program built with the script extender or one of its plugins: their
-# crates' source paths (scripts/package-program-needles.txt) and, while the game program has tables
-# of them, their switches (the third column of crates/host/data/extenders/*.tsv). Each must reach
-# package-check after a --program-needle. A checkout whose tables hold no row, or that has none, is
-# still packed and still searched for the paths; one with a table that cannot be read or with a
-# row without a name is refused, and so is one whose list is empty or gone. With --checker the
-# real package-check must refuse a program holding any one path or switch.
+# crates' source paths (scripts/package-program-needles.txt). Each must reach package-check after
+# a --program-needle. A checkout in which one of the two lists is empty or gone is refused. With
+# --checker the real package-check must refuse a program holding any one path.
 set -eu
 
 system=${1-}
@@ -72,10 +69,6 @@ check "the shared list holds needles" [ -s "$tmp/needles" ]
 # The source paths of the script extender's and its plugins' crates, as package-check must get them.
 tr -d '\r' <"$here/scripts/package-program-needles.txt" | grep -v -e '^#' -e '^$' >"$tmp/paths"
 check "the list of the programs' needles holds needles" [ -s "$tmp/paths" ]
-# Their switches in the checkout REPO, as package-check must get them: none once the tables are gone.
-switches_of() {
-    cat "$1"/crates/host/data/extenders/*.tsv 2>/dev/null | tr -d '\r' | awk -F '\t' '!/^#/ && NF >= 3 { print $3 }' >"$tmp/switches"
-}
 
 # package-playtest.sh in the checkout REPO (its output in OUT), then the archive and the needles.
 package() {
@@ -84,7 +77,6 @@ package() {
     out=$tmp/out-$label
     mkdir -p -- "$out"
     rm -f -- "$recorded"
-    switches_of "$repo"
     status=0
     # As made outside a GitHub run, also when this test is one: BUILD.txt then links the source in
     # the project's own repository (the release package below is made as by a run).
@@ -129,14 +121,11 @@ package() {
         while IFS= read -r needle; do
             check "$label: package-check got the needle $needle" grep -qxF -e "$needle" "$tmp/given"
         done <"$tmp/needles"
-        # Every source path and every switch of a plugin after a --program-needle.
+        # Every source path of a plugin after a --program-needle.
         awk 'previous == "--program-needle" { print } { previous = $0 }' "$recorded" >"$tmp/given"
         while IFS= read -r path; do
             check "$label: package-check got the plugin path $path for the programs" grep -qxF -e "$path" "$tmp/given"
         done <"$tmp/paths"
-        while IFS= read -r switch; do
-            check "$label: package-check got the plugin switch $switch for the programs" grep -qxF -e "$switch" "$tmp/given"
-        done <"$tmp/switches"
     else
         check "$label: package-check was run" false
     fi
@@ -164,9 +153,8 @@ refused_in_clone() { # NAME, TEXT the refusal must hold: the clone as it is now 
 }
 
 # The cases run as four chains side by side, each in a folder of its own under $tmp (its stand-ins,
-# clones, archives and logs): the checkout's package; the CRLF clone's package and the plugins'
-# tables; the needle lists' refusals; the release package. Their output is printed afterwards in
-# this order.
+# clones, archives and logs): the checkout's package; the CRLF clone's package; the needle lists'
+# refusals; the release package. Their output is printed afterwards in this order.
 chain_checkout() {
     package "$here" checkout
     # The Windows script, which this test cannot run, has to name the same repository.
@@ -182,56 +170,15 @@ chain_crlf() {
         check "crlf: $list has no line end after its last needle" sh -c '[ "$(tail -c 1 "$1" | od -An -c | tr -d " ")" != "\n" ]' x "$tmp/crlf/scripts/$list"
     done
     package "$tmp/crlf" crlf
-    # The plugins' tables go piece by piece when their code does. Without a row in them, and then
-    # without them, the package is still made and the programs are still searched for the plugins'
-    # source paths. A table that is there must be read, though: one that cannot be, or a row without
-    # a name, stops the package. (No tables in this checkout: nothing to take away, and the runs
-    # above were that case.)
-    if ls "$tmp/crlf"/crates/host/data/extenders/*.tsv >/dev/null 2>&1; then
-        for table in "$tmp/crlf"/crates/host/data/extenders/*.tsv; do
-            grep '^#' "$table" >"$tmp/comments" || true
-            cat "$tmp/comments" >"$table"
-        done
-        git -C "$tmp/crlf" add -- 'crates/host/data/extenders/*.tsv'
-        commit_in_clone "Tables without a row"
-        package "$tmp/crlf" no-rows
-        check "no-rows: package-check got no switch for the programs" sh -c '! grep -q "^NV_" "$1"' x "$tmp/given"
-        table=$(ls "$tmp/crlf"/crates/host/data/extenders/*.tsv | sed -n 1p)
-        # A table that cannot be read. Not by its mode: git calls a file it cannot read changed, and
-        # the script refuses such a checkout before it comes to the tables. So with an awk first on
-        # PATH that fails on a table and is the real awk for everything else (left out where awk is
-        # no file).
-        awk=$(command -v awk)
-        case $awk in
-        /*)
-            mkdir -- "$tmp/awk"
-            printf '#!/bin/sh\nfor argument do\n    case $argument in\n    *crates/host/data/extenders/*.tsv) echo "awk: cannot open $argument" >&2; exit 2 ;;\n    esac\ndone\nexec "%s" "$@"\n' "$awk" >"$tmp/awk/awk"
-            chmod 755 "$tmp/awk/awk"
-            saved_path=$PATH
-            PATH=$tmp/awk:$PATH
-            refused_in_clone unread-table "cannot be read"
-            PATH=$saved_path
-            ;;
-        esac
-        printf 'a row\twith no name\t\tin its third column\n' >>"$table"
-        git -C "$tmp/crlf" add -- 'crates/host/data/extenders/*.tsv'
-        commit_in_clone "A row without a name, the only row"
-        refused_in_clone nameless-row "no switch's name: a row without a third column"
-        git -C "$tmp/crlf" rm -q -- 'crates/host/data/extenders/*.tsv'
-        commit_in_clone "No tables of the plugins"
-        package "$tmp/crlf" no-tables
-        check "no-tables: package-check got no switch for the programs" sh -c '! grep -q "^NV_" "$1"' x "$tmp/given"
-    fi
 }
 
-# And without the list's needles no package: that check of the programs must not go away unseen.
-# From a CRLF clone of its own, without the plugins' tables as the chain above leaves them.
+# And without the needles of either list no package: neither search must go away unseen. From a
+# CRLF clone of its own: first scripts/package-program-needles.txt empty and then gone; then, with
+# that list whole again, the same for scripts/package-needles.txt. Each list is whole while the
+# other is tested, so a refusal of an empty list that is only printed ends in a package and fails
+# its case (without the file the script stops in any case, where it reads it).
 chain_lists() {
     crlf_clone
-    if ls "$tmp/crlf"/crates/host/data/extenders/*.tsv >/dev/null 2>&1; then
-        git -C "$tmp/crlf" rm -q -- 'crates/host/data/extenders/*.tsv'
-        commit_in_clone "No tables of the plugins"
-    fi
     printf '# no needle\n\n' >"$tmp/crlf/scripts/package-program-needles.txt"
     git -C "$tmp/crlf" add -- scripts/package-program-needles.txt
     commit_in_clone "A list without a needle"
@@ -239,6 +186,14 @@ chain_lists() {
     git -C "$tmp/crlf" rm -q -- scripts/package-program-needles.txt
     commit_in_clone "No list"
     refused_in_clone no-list "scripts/package-program-needles.txt is missing"
+    git -C "$tmp/crlf" checkout -q HEAD~2 -- scripts/package-program-needles.txt
+    printf '# no needle\n\n' >"$tmp/crlf/scripts/package-needles.txt"
+    git -C "$tmp/crlf" add -- scripts/package-needles.txt
+    commit_in_clone "A shared list without a needle"
+    refused_in_clone empty-shared-list "scripts/package-needles.txt lists no needle"
+    git -C "$tmp/crlf" rm -q -- scripts/package-needles.txt
+    commit_in_clone "No shared list"
+    refused_in_clone no-shared-list "scripts/package-needles.txt is missing"
 }
 
 chain_release() {
@@ -339,24 +294,22 @@ if [ -n "$checker" ]; then
     cat "$tmp/real"
     check "package-check refuses C:\Users\ in UTF-16 (status $status)" [ "$status" = 1 ]
     check "package-check names what it found" grep -q 'FOUND' "$tmp/real"
-    # And a program holding a source path or a switch of the script extender or of one of its
-    # plugins, whichever it is; the same program without one passes.
-    switches_of "$here"
-    cat "$tmp/paths" "$tmp/switches" >"$tmp/plugin-needles"
+    # And a program holding a source path of the script extender or of one of its plugins,
+    # whichever it is; the same program without one passes.
     set --
-    while IFS= read -r needle; do set -- "$@" --program-needle "$needle"; done <"$tmp/plugin-needles"
+    while IFS= read -r needle; do set -- "$@" --program-needle "$needle"; done <"$tmp/paths"
     mkdir -p -- "$tmp/plain/app" "$tmp/built-in/app"
     printf '\177ELF a stand-in program, the game alone\n' >"$tmp/plain/app/nv-viewer"
     status=0
     "$checker" "$tmp/plain" "$@" >"$tmp/real" 2>&1 || status=$?
-    check "package-check passes a program without a plugin's path or switch (status $status)" [ "$status" = 0 ]
+    check "package-check passes a program without a plugin's path (status $status)" [ "$status" = 0 ]
     while IFS= read -r needle; do
         printf '\177ELF a stand-in program with %s in it\n' "$needle" >"$tmp/built-in/app/nv-viewer"
         status=0
         "$checker" "$tmp/built-in" "$@" >"$tmp/real" 2>&1 || status=$?
         check "package-check refuses a program holding $needle (status $status)" [ "$status" = 1 ]
         check "package-check names $needle" grep -qF -e "$needle" "$tmp/real"
-    done <"$tmp/plugin-needles"
+    done <"$tmp/paths"
 fi
 [ "$failed" = 0 ] && echo "test-package-playtest.sh: passed" || echo "test-package-playtest.sh: FAILED"
 [ "$failed" = 0 ]
