@@ -80,8 +80,12 @@ that the repository granted no licence. Only its contributors' own work is used,
 not its `third_party/` folder (zlib, under its own licence), and nothing from it
 gives rights in the game or in the libraries linked into it. A translation
 written or corrected against it, and its native rewrite, say so beside the
-function's address (`read against fnv_decomp`); no name, type or layout in the
-tree is recorded as taken from it, and no C++ from it is committed. Material
+function's address (`read against fnv_decomp`). One table is taken from it:
+`script-extender/src/tables/conv.txt`, how the game's functions take their
+arguments, read from fnv_decomp's decorated function names, with the names
+themselves left out; the file says so in its first lines. Apart from that table
+no name, type or layout in the tree is recorded as taken from it, and no C++
+from it is committed. Material
 from it is not covered by the project's licence, like anything translated from
 the game's program (see Licence below). We thank its contributors.
 
@@ -129,6 +133,13 @@ terms, whose notice must be kept:
   table of addresses and in comments. These places were read from xNVSE's source. No xNVSE code is
   in MCI, neither its C++ nor a translation of it. Its authors are named in
   [crates/engine-core/NOTICE-nvse](crates/engine-core/NOTICE-nvse).
+- `script-extender/`, the Linux package's experimental script extender mode, holds no code of
+  xNVSE, of its plugins or of Wine: it loads the player's own files when the game starts. Its
+  tables of how functions take their arguments come from fnv_decomp (`conv.txt`, see above),
+  from the headers and libraries of mingw-w64 (`pops.txt`, `com.txt`: the argument words of
+  Windows' functions), and from the game's program and this engine's declarations (the others);
+  [script-extender/README.md](script-extender/README.md) names each. It uses the crate iced-x86
+  (MIT licence, in [distribution/THIRD-PARTY-NOTICES.txt](distribution/THIRD-PARTY-NOTICES.txt)).
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

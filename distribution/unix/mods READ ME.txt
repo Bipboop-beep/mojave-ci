@@ -27,5 +27,7 @@ Saves made with mods stay apart from your other MCI saves. To copy saves from St
 folder into them: ./play.sh --mods --import-saves
 
 MCI loads regular .esp and .esm mods, but most mods have not been tried with it. It has no script
-extender: mods that need xNVSE or one of its plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar
-NVSE or UI Organizer) don't work, and those files are not used.
+extender of its own: in normal play, mods that need xNVSE or one of its plugins (.dll files, such
+as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work, and those files are not used. On a
+Linux PC with the GOG version of the game, ./play.sh --mods --script-extender loads your own xNVSE
+and such plugins as an experiment: the package's READ ME says what it needs.

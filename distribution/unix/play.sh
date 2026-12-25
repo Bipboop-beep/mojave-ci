@@ -15,6 +15,10 @@
 #                              manager deployed it, and the plugin list it put in Steam's Proton
 #                              folder (only read); saves and settings stay apart in MCI's own
 #                              folder (--mod-manager --import-saves copies saves in)
+#   ./play.sh --script-extender   EXPERIMENTAL, with --mods or --mod-manager, on Linux x86-64 PCs
+#                              with the GOG version of the game only: loads your own script
+#                              extender (xNVSE's nvse_1_4.dll in the game's folder) and its plugin
+#                              DLLs. The READ ME ("Script extender mods") says what it needs.
 #   ./play.sh --install-mods   install mods put in the "my mods" folder (.7z, .zip, .fomod),
 #                              answering each installer's questions; or remove one
 #   ./play.sh --help           this text
@@ -24,7 +28,8 @@
 # folder: on Linux $XDG_DATA_HOME/mojave-ci (usually ~/.local/share/mojave-ci), on macOS
 # ~/Library/Application Support/mojave-ci.
 #
-# For testing: MOJAVE_CI_PROGRAM=FILE runs FILE instead of app/nv-viewer; MOJAVE_CI_GAME=FOLDER is used
+# For testing: MOJAVE_CI_PROGRAM=FILE runs FILE instead of app/nv-viewer (MOJAVE_CI_SE_PROGRAM=FILE
+# instead of app/nv-viewer-se, the script extender mode's program); MOJAVE_CI_GAME=FOLDER is used
 # like --game but not remembered; MOJAVE_CI_ANSWERS_FROM_INPUT=1 asks questions without a terminal.
 
 # This script runs under every POSIX sh: dash, BusyBox, bash, and macOS's /bin/sh (bash 3.2, which
@@ -68,6 +73,9 @@ while [ -L "$script" ]; do
 done
 here=$(CDPATH='' cd -- "$(dirname -- "$script")" && pwd -P) || fail "could not find the folder play.sh is in"
 program=${MOJAVE_CI_PROGRAM:-$here/app/nv-viewer}
+# The experimental script extender mode's program (script-extender): the game program with
+# the bridge that loads the player's own xNVSE and plugin DLLs. In the Linux x86-64 package only.
+se_program=${MOJAVE_CI_SE_PROGRAM:-$here/app/nv-viewer-se}
 
 # Whether questions can be asked (a terminal is attached).
 can_ask() { [ -t 0 ] || [ -n "${MOJAVE_CI_ANSWERS_FROM_INPUT:-}" ]; }
@@ -217,6 +225,7 @@ opt_check=0
 opt_mods=0
 opt_manager=0
 opt_install=0
+opt_se=0
 while [ $# -gt 0 ]; do
     case $1 in
     (--game)
@@ -230,6 +239,7 @@ while [ $# -gt 0 ]; do
     (--mods) opt_mods=1 ;;
     (--mod-manager) opt_manager=1 ;;
     (--install-mods) opt_install=1 ;;
+    (--script-extender) opt_se=1 ;;
     (-h | --help)
         usage
         exit 0
@@ -240,6 +250,17 @@ while [ $# -gt 0 ]; do
 done
 if [ "$opt_mods" = 1 ] && [ "$opt_manager" = 1 ]; then
     fail "--mods and --mod-manager are two ways to play with mods: choose one"
+fi
+# The script extender mode goes with one of the two: their saves are kept apart from the plain
+# game's, and a save made with script extender mods belongs with them.
+if [ "$opt_se" = 1 ]; then
+    case "$(uname -s) $(uname -m)" in
+    ("Linux x86_64") ;;
+    (*) fail "--script-extender is experimental and only in the Linux package for x86-64 PCs" ;;
+    esac
+    if [ "$opt_mods" = 0 ] && [ "$opt_manager" = 0 ]; then
+        fail "--script-extender goes with --mods or --mod-manager, which keep their saves apart from your other MCI saves: ./play.sh --mods --script-extender"
+    fi
 fi
 
 # Never as root: MCI's folder and saves in your home would become root's, and later starts
@@ -254,6 +275,10 @@ if [ ! -x "$program" ]; then
         fail "the drive or folder $here does not allow programs to run (it is mounted noexec): extract the archive into your home folder and start it there"
     fi
     fail "the program $program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$program\""
+fi
+if [ "$opt_se" = 1 ]; then
+    [ -f "$se_program" ] || fail "the program $se_program is missing: the script extender mode is in the Linux package for x86-64 PCs only (extract the whole archive again, keeping its folders)"
+    [ -x "$se_program" ] || fail "the program $se_program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$se_program\""
 fi
 # macOS: a downloaded program keeps the download's quarantine mark until the player removes it
 # (READ ME, step 2), and macOS refuses to start it while it has it. Said here, before the first
@@ -674,6 +699,14 @@ if [ "$opt_check" = 1 ]; then
         say "Your game's FalloutNV.exe was checked: it is the version MCI needs (1.4.0.525)."
         say "$EXPECTED"
     fi
+    # The script extender mode has checks of its own (the game's program readable, your script
+    # extender, the 32-bit runtime): its program makes them and says what it found.
+    if [ "$opt_se" = 1 ] && [ "$status" = 0 ]; then
+        say ""
+        say "The experimental script extender mode:"
+        "$se_program" "$game" --check
+        status=$?
+    fi
     exit "$status"
 fi
 
@@ -707,6 +740,31 @@ if [ "$opt_mods" = 1 ]; then
     "$program" --build-mods "$game" "$own" "$mods" ||
         fail "the mods could not be made ready (above); your game's folder was not changed"
     game=$own/modgame
+    [ "$opt_se" = 0 ] || say "This start is with --script-extender: script extender plugins (.dll files) are used, also if the line above says they are not."
+fi
+
+# The experimental script extender mode: its own program in place of the game program.
+start=$program
+if [ "$opt_se" = 1 ]; then
+    start=$se_program
+    say "EXPERIMENTAL: the script extender mode. It loads your own script extender and its plugins, and runs the game's threads one at a time (slower). Expect stops; please report them."
+    # Before this mode's first start in a profile, the profile's saves as they are, once: a save
+    # made with script extender mods replaces that profile's quicksave and autosaves. The copy
+    # keeps the saves' dates and holds the files themselves where a save is a link. Without
+    # saves the folder is made empty, so that a later start does not take this mode's saves for
+    # the ones before it. Only when the mode can start: a start it refuses leaves this for the
+    # next one (the start itself says why it is refused).
+    kept="$documents/Saves before script extender"
+    if [ ! -e "$kept" ] && "$se_program" "$game" --check >/dev/null 2>&1; then
+        rm -rf -- "$kept.part"
+        if cp -RLp -- "$saves" "$kept.part" && mv -- "$kept.part" "$kept"; then
+            [ -z "$(ls -1A -- "$kept")" ] ||
+                say "A copy of these saves as they are now is kept in $kept (made once, before the first start with the script extender)."
+        else
+            rm -rf -- "$kept.part"
+            fail "could not keep a copy of your saves in $kept before the first start with the script extender"
+        fi
+    fi
 fi
 
 say "Starting the game ($game). Log: $log"
@@ -714,8 +772,8 @@ status_file=$own/logs/.status
 rm -f -- "$status_file"
 {
     # The mod manager's game: each script extender plugin that can't load, named once, in the log.
-    [ "$opt_manager" = 0 ] || nvse_plugin_dlls "$game"
-    "$program" "$game" 2>&1
+    [ "$opt_manager" = 0 ] || [ "$opt_se" = 1 ] || nvse_plugin_dlls "$game"
+    "$start" "$game" 2>&1
     printf '%s\n' "$?" >"$status_file"
 } | tee -- "$log"
 status=$(cat -- "$status_file" 2>/dev/null || echo 1)

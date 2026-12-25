@@ -131,6 +131,77 @@ they are. A save and its .nvse file are copied together.
                              keeps the recommended choice); it goes to MCI's own folder, and
                              --mods plays with it. Also lists and removes installed mods
                              (the launcher's Mods entry runs the same installer in its window)
+  ./play.sh --mods --script-extender
+                             EXPERIMENTAL: play with mods that need the script extender (see
+                             "Script extender mods" below)
+
+
+Script extender mods (EXPERIMENTAL)
+-----------------------------------
+MCI has no script extender of its own. This Linux package can load yours instead, as the original
+game does: xNVSE's nvse_1_4.dll and the plugin DLLs of your mods (JIP LN NVSE, JohnnyGuitar NVSE
+and others). It is a first experiment, and it is off unless you start with
+
+  ./play.sh --mods --script-extender          (or: ./play.sh --mod-manager --script-extender)
+
+What it needs:
+- The GOG version of the game (1.4.0.525, English). The script extender and its plugins read
+  and patch the code in the game's FalloutNV.exe, and Steam's copy keeps that code encrypted.
+  With a Steam copy this mode says so and does not start; without --script-extender MCI plays a
+  Steam copy as before.
+- xNVSE in your game's folder, installed as its own instructions say (nvse_1_4.dll beside
+  FalloutNV.exe). MCI contains no part of xNVSE or of any plugin: the files are yours.
+- The plugin DLLs where xNVSE looks for them, in Data/NVSE/Plugins. With --mods those are the
+  ones in the game's own Data folder, those of the mods you installed with --install-mods, and
+  those in NVSE/Plugins in your "my mods" folder, all together. With --mod-manager: the game's
+  own Data folder.
+- A mod whose installer asks for the script extender may refuse to install with --install-mods,
+  which does not know about this mode. Unpack such a mod yourself and put its files in
+  "my mods".
+- Wine with its 32-bit Windows files (the plugins use its 32-bit C runtime), and the program
+  objdump (package binutils). Some distributions keep Wine's 32-bit files in a package of their
+  own. If your Wine is in an unusual place, name the full path of the folder that holds its
+  i386-windows files in MOJAVE_CI_SE_RUNTIME.
+  ./play.sh --mods --script-extender --check names the first of these that is missing, or says
+  where it found them. It does not check the plugins.
+
+What to expect:
+- The game's threads run one at a time in this mode, so it is slower than normal play. Running
+  them side by side with a script extender is not safe yet, and this mode does not allow it.
+- MCI's own fixes are off in this mode, whatever your settings say.
+- Tried so far by its developers only, on one laptop, with xNVSE 6.4.8 and the mods of the
+  Viva New Vegas base list: 31 of that list's 32 plugin DLLs load. With them the game was
+  started through play.sh, in a window, with the sound on at volume 0 (nobody heard it): a
+  save from an earlier start in this mode was loaded, the player walked a short way, and the
+  game was saved and quit normally. That round ran once with this version.
+- DepthResolve.dll ends the game: it needs a function of the graphics driver that MCI does
+  not have. Leave it out: take it out of the game's Data/NVSE/Plugins and of "my mods", and
+  do not install its mod with --install-mods.
+- Speed was measured only with an earlier version of this mode, in one place, without sound
+  and with a clock made for tests: a frame took 1.11 times as long with the 31 DLLs as
+  without mods, both with the threads one at a time. Against normal play it was not measured.
+- A start can stop with "would block forever" in the log. Then start again. The developers
+  saw such a stop three times. This build has a change against its likely cause; whether that
+  is enough is not known yet.
+- When you quit, MCI ends the game without the game's own clean-up. Settings you changed in
+  the game's menu are written first, but the game's last write of its settings is left out,
+  and a plugin that saves something only at that moment does not get to save it.
+- Never tried: long play, other mod lists and plugin versions, other graphics cards, other
+  versions of Wine than 11.23.
+- A plugin's own error can end the game. So can a Windows function this mode does not offer;
+  others are answered with 0 and the game goes on, so a mod may also work wrongly without a
+  stop. The log names these functions.
+- Files that plugins write while you play (their logs and settings) are gone when the game
+  ends. Saves and FalloutPrefs.ini are kept.
+- Memory that plugins give back is not used again, so a long session may run out of it. Save
+  often, in new slots.
+- Saves made in this mode are kept with your mods saves (with --mod-manager: with that mode's
+  saves), apart from your plain MCI saves, with the script extender's own file (.nvse) beside
+  each. Before the first start in this mode, play.sh keeps one copy of those saves as they
+  are, in "Saves before script extender" beside them.
+- A plugin DLL is a program that runs on your PC with your rights, here as in the original game:
+  use only mods you trust.
+Please report what works and what stops, with the log (below).
 
 
 Your files
@@ -152,8 +223,10 @@ saves go with it).
 What doesn't work yet
 ---------------------
 - What is listed as missing under "What this build can do today".
-- Script extenders: MCI has none. Mods that need xNVSE or one of its plugins (.dll files, such
-  as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those files are not used.
+- Script extenders: MCI has none of its own. In normal play, mods that need xNVSE or one of its
+  plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those
+  files are not used. An experimental mode loads your own script extender instead: see "Script
+  extender mods" above.
 - What the Windows preview's READ ME lists (some game pads), and anything Linux-only nobody has
   seen yet.
 - Only x86_64 builds: no ARM Linux build yet.

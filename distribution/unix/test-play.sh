@@ -588,5 +588,72 @@ if command -v localedef >/dev/null 2>&1 &&
 else
     echo "SKIP 29 Turkish locale (requires localedef and the tr_TR locale source)"
 fi
+
+# 30. --script-extender, the experimental mode (Linux on x86-64 only): refused alone, with the way
+# to start it; refused when the package holds no program for it; with --mods the game program
+# builds the mods, the script extender's program starts from modgame in the mods profile, and the
+# game program is not started; --check asks both programs and gives the second one's status.
+# Elsewhere it is refused, and says where it is.
+se="$T/se-program"
+cat >"$se" <<'EOF'
+#!/bin/sh
+echo "se args: $*"
+env | grep -E '^MOJAVE_CI_PROFILE=' | sort
+if [ "${2:-}" = "--check" ]; then exit "${FAKE_SE_CHECK:-0}"; fi
+exit "${FAKE_SE_STATUS:-0}"
+EOF
+chmod +x "$se"
+own30="$T/own30"
+printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30" "$tab" "$tab" "$game" >"$T/find30.txt"
+run30() { env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" "$@" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+case "$(uname -s) $(uname -m)" in
+("Linux x86_64")
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --script-extender </dev/null 2>&1); st=$?
+    check "30 alone: refused, with the way to start it" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "./play.sh --mods --script-extender" && ! printf "%s" "$out" | grep -q "args:"'
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$T/no-such-program"); st=$?
+    check "30 no program for it in the package: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "is in the Linux package for x86-64 PCs only" && ! printf "%s" "$out" | grep -q "args:"'
+    saves30="$own30/mods/Documents/My Games/FalloutNV"
+    mkdir -p "$saves30/Saves"
+    echo one >"$saves30/Saves/Save 1.fos"
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se"); st=$?
+    check "30 status 0" '[ $st = 0 ]'
+    check "30 the profile's saves kept as they were, once, and said" '[ "$(cat "$saves30/Saves before script extender/Save 1.fos")" = one ] && printf "%s" "$out" | grep -qF "is kept in $saves30/Saves before script extender"'
+    echo two >"$saves30/Saves/Save 1.fos"
+    again=$(run30 MOJAVE_CI_SE_PROGRAM="$se")
+    check "30 not copied a second time" '[ "$(cat "$saves30/Saves before script extender/Save 1.fos")" = one ] && ! printf "%s" "$again" | grep -q "is kept in"'
+    own30b="$T/own30b"
+    printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30b" "$tab" "$tab" "$game" >"$T/find30b.txt"
+    run30b() { env FAKE_FIND="$T/find30b.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+    first=$(run30b)
+    saves30b="$own30b/mods/Documents/My Games/FalloutNV"
+    echo made >"$saves30b/Saves/Save 2.fos"
+    second=$(run30b)
+    check "30 a first start without saves: this mode's saves are not taken for those before it" '[ -d "$saves30b/Saves before script extender" ] && [ ! -e "$saves30b/Saves before script extender/Save 2.fos" ] && ! printf "%s%s" "$first" "$second" | grep -q "is kept in"'
+    own30c="$T/own30c"
+    printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30c" "$tab" "$tab" "$game" >"$T/find30c.txt"
+    run30c() { env FAKE_FIND="$T/find30c.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" "$@" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+    run30c FAKE_SE_CHECK=1 FAKE_SE_STATUS=1 >/dev/null
+    saves30c="$own30c/mods/Documents/My Games/FalloutNV"
+    echo later >"$saves30c/Saves/Save 3.fos"
+    third=$(run30c)
+    check "30 a start the mode refuses leaves the copy of the saves for the next one" '[ "$(cat "$saves30c/Saves before script extender/Save 3.fos")" = later ] && printf "%s" "$third" | grep -q "is kept in"'
+    check "30 said to be experimental" 'printf "%s" "$out" | grep -q "^EXPERIMENTAL: the script extender mode"'
+    check "30 the game program builds the mods" 'printf "%s" "$out" | grep -qxF "built: $game | $own30 | $own30/my mods"'
+    check "30 its program starts from modgame" 'printf "%s" "$out" | grep -qxF "se args: $own30/modgame"'
+    check "30 the game program is not started" '! printf "%s" "$out" | grep -q "^program args:"'
+    check "30 mods profile" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=mods"'
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se" FAKE_SE_STATUS=7); st=$?
+    check "30 its status is play.sh's" '[ $st = 7 ]'
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" FAKE_SE_CHECK=3 $SH "$pkg/play.sh" --mods --script-extender --check </dev/null 2>&1); st=$?
+    check "30 --check asks both programs" 'printf "%s" "$out" | grep -qxF "program args: $game --check" && printf "%s" "$out" | grep -qxF "se args: $game --check"'
+    check "30 --check gives its program's status" '[ $st = 3 ]'
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
+    check "30 without the option its program is not started" '[ $st = 0 ] && ! printf "%s" "$out" | grep -q "^se args:" && printf "%s" "$out" | grep -qF "program args: $own30/modgame"'
+    ;;
+(*)
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se"); st=$?
+    check "30 off Linux on x86-64: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "only in the Linux package for x86-64 PCs" && ! printf "%s" "$out" | grep -q "args:"'
+    ;;
+esac
 echo "fails: $fails"
 [ "$fails" = 0 ]
