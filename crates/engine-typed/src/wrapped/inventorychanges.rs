@@ -56,12 +56,6 @@ pub fn fn_004bd570(e: &mut Engine, this: Ptr, slot_bit: u32) -> u32 {
 // Typed from 004bd820
 /// `ItemChange::GetModSlots`: the slot bits of the mods fitted to the weapon.
 pub fn item_change_get_mod_slots(e: &mut Engine, this: Ptr<ItemChange>) -> u8 {
-    // JIP LN NVSE's mod flags fix (step 3.9 GH1, G79: `GetEntryDataModFlagsHook`). One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(flags) = e.site(0x004b_d820, &[this.addr()]) {
-            return crate::crt::low_byte(flags);
-        }
-    }
     let extra = first_item(e, this);
     if extra != 0
         && typed_call!(
@@ -90,12 +84,6 @@ pub fn item_change_has_mod_effect_active_ov2(
     this: Ptr<ItemChange>,
     effect: u8,
 ) -> bool {
-    // JIP LN NVSE's mod flags fix (step 3.9 GH1, G79: `GetEntryDataHasModHook`). One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(found) = e.site(0x004b_da70, &[this.addr(), u32::from(effect)]) {
-            return found != 0;
-        }
-    }
     let extra = first_item(e, this);
     if extra == 0 {
         return false;
@@ -139,13 +127,6 @@ pub fn oei_fast_inventory_iterator_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    // JIP LN NVSE's invisible stack fix (step 3.9 GH1, G46:
-    // the iterator is JIP's own). One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(answer) = e.site(0x004b_f630, &[this, flags]) {
-            return answer;
-        }
-    }
     typed_call!(
         crate::forms::FAMILY,
         0x004c_a1a0,
@@ -302,12 +283,6 @@ pub fn inventory_changes_start_oei_fast_inventory_iteration(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
 ) -> u32 {
-    // JIP LN NVSE's invisible stack fix (step 3.9 GH1, G46: `CreateInventoryIteratorHook`): JIP's one iterator. One load while off.
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(iterator) = e.site(0x004c_a200, &[this.addr()]) {
-            return iterator;
-        }
-    }
     with_scope_guard(e, 0x19b2, |e| {
         let memory = typed_call!(
             crate::crt::FAMILY,

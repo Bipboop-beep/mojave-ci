@@ -47,6 +47,23 @@ The original game is the reference. A change to game code has to show
 that the game still behaves the same, as far as the original lets us
 show it. Game code is every file the game program is built from.
 
+MCI 1.0 is the base version. It behaves like the original, bugs
+included, so that mods find the game they were made for. We repair
+what MCI gets wrong: where it differs from the original, crashes and
+damaged saves included. That includes a fault the original's code has
+but practically never shows, when MCI's threads, timing or memory bring
+it out. A fix for a problem the original has too, a convenience or an
+addition to the game doesn't go into MCI 1.0, even as an option that is
+off by default. Many mods fix those problems, and a fix of ours could
+get in their way. We keep pull requests that fix the original's crashes
+open. A later version can take them only if we can test that they
+don't collide with mods. Work on memory, 64 bits and speed is welcome
+when the game computes the same with the same timing. So is a tool that
+only shows or records what the game does, such as a frame rate display
+or a log, when it is off by default and changes nothing while it's off.
+If your change touches the game, say in the pull request what the
+original does and how you know.
+
 How much you have to show depends on the original itself:
 
 - **Exactly equal** where the original always gives the same result:
@@ -88,7 +105,10 @@ comparisons before merging a pull request from outside.
   and the record doesn't name the engine's new files. The script says
   what belongs to the engine: a new crate does until the script lists
   it among the crates around the engine. A change to the script itself
-  needs a record that names the current files.
+  needs a record that names the current files. Rust files count by their
+  code: a change of only comments, of line breaks between words or of test
+  code under `#[cfg(test)]`, such as a test module, usually needs no new
+  comparison. `scripts/check` says when one is needed.
 - **Cover what they don't reach.** Those functions are about one in
   eight. The comparisons run none of the crates around the engine, such
   as the viewer and the host. Most game logic depends on the game's
@@ -106,8 +126,8 @@ comparisons before merging a pull request from outside.
 - **Don't add to the lists.** They hold the inputs where MCI still
   differs from the original or can't be compared. When your change fixes
   one, run `run.py --accept`, check that the diff of the lists shows
-  only your fix, and commit it. A new line needs an issue and a
-  maintainer's decision.
+  only your fix, commit it and bring the README's numbers along. A new
+  line needs an issue and a maintainer's decision.
 
 If you can't run the original, say so in the pull request, and a
 maintainer runs the comparisons. We don't merge a change to the engine
@@ -145,13 +165,14 @@ installation without starting a game.
 
 ### Run a source build on Linux or macOS
 
-Back up any nv-rs saves and settings first. The [launcher script](distribution/unix/play.sh)
-uses the same profile as the nv-rs playtest. On x86-64 Linux or an Apple
-silicon Mac, point it at the program you just built and the folder that
-contains the game’s `Data` directory.
+The [launcher script](distribution/unix/play.sh) keeps MCI's saves and
+settings in a `mojave-ci` folder of its own. It takes nothing over from
+an nv-rs playtest and leaves the playtest's folder as it is. On x86-64
+Linux or an Apple silicon Mac, point it at the program you just built and
+the folder that contains the game’s `Data` directory.
 
 ```sh
-NV_RS_PROGRAM="$PWD/target/play/nv-viewer" NV_RS_GAME="/path/to/Fallout New Vegas" sh distribution/unix/play.sh --check
+MOJAVE_CI_PROGRAM="$PWD/target/play/nv-viewer" MOJAVE_CI_GAME="/path/to/Fallout New Vegas" sh distribution/unix/play.sh --check
 ```
 
 If the check passes, repeat the command without `--check` to play.
@@ -172,6 +193,7 @@ sh scripts/test-check.sh
 sh scripts/test-check-format.sh
 ```
 
-CI does not build or test the engine crates yet. For engine changes,
+CI does not test the engine crates yet, and builds them only in the two
+package workflows, which are started by hand. For engine changes,
 describe what you built and tested in the pull request, and see
 [Changes to the game's behavior](#changes-to-the-games-behavior).

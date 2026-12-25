@@ -379,19 +379,6 @@ pub fn light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 /// The `NiLight` constructor (`00a71f60`, thiscall), the `NiPointLight` vtable and size.
 const NI_POINT_LIGHT_VTABLE: u32 = 0x0109_dd0c;
 const NI_POINT_LIGHT_SIZE: u32 = 0xfc;
-/// The JIP seam that sizes the light (`0xA7D6E2`, asked while JIP is installed).
-const POINT_LIGHT_SIZE_SEAM: u32 = 0x00a7_d6e2;
-
-/// The size the create function allocates at: 0xFC, or the JIP seam's answer while JIP is
-/// installed.
-fn point_light_size(e: &mut Engine) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(POINT_LIGHT_SIZE_SEAM, &[])
-            .unwrap_or(NI_POINT_LIGHT_SIZE)
-    } else {
-        NI_POINT_LIGHT_SIZE
-    }
-}
 
 // Typed from 00a7d670
 /// The `NiPointLight` constructor: the `NiLight` base (`00a71f60`), the attenuations
@@ -413,15 +400,13 @@ pub fn point_light_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00a7d6e0
-/// The `NiPointLight` create function: allocates at [`point_light_size`] and runs the
-/// constructor's body on the block (inlined in the exe), or returns null when the
-/// allocation fails.
+/// The `NiPointLight` create function: allocates 0xFC bytes and runs the constructor's body on
+/// the block (inlined in the exe), or returns null when the allocation fails.
 pub fn point_light_create(e: &mut Engine) -> Ptr {
-    let size = point_light_size(e);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, crate::word_as(size))
+        crate::crt::ni_file::allocate(e, NI_POINT_LIGHT_SIZE)
     );
     if block == 0 {
         return Ptr::new(0);

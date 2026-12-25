@@ -21,27 +21,25 @@
 //! item (`006815c0`) and next (`00726070`), a list's emptiness (`008256d0`) and its test for an
 //! item (`005f65d0`), the empty list's constructor (`0096a2d0`), `NiPoint3`'s constructor
 //! (`00416870`, the x87's load and store: a signalling NaN comes out quiet), a reference's extra
-//! list (`005d43c0`, +0x44), a string's characters (`00559450`, with JIP LN NVSE's null check as
-//! the leaf has it) and `REF_DECAL_DATA`'s constructor (`0055a400`, which stores nothing; the whole
-//! family does it in place). Each item and next is read once. Typed calls: this family's own
-//! functions (the searches, clears, adds and removals the methods share, the destructors the scalar
-//! deleting ones call, `REF_ACTIVATE_DATA`'s constructor `00414010`, the reflected flag and water
-//! light setters `0041f4c0`, `0041f650`, `0041f840`), the cell references family's
-//! `BSExtraData` destructor and `Compare`, the C runtime's `memcmp` and `memcpy` wrapper
-//! (`00401460`), and the forms family's `strlen` wrapper (`0044a670`), a form's file (`00484e60`),
-//! its compile index (`00485d50`) and the lookup by id (`004839c0`). Called by address: `operator
-//! new` and `operator delete`, the simple list's clear (`00470470`), destructor body (`0046ffb0`),
-//! delete (`004702f0`), head removal (`0063f7b0`), add at the head (`005ae3d0`), count (`005ae380`)
-//! and removal after a node (`00905330`), the string's constructor, `Set`, clear, copy and length
-//! (`004037b0`, `004037f0`, `004037d0`, `00438470`, `004048e0`), the `strcmp` and `strcpy_s`
-//! wrappers (`00408b20`, `00406d30`), the rag doll data's destructor and compare (`004d9380`,
-//! `004d9780`), a reference's persistence (`005653d0`), the master file log (`005b5e40`), the float
-//! setting's value (`00403e20`) and the saved data's buffer release (`00435c10`). A call by address
-//! the exe makes again (the string length) is made again; a word read again after one is read
-//! again.
+//! list (`005d43c0`, +0x44), a string's characters (`00559450`) and `REF_DECAL_DATA`'s constructor
+//! (`0055a400`, which stores nothing; the whole family does it in place). Each item and next is
+//! read once. Typed calls: this family's own functions (the searches, clears, adds and removals the
+//! methods share, the destructors the scalar deleting ones call, `REF_ACTIVATE_DATA`'s constructor
+//! `00414010`, the reflected flag and water light setters `0041f4c0`, `0041f650`, `0041f840`), the
+//! cell references family's `BSExtraData` destructor and `Compare`, the C runtime's `memcmp` and
+//! `memcpy` wrapper (`00401460`), and the forms family's `strlen` wrapper (`0044a670`), a form's
+//! file (`00484e60`), its compile index (`00485d50`) and the lookup by id (`004839c0`). Called by
+//! address: `operator new` and `operator delete`, the simple list's clear (`00470470`), destructor
+//! body (`0046ffb0`), delete (`004702f0`), head removal (`0063f7b0`), add at the head (`005ae3d0`),
+//! count (`005ae380`) and removal after a node (`00905330`), the string's constructor, `Set`,
+//! clear, copy and length (`004037b0`, `004037f0`, `004037d0`, `00438470`, `004048e0`), the
+//! `strcmp` and `strcpy_s` wrappers (`00408b20`, `00406d30`), the rag doll data's destructor and
+//! compare (`004d9380`, `004d9780`), a reference's persistence (`005653d0`), the master file log
+//! (`005b5e40`), the float setting's value (`00403e20`) and the saved data's buffer release
+//! (`00435c10`). A call by address the exe makes again (the string length) is made again; a word
+//! read again after one is read again.
 //!
-//! **Extenders.** None of these addresses is wrapped, hooked or patched by xNVSE or JIP LN
-//! NVSE; they call none of them by address either.
+//! **xNVSE.** It wraps, hooks or patches none of these addresses and calls none of them by address.
 
 use super::buffered::add_head;
 use super::classes::extra_with_vtable;

@@ -931,10 +931,8 @@ const ANSWERED_IN_PLACE: [(u32, u32); 8] = [
     (0x00cb_9930, 0x00cb_999c),
 ];
 
-/// None of those bodies is one an extender wraps (`WRAPS`, the game patches' `PATCH_WRAPS`: JIP LN
-/// models its vtable hooks as wraps, so the slot still holds the plain body), holds an extender's
-/// patch site (`all_sites`: the main table and the game patches' `PATCH_SITES`), or is one a
-/// fix or plugin registers over (`overridable.tsv`).
+/// None of those bodies is one an extender wraps (`all_wraps`), holds an extender's patch site
+/// (`all_sites`), or is one a fix or plugin registers over (`overridable.tsv`).
 #[test]
 fn lights_slot_answers_are_not_wrapped() {
     use engine_core::extend::{all_sites, all_wraps};

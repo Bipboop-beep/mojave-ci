@@ -3257,15 +3257,6 @@ pub fn fn_007052f0(
         );
         let hud = e.mem.u32(in_place::HUD_MAIN_MENU);
         if manager_is_ready(e) && hud != 0 {
-            // JIP LN NVSE's G09 at `0x70535C` (a fix row: `WriteRelJump(0x70535C,
-            // QueueUIMessageHook)`, the time pushed in place of the caller's): the seam with the
-            // time's bits answers the time to show. One load while JIP's fixes are not in.
-            let value = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x0070_535c, &[value.to_bits()])
-                    .map_or(value, f32::from_bits)
-            } else {
-                value
-            };
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x0077_5380,

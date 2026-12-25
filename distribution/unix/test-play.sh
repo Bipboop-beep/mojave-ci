@@ -1,14 +1,15 @@
 #!/bin/sh
 # play.sh's tests: made-up folder trees in a temporary folder (no game file, no real player
 # folder), a stand-in for the program that prints a given --find. CI runs it under dash and bash
-# on Linux; it also has to pass under BusyBox sh and macOS's /bin/sh (bash 3.2):
+# on Linux, and the package workflow, started by hand, under the system's /bin/sh (macOS's is
+# bash 3.2); it also has to pass under BusyBox sh:
 #   SH=dash sh distribution/unix/test-play.sh [PLAY.SH]
 # Prints PASS/FAIL a line and "fails: N"; its status is 0 only when nothing failed.
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 PLAY=${1:-$here/play.sh}
 PLAY=$(CDPATH='' cd -- "$(dirname -- "$PLAY")" && pwd -P)/$(basename -- "$PLAY")
 SH=${SH:-sh}
-T=$(mktemp -d "${TMPDIR:-/tmp}/nv-rs-test-play.XXXXXX") || exit 2
+T=$(mktemp -d "${TMPDIR:-/tmp}/mojave-ci-test-play.XXXXXX") || exit 2
 # The real path (macOS: /var is a link to /private/var), as play.sh resolves the game folder.
 T=$(CDPATH='' cd -- "$T" && pwd -P) || exit 2
 trap 'rm -rf -- "$T"' EXIT
@@ -20,8 +21,9 @@ tab=$(printf '\t')
 # any case, in the folder itself or in a folder of it named Data in any case; FalloutNV.exe, any
 # case, beside that Data folder) and refuses with status 1 as the program does, so a game play.sh
 # takes but the program would not fails a test. Then it says what it was given. With
-# NV_RS_REAL_PROGRAM set, test 24 runs the real program on these trees and compares; CI builds no
-# program and skips it.
+# MOJAVE_CI_REAL_PROGRAM set, test 24 runs the real program on these trees and compares: the
+# package workflow does, with the program it has just built; CI on a change builds no program and
+# skips it.
 cat >"$T/program" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = "--find" ]; then cat "$FAKE_FIND"; exit 0; fi
@@ -65,19 +67,19 @@ if [ -z "$(named "$(dirname -- "$data")" falloutnv.exe -f)" ]; then
     exit 1
 fi
 echo "program args: $*"
-env | grep '^NV_' | sort
+env | grep -E '^(NV_|MOJAVE_CI_PROFILE=|MOJAVE_CI_MANAGER_APPDATA=)' | sort
 exit "${FAKE_STATUS:-0}"
 EOF
 chmod +x "$T/program"
-export NV_RS_PROGRAM="$T/program" FAKE_FIND="$T/find.txt"
+export MOJAVE_CI_PROGRAM="$T/program" FAKE_FIND="$T/find.txt"
 # Also the profile variables, so a caller's own (the profiler's NV_PROFILE among them) cannot pass
 # or fail the profile checks.
-unset NV_RS_GAME NV_RS_ANSWERS_FROM_INPUT NV_RS_PROFILE NV_PROFILE
+unset MOJAVE_CI_GAME MOJAVE_CI_ANSWERS_FROM_INPUT MOJAVE_CI_PROFILE NV_PROFILE
 run() { $SH "$PLAY" "$@"; }
 answer() { # TEXT ARGS...: play.sh with TEXT as the typed answers
     text=$1
     shift
-    printf "$text" | NV_RS_ANSWERS_FROM_INPUT=1 $SH "$PLAY" "$@"
+    printf "$text" | MOJAVE_CI_ANSWERS_FROM_INPUT=1 $SH "$PLAY" "$@"
 }
 game="$T/steam/steamapps/common/Fallout New Vegas"
 mkdir -p "$game/data"
@@ -93,7 +95,7 @@ echo n >"$pfx/saves/notes.txt"
 own="$T/own"
 S2="$own/game/Documents/My Games/FalloutNV/Saves"
 printf 'own%s%s\ngame%sSteam%s%s\nsaves%sSteam (Proton)%s%s\n' "$tab" "$own" "$tab" "$tab" "$game" "$tab" "$tab" "$pfx" >"$T/find.txt"
-# Everything outside nv-rs's own folder, as checksums: the player's side must never change.
+# Everything outside MCI's own folder, as checksums: the player's side must never change.
 snapshot() { (cd "$T/steam" && find . -type f -exec cksum {} + | sort); }
 before=$(snapshot)
 
@@ -255,7 +257,7 @@ printf '%s\n' "$other/Data" >"$own/game-folder.txt"
 
 # 9. The program's own stop: its status comes back, with where to report.
 out=$(FAKE_STATUS=1 run </dev/null 2>&1); st=$?
-check "9 status passed on" '[ $st = 1 ] && printf "%s" "$out" | grep -q "nv-rs stopped (status 1)"'
+check "9 status passed on" '[ $st = 1 ] && printf "%s" "$out" | grep -q "MCI stopped (status 1)"'
 check "9 where to report" 'printf "%s" "$out" | grep -q "github.com/phase-1ne/mojave-ci/issues"'
 
 # 10. --check passes --check.
@@ -303,18 +305,18 @@ rm -f "$own/game-folder.txt"
 out=$(run --game "$stray" </dev/null 2>&1); st=$?
 check "15 the game's Data found" '[ $st = 0 ] && printf "%s" "$out" | grep -qF "program args: $stray"'
 
-# 16. The program refuses nv-rs's own folder: play.sh stops before its first write, with the
-# program's reason; a link inside nv-rs's folder stops it too.
+# 16. The program refuses MCI's own folder: play.sh stops before its first write, with the
+# program's reason; a link inside MCI's folder stops it too.
 fresh="$T/fresh-own"
-printf 'own%s%s\nrefused%snv-rs%%27s own folder cannot be written\ngame%sSteam%s%s\n' "$tab" "$fresh" "$tab" "$tab" "$tab" "$game" >"$T/find.txt"
+printf 'own%s%s\nrefused%sMCI%%27s own folder cannot be written\ngame%sSteam%s%s\n' "$tab" "$fresh" "$tab" "$tab" "$tab" "$game" >"$T/find.txt"
 out=$(answer 'yes\n' 2>&1); st=$?
-check "16 refused stops" '[ $st = 1 ] && printf "%s" "$out" | grep -q "nv-rs.s own folder cannot be written"'
+check "16 refused stops" '[ $st = 1 ] && printf "%s" "$out" | grep -q "MCI.s own folder cannot be written"'
 check "16 nothing written" '[ ! -e "$fresh" ]'
 mkdir -p "$fresh" "$T/players-documents"
 ln -s "$T/players-documents" "$fresh/game"
 printf 'own%s%s\ngame%sSteam%s%s\nsaves%sSteam (Proton)%s%s\n' "$tab" "$fresh" "$tab" "$tab" "$game" "$tab" "$tab" "$pfx" >"$T/find.txt"
 out=$(answer 'yes\n' 2>&1); st=$?
-check "16 a link in nv-rs's folder stops" '[ $st = 1 ] && printf "%s" "$out" | grep -q "is a link"'
+check "16 a link in MCI's folder stops" '[ $st = 1 ] && printf "%s" "$out" | grep -q "is a link"'
 check "16 nothing written through the link" '[ -z "$(ls -A "$T/players-documents")" ] && [ ! -e "$fresh/game-folder.txt" ]'
 
 # 17. A saves folder with no save: no question, and none noted as asked.
@@ -328,13 +330,13 @@ check "17 not noted" '[ ! -e "$own2/saves-offered.txt" ]'
 
 # 18. Through a link to the script (in ~/bin, say): the program is found beside the real script.
 mkdir -p "$T/bin"
-ln -s "$PLAY" "$T/bin/nv-rs"
-out=$(env -u NV_RS_PROGRAM $SH "$T/bin/nv-rs" --check </dev/null 2>&1)
+ln -s "$PLAY" "$T/bin/mojave-ci"
+out=$(env -u MOJAVE_CI_PROGRAM $SH "$T/bin/mojave-ci" --check </dev/null 2>&1)
 check "18 a linked script looks beside itself" 'printf "%s" "$out" | grep -qF "$(dirname -- "$PLAY")/app/nv-viewer"'
 
 check "19 steam folder still unchanged" '[ "$(snapshot)" = "$before" ]'
 
-# 20. The program's expected stop on a processor nv-rs is not built for (the game does not run
+# 20. The program's expected stop on a processor MCI is not built for (the game does not run
 # there yet, status 69; x86-64 and aarch64, Linux and macOS, go on to start it):
 # said as expected, with no request for a report; its status comes back.
 printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own" "$tab" "$tab" "$game" >"$T/find.txt"
@@ -343,12 +345,12 @@ out=$(FAKE_STATUS=69 run </dev/null 2>&1); st=$?
 check "20 status passed on" '[ $st = 69 ]'
 check "20 said as expected" 'printf "%s" "$out" | grep -q "As expected for this preview"'
 check "20 no report asked" '! printf "%s" "$out" | grep -q "github.com/phase-1ne/mojave-ci/issues"'
-check "20 not called a stop" '! printf "%s" "$out" | grep -q "nv-rs stopped (status"'
+check "20 not called a stop" '! printf "%s" "$out" | grep -q "MCI stopped (status"'
 
 # 21. --check: the same stop after the version check passed says so.
 out=$(FAKE_STATUS=69 run --check </dev/null 2>&1); st=$?
 check "21 check: status passed on" '[ $st = 69 ]'
-check "21 check: version said checked" 'printf "%s" "$out" | grep -q "it is the version nv-rs needs"'
+check "21 check: version said checked" 'printf "%s" "$out" | grep -q "it is the version MCI needs"'
 check "21 check: said as expected" 'printf "%s" "$out" | grep -q "As expected for this preview"'
 
 # 22. macOS: a program that still has the download's quarantine mark: a plain stop pointing to
@@ -395,9 +397,9 @@ check "25 only the exact library and architecture count" '[ $st = 1 ] && printf 
 out=$(PATH="$T/fakebin:$PATH" FAKE_LDCONFIG="$T/ld64.txt" $SH "$pkg/play.sh" --game "$game" </dev/null 2>&1); st=$?
 check "25 the 64-bit libasound is found" '[ $st = 0 ] && printf "%s" "$out" | grep -qF "program args: $game"'
 
-# 26. --mods, in a fresh nv-rs folder of its own (and a package folder of its own): the mods folder
-# is "my mods" in nv-rs's own folder, never beside play.sh, made with its READ ME and said with
-# where it is and that it is empty; the program builds nv-rs's modgame from the game and that
+# 26. --mods, in a fresh MCI folder of its own (and a package folder of its own): the mods folder
+# is "my mods" in MCI's own folder, never beside play.sh, made with its READ ME and said with
+# where it is and that it is empty; the program builds MCI's modgame from the game and that
 # folder; play is from modgame in the mods profile. The saves offer is per profile: a first --mods
 # start does not use up plain play's. The plain profile's saves are untouched by a --mods start. A
 # mods folder beside play.sh from an earlier version is said, not used. A failed build stops
@@ -408,23 +410,23 @@ mkdir -p "$pkg/app"
 cp "$PLAY" "$pkg/play.sh"
 printf 'read me\n' >"$pkg/app/mods READ ME.txt"
 printf 'own%s%s\ngame%sSteam%s%s\nsaves%sSteam (Proton)%s%s\n' "$tab" "$own26" "$tab" "$tab" "$game" "$tab" "$tab" "$pfx" >"$T/find26.txt"
-out=$(printf '\n' | env FAKE_FIND="$T/find26.txt" NV_RS_GAME="$game" NV_RS_ANSWERS_FROM_INPUT=1 $SH "$pkg/play.sh" --mods 2>&1); st=$?
+out=$(printf '\n' | env FAKE_FIND="$T/find26.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_ANSWERS_FROM_INPUT=1 $SH "$pkg/play.sh" --mods 2>&1); st=$?
 check "26 status 0" '[ $st = 0 ]'
 check "26 no mods folder beside play.sh" '[ ! -e "$pkg/mods" ]'
-check "26 mods folder in nv-rs's own folder" '[ -d "$own26/my mods" ]'
+check "26 mods folder in MCI's own folder" '[ -d "$own26/my mods" ]'
 check "26 its READ ME" '[ "$(cat "$own26/my mods/READ ME.txt")" = "read me" ]'
 check "26 where it is, said" 'printf "%s" "$out" | grep -qxF "The mods folder: $own26/my mods"'
 check "26 empty and just made, said" 'printf "%s" "$out" | grep -qF "It is empty (just made)"'
 check "26 built from the game and the mods folder" 'printf "%s" "$out" | grep -qxF "built: $game | $own26 | $own26/my mods"'
 check "26 plays from modgame" 'printf "%s" "$out" | grep -qF "program args: $own26/modgame"'
-check "26 mods profile" 'printf "%s" "$out" | grep -qx "NV_RS_PROFILE=mods"'
+check "26 mods profile" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=mods"'
 check "26 profile selector does not enable the engine profiler" '! printf "%s" "$out" | grep -q "^NV_PROFILE="'
 check "26 mods profile saves" 'printf "%s" "$out" | grep -qF "NV_SAVE_OUT=$own26/mods/Documents/My Games/FalloutNV/Saves"'
 check "26 saves offered into the mods profile" 'printf "%s" "$out" | grep -qF "Your saves from" && [ -f "$own26/mods/saves-offered.txt" ]'
 check "26 saves kept apart, said" 'printf "%s" "$out" | grep -qF "./play.sh --mods --import-saves"'
 check "26 plain play's offer not used up" '[ ! -e "$own26/saves-offered.txt" ]'
-out=$(printf '\n' | env FAKE_FIND="$T/find26.txt" NV_RS_GAME="$game" NV_RS_ANSWERS_FROM_INPUT=1 $SH "$pkg/play.sh" 2>&1)
-check "26 without --mods: the game profile" 'printf "%s" "$out" | grep -qx "NV_RS_PROFILE=game" && printf "%s" "$out" | grep -qF "program args: $game"'
+out=$(printf '\n' | env FAKE_FIND="$T/find26.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_ANSWERS_FROM_INPUT=1 $SH "$pkg/play.sh" 2>&1)
+check "26 without --mods: the game profile" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=game" && printf "%s" "$out" | grep -qF "program args: $game"'
 check "26 without --mods: the engine profiler not enabled" '! printf "%s" "$out" | grep -q "^NV_PROFILE="'
 check "26 plain play still offers the saves" 'printf "%s" "$out" | grep -qF "Your saves from" && [ -f "$own26/saves-offered.txt" ]'
 plain="$own26/game/Documents/My Games/FalloutNV/Saves"
@@ -434,20 +436,20 @@ plain_before=$(cd "$plain" && ls -1A && cksum Plain.fos)
 mkdir -p "$pkg/mods"
 echo old >"$pkg/mods/Old.esp"
 echo mod >"$own26/my mods/Mine.esp"
-out=$(env FAKE_FIND="$T/find26.txt" NV_RS_GAME="$game" $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find26.txt" MOJAVE_CI_GAME="$game" $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
 check "26 again: status 0" '[ $st = 0 ]'
 check "26 not empty now: nothing said" '! printf "%s" "$out" | grep -qF "It is empty"'
 check "26 the old mods folder beside play.sh, said" 'printf "%s" "$out" | grep -qF "is not used any more"'
 check "26 the old mods folder untouched" '[ "$(cat "$pkg/mods/Old.esp")" = old ]'
 check "26 the plain profile's saves untouched" '[ "$(cd "$plain" && ls -1A && cksum Plain.fos)" = "$plain_before" ]'
-out=$(env FAKE_FIND="$T/find26.txt" NV_RS_GAME="$game" FAKE_MODS_STATUS=1 $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find26.txt" MOJAVE_CI_GAME="$game" FAKE_MODS_STATUS=1 $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
 check "26 a failed build stops" '[ $st != 0 ] && ! printf "%s" "$out" | grep -q "program args:"'
 check "26 steam folder unchanged" '[ "$(snapshot)" = "$before" ]'
 
-# 27. --install-mods: the program's chooser is given the game, nv-rs's mod installs and the mods
-# folder in nv-rs's own folder ("my mods", said), reads the player's typing, and nothing is started
+# 27. --install-mods: the program's chooser is given the game, MCI's mod installs and the mods
+# folder in MCI's own folder ("my mods", said), reads the player's typing, and nothing is started
 # after it.
-out=$(printf 'q\n' | env NV_RS_GAME="$game" $SH "$pkg/play.sh" --install-mods 2>&1); st=$?
+out=$(printf 'q\n' | env MOJAVE_CI_GAME="$game" $SH "$pkg/play.sh" --install-mods 2>&1); st=$?
 check "27 status 0" '[ $st = 0 ]'
 check "27 the chooser's folders" 'printf "%s" "$out" | grep -qxF "installer: $game | $own/mod installs | $own/my mods"'
 check "27 where the mods folder is, said" 'printf "%s" "$out" | grep -qF "The mods folder: $own/my mods"'
@@ -456,17 +458,17 @@ check "27 no game started" '! printf "%s" "$out" | grep -q "program args:"'
 check "27 steam folder unchanged" '[ "$(snapshot)" = "$before" ]'
 
 # 28. A package unpacked inside the game's folder: said plainly, and nothing is written in the game's
-# folder by a --mods start (the mods folder is in nv-rs's own folder).
+# folder by a --mods start (the mods folder is in MCI's own folder).
 game28="$T/game28"
-mkdir -p "$game28/Data" "$game28/nv-rs"
+mkdir -p "$game28/Data" "$game28/mojave-ci"
 echo x >"$game28/Data/FalloutNV.esm"
 echo x >"$game28/FalloutNV.exe"
-cp "$PLAY" "$game28/nv-rs/play.sh"
+cp "$PLAY" "$game28/mojave-ci/play.sh"
 printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$T/own28" "$tab" "$tab" "$game28" >"$T/find28.txt"
 before28=$(cd "$game28" && find . | sort)
-out=$(env FAKE_FIND="$T/find28.txt" NV_RS_GAME="$game28" $SH "$game28/nv-rs/play.sh" --mods </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find28.txt" MOJAVE_CI_GAME="$game28" $SH "$game28/mojave-ci/play.sh" --mods </dev/null 2>&1); st=$?
 check "28 status 0" '[ $st = 0 ]'
-check "28 said plainly" 'printf "%s" "$out" | grep -qF "nv-rs is in the game'"'"'s folder"'
+check "28 said plainly" 'printf "%s" "$out" | grep -qF "MCI is in the game'"'"'s folder"'
 check "28 nothing written in the game's folder" '[ "$(cd "$game28" && find . | sort)" = "$before28" ]'
 
 # 29. --mod-manager (Amethyst): the manager profile; the game's own folder as the manager deployed
@@ -497,10 +499,10 @@ printf 'FalloutNV.esm\nMod One.esp\n' >"$local29/FalloutNV/plugins.txt"
 printf 'own%s%s\ngame%sSteam%s%s\nappdata%s%s\n' "$tab" "$own29" "$tab" "$tab" "$game29" "$tab" "$local29" >"$T/find29.txt"
 outside29() { (cd "$T" && find game29 pfx29 | sort && cksum "$local29/FalloutNV/plugins.txt"); }
 before29=$(outside29)
-out=$(env FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find29.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
 check "29 status 0" '[ $st = 0 ]'
-check "29 manager profile" 'printf "%s" "$out" | grep -qx "NV_RS_PROFILE=manager"'
-check "29 the manager's plugin list" 'printf "%s" "$out" | grep -qxF "NV_RS_MANAGER_APPDATA=$local29"'
+check "29 manager profile" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=manager"'
+check "29 the manager's plugin list" 'printf "%s" "$out" | grep -qxF "MOJAVE_CI_MANAGER_APPDATA=$local29"'
 check "29 plays the game's own folder" 'printf "%s" "$out" | grep -qxF "program args: $game29"'
 check "29 no mods build" '! printf "%s" "$out" | grep -q "^built:" && [ ! -e "$own29/modgame" ]'
 check "29 manager profile saves" 'printf "%s" "$out" | grep -qF "NV_SAVE_OUT=$own29/manager/Documents/My Games/FalloutNV/Saves"'
@@ -514,13 +516,13 @@ check "29 case variants of one plugin produce one warning" '[ "$(grep -ic "plugi
 check "29 a hidden plugin is also named once" '[ "$(grep -ic "plugin [.]hidden plugin[.]dll can" "$own29"/logs/game-*.log)" = 1 ]'
 check "29 a file named .dll has no extension" '! grep -qi "plugin [.]dll can" "$own29"/logs/game-*.log'
 check "29 nothing written in the game's folder or the prefix" '[ "$(outside29)" = "$before29" ]'
-out=$(env FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mods --mod-manager </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find29.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" --mods --mod-manager </dev/null 2>&1); st=$?
 check "29 --mods with it refused" '[ $st = 1 ] && printf "%s" "$out" | grep -qF "choose one"'
 printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own29" "$tab" "$tab" "$game29" >"$T/find29b.txt"
-out=$(env FAKE_FIND="$T/find29b.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
+out=$(env FAKE_FIND="$T/find29b.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
 check "29 no plugin list found: a plain stop" '[ $st = 1 ] && printf "%s" "$out" | grep -qF "plugin list was not found" && ! printf "%s" "$out" | grep -q "program args:"'
-out=$(env FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" </dev/null 2>&1)
-check "29 plain play as before: the game profile, no manager list" 'printf "%s" "$out" | grep -qx "NV_RS_PROFILE=game" && ! printf "%s" "$out" | grep -q "NV_RS_MANAGER_APPDATA" && ! printf "%s" "$out" | grep -q "kNVSE"'
+out=$(env FAKE_FIND="$T/find29.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" </dev/null 2>&1)
+check "29 plain play as before: the game profile, no manager list" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=game" && ! printf "%s" "$out" | grep -q "MOJAVE_CI_MANAGER_APPDATA" && ! printf "%s" "$out" | grep -q "kNVSE"'
 check "29 nothing written in the game's folder or the prefix, after all" '[ "$(outside29)" = "$before29" ]'
 
 # A selected CrossOver bottle's plugin list takes precedence over other bottles' lists.
@@ -541,22 +543,23 @@ printf 'Only B.esp\n' >"$local_b/FalloutNV/plugins.txt"
 } >"$T/find-crossover.txt"
 ln -s "$bottles/A second bottle/drive_c/FNV" "$T/linked bottle game"
 out=$(FAKE_FIND="$T/find-crossover.txt" run --mod-manager --game "$T/linked bottle game" --check </dev/null 2>&1); st=$?
-check "29 selected bottle supplies its own plugin list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "NV_RS_MANAGER_APPDATA=$local_b"'
+check "29 selected bottle supplies its own plugin list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "MOJAVE_CI_MANAGER_APPDATA=$local_b"'
 out=$(FAKE_FIND="$T/find-crossover.txt" run --mod-manager --game "$bottles/Empty/drive_c/FNV" --check </dev/null 2>&1); st=$?
-check "29 selected bottle without a list falls back to the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "NV_RS_MANAGER_APPDATA=$local_a"'
+check "29 selected bottle without a list falls back to the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "MOJAVE_CI_MANAGER_APPDATA=$local_a"'
 out=$(FAKE_FIND="$T/find-crossover.txt" run --mod-manager --game "$game29" --check </dev/null 2>&1); st=$?
-check "29 a game outside CrossOver still uses the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "NV_RS_MANAGER_APPDATA=$local_a"'
+check "29 a game outside CrossOver still uses the first discovered list" '[ $st = 0 ] && printf "%s" "$out" | grep -qxF "MOJAVE_CI_MANAGER_APPDATA=$local_a"'
 
-# 24. With NV_RS_REAL_PROGRAM (a built nv-viewer; not in CI): the real program takes and refuses
-# the same game folders as the stand-in. Taken, it checks the game's FalloutNV.exe before its
-# expected stop (69: the game does not run on this system yet); these trees' exe is a made-up file,
-# so a taken tree ends with the program's "not 1.4.0.525" refusal (status 1, NOT the expected
-# stop: a wrong exe is worth a report); refused, with status 1 and no such refusal.
-if [ -n "${NV_RS_REAL_PROGRAM:-}" ]; then
+# 24. With MOJAVE_CI_REAL_PROGRAM (a built nv-viewer; in CI only in the package workflow): the real
+# program takes and refuses the same game folders as the stand-in. Taken, it checks the game's
+# FalloutNV.exe before its expected stop (69: the game does not run on this system yet); these
+# trees' exe is a made-up file, so a taken tree ends with the program's "not 1.4.0.525" refusal
+# (status 1, NOT the expected stop: a wrong exe is worth a report); refused, with status 1 and no
+# such refusal.
+if [ -n "${MOJAVE_CI_REAL_PROGRAM:-}" ]; then
     for tree in "$game" "$other" "$other/Data" "$stray" "$odd" "$elsewhere_master" "$T/elsewhere"; do
         "$T/program" "$tree" >/dev/null 2>&1
         fake=$?
-        (cd -- "$T" && NV_RS_NO_WINDOWS=1 "$NV_RS_REAL_PROGRAM" "$tree" >"$T/real.log" 2>&1)
+        (cd -- "$T" && MOJAVE_CI_NO_WINDOWS=1 "$MOJAVE_CI_REAL_PROGRAM" "$tree" >"$T/real.log" 2>&1)
         real=$?
         if [ "$fake" = 0 ]; then
             check "24 a made-up exe is not the expected stop: $tree" '[ "$real" = 1 ]'
@@ -568,7 +571,7 @@ if [ -n "${NV_RS_REAL_PROGRAM:-}" ]; then
         [ "$real" = "$fake" ] || cat "$T/real.log"
     done
 else
-    echo "SKIP 24 the real program (set NV_RS_REAL_PROGRAM)"
+    echo "SKIP 24 the real program (set MOJAVE_CI_REAL_PROGRAM)"
 fi
 
 # Matching Windows names uses ASCII case, including on hosts with a Turkish locale.
@@ -576,14 +579,81 @@ mkdir "$T/locales"
 if command -v localedef >/dev/null 2>&1 &&
     localedef -i tr_TR -f ISO-8859-9 "$T/locales/tr_TR.ISO-8859-9" 2>/dev/null; then
     echo x >"$game29/Data/NVSE/Plugins/JIP_NVSE.DLL"
-    out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
+    out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
     check "29 ASCII matching names one plugin in two cases once in Turkish" '[ $st = 0 ] && [ "$(printf "%s" "$out" | grep -ic "plugin jip_nvse[.]dll can")" = 1 ]'
     mv "$game29/Data/NVSE/Plugins" "$game29/Data/NVSE/locale-plugins"
     mv "$game29/Data/NVSE/locale-plugins" "$game29/Data/NVSE/PLUGINS"
-    out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" NV_RS_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
+    out=$(env LOCPATH="$T/locales" LC_ALL=tr_TR.ISO-8859-9 FAKE_FIND="$T/find29.txt" MOJAVE_CI_GAME="$game29" $SH "$pkg/play.sh" --mod-manager </dev/null 2>&1); st=$?
     check "29 ASCII matching finds PLUGINS in Turkish" '[ $st = 0 ] && printf "%s" "$out" | grep -q "plugin kNVSE[.]dll can"'
 else
     echo "SKIP 29 Turkish locale (requires localedef and the tr_TR locale source)"
 fi
+
+# 30. --script-extender, the experimental mode (Linux on x86-64 only): refused alone, with the way
+# to start it; refused when the package holds no program for it; with --mods the game program
+# builds the mods, the script extender's program starts from modgame in the mods profile, and the
+# game program is not started; --check asks both programs and gives the second one's status.
+# Elsewhere it is refused, and says where it is.
+se="$T/se-program"
+cat >"$se" <<'EOF'
+#!/bin/sh
+echo "se args: $*"
+env | grep -E '^MOJAVE_CI_PROFILE=' | sort
+if [ "${2:-}" = "--check" ]; then exit "${FAKE_SE_CHECK:-0}"; fi
+exit "${FAKE_SE_STATUS:-0}"
+EOF
+chmod +x "$se"
+own30="$T/own30"
+printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30" "$tab" "$tab" "$game" >"$T/find30.txt"
+run30() { env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" "$@" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+case "$(uname -s) $(uname -m)" in
+("Linux x86_64")
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --script-extender </dev/null 2>&1); st=$?
+    check "30 alone: refused, with the way to start it" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "./play.sh --mods --script-extender" && ! printf "%s" "$out" | grep -q "args:"'
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$T/no-such-program"); st=$?
+    check "30 no program for it in the package: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "is in the Linux package for x86-64 PCs only" && ! printf "%s" "$out" | grep -q "args:"'
+    saves30="$own30/mods/Documents/My Games/FalloutNV"
+    mkdir -p "$saves30/Saves"
+    echo one >"$saves30/Saves/Save 1.fos"
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se"); st=$?
+    check "30 status 0" '[ $st = 0 ]'
+    check "30 the profile's saves kept as they were, once, and said" '[ "$(cat "$saves30/Saves before script extender/Save 1.fos")" = one ] && printf "%s" "$out" | grep -qF "is kept in $saves30/Saves before script extender"'
+    echo two >"$saves30/Saves/Save 1.fos"
+    again=$(run30 MOJAVE_CI_SE_PROGRAM="$se")
+    check "30 not copied a second time" '[ "$(cat "$saves30/Saves before script extender/Save 1.fos")" = one ] && ! printf "%s" "$again" | grep -q "is kept in"'
+    own30b="$T/own30b"
+    printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30b" "$tab" "$tab" "$game" >"$T/find30b.txt"
+    run30b() { env FAKE_FIND="$T/find30b.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+    first=$(run30b)
+    saves30b="$own30b/mods/Documents/My Games/FalloutNV"
+    echo made >"$saves30b/Saves/Save 2.fos"
+    second=$(run30b)
+    check "30 a first start without saves: this mode's saves are not taken for those before it" '[ -d "$saves30b/Saves before script extender" ] && [ ! -e "$saves30b/Saves before script extender/Save 2.fos" ] && ! printf "%s%s" "$first" "$second" | grep -q "is kept in"'
+    own30c="$T/own30c"
+    printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own30c" "$tab" "$tab" "$game" >"$T/find30c.txt"
+    run30c() { env FAKE_FIND="$T/find30c.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" "$@" $SH "$pkg/play.sh" --mods --script-extender </dev/null 2>&1; }
+    run30c FAKE_SE_CHECK=1 FAKE_SE_STATUS=1 >/dev/null
+    saves30c="$own30c/mods/Documents/My Games/FalloutNV"
+    echo later >"$saves30c/Saves/Save 3.fos"
+    third=$(run30c)
+    check "30 a start the mode refuses leaves the copy of the saves for the next one" '[ "$(cat "$saves30c/Saves before script extender/Save 3.fos")" = later ] && printf "%s" "$third" | grep -q "is kept in"'
+    check "30 said to be experimental" 'printf "%s" "$out" | grep -q "^EXPERIMENTAL: the script extender mode"'
+    check "30 the game program builds the mods" 'printf "%s" "$out" | grep -qxF "built: $game | $own30 | $own30/my mods"'
+    check "30 its program starts from modgame" 'printf "%s" "$out" | grep -qxF "se args: $own30/modgame"'
+    check "30 the game program is not started" '! printf "%s" "$out" | grep -q "^program args:"'
+    check "30 mods profile" 'printf "%s" "$out" | grep -qx "MOJAVE_CI_PROFILE=mods"'
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se" FAKE_SE_STATUS=7); st=$?
+    check "30 its status is play.sh's" '[ $st = 7 ]'
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" FAKE_SE_CHECK=3 $SH "$pkg/play.sh" --mods --script-extender --check </dev/null 2>&1); st=$?
+    check "30 --check asks both programs" 'printf "%s" "$out" | grep -qxF "program args: $game --check" && printf "%s" "$out" | grep -qxF "se args: $game --check"'
+    check "30 --check gives its program's status" '[ $st = 3 ]'
+    out=$(env FAKE_FIND="$T/find30.txt" MOJAVE_CI_GAME="$game" MOJAVE_CI_SE_PROGRAM="$se" $SH "$pkg/play.sh" --mods </dev/null 2>&1); st=$?
+    check "30 without the option its program is not started" '[ $st = 0 ] && ! printf "%s" "$out" | grep -q "^se args:" && printf "%s" "$out" | grep -qF "program args: $own30/modgame"'
+    ;;
+(*)
+    out=$(run30 MOJAVE_CI_SE_PROGRAM="$se"); st=$?
+    check "30 off Linux on x86-64: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "only in the Linux package for x86-64 PCs" && ! printf "%s" "$out" | grep -q "args:"'
+    ;;
+esac
 echo "fails: $fails"
 [ "$fails" = 0 ]

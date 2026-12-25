@@ -1055,10 +1055,9 @@ fn members_are_destroyed_as_an_array() {
         .assert_same();
 }
 
-/// The world of the three sequences: the event object, the globals they read, a double for
-/// every step (none of them a family member, so the family is not named), and JIP's H12 seam
-/// when `jip`.
-fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
+/// The world of the three sequences: the event object, the globals they read and a double for
+/// every step (none of them a family member, so the family is not named).
+fn sequence_world(e: &mut Engine, optional: bool) -> u32 {
     let this = event_object(e);
     e.mem.set_u32(PROCESS_REFERENCE, 0x8888);
     e.mem.set_u32(OBJECT_D, 0xd000);
@@ -1104,54 +1103,41 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
     });
     e.register_double(0x0040_8d60, move |_, _| flag.into_ret());
     e.register(0x006c_0720, |_, _| 0x6c00u32.into_ret());
-    if jip {
-        e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-        e.on_site_for_test(0x008c_7c4e, |_, a| {
-            assert_eq!(a, &[0xd000][..]);
-            Some(0)
-        });
-        e.on_site_for_test(0x008c_7e18, |_, a| {
-            assert_eq!(a, &[0xd000][..]);
-            Some(0)
-        });
-    }
     this
 }
 
 #[test]
 fn the_three_sequences_call_their_steps_in_order() {
-    for jip in [false, true] {
-        Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
-            .family_with_doubles(&engine_typed::forms::FORMS)
-            .inputs(&[Input::Of(&[0, 1])])
-            .setup(move |e, case| {
-                sequence_world(e, case.word(0) != 0, jip);
-                vec![]
-            })
-            .max_cases(4)
-            .run()
-            .assert_same();
-        Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
-            .family_with_doubles(&engine_typed::forms::FORMS)
-            .inputs(&[Input::Of(&[0, 1])])
-            .setup(move |e, case| {
-                sequence_world(e, case.word(0) != 0, jip);
-                vec![]
-            })
-            .max_cases(4)
-            .run()
-            .assert_same();
-        Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
-            .family_with_doubles(&engine_typed::forms::FORMS)
-            .inputs(&[Input::Of(&[0, 1])])
-            .setup(move |e, case| {
-                sequence_world(e, case.word(0) != 0, jip);
-                vec![]
-            })
-            .max_cases(4)
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            sequence_world(e, case.word(0) != 0);
+            vec![]
+        })
+        .max_cases(4)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            sequence_world(e, case.word(0) != 0);
+            vec![]
+        })
+        .max_cases(4)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            sequence_world(e, case.word(0) != 0);
+            vec![]
+        })
+        .max_cases(4)
+        .run()
+        .assert_same();
 }
 
 // ── run_008d10e0 ──

@@ -4,10 +4,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-/// The command table: 0x28-byte entries for commands from 0x1000, with the parameter count
-/// (`u16`) at `+2` and the parameter descriptors (0xc bytes each, the type at `+4`) at `+4`.
-#[cfg(test)]
-const COMMAND_TABLE_01190920: u32 = 0x0119_0920;
+/// The command table's fields, 0x28 bytes apart for commands from 0x1000: the parameter count
+/// (`u16`) and the address of the parameter descriptors (0xc bytes each, the type at `+4`).
+const COMMAND_PARAM_COUNT: u32 = 0x0119_0922;
+const COMMAND_PARAM_LIST: u32 = 0x0119_0924;
 
 // Translated from 0087a8b0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 0087a8b0 - the /GS cookie check (00ec408c) is not translated
@@ -38,18 +38,12 @@ pub fn fn_0087a8b0(e: &mut Engine, queue: u32, command: u32, reference: u32, res
         e.mem.set_u32(task + 8, id);
         let mut next = arguments;
         let mut slot = 3u32;
-        // The table's start plus 0x10, as the immediates `0087A909` and `0087A948` give it (moved
-        // by a built-in script extender, ADR-0016).
-        let entry = e
-            .script_tables()
-            .start
-            .wrapping_add(0x10)
-            .wrapping_add(command.wrapping_sub(0x1000).wrapping_mul(0x28));
-        let count = e.mem.u16(entry.wrapping_add(2));
+        let record = command.wrapping_sub(0x1000).wrapping_mul(0x28);
+        let count = e.mem.u16(record.wrapping_add(COMMAND_PARAM_COUNT));
         let mut index = 0i32;
         while index < i32::from(count) {
             if slot < 8 {
-                let descriptors = e.mem.u32(entry.wrapping_add(4));
+                let descriptors = e.mem.u32(record.wrapping_add(COMMAND_PARAM_LIST));
                 let kind = e.mem.u32(
                     descriptors
                         .wrapping_add((index as u32).wrapping_mul(0xc))
@@ -114,15 +108,14 @@ mod b035_tests {
     #[test]
     fn fn_0087a8b0_packs_the_parameters_by_type() {
         let mut e = Engine::new();
-        e.map(COMMAND_TABLE_01190920 & !0xfff, 0x2000);
+        e.map(COMMAND_PARAM_COUNT & !0xfff, 0x2000);
         // Command 0x1002: six parameters of types 2, 1, 3, 4, 6 and 9.
-        let entry = COMMAND_TABLE_01190920 + 2 * 0x28;
-        e.mem.set_u16(entry + 2, 6);
+        e.mem.set_u16(COMMAND_PARAM_COUNT + 2 * 0x28, 6);
         let descriptors = e.mem.alloc(6 * 0xc);
         for (index, kind) in [2u32, 1, 3, 4, 6, 9].iter().enumerate() {
             e.mem.set_u32(descriptors + index as u32 * 0xc + 4, *kind);
         }
-        e.mem.set_u32(entry + 4, descriptors);
+        e.mem.set_u32(COMMAND_PARAM_LIST + 2 * 0x28, descriptors);
         e.register(0x0084_e3a0, |_, a| (a[0] + 0x100).into_ret());
         let task = Rc::new(RefCell::new(vec![]));
         let seen = task.clone();
@@ -148,7 +141,7 @@ mod b035_tests {
             vec![0x1f, 0x1002, 0x120, 0.5f32.to_bits(), 0x77, 0x130, 0, 0]
         );
         // Without a reference the third word is 0; past the eighth word nothing is read.
-        e.mem.set_u16(entry + 2, 0);
+        e.mem.set_u16(COMMAND_PARAM_COUNT + 2 * 0x28, 0);
         e.call(0x0087_a8b0, &[0x50, 0x1002, 0]);
         assert_eq!(task.borrow()[2], 0);
     }

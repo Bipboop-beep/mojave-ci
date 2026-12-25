@@ -32,8 +32,8 @@ const CURRENT_OBJECT: u32 = 0x011d_f1a8;
 const TASK_FLAGS: u32 = 0x011d_fa18;
 
 const SEEDS: [u32; 48] = seeds();
-/// The seeds the JIP LN seam's two answers run over.
-const SEEDS_WITH_JIP: [u32; 12] = [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14];
+/// The seeds the navmesh point that is found runs over.
+const SEEDS_WITH_A_POINT: [u32; 12] = [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14];
 
 const fn seeds() -> [u32; 48] {
     let mut s = [0u32; 48];
@@ -714,27 +714,21 @@ fn actor_core_packages_move_to_navmesh_point() {
     .on_world(&[Input::Flag], |w, case| vec![w.actor, case.word(1)])
     .run()
     .assert_same();
-    // JIP LN's "AI Z fix": the seam keeps the direction's height, or declines and it is flattened.
-    for keeps in [true, false] {
-        let site: fn(&mut Engine, &[u32]) -> Option<u32> =
-            if keeps { |_, _| Some(0) } else { |_, _| None };
-        Diff::new(entry!(
-            0x0088_1860,
-            actor_core_packages::move_to_navmesh_point(Ptr<_>, bool) -> bool
-        ))
-        .on_world(&[], |w, _| vec![w.actor, 1])
-        .setup(move |e, case| {
-            let w = world(e, case.word(0));
-            e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            e.on_site_for_test(0x0088_1a9c, site);
-            set_answer(e, FOUND, 1);
-            set_answer(e, FIND_POINT, 1);
-            vec![w.actor, 1]
-        })
-        .inputs(&[Input::Of(&SEEDS_WITH_JIP)])
-        .run()
-        .assert_same();
-    }
+    // The point found: the actor moves along the flattened direction to it.
+    Diff::new(entry!(
+        0x0088_1860,
+        actor_core_packages::move_to_navmesh_point(Ptr<_>, bool) -> bool
+    ))
+    .on_world(&[], |w, _| vec![w.actor, 1])
+    .setup(|e, case| {
+        let w = world(e, case.word(0));
+        set_answer(e, FOUND, 1);
+        set_answer(e, FIND_POINT, 1);
+        vec![w.actor, 1]
+    })
+    .inputs(&[Input::Of(&SEEDS_WITH_A_POINT)])
+    .run()
+    .assert_same();
 }
 
 #[test]

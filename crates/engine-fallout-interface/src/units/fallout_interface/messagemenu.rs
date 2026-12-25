@@ -419,16 +419,6 @@ fn get_float(e: &mut Engine, tile: u32, id: u32) -> f32 {
     e.call(GET_FLOAT_TRAIT, &args![tile, id]).f32()
 }
 
-/// The menu tile's `max_menu_width` trait (`id`), read at `site` (`0x7A9AEE`: the room for the text;
-/// `0x7A9C45`: the menu's widest). JIP's seam there (words: the tile, the trait): answered, its
-/// answer (an `f32`'s bits) in place of the trait's value, which is then not read.
-fn max_menu_width(e: &mut Engine, site: u32, tile: u32, id: u32) -> f32 {
-    match e.site(site, &[tile, id]) {
-        Some(bits) => f32::from_bits(bits),
-        None => get_float(e, tile, id),
-    }
-}
-
 fn set_float(e: &mut Engine, tile: u32, id: u32, value: f32, flag: bool) {
     e.call(SET_FLOAT_TRAIT, &args![tile, id, value, flag]);
 }
@@ -1181,7 +1171,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         } else {
             let id = e.call(TEXT_TO_TRAIT, &args![MAX_MENU_WIDTH_NAME]).u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-            max_menu_width(e, 0x007a_9aee, menu_tile, id)
+            get_float(e, menu_tile, id)
         };
         let mut room = (x87_step(room as f64) - margin_twice).single();
         let icon_tile = tile_of(e, menu_object(e), 2);
@@ -1222,7 +1212,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             let menu_width = e.call(FLOAT_MAX_OF, &args![wider, list_width]).f32();
             let id = e.call(TEXT_TO_TRAIT, &args![MAX_MENU_WIDTH_NAME]).u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-            let maximum = max_menu_width(e, 0x007a_9c45, menu_tile, id);
+            let maximum = get_float(e, menu_tile, id);
             let menu_width = e.call(FLOAT_MIN_OF, &args![menu_width, maximum]).f32();
             let id = e.call(TEXT_TO_TRAIT, &args![MIN_MENU_WIDTH_NAME]).u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
@@ -1652,16 +1642,6 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
         let buffer = local(0xc8);
         let mut node = choices;
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            // JIP LN NVSE's G21 at `0x007AA80F` (group GA's row and handler, a fix row: JIP's 11
-            // bytes there read the node's item's text and jump to `0x7AA882` when it is null):
-            // a non-zero answer goes to the next node (`0x7AA882`: `node = [node+4]`), 0 copies
-            // the text as the exe does. One load while JIP's fixes are not in.
-            if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-                && e.site(0x007a_a80f, &[node]).is_some_and(|skip| skip != 0)
-            {
-                node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-                continue;
-            }
             let item = item_of(e, node);
             let text = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
             e.call(COPY_C_STRING, &args![buffer, 0x104u32, text]);
@@ -3113,27 +3093,11 @@ mod tests {
         assert_eq!(e.global::<u8>(WARNING_STATE_FLAG_0119F348), 1);
     }
 
-    thread_local! {
-        /// The answers of the two width seams' stand-ins (room, widest) and what each was given.
-        static WIDTH_ANSWERS: std::cell::Cell<(Option<f32>, Option<f32>)> = const { std::cell::Cell::new((None, None)) };
-        static WIDTH_SEEN: std::cell::RefCell<Vec<(u32, Vec<u32>)>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
     /// One message laid out (`load_world`, no title, no buttons, no icon: the box's content is
-    /// the message's measured width plus the two margins of 10) whose text measures `text_width`,
-    /// with the width seams answering `answers` (room, widest; `None`: no handler at all).
+    /// the message's measured width plus the two margins of 10) whose text measures `text_width`.
     /// Returns the message tile's room (`0xfba`), the box's width (the outer tile's `0xfb1`) and
     /// how often the menu file's `max_menu_width` was read.
-    fn lay_out_with_widths(text_width: f32, answers: Option<(f32, f32)>) -> (f32, f32, usize) {
-        fn at_room(_: &mut Engine, w: &[u32]) -> Option<u32> {
-            WIDTH_SEEN.with(|s| s.borrow_mut().push((0x007a_9aee, w.to_vec())));
-            WIDTH_ANSWERS.with(|a| a.get().0).map(f32::to_bits)
-        }
-        fn at_widest(_: &mut Engine, w: &[u32]) -> Option<u32> {
-            WIDTH_SEEN.with(|s| s.borrow_mut().push((0x007a_9c45, w.to_vec())));
-            WIDTH_ANSWERS.with(|a| a.get().1).map(f32::to_bits)
-        }
-        WIDTH_SEEN.with(|s| s.borrow_mut().clear());
+    fn lay_out_with_width(text_width: f32) -> (f32, f32, usize) {
         let (mut e, m, _) = load_world(false);
         e.register_double(CALCULATE_STRING_DIMENSIONS, move |e, a| {
             e.mem.set_f32(a[1], text_width);
@@ -3141,11 +3105,6 @@ mod tests {
             e.mem.set_f32(a[1] + 8, 3.0);
             ret(a[1])
         });
-        if let Some((room, widest)) = answers {
-            WIDTH_ANSWERS.with(|a| a.set((Some(room), Some(widest))));
-            e.on_site_for_test(0x007a_9aee, at_room);
-            e.on_site_for_test(0x007a_9c45, at_widest);
-        }
         e.call(0x007a_92e0, &args![m]);
         let set = calls(&e, SET_FLOAT_TRAIT);
         let one = |tile: u32, id: u32| {
@@ -3164,44 +3123,15 @@ mod tests {
         (one(0x6400, TRAIT_WIDTH), one(0x6100, TRAIT_0FB1), reads)
     }
 
-    /// JIP's seams at the two `max_menu_width` reads (`0x7A9AEE`: the room for the text;
-    /// `0x7A9C45`: the box's widest; words: the menu tile, the trait). Not answered: the menu
-    /// file's 500 is read at each (room 480, a box of 900 capped at 500). Answered: the answer
-    /// stands for the trait, which is not read: room 1180 with 1200, a box of 900 laid out 900, one
-    /// of 1500 capped at 1200; the two seams' answers each reach only their own place.
+    /// The menu file's `max_menu_width` (500) is read twice: for the text's room (480) and for
+    /// the box's widest, which caps a box of 900.
     #[test]
-    fn load_next_message_max_width_seams() {
-        assert_eq!(lay_out_with_widths(200.0, None), (480.0, 220.0, 2));
+    fn load_next_message_reads_the_menu_files_width_twice() {
+        assert_eq!(lay_out_with_width(200.0), (480.0, 220.0, 2));
         assert_eq!(
-            lay_out_with_widths(880.0, None),
+            lay_out_with_width(880.0),
             (480.0, 500.0, 2),
             "capped at 500"
-        );
-        assert_eq!(
-            lay_out_with_widths(200.0, Some((1200.0, 1200.0))),
-            (1180.0, 220.0, 0),
-            "answered: not read"
-        );
-        assert_eq!(
-            WIDTH_SEEN.with(|s| s.borrow().clone()),
-            vec![
-                (0x007a_9aee, vec![0x6000, MAX_MENU_WIDTH_NAME]),
-                (0x007a_9c45, vec![0x6000, MAX_MENU_WIDTH_NAME]),
-            ]
-        );
-        assert_eq!(
-            lay_out_with_widths(880.0, Some((1200.0, 1200.0))),
-            (1180.0, 900.0, 0)
-        );
-        assert_eq!(
-            lay_out_with_widths(1480.0, Some((1200.0, 1200.0))),
-            (1180.0, 1200.0, 0),
-            "capped at 1200"
-        );
-        assert_eq!(
-            lay_out_with_widths(1480.0, Some((1200.0, 1100.0))),
-            (1180.0, 1100.0, 0),
-            "each seam's answer at its own place"
         );
     }
 
@@ -3571,99 +3501,47 @@ mod tests {
         assert_eq!(calls(&w.e, QUEUE_MENU_CREATE), vec![vec![7, 0, 0, 0, 1, 0]]);
     }
 
-    thread_local! {
-        static G21_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-
-    fn g21_never(_: &mut Engine, _: &[u32]) -> Option<u32> {
-        panic!("G21's seam asked without FIXES");
-    }
-
-    /// JIP's test: 1 for a node whose item has no text (`[[node]+4] == 0`), else 0.
-    fn g21_jip(e: &mut Engine, a: &[u32]) -> Option<u32> {
-        G21_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(u32::from(e.mem.u32(e.mem.u32(a[0]) + 4) == 0))
-    }
-
-    fn g21_two(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G21_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(2)
-    }
-
-    /// JIP LN NVSE's G21 seam (`0x007AA80F`, group GA's row, a fix row) over a two-node list:
-    /// the first node's item has no text, the second's is "Pick". With the word 0 or `INSTALLED`
-    /// alone it is not asked and the exe copies both texts (the null one too: the exe's crash,
-    /// a no-op copy here); with `FIXES` and no handler, the same; with JIP's answer it is asked
-    /// with each node (exactly `[node]`), the first node is passed over (no copy, no choice) and
-    /// the walk goes on to the second, whose choice is added; any non-zero answer skips.
+    /// A list of two nodes whose first item has no text: the walk copies both texts (the null one
+    /// too: the exe's crash, a no-op copy here), goes on to the second node and adds its choice.
     #[test]
-    fn activation_choices_jip_skip_a_choice_without_text_seam() {
-        use engine_core::extend::jip_patches;
-        let run = |word: u32, handler: Option<engine_core::extend::SiteFn>| {
-            let mut w = activation_world(0, false);
-            let pick = put_cstr(&mut w.e, "Pick");
-            let empty = w.e.mem.alloc(0x10);
-            let full = w.e.mem.alloc(0x10);
-            w.e.mem.set_u32(empty, 0x0b20_0000);
-            w.e.mem.set_u32(full, 0x0b20_0000);
-            w.e.mem.set_u32(full + 4, pick);
-            let second = w.e.mem.alloc(8);
-            let first = w.e.mem.alloc(8);
-            w.e.mem.set_u32(first, empty);
-            w.e.mem.set_u32(first + 4, second);
-            w.e.mem.set_u32(second, full);
-            // The exe's two leaves: the node itself (`006815c0`) and the word at +4.
-            w.e.register_double(NODE_ITEM_SLOT, |_, a| ret(a[0]));
-            w.e.register_double(WORD_AT_FOUR, |e, a| ret(e.mem.u32(a[0] + 4)));
-            w.e.register(COPY_C_STRING, |e, a| {
-                if a[2] != 0 {
-                    let text = e.mem.cstr(a[2]);
-                    e.mem.set_cstr(a[0], &text);
-                }
-                Ret::default()
-            });
-            if let Some(handler) = handler {
-                w.e.on_site_for_test(0x007a_a80f, handler);
+    fn activation_choices_walk_past_an_item_without_text_to_the_next_node() {
+        let mut w = activation_world(0, false);
+        let pick = put_cstr(&mut w.e, "Pick");
+        let empty = w.e.mem.alloc(0x10);
+        let full = w.e.mem.alloc(0x10);
+        w.e.mem.set_u32(empty, 0x0b20_0000);
+        w.e.mem.set_u32(full, 0x0b20_0000);
+        w.e.mem.set_u32(full + 4, pick);
+        let second = w.e.mem.alloc(8);
+        let first = w.e.mem.alloc(8);
+        w.e.mem.set_u32(first, empty);
+        w.e.mem.set_u32(first + 4, second);
+        w.e.mem.set_u32(second, full);
+        // The exe's two leaves: the node itself (`006815c0`) and the word at +4.
+        w.e.register_double(NODE_ITEM_SLOT, |_, a| ret(a[0]));
+        w.e.register_double(WORD_AT_FOUR, |e, a| ret(e.mem.u32(a[0] + 4)));
+        w.e.register(COPY_C_STRING, |e, a| {
+            if a[2] != 0 {
+                let text = e.mem.cstr(a[2]);
+                e.mem.set_cstr(a[0], &text);
             }
-            w.e.set_jip_patches(word);
-            G21_SEEN.with(|s| s.borrow_mut().clear());
-            w.e.call_log = Some(vec![]);
-            assert!(w.e.call(0x007a_a720, &args![first, 0x9000u32]).bool());
-            // The walk's copies: those before the reference's own choice (its target type).
-            let log = w.e.call_log.clone().unwrap();
-            let own = log
-                .iter()
-                .position(|(at, _)| *at == REFR_GET_TARGET_TYPE)
-                .unwrap();
-            let copied: Vec<u32> = log[..own]
-                .iter()
-                .filter(|(at, _)| *at == COPY_C_STRING)
-                .map(|(_, c)| c[2])
-                .collect();
-            let perks = list_items(&w.lists, &w.e, PERK_ACTIVATIONS).len();
-            (
-                copied,
-                perks,
-                G21_SEEN.with(|s| s.take()),
-                first,
-                second,
-                pick,
-            )
-        };
-        for word in [0, jip_patches::INSTALLED] {
-            let (copied, perks, seen, _, _, pick) = run(word, Some(g21_never));
-            assert_eq!((copied, perks, seen), (vec![0, pick], 2, vec![]));
-        }
-        let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
-        let (copied, perks, _, _, _, pick) = run(fixes, None);
-        assert_eq!((copied, perks), (vec![0, pick], 2), "no handler: the exe's");
-        let (copied, perks, seen, first, second, pick) = run(fixes, Some(g21_jip));
-        assert_eq!(seen, vec![vec![first], vec![second]]);
-        assert_eq!(copied, vec![pick], "the first node passed over");
-        assert_eq!(perks, 2, "the second's choice and the reference's own");
-        let (copied, _, seen, first, second, _) = run(fixes, Some(g21_two));
-        assert_eq!(seen, vec![vec![first], vec![second]]);
-        assert!(copied.is_empty(), "any non-zero answer skips");
+            Ret::default()
+        });
+        w.e.call_log = Some(vec![]);
+        assert!(w.e.call(0x007a_a720, &args![first, 0x9000u32]).bool());
+        // The walk's copies: those before the reference's own choice (its target type).
+        let log = w.e.call_log.clone().unwrap();
+        let own = log
+            .iter()
+            .position(|(at, _)| *at == REFR_GET_TARGET_TYPE)
+            .unwrap();
+        let copied: Vec<u32> = log[..own]
+            .iter()
+            .filter(|(at, _)| *at == COPY_C_STRING)
+            .map(|(_, c)| c[2])
+            .collect();
+        assert_eq!(copied, vec![0, pick]);
+        assert_eq!(list_items(&w.lists, &w.e, PERK_ACTIVATIONS).len(), 2);
     }
 
     #[test]

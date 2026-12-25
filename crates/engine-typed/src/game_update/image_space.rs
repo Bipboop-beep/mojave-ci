@@ -70,11 +70,9 @@ const T_DURATION: u32 = 0x1c;
 /// The target's bound refresh (slot 0xbc) before its world bound is read.
 const SLOT_TARGET_PREPARE: u32 = 0xbc;
 
-/// The removal of an instance that ran out: its `NiPointer`'s construction, the list's removal and
-/// xNVSE's `OnRemoveIMOD` seam at that call (`0086fe75`).
+/// The removal of an instance that ran out: its `NiPointer`'s construction and the list's removal.
 const POINTER_NEW: u32 = 0x0063_3c90;
 const LIST_REMOVE: u32 = 0x0063_1620;
-const SEAM_REMOVE_IMOD: u32 = 0x0086_fe75;
 
 /// The interpolators' value slots: a float's (0x9c, `NiFloatInterpolator::Update` `00a3c6d0`, the
 /// animation family's) and a colour's (0x90, by address).
@@ -217,12 +215,11 @@ fn in_context<R>(e: &mut Engine, body: impl FnOnce(&mut Engine) -> R) -> R {
 /// `Main::OnIdle_UpdateImageSpace` (Xbox PDB; `thiscall(main, running)`, `ret 4`): the manager's
 /// frame starts (`00b8b500`, `00b8b9a0`), the shader time takes the frame's seconds while `running`
 /// ([`add_shader_time`]), then the running instances' list (`TES` +0x6c): one that ran out (its
-/// slot 0x8c) leaves the list through a held pointer (`00633c90`, the removal `00631620` with
-/// xNVSE's `OnRemoveIMOD` seam at it, the pointer's release), the next item then taking its node;
-/// else, while instances apply (`0118abb0`), it applies (slot 0x90). Every fourth weather instance
-/// settles the manager's values (`00b8ccb0`), resetting their blend first (`00b8aea0`) while no
-/// weather instance with a positive strength applied this frame; the manager finishes (`00b8d020`,
-/// `00b8b440` with 0).
+/// slot 0x8c) leaves the list through a held pointer (`00633c90`, the removal `00631620`, the
+/// pointer's release), the next item then taking its node; else, while instances apply
+/// (`0118abb0`), it applies (slot 0x90). Every fourth weather instance settles the manager's values
+/// (`00b8ccb0`), resetting their blend first (`00b8aea0`) while no weather instance with a positive
+/// strength applied this frame; the manager finishes (`00b8d020`, `00b8b440` with 0).
 pub fn update_image_space(e: &mut Engine, _this: u32, running: u8) {
     let m = manager(e);
     typed_call!(FAMILY, 0x00b8_b500, manager_start_frame(e, m));
@@ -244,7 +241,6 @@ pub fn update_image_space(e: &mut Engine, _this: u32, running: u8) {
             if instance_expired(e, item) {
                 e.with_stack(4, |e, pointer| {
                     e.call(POINTER_NEW, &args![pointer, item]);
-                    e.site(SEAM_REMOVE_IMOD, &[item]);
                     e.call(LIST_REMOVE, &args![node, pointer]);
                     typed_call!(
                         dispatch::FAMILY,

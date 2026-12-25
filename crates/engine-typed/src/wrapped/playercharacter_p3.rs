@@ -526,30 +526,14 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     if target == 0 {
         return;
     }
-    // JIP LN NVSE's G06 at `0x0095F7FE` (group GH2's row and handler; JIP's own): the seam
-    // with the target answers whether its base is an ash pile (JIP's form flag), in place of
-    // the exe's two compares with the ash and goo pile activators: a low byte of 1 (an ash pile)
-    // stops here, 0 goes on (GH2's format).
-    // One load while JIP is not installed.
-    let jip_ash_pile = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0095_f7fe, &[target])
-    } else {
-        None
-    };
-    match jip_ash_pile {
-        Some(answer) if answer & 0xff != 0 => return,
-        Some(_) => {}
-        None => {
-            let target_kind = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
-            if target_kind == e.global::<u32>(ASH_PILE_ACTIVATOR) {
-                return;
-            }
-            if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target))
-                == e.global::<u32>(GOO_PILE_ACTIVATOR)
-            {
-                return;
-            }
-        }
+    let target_kind = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
+    if target_kind == e.global::<u32>(ASH_PILE_ACTIVATOR) {
+        return;
+    }
+    if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target))
+        == e.global::<u32>(GOO_PILE_ACTIVATOR)
+    {
+        return;
     }
     let node = e.vcall(target, 0x1d0, &args![]).u32();
     let collision = if node != 0 {

@@ -20,8 +20,9 @@ const COMPARISON: u32 = 4;
 const FUNCTION_DATA: u32 = 8;
 const FUNCTION_DATA_SIZE: u32 = 0x0c;
 const FLAG_GLOBAL: u8 = 0x04;
-/// The script function table's entry size (0x28) and its condition function (+0x20) and
-/// reference-function byte (+0x10).
+/// The script function table, its entry size (0x28), and an entry's condition function (+0x20)
+/// and reference-function byte (+0x10).
+const FUNCTION_TABLE: u32 = 0x0119_0910;
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
 const ENTRY_CONDITION_FUNCTION: u32 = 0x20;
 const ENTRY_REFERENCE_FUNCTION: u32 = 0x10;
@@ -275,11 +276,7 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
     {
         first = target;
     }
-    // The table's start as the exe's immediates give it (moved by a built-in script extender).
-    let entry = e
-        .script_tables()
-        .start
-        .wrapping_add(u32::from(e.mem.u16(data)).wrapping_mul(FUNCTION_ENTRY_SIZE));
+    let entry = function_entry(u32::from(e.mem.u16(data)));
     let condition = e.mem.u32(entry + ENTRY_CONDITION_FUNCTION);
     if condition == 0 {
         return result;
@@ -766,17 +763,9 @@ pub fn condition_items_differ(e: &mut Engine, this: Ptr, other: u32) -> bool {
         != 0
 }
 
-/// The script function table: its entry size and the word that is zero for a function that is
-/// not a condition function.
-const FUNCTION_ENTRY: u32 = 0x28;
-const FUNCTION_ENTRY_CONDITION: u32 = 0x20;
-
-/// The `CommandInfo` record of function `number` (the table's start, moved by a built-in
-/// script extender, plus the number's entry).
-fn function_entry(e: &Engine, number: u32) -> u32 {
-    e.script_tables()
-        .start
-        .wrapping_add(number.wrapping_mul(FUNCTION_ENTRY))
+/// The entry of function `number` in the script function table.
+fn function_entry(number: u32) -> u32 {
+    FUNCTION_TABLE.wrapping_add(number.wrapping_mul(FUNCTION_ENTRY_SIZE))
 }
 
 /// The item's run-on reference id, adjusted to the owner's file, looked up and cast; a warning
@@ -1129,8 +1118,8 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
         0x005e_b680,
         crate::forms::methods::bgsperk_get_offset(e, crate::word_as(this))
     );
-    let entry = function_entry(e, number);
-    if e.mem.u32(entry.wrapping_add(FUNCTION_ENTRY_CONDITION)) == 0 {
+    let entry = function_entry(number);
+    if e.mem.u32(entry.wrapping_add(ENTRY_CONDITION_FUNCTION)) == 0 {
         e.with_stack(DESCRIPTION_SIZE, |e, buffer| {
             describe_owner(e, owner, buffer, false);
             let number = typed_call!(
@@ -1138,7 +1127,7 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
                 0x005e_b680,
                 crate::forms::methods::bgsperk_get_offset(e, crate::word_as(this))
             );
-            let entry = function_entry(e, number);
+            let entry = function_entry(number);
             let function_name = e.mem.u32(entry);
             let file = typed_call!(
                 crate::forms::FAMILY,

@@ -1,21 +1,21 @@
 [package]
 name = "nv-launcher"
 version = "0.1.0"
-description = "nv-rs's one launcher, themed like the game's own terminal: the start screen and Play (Play.exe on Windows, nv-rs on Linux and macOS)"
+description = "MCI's one launcher, themed like the game's own terminal: the start screen and Play (Play.exe on Windows, mojave-ci on Linux and macOS)"
 edition.workspace = true
 license.workspace = true
 rust-version = "1.88"
 publish = false
 
-# The program the player double-clicks: `nv-rs`; the Windows package names it Play.exe, as before.
+# The program the player double-clicks: `mojave-ci`; the Windows package names it Play.exe, as before.
 [[bin]]
-name = "nv-rs"
+name = "mojave-ci"
 path = "src/main.rs"
 
 # Every dependency but arboard is already in the workspace's lock, at the versions and features the
 # workspace uses: d3d9-wgpu's wgpu, engine-platform's winit. The project's own crates read the
 # installed game's archives (bsa), the profile files (game-profile), the mods folders (mod-install)
-# and, on Linux and macOS, where the game and nv-rs's own folder are (game-folders). arboard
+# and, on Linux and macOS, where the game and MCI's own folder are (game-folders). arboard
 # (MIT OR Apache-2.0, approved by the maintainer 2026-11-19) is the system's clipboard for pasting
 # a folder at the prompt: text only (no image support), and on Wayland through the data-control
 # protocol as well as X11. The terminal's sounds play through ds-mix, the game's own DirectSound

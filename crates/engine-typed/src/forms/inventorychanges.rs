@@ -1,5 +1,4 @@
 use super::inventory_changes::{list_item, list_next};
-use crate::crt::low_byte;
 use crate::forms::actor_inventory::entry_number;
 use crate::forms::actor_inventory::reference_base_form;
 use crate::forms::actor_inventory::with_item_slot;
@@ -2188,29 +2187,17 @@ pub fn inventory_changes_get_repair_item_group(
     }
     for_each_fast_item(e, this, |e, item| {
         let item_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-        // JIP LN NVSE's FO3 repair (step 3.9, O2, group GB's row: `0x4D4C11`, PopulateRepairListHook)
-        // answers the test in its place while its option is on. One load while off.
-        let jip = if e.jip_patches() & engine_core::extend::jip_patches::ENABLE_FO3_REPAIR != 0 {
-            e.site(0x004d_4c11, &[form, item])
-        } else {
-            None
-        };
-        let accepted = match jip {
-            Some(answer) => low_byte(answer) != 0,
-            None => {
-                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-                    crate::forms::FAMILY,
-                    0x0047_bb50,
-                    crate::forms::shared_queries::repair_compatible(
-                        e,
-                        crate::word_as(item_form),
-                        crate::word_as(form)
-                    )
-                ))
-                .u8()
-                    != 0
-            }
-        };
+        let accepted = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_bb50,
+            crate::forms::shared_queries::repair_compatible(
+                e,
+                crate::word_as(item_form),
+                crate::word_as(form)
+            )
+        ))
+        .u8()
+            != 0;
         if accepted {
             list_call_with_item(e, LIST_ADD, list, item);
         } else {

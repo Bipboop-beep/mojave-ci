@@ -240,7 +240,7 @@ fn asked(value: Option<&str>, choice: u8) -> Option<Backends> {
 static BACKEND_CHOICE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 /// Draws with `which` (the real Direct3D 9 or wgpu) unless `NV_D3D9` names a backend: the run's
-/// choice (`host::fixes::Choice::renderer`, `Fallout.ini`'s `[nv-rs Display] sRenderer` in a
+/// choice (`host::fixes::Choice::renderer`, `Fallout.ini`'s `[mojave-ci Display] sRenderer` in a
 /// launcher's play run, Vulkan by default), made before the game makes its window.
 pub fn want_backend(which: Backends) {
     let value = match which {
@@ -850,7 +850,7 @@ static BORDERLESS_CHOICE: std::sync::atomic::AtomicU8 = std::sync::atomic::Atomi
 
 /// Makes the game's window borderless or framed ([`borderless`]) whatever `NV_BORDERLESS`
 /// says: the run's choice (`host::fixes::Choice::borderless`, which reads `NV_BORDERLESS` and
-/// `Fallout.ini`'s `[nv-rs Display] bBorderless`), made before the game opens its window.
+/// `Fallout.ini`'s `[mojave-ci Display] bBorderless`), made before the game opens its window.
 pub fn want_borderless(on: bool) {
     BORDERLESS_CHOICE.store(if on { 1 } else { 2 }, std::sync::atomic::Ordering::Relaxed);
 }

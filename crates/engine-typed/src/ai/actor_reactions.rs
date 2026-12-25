@@ -11,8 +11,8 @@
 //!   process's slot `0x52c` (`008b0ba0`); `Actor::InitLightingPropertyPtr` (`008b0bd0`).
 //! - The `MagicTarget` base's thunks (`this` the actor + 0xa4): the process's slots `0x5e4` and
 //!   `0x5ec` (`008b0d30`, `008b0d70`) and the permanent modifier (`008b0db0`).
-//! - The gun skill value by selector with its four caches (`008b0dd0`), with JIP LN NVSE's O19
-//!   seam at its iron sights test (`0x8b0fbf`), and the dialogue package's re-run (`008b1070`).
+//! - The gun skill value by selector with its four caches (`008b0dd0`), and the dialogue
+//!   package's re-run (`008b1070`).
 //!
 //! **Native.** Between these and the AI family's other functions the calls are typed calls (the
 //! recursive asks of `008b06d0` and `008b0970` too, and `GetFactionFightReaction` (`008b87a0`,
@@ -20,9 +20,9 @@
 //! calls too (the leaves, the havok flag mask, the AI queries' bytes and package type, the
 //! settings' readers, the player's animation, the extra data, the C runtime's `_strnicmp`, the
 //! scene's children, the folded false answer and word +0xb8, the package's dialogue flag). Every
-//! slot is called through the slot, and every other callee by address, as the exe calls it;
-//! `Script::SetActionFlag` (`005ac750`), `004bda70` and `008bca90` stay calls by address, as a fix
-//! or an extender can override them.
+//! slot is called through the slot, and every other callee by address, as the exe calls it,
+//! among them `Script::SetActionFlag` (`005ac750`), `004bda70` and `008bca90` (the wrapped
+//! family's).
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Most floats here are moved (a slot's or a callee's answer handed back, a cache read and
@@ -46,7 +46,6 @@ use super::{
 use crate::native::to_float;
 use crate::{ai_queries, crt, dispatch, draw, extra_data, forms, game_update, havok, magic};
 use engine_core::abi::Ret;
-use engine_core::extend::jip_patches::CREATURE_SPREAD_FIX;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;
@@ -98,8 +97,7 @@ fn remove_talking_actor(e: &mut Engine, list: u32) {
     );
 }
 
-/// `Script::SetActionFlag` (`005ac750`, cdecl, overridable) on `target` with the actor's extra
-/// data list.
+/// `Script::SetActionFlag` (`005ac750`, cdecl) on `target` with the actor's extra data list.
 fn set_action_flag(e: &mut Engine, this: u32, target: u32, flag: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
@@ -722,11 +720,9 @@ pub fn magic_target_permanent_modifier(e: &mut Engine, this: Ptr, modifier: u8) 
 /// without a process or its item (slot 0x148). A cache that is not below 0.0 (nor a NaN) is the
 /// answer; selector 1's is otherwise reset to 0.0 and that is the answer. Else the value is
 /// `00646910` of the item, the process's base value (slot 0x42c) and the mover's flags (with VATS
-/// modes 2 and 3 as aiming, else the iron sights test and the walk), through entry point 0x22,
-/// for VATS scaled by the setting `011ce034` and added to the base value again, and cached.
-///
-/// The iron sights test (`008bbc10`, at `0x8b0fbf`) is JIP LN NVSE's O19 seam
-/// (`bCreatureSpreadFix`): with its switch on, a handler's answer's low byte is the test.
+/// modes 2 and 3 as aiming, else the iron sights test (`008bbc10`) and the walk),
+/// through entry point 0x22, for VATS scaled by the setting `011ce034` and added to the base value
+/// again, and cached.
 pub fn gun_skill(e: &mut Engine, this: Ptr, selector: i32) -> f32 {
     let actor = this.addr();
     let process = process_of(e, actor);
@@ -779,15 +775,7 @@ pub fn gun_skill(e: &mut Engine, this: Ptr, selector: i32) -> f32 {
             0x0049_97b0,
             game_update::readers::is_walking(e, actor)
         );
-        let mut iron_sights = None;
-        if e.jip_patches() & CREATURE_SPREAD_FIX != 0 {
-            iron_sights = e
-                .site(0x008b_0fbf, &[actor])
-                .map(|aiming| aiming & 0xff != 0);
-        }
-        let iron_sights = iron_sights.unwrap_or_else(|| {
-            (typed_call!(FAMILY, 0x008b_bc10, actor_p6::iron_sights(e, this)) != 0)
-        });
+        let iron_sights = typed_call!(FAMILY, 0x008b_bc10, actor_p6::iron_sights(e, this)) != 0;
         { let arg0 = this; let arg1 = item_value; let arg2 = base; let arg3 = iron_sights; let arg4 = walking; let arg5 = flag_100; let arg6 = running; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6910, crate::forms::impact_records::stance_spread(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5), crate::word_as(arg6)); registers arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
         .f32()
     };

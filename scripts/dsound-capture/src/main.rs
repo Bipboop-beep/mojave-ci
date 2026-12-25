@@ -3,7 +3,7 @@
 //! stdout. 32-bit, as the game. The table describes the player's own sound device: it stays on
 //! the player's machine (git-ignored), never in the repository. Windows only:
 //!
-//! `cargo run --release --target i686-pc-windows-msvc --manifest-path scripts/dsound-capture/Cargo.toml > %LOCALAPPDATA%\nv-rs\dsound.tsv`
+//! `cargo run --release --target i686-pc-windows-msvc --manifest-path scripts/dsound-capture/Cargo.toml > %LOCALAPPDATA%\mojave-ci\dsound.tsv`
 //! (or any file `NV_DSOUND_TABLE` names).
 //!
 //! What the game calls (see `crates/engine-platform/src/dsound.rs`):

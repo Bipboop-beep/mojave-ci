@@ -174,7 +174,7 @@ pub fn start_screen(place: &Place, card: &Card) -> Screen {
     entries.push(SETTINGS.to_string());
     entries.push(EXIT.to_string());
     Screen {
-        title: "-nv-rs-".into(),
+        title: "-Mojave Conservation Initiative-".into(),
         welcome,
         entries,
         ..Default::default()
@@ -184,7 +184,7 @@ pub fn start_screen(place: &Place, card: &Card) -> Screen {
 /// A text from Play's steps (paragraphs split at line breaks) with its entries.
 pub fn message_screen(text: &str, entries: &[String]) -> Screen {
     Screen {
-        title: "-nv-rs-".into(),
+        title: "-Mojave Conservation Initiative-".into(),
         welcome: text.split('\n').map(str::to_string).collect(),
         entries: entries.to_vec(),
         ..Default::default()
@@ -216,7 +216,7 @@ pub fn append_output(lines: &mut Vec<String>, text: &str) {
 /// prompt, and once the program has `ended` Back and Exit.
 pub fn output_screen(output: &[String], ended: bool, typed: String) -> Screen {
     Screen {
-        title: "-nv-rs-".into(),
+        title: "-Mojave Conservation Initiative-".into(),
         welcome: output.to_vec(),
         follow_end: true,
         typed,
@@ -527,9 +527,10 @@ pub fn may_choose_again(recent: &[Instant], now: Instant) -> bool {
 }
 
 /// The launcher window's frame: none (no title bar or border, the maintainer's wish), titled
-/// "nv-rs" for the task bar.
+/// "Mojave Conservation Initiative" for the task bar.
 pub fn frameless(a: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
-    a.with_title("nv-rs").with_decorations(false)
+    a.with_title("Mojave Conservation Initiative")
+        .with_decorations(false)
 }
 
 /// The terminal's screen's own size, in its units.
@@ -732,7 +733,7 @@ pub fn question_entries() -> Vec<String> {
 /// from Settings the answer in force.
 pub fn about_text(in_force: Option<Consent>) -> Vec<String> {
     let mut text: Vec<String> = vec![
-        "When the game stops or crashes, nv-rs writes a report: your system and card, settings, mods, where the game stopped, its log's end, and an F12 report's note and place from that run.".into(),
+        "When the game stops or crashes, MCI writes a report: your system and card, settings, mods, where the game stopped, its log's end, and an F12 report's note and place from that run.".into(),
         "Your user name and folders are taken out; no saves or pictures.".into(),
     ];
     text.push(match in_force {
@@ -744,10 +745,10 @@ pub fn about_text(in_force: Option<Consent>) -> Vec<String> {
 
 /// The question: where reports go, that a report sent includes where the player was in the game
 /// and an F12 report's note, that nothing is sent before an answer, and, where this copy of
-/// nv-rs cannot send (`can_send`), that it cannot.
+/// MCI cannot send (`can_send`), that it cannot.
 pub fn question_text(can_send: bool) -> Vec<String> {
     let mut text = vec![
-        "Send crash reports to Sentry (sentry.io), the crash-report service nv-rs's developers use? The report includes where you were and your F12 note. Settings can change this.".into(),
+        "Send crash reports to Sentry (sentry.io), the crash-report service MCI's developers use? The report includes where you were and your F12 note. Settings can change this.".into(),
         "Nothing is sent until you choose.".into(),
     ];
     if !can_send {
@@ -825,7 +826,7 @@ pub fn asks_consent(answer: Consent, asked: bool) -> bool {
     answer == Consent::Unanswered && !asked
 }
 
-/// What the start screen shows: the refusal where nv-rs may not write in its own folder, else
+/// What the start screen shows: the refusal where MCI may not write in its own folder, else
 /// the crash reports screens while unanswered and not yet asked in this start, else itself.
 pub fn start_kind(refused: bool, answer: Consent, asked: bool) -> Kind {
     if refused {
@@ -860,18 +861,18 @@ pub fn keeps_at_once(from_settings: bool) -> bool {
 }
 
 /// `answer` for crash reports: this launcher's own from now on, so a crash in this run follows
-/// it too (never sending more than the saved answer: [`consent::in_force`]), and kept in nv-rs's
-/// own folder `own` (none where nv-rs may not write there, `refused`): at once (`now`), or, for
+/// it too (never sending more than the saved answer: [`consent::in_force`]), and kept in MCI's
+/// own folder `own` (none where MCI may not write there, `refused`): at once (`now`), or, for
 /// the first start's answer on Windows, once Play's first-write checks pass ([`keeps_at_once`];
 /// a first answer never kept so is asked again at the next start). What went wrong, if it could
 /// not be kept.
 pub fn keep_consent(own: &Path, refused: bool, answer: Consent, now: bool) -> Option<String> {
     consent::set_session(own, answer);
     if refused {
-        return Some("Not saved: nv-rs may not write in its own folder".into());
+        return Some("Not saved: MCI may not write in its own folder".into());
     }
     consent::keep(own, answer, now).err().map(|e| {
-        format!("Your crash reports answer was not saved ({e}): until nv-rs closes, a report goes only if both it and the saved answer let it.")
+        format!("Your crash reports answer was not saved ({e}): until MCI closes, a report goes only if both it and the saved answer let it.")
     })
 }
 
@@ -1390,7 +1391,7 @@ enum Mode {
     Folder(Option<Sender<Option<PathBuf>>>),
     /// play.sh's output (Linux, macOS); its exit code once it has ended.
     Output(Option<i32>),
-    /// nv-rs may not write in its own folder: only Exit.
+    /// MCI may not write in its own folder: only Exit.
     Refused,
     /// A Settings list: the main one, or one it opens.
     Settings {
@@ -1751,7 +1752,7 @@ impl App {
     }
 
     /// Import saves: Play.exe's `--import-saves` on Windows, play.sh's on Linux and macOS (the
-    /// saves found COPIED into nv-rs's own folder, each with its script extender co-save, a
+    /// saves found COPIED into MCI's own folder, each with its script extender co-save, a
     /// different save already there replaced only on a yes), its questions in the terminal.
     fn import_saves(&mut self) {
         self.work_to_start(SAVES_IMPORT);
@@ -1929,7 +1930,7 @@ impl App {
                 why,
                 &self.place,
                 "Play goes on without it: its questions are answered as Esc answers them, and \
-                 nv-rs ends when Play ends.",
+                 MCI ends when Play ends.",
             );
             self.close_while_working(event_loop);
         } else {
@@ -2069,7 +2070,7 @@ impl App {
     fn toggle_sounds(&mut self) {
         let on = !self.sounds_on;
         let note = if self.place.refused.is_some() {
-            Some("Not saved: nv-rs may not write in its own folder".to_string())
+            Some("Not saved: MCI may not write in its own folder".to_string())
         } else {
             crate::place::set_sounds(&self.place.own, on)
                 .err()
@@ -2252,7 +2253,7 @@ impl App {
             Ok(v) => v,
             Err(e) => {
                 let s = message_screen(
-                    &format!("nv-rs cannot read its settings: {e}"),
+                    &format!("MCI cannot read its settings: {e}"),
                     &[BACK.to_string()],
                 );
                 self.show(Mode::Settings { list }, s, true);
@@ -2360,7 +2361,7 @@ impl App {
     /// After an answer, the waiting screen until Play says more.
     fn back_to_waiting(&mut self) {
         let s = Screen {
-            title: "-nv-rs-".into(),
+            title: "-Mojave Conservation Initiative-".into(),
             welcome: vec!["Getting ready...".into()],
             ..Default::default()
         };
@@ -2565,7 +2566,7 @@ impl winit::application::ApplicationHandler<Event> for App {
         match event {
             Event::Status(line) => {
                 let s = Screen {
-                    title: "-nv-rs-".into(),
+                    title: "-Mojave Conservation Initiative-".into(),
                     welcome: vec![line],
                     ..Default::default()
                 };
@@ -2906,7 +2907,7 @@ impl winit::application::ApplicationHandler<Event> for App {
 
 /// Nothing can draw the launcher's window: said where the player can read it (a message box of
 /// Windows'; else the terminal it was started from, and without a terminal the launcher's log in
-/// nv-rs's own folder), with what happens next.
+/// MCI's own folder), with what happens next.
 fn cannot_draw(why: &str, place: &Place) {
     cannot_draw_then(
         why,
@@ -2925,7 +2926,7 @@ fn cannot_draw(why: &str, place: &Place) {
 fn cannot_draw_then(why: &str, place: &Place, next: &str) {
     stopped::keep_line(&format!("cannot draw its window: {why}"));
     stopped::say(
-        &format!("nv-rs's launcher cannot draw its window: {why}.\n\n{next}"),
+        &format!("MCI's launcher cannot draw its window: {why}.\n\n{next}"),
         stopped::Icon::Warning,
         place.refused.is_none().then_some(place.own.as_path()),
     );
@@ -3009,7 +3010,7 @@ fn in_window<T>(run: impl FnOnce() -> T) -> Result<T, String> {
 /// kept for the log, [`stopped::hold_for_log`]), then Play goes on without the window: with work
 /// running (Play's, the installer's, the import), to its end, its questions in Windows' own
 /// message boxes (elsewhere answered as Esc answers them); with none, Play as after
-/// [`cannot_draw`]. `log`: nv-rs's own folder when it may hold the log (Linux and macOS write it
+/// [`cannot_draw`]. `log`: MCI's own folder when it may hold the log (Linux and macOS write it
 /// at once).
 fn after_panic(raw: &[String], line: &str, log: Option<&Path>) -> i32 {
     let running = running_work();
@@ -3050,7 +3051,7 @@ pub fn after_crash(raw: &[String], crash: &stopped::Crash) -> i32 {
     without_window(raw)
 }
 
-/// [`run`]'s window: how it ended. `log` is set to nv-rs's own folder as soon as it is known
+/// [`run`]'s window: how it ended. `log` is set to MCI's own folder as soon as it is known
 /// and may hold the launcher's log.
 fn run_window(raw: &[String], log: &mut Option<PathBuf>) -> Ran {
     let place = place::place();
@@ -3240,7 +3241,7 @@ mod tests {
     fn the_window_has_no_frame_and_moves_by_its_background() {
         let a = frameless(winit::window::Window::default_attributes());
         assert!(!a.decorations);
-        assert_eq!(a.title, "nv-rs");
+        assert_eq!(a.title, "Mojave Conservation Initiative");
         assert!(press_drags(false, false));
         assert!(!press_drags(true, false));
         assert!(!press_drags(false, true));
@@ -3410,7 +3411,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nv-launcher-renderer-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let ini = dir.join("Fallout.ini");
-        std::fs::write(&ini, "[nv-rs Display]\r\nsRenderer=d3d9\r\n").unwrap();
+        std::fs::write(&ini, "[mojave-ci Display]\r\nsRenderer=d3d9\r\n").unwrap();
         let p = Place {
             fallout_ini: ini,
             ..place(Some("/g/x"), false)
@@ -4204,11 +4205,11 @@ mod tests {
     }
 
     /// What the mod installer (`crates/mod-chooser`) writes for its list, as it wraps it:
-    /// `installed` mods installed with nv-rs and `waiting` archives, its question, its prompt.
+    /// `installed` mods installed with MCI and `waiting` archives, its question, its prompt.
     fn installer_list(installed: usize, waiting: usize) -> String {
-        let mut out = String::from("nv-rs mods\n==========\n\n");
+        let mut out = String::from("MCI mods\n========\n\n");
         if installed > 0 {
-            out.push_str("Installed with nv-rs:\n");
+            out.push_str("Installed with MCI:\n");
             for i in 1..=installed {
                 out.push_str(&format!("  {i}) Installed mod number {i}\n"));
             }
@@ -4488,7 +4489,7 @@ mod tests {
     fn generated(preset: &str) -> settings::Files {
         let text = game_profile::game_ini::with_sections("").unwrap().text;
         settings::Files {
-            ini: game_profile::game_ini::set_key(&text, "nv-rs General", "sPreset", preset),
+            ini: game_profile::game_ini::set_key(&text, "mojave-ci General", "sPreset", preset),
             prefs: String::new(),
         }
     }

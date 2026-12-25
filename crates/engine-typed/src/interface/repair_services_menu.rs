@@ -1033,9 +1033,6 @@ fn vendor_fraction(e: &mut Engine, this: Ptr) -> u32 {
 /// translated.
 pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
     let mut fraction = vendor_fraction(e, this);
-    // The seam at this read (`0x007B800E`, ADR-0016): the script extender's OnRepair, the item
-    // a vendor repairs.
-    e.site(0x007b_800e, &[item]);
     let form = e.mem.u32(item.wrapping_add(8));
     let weapon = e
         .call(
@@ -1467,32 +1464,32 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     e.with_stack(0x80, |e, buffer| {
         show_item_line(e, this, item, fraction, 0x54, buffer);
     });
-    let tile = e.mem.u32(base.wrapping_add(0x50));
+    let tile50 = e.mem.u32(base.wrapping_add(0x50));
     let after = f64::from(typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0x1004u32))
+        crate::dispatch::tile::get_float(e, crate::word_as(tile50), crate::word_as(0x1004u32))
     ));
-    let tile = e.mem.u32(base.wrapping_add(0x3c));
+    let tile3c = e.mem.u32(base.wrapping_add(0x3c));
     let before = f64::from(typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0x1004u32))
+        crate::dispatch::tile::get_float(e, crate::word_as(tile3c), crate::word_as(0x1004u32))
     ));
     let condition_gain = x87_store32(x87_mul(x87_sub(after, before), hundred));
     let value_trait = e.mem.u32(VALUE_TRAIT);
-    let tile = e.mem.u32(base.wrapping_add(0x54));
+    let tile54 = e.mem.u32(base.wrapping_add(0x54));
     let after = f64::from(typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(value_trait))
+        crate::dispatch::tile::get_float(e, crate::word_as(tile54), crate::word_as(value_trait))
     ));
     let value_trait = e.mem.u32(VALUE_TRAIT);
-    let tile = e.mem.u32(base.wrapping_add(0x40));
+    let tile40 = e.mem.u32(base.wrapping_add(0x40));
     let before = f64::from(typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(value_trait))
+        crate::dispatch::tile::get_float(e, crate::word_as(tile40), crate::word_as(value_trait))
     ));
     let value_gain = x87_store32(x87_sub(after, before));
     let condition_gain = x87_store32(f64::from(typed_call!(
@@ -1532,13 +1529,13 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
                 crate::word_as(PERCENT_TEXT)
             )
         );
-        let tile = e.mem.u32(base.wrapping_add(0x44));
+        let tile44 = e.mem.u32(base.wrapping_add(0x44));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1350,
             crate::dispatch::tile::set_string(
                 e,
-                crate::word_as(tile),
+                crate::word_as(tile44),
                 crate::word_as(0xfc4u32),
                 crate::word_as(text),
                 1u8
@@ -1551,13 +1548,13 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
         ))
         .u32();
         e.call(FORMAT, &args![text, 0x40u32, PERCENT_FORMAT, whole]);
-        let tile = e.mem.u32(base.wrapping_add(0x48));
+        let tile48 = e.mem.u32(base.wrapping_add(0x48));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1350,
             crate::dispatch::tile::set_string(
                 e,
-                crate::word_as(tile),
+                crate::word_as(tile48),
                 crate::word_as(0xfc4u32),
                 crate::word_as(text),
                 1u8
@@ -1579,13 +1576,13 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     e.with_stack(0x40, |e, text| {
         let format = in_place::setting_text(e, COST_FORMAT_SETTING);
         e.call(FORMAT, &args![text, 0x40u32, format, cost]);
-        let tile = e.mem.u32(base.wrapping_add(0x58));
+        let tile58 = e.mem.u32(base.wrapping_add(0x58));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1350,
             crate::dispatch::tile::set_string(
                 e,
-                crate::word_as(tile),
+                crate::word_as(tile58),
                 crate::word_as(0xfc4u32),
                 crate::word_as(text),
                 1u8

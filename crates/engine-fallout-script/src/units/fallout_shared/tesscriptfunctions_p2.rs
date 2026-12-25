@@ -681,12 +681,8 @@ pub fn script_help_function(e: &mut Engine, a: ScriptArgs) -> bool {
         print_help_entry(e, COMMAND_TABLE + index * HELP_ENTRY_SIZE, filter);
     }
     console_print(e, &args![HEADER_SCRIPT_FUNCTIONS]);
-    // 005bcbc2: a built-in script extender lists the script functions itself (xNVSE's
-    // `PatchHelpCommand`, which jumps past the loop to 005bcdb6).
-    if e.site(0x005b_cbc2, &[filter]).is_none() {
-        for index in 0..HELP_FUNCTION_COUNT {
-            print_help_entry(e, FUNCTION_TABLE + index * HELP_ENTRY_SIZE, filter);
-        }
+    for index in 0..HELP_FUNCTION_COUNT {
+        print_help_entry(e, FUNCTION_TABLE + index * HELP_ENTRY_SIZE, filter);
     }
     if e.mem.u8(filter) != 0 {
         console_print(e, &args![HEADER_GAME_SETTINGS]);
@@ -4475,10 +4471,7 @@ pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
                         f32::from_bits(z)
                     ],
                 );
-                let object = match jip_sound_node(e, this) {
-                    Some(node) => node,
-                    None => e.vcall(this, 0x1d0, &args![]).u32(),
-                };
+                let object = e.vcall(this, 0x1d0, &args![]).u32();
                 e.call(SOUND_HANDLE_FOLLOW_OBJECT, &args![handle, object]);
                 e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
             }
@@ -4488,16 +4481,6 @@ pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
     e.call(SPEAK_RESULT_DESTRUCT, &args![handle]);
     e.mem.free(handle);
     result
-}
-
-/// JIP LN NVSE's G34 (`SAFE_WRITE_BUF(0x5C240D, ...)`, step 3.9): the object the sound follows is read
-/// as the reference's root node where the exe asks slot `0x1D0`. The fixes' bit is tested first; then
-/// JIP's handler at `0x5C240D` gets the reference and answers the node (`None`: the exe's call).
-fn jip_sound_node(e: &mut Engine, this: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0 {
-        return None;
-    }
-    e.site(0x005c_240d, &[this])
 }
 
 // Translated from 005c2460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6106,32 +6089,6 @@ mod tests {
         assert_eq!(prints.len(), 1 + 205 + 1 + 640);
         assert_eq!(prints[206], vec![HEADER_SCRIPT_FUNCTIONS]);
         assert!(!prints.iter().any(|p| p[0] == HEADER_GAME_SETTINGS));
-    }
-
-    /// A built-in script extender at 005bcbc2 (xNVSE's listing) takes the script functions'
-    /// loop: it gets the filter text and the game's loop is passed over; the console commands
-    /// and the headers stay.
-    #[test]
-    fn help_lets_a_built_in_list_the_script_functions() {
-        use engine_core::extend::{Owner, SiteSlot};
-        thread_local! {
-            static FILTER: Cell<u32> = const { Cell::new(u32::MAX) };
-        }
-        let mut e = help_engine();
-        parse_gives(&mut e, true, &[]);
-        e.on_site(SiteSlot::new(Owner::Nvse, 0x005b_cbc2), |e, w| {
-            FILTER.with(|f| f.set(u32::from(e.mem.u8(w[0]))));
-            Some(1)
-        });
-        set_entry(&mut e, FUNCTION_TABLE, 0, "Function", "", "");
-        start_log(&mut e);
-        assert!(run(&mut e, 0x005b_c950, script(0)));
-        // The filter text (empty here) is the built-in's word.
-        assert_eq!(FILTER.with(Cell::get), 0);
-        let prints = printed(&e);
-        // 205 commands and their header, then the script functions' header and nothing more.
-        assert_eq!(prints.len(), 1 + 205 + 1);
-        assert_eq!(prints[206], vec![HEADER_SCRIPT_FUNCTIONS]);
     }
 
     #[test]
@@ -11549,30 +11506,9 @@ mod tests {
         );
     }
 
-    // ---- JIP LN NVSE's G34 seam (0x5C240D) ----
-
-    thread_local! {
-        static G34_ASKED: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-    }
-
-    fn g34_node(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G34_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(0x0b00_0444)
-    }
-
-    fn g34_none(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        G34_ASKED.with(|s| s.borrow_mut().push(a.to_vec()));
-        None
-    }
-
-    /// `PlaySound3D` on a reference whose slot `0x1D0` answers 0x0A000333, the word `word` and
-    /// `handler` at the seam: (the reference, the follow call's object, the play calls, the
-    /// seam's asks).
-    fn play_sound_3d_jip(
-        word: u32,
-        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
-    ) -> (u32, Vec<Vec<u32>>, usize, Vec<Vec<u32>>) {
-        G34_ASKED.with(|s| s.borrow_mut().clear());
+    /// The sound follows the object the reference's slot `0x1D0` answers, then plays.
+    #[test]
+    fn play_sound_3d_follows_the_references_object() {
         let mut e = engine_c();
         sound_world(&mut e);
         let form = form_with_id(&mut e, 0x0100_0def);
@@ -11580,45 +11516,14 @@ mod tests {
         let to_position = answering(&mut e, position);
         let to_object = answering(&mut e, 0x0a00_0333);
         let reference = reference_with(&mut e, &[(0x1d0, to_object), (0x1f4, to_position)], 1);
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x005c_240d, handler);
         parse_gives(&mut e, true, &[form]);
         start_log(&mut e);
         assert!(run(&mut e, 0x005c_22f0, script(reference)));
         let handle = calls(&e, SPEAK_RESULT_CONSTRUCT)[0][0];
-        let follow: Vec<Vec<u32>> = calls(&e, SOUND_HANDLE_FOLLOW_OBJECT)
-            .into_iter()
-            .map(|w| {
-                assert_eq!(w[0], handle);
-                w[1..].to_vec()
-            })
-            .collect();
-        let plays = calls(&e, SOUND_HANDLE_PLAY).len();
-        (
-            reference,
-            follow,
-            plays,
-            G34_ASKED.with(|s| s.borrow().clone()),
-        )
-    }
-
-    /// G34: off (not installed; installed with the row off) the sound follows slot `0x1D0`'s
-    /// object, the seam not asked; on, asked with the reference, its node is followed and the
-    /// sound still plays after it; none keeps the slot's object.
-    #[test]
-    fn jip_g34_sound_follows_the_reference_node() {
-        use engine_core::extend::jip_patches;
-        let on = jip_patches::INSTALLED | jip_patches::FIXES;
-        for word in [0, jip_patches::INSTALLED] {
-            let (_, follow, plays, asked) = play_sound_3d_jip(word, g34_node);
-            assert_eq!((follow, plays), (vec![vec![0x0a00_0333]], 1), "{word:x}");
-            assert!(asked.is_empty(), "{word:x}");
-        }
-        let (reference, follow, plays, asked) = play_sound_3d_jip(on, g34_node);
-        assert_eq!((follow, plays), (vec![vec![0x0b00_0444]], 1));
-        assert_eq!(asked, vec![vec![reference]]);
-        let (reference, follow, plays, asked) = play_sound_3d_jip(on, g34_none);
-        assert_eq!((follow, plays), (vec![vec![0x0a00_0333]], 1));
-        assert_eq!(asked, vec![vec![reference]]);
+        assert_eq!(
+            calls(&e, SOUND_HANDLE_FOLLOW_OBJECT),
+            vec![vec![handle, 0x0a00_0333]]
+        );
+        assert_eq!(calls(&e, SOUND_HANDLE_PLAY), vec![vec![handle, 0]]);
     }
 }

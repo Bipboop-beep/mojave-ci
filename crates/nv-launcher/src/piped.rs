@@ -77,7 +77,7 @@ pub fn run(mut command: Command, what: &str, on_line: fn(&str)) -> i32 {
         Ok(c) => c,
         Err(e) => {
             session::send(Event::Output(format!(
-                "nv-rs: {what} could not be started ({e}): extract the whole archive again, keeping its folders\n"
+                "MCI: {what} could not be started ({e}): extract the whole archive again, keeping its folders\n"
             )));
             return 127;
         }
@@ -209,7 +209,7 @@ mod tests {
     /// A program that cannot be started ends as 127.
     #[test]
     fn a_program_that_cannot_start_is_127() {
-        let c = Command::new("nv-rs-no-such-program-here");
+        let c = Command::new("mojave-ci-no-such-program-here");
         assert_eq!(run(c, "nothing", |_| {}), 127);
     }
 }

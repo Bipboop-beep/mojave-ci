@@ -98,20 +98,6 @@ const ACROBATICS_OFFSET: u32 = 0x0126_7bbc;
 const PROJECTION_VECTOR: u32 = 0x010c_7160;
 const FALL_DISTANCE_BOUND: u32 = 0x0101_ffa0;
 
-/// The test of `iFlags` bit 8 at `0xCD3FDD`. JIP LN NVSE's G29 (a fix, the row
-/// `NV_JIP_GAME_PATCHES`) also takes the block for its own no-fall flag: the seam is asked with
-/// the controller and the flags and its answer's low byte is the test. With the word's `FIXES`
-/// bit clear: one load, the exe's test.
-#[inline]
-fn no_fall_test(e: &mut Engine, controller: Ptr, flags: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        if let Some(answer) = e.site(0x00cd_3fdd, &[controller.addr(), flags]) {
-            return crate::crt::low_byte(answer) != 0;
-        }
-    }
-    (flags >> 8) & 1 != 0
-}
-
 // Typed from 00cd3fb0
 /// `bhkCharacterStateInAir::Update` (Xbox PDB), virtual `(this, controller)`. `this` (ECX) is
 /// read for a float at +8 (the limit given to `calculateMovement`). Flag bit 8 resets the wanted
@@ -128,7 +114,7 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
     let c = controller.addr();
     let s = this.addr();
     let flags = e.mem.u32(c + FLAGS);
-    if no_fall_test(e, controller, flags) {
+    if (flags >> 8) & 1 != 0 {
         e.mem.set_u32(c + WANT_STATE, 0);
         let flags = e.mem.u32(c + FLAGS);
         e.mem.set_u32(c + FLAGS, flags | 0x80);
@@ -242,16 +228,6 @@ const ZERO_VECTOR: u32 = 0x0126_7e30;
 /// `bhkCharacterController::GetCurrentState` (`00cbc510`, `(manager, state)`).
 const UN_MARK_READ: u32 = 0x00c8_9720;
 
-/// The fall start height's store at `0xCD4468` to the state update at `0xCD4481`. JIP LN NVSE's
-/// G65 (a fix, the row `NV_JIP_GAME_PATCHES`) replaces that span: the seam is asked with the
-/// controller and the extracted height's bits, and an answer means JIP's ran. With the word's
-/// `FIXES` bit clear: one load, false (the exe's span).
-#[inline]
-fn jump_height_seam(e: &mut Engine, controller: Ptr, height: u32) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x00cd_4468, &[controller.addr(), height]).is_some()
-}
-
 // Typed from 00cd4280
 /// `bhkCharacterStateJumping::Update` (Xbox PDB), virtual `(this, controller)`; `this` is not
 /// read. While the wanted state is 0 or 3 it just updates the state (`00c6cba0`). Otherwise it
@@ -259,8 +235,8 @@ fn jump_height_seam(e: &mut Engine, controller: Ptr, height: u32) -> bool {
 /// gravity, and gives the character a launch velocity of `-sqrt(2 * |jump height| * L)` times
 /// the unit vector (`L` the scaled vector's length); the new `OutVelocity` is the proxy's
 /// linear velocity (z cleared) plus that launch velocity. It records the extracted height in
-/// `fFallStartHeight` (unless JIP's seam takes it), sets the wanted state to 2, updates the
-/// state, clears flags 0x20000 and 0x100, and calls the new state's virtual function at 0x20.
+/// `fFallStartHeight`, sets the wanted state to 2, updates the state, clears flags 0x20000 and
+/// 0x100, and calls the new state's virtual function at 0x20.
 pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller: Ptr) {
     let c = controller.addr();
     let wanted = e.mem.u32(c + WANT_STATE);
@@ -343,16 +319,14 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
         );
         e.mem.u32(x + 0x28)
     });
-    if !jump_height_seam(e, controller, height) {
-        e.mem
-            .set_f32(c + FALL_START_HEIGHT, x87_quiet(f32::from_bits(height)));
-        e.mem.set_u32(c + WANT_STATE, 2);
-        typed_call!(
-            FAMILY,
-            0x00c6_cba0,
-            super::character_controller::bhk_character_controller_update_state(e, Ptr::new(c))
-        );
-    }
+    e.mem
+        .set_f32(c + FALL_START_HEIGHT, x87_quiet(f32::from_bits(height)));
+    e.mem.set_u32(c + WANT_STATE, 2);
+    typed_call!(
+        FAMILY,
+        0x00c6_cba0,
+        super::character_controller::bhk_character_controller_update_state(e, Ptr::new(c))
+    );
     let flags = e.mem.u32(c + FLAGS);
     e.mem.set_u32(c + FLAGS, flags & 0xfffd_feff);
     let current = e.mem.u32(c + CURRENT_STATE);

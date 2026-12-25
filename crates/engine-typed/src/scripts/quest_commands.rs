@@ -642,11 +642,6 @@ fn global_flag_text(e: &mut Engine, global: u32) -> u32 {
     }
 }
 
-fn jip_earns_achievement(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x005d_3b69, &[]).is_some()
-}
-
 fn log_enable_state_parent(e: &mut Engine, a: ScriptArgs, in_script: u32, in_results: u32) {
     let named_script = !a.script_obj.is_null()
         && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, a.script_obj)) != 0;
@@ -1550,7 +1545,6 @@ pub fn script_enable_function(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0044_0da0,
             leaf::form_flag_800(e, a.this_obj)
         ) {
-            e.site(0x005c_453c, &[a.this_obj.addr()]);
             engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005a_a580,
@@ -1650,8 +1644,6 @@ pub fn script_disable_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0056_50d0, crate::forms::fallout_shared::set_extra_flag_8(e, crate::word_as(a.this_obj), 1u8); words a.this_obj, 1u32);
             }
         }
-
-        e.site(0x005c_47b6, &[a.this_obj.addr()]);
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_a500, crate::scripts::tesscript::script_add_pending_disabled_reference(e, crate::word_as(a.this_obj), crate::word_as(fade != 0)); words a.this_obj, fade != 0);
     }
     let flags = e.mem.u8(a.event_list + 4);
@@ -4456,7 +4448,7 @@ pub fn script_add_achievement(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([achievement]) = parse_params(e, a, [0]) else {
         return false;
     };
-    if e.global::<u8>(AWARDS_DISABLED) == 0 || jip_earns_achievement(e) {
+    if e.global::<u8>(AWARDS_DISABLED) == 0 {
         let awards = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00af_22d0,
@@ -5578,17 +5570,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
             engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be60, crate::scripts::command_queries::store_interpolation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
         }
 
-
-
-        let jip_form = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            let mode = e.mem.u32(at(0x18));
-            e.site(0x005d_bcfd, &[mode])
-        } else {
-            None
-        };
-        let form = if let Some(form) = jip_form {
-            form
-        } else if e.mem.u32(at(0x18)) == 2 {
+        let form = if e.mem.u32(at(0x18)) == 2 {
             e.global::<u32>(N045_FORM_MODE_2)
         } else {
             e.global::<u32>(N045_FORM_OTHER)

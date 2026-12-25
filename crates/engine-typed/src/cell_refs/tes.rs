@@ -2305,19 +2305,15 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         } else {
             typed_call!(crate::cell_refs::FAMILY, 0x0054_af40, crate::cell_refs::components::tesobjectcell_invoke_cell_reference_list(e, crate::word_as(interior), 1u8); words interior, 1u32);
         }
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-            || e.site(0x0045_4576, &[this.addr()]).is_none()
-        {
-            typed_call!(
-                crate::ai::FAMILY,
-                0x008d_7dc0,
-                crate::ai::records::low_process_set_item_being_used(
-                    e,
-                    crate::word_as(this),
-                    engine_core::Ptr::new(0)
-                )
-            );
-        }
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7dc0,
+            crate::ai::records::low_process_set_item_being_used(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0)
+            )
+        );
         if !typed_call!(
             crate::extra_data::FAMILY,
             0x0042_ce10,

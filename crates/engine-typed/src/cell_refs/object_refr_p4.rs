@@ -1,7 +1,6 @@
 use crate::cell_refs::object_refr::extra_list;
 use crate::cell_refs::object_refr::get_3d as node_of;
 use crate::cell_refs::scene_effects::base_form_of as base_form;
-use crate::cell_refs::scene_effects::jip_ash_pile_test;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
@@ -195,20 +194,12 @@ pub fn tes_object_refr_activate(
     arg_10: u32,
     arg_14: u32,
 ) -> bool {
-    // The seam at `0x0057318E` (ADR-0016): the script extender's OnActivate, first thing.
-    e.site(0x0057_318e, &[this.addr(), activator]);
     let me = this.addr();
     let mut busy = false;
-    // JIP's ash pile test replaces the two compares (`0x573194`, step 3.9 G06).
-    let ash_pile = match jip_ash_pile_test(e, 0x0057_3194, me) {
-        Some(ash_pile) => ash_pile,
-        None => {
-            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me))
-                == e.global::<u32>(0x011c_a27c)
-                || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me))
-                    == e.global::<u32>(0x011c_a280)
-        }
-    };
+    let ash_pile = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me))
+        == e.global::<u32>(0x011c_a27c)
+        || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me))
+            == e.global::<u32>(0x011c_a280);
     if ash_pile {
         let extra = extra_list(e, me);
         let ash_pile = typed_call!(
@@ -1263,7 +1254,7 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     )
     .into_ret()
     .u32();
-    if ash_pile != 0 && !is_skipped_base(e, me, 0x0057_3fe8) {
+    if ash_pile != 0 && !is_skipped_base(e, me) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_3f40,
@@ -1590,13 +1581,8 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 
 /// True when the base object of `refr` is one of the two forms in
 /// [`SKIPPED_BASE_FORM_A`] and [`SKIPPED_BASE_FORM_B`] (the ash pile of such
-/// a reference is left alone). With JIP installed, JIP's ash pile test at
-/// `site` (`0x573FE8` in [`fn_00573f40`], `0x57445B` in
-/// [`tes_object_refr_disable`]; step 3.9 G06) answers instead.
-fn is_skipped_base(e: &mut Engine, refr: u32, site: u32) -> bool {
-    if let Some(ash_pile) = jip_ash_pile_test(e, site, refr) {
-        return ash_pile;
-    }
+/// a reference is left alone).
+fn is_skipped_base(e: &mut Engine, refr: u32) -> bool {
     let first = base_form(e, refr);
     if first == e.global::<u32>(SKIPPED_BASE_FORM_A) {
         return true;
@@ -1627,7 +1613,7 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     )
     .into_ret()
     .u32();
-    if ash_pile != 0 && !is_skipped_base(e, me, 0x0057_445b) {
+    if ash_pile != 0 && !is_skipped_base(e, me) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_4400,
@@ -2120,12 +2106,7 @@ pub fn tes_object_refr_set_location_on_reference(
         }
         // OBJ_REFR::Location (Xbox PDB) +0x30
         if !replaced {
-            // Seam (JIP's H13, `SetRefrPositionHook` at `0x575A7F`): words: the reference, the
-            // location; an answer means the position is written already (the player kept at the
-            // synchronized node, or the location).
-            if e.site(0x0057_5a7f, &[me, loc]).is_none() {
-                copy_words(e, me + 0x30, loc, 3);
-            }
+            copy_words(e, me + 0x30, loc, 3);
         } else {
             copy_words(e, me + 0x30, corrected, 3);
             let node = node_of(e, me);

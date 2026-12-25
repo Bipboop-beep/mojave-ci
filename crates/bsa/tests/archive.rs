@@ -247,7 +247,7 @@ fn works_without_name_tables() {
 
 #[test]
 fn opens_from_disk() {
-    let path = std::env::temp_dir().join(format!("nv-rs-bsa-{}.bsa", std::process::id()));
+    let path = std::env::temp_dir().join(format!("mojave-ci-bsa-{}.bsa", std::process::id()));
     fs::write(&path, build(104, NAMES | af::COMPRESSED, &sample_files())).unwrap();
     let archive = Archive::open(&path).unwrap();
     let dds = archive.find("textures/weapons/gun.dds").unwrap();

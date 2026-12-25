@@ -1,6 +1,6 @@
 //! Full screen asked (`bFull Screen=1`): the game is drawn in the borderless window over the
 //! monitor, on every backend and in both presets, and the log says so once. **Not 1:1 with
-//! FalloutNV.exe**: nv-rs offers no exclusive full-screen device yet.
+//! FalloutNV.exe**: MCI offers no exclusive full-screen device yet.
 //!
 //! **Why.** With the setting on, the original asks Direct3D 9 for an exclusive full-screen
 //! device, and on a desktop of several displays whose primary size differs from the game's it

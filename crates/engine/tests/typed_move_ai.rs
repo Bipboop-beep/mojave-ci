@@ -502,20 +502,8 @@ fn search_travel_wait_failure_and_arrival() {
         .assert_same();
 }
 
-const RANGED_G91_SITE: u32 = 0x009d_10f3;
-const RANGED_G91_MODE: u32 = 0x011a_0800;
-
-fn ranged_g91_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
-    match e.mem.u32(RANGED_G91_MODE) {
-        1 => Some(1),
-        2 => Some(0x100),
-        _ => None,
-    }
-}
-
 #[test]
-fn ranged_update_and_g91_seam() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn ranged_update() {
     Diff::new(entry!(0x009d_0a30, ai::ranged::update(Ptr)))
         .family_with_doubles(&ai::AI)
         .family(&engine_typed::ai_queries::AI_QUERIES)
@@ -540,9 +528,8 @@ fn ranged_update_and_g91_seam() {
         .family(&engine_typed::sky::SKY)
         .ignore_calls(&[0x0040_19d0, 0x00ec_6054, 0x00ed_27c5, 0x00ec_605d])
         .inputs(&[
-            // jip mode: 0 = off, 1 = installed only, 2 = fixes + Some(1),
-            // 3 = fixes + Some(0x100), 4 = fixes + None
-            Input::Of(&[0, 1, 2, 3, 4]),
+            // the combat state's cooldown test (`0097ee90`) fails (0) or passes (1)
+            Input::Flag,
             // target present (1) or null (0)
             Input::Flag,
             // procedure state: 0 idle, 1 firing, 2 cooldown, 3 suppressive
@@ -667,7 +654,8 @@ fn ranged_update_and_g91_seam() {
 
             e.register_double(0x0052_5a90, move |_, _| projectile.into_ret());
             e.register_double(0x0064_5c80, |_, _| 0u32.into_ret());
-            e.register_double(0x0097_ee90, |_, _| 0u32.into_ret());
+            let cooldown = c.word(0);
+            e.register_double(0x0097_ee90, move |_, _| cooldown.into_ret());
             e.register_double(0x0043_90c0, |_, _| 0u32.into_ret());
             e.register_double(0x0070_f490, |_, _| 0u32.into_ret());
             e.register_double(0x0051_f5f0, |_, _| 0x20u32.into_ret());
@@ -675,29 +663,6 @@ fn ranged_update_and_g91_seam() {
             let fallback_buf = e.mem.alloc(0x40);
             e.register_double(0x00fd_f044, move |_, _| fallback_buf.into_ret());
 
-            e.on_site(SiteSlot::new(Owner::Jip, RANGED_G91_SITE), ranged_g91_seam);
-            match c.word(0) {
-                0 => {
-                    e.set_jip_patches(0);
-                    e.mem.set_u32(RANGED_G91_MODE, 1);
-                }
-                1 => {
-                    e.set_jip_patches(jip_patches::INSTALLED);
-                    e.mem.set_u32(RANGED_G91_MODE, 1);
-                }
-                2 => {
-                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
-                    e.mem.set_u32(RANGED_G91_MODE, 1);
-                }
-                3 => {
-                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
-                    e.mem.set_u32(RANGED_G91_MODE, 2);
-                }
-                _ => {
-                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
-                    e.mem.set_u32(RANGED_G91_MODE, 0);
-                }
-            }
             vec![p]
         })
         .run()

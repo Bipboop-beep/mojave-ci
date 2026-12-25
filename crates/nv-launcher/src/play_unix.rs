@@ -1,6 +1,6 @@
 //! Play on Linux and macOS: the package's `play.sh`, the start every Linux and macOS package has
 //! had, run with its output in the launcher's terminal and its questions answered at the
-//! terminal's prompt (`NV_RS_ANSWERS_FROM_INPUT=1`, play.sh's own way of asking without a terminal
+//! terminal's prompt (`MOJAVE_CI_ANSWERS_FROM_INPUT=1`, play.sh's own way of asking without a terminal
 //! attached; `crate::piped` carries both). It finds the game, offers to copy the saves, makes the
 //! mods ready and starts the game (or, with `--install-mods`, runs the mod installer), as it does
 //! from a terminal; the launcher only shows it. Its steps move into the launcher in later pull
@@ -38,7 +38,7 @@ pub fn run(script: &Path, args: &[std::ffi::OsString]) -> i32 {
     command
         .arg(script)
         .args(args)
-        .env("NV_RS_ANSWERS_FROM_INPUT", "1");
+        .env("MOJAVE_CI_ANSWERS_FROM_INPUT", "1");
     let code = crate::piped::run(command, &script.display().to_string(), said);
     if let Some((game, log, started)) = take_started() {
         let mods = args.iter().any(|a| a == "--mods");
@@ -62,7 +62,7 @@ fn crash_report(
     // play.sh's log is `<own>/logs/game-<time>.log`.
     let own = log.parent()?.parent()?;
     let program = script.parent()?;
-    // The game as found (with mods the start line names nv-rs's install of it), from the file
+    // The game as found (with mods the start line names MCI's install of it), from the file
     // play.sh remembers it in.
     let mut games = vec![game.to_path_buf()];
     if let Ok(found) = std::fs::read(own.join("game-folder.txt")) {
@@ -86,10 +86,10 @@ fn crash_report(
     })?;
     let mut line = match outcome.kept {
         Ok(folder) => format!(
-            "\nnv-rs kept a crash report of this, with your user name and folder names taken out:\n{}\nAttach its report.txt and log.txt when you report it.\n",
+            "\nMCI kept a crash report of this, with your user name and folder names taken out:\n{}\nAttach its report.txt and log.txt when you report it.\n",
             folder.display()
         ),
-        Err(why) => format!("\nnv-rs could not keep a crash report: {why}\n"),
+        Err(why) => format!("\nMCI could not keep a crash report: {why}\n"),
     };
     // Sent, not sent, or why not (the player's answer decides; none: nothing was to be sent).
     if let Some(sent) = outcome.sent {
@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(started_game("Found your game (Steam): /games/x"), None);
     }
 
-    /// A game run play.sh started that ended on a signal leaves a crash report in nv-rs's own
+    /// A game run play.sh started that ended on a signal leaves a crash report in MCI's own
     /// folder (the log's grandparent); a good end leaves none.
     #[test]
     fn a_crashed_run_leaves_a_report_beside_its_log() {

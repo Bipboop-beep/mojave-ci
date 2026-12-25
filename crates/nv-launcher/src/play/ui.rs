@@ -1,7 +1,7 @@
 //! What Play's steps say and ask, in the launcher's terminal window (`crate::session`): the
 //! messages Play.exe showed in Windows' message boxes, its folder picker (the folder is typed at
 //! the prompt or dropped onto the window) and its small "getting ready" window (the step's line on
-//! the waiting screen). With `NV_RS_NO_WINDOWS=1` (scripted tests, which must not take the focus)
+//! the waiting screen). With `MOJAVE_CI_NO_WINDOWS=1` (scripted tests, which must not take the focus)
 //! there is no window: every message is in `userdata\logs\launcher.log` either way, and the
 //! answers are the ones Play.exe's message boxes gave without a window (Yes, no folder).
 //!
@@ -104,7 +104,7 @@ pub fn in_boxes() -> bool {
 
 /// Whether windows may be shown.
 pub fn windows_allowed() -> bool {
-    std::env::var_os("NV_RS_NO_WINDOWS").is_none_or(|v| v != "1")
+    std::env::var_os("MOJAVE_CI_NO_WINDOWS").is_none_or(|v| v != "1")
 }
 
 /// The game cannot start, and why.
@@ -228,7 +228,7 @@ impl Status {
 }
 
 fn status_thread(first: &str) {
-    let class_name = wide_str("nv-rs-preview-status");
+    let class_name = wide_str("mojave-ci-preview-status");
     let (title, label, text) = (wide_str(TITLE), wide_str("STATIC"), wide_str(first));
     // SAFETY: the strings live for this whole function, and the loop keeps the window alive.
     unsafe {
@@ -328,7 +328,7 @@ pub fn desktop_size_with<T>(read: impl FnOnce() -> T) -> T {
     }
 }
 
-const TITLE: &str = "nv-rs preview";
+const TITLE: &str = "Mojave Conservation Initiative preview";
 const MB_OK: u32 = 0;
 const MB_YESNO: u32 = 4;
 const MB_ICONERROR: u32 = 0x10;

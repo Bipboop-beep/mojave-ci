@@ -13,14 +13,13 @@
 //! the game's.
 
 use super::{block, link, ret, st0};
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::magic::{self, effect_item_list as list};
 use engine_typed::scene;
 
 /// The test's own words: whether the allocator fails, the medicine and food answers of the list's
-/// vtable, whether `EffectItem::Load` succeeds, the form the lookup finds, the JIP seams' answers.
+/// vtable, whether `EffectItem::Load` succeeds, the form the lookup finds.
 const CONFIG: u32 = 0x0300_0000;
 const ALLOCATION_FAILS: u32 = CONFIG;
 const FAIL_ALL: u32 = 1;
@@ -29,8 +28,6 @@ const EFFECT_ITEM_BYTES: u32 = 0x24;
 const MEDICINE: u32 = CONFIG + 4;
 const FOOD: u32 = CONFIG + 8;
 const FOUND_FORM: u32 = CONFIG + 0x10;
-const HIDDEN_MAGNITUDE: u32 = CONFIG + 0x14;
-const MODIFIED_MAGNITUDE: u32 = CONFIG + 0x18;
 /// Where the stand-ins' strings and abbreviations point.
 const STRINGS: u32 = 0x0300_1000;
 /// The exe's words the code reads: the usage monitor setting, the effect item read last, the
@@ -983,30 +980,7 @@ fn magic_effect_list_associated_skill() {
     .assert_same();
 }
 
-/// G86: hides the effects of the magnitude in [`HIDDEN_MAGNITUDE`], else no answer.
-fn hidden_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let hidden = e.mem.u32(HIDDEN_MAGNITUDE);
-    (hidden != 0).then(|| u32::from(e.mem.u32(a[0]) == hidden))
-}
-
-/// G107: is handed the list (no answer read).
-fn menu_list_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    e.mem.set_u32(CONFIG + 0x20, a[0]);
-    Some(1)
-}
-
-/// G67: answers [`MODIFIED_MAGNITUDE`] plus the magnitude so far for actor value 6 and 0 for
-/// radiation (0x36), nothing for the others.
-fn skill_modifiers_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    match a[2] {
-        6 => Some(e.mem.u32(MODIFIED_MAGNITUDE).wrapping_add(a[1])),
-        0x36 => Some(0),
-        _ => None,
-    }
-}
-
-/// `BuildMenuString` of every list, with the medicine and food multipliers on or off, under the
-/// exe's code and under JIP LN NVSE's three seams (with and without handlers).
+/// `BuildMenuString` of every list, with the medicine and food multipliers on or off.
 #[test]
 fn magic_effect_list_build_menu_string() {
     Diff::new(entry!(
@@ -1018,7 +992,6 @@ fn magic_effect_list_build_menu_string() {
         Input::Of(VARIANTS),
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
-        Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0x100, 8]),
     ])
     .max_cases(1000)
@@ -1027,23 +1000,8 @@ fn magic_effect_list_build_menu_string() {
         e.mem.set_u32(MEDICINE, case.word(1));
         e.mem.set_u32(FOOD, case.word(2));
         e.mem.set_u32(SSE2_AVAILABLE, 1);
-        let jip = case.word(3);
-        if jip != 0 {
-            e.set_jip_patches(if jip == 3 {
-                jip_patches::INSTALLED
-            } else {
-                jip_patches::FIXES
-            });
-        }
-        if jip == 2 {
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0040_6720), hidden_seam);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0040_686d), menu_list_seam);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0040_69d4), skill_modifiers_seam);
-            e.mem.set_u32(HIDDEN_MAGNITUDE, 4);
-            e.mem.set_u32(MODIFIED_MAGNITUDE, 100);
-        }
         let text = block(e, 0x100, &[0x7777_7777; 64]);
-        vec![list, text, case.word(4)]
+        vec![list, text, case.word(3)]
     })
     .run()
     .assert_same();

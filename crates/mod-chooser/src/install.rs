@@ -108,7 +108,7 @@ pub(crate) fn install_flow(
         Layout::Script { data, .. } => {
             say(
                 out,
-                "This mod's installer is a small program (script.cs). nv-rs does not run programs that come with a download.",
+                "This mod's installer is a small program (script.cs). MCI does not run programs that come with a download.",
             )?;
             match data {
                 Some(data) => plain_flow(input, out, places, archive, &entries, &data, &stem),
@@ -125,7 +125,7 @@ pub(crate) fn install_flow(
         }
         Layout::Unknown => say(
             out,
-            "nv-rs can't tell how to install this: it has no installer and no files laid out as in the game's Data folder (.esp, .esm, .bsa, Meshes, Textures...).",
+            "MCI can't tell how to install this: it has no installer and no files laid out as in the game's Data folder (.esp, .esm, .bsa, Meshes, Textures...).",
         ),
     }
 }

@@ -90,7 +90,7 @@ try {
         # machine's folders stay out of the programs.
         $registry = Join-Path $(if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }) 'registry\src'
         $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
-        $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static', "--remap-path-prefix=$root=nv-rs", "--remap-path-prefix=$registry=cargo", "--remap-path-prefix=$rustup=rustup") -join [char]0x1f
+        $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static', "--remap-path-prefix=$root=mojave-ci", "--remap-path-prefix=$registry=cargo", "--remap-path-prefix=$rustup=rustup") -join [char]0x1f
         $env:CARGO_TARGET_DIR = $Target
         cargo build --profile $CargoProfile --locked -p nv-viewer -p nv-launcher
         if ($LASTEXITCODE) { throw 'The game program or the launcher did not build.' }
@@ -105,7 +105,7 @@ try {
         Remove-Item Env:CARGO_ENCODED_RUSTFLAGS
     }
 
-    $name = "nv-rs-preview-$Version-windows-x64" + $(if ($TestBuild) { '-test' } else { '' })
+    $name = "mojave-ci-preview-$Version-windows-x64" + $(if ($TestBuild) { '-test' } else { '' })
     $stage = Join-Path $Out $name
     $zip = "$stage.zip"
     if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $zip)) { throw 'This package version already exists. Use a new version.' }
@@ -113,8 +113,8 @@ try {
 
     # Our own programs. app\FalloutNV.exe is nv-viewer under that name: NVIDIA's driver fixes and
     # Windows' per-program sound go by the name (docs/SOUND.md), and no link is needed.
-    # Play.exe is the launcher's nv-rs program under the name the package has always had.
-    Copy-Item -LiteralPath (Join-Path $programs 'nv-rs.exe') -Destination (Join-Path $stage 'Play.exe')
+    # Play.exe is the launcher's mojave-ci program under the name the package has always had.
+    Copy-Item -LiteralPath (Join-Path $programs 'mojave-ci.exe') -Destination (Join-Path $stage 'Play.exe')
     Copy-Item -LiteralPath (Join-Path $programs 'nv-viewer.exe') -Destination (Join-Path $stage 'app/FalloutNV.exe')
     Copy-Item -LiteralPath (Join-Path $x64 'd3d9-capture.exe') -Destination (Join-Path $stage 'app/tools/d3d9-capture.exe')
     Copy-Item -LiteralPath (Join-Path $x86 'nvapi-capture.exe') -Destination (Join-Path $stage 'app/tools/nvapi-capture.exe')
@@ -159,7 +159,7 @@ try {
     # lead nowhere.
     $repository = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'phase-1ne/mojave-ci' }
     $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/$repository/tree/$commit" }
-    $build = @("nv-rs Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Play.exe SHA256: $launcherSha", "Platform: Windows x64, Cargo profile $CargoProfile")
+    $build = @("mojave-ci Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Play.exe SHA256: $launcherSha", "Platform: Windows x64, Cargo profile $CargoProfile")
     # GitHub's run, which check-unix-package.ps1 asks GitHub about; a run that packaged another
     # commit than its own (the workflow's input) says both.
     if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_RUN_ID) {
@@ -197,20 +197,7 @@ try {
     $pluginPaths = @(Get-Content -LiteralPath (Join-Path $root 'scripts/package-program-needles.txt') |
         ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_ -and -not $_.StartsWith('#') })
     if ($pluginPaths.Count -eq 0) { throw 'scripts/package-program-needles.txt lists no needle.' }
-    # And their switches' names, while the game program still has tables of them: the third column
-    # of crates/host/data/extenders/*.tsv, which only a build with one of their features holds. The
-    # tables go when the plugins' code does; the list above stays.
-    $pluginSwitches = @()
-    $pluginTables = Join-Path $root 'crates/host/data/extenders'
-    if (Test-Path -LiteralPath $pluginTables) {
-        $pluginSwitches = @(Get-ChildItem -LiteralPath $pluginTables -Filter *.tsv |
-            ForEach-Object { Get-Content -LiteralPath $_.FullName } |
-            ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_ -and -not $_.StartsWith('#') } |
-            ForEach-Object { @($_ -split "`t")[2] })
-    }
-    $notSwitches = @($pluginSwitches | Where-Object { $_ -cnotmatch '^NV_[A-Z0-9_]+$' })
-    if ($notSwitches.Count -gt 0) { throw "crates/host/data/extenders/*.tsv: no switch's name: $($notSwitches -join ', ')" }
-    $programNeedles = @($programNeedles) + $pluginPaths + $pluginSwitches | Select-Object -Unique
+    $programNeedles = @($programNeedles) + $pluginPaths | Select-Object -Unique
     $checkArguments = @($stage) + ($needles | ForEach-Object { '--needle'; $_ }) + ($programNeedles | ForEach-Object { '--program-needle'; $_ })
     # No run of the game's bytes longer than the C runtime's own tables (the longest seen is about
     # 2 KB) in any program: here with the game, else (-GameCheckLater) before the ZIP is published.

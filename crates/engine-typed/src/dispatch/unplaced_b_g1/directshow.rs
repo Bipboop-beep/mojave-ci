@@ -1,5 +1,5 @@
 //! DirectShow base-classes COM/filter/pin/allocator/async-reader routines (`009f9980`..`009fe960`).
-//! Skips overridable address `009f996e`.
+//! `009f996e`, the `XInputGetState` thunk before them, is the wrapped family's.
 
 use engine_core::x87::x87_load64;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};

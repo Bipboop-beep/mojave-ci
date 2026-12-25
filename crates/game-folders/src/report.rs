@@ -41,9 +41,9 @@ pub fn path_bytes(path: &Path) -> Vec<u8> {
 }
 
 /// What `nv-viewer --find` prints, one record a line, its fields split by a tab, each path
-/// [`escape`]d: `own<TAB>FOLDER` (nv-rs's own folder), `warning<TAB>TEXT` for each thing the
+/// [`escape`]d: `own<TAB>FOLDER` (MCI's own folder), `warning<TAB>TEXT` for each thing the
 /// player should know (the own folder inside one of their folders, a Steam library list that
-/// could not be read), `refused<TAB>TEXT` when nv-rs's own folder may not be written at all
+/// could not be read), `refused<TAB>TEXT` when MCI's own folder may not be written at all
 /// ([`own_folder_refusal`]: play.sh stops before its first write and shows TEXT), `game<TAB>STORE<TAB>FOLDER` for each game found, `saves<TAB>FROM<TAB>FOLDER`
 /// for each saves folder found, `appdata<TAB>FOLDER` for each local AppData folder a mod manager
 /// deployed the game's plugin list into ([`crate::Scan::appdata`]), and `bottle<TAB>FOLDER<TAB>APPDATA`

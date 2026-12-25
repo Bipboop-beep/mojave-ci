@@ -2,7 +2,6 @@
 //! support probe, damage impacts, the feet of a lying shape), the shapes it builds and `Init`.
 use super::answers::*;
 use super::Hk;
-use engine_core::extend::jip_patches;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::havok::character_controller_steps as steps;
@@ -752,15 +751,14 @@ fn shapes_from_the_bound() {
         .assert_same();
 }
 
-/// A shape brought along, the shared one with JIP's own in its place, blocks that cannot be had,
-/// and the collision box.
+/// A shape brought along, the shared one, blocks that cannot be had, and the collision box.
 #[test]
 fn shapes_shared_or_given() {
     Diff::new(entry!(0x00c7_2410, steps::fn_00c72410(Ptr<_>, u32)))
         .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
-            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 0x100]),
             Input::F32Swept(3.171_f32.to_bits()),
@@ -786,18 +784,11 @@ fn shapes_shared_or_given() {
                 2 => e.mem.set_u32(this + 0x5a4, shape),
                 _ => {}
             }
-            // The shared shape: not used, made, made already, JIP's, JIP's patch without an answer.
+            // The shared shape: not used, made, made already.
             let shared = case.word(1);
             e.mem.set_u8(info + 0x96, u8::from(shared != 0));
             e.mem
                 .set_u32(0x0126_7be0, u32::from(shared == 2) * 0x0301_7be0);
-            if shared > 2 {
-                e.set_jip_patches(jip_patches::SNEAK_BOUNDING_BOX_FIX);
-            }
-            e.mem.set_u32(0x0126_7be4, shared);
-            e.on_site_for_test(0x00c7_2ea3, |e, _| {
-                (e.mem.u32(0x0126_7be4) == 3).then_some(0x0301_2ea3)
-            });
             // The collision box: around the bound's vector, around the proxy, around nothing.
             e.mem.set_u8(info + 0x95, u8::from(case.word(2) != 0));
             let vector = floats(e, 0x10);

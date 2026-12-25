@@ -798,13 +798,7 @@ fn add_preview_light(e: &mut Engine, menu: Ptr, node: Ptr, frame: u32) {
     if existing != 0 {
         return;
     }
-    // JIP H03 extends the point light when the patch is installed.
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x007f_d49f, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    };
-    let block = allocate(e, size);
+    let block = allocate(e, 0xfc);
     let light = if block.is_null() {
         Ptr::NULL
     } else {

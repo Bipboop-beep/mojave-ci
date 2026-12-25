@@ -1,19 +1,22 @@
-//! The new lighting's view of the game (port-added, off by default: `[nv-rs Display]
+//! The new lighting's view of the game (port-added, off by default: `[mojave-ci Display]
 //! bAmbientOcclusion`, `NV_AO`; [`crate::fixes::Choice::ambient_occlusion`]): the world camera's
 //! frustum and rotation, the sun light's direction and colour, and whether the cell is an
 //! interior, read from the game's memory at the depth-only clear before the first-person arms
 //! (`engine_platform::d3d9real::want_scene_light`; the step itself is `d3d9_wgpu::scene_light`).
 //! Nothing here changes the game.
 //!
-//! Where they are (layouts from JIP LN NVSE's `netimmerse.h` and `GameData.h`, and Depth Resolve's
-//! `TESMain`/`BSSceneGraph`/`NiCamera`; the scene graph's word is written in `InitSceneGraph`):
-//! - the world scene graph `*011deb7c`, its camera at +0xac (`BSSceneGraph::spCamera`);
-//! - the camera (`NiCamera`): its world rotation at +0x68 (`NiAVObject::m_kWorld`, 3x3 floats row by
-//!   row), its place in the world just after (+0x8c, the translation; for the sun shadows,
-//!   `d3d9_wgpu::sun_shadow`), its frustum at +0xdc (left, right, top, bottom, near, far as
-//!   floats, the orthographic byte at +0xf4);
-//! - `TES` `*011dea10`: the current interior cell at +0x34 (none outdoors);
-//! - `Sky` `*011dea20`: the sun light's colour (`sunDirectional`) at +0x6c; its `Sun` at +0x28, whose
+//! Where they are, as the original's own code reads them (the names are the Xbox PDB's; the scene
+//! graph's word is written in `InitSceneGraph`):
+//! - the world scene graph `*011deb7c`, its camera at +0xac (`BSSceneGraph::spCamera`; `00524c90`
+//!   takes the camera from there, through `006629f0`);
+//! - the camera (`NiCamera`): its world rotation at +0x68 (`NiAVObject::m_kWorld`, 3x3 floats row
+//!   by row), its place in the world just after (+0x8c, the translation; for the sun shadows,
+//!   `d3d9_wgpu::sun_shadow`), as `00a70080` reads both; its frustum at +0xdc (left, right, top,
+//!   bottom, near, far as floats, the orthographic byte at +0xf4), as `NiCamera::SetViewFrustum`
+//!   (`00a6faf0`) stores it;
+//! - `TES` `*011dea10`: the current interior cell at +0x34 (none outdoors; the getter `005f36f0`);
+//! - `Sky` `*011dea20`: the sun light's colour at +0x6c (the getter `0043b5d0`; the sun's update
+//!   gives it to its light); its `Sun` at +0x28 (the getter `0045cd60`), whose
 //!   directional light (+0x1c, the `NiDirectionalLight` the lit shaders take as their light 0) the
 //!   sun's update (`Sun::Update`, 00641830, `engine-fallout-env` `sun.rs`) turns: its world rotation's
 //!   column 0 (+0x68, row by row) is the way the light goes, `(-height, distance, light height)`
@@ -42,7 +45,7 @@ const SUN: u32 = 0x28;
 const SUN_ROOT: u32 = 0x04;
 const LOCAL_TRANSLATE: u32 = 0x58;
 const INTERIOR: u32 = 0x34;
-/// `TES::currentWrldspc` (JIP LN NVSE `GameData.h`): the world space the camera is in.
+/// `TES::pWorldSpace` (`TES::GetWorldSpace`, `004fd3e0`): the world space the camera is in.
 const WORLD_SPACE: u32 = 0x88;
 const SUN_COLOUR: u32 = 0x6c;
 
@@ -114,7 +117,7 @@ fn trace_light(e: &Engine, sky: Option<u32>) {
     let drawn: [Option<[f32; 3]>; 2] =
         [0x08, 0x10].map(|o| object(e, sun + o).map(|n| floats::<3>(e, n + WORLD_TRANSLATE)));
     eprintln!(
-        "nv-rs: sun light trace: hour {hour:.4?} camera {camera:.1?} disc local {local:.4?} world {world:.1?} drawn (base, quad) {drawn:.1?}; light world rotation {rotate:.4?}; moon (angle, tilt; root to mesh) {moon:.3?}"
+        "MCI: sun light trace: hour {hour:.4?} camera {camera:.1?} disc local {local:.4?} world {world:.1?} drawn (base, quad) {drawn:.1?}; light world rotation {rotate:.4?}; moon (angle, tilt; root to mesh) {moon:.3?}"
     );
 }
 

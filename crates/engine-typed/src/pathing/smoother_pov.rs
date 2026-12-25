@@ -2237,12 +2237,7 @@ fn tangent(l: Frame, k: u32) -> (u32, u32, u32) {
 /// the start is within half the radius).
 #[allow(clippy::cast_possible_truncation)] // The exe keeps the root in a float.
 fn start_inside_target(e: &mut Engine, l: Frame, target: u32) {
-    // JIP’s AI Z fix skips the store that flattens the direction.
-    let keep_height = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x006b_10a3, &[l.at(0x80)]).is_some();
-    if !keep_height {
-        e.mem.set_f32(l.at(0x78), 0.0);
-    }
+    e.mem.set_f32(l.at(0x78), 0.0);
     let length = f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_7910,

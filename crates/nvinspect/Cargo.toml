@@ -8,3 +8,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+
+# The lexer that tests/code_text.rs holds scripts/check to. No program uses it.
+[dev-dependencies]
+proc-macro2 = "1.0.107"

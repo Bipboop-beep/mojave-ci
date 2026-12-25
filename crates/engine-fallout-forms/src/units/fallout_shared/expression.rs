@@ -156,7 +156,9 @@ pub fn expression_set_error(e: &mut Engine, this: Ptr<CExpression>, code: u32) {
 /// postfix buffer with `*length` set to its length, or null after setting
 /// error 2 (operator stack full) or 5 (unbalanced). A closing parenthesis
 /// pops until it pops number 0 without checking for an empty stack, as on
-/// PC. The token buffer is 0x44 bytes, as on PC.
+/// PC. The token buffer is 0x44 bytes, and a longer token runs on past it into
+/// the stack cookie, as on PC; PC then stops at its cookie check (`00593860`),
+/// which is not translated.
 pub fn expression_to_postfix(
     e: &mut Engine,
     this: Ptr<CExpression>,
@@ -176,14 +178,11 @@ pub fn expression_to_postfix(
     e.mem.set_u8(write, b')');
     e.mem.set_u8(write + 1, 0);
     let operators = Ptr::new(base + OPERATORS);
-    // xNVSE's fix (`ExpressionParserBufferOverflowHook_1/_2`, `005935D0` and `005937DE`): the
-    // token is read into and copied from its 0x500-byte buffer, so a token longer than the stack
-    // buffer no longer overwrites the cursor and the kind after it.
-    let alt = e.expression_alt_buffer();
-    e.with_stack(0x44 + 12, |e, work| {
-        let token = if alt != 0 { Ptr::new(alt) } else { work };
-        let cursor = work.byte_add(0x44);
-        let kind = work.byte_add(0x48);
+    // Stack locals of the PC frame from EBP-0x60 to EBP: the kind (EBP-0x60), the cursor
+    // (EBP-0x54), the token buffer (EBP-0x48) and the stack cookie's word (EBP-4).
+    e.with_stack(0x60, |e, kind| {
+        let cursor = kind.byte_add(0xc);
+        let token = kind.byte_add(0x18);
         e.mem.set_u32(cursor.addr(), base + INFIX);
         let mut out = base + POSTFIX;
         e.mem.set_u8(out, 0);
@@ -328,9 +327,7 @@ pub fn expression_next_token(
         }
         if byte == b'X' {
             let opcode = i32::from(e.mem.i16(source.wrapping_add(1)));
-            // The highest opcode is the immediate `0059390A`, moved with the table by a built-in
-            // script extender (ADR-0016).
-            if (0x1000..e.script_tables().max_opcode as i32).contains(&opcode) {
+            if (0x1000..0x1280).contains(&opcode) {
                 let size = e.mem.i16(source.wrapping_add(3)).wrapping_add(5) as i32;
                 e.call(MEMCPY, &args![write, source, size]);
                 write = write.wrapping_add(size as u32);
@@ -448,11 +445,6 @@ fn idiv(dividend: i32, divisor: i32) -> (i32, i32) {
 /// zero divisor is error 4, or with `parse` replaced by the double 1.0 (an
 /// integer operand then reads that double's low word, 0). One operand
 /// must remain (error 5 otherwise).
-///
-/// Seam `005949D4`, the compiled operand's call outside parse mode (xNVSE's
-/// `ExpressionEvalRunCommandHook`), with the token's address in the
-/// expression's own bytes: an answer is the call's result, made on the
-/// script's data (`crates/nvse`).
 #[allow(clippy::too_many_arguments)] // PC receiver plus seven stack words.
 pub fn expression_eval(
     e: &mut Engine,
@@ -478,18 +470,10 @@ pub fn expression_eval(
     // 0x47 is the "skip push" flag at EBP-0x251) directly before the copy
     // of the bytes (EBP-0x250); then the current operand (EBP-0x10), the
     // copy cursor, the source position, the kind and the operand offset.
-    // With xNVSE's fix (`SafeWrite8(0x593DB6, 7)`, `SafeWrite16(0x593E5A, 0xF8B4)`: a frame
-    // 0x400 bytes larger and the token buffer at EBP-0x74C) the token buffer starts 0x4B4 bytes
-    // further down, 0x4FC bytes before the copy, so no token reaches the flag or the copy.
-    let moved = if e.expression_alt_buffer() != 0 {
-        0x4b4
-    } else {
-        0
-    };
-    e.with_stack(moved + 0x48 + 0x208 + 16 + 16, |e, frame| {
+    e.with_stack(0x48 + 0x208 + 16 + 16, |e, frame| {
         let token = frame.addr();
-        let skip_push = token + moved + 0x47;
-        let copy = token + moved + 0x48;
+        let skip_push = token + 0x47;
+        let copy = token + 0x48;
         let current = copy + 0x208;
         let cursor = current + 16;
         let position = cursor + 4;
@@ -541,21 +525,16 @@ pub fn expression_eval(
                         operand_pop(e, operands, out);
                         Operand::read(e, out.addr())
                     });
-                    if jip_double_precision(e, operator as u32, left, right, current) {
-                        // JIP's operator wrote the current operand's type byte and value.
-                        result = Operand::read(e, current);
-                    } else {
-                        match binary(e, this, operator as u32, left, right, parse, token_text) {
-                            Some(value) => {
-                                let (float, words) = value;
-                                result.set_type(float);
-                                match words {
-                                    Value::Int(v) => result.set_int(v),
-                                    Value::Float(v) => result.set_float(v),
-                                }
+                    match binary(e, this, operator as u32, left, right, parse, token_text) {
+                        Some(value) => {
+                            let (float, words) = value;
+                            result.set_type(float);
+                            match words {
+                                Value::Int(v) => result.set_int(v),
+                                Value::Float(v) => result.set_float(v),
                             }
-                            None => return 0.0,
                         }
+                        None => return 0.0,
                     }
                 }
                 result.write(e, current);
@@ -594,44 +573,22 @@ pub fn expression_eval(
                                 parse as u32
                             ],
                         );
-                    } else if !{
-                        // Seam 005949D4, this call (xNVSE's `ExpressionEvalRunCommandHook`;
-                        // words: the result's address, the offset's address, the reference,
-                        // the container, the script, the locals, the token's address in the
-                        // expression's own bytes, the copy cursor less the copy less the token's
-                        // size added to them, as xNVSE reckons it): an answer is the result of
-                        // the call made on the script's data instead of the token's copy.
-                        let at = data
-                            .addr()
-                            .wrapping_add(e.mem.u32(cursor).wrapping_sub(copy).wrapping_sub(size));
-                        let words = [
-                            current + 8,
-                            offset,
-                            reference,
-                            container,
-                            script,
-                            locals,
-                            at,
-                        ];
-                        match e.site(0x0059_49d4, &words) {
-                            Some(answer) => answer != 0,
-                            None => e
-                                .call(
-                                    0x005a_c7a0,
-                                    &args![
-                                        current + 8,
-                                        token,
-                                        offset,
-                                        reference,
-                                        container,
-                                        script,
-                                        locals,
-                                        0u32
-                                    ],
-                                )
-                                .bool(),
-                        }
-                    } {
+                    } else if !e
+                        .call(
+                            0x005a_c7a0,
+                            &args![
+                                current + 8,
+                                token,
+                                offset,
+                                reference,
+                                container,
+                                script,
+                                locals,
+                                0u32
+                            ],
+                        )
+                        .bool()
+                    {
                         expression_set_error(e, this, 5);
                         return 0.0;
                     }
@@ -675,36 +632,6 @@ pub fn expression_eval(
 enum Value {
     Int(i32),
     Float(f64),
-}
-
-/// JIP LN NVSE's `bDoublePrecision` (O8, `SetOptionalPatch(8)`, step 3.9): its `DoOperatorHook`
-/// replaces the operator switch at `0x593FBC` (the operator less 2, 0 to 12, after the exe's range
-/// test). The switch's bit is tested first; then JIP's handler gets the operator's index, the left
-/// operand's type word and value words (low, high), the right's, and the current operand's address,
-/// and writes the result there (its type byte at +0, its value at +8), as JIP writes `[EBP-0x10]`
-/// and `[EBP-8]`. True when the handler took the operator (the exe's code is then skipped).
-fn jip_double_precision(
-    e: &mut Engine,
-    operator: u32,
-    left: Operand,
-    right: Operand,
-    current: u32,
-) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::DOUBLE_PRECISION != 0
-        && e.site(
-            0x0059_3fbc,
-            &[
-                operator.wrapping_sub(2),
-                left.0[0],
-                left.0[2],
-                left.0[3],
-                right.0[0],
-                right.0[2],
-                right.0[3],
-                current,
-            ],
-        )
-        .is_some()
 }
 
 /// One binary operator of [`expression_eval`]: (double result, value), or
@@ -1081,6 +1008,8 @@ mod tests {
             (b" 7 2 ~ %", 1.0),
             (b" 7 ~ 2 %", -1.0),
             (b" 1.5 2 *", 3.0),
+            (b" 7 2.5 -", 4.5),
+            (b" 7 2.5 - 2 *", 9.0),
             (b" 1 4.0 /", 0.25),
             (b" 7.9 2 %", 1.0),
             (b" 2 3 4 * +", 14.0),
@@ -1263,46 +1192,6 @@ mod tests {
         }
     }
 
-    /// Seam 005949D4 (xNVSE's `ExpressionEvalRunCommandHook`): outside parse mode a compiled
-    /// operand's call is asked first, with the result's and the offset's addresses, the context
-    /// and the token's own address in the expression's bytes (after two spaces, `data + 2`; the
-    /// second token after a space, `data + 6`); an answer is the call's result and the operand
-    /// reader is not called on the token's copy.
-    #[test]
-    fn eval_asks_the_command_call_seam_with_the_tokens_own_address() {
-        use std::cell::RefCell;
-        thread_local! {
-            static ASKED: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-        }
-        fn answer(e: &mut Engine, w: &[u32]) -> Option<u32> {
-            ASKED.with(|a| a.borrow_mut().push(w.to_vec()));
-            e.mem.set_f64(w[0], 2.5);
-            Some(1)
-        }
-        let mut e = Engine::new();
-        table_fixture(&mut e);
-        let this = expression(&mut e);
-        let bytes = b"  s\x02\x00 s\x03\x00 +";
-        let data = e.mem.alloc(16);
-        e.mem.write(data, bytes);
-        e.register_double(0x005ac7a0, |_, _| {
-            panic!("the operand reader on the token's copy")
-        });
-        e.on_site_for_test(0x0059_49d4, answer);
-        let value = e
-            .call(
-                0x00593db0,
-                &args![this, data, 0x11u32, 0x22u32, 0x33u32, 0x44u32, 11i32, 0u8],
-            )
-            .f64();
-        assert_eq!(value, 5.0);
-        let asked = ASKED.with(|a| a.borrow().clone());
-        assert_eq!(asked.len(), 2);
-        for (words, at) in asked.iter().zip([data + 2, data + 6]) {
-            assert_eq!(&words[2..], &[0x11, 0x22, 0x33, 0x44, at]);
-        }
-    }
-
     #[test]
     fn eval_a_failed_operand_read_is_error_five_outside_parse_mode() {
         let mut e = Engine::new();
@@ -1334,96 +1223,6 @@ mod tests {
         let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
         assert_eq!(e.call(0x00593db0, &words).f64(), 0.0);
         assert_eq!(e.get(this, CExpression::m_ExpressionError), 5);
-    }
-
-    /// With xNVSE's fix (a built-in extender set the token buffer: `SafeWrite8(0x593DB6, 7)`,
-    /// `SafeWrite16(0x593E5A, 0xF8B4)`) the token buffer lies 0x4B4 bytes further from the copy
-    /// of the bytes, so the same 72-byte token is pushed and its value read; tokens up to the
-    /// new room (0x4FB bytes before the flag) leave the flag alone.
-    #[test]
-    fn eval_a_long_token_with_xnvses_buffer_is_pushed() {
-        let mut e = Engine::new();
-        table_fixture(&mut e);
-        let this = expression(&mut e);
-        let alt = e.mem.alloc(0x500);
-        e.set_expression_alt_buffer(alt);
-        let mut bytes = vec![b' ', b'X', 0x00, 0x10, 67, 0];
-        bytes.extend([7u8; 67]);
-        let data = e.mem.alloc(bytes.len() as u32);
-        e.mem.write(data, &bytes);
-        e.register_double(0x005ac7a0, |e, a| {
-            e.mem.set_f64(a[0], 2.5);
-            1u32.into_ret()
-        });
-        let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
-        assert_eq!(e.call(0x00593db0, &words).f64(), 2.5);
-        assert_eq!(e.get(this, CExpression::m_ExpressionError), 0);
-        // Eval's token buffer is its own frame's, not the conversion's buffer.
-        assert!(e.mem.bytes(alt, 0x500).iter().all(|&b| b == 0));
-        // A token as long as the bytes allow (0x1FF bytes of a 0x200-byte expression) is
-        // pushed too, and the token buffer lies exactly 0x4FC bytes before the copy (its
-        // operand slot is 0x208 bytes after the copy): xNVSE's token buffer at EBP-0x74C
-        // against the copy at EBP-0x250.
-        thread_local! {
-            static SEEN: std::cell::Cell<(u32, u32)> = const { std::cell::Cell::new((0, 0)) };
-        }
-        let mut bytes = vec![b' ', b'X', 0x00, 0x10, 0xfa, 0x01];
-        bytes.extend([7u8; 0x1fa]);
-        assert_eq!(bytes.len(), 0x200);
-        let data = e.mem.alloc(bytes.len() as u32);
-        e.mem.write(data, &bytes);
-        e.register_double(0x005ac7a0, |e, a| {
-            SEEN.with(|s| s.set((a[0], a[1])));
-            e.mem.set_f64(a[0], 4.5);
-            1u32.into_ret()
-        });
-        let words = args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8];
-        assert_eq!(e.call(0x00593db0, &words).f64(), 4.5);
-        assert_eq!(e.get(this, CExpression::m_ExpressionError), 0);
-        let (operand, token) = SEEN.with(std::cell::Cell::get);
-        let copy = operand - 8 - 0x208;
-        assert_eq!(copy - token, 0x4fc);
-        // The token went there (its first byte is overwritten by the end of the reading).
-        assert_eq!(e.mem.bytes(token + 1, 5), bytes[2..7]);
-    }
-
-    /// The infix-to-postfix conversion with xNVSE's buffer reads its tokens into that buffer:
-    /// a quoted string of 0x50 bytes (past the 0x44-byte stack buffer, whose overflow reaches the
-    /// cursor) is copied through whole and the conversion ends normally.
-    #[test]
-    fn postfix_reads_tokens_into_xnvses_buffer() {
-        let run = |fix: bool, infix: &[u8]| {
-            let mut e = Engine::new();
-            table_fixture(&mut e);
-            let this = expression(&mut e);
-            let alt = e.mem.alloc(0x500);
-            if fix {
-                e.set_expression_alt_buffer(alt);
-            }
-            let text = e.mem.alloc(infix.len() as u32 + 1);
-            e.mem.write(text, infix);
-            let length = e.mem.alloc(4);
-            e.mem.set_u32(length, infix.len() as u32);
-            let out = e.call(0x00593500, &args![this, text, length]).u32();
-            let postfix = e.mem.bytes(out, e.mem.u32(length));
-            (out, postfix, e.mem.bytes(alt, 0x51))
-        };
-        let mut infix = b"\"".to_vec();
-        infix.extend([b'a'; 0x4e]);
-        infix.extend(b"\"+1");
-        let (out, postfix, token) = run(true, &infix);
-        assert_ne!(out, 0);
-        let mut want = b" ".to_vec();
-        want.extend_from_slice(&infix[..0x50]);
-        want.extend(b" 1 +");
-        assert_eq!(postfix, want);
-        // The string went through the buffer: its bytes past the later, shorter tokens remain.
-        assert_eq!(&token[2..0x50], &infix[2..0x50]);
-        // Without the fix the buffer is not used (a short expression: a long token would overrun
-        // the stack buffer into the cursor, as on PC).
-        let (_, postfix, token) = run(false, b"1+2");
-        assert_eq!(postfix, b" 1 2 +");
-        assert!(token.iter().all(|&b| b == 0));
     }
 
     #[test]
@@ -1514,6 +1313,27 @@ mod tests {
                 [b"(", *infix, b")"].concat()
             );
         }
+    }
+
+    /// A token past the 0x44-byte buffer runs away from the cursor and the kind, which lie below
+    /// it: the text is read on to its end (the stack cookie it hits on PC is not translated).
+    #[test]
+    fn postfix_a_long_token_leaves_the_cursor_and_the_kind_alone() {
+        let mut e = Engine::new();
+        table_fixture(&mut e);
+        let this = expression(&mut e);
+        let name = [b'a'; 0x50];
+        let infix = [&name[..], b"+1"].concat();
+        let text = e.mem.alloc(infix.len() as u32);
+        e.mem.write(text, &infix);
+        let length = e.mem.alloc(4);
+        e.mem.set_u32(length, infix.len() as u32);
+        let out = e.call(0x00593500, &args![this, text, length]).u32();
+        assert_eq!(out, this.addr() + POSTFIX);
+        assert_eq!(
+            e.mem.bytes(out, e.mem.u32(length)),
+            [b" ", &name[..], b" 1 +"].concat()
+        );
     }
 
     #[test]
@@ -1682,148 +1502,5 @@ mod tests {
             assert_eq!(e.call(address, &[block + 4]).u32(), block + 4);
             assert_eq!(e.mem.bytes(block, size + 8), expected);
         }
-    }
-
-    // ---- JIP LN NVSE's O8 seam (0x593FBC) ----
-
-    use engine_core::extend::jip_patches;
-    use std::cell::RefCell;
-
-    thread_local! {
-        static O8_SEEN: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-    }
-
-    fn o8_seen() -> Vec<Vec<u32>> {
-        O8_SEEN.with(|s| s.borrow().clone())
-    }
-
-    /// A test handler: notes its words; for `-` (index 8) writes the double 0.75 with type 1 into
-    /// the current operand and takes the operator, any other operator is left to the exe.
-    fn o8_takes_minus(e: &mut Engine, a: &[u32]) -> Option<u32> {
-        O8_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        if a[0] != 8 {
-            return None;
-        }
-        e.mem.set_u8(a[7], 1);
-        e.mem.set_f64(a[7] + 8, 0.75);
-        Some(1)
-    }
-
-    /// A test handler that only notes its words.
-    fn o8_none(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        O8_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        None
-    }
-
-    /// `eval` with the word `word` and `handler` at the seam: (value bits, error, words seen).
-    fn eval_o8(
-        bytes: &[u8],
-        word: u32,
-        handler: fn(&mut Engine, &[u32]) -> Option<u32>,
-    ) -> (u64, u32, Vec<Vec<u32>>) {
-        O8_SEEN.with(|s| s.borrow_mut().clear());
-        let mut e = Engine::new();
-        table_fixture(&mut e);
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x0059_3fbc, handler);
-        let this = expression(&mut e);
-        let data = e.mem.alloc(bytes.len() as u32 + 1);
-        e.mem.write(data, bytes);
-        let value = e
-            .call(
-                0x00593db0,
-                &args![this, data, 0u32, 0u32, 0u32, 1u32, bytes.len() as i32, 0u8],
-            )
-            .f64();
-        (
-            value.to_bits(),
-            e.get(this, CExpression::m_ExpressionError),
-            o8_seen(),
-        )
-    }
-
-    const O8_ON: u32 = jip_patches::INSTALLED | jip_patches::FIXES | jip_patches::DOUBLE_PRECISION;
-
-    /// Not installed, or installed with the fixes but `bDoublePrecision` off: the seam is not
-    /// asked and the exe's operators run (7 - 2.5 = 4.5; 7 / 0 is error 4).
-    #[test]
-    fn jip_o8_off_never_asks() {
-        for word in [0, jip_patches::INSTALLED | jip_patches::FIXES] {
-            let (bits, error, seen) = eval_o8(b" 7 2.5 -", word, o8_takes_minus);
-            assert_eq!((f64::from_bits(bits), error), (4.5, 0), "{word:x}");
-            assert!(seen.is_empty(), "{word:x}");
-            let (bits, error, seen) = eval_o8(b" 7 0 /", word, o8_takes_minus);
-            assert_eq!((bits, error), (0, 4), "{word:x}");
-            assert!(seen.is_empty(), "{word:x}");
-        }
-    }
-
-    /// On: the seam gets the index (`-` is 8), the left operand's type word and value words (the
-    /// integer 7: type 0, 7, the high word 0 the current operand had), the right's (the double 2.5:
-    /// type 1, 0, 0x40040000) and the current operand's address; the handler's type and value are
-    /// the result (0.75, where the exe gives 4.5).
-    #[test]
-    fn jip_o8_on_passes_every_word_and_uses_the_answer() {
-        let (bits, error, seen) = eval_o8(b" 7 2.5 -", O8_ON, o8_takes_minus);
-        assert_eq!((f64::from_bits(bits), error), (0.75, 0));
-        assert_eq!(seen.len(), 1);
-        let w = &seen[0];
-        assert_eq!(w[..7], [8, 0, 7, 0, 1, 0, 0x4004_0000]);
-        assert_ne!(w[7], 0, "the current operand's address");
-        // Swapped operands: the left is the double.
-        let (_, _, seen) = eval_o8(b" 2.5 7 -", O8_ON, o8_takes_minus);
-        // The integer 7 parsed over the 2.5 keeps its high word (0x40040000), as the frame does.
-        assert_eq!(seen[0][..7], [8, 1, 0, 0x4004_0000, 0, 7, 0x4004_0000]);
-    }
-
-    /// The index of each operator (its number less 2) and the operands' order.
-    #[test]
-    fn jip_o8_indexes_every_operator() {
-        let ops: [(&[u8], u32); 13] = [
-            (b"&&", 0),
-            (b"||", 1),
-            (b"<=", 2),
-            (b"<", 3),
-            (b">=", 4),
-            (b">", 5),
-            (b"==", 6),
-            (b"!=", 7),
-            (b"-", 8),
-            (b"+", 9),
-            (b"*", 10),
-            (b"/", 11),
-            (b"%", 12),
-        ];
-        for (text, index) in ops {
-            let bytes = [b" 9 4 ".as_slice(), text].concat();
-            let (_, _, seen) = eval_o8(&bytes, O8_ON, o8_none);
-            assert_eq!(seen.len(), 1, "{}", String::from_utf8_lossy(text));
-            assert_eq!(seen[0][..7], [index, 0, 9, 0, 0, 4, 0]);
-        }
-        // Unary minus is not an operator of the switch.
-        let (_, _, seen) = eval_o8(b" 9 ~", O8_ON, o8_none);
-        assert!(seen.is_empty());
-    }
-
-    /// An answer of none keeps the exe's operator (4.5; 7 / 0 error 4), asked once each.
-    #[test]
-    fn jip_o8_none_keeps_the_exes_operator() {
-        let (bits, error, seen) = eval_o8(b" 7 2.5 -", O8_ON, o8_none);
-        assert_eq!((f64::from_bits(bits), error), (4.5, 0));
-        assert_eq!(seen.len(), 1);
-        let (bits, error, seen) = eval_o8(b" 7 0 /", O8_ON, o8_none);
-        assert_eq!((bits, error), (0, 4));
-        assert_eq!(seen.len(), 1);
-    }
-
-    /// After JIP's operator the result is pushed and the evaluation goes on: (7 - 2.5) * 2 with
-    /// JIP's 0.75 for the `-` and the exe's `*` gives 1.5.
-    #[test]
-    fn jip_o8_result_is_pushed_and_used_by_the_next_operator() {
-        let (bits, error, seen) = eval_o8(b" 7 2.5 - 2 *", O8_ON, o8_takes_minus);
-        assert_eq!((f64::from_bits(bits), error), (1.5, 0));
-        assert_eq!(seen.len(), 2);
-        // The 2 parsed over JIP's 0.75 keeps its high word.
-        assert_eq!(seen[1][..7], [10, 1, 0, 0x3fe8_0000, 0, 2, 0x3fe8_0000]);
     }
 }

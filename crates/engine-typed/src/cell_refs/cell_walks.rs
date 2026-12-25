@@ -7,8 +7,7 @@
 //!
 //! **Native.** Every call the exe makes stays, in its order. Read in place: the cell's list
 //! (`009604f0`, +0xac), a form's type (`00401170`, the byte at +4) and a reference's extra data
-//! list (`005d43c0`, +0x44). The JIP LN extender's three sites in `0054df30` stay where the exe's
-//! code is patched.
+//! list (`005d43c0`, +0x44).
 //!
 //! **Floats.** The ranges' limits are compared with the double `FLT_MAX` at `010231b0` as the x87
 //! does (`FCOMP qword`, `test ah, 0x44`: a NaN limit counts as set) and handed on through `FLD` /
@@ -119,10 +118,6 @@ const RESETTABLE_PART: u32 = 0x3c;
 const RESETTABLE_SLOT: u32 = 4;
 /// The flag `Script::SetActionFlag` gives every reference at the end.
 const ACTION_FLAG_RESET: u32 = 0x8000_0000;
-/// JIP LN's sites in the reattach check.
-const SITE_RESPAWN_EXTRA_LIST: u32 = 0x0054_e2a4;
-const SITE_KEEP_ASH_PILE: u32 = 0x0054_e421;
-const SITE_CLEAR_ASH_PILES: u32 = 0x0054_e4e1;
 /// The marker base form (a global), the player (a global), the reference's constructor and size,
 /// the reference's base form set and the cell's `AddReference`. The owner set (`00567ad0`) is
 /// this family's.
@@ -931,13 +926,12 @@ fn mark_persistent(e: &mut Engine, this: u32, now: u32) {
 }
 
 /// The actor's dropped items (`ExtraDroppedItemList`) cleared one by one (each one's own dropper
-/// cleared, the item deleted unless slot 0x160 says it is), then the list removed. `list` is the
-/// extra data list the dropped item list is read from.
-fn clear_dropped_items(e: &mut Engine, actor: u32, list: u32) {
+/// cleared, the item deleted unless slot 0x160 says it is), then the list removed.
+fn clear_dropped_items(e: &mut Engine, actor: u32) {
     let dropped = typed_call!(
         extra_data::FAMILY,
         0x0041_df90,
-        extra_data::links::dropped_item_list(e, list)
+        extra_data::links::dropped_item_list(e, extra_list(actor))
     );
     if dropped == 0 {
         return;
@@ -984,14 +978,7 @@ fn may_go(e: &mut Engine, item: u32) -> bool {
 /// the cell holds.
 fn respawn(e: &mut Engine, cell: u32, actor: u32) {
     e.vcall(actor, SLOT_ACTOR_RESURRECT, &args![1u32, 0u32, 0u32]);
-    // JIP LN's `bNPCWeaponMods` answers the actor's extra data list in place of `005d43c0`.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::NPC_WEAPON_MODS != 0 {
-        e.site(SITE_RESPAWN_EXTRA_LIST, &[actor])
-    } else {
-        None
-    };
-    let list = jip.unwrap_or_else(|| extra_list(actor));
-    clear_dropped_items(e, actor, list);
+    clear_dropped_items(e, actor);
     e.with_stack(VECTOR_SIZE, |e, placed| {
         e.vcall(actor, SLOT_START_POSITION, &args![placed]);
         let back = e.vcall(actor, SLOT_START_CELL, &args![]).u32() == cell || {
@@ -1033,8 +1020,7 @@ fn respawn(e: &mut Engine, cell: u32, actor: u32) {
     });
 }
 
-/// An actor slot 0x22c says goes: deleted with its ash pile (unless JIP LN keeps the pile), and
-/// its dropped items cleared.
+/// An actor slot 0x22c says goes: deleted with its ash pile, and its dropped items cleared.
 fn delete_actor(e: &mut Engine, actor: u32) {
     if may_go(e, actor) {
         typed_call!(
@@ -1042,33 +1028,25 @@ fn delete_actor(e: &mut Engine, actor: u32) {
             0x0057_2270,
             crate::refr_3d::queries::tes_object_refr_mark_as_deleted(e, crate::word_as(actor))
         );
-        let keep_ash_pile = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-            && e.site(SITE_KEEP_ASH_PILE, &[actor]).is_some();
-        if !keep_ash_pile {
-            let ash = typed_call!(
-                extra_data::FAMILY,
-                0x0041_e310,
-                extra_data::links::ash_pile_ref(e, extra_list(actor))
+        let ash = typed_call!(
+            extra_data::FAMILY,
+            0x0041_e310,
+            extra_data::links::ash_pile_ref(e, extra_list(actor))
+        );
+        if ash != 0 {
+            typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_2270,
+                crate::refr_3d::queries::tes_object_refr_mark_as_deleted(e, crate::word_as(ash))
             );
-            if ash != 0 {
-                typed_call!(
-                    crate::refr_3d::FAMILY,
-                    0x0057_2270,
-                    crate::refr_3d::queries::tes_object_refr_mark_as_deleted(
-                        e,
-                        crate::word_as(ash)
-                    )
-                );
-            }
         }
     }
-    clear_dropped_items(e, actor, extra_list(actor));
+    clear_dropped_items(e, actor);
 }
 
 /// A reference that is no actor, by its base form's type: a container that respawns is made non
-/// persistent and locked again when its changes are not empty; with JIP LN's fixes its ash pile
-/// handler takes every other type; a type 0x1d form with flag `0x20` may be reset (slot 0xc4(0)); a
-/// type 0x26 one is emptied.
+/// persistent and locked again when its changes are not empty; a type 0x1d form with flag `0x20`
+/// may be reset (slot 0xc4(0)); a type 0x26 one is emptied.
 fn reset_object(e: &mut Engine, item: u32) {
     let base = base_form(e, item);
     let kind = form_type(e, base);
@@ -1094,10 +1072,6 @@ fn reset_object(e: &mut Engine, item: u32) {
                 }
             }
         }
-    } else if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(SITE_CLEAR_ASH_PILES, &[item, base]).is_some()
-    {
-        // JIP LN's ash pile handler replaces the type tests and goes on past them.
     } else if kind == FORM_TYPE_RESETTABLE {
         if form_flag_20(e, item)
             && !typed_call!(
@@ -1153,8 +1127,7 @@ struct Detach {
 /// Otherwise the game time (`00867e30`) against the encounter zone's delay decides, and every
 /// reference is reset as its kind asks; each gets its action list set up again
 /// (`Script::InitActionList`, `SetActionFlag(0x80000000)`) and the detach time is cleared
-/// (`00546b10(0, 0)`). JIP LN's sites: the respawned actor's extra list (`0054e2a4`), the ash pile
-/// kept (`0054e421`) and the ash piles' handler (`0054e4e1`).
+/// (`00546b10(0, 0)`).
 pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
     if typed_call!(

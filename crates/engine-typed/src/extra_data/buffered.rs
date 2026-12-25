@@ -11,10 +11,6 @@
 //! +0x24 (`007037c0`), the store of a payload word (`0041fd00`) and a created form's id
 //! (`00469860`). The buffer's reads and writes, the other units' savers, loaders and constructors
 //! are called by address; the list's own setters, getters and constructors are typed calls.
-//!
-//! **Extenders.** JIP LN NVSE puts its own arm for type 0x27 into both jump tables (`0x427F30` in
-//! the save, `0x42C328` in the load) while JIP is installed: each runs as an `e.site` where the
-//! translation has it.
 
 use super::{
     access, arrays, cell_data, classes, first_of_kind, followers, head_of, kind_of, links,
@@ -24,7 +20,6 @@ use super::{
 use crate::crt::low_byte;
 use crate::magic::{self, magic_target};
 use crate::{cell_refs, forms, save};
-use engine_core::extend::jip_patches;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
@@ -410,13 +405,6 @@ pub fn save_game_buffered(e: &mut Engine, this: u32, buffer: u32) {
 /// One extra data's payload in [`save_game_buffered`] (the address table at `00427ef0`, indexed by
 /// the bytes at `00427fe4`).
 fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
-    // JIP LN NVSE's arm for type 0x27 (`SafeWrite32(0x427F30, ...)`) while JIP is installed.
-    if e.jip_patches() & jip_patches::INSTALLED != 0
-        && kind == 0x27
-        && e.site(0x0042_7f30, &[buffer, extra]).is_some()
-    {
-        return;
-    }
     let at = |offset: u32| extra.wrapping_add(offset);
     match kind {
         0x16 | 0x3e | 0x90 | 0x91 | 0x1f => {}
@@ -1057,13 +1045,6 @@ fn load_payload(
     marks: &[u8; 0x93],
     kind: u8,
 ) {
-    // JIP LN NVSE's arm for type 0x27 (`SafeWrite32(0x42C328, ...)`) while JIP is installed.
-    if e.jip_patches() & jip_patches::INSTALLED != 0
-        && kind == 0x27
-        && e.site(0x0042_c328, &[this, buffer]).is_some()
-    {
-        return;
-    }
     match kind {
         0x16 => typed_call!(FAMILY, 0x0041_aa20, setters::set_worn(e, this, true, false)),
         0x3e => typed_call!(

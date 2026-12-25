@@ -395,49 +395,13 @@ pub fn hit_data_initialize_explosion_data(
     e.inline_helper().call(0x009b_73d0, &args![hit]);
 }
 
-/// The minimum damage store in [`hit_data_reduce_damage`] (`0x9B6335`). JIP LN NVSE's G77 (JIP's own:
-/// in whenever JIP is installed) does the same compare and store in SSE and marks the hit
-/// armour-penetrated (`uiFlags` bit 31): the seam is asked with the hit where the store happens.
-/// With the word's `INSTALLED` bit clear: one load, nothing asked.
-#[inline]
-fn armor_penetrated_seam(e: &mut Engine, this: Ptr<HitData>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x009b_6335, &[this.addr()]);
-    }
-}
-
-/// `HitData::ReduceDamage`'s address: the translations call it by address, so a wrap there (JIP
-/// LN NVSE's O1, `CalculateHitDamageHook`) runs for every caller.
+/// `HitData::ReduceDamage`'s address.
 const HIT_DATA_REDUCE_DAMAGE: u32 = 0x009b_5a30;
 
 /// `ReduceDamage(ignore_block)` on `hit`, called by address (thiscall, `RET 4`).
 #[inline]
 fn reduce_damage(e: &mut Engine, hit: Ptr<HitData>, ignore_block: u32) {
     e.call(HIT_DATA_REDUCE_DAMAGE, &args![hit, ignore_block]);
-}
-
-/// The `ReduceDamage` calls JIP LN NVSE's O1 (`bIgnoreDTDRFix`) defers to `SetTargetedLimb` by
-/// their return addresses (`0x9B5628` after the call at `0x9B5623` in `InitializeHitData_ov3`,
-/// `0x9B5707` after `0x9B5702` in `_ov4`): with the switch's bit set the seam at the call is
-/// asked with the hit and the call's word, and an answer means the call is deferred (not made).
-/// With the bit clear: one load, false (the call is made).
-#[inline]
-fn reduce_damage_deferred(e: &mut Engine, site: u32, hit: Ptr<HitData>, ignore_block: u32) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::IGNORE_DTDR_FIX != 0
-        && e.site(site, &[hit.addr(), ignore_block]).is_some()
-}
-
-/// The limb step of [`hit_data_set_targeted_limb`] at `0x9B6E81`. JIP LN NVSE's G116
-/// (`SetHitLocationHook`, a fix) replaces it up to `0x9B6EC4`: it runs a deferred
-/// `CalculateHitDamage` and does the limb 0xE move itself; the seam is asked with the hit and
-/// answers 1 when the limb was 0xE (nothing more to do), 0 otherwise (the part step goes on).
-/// With the word's `FIXES` bit clear: one load, `None` (the translation's own limb 0xE step).
-#[inline]
-fn hit_location_seam(e: &mut Engine, hit: Ptr<HitData>) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        return e.site(0x009b_6e81, &[hit.addr()]);
-    }
-    None
 }
 
 // Translated from 009b5a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -807,7 +771,6 @@ fn reduce_damage_finish(
     }
     let damage = e.get(this, HitData::fHealthDamage);
     if fpu_compare(x87_load32(minimum), x87_load32(damage)) & 0x41 == 0 {
-        armor_penetrated_seam(e, this);
         e.set(this, HitData::fHealthDamage, x87_quiet_bits(minimum));
         reduce_damage_marker(e, this, marker);
         let aggressor = e.get(this, HitData::pAggressor);
@@ -1454,9 +1417,7 @@ pub fn hit_data_initialize_hit_data_ov3(
             e.set(hit, HitData::fHealthDamage, damage);
         }
         e.call(0x009b_7060, &args![hit]);
-        if !reduce_damage_deferred(e, 0x009b_5623, hit, 0) {
-            reduce_damage(e, hit, 0);
-        }
+        reduce_damage(e, hit, 0);
     }
     e.call(0x009b_6620, &args![hit, 0u32]);
     if counts {
@@ -1664,9 +1625,7 @@ pub fn hit_data_initialize_hit_data_ov4(
     let damage = e.get(hit, HitData::fHealthDamage);
     e.set(hit, HitData::fTotalDamage, x87_quiet_bits(damage));
     e.call(0x009b_7060, &args![hit]);
-    if !reduce_damage_deferred(e, 0x009b_5702, hit, 1) {
-        reduce_damage(e, hit, 1);
-    }
+    reduce_damage(e, hit, 1);
     e.call(0x009b_6620, &args![hit, projectile]);
     e.call(0x009b_73d0, &args![hit]);
 }
@@ -2103,16 +2062,9 @@ fn pick_limb(e: &mut Engine, hit: Ptr<HitData>, parts: u32, random: Ptr, ebp: u3
 
 /// The damage part of [`hit_data_set_targeted_limb`].
 fn apply_limb(e: &mut Engine, hit: Ptr<HitData>, part: u32) {
-    match hit_location_seam(e, hit) {
-        Some(0) => {}
-        Some(_) => return,
-        None => {
-            if limb_0xe_step(e, hit) {
-                return;
-            }
-        }
+    if !limb_0xe_step(e, hit) {
+        apply_part(e, hit, part);
     }
-    apply_part(e, hit, part);
 }
 
 /// The exe's limb 0xE step (`0x9B6E81` to `0x9B6EBF`): true when it ran.
@@ -3100,7 +3052,7 @@ mod n026_tests {
             &args![hit, aggressor, target, 0x0d00_0000u32, 0x0e00_0000u32],
         );
         let log = e.call_log.take().unwrap();
-        // `ReduceDamage(1)` by address (JIP LN NVSE not installed: not deferred).
+        // `ReduceDamage(1)` by address.
         assert_eq!(calls(&log, 0x009b_5a30), vec![vec![hit.addr(), 1]]);
         assert_eq!(e.get(hit, HitData::pWeapon), 0x0c00_0000);
         assert_eq!(f(e.get(hit, HitData::fWeaponHealth)), 0.75);
@@ -3127,19 +3079,14 @@ mod n026_tests {
     }
 
     fn melee(world: Melee) -> (Engine, Ptr<HitData>, Logged) {
-        melee_with(world, false, |_| {})
+        melee_on(world, false)
     }
 
     /// [`melee`] on a `character` target (immune, so the critical strike, the exe's
     /// `ReduceDamage` and the outcome stop at once; `SetTargetedLimb` finds no body part data and
     /// no projectile impact, and its limb step sees the hit's limb 0xE with
-    /// `fVATSTargetedLimbDamageMult` 1.5), `before` done to the engine just before the call (seam
-    /// handlers).
-    fn melee_with(
-        world: Melee,
-        character: bool,
-        before: fn(&mut Engine),
-    ) -> (Engine, Ptr<HitData>, Logged) {
+    /// `fVATSTargetedLimbDamageMult` 1.5).
+    fn melee_on(world: Melee, character: bool) -> (Engine, Ptr<HitData>, Logged) {
         let mut e = Engine::new();
         settings(&mut e);
         let player = e.mem.alloc(0x200);
@@ -3214,7 +3161,6 @@ mod n026_tests {
         if character {
             e.set(hit, HitData::eDamageLimb, 0xe);
         }
-        before(&mut e);
         let item = if world.item { 0x0600_0000u32 } else { 0 };
         e.call_log = Some(vec![]);
         if world.projectile != 0 {
@@ -3256,7 +3202,7 @@ mod n026_tests {
         assert_eq!(e.get(hit, HitData::fHealthDamage), expected);
         assert_eq!(f(e.get(hit, HitData::fDamageToWeapon)), 3.0);
         assert!(calls(&log, 0x0088_5d70).is_empty());
-        // `ReduceDamage(0)` by address (JIP LN NVSE not installed: not deferred).
+        // `ReduceDamage(0)` by address.
         assert_eq!(calls(&log, 0x009b_5a30), vec![vec![hit.addr(), 0]]);
     }
 
@@ -3334,7 +3280,7 @@ mod n026_tests {
         assert_eq!(f(e.get(hit, HitData::fHealthDamage)), 8.0);
     }
 
-    /// An unarmed VATS hit (damage 7 x 2) on a character, as [`melee_with`] makes it.
+    /// An unarmed VATS hit (damage 7 x 2) on a character, as [`melee_on`] makes it.
     fn unarmed_vats() -> Melee {
         Melee {
             item: false,
@@ -3365,13 +3311,12 @@ mod n026_tests {
             .unwrap_or_else(|| panic!("{addr:08x} not called"))
     }
 
-    /// JIP LN NVSE not installed: `_ov3` (word 0) and `_ov4` (word 1) call `ReduceDamage` by
-    /// address before `SetTargetedLimb` (its first call `004181e0`), so on a character the limb
-    /// 0xE step moves the reduced health damage (an immune target's: 0), not the raw 14 or 5.
+    /// `_ov3` (word 0) and `_ov4` (word 1) call `ReduceDamage` by address before `SetTargetedLimb`
+    /// (its first call `004181e0`), so on a character the limb 0xE step moves the reduced health
+    /// damage (an immune target's: 0), not the raw 14 or 5.
     #[test]
-    fn o1_ov3_and_ov4_reduce_before_the_limb_step_with_jip_off() {
-        let (mut e, hit, log) = melee_with(unarmed_vats(), true, |_| {});
-        assert_eq!(e.jip_patches(), 0);
+    fn ov3_and_ov4_reduce_before_the_limb_step() {
+        let (mut e, hit, log) = melee_on(unarmed_vats(), true);
         assert_eq!(calls(&log, 0x009b_5a30), vec![vec![hit.addr(), 0]]);
         assert!(first(&log, 0x009b_5a30) < first(&log, 0x0041_81e0));
         assert_eq!(
@@ -3394,52 +3339,6 @@ mod n026_tests {
             (0, 0),
             "ov4"
         );
-    }
-
-    /// Where the deferral handlers below log the hit and the word they were asked with: one
-    /// pair per site.
-    const ASKED_AT: u32 = 0x0b80_0000;
-
-    /// Handlers at the two deferral sites that log, each its own pair, and answer nothing (the
-    /// call is made), with the word's `bIgnoreDTDRFix` bit set.
-    fn deferral_logs(e: &mut Engine) {
-        use engine_core::extend::{jip_patches, Owner, SiteSlot};
-        e.map(ASKED_AT, 0x1000);
-        e.set_jip_patches(jip_patches::FIXES | jip_patches::IGNORE_DTDR_FIX);
-        e.on_site(SiteSlot::new(Owner::Jip, 0x009b_5623), |e, a| {
-            e.mem.set_u32(ASKED_AT, a[0]);
-            e.mem.set_u32(ASKED_AT + 4, a[1]);
-            None
-        });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x009b_5702), |e, a| {
-            e.mem.set_u32(ASKED_AT + 8, a[0]);
-            e.mem.set_u32(ASKED_AT + 12, a[1]);
-            None
-        });
-    }
-
-    /// Each deferral seam is asked at its own call's address: `_ov3` at `0x9B5623` with word 0,
-    /// `_ov4` at `0x9B5702` with word 1 (JIP tells them apart by their return addresses).
-    #[test]
-    fn o1_each_deferral_site_by_its_address() {
-        let (mut e, hit, _) = melee_with(
-            Melee {
-                command: None,
-                ..unarmed_vats()
-            },
-            false,
-            deferral_logs,
-        );
-        let asked = |e: &Engine| {
-            (0..4)
-                .map(|i| e.mem.u32(ASKED_AT + 4 * i))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(asked(&e), vec![hit.addr(), 0, 0, 0], "ov3");
-        e.mem.set_u32(ASKED_AT, 0);
-        let target = e.get(hit, HitData::pTarget);
-        let (hit, _) = projectile_hit(&mut e, target);
-        assert_eq!(asked(&e), vec![0, 0, hit.addr(), 1], "ov4");
     }
 
     #[test]
@@ -3835,8 +3734,61 @@ mod n026_tests {
         assert_eq!(calls(&log, 0x0043_d450).len(), 2);
         assert_eq!(calls(&log, LIMB_FOR_NODE)[0][0], target);
     }
-}
 
-#[cfg(test)]
-#[path = "hitdata_gc_tests.rs"]
-mod gc_tests;
+    /// The end of `ReduceDamage` raises a damage below the minimum to it; a damage at or above
+    /// the minimum, or a NaN, is left as it is.
+    #[test]
+    fn reduce_damage_finish_raises_to_the_minimum() {
+        let mut e = Engine::new();
+        settings(&mut e);
+        let player = e.mem.alloc(0x200);
+        e.set_global(PLAYER_011DEA3C, player);
+        e.map(ZERO_01012060 & !0xfff, 0x1000);
+        e.register(0x0040_ebd0, |_, _| Ret::default());
+        let hit = e.new_object::<HitData>();
+        for (damage, left) in [
+            (5.0f32, 8.0f32),
+            (9.0, 9.0),
+            (8.0, 8.0),
+            (f32::NAN, f32::NAN),
+        ] {
+            e.set(hit, HitData::fHealthDamage, damage.to_bits());
+            reduce_damage_finish(&mut e, hit, 8.0f32.to_bits(), 0, false);
+            assert_eq!(
+                e.get(hit, HitData::fHealthDamage),
+                left.to_bits(),
+                "{damage}"
+            );
+        }
+    }
+
+    /// A hit on limb 0xE moves the health damage to the limb's damage, whatever limb the body
+    /// part has; another hit takes the part's limb and leaves the health damage.
+    #[test]
+    fn the_limb_step_moves_the_damage_of_a_hit_on_limb_0xe() {
+        let run = |limb: u32| {
+            let mut e = Engine::new();
+            settings(&mut e);
+            let target = make_target(&mut e, false, &[(0x360, word(0))]);
+            e.register(BODY_PART_LIMB, |_, a| {
+                assert_eq!(a[0], 0x5150);
+                7u32.into_ret()
+            });
+            e.register(0x0064_7a30, |_, _| st0(f64::from(3.3f32)));
+            e.register(0x0063_9b20, |_, _| st0(1.0));
+            let hit = e.new_object::<HitData>();
+            e.set(hit, HitData::pTarget, target);
+            e.set(hit, HitData::eDamageLimb, limb);
+            e.set(hit, HitData::fHealthDamage, 8.5f32.to_bits());
+            e.set(hit, HitData::fTargetedLimbDamage, 1.25f32.to_bits());
+            apply_limb(&mut e, hit, 0x5150);
+            (
+                f(e.get(hit, HitData::fHealthDamage)),
+                f(e.get(hit, HitData::fTargetedLimbDamage)),
+                e.get(hit, HitData::eDamageLimb),
+            )
+        };
+        assert_eq!(run(0xe), (0.0, 8.5, 0xe));
+        assert_eq!(run(u32::MAX), (8.5, 3.3, 7));
+    }
+}

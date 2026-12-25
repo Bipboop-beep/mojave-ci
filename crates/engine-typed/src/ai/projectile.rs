@@ -322,30 +322,6 @@ pub fn fn_009c3e10(e: &mut Engine, this: Ptr<Projectile>) {
     );
 }
 
-/// The projectile's start in the world (`009bda10`) at `0x9BDC92`: its light made (`009c3d90`, by address). JIP LN
-/// NVSE's G95 (group GK's row and handler, a fix row: the call becomes `AddProjectileLightHook`) answers the seam
-/// with the projectile and makes one of JIP's point lights instead; one load while JIP's fixes are not in.
-fn make_light(e: &mut Engine, this: Ptr<Projectile>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x009b_dc92, &[this.addr()]).is_some()
-    {
-        return;
-    }
-    typed_call!(FAMILY, 0x009c_3d90, fn_009c3d90(e, this));
-}
-
-/// The projectile's destructor (`009bc470`) at `0x9BC6D9`: its light removed (`009c3e10`, by address). JIP LN
-/// NVSE's G95 (group GK's row and handler, a fix row: the call becomes `RemoveProjectileLightHook`) answers the seam
-/// with the projectile and takes JIP's light off its node instead; one load while JIP's fixes are not in.
-fn remove_light(e: &mut Engine, this: Ptr<Projectile>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && e.site(0x009b_c6d9, &[this.addr()]).is_some()
-    {
-        return;
-    }
-    typed_call!(FAMILY, 0x009c_3e10, fn_009c3e10(e, this));
-}
-
 // Typed from 009c3e60
 pub fn fn_009c3e60(e: &mut Engine, this: Ptr<Projectile>) {
     let slot = this.addr() + LIGHT;
@@ -3172,40 +3148,28 @@ pub fn fn_009bbef0(
                 }
             }
         }
-        // 009bc241..009bc293: JIP's G117 (InitProjectileSetAmmoHook, a JIP fix) replaces the
-        // projectile count, the division and the mod scale, and records the ammo, the split-beam
-        // flag and the count in the projectile. Words: the projectile, the weapon argument, the
-        // actor shooter (0 if none), the mod-0xC flag. One load while JIP is not installed.
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-            || e.site(
-                0x009b_c241,
-                &[this.addr(), weapon, actor, u32::from(mod_active)],
-            )
-            .is_none()
-        {
-            let weapon_form = typed_call!(
-                crate::scene::FAMILY,
-                0x0047_6c90,
-                crate::scene::frame::word_at_f8(e, crate::word_as(this))
-            );
-            let projectiles = e
-                .call(0x0052_5b20, &args![weapon_form, mod_active, 0u32, actor])
-                .u8();
+        let weapon_form = typed_call!(
+            crate::scene::FAMILY,
+            0x0047_6c90,
+            crate::scene::frame::word_at_f8(e, crate::word_as(this))
+        );
+        let projectiles = e
+            .call(0x0052_5b20, &args![weapon_form, mod_active, 0u32, actor])
+            .u8();
+        let damage = e.get(this, Projectile::fDamage);
+        e.set(
+            this,
+            Projectile::fDamage,
+            to_float(damage as f64 / projectiles as f64),
+        );
+        if mod_active {
+            let scale: f64 = e.global(MOD_DAMAGE_SCALE);
             let damage = e.get(this, Projectile::fDamage);
             e.set(
                 this,
                 Projectile::fDamage,
-                to_float(damage as f64 / projectiles as f64),
+                (x87_step(damage as f64) * scale).single(),
             );
-            if mod_active {
-                let scale: f64 = e.global(MOD_DAMAGE_SCALE);
-                let damage = e.get(this, Projectile::fDamage);
-                e.set(
-                    this,
-                    Projectile::fDamage,
-                    (x87_step(damage as f64) * scale).single(),
-                );
-            }
         }
     }
 
@@ -3503,7 +3467,7 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
             &args![base, 0u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32, 0u32],
         );
     }
-    remove_light(e, this);
+    typed_call!(FAMILY, 0x009c_3e10, fn_009c3e10(e, this));
     let list = this.byte_add(IMPACT_LIST);
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -5613,7 +5577,7 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
             )
         );
     }
-    make_light(e, this);
+    typed_call!(FAMILY, 0x009c_3d90, fn_009c3d90(e, this));
     if !loaded {
         typed_call!(FAMILY, 0x009c_2ff0, fn_009c2ff0(e, this));
     }
@@ -10672,22 +10636,11 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
         let owner = if test_flags(e, this, 0x400) {
             0
         } else {
-            // 009c35f7: JIP's G27 (a fix) puts `mov eax, ecx` in place of the shooter call:
-            // the explosion's source is the projectile itself. One load while JIP is not
-            // installed.
-            let source = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x009c_35f7, &[this.addr()])
-            } else {
-                None
-            };
-            match source {
-                Some(source) => source,
-                None => typed_call!(
-                    crate::setup::FAMILY,
-                    0x0087_4480,
-                    crate::setup::pass::word_fc(e, crate::word_as(this))
-                ),
-            }
+            typed_call!(
+                crate::setup::FAMILY,
+                0x0087_4480,
+                crate::setup::pass::word_fc(e, crate::word_as(this))
+            )
         };
         let base = typed_call!(
             crate::extra_data::FAMILY,
@@ -10998,8 +10951,6 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
     let radius_squared = to_float(radius as f64 * radius as f64);
     let mut candidate = 0u32;
     let mut triggered = false;
-    // G127's roll triggered the mine (JIP jumps past the flag test).
-    let mut rolled = false;
     let mut owner_actor = 0u32;
     let mut faction = 0u32;
     let shooter = e.get(this, Projectile::pShooter);
@@ -11076,27 +11027,11 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 projectile_get_mine_reacts_to_target(e, this, actor, owner_actor, faction)
             )
         {
-            // 009c3bd6: JIP's G127 (a fix) rolls the actor's explode chance (entry point 4);
-            // the seam answers 1 to explode (straight on at 009c3cfa, past the flag test) or 0
-            // for the next actor (words: the mine, the actor). One load while JIP is not
-            // installed.
-            let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x009c_3bd6, &[this.addr(), actor])
-            } else {
-                None
-            };
-            match jip {
-                Some(explode) if explode & 0xff == 0 => continue,
-                Some(_) => {
-                    rolled = true;
-                    triggered = true;
-                }
-                None => triggered = true,
-            }
+            triggered = true;
             break;
         }
     }
-    if !rolled && !test_flags(e, this, 0x4000) && !triggered {
+    if !test_flags(e, this, 0x4000) && !triggered {
         candidate = e.global(PLAYER);
         let distance = squared_distance_to(e, this, candidate);
         let player: u32 = e.global(PLAYER);

@@ -156,8 +156,7 @@ pub fn controller_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> 
     this
 }
 
-/// `00595560`'s address: the list pick, which JIP LN NVSE's G113 replaces
-/// (`overridable.tsv`), so it is called with `e.call` and stays a translation.
+/// `00595560`'s address: the list pick, the wrapped family's, called by address.
 const PICK_MEDIA_SET: u32 = 0x0059_5560;
 
 /// Drops the current entry: `00595cb0` on `+0x50` when it is set, then `+0x50` = 0.
@@ -227,18 +226,15 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
             0x0058_db10,
             crate::forms::bgs_default_object_manager::get_default_object(e, 6u32)
         );
-        match faction_reaction_seam(e, faction, default_object) {
-            Some(reaction) => reaction,
-            None => typed_call!(
-                crate::dispatch::FAMILY,
-                0x005f_d3b0,
-                crate::dispatch::forward::tesfaction_forward_to_member(
-                    e,
-                    crate::word_as(faction),
-                    crate::word_as(default_object)
-                )
-            ),
-        }
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x005f_d3b0,
+            crate::dispatch::forward::tesfaction_forward_to_member(
+                e,
+                crate::word_as(faction),
+                crate::word_as(default_object)
+            )
+        )
     } else {
         0
     };
@@ -416,16 +412,6 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         e.set_global(LAST_CONTROLLER, 0u32);
     }
     e.mem.u8(base + 0x34)
-}
-
-/// The call of `005fd3b0` at `0x5956BC` (JIP LN NVSE's G110, a fix row, calls its reaction
-/// hook there): the seam's answer with the faction and the other form, when the row's bit is set.
-#[inline]
-fn faction_reaction_seam(e: &mut Engine, faction: u32, other: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        return e.site(0x0059_56bc, &[faction, other]);
-    }
-    None
 }
 
 // Typed from 00595cb0

@@ -729,9 +729,6 @@ const TEXT_TABLE_ENTRIES: &[(u32, i32)] = &[
     (0x0109_3f84, 0x138f),
 ];
 
-const JIP_FADE_TYPE_5: u32 = 0x00a0_8718;
-
-const JIP_FADE_TYPE_6: u32 = 0x00a0_871c;
 fn not_less(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) != Some(std::cmp::Ordering::Less)
 }
@@ -2777,27 +2774,7 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             }
         }
 
-        _ => {
-            if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                let at = [control.addr(), u32::from_ne_bytes(fade_type.to_ne_bytes())];
-                let completed = match fade_type {
-                    5 => e.site(JIP_FADE_TYPE_5, &at),
-                    6 => e.site(JIP_FADE_TYPE_6, &at),
-                    _ => return,
-                };
-                if completed.unwrap_or(0) != 0 {
-                    typed_call!(
-                        crate::dispatch::FAMILY,
-                        0x00a0_c7c0,
-                        crate::dispatch::menu_arrays::prepend_item(
-                            e,
-                            crate::word_as(finished),
-                            crate::word_as(node)
-                        )
-                    );
-                }
-            }
-        }
+        _ => {}
     }
 }
 

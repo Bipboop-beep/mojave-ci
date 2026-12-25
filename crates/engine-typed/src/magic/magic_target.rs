@@ -106,7 +106,7 @@ const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_IMAGE_SPACE_MODIFIER: u32 = 0x0118_62b8;
-/// The HUD message (cdecl: text, word, word, sound, seconds, byte), which an extender may replace.
+/// The HUD message (cdecl: text, word, word, sound, seconds, byte).
 const SHOW_HUD_MESSAGE: u32 = 0x0070_52f0;
 
 /// The entry point of the addiction chance, the misc stat of the addictions, the default object of

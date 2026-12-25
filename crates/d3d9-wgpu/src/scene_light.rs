@@ -1,7 +1,7 @@
 // The occlusion shader (AO) is adapted from XeGTAO, Copyright (C) 2016-2021, Intel Corporation,
 // MIT licence: see ../LICENSE-XeGTAO.
 //! New lighting (port-added, not in the original; off by default): ambient occlusion, one
-//! screen-space step on the finished 3D scene. Turned on by `[nv-rs Display] bAmbientOcclusion=1`
+//! screen-space step on the finished 3D scene. Turned on by `[mojave-ci Display] bAmbientOcclusion=1`
 //! in the run's `Fallout.ini` or `NV_AO=1` (`host::fixes::Choice::ambient_occlusion`); wgpu only,
 //! the real Direct3D 9 ignores it.
 //!
@@ -96,7 +96,7 @@ pub const MAX_RADIUS_SCREEN: f32 = 0.04;
 pub const SLICES: u32 = 2;
 pub const STEPS: u32 = 4;
 /// How much of the occlusion is applied by default ([`Params::strength`]; the run may choose
-/// another in [`STRENGTH_RANGE`]: `[nv-rs Display] fAmbientOcclusionStrength`, `NV_AO_STRENGTH`),
+/// another in [`STRENGTH_RANGE`]: `[mojave-ci Display] fAmbientOcclusionStrength`, `NV_AO_STRENGTH`),
 /// and its curve ([`POWER`]).
 pub const STRENGTH: f32 = 0.7;
 /// The strengths a run may choose ([`clamp_strength`]): from faint to all of it.
@@ -331,8 +331,8 @@ pub struct GameView {
     pub sun_colour: [f32; 3],
     /// Whether the current cell is an interior.
     pub interior: bool,
-    /// The world space the camera is in (`TES` +0x88, `currentWrldspc` in JIP LN NVSE's `GameData.h`:
-    /// the game's pointer, only compared), 0 indoors or when unknown: the sun shadows forget the
+    /// The world space the camera is in (`TES` +0x88, `TES::pWorldSpace` in the Xbox PDB: the
+    /// game's pointer, only compared), 0 indoors or when unknown: the sun shadows forget the
     /// casters they keep when it changes (`crate::sun_shadow::WORLD_STATE`).
     pub world: u32,
 }

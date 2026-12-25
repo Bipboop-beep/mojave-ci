@@ -27,11 +27,6 @@
 //! Rust function (the exe's direct calls inside the unit), the typed one runs the same body as a
 //! Rust function too.
 //!
-//! **JIP LN NVSE.** JIP's ExtraJIP framework makes its keyed data's type (0x27) go to the head of
-//! the chain while JIP is installed (`SafeWrite8(0x40F9D7, 0)`): the site at `0040f9d7` answers in
-//! place of the table, as in the translation. Nothing else of JIP's (or of the other built-in
-//! extenders) replaces these functions or has a site in them.
-//!
 //! **Which thread.** Every thread that touches a list (main, the loaders, the AI threads), under
 //! the extra data lock as the exe takes it. Integers only, but for the north rotation's 0.0 (a
 //! constant word): no float rule applies.
@@ -82,9 +77,6 @@ const VTABLE_EXTRA_TYPE_92: u32 = 0x0101_4458;
 /// `operator delete` (`cdecl(block)`); the reference lists' destructors are a typed call into the
 /// extra data family.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// JIP's site in the table of the types added at the head (`0x40F9D7`), for its keyed data's type.
-const JIP_HEAD_TYPE_SITE: u32 = 0x0040_f9d7;
-const JIP_KEYED_DATA_TYPE: u32 = 0x27;
 
 // ---- What the operations share --------------------------------------------------------------
 
@@ -242,14 +234,7 @@ fn has_flag(e: &Engine, list: u32, kind: u8) -> bool {
 }
 
 /// `0040f980`'s body.
-fn goes_to_head(e: &mut Engine, kind: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && kind == JIP_KEYED_DATA_TYPE
-    {
-        if let Some(head) = e.site(JIP_HEAD_TYPE_SITE, &[kind]) {
-            return head != 0;
-        }
-    }
+fn goes_to_head(kind: u32) -> bool {
     matches!(kind, 0x0c | 0x0d | 0x0e | 0x15 | 0x2b)
 }
 
@@ -421,10 +406,9 @@ pub fn drop_stale_cache(e: &mut Engine) {
 
 // Typed from 0040f980
 /// Whether `AddExtra` puts an extra data of this type at the head of the chain (`cdecl(type)`):
-/// types 0xc, 0xd, 0xe, 0x15 and 0x2b (the exe's table); with JIP installed, its site answers
-/// for its keyed data's type 0x27.
-pub fn added_at_head(e: &mut Engine, kind: u32) -> bool {
-    goes_to_head(e, kind)
+/// types 0xc, 0xd, 0xe, 0x15 and 0x2b (the exe's table).
+pub fn added_at_head(_e: &mut Engine, kind: u32) -> bool {
+    goes_to_head(kind)
 }
 
 // Typed from 0040f9e0
@@ -537,7 +521,7 @@ pub fn add_extra(e: &mut Engine, this: u32, extra: u32) -> u32 {
     take_lock(e, NAME_ADD_EXTRA);
     let kind = type_of(e, extra);
     let head = e.mem.u32(this.wrapping_add(LIST_HEAD));
-    if goes_to_head(e, u32::from(kind)) {
+    if goes_to_head(u32::from(kind)) {
         if head != 0 {
             link(e, extra, head);
         }

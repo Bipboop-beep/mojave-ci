@@ -98,19 +98,13 @@ pub fn init(
 pub fn destroy(e: &mut Engine, this: Ptr<TileMenu>) {
     e.mem.set_u32(this.addr(), TILE_MENU_VTABLE);
     if !e.get(this, TileMenu::pMenu).is_null() {
-        let keep_open = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 && {
-            let menu = e.get(this, TileMenu::pMenu);
-            e.site(0x00a1_f035, &[this.addr(), menu.addr()]).is_some()
-        };
-        if !keep_open {
-            let menu = e.get(this, TileMenu::pMenu);
-            let id = menu_id(e, menu);
-            if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id) {
-                e.mem.set_u8(
-                    MENU_ID_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
-                    0,
-                );
-            }
+        let menu = e.get(this, TileMenu::pMenu);
+        let id = menu_id(e, menu);
+        if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id) {
+            e.mem.set_u8(
+                MENU_ID_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
+                0,
+            );
         }
         let menu = e.get(this, TileMenu::pMenu);
         let id = menu_id(e, menu);

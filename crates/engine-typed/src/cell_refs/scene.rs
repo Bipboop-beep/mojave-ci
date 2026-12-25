@@ -18,13 +18,7 @@
 //! bodies are not called: `00483710` (`ret`, an actor's step and the slot 0x40 of four of the six
 //! reference task vtables) and `004534f0` (`ret 4`, type 0x1e's step). A virtual call whose slot
 //! holds a typed function is that typed call, any other through the slot. `Script::InitActionList`
-//! is this family's; `SetActionFlag` (`005ac750`) can be replaced by a fix or a built-in extender:
-//! by address.
-//!
-//! **JIP LN NVSE.** With JIP on (the default preset) its attach of four task types calls this by
-//! address, so it runs here with JIP on and off. With JIP's `bNPCWeaponMods` or `uNPCPerks` patch
-//! on, its handler at `0x45234E` answers the node an NPC's reference ID is set on, as in the
-//! translation.
+//! is this family's; `SetActionFlag` (`005ac750`) is called by address.
 //!
 //! The reference ID set on the node (`SetReferenceIDOnScenegraph`, `004b6dc0`) is
 //! [`super::scenegraph`]'s typed call; the shadow scene node's add of the node and its lighting
@@ -45,7 +39,6 @@ use super::{
     SCRIPT_SET_ACTION_FLAG,
 };
 use crate::{dispatch, draw, game_update, slot_target};
-use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{fistp_chop64, x87_mul};
@@ -88,8 +81,6 @@ const LARGE_LIMIT: u32 = 0x0101_79e0;
 const SLOT_RADIUS: u32 = 0x1bc;
 /// The player (a global), whose ID is not set on the scene graph here.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// JIP's seam in place of the NPC's node lookup (`0x45234E`).
-const JIP_ON_LOAD_ACTOR: u32 = 0x0045_234e;
 
 fn source_node(e: &mut Engine, source: u32) -> u32 {
     typed_call!(
@@ -245,15 +236,7 @@ pub fn load_reference(e: &mut Engine, this: u32, reference: u32, cell: u32, sour
         );
         if reference != e.global::<u32>(PLAYER_POINTER) {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-            let jip_node = if e.jip_patches() & (NPC_WEAPON_MODS | NPC_PERKS) != 0 {
-                e.site(JIP_ON_LOAD_ACTOR, &[reference])
-            } else {
-                None
-            };
-            let node = match jip_node {
-                Some(node) => node,
-                None => get_3d(e, reference),
-            };
+            let node = get_3d(e, reference);
             typed_call!(
                 FAMILY,
                 0x004b_6dc0,

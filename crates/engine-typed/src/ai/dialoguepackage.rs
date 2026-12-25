@@ -396,22 +396,9 @@ fn advance(e: &mut Engine, this: Ptr) -> bool {
     if actor == 0 {
         return false;
     }
-    // 009ee367: JIP's G102 (a fix) replaces the two state calls with "the actor's life state is
-    // dead (2)"; the seam answers that byte (words: the actor). One load while JIP is not
-    // installed.
-    let jip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x009e_e367, &[actor])
-    } else {
-        None
-    };
-    let busy = match jip {
-        Some(dead) => dead != 0,
-        None => {
-            e.vcall(actor, 0x2e8, &args![]).bool() || {
-                let actor = e.mem.u32(field(this, ACTOR));
-                e.vcall(actor, 0x22c, &args![0u32]).bool()
-            }
-        }
+    let busy = e.vcall(actor, 0x2e8, &args![]).bool() || {
+        let actor = e.mem.u32(field(this, ACTOR));
+        e.vcall(actor, 0x22c, &args![0u32]).bool()
     };
     if !busy {
         if e.mem.u32(field(this, CURRENT_RESPONSE)) == 0 {

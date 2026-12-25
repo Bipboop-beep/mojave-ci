@@ -1,4 +1,4 @@
-//! The game's profile files as nv-rs prepares them: its own sections in `Fallout.ini`
+//! The game's profile files as MCI prepares them: its own sections in `Fallout.ini`
 //! ([`game_ini`]) and the play settings' lines in `FalloutPrefs.ini` ([`settings`]). Moved
 //! unchanged from Play.exe's source (`crates/nv-launcher`, `play/`), which uses them as before, so that the
 //! host's first start on Linux and macOS (no Play.exe there) prepares the same files the same way.

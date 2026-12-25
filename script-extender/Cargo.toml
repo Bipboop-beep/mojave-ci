@@ -1,0 +1,214 @@
+[package]
+name = "script-extender"
+version = "0.1.0"
+description = "Experimental: runs the game with the player's own xNVSE and its 32-bit plugins (Linux x86-64, GOG's FalloutNV.exe)"
+edition = "2021"
+license = "GPL-3.0-or-later"
+# `unsafe extern` blocks and `&raw`.
+rust-version = "1.82"
+publish = false
+
+# A workspace of its own, so that the game program's Cargo.toml and Cargo.lock do not change with
+# it. Its Cargo.lock holds the same version of every package that is also in the game program's.
+[workspace]
+
+[[bin]]
+name = "nv-viewer-se"
+path = "src/main.rs"
+
+# Everything is for Linux on x86-64 only: elsewhere the program says so and ends (src/main.rs).
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+# The game's own translated code, started as nv-viewer starts it.
+host = { path = "../crates/host" }
+engine-core = { path = "../crates/engine-core" }
+# The engine's own Windows functions, which the DLLs call too.
+engine-platform = { path = "../crates/engine-platform" }
+# The Data folder by the launcher's rule, and MCI's own folder.
+game-folders = { path = "../crates/game-folders" }
+# Reads the DLLs' 32-bit code and writes 64-bit code.
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "encoder", "block_encoder", "instr_info", "op_code_info", "intel"] }
+
+# As in the repository's Cargo.toml.
+[patch.crates-io]
+wgpu-hal = { path = "../vendor/wgpu-hal" }
+
+# Copies of the repository's own profiles (../Cargo.toml, which says why each is as it is), so that
+# the engine is built here as it is for the game program.
+[profile.play]
+inherits = "release"
+incremental = true
+debug = 0
+
+[profile.play.package.engine-core]
+opt-level = 1
+codegen-units = 256
+
+[profile.play.package.engine-platform]
+opt-level = 1
+codegen-units = 256
+
+[profile.play.package.ds-mix]
+opt-level = 1
+codegen-units = 256
+
+[profile.play.package.engine-gamebryo]
+opt-level = 1
+
+[profile.play.package.engine-bs]
+opt-level = 1
+
+[profile.play.package.engine-havok]
+opt-level = 1
+
+[profile.play.package.engine-speedtree]
+opt-level = 1
+
+[profile.play.package.engine-typed]
+opt-level = 1
+
+[profile.play.package.engine-fallout-facegen]
+opt-level = 1
+
+[profile.play.package.engine-fallout-script]
+opt-level = 1
+
+[profile.play.package.engine-fallout-pathfinding]
+opt-level = 1
+
+[profile.play.package.engine-fallout-env]
+opt-level = 1
+
+[profile.play.package.engine-fallout-cell]
+opt-level = 1
+
+[profile.play.package.engine-fallout-forms]
+opt-level = 1
+codegen-units = 512
+
+[profile.play.package.engine-fallout-magic]
+opt-level = 1
+
+[profile.play.package.engine-fallout-interface]
+opt-level = 1
+
+[profile.play.package.engine-fallout-ai]
+opt-level = 1
+
+[profile.play.package.engine-fallout-unplaced-a]
+opt-level = 1
+
+[profile.play.package.engine-fallout-unplaced-b]
+opt-level = 1
+
+[profile.play.package.engine-fallout-misc]
+opt-level = 1
+
+[profile.play.package.engine]
+opt-level = 1
+
+[profile.play.package.host]
+opt-level = 1
+
+[profile.play.package.play-patch]
+opt-level = 1
+
+[profile.play.package.wgpu-hal]
+codegen-units = 16
+incremental = false
+
+[profile.play-fast]
+inherits = "play"
+
+[profile.play-fast.package.engine-core]
+opt-level = 3
+
+[profile.play-fast.package.engine-platform]
+opt-level = 3
+
+[profile.play-fast.package.ds-mix]
+opt-level = 3
+
+[profile.play-fast.package.engine-gamebryo]
+opt-level = 3
+
+[profile.play-fast.package.engine-bs]
+opt-level = 3
+
+[profile.play-fast.package.engine-havok]
+opt-level = 3
+
+[profile.play-fast.package.engine-speedtree]
+opt-level = 3
+
+[profile.play-fast.package.engine-typed]
+opt-level = 3
+
+[profile.play-fast.package.engine-fallout-facegen]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-script]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-pathfinding]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-env]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-cell]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-forms]
+opt-level = 1
+codegen-units = 512
+
+[profile.play-fast.package.engine-fallout-magic]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-interface]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-ai]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-unplaced-a]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-unplaced-b]
+opt-level = 1
+
+[profile.play-fast.package.engine-fallout-misc]
+opt-level = 1
+
+[profile.play-fast.package.engine]
+opt-level = 3
+
+[profile.play-fast.package.host]
+opt-level = 3
+
+[profile.play-fast.package.wgpu-hal]
+codegen-units = 16
+incremental = false
+
+[profile.play-opt]
+inherits = "release"
+debug = 0
+incremental = false
+
+[profile.play-opt.package.engine-core]
+codegen-units = 1
+
+[profile.play-opt.package.engine-platform]
+codegen-units = 1
+
+[profile.play-opt.package.ds-mix]
+codegen-units = 1
+
+[profile.release.package.engine-core]
+codegen-units = 1
+
+[profile.release.package.engine-platform]
+codegen-units = 1
+
+[profile.release.package.ds-mix]
+codegen-units = 1

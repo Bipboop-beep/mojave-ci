@@ -293,11 +293,11 @@ fn start_with(config: Config) -> LinuxPads {
     let shared = Arc::new(Shared::default());
     let reading = shared.clone();
     let _ = std::thread::Builder::new()
-        .name("nv-rs pads".into())
+        .name("MCI pads".into())
         .spawn(move || read_pads(&reading, &config));
     let rumbling = shared.clone();
     let _ = std::thread::Builder::new()
-        .name("nv-rs pad rumble".into())
+        .name("MCI pad rumble".into())
         .spawn(move || rumble_pads(&rumbling));
     LinuxPads { shared }
 }
@@ -378,7 +378,7 @@ fn open(path: &Path, sys: &Path, lists: &SteamLists) -> Found {
     let driver = driver(sys, path);
     let Some(faces) = evdev::faces(vendor, product, driver.as_deref()) else {
         eprintln!(
-            "nv-rs: game pads: the pad {vendor:04x}:{product:04x} ({}) is not read yet: so far \
+            "MCI: game pads: the pad {vendor:04x}:{product:04x} ({}) is not read yet: so far \
              only Xbox-style, PlayStation and Nintendo pads and Steam's virtual pad are",
             driver.as_deref().unwrap_or("no driver")
         );

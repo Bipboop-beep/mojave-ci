@@ -79,21 +79,7 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
             return;
         }
     }
-    // JIP LN's G78 (a fix row, `WriteRelJump(0x5674D5, SetScaleHook)` and `0x567709 EB 15`): the
-    // handler answers the clamped scale's bits; the text block, its rounding and the exe's clamps
-    // are passed over, and so is the block's release at the end. Words: the value's bits.
-    let jip_scale = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0056_74d5, &[value.to_bits()])
-    } else {
-        None
-    };
-    let (text, value) = match jip_scale {
-        Some(bits) => (None, f32::from_bits(bits)),
-        None => {
-            let (text, value) = scale_text_rounded(e, value);
-            (Some(text), value)
-        }
-    };
+    let (text, value) = scale_text_rounded(e, value);
     e.set(this, TESObjectREFR::fRefScale, value);
     e.vcall(me, 0x48, &args![0x10u32]);
     let scale = typed_call!(
@@ -217,16 +203,14 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
             }
         }
     }
-    if let Some(text) = text {
-        let manager = typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_1020,
-            crate::draw_f::memory::memory_manager(e)
-        )
-        .addr();
-        let heap = e.call(SCRAP_HEAP_OF_THREAD, &args![manager]).u32();
-        e.call(SCRAP_HEAP_DEALLOCATE, &args![heap, text]);
-    }
+    let manager = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1020,
+        crate::draw_f::memory::memory_manager(e)
+    )
+    .addr();
+    let heap = e.call(SCRAP_HEAP_OF_THREAD, &args![manager]).u32();
+    e.call(SCRAP_HEAP_DEALLOCATE, &args![heap, text]);
 }
 
 /// The exe's rounding of `fn_00567490` (`0x5674D5` .. `0x567554`): a 0x20-byte scrap-heap block

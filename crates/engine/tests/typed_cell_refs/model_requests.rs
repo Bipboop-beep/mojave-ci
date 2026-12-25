@@ -498,7 +498,6 @@ const YES: u32 = 0x0ff0_0001;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 
-thread_local! { static REQUESTS:RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };}
 type Events = Rc<RefCell<Vec<String>>>;
 type Walks = Vec<Vec<(bool, u32, u32)>>;
 struct FinishSetup {
@@ -3786,23 +3785,8 @@ fn prepare_load_file_returns_zero_without_a_model(e: &mut Engine) -> Vec<u32> {
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
 
-fn prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    fn seen(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        REQUESTS.with(|v| v.borrow_mut().push(a.to_vec()));
-        Some(0x1234)
-    }
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][0];
-
-    let model = [0x5000u32, 0][0];
-
-    let _installed = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
+/// The map gives `model`, a model with references, or none (0).
+fn prepare_load_file_with_a_referenced_model_or_none(e: &mut Engine, model: u32) -> Vec<u32> {
     tasks_engine(e);
     let map = lookup_map(e, 0x0300_0000, model);
     let this = e.mem.alloc(0x30);
@@ -3820,269 +3804,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e: &mut Engine, stage: 
     }
     constant(e, MODEL_REFERENCE_TOTAL, 1);
     constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
-    log(e);
-    if stage == 0 {
-        return args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec();
-    }
-
-    let _ = e.call(
-        0x0044_7080,
-        &args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8],
-    );
-    let _ = if model != 0 { 0x6000 } else { 0 };
-
-    let _ = REQUESTS.with(|v| v.borrow().clone());
-
-    let model = [0x5000u32, 0][1];
-
-    let _ = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    log(e);
-    args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
-}
-
-fn prepare_jip_h06_seam_sees_the_loaded_object_variant_1(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    fn seen(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        REQUESTS.with(|v| v.borrow_mut().push(a.to_vec()));
-        Some(0x1234)
-    }
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][1];
-
-    let model = [0x5000u32, 0][0];
-
-    let _installed = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
-    log(e);
-    if stage == 0 {
-        return args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec();
-    }
-
-    let _ = e.call(
-        0x0044_7080,
-        &args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8],
-    );
-    let _ = if model != 0 { 0x6000 } else { 0 };
-
-    let _ = REQUESTS.with(|v| v.borrow().clone());
-
-    let model = [0x5000u32, 0][1];
-
-    let _ = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    log(e);
-    args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
-}
-
-fn prepare_jip_h06_seam_sees_the_loaded_object_variant_2(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    fn seen(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        REQUESTS.with(|v| v.borrow_mut().push(a.to_vec()));
-        Some(0x1234)
-    }
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][2];
-
-    let model = [0x5000u32, 0][0];
-
-    let _installed = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
-    log(e);
-    if stage == 0 {
-        return args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec();
-    }
-
-    let _ = e.call(
-        0x0044_7080,
-        &args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8],
-    );
-    let _ = if model != 0 { 0x6000 } else { 0 };
-
-    let _ = REQUESTS.with(|v| v.borrow().clone());
-
-    let model = [0x5000u32, 0][1];
-
-    let _ = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    log(e);
-    args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
-}
-
-fn prepare_jip_h06_seam_sees_the_loaded_object_variant_3(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
-    fn seen(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        REQUESTS.with(|v| v.borrow_mut().push(a.to_vec()));
-        Some(0x1234)
-    }
-    let word = [
-        0,
-        jip_patches::FIXES,
-        jip_patches::INSTALLED,
-        jip_patches::INSTALLED | jip_patches::FIXES,
-    ][3];
-
-    let model = [0x5000u32, 0][0];
-
-    let _installed = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
-    log(e);
-    if stage == 0 {
-        return args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec();
-    }
-
-    let _ = e.call(
-        0x0044_7080,
-        &args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8],
-    );
-    let _ = if model != 0 { 0x6000 } else { 0 };
-
-    let _ = REQUESTS.with(|v| v.borrow().clone());
-
-    let model = [0x5000u32, 0][1];
-
-    let _ = word & jip_patches::INSTALLED != 0;
-    REQUESTS.with(|v| v.borrow_mut().clear());
-    tasks_engine(e);
-    let map = lookup_map(e, 0x0300_0000, model);
-    let this = e.mem.alloc(0x30);
-    e.mem.set_u32(this, map);
-    for address in [
-        QUEUED_MODEL_CONSTRUCT,
-        QUEUED_MODEL_SET_FLAG_20,
-        SET_FLAG_BIT_10,
-        QUEUED_MODEL_RUN,
-        QUEUED_MODEL_FINISH,
-        QUEUED_MODEL_DESTRUCT,
-        TASKS_ADD_REFERENCE,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    constant(e, MODEL_REFERENCE_TOTAL, 1);
-    constant(e, MODEL_OBJECT_3D, 0x6000);
-    e.set_jip_patches(word);
-    log(e);
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
 
@@ -6218,19 +5939,13 @@ fn loader_model_loader_load_file() {
     Diff::new(entry!(0x0044_7080, model_requests::model_loader_load_file(Ptr, u32, u32, u8, u32, u8, u8) -> Ptr))
 
 
-       .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10])])
+       .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
        .setup(|e,c:&Case|match c.word(0){0=>prepare_load_file_builds_a_queued_model_when_the_map_has_none(e),
 1=>prepare_load_file_uses_a_known_model_and_logs_a_zero_reference_total(e),
 2=>prepare_load_file_returns_zero_without_a_model(e),
-3=>prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e, 0),
-4=>prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e, 1),
-5=>prepare_jip_h06_seam_sees_the_loaded_object_variant_1(e, 0),
-6=>prepare_jip_h06_seam_sees_the_loaded_object_variant_1(e, 1),
-7=>prepare_jip_h06_seam_sees_the_loaded_object_variant_2(e, 0),
-8=>prepare_jip_h06_seam_sees_the_loaded_object_variant_2(e, 1),
-9=>prepare_jip_h06_seam_sees_the_loaded_object_variant_3(e, 0),
-10=>prepare_jip_h06_seam_sees_the_loaded_object_variant_3(e, 1),
+3=>prepare_load_file_with_a_referenced_model_or_none(e, 0x5000),
+4=>prepare_load_file_with_a_referenced_model_or_none(e, 0),
 _=>unreachable!(),
 })
        .run().assert_same();

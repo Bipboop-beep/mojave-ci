@@ -72,7 +72,7 @@ const BROKEN_NAME_SETTING: u32 = 0x011d_41a4;
 const FORMAT_TWO: u32 = 0x0101_2058;
 const FORMAT_ONE: u32 = 0x0101_9f08;
 
-/// Overridable or non-native callees kept as `e.call`.
+/// Callees called by address.
 const HAS_MOD_EFFECT: u32 = 0x004b_da70;
 const CURRENT_AMMO: u32 = 0x0052_5980;
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
@@ -983,7 +983,7 @@ pub fn read_setting_table_row(e: &mut Engine, index: i32, word: Ptr, value: Ptr)
 
 // Typed from 00645380
 /// Calculates weapon (or unarmed) damage per second for an actor value owner, preserving x87
-/// step order, overridable callees, and the JIP `uNPCPerks` seam at `0x0064_570f`.
+/// step order and overridable callees.
 #[allow(clippy::too_many_arguments)]
 pub fn calculate_weapon_dps(
     e: &mut Engine,
@@ -1182,10 +1182,7 @@ pub fn calculate_weapon_dps(
             let factor = x87_add(x87_mul(scale, x87_m32(skill)), x87_m32(e.mem.u32(base)));
             damage = x87_store32(x87_mul(factor, x87_m32(damage)));
         }
-        let jip_perks = use_perks == 0
-            && e.jip_patches() & engine_core::extend::jip_patches::NPC_PERKS != 0
-            && e.site(0x0064_570f, &[actor]).is_some();
-        if use_perks != 0 || jip_perks {
+        if use_perks != 0 {
             damage = e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), damage);
                 e.call(HANDLE_ENTRY_POINT, &args![0u32, actor, weapon, actor, slot]);

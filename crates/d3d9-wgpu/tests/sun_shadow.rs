@@ -4157,7 +4157,7 @@ fn a_caster_kind_seen_before_on_this_machine_is_made_at_the_start() {
     let Some(at_once) = picture(1, true, true) else {
         return;
     };
-    let dir = std::env::temp_dir().join(format!("nv-rs-sun-casters-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mojave-ci-sun-casters-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a folder");
     let new = ahead_in(&dir);
@@ -4202,7 +4202,7 @@ fn a_cable_geometry_seen_before_on_this_machine_is_made_at_the_start() {
     let Some(at_once) = lit_sequence_picture(1, true, &frames) else {
         return;
     };
-    let dir = std::env::temp_dir().join(format!("nv-rs-sun-cables-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mojave-ci-sun-cables-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a folder");
     // A start in `dir` drawing `frames` (`pause` ms after each): their pixels, and the caster pipelines

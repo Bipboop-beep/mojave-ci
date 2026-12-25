@@ -42,9 +42,6 @@ pub fn quit_game(e: &mut Engine) -> bool {
         0x005b_6cb0,
         super::fields::tesscriptfunctions_write_u8_at_1(e, main)
     );
-    // The seam here (`005b6ca6`, ADR-0016): the call above quits; the script extender learns that
-    // the console's `qqq` closes the game (xNVSE's `ExitGameViaQQQHook`).
-    e.site(0x005b_6ca6, &[]);
     true
 }
 

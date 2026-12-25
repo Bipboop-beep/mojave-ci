@@ -43,8 +43,11 @@ and kept its development history.
 ## Try it
 
 You'll need your own PC copy of Fallout: New Vegas, version `1.4.0.525`.
-MCI is available as source code. The ready-to-run packages are from
-the nv-rs community fork. Neither project includes the game or its add-ons.
+MCI is available as source code. Its own packages are test builds, and
+any that are out are on the
+[releases page](https://github.com/phase-1ne/mojave-ci/releases). The
+nv-rs community fork has ready-to-run packages too. Neither project
+includes the game or its add-ons.
 
 - **[Download the nv-rs playtest](https://github.com/phase-1ne/nv-rs/releases/tag/playtest-2026-12-23.1)**
   for Windows, Linux or an Apple silicon Mac. See the release notes
@@ -83,6 +86,12 @@ Once MCI 1.0 is finished, we'll use it as the vanilla reference for
 dedicated mod and NVSE support. How that support will work is still
 open.
 
+Fixes for the original's own bugs and crashes stay out until then,
+because many mods already fix them. Our plan, which isn't built yet:
+when a mod changes the same place in the game's code as one of our
+fixes, our fix turns itself off and the mod wins. A fix comes back only
+after we've tested it with mods.
+
 For MCI 1.0 we plan to playtest mods that need no script extender.
 Our [automated load order tests](crates/esm/tests/mods.rs) use small
 plugins made for the tests.
@@ -110,12 +119,12 @@ check which mods work without a script extender, including what happens
 when you save, quit and come back. Support for mods that need NVSE or
 its plugins comes after MCI 1.0. How they'll run is still open.
 
-MCI's default build leaves out the script extender and all three
-plugins. The script extender's code is still in the repository, and
-the engine still contains parts taken from it and from JIP LN NVSE.
-We'll remove that code before MCI 1.0. The nv-rs playtest above has
-the script extender, JIP LN NVSE and UI Organizer built in. MCI can't
-load external 32-bit plugin DLLs directly.
+MCI is built without the script extender and the three plugins, and
+their code is gone from the repository. The nv-rs playtest above has
+the script extender, JIP LN NVSE and UI Organizer built in. In normal play
+MCI can't load external 32-bit plugin DLLs. The Linux package has an
+experimental mode that loads your own xNVSE and its plugins, with the
+GOG version of the game only: its READ ME says how.
 
 **Maintenance.** As part of Project Purity we're cleaning up the code
 and splitting it into modules so it stays easy to read, maintain and
@@ -125,7 +134,7 @@ without changing the rules that decide who's in it.
 
 ## What's compared with the original?
 
-Updated 2026-12-24. The original is the game's own program,
+Updated 2026-12-25. The original is the game's own program,
 `FalloutNV.exe` of the unmodded PC game, version `1.4.0.525`, running
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
@@ -141,15 +150,14 @@ from their inputs. Each runs in the original program and in MCI with the
 same 241,792 inputs, and we compare the results bit for bit. With the
 code translated from the original by machine alone, 108 inputs of 4
 functions differ. With the hand-written parts that are on by default,
-624 inputs of 58 functions differ. Of those 624 inputs, 518 differ only
-with those parts on, and 515 of the 518 differ only in the bits of a
-result that isn't a number. At the lower floating-point precision the
-game itself runs at, 112 and 578 inputs differ. Of the 578, 468 differ
-only with those parts on. Of those 468, 434 differ only in those bits,
-32 differ in a value, and MCI stops on the other 2. About 900 inputs
-give no comparison because the original calls Windows or doesn't finish
-in time, both fail, or MCI stops at memory outside the game's program
-that the original may have read. For 1,508 of the functions, the
+567 inputs of 51 functions differ, 461 of them only with those parts
+on. At the lower floating-point precision the game itself runs at, 112
+inputs of 5 functions and 489 inputs of 43 functions differ. Of the
+489, 379 differ only with those parts on. The 461 and the 379 each
+include 2 inputs on which MCI stops. About 900 inputs give no
+comparison because the original calls Windows or doesn't finish in
+time, both fail, or MCI stops at memory outside the game's program that
+the original may have read. For 1,508 of the functions, the
 original gave the same result for every input or only failed, so they
 show little. We list the differences in
 [pure-default.tsv](research/original-check/pure-default.tsv), and a
@@ -209,9 +217,12 @@ that MCI plays like the original.
   the license covers.
 - **Continuity.** Improve the existing nv-rs conversion in small, tested steps.
 - **Preserve gameplay.** Match PC version 1.4.0.525, down to quest outcomes,
-  odds and quirks. Fix crashes, save corruption and technical limits. If a
-  fix affects gameplay, explain the problem and compare outcomes. When in
-  doubt, keep the original behavior. Leave balance changes and new content to optional mods.
+  odds, quirks and bugs. MCI 1.0 is the base version: it behaves like the
+  original, so that mods find the game they were made for. We repair what
+  MCI gets wrong, crashes and damaged saves included. Fixes for the
+  original's own problems, balance changes and new content belong in mods:
+  many mods fix those problems, and a fix of ours could get in their way.
+  When in doubt, keep the original behavior.
 - **Protect saves and mods.** Keep installations, saves and companion files
   safe across upgrades. Aim for full mod compatibility. Support for mods
   that need the script extender comes after MCI 1.0. Report which versions

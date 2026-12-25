@@ -1129,22 +1129,16 @@ fn script_get_player_controls_disabled_condition_function_is_the_translation() {
     ))
     .common()
     .with_readers()
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 0x7f]),
-        Input::Flag,
-        Input::Flag,
-        Input::Flag,
-    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 0x7f]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
-        set_trace(e, case.word(3) != 0);
+        set_trace(e, case.word(2) != 0);
         let player = reference(e, 0x3b);
         e.set_global::<u32>(0x011d_ea3c, player);
         e.mem.set_u8(
             player + 0x680,
             if case.word(1) != 0 { 0b1010_0101 } else { 0 },
         );
-        e.set_controls_alt(if case.word(2) != 0 { 0x201 } else { 0 });
         vec![0, case.word(0), 0, result(e)]
     })
     .run()

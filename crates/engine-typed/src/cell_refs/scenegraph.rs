@@ -31,11 +31,6 @@
 //! +0x70). Called with `typed_call!`: `GetProperty` (this family's), the node's child count and
 //! child (`0043b480`, `0043b4a0`, the dispatch family's).
 //!
-//! **JIP LN NVSE.** Nothing of JIP's replaces these functions or the slots they call. With JIP's
-//! `bNPCWeaponMods` or `uNPCPerks` on, its handler at `0045234e` in `00451ef0` answers the node the
-//! walk starts from (its render state's node, or none) in place of the reference's 3D; the walk is
-//! the same for either root, and for none.
-//!
 //! **Which thread.** Main for the scene's load and the model update; the head's set-up runs where
 //! its task runs. Integers only.
 

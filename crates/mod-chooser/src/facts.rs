@@ -179,7 +179,7 @@ pub(crate) fn inside_game(places: &Places) -> Option<String> {
         };
         if place.starts_with(&game) || game.starts_with(&place) {
             return Some(format!(
-                "{what} is inside the game's folder, or leads there through a link:\n{}\nnv-rs never changes the game's folder, so it can't install mods there. Keep the nv-rs folder (and its mods folder) outside the game's folder, then start this again.",
+                "{what} is inside the game's folder, or leads there through a link:\n{}\nMCI never changes the game's folder, so it can't install mods there. Keep the MCI folder (and its mods folder) outside the game's folder, then start this again.",
                 full_path(folder).display()
             ));
         }

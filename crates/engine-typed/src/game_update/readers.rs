@@ -118,16 +118,9 @@ pub fn third_person(e: &mut Engine, player: u32) -> u8 {
 }
 
 // Typed from 005a03f0
-/// Whether the player's control flags (+0x680) hold any bit of `mask`. With xNVSE's
-/// `DisablePlayerControlsAlt` on (its `ModifyPlayerControlFlags`, a jump at `005a03f7`), the mods'
-/// disabled controls are ORed in first, only the seven vanilla bits.
+/// Whether the player's control flags (+0x680) hold any bit of `mask`.
 pub fn controls_disabled(e: &mut Engine, player: u32, mask: u32) -> bool {
-    let flags = u32::from(e.mem.u8(player.wrapping_add(CONTROL_FLAGS)));
-    let alt = e.controls_alt();
-    if alt != 0 {
-        return (flags | (alt & engine_core::extend::controls_alt::VANILLA)) & mask != 0;
-    }
-    flags & mask != 0
+    u32::from(e.mem.u8(player.wrapping_add(CONTROL_FLAGS))) & mask != 0
 }
 
 // Typed from 005a03d0

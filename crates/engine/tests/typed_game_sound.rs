@@ -3,10 +3,6 @@
 //! inaudible flag, emitter position, buffer fill, pause and stop.
 
 use engine as _;
-use engine_core::extend::{
-    jip_patches::{FIXES, INSTALLED},
-    Owner, SiteSlot,
-};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};
 use engine_typed::{archives, crt, game_sound, pathing};
@@ -47,8 +43,6 @@ const FILE_DELETE: u32 = STUBS + 0x504;
 const FLS_GETTER: u32 = STUBS + 0x508;
 const THREAD: u32 = PAGE + 0x3400;
 const BODY_CONTROL_WORD: u32 = 0x010f_2a98;
-const CONSTRUCTOR_SEAM: u32 = 0x00ae_acaa;
-const SEAM_RECORD: u32 = ANSWERS + 0x100;
 const SECOND_BUFFER_COUNT: u32 = 0x011f_7128;
 const SECOND_BUFFER_LIMIT: u32 = 0x011f_7140;
 const LIVE_BUFFERS: u32 = 5;
@@ -148,12 +142,6 @@ fn loose_file(e: &mut Engine) {
         e.mem.set_u8(a[0] + FILE_GOOD, good);
         ret(u32::from(good))
     });
-}
-
-fn constructor_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    e.mem.set_u32(SEAM_RECORD, a[0]);
-    e.mem.set_u32(SEAM_RECORD + 4, e.mem.u32(a[0] + 0x36));
-    None
 }
 
 fn ret(eax: u32) -> Ret {
@@ -912,17 +900,9 @@ fn game_sound_00aeac20() {
         game_sound::sound::construct_named(Ptr, u32) -> Ptr
     ))
     .sound()
-    .inputs(&[
-        Input::Of(&[0, DATA + 0x100]),
-        Input::Of(&[0, INSTALLED, FIXES, FIXES | INSTALLED]),
-    ])
+    .inputs(&[Input::Of(&[0, DATA + 0x100])])
     .setup(|e, case| {
         construction(e);
-        e.set_jip_patches(case.word(1));
-        e.on_site(
-            SiteSlot::new(Owner::Jip, CONSTRUCTOR_SEAM),
-            constructor_seam,
-        );
         vec![SOUND, case.word(0)]
     })
     .run()

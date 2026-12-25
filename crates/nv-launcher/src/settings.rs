@@ -2,7 +2,7 @@
 //! Settings.cmd (its distribution/Settings.ps1) by the same names, choices, defaults and keys (the
 //! census in the launcher track's notes). Every other key of the host's table (`crates/host/data/
 //! game_ini.tsv`) is a row of its own, made from the table's line, so a key added there shows
-//! here with nothing else to change ([`List`]): the fix rows (`[nv-rs Fixes]`) in "Fixes one by
+//! here with nothing else to change ([`List`]): the fix rows (`[mojave-ci Fixes]`) in "Fixes one by
 //! one", the rest (the new lighting, the background row) in "New lighting and more". All are read
 //! from and written to the profile's own `Fallout.ini` and `FalloutPrefs.ini` through the shared
 //! code the game's side uses (`game_profile`). A row that is changed writes only its own keys, as
@@ -22,7 +22,7 @@ const TABLE: &str = include_str!("../../host/data/game_ini.tsv");
 
 /// The fix rows' section (the host's `game_ini::FIXES_SECTION`): each key turns one fix on or
 /// off, over the preset.
-pub const FIXES_SECTION: &str = "nv-rs Fixes";
+pub const FIXES_SECTION: &str = "mojave-ci Fixes";
 
 /// "Game's setting": keeps what the game's own file says (Settings.ps1's `$own`).
 pub const OWN: &str = "Game's setting";
@@ -219,8 +219,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
     ("bLODFixesInstalled", "Full distant LOD", "Distant buildings and objects made with LOD generators draw whole, not only the first part of each block, as with LOD Fixes and Improvements."),
     ("bDirectFiles", "More mods and larger files", "The game reads its files directly, without its limits of about 140 plugins and 2 GB for a file or an archive."),
-    ("bNVSERefReload", "Script variable reuse fix", "A mod's script that puts another object into a reference variable uses the new one, as with xNVSE; off, it can get the old one again, as in the original."),
-    ("bNVSEVarSearch", "Script number variable fix", "A script that reads a number variable always looks it up, as with xNVSE; off, it can read an old one the game remembers, as in the original."),
     ("bHavokRefCounts", "No physics wait", "The game no longer waits for the physics step to end each time it takes up or lets go of a physics object, so frames stall less. Still being checked."),
 ];
 
@@ -332,7 +330,7 @@ fn words_of(key: &str, max: usize) -> String {
     }
     let mut out = String::new();
     for (i, w) in words.iter().enumerate() {
-        // A word in capitals (NVSE, LOD) stays as it is; the others in small letters after the first.
+        // A word in capitals (LOD, AI) stays as it is; the others in small letters after the first.
         let caps = w.chars().filter(char::is_ascii_uppercase).count() > 1;
         let w = if i == 0 || caps {
             w.clone()
@@ -521,7 +519,7 @@ fn key_default(files: &Files, k: &Key) -> &'static str {
         };
     }
     if k.section == FIXES_SECTION
-        && ours(files, "nv-rs General", "sPreset").eq_ignore_ascii_case("vanilla")
+        && ours(files, "mojave-ci General", "sPreset").eq_ignore_ascii_case("vanilla")
     {
         "0"
     } else {
@@ -825,14 +823,14 @@ impl Row {
         let display = |key: &str| ini_value(&files.prefs, "Display", key);
         match self {
             Row::Renderer => {
-                if ours(files, "nv-rs Display", "sRenderer").eq_ignore_ascii_case("d3d9") {
+                if ours(files, "mojave-ci Display", "sRenderer").eq_ignore_ascii_case("d3d9") {
                     DIRECT3D_9.into()
                 } else {
                     OWN_RENDERER.into()
                 }
             }
             Row::DisplayMode => {
-                if ours(files, "nv-rs Display", "bBorderless") == "0" {
+                if ours(files, "mojave-ci Display", "bBorderless") == "0" {
                     "Window".into()
                 } else {
                     "Borderless fullscreen".into()
@@ -857,36 +855,38 @@ impl Row {
                 _ => OWN.into(),
             },
             Row::GameFixes => {
-                if ours(files, "nv-rs General", "sPreset").eq_ignore_ascii_case("vanilla") {
+                if ours(files, "mojave-ci General", "sPreset").eq_ignore_ascii_case("vanilla") {
                     "Vanilla (the original game)".into()
                 } else {
                     "Fixes (recommended)".into()
                 }
             }
-            Row::FrameLimit => match ours(files, "nv-rs Display", "iFrameLimit").as_str() {
+            Row::FrameLimit => match ours(files, "mojave-ci Display", "iFrameLimit").as_str() {
                 "0" => "No limit".into(),
                 v => v.into(),
             },
-            Row::MenuFrameLimit => match ours(files, "nv-rs Display", "iMenuFrameLimit").as_str() {
-                "0" => "No limit".into(),
-                v => v.into(),
-            },
+            Row::MenuFrameLimit => {
+                match ours(files, "mojave-ci Display", "iMenuFrameLimit").as_str() {
+                    "0" => "No limit".into(),
+                    v => v.into(),
+                }
+            }
             Row::FrameRateCounter => {
-                if ours(files, "nv-rs Display", "bShowFrameRate") == "1" {
+                if ours(files, "mojave-ci Display", "bShowFrameRate") == "1" {
                     "Shown (F11 hides it)".into()
                 } else {
                     "Hidden (F11 shows it)".into()
                 }
             }
             Row::GameThreads => {
-                if ours(files, "nv-rs Threads", "bSteppedThreads") == "1" {
+                if ours(files, "mojave-ci Threads", "bSteppedThreads") == "1" {
                     "One at a time (slower)".into()
                 } else {
                     "Side by side (recommended)".into()
                 }
             }
             Row::DrawingThread => {
-                if ours(files, "nv-rs Threads", "bRenderThread") == "0" {
+                if ours(files, "mojave-ci Threads", "bRenderThread") == "0" {
                     "Main thread (slower)".into()
                 } else {
                     "Own thread (recommended)".into()
@@ -939,7 +939,7 @@ impl Row {
         let first = |s: &str| s.split_whitespace().next().unwrap_or("").to_string();
         match self {
             Row::Renderer => ini(
-                "nv-rs Display",
+                "mojave-ci Display",
                 "sRenderer",
                 if choice.starts_with("Direct3D 9") {
                     "d3d9"
@@ -948,7 +948,7 @@ impl Row {
                 },
             ),
             Row::DisplayMode => ini(
-                "nv-rs Display",
+                "mojave-ci Display",
                 "bBorderless",
                 if choice == "Window" { "0" } else { "1" },
             ),
@@ -958,7 +958,7 @@ impl Row {
                 if choice == "On" { "1" } else { "0" },
             ),
             Row::GameFixes => ini(
-                "nv-rs General",
+                "mojave-ci General",
                 "sPreset",
                 if choice.starts_with("Vanilla") {
                     "vanilla"
@@ -977,10 +977,10 @@ impl Row {
                 } else {
                     first(choice)
                 };
-                ini("nv-rs Display", key, &value)
+                ini("mojave-ci Display", key, &value)
             }
             Row::FrameRateCounter => ini(
-                "nv-rs Display",
+                "mojave-ci Display",
                 "bShowFrameRate",
                 if choice.starts_with("Shown") {
                     "1"
@@ -989,7 +989,7 @@ impl Row {
                 },
             ),
             Row::GameThreads => ini(
-                "nv-rs Threads",
+                "mojave-ci Threads",
                 "bSteppedThreads",
                 if choice.starts_with("One at a time") {
                     "1"
@@ -998,7 +998,7 @@ impl Row {
                 },
             ),
             Row::DrawingThread => ini(
-                "nv-rs Threads",
+                "mojave-ci Threads",
                 "bRenderThread",
                 if choice.starts_with("Main thread") {
                     "0"
@@ -1084,7 +1084,7 @@ mod tests {
     #[test]
     fn a_change_writes_its_own_keys_only() {
         let f = files(
-            "[Display]\r\niPresentInterval=1\r\n[nv-rs Display]\r\n;note\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n",
+            "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;note\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n",
             "[Display]\r\niSize W=1920\r\niSize H=1080\r\niMultiSample=4\r\n",
         );
         let r = Row::Renderer.apply(&f, DIRECT3D_9);
@@ -1121,7 +1121,7 @@ mod tests {
     #[test]
     fn a_hand_written_value_is_a_choice() {
         let f = files(
-            "[nv-rs Display]\nsRenderer=VULKAN\niFrameLimit=75\n",
+            "[mojave-ci Display]\nsRenderer=VULKAN\niFrameLimit=75\n",
             "[Display]\niSize W=1366\niSize H=768\n",
         );
         assert!(Row::FrameLimit
@@ -1147,8 +1147,8 @@ mod tests {
     /// moves it off.
     #[test]
     fn direct3d_9_is_a_choice_on_windows_only() {
-        let plain = files("[nv-rs Display]\r\nsRenderer=vulkan\r\n", "");
-        let held = files("[nv-rs Display]\r\nsRenderer=d3d9\r\n", "");
+        let plain = files("[mojave-ci Display]\r\nsRenderer=vulkan\r\n", "");
+        let held = files("[mojave-ci Display]\r\nsRenderer=d3d9\r\n", "");
         let size = (1920, 1080);
         assert_eq!(Row::Renderer.current(&held), DIRECT3D_9);
         // Windows' rule, and every other system's, checked on any system.
@@ -1185,7 +1185,7 @@ mod tests {
         let text = game_profile::game_ini::with_sections("[Display]\r\niPresentInterval=1\r\n")
             .unwrap()
             .text;
-        files(&set_key(&text, "nv-rs General", "sPreset", preset), "")
+        files(&set_key(&text, "mojave-ci General", "sPreset", preset), "")
     }
 
     /// The table row of `key`.
@@ -1244,7 +1244,7 @@ mod tests {
         }
         let fix_lines = TABLE
             .lines()
-            .filter(|l| l.starts_with("nv-rs Fixes\t"))
+            .filter(|l| l.starts_with("mojave-ci Fixes\t"))
             .filter(|l| !HIDDEN.iter().any(|k| l.contains(&format!("\t{k}\t"))))
             .filter(|l| {
                 cfg!(windows) || !WINDOWS_ONLY.iter().any(|k| l.contains(&format!("\t{k}\t")))
@@ -1410,12 +1410,12 @@ mod tests {
         // A line that is not the preset's value, chosen again, stays as it is.
         assert_eq!(uncap.apply(&off, "Off"), off);
         // The preset's word in any case, as the host reads it.
-        let shouted = files("[nv-rs General]\r\nsPreset=VANILLA\r\n", "");
+        let shouted = files("[mojave-ci General]\r\nsPreset=VANILLA\r\n", "");
         assert_eq!(uncap.current(&shouted), "Off");
         // A line the game cannot use (2, empty, a word) is no choice: the preset's value.
         for bad in ["2", "", "yes"] {
             let f = files(
-                &format!("[nv-rs General]\r\nsPreset=vanilla\r\n[nv-rs Fixes]\r\nbUncap={bad}\r\n"),
+                &format!("[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Fixes]\r\nbUncap={bad}\r\n"),
                 "",
             );
             assert_eq!(uncap.current(&f), "Off", "{bad:?}");
@@ -1579,7 +1579,7 @@ mod tests {
             Some("0.65")
         );
         let word = files(
-            "[nv-rs Display]\r\nfAmbientOcclusionStrength=strong\r\n",
+            "[mojave-ci Display]\r\nfAmbientOcclusionStrength=strong\r\n",
             "",
         );
         assert_eq!(s.current(&word), "0.7");
@@ -1587,7 +1587,7 @@ mod tests {
         // equals (no fifth choice for 1 beside 1.0); one that is not finite is the default.
         let by_hand = |v: &str| {
             files(
-                &format!("[nv-rs Display]\r\nfAmbientOcclusionStrength={v}\r\n"),
+                &format!("[mojave-ci Display]\r\nfAmbientOcclusionStrength={v}\r\n"),
                 "",
             )
         };
@@ -1628,7 +1628,10 @@ mod tests {
             None
         );
         assert_eq!(words_of("bCellEntryWait", LABEL_MAX), "Cell entry wait");
-        assert_eq!(words_of("bNVSERefReload", LABEL_MAX), "NVSE ref reload");
+        assert_eq!(
+            words_of("bLODFixesInstalled", LABEL_MAX),
+            "LOD fixes installed"
+        );
         assert_eq!(
             words_of("bTheVeryLongKeyNameThatGoesOnAndOnPastTheRow", LABEL_MAX),
             "The very long key name that"
@@ -1636,11 +1639,11 @@ mod tests {
         // Two notes with one name, a name too long, a row off in every preset: each takes its
         // key's words (the last with the mark, in the room left); and a plain text of its note.
         let made_up = parse(concat!(
-            "nv-rs Fixes\tbCrashFixInventoryUse\tNV_A\t1\tCrash fix: a click does nothing.\n",
-            "nv-rs Fixes\tbCrashFixQuantityDrop\tNV_B\t1\tCrash fix: a drop drops nothing (bQuantity=1).\n",
-            "nv-rs Fixes\tbShort\tNV_C\t1\tA short name: yes; with bUncap only.\n",
-            "nv-rs Fixes\tbLongOneOfManyKeys\tNV_D\t0\tA name far too long to fit in its row at all: no.\n",
-            "nv-rs Display\tbNew\tNV_E\t0\t1 = new: a shade (Vulkan only); 0 = none.\n",
+            "mojave-ci Fixes\tbCrashFixInventoryUse\tNV_A\t1\tCrash fix: a click does nothing.\n",
+            "mojave-ci Fixes\tbCrashFixQuantityDrop\tNV_B\t1\tCrash fix: a drop drops nothing (bQuantity=1).\n",
+            "mojave-ci Fixes\tbShort\tNV_C\t1\tA short name: yes; with bUncap only.\n",
+            "mojave-ci Fixes\tbLongOneOfManyKeys\tNV_D\t0\tA name far too long to fit in its row at all: no.\n",
+            "mojave-ci Display\tbNew\tNV_E\t0\t1 = new: a shade (Vulkan only); 0 = none.\n",
         ));
         assert_eq!(
             labels_of(&made_up),

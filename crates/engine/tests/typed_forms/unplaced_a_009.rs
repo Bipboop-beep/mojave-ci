@@ -1,6 +1,5 @@
 //! Differential tests for `forms::unplaced_a_009` (batch `unplaced-a-009`).
 
-use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -805,7 +804,7 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
 }
 
 #[test]
-fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
+fn calculate_weapon_dps_covers_weapon_unarmed_mods_and_npc() {
     Diff::new(entry!(
         0x0064_5380,
         unplaced_a_009::calculate_weapon_dps(
@@ -824,7 +823,7 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         // Scenario covers:
         // 0: health <= 0 early exit
         // 1: ranged weapon (type 3), item with mods, explicit ammo, skill_override=-1, perks=1, NPC refraction
-        // 2: thrown weapon (type 10), projectile dmg override, skill_override=75, JIP O18 seam triggers
+        // 2: thrown weapon (type 10), projectile dmg override, skill_override=75, no perks
         // 3: melee weapon (type 1), no item, NPC owner, crit_chance>0, flag_a/b=1
         // 4: unarmed player character
         // 5: unarmed NPC with owner
@@ -955,11 +954,6 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         e.register(0x0064_6d00, |_, a| {
             f64::from(0.5 + 0.5 * f32::from_bits(a[0])).into_ret()
         });
-
-        if mode == 2 {
-            e.set_jip_patches(jip_patches::NPC_PERKS);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0064_570f), |_, _| Some(1));
-        }
 
         let health_bits = match mode {
             0 => (-0.125f32).to_bits(),

@@ -28,21 +28,16 @@
 //! (as in the exe) the typed body runs as a typed call ([`block_test`]); any other word
 //! is called through its address. Each handler
 //! parses its argument into a local on the stack, as the exe does; `Script::ParseParameters`
-//! (`005accb0`, `overridable.tsv`) is always called by address. The event flags' body and the
-//! event list's test are this family's typed calls; the event list's walk (`005a90b0`) is the
-//! scripts family's, the menu mode tests (`00702360`, `00702450`, `00702680`) the interface
-//! family's, the action flags' (`0041b3a0`, `0041b470`) the extra data family's. The
-//! one-instruction readers are read in place: a reference's extra data list (`005d43c0`, `+0x44`),
-//! a form's type (`00401170`, the byte at +4), the object's address +0x18 (`00500940`: the
-//! script's header, a list form's list), the byte `011dea2d` (`005c42d0`), a pointer's word test
-//! (`005ca4f0`), a word at +0 (`00559450`) and a simple list's item, next and end test
-//! (`006815c0`, `00726070`, `008256d0`).
+//! (`005accb0`) is always called by address. The event flags' body and the event list's test are
+//! this family's typed calls; the event list's walk (`005a90b0`) is the scripts family's, the menu
+//! mode tests (`00702360`, `00702450`, `00702680`) the interface family's, the action flags'
+//! (`0041b3a0`, `0041b470`) the extra data family's. The one-instruction readers are read in place:
+//! a reference's extra data list (`005d43c0`, `+0x44`), a form's type (`00401170`, the byte at +4),
+//! the object's address +0x18 (`00500940`: the script's header, a list form's list), the byte
+//! `011dea2d` (`005c42d0`), a pointer's word test (`005ca4f0`), a word at +0 (`00559450`) and a
+//! simple list's item, next and end test (`006815c0`, `00726070`, `008256d0`).
 //! A word the exe reads twice with nothing written between is read once; the slot 0x168 of
 //! `005ca470` is asked each time the exe asks it (a virtual call may answer otherwise).
-//!
-//! **Extenders.** None wraps or patches these functions. The runner keeps its seam before the
-//! block call (`005e16c3`). xNVSE moves the script command table: [`function_definition`] reads its
-//! start and end from [`Engine::script_tables`], as the translation does.
 //!
 //! **Floats.** A result is the `double` 0.0 or 1.0 (`FLDZ`/`FLD1`, `FSTP double`) or, for the menu
 //! mode's condition, a byte widened to a `double` (`FILD`): exact. `005ca6e0` goes on through a
@@ -55,7 +50,7 @@ use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// `Script::ParseParameters` (`overridable.tsv`: YUP, xNVSE): by address.
+/// `Script::ParseParameters`, by address.
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The console's print (`cdecl`, a format and its words) and the menu mode's trace format
 /// ("MenuMode %d >> %0.2f").
@@ -92,8 +87,10 @@ const SCOPE_KIND: u32 = 0x15;
 const SOURCE_FILE: u32 = 0x0103_6d58;
 const SCOPE_LINE: u32 = 300;
 const ALLOCATE: u32 = 0x0040_1000;
-/// The console command table (opcodes 0x100 to 0x1cc, 0x28 bytes each).
+/// The console command table (opcodes 0x100 to 0x1cc) and the script command table (0x1000 to
+/// 0x127f), 0x28 bytes a record.
 const CONSOLE_COMMANDS: u32 = 0x0118_e8e0;
+const SCRIPT_COMMANDS: u32 = 0x0119_0910;
 const RECORD_SIZE: u32 = 0x28;
 
 /// The eight words every command handler takes (`cdecl`), in their order: the parameter list, the
@@ -690,23 +687,20 @@ pub fn menu_mode_condition(
 
 // Typed from 005b1120
 /// `ScriptCompiler::GetFunctionDef`: the record of a command opcode in the console table
-/// (0x100 to 0x1cc) or the script table (0x1000 up to its end; signed comparisons), else 0. The
-/// script table's start and end are [`Engine::script_tables`]'s (xNVSE moves them).
-pub fn function_definition(e: &mut Engine, opcode: i32) -> u32 {
+/// (0x100 to 0x1cc) or the script table (0x1000 to 0x127f; signed comparisons), else 0.
+pub fn function_definition(_e: &mut Engine, opcode: i32) -> u32 {
     if (0x100..0x1cd).contains(&opcode) {
         return CONSOLE_COMMANDS + (opcode - 0x100) as u32 * RECORD_SIZE;
     }
-    let tables = e.script_tables();
-    if (0x1000..tables.max_opcode as i32).contains(&opcode) {
-        tables.record(opcode as u32)
+    if (0x1000..0x1280).contains(&opcode) {
+        SCRIPT_COMMANDS + (opcode - 0x1000) as u32 * RECORD_SIZE
     } else {
         0
     }
 }
 
 /// The block type's handler `handler` run with the `Begin` line's eight words: the typed body as a
-/// typed call when the table holds one of the exe's handlers, any other word (an extender's
-/// routine) through its address.
+/// typed call when the table holds one of the exe's handlers, any other word through its address.
 pub fn block_test(e: &mut Engine, handler: u32, a: Command) -> bool {
     match handler {
         0x005c_42a0 => typed_call!(FAMILY, 0x005c_42a0, game_mode(e, a)),

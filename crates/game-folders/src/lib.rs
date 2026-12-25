@@ -1,5 +1,5 @@
-//! The player's game and saves on Linux and macOS, the folders nv-rs must never write to there,
-//! and nv-rs's own data folder (where its saves, settings and logs go).
+//! The player's game and saves on Linux and macOS, the folders MCI must never write to there,
+//! and MCI's own data folder (where its saves, settings and logs go).
 //!
 //! Everything here is a plain function over a [`Home`] (the home folder and the XDG variables), so
 //! the tests run on made-up folder trees on any system. Nothing here writes anything: the stores'
@@ -27,9 +27,9 @@
 //! Names are matched without case (`Data`, `FalloutNV.esm`, `My Games`), and every candidate is
 //! tried: a Windows game copied to a Linux disk keeps whatever case its files had.
 //!
-//! The guard ([`refused`]): nv-rs never writes into the player's own folders ([`never_written`]),
+//! The guard ([`refused`]): MCI never writes into the player's own folders ([`never_written`]),
 //! and never into anything shaped like a Steam library's game or prefix folder or a Wine prefix's
-//! users folder, whatever the lists say ([`by_shape`]). nv-rs's own folder ([`own_folder`]) is the
+//! users folder, whatever the lists say ([`by_shape`]). MCI's own folder ([`own_folder`]) is the
 //! one exception inside any of them, and only as the real folder at its own place (a link there
 //! opens nothing up).
 
@@ -118,16 +118,16 @@ impl Home {
     }
 }
 
-/// nv-rs's own folder: its saves, settings, logs and the game folder it remembers. Linux:
-/// `$XDG_DATA_HOME/nv-rs`, else `~/.local/share/nv-rs`; macOS: `~/Library/Application Support/nv-rs`.
+/// MCI's own folder: its saves, settings, logs and the game folder it remembers. Linux:
+/// `$XDG_DATA_HOME/mojave-ci`, else `~/.local/share/mojave-ci`; macOS: `~/Library/Application Support/mojave-ci`.
 pub fn own_folder(home: &Home) -> PathBuf {
     match home.system {
-        System::Linux => home.data().join("nv-rs"),
+        System::Linux => home.data().join("mojave-ci"),
         System::MacOs => home
             .home
             .join("Library")
             .join("Application Support")
-            .join("nv-rs"),
+            .join("mojave-ci"),
     }
 }
 
@@ -405,7 +405,7 @@ pub fn prefix_local_appdata(prefix: &Path) -> Vec<PathBuf> {
 }
 
 /// The names of the script extender plugin DLLs in the game's `data` folder (`NVSE/Plugins/*.dll`,
-/// any case): nv-rs has no script extender, so none of them can load. Sorted without case, each
+/// any case): MCI has no script extender, so none of them can load. Sorted without case, each
 /// once. Only read.
 pub fn nvse_plugin_dlls(data: &Path) -> Vec<String> {
     let mut names: Vec<String> = resolve_all(data, &["NVSE", "Plugins"])
@@ -603,7 +603,7 @@ pub fn games(home: &Home) -> Vec<Found> {
     scan(home).games
 }
 
-/// Every saves folder found ([`scan`]). Only read, never written: nv-rs offers to COPY the saves
+/// Every saves folder found ([`scan`]). Only read, never written: MCI offers to COPY the saves
 /// out of them on the player's yes (the maintainer, 2026-11-15: "Yes, copy only").
 pub fn save_folders(home: &Home) -> Vec<Saves> {
     scan(home).saves

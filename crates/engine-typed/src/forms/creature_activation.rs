@@ -137,13 +137,8 @@ fn essential(e: &mut Engine, actor: u32) -> bool {
     )
 }
 
-fn open_wheel(e: &mut Engine, pair: &Encounter, answer: Option<u32>) -> bool {
-    // JIP G54 replaces only the teammate test at each call site.
-    let companion = match answer {
-        Some(answer) => low_byte(answer) != 0,
-        None => teammate(e, pair.actor),
-    };
-    if !companion || pair.activator != player(e) {
+fn open_wheel(e: &mut Engine, pair: &Encounter) -> bool {
+    if !teammate(e, pair.actor) || pair.activator != player(e) {
         return false;
     }
     if typed_call!(
@@ -638,11 +633,9 @@ pub fn activate(
     ) == 0
         && who == player(e)
     {
-        let answer = e.site(0x005f_b122, &[actor]);
-        return !open_wheel(e, &pair, answer);
+        return !open_wheel(e, &pair);
     }
-    let answer = e.site(0x005f_a977, &[actor]);
-    if open_wheel(e, &pair, answer) {
+    if open_wheel(e, &pair) {
         return false;
     }
     converse(e, &pair)

@@ -47,7 +47,7 @@ impl TempData {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
             let dir = std::env::temp_dir().join(format!(
-                "nv-rs-{tag}-{}-{}",
+                "mojave-ci-{tag}-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));

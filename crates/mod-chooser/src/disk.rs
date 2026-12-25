@@ -75,12 +75,12 @@ pub(crate) fn full_path(path: &Path) -> PathBuf {
     std::env::current_dir().map_or_else(|_| path.to_path_buf(), |here| here.join(path))
 }
 
-/// "Not enough room on the drive": the mod's unpacked size, the room nv-rs keeps free beyond it,
+/// "Not enough room on the drive": the mod's unpacked size, the room MCI keeps free beyond it,
 /// what is free, and how much more is needed.
 pub(crate) fn no_room(bytes: u64, spare: u64, free: u64) -> String {
     let needed = bytes.saturating_add(spare);
     format!(
-        "Not enough room on the drive: the mod unpacks to {}, and nv-rs keeps {} more free for the system and the folders. {} is free: {} more is needed.",
+        "Not enough room on the drive: the mod unpacks to {}, and MCI keeps {} more free for the system and the folders. {} is free: {} more is needed.",
         size_text(bytes),
         size_text(spare),
         size_text(free),

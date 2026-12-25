@@ -237,10 +237,13 @@ mod tests {
     #[test]
     fn a_key_is_found_as_the_game_finds_it() {
         let ini =
-            " [ NV-RS display ]\n ;iFrameLimit=9\n IFRAMELIMIT = \"5\" \n[Other]\niFrameLimit=7\n";
-        assert_eq!(ini_value(ini, "nv-rs Display", "iFrameLimit"), Some("5"));
+            " [ MOJAVE-CI display ]\n ;iFrameLimit=9\n IFRAMELIMIT = \"5\" \n[Other]\niFrameLimit=7\n";
+        assert_eq!(
+            ini_value(ini, "mojave-ci Display", "iFrameLimit"),
+            Some("5")
+        );
         assert_eq!(ini_value(ini, "Other", "iFrameLimit"), Some("7"));
-        assert_eq!(ini_value(ini, "nv-rs Display", "bBorderless"), None);
+        assert_eq!(ini_value(ini, "mojave-ci Display", "bBorderless"), None);
         // A repeated section name: only the first section counts, as Windows reads it
         // (measure/ini/repeated-sections.md); an empty first one hides the later one too.
         let ini = "[A]\r\nx=1\r\n[B]\r\nz=3\r\n[a]\r\ny=2\r\nx=9\r\n[ A ]\r\nw=6\r\n";

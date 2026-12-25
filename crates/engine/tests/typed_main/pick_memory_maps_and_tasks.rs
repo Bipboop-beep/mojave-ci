@@ -672,11 +672,11 @@ fn a_script_command_packs_its_arguments() {
                     _ => {}
                 }
             }
-            let table = e.script_tables().start;
-            e.map(table & !0xfff, 0x2000);
-            let entry = table + 0x10 + (COMMAND - 0x1000) * 0x28;
-            e.mem.set_u16(entry + 2, kinds.len() as u16);
-            e.mem.set_u32(entry + 4, descriptors);
+            const TABLE: u32 = 0x0119_0910;
+            e.map(TABLE & !0xfff, 0x2000);
+            let entry = TABLE + (COMMAND - 0x1000) * 0x28;
+            e.mem.set_u16(entry + 0x12, kinds.len() as u16);
+            e.mem.set_u32(entry + 0x14, descriptors);
             let mut words = vec![0x0301_7070, COMMAND, c.word(1) * form];
             words.extend(arguments);
             words

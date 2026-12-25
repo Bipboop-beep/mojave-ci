@@ -1200,16 +1200,11 @@ pub(crate) fn negative_max_bits(e: &Engine) -> u32 {
     x87_quiet_bits(e.global::<u32>(MAX_FLOAT)) ^ 0x8000_0000
 }
 
-fn new_controller(e: &mut Engine, site: u32, actor: Ptr, group: u32, flag: u32) -> u32 {
-    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]).unwrap_or(0x188)
-    } else {
-        0x188
-    };
+fn new_controller(e: &mut Engine, actor: Ptr, group: u32, flag: u32) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+        crate::crt::crt_a::operator_new(e, crate::word_as(0x188u32))
     )
     .addr();
     if block == 0 {
@@ -2071,11 +2066,6 @@ pub fn combat_controller_combat_controller(
     );
     e.set(this, CombatController::fLowMovementDelta, 0.0);
 
-    let failed = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0097_d55f, &[]).unwrap_or(0x3c)
-    } else {
-        0x3c
-    };
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_3d30,
@@ -2083,7 +2073,7 @@ pub fn combat_controller_combat_controller(
             e,
             crate::word_as(this.byte_add(0x14c)),
             crate::word_as(0u32),
-            crate::word_as(failed)
+            0x3cu32
         )
     );
 
@@ -2173,9 +2163,6 @@ pub fn combat_controller_combat_controller(
             package = e.vcall(process, 0x22c, &[]).u32();
         }
 
-        if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            let _ = e.site(0x0097_d71f, &[attacker.addr(), this.addr()]);
-        }
         engine_core::typed_call!(
             super::FAMILY,
             0x0098_0ae0,
@@ -3863,7 +3850,7 @@ pub fn combat_manager_add_combatant(
             0x0098_67d0,
             super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
         );
-        let controller = new_controller(e, 0x0099_21c2, actor, group, 0);
+        let controller = new_controller(e, actor, group, 0);
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0098_6410,
@@ -3908,7 +3895,7 @@ pub fn combat_manager_add_group_member(e: &mut Engine, _this: Ptr, actor: Ptr, g
             0x0098_67d0,
             super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
         ) {
-            controller = new_controller(e, 0x0099_2352, actor, group.addr(), 0);
+            controller = new_controller(e, actor, group.addr(), 0);
         }
         controller
     })
@@ -3930,7 +3917,7 @@ pub fn combat_manager_add_pretend_combatant(
         0x0098_67d0,
         super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
     );
-    new_controller(e, 0x0099_2416, actor, group, flag)
+    new_controller(e, actor, group, flag)
 }
 
 // Typed from 00992720

@@ -1,0 +1,14 @@
+LIBRARY host.dll
+EXPORTS
+hSleep
+hTid
+hSlot
+hPages
+hUnhandled
+hNote
+hNow
+hInitSection
+hDeleteSection
+hEnterSection
+hTrySection
+hLeaveSection

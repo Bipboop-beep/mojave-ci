@@ -3,15 +3,13 @@
 //! registered at an exe address ([`Engine::wrap`], [`Engine::call_next`]), and the seams, named
 //! extension points inside translated functions ([`Engine::site`], [`Engine::on_site`]).
 //!
-//! xNVSE and JIP LN NVSE change the exe in two ways that the port cannot copy as byte writes:
-//! they detour a function's entry to their own code, which then runs the original (xNVSE
-//! `Hooks_Other.cpp`: the script context pushed around `ScriptRunner::Run` `005e0d20`), and they
-//! patch an instruction inside a function (`Hooks_Gameplay.cpp`: the main-loop call at
-//! `0086B386`). The first is a wrap, the second a seam.
+//! An extender changes the exe in two ways that the port cannot copy as byte writes: it detours
+//! a function's entry to its own code, which then runs the original, and it patches an
+//! instruction inside a function. The first is a wrap, the second a seam.
 //!
 //! Both are fixed at build time: every address that may be wrapped and every seam is a row of a
 //! static table here ([`WRAPS`], [`SITES`]) that lists its owners in the order they run (fix
-//! rows of the settings layer first, then `nvse`, then `jip`). A built-in names its place with a
+//! rows of the settings layer first, then the extenders). A built-in names its place with a
 //! [`WrapSlot`] or [`SiteSlot`] made in a `const`, so a place or owner the table does not list is
 //! a build error, not a run-time surprise. With nothing installed, a wrapped address calls its
 //! translation as before, and a seam costs one test of an empty table.
@@ -36,103 +34,28 @@ const _: () = assert!(
         && ROUTINE_BASE < crate::mem::EXTENDER_CODE.end
 );
 
-/// xNVSE's `TogglePlayerControlsAlt::DisabledControlsFlags` (`PluginAPI.h`): the bits of
-/// [`Engine::controls_alt`].
-pub mod controls_alt {
-    pub const MOVEMENT: u32 = 1 << 0;
-    pub const LOOKING: u32 = 1 << 1;
-    pub const PIPBOY: u32 = 1 << 2;
-    pub const FIGHTING: u32 = 1 << 3;
-    pub const POV: u32 = 1 << 4;
-    pub const ROLLOVER_TEXT: u32 = 1 << 5;
-    pub const SNEAKING: u32 = 1 << 6;
-    /// `kVanillaFlags`: the seven controls the game's own byte (`PlayerCharacter +0x680`) has.
-    pub const VANILLA: u32 = 0x7f;
-    pub const ATTACKING: u32 = 1 << 7;
-    pub const ENTER_VATS: u32 = 1 << 8;
-    pub const JUMPING: u32 = 1 << 9;
-    pub const AIMING_OR_BLOCKING: u32 = 1 << 10;
-    pub const RUNNING: u32 = 1 << 11;
-    pub const SLEEP: u32 = 1 << 12;
-    pub const WAIT: u32 = 1 << 13;
-    pub const FAST_TRAVEL: u32 = 1 << 14;
-    pub const RELOAD: u32 = 1 << 15;
-    /// `kAllFlags`.
-    pub const ALL: u32 = 0xffff;
-}
-
-/// The bits of [`Engine::jip_patches`]: which of JIP LN NVSE's game patches (its changes to the
-/// game's own code: `InitGamePatches`, `SetOptionalPatch`, `InitJIPHooks`' plain patches,
-/// `internal/patches_game.h` and `internal/hooks.h` (JIP LN NVSE); step 3.9) are on. A seam of a
-/// patch inside a translation tests its bit first, with one load, and builds its words only after
-/// that; with the bit clear the translation runs as the exe's code. Nothing in this build sets the
-/// word: it stays 0, as while JIP answers "not installed".
-pub mod jip_patches {
-    /// The patches that change the game for every player (JIP's always-on patches and its
-    /// `[GamePatches]` switches, fix rows by ADR-0016 §5): JIP answers "installed" and the host's
-    /// row `NV_JIP_GAME_PATCHES` is on (the fixes preset).
-    pub const FIXES: u32 = 1 << 0;
-    /// The patches that only answer JIP's own commands and settings (inert until a command sets
-    /// something): JIP answers "installed", in every preset.
-    pub const INSTALLED: u32 = 1 << 31;
-
-    /// `[GamePatches]` switch `index` (JIP's `SetOptionalPatch` number, 1 to 19; JIP has no 10),
-    /// on only with [`FIXES`].
-    pub const fn optional(index: u32) -> u32 {
-        assert!(
-            index >= 1 && index <= 19 && index != 10,
-            "JIP's switches are 1-9 and 11-19"
-        );
-        1 << index
-    }
-
-    /// The switches by their `jip_nvse.ini` keys.
-    pub const IGNORE_DTDR_FIX: u32 = optional(1);
-    pub const ENABLE_FO3_REPAIR: u32 = optional(2);
-    pub const ENABLE_BIG_GUNS_SKILL: u32 = optional(3);
-    pub const PROJ_IMPACT_DMG_FIX: u32 = optional(4);
-    pub const GAME_DAYS_PASSED_FIX: u32 = optional(5);
-    pub const HARDCORE_NEEDS_FIX: u32 = optional(6);
-    pub const NO_FAILED_SCRIPT_LOCKS: u32 = optional(7);
-    pub const DOUBLE_PRECISION: u32 = optional(8);
-    pub const QTT_SELECT_SHORT_KEYS: u32 = optional(9);
-    pub const FO3_WPN_DEGRADATION: u32 = optional(11);
-    pub const LOCALIZED_DTDR: u32 = optional(12);
-    pub const VOICE_MODULATION_FIX: u32 = optional(13);
-    pub const SNEAK_BOUNDING_BOX_FIX: u32 = optional(14);
-    pub const ENABLE_NVAC_ALERTS: u32 = optional(15);
-    pub const LOAD_SCREEN_FIX: u32 = optional(16);
-    pub const NPC_WEAPON_MODS: u32 = optional(17);
-    pub const NPC_PERKS: u32 = optional(18);
-    pub const CREATURE_SPREAD_FIX: u32 = optional(19);
-}
-
 /// Who may own a wrap or a seam handler, in the order they run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Owner {
     /// A fix row of the settings layer (ADR-0010), by its id. Rows run before the extenders.
     Row(&'static str),
-    /// xNVSE built in (`crates/nvse`).
+    /// xNVSE built in. No row of the tables names it today: only the tests' own tables do.
     Nvse,
-    /// JIP LN NVSE built in (no crate of this build registers for it); it runs after xNVSE, as JIP
-    /// is xNVSE's plugin.
-    Jip,
 }
 
 impl Owner {
-    /// Its place in the order: rows, then `nvse`, then `jip`.
+    /// Its place in the order: rows, then `nvse`.
     const fn rank(self) -> u8 {
         match self {
             Owner::Row(_) => 0,
             Owner::Nvse => 1,
-            Owner::Jip => 2,
         }
     }
 
     const fn same(self, other: Owner) -> bool {
         match (self, other) {
             (Owner::Row(a), Owner::Row(b)) => same_str(a, b),
-            (Owner::Nvse, Owner::Nvse) | (Owner::Jip, Owner::Jip) => true,
+            (Owner::Nvse, Owner::Nvse) => true,
             _ => false,
         }
     }
@@ -162,294 +85,18 @@ pub struct Entry {
     pub step: &'static str,
 }
 
-const NVSE: &[Owner] = &[Owner::Nvse];
-const NVSE_JIP: &[Owner] = &[Owner::Nvse, Owner::Jip];
 /// The fix row of LOD Fixes and Improvements' every shape of an object LOD block
 /// (`crates/host/src/lod_fixes.rs`), by its variable.
 const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
 
-/// Every exe address a built-in may wrap (ADR-0016 §3, "Wrappers"), by address. Each is a
-/// function entry registered by a translation (or a fix row's copy of it) and reached by
-/// address; xNVSE detours its entry (`Hooks_Other.cpp`, `Hooks_Script.cpp` (xNVSE)). An import
-/// slot is registered by the platform layer, as Windows' loader fills it; xNVSE writes the slot.
-pub const WRAPS: &[Entry] = &[
-    // ScriptEventList destructor: the string and array variables an event list holds are freed.
-    Entry {
-        addr: 0x0041_af70,
-        owners: NVSE,
-        step: "I-5",
-    },
-    // TESObjectCELL::SetState: cell attach and detach events.
-    Entry {
-        addr: 0x0045_12a0,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // Script::~Script: the lists kept for lambdas that name the script name a copy of it.
-    Entry {
-        addr: 0x005a_a1a0,
-        owners: NVSE,
-        step: "I-7",
-    },
-    // ScriptEventList::SetActionFlag: the game events of the script event masks.
-    Entry {
-        addr: 0x005a_c750,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // Script::ParseParameters: xNVSE's argument reader for extender opcodes.
-    Entry {
-        addr: 0x005a_ccb0,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // ScriptRunner::Run: the script context pushed and popped.
-    Entry {
-        addr: 0x005e_0d20,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner InitActionList: the script context pushed and popped.
-    Entry {
-        addr: 0x005e_1160,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner::ParseLine: the data cursor of the line.
-    Entry {
-        addr: 0x005e_13a0,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // ScriptRunner::EvaluateLine: the current line recorded.
-    Entry {
-        addr: 0x005e_1550,
-        owners: NVSE,
-        step: "I-3",
-    },
-    // QueueUIMessage: returns at once while AddSpellNS runs AddSpell (xNVSE's ToggleUIMessages
-    // writes a `ret` at its entry), a command batch after I-4.
-    Entry {
-        addr: 0x0070_52f0,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // PlayerCharacter::Reload 0095d3f0, the function the player's vtable slot 0108ae28 holds
-    // (xNVSE's `MaybePreventReload` writes the slot; the exe reaches the function only through
-    // it): a reload refused while the mods disabled reloading (DisablePlayerControlsAlt).
-    Entry {
-        addr: 0x0095_d3f0,
-        owners: NVSE,
-        step: "I-4",
-    },
-    // DINPUT8 DirectInput8Create, its import slot: the keyboard and mouse devices put behind
-    // xNVSE's (`Hook_DirectInput8Create_Init` writes this slot).
-    Entry {
-        addr: 0x00fd_f02c,
-        owners: NVSE,
-        step: "I-11",
-    },
-];
+/// Every exe address a built-in may wrap, by address: a function entry registered by a translation
+/// (or a fix row's copy of it) and reached by address. Empty: no built-in wraps one.
+pub const WRAPS: &[Entry] = &[];
 
 /// Every seam: an instruction inside a translated function where a built-in (or a fix row whose
 /// patch is inside a large function) takes part (ADR-0016 §12), by address. The translation
-/// calls [`Engine::site`] there once the step named on the row has made it. xNVSE's own patch
-/// sites (xNVSE) and JIP LN NVSE's (JIP LN NVSE) are added by the step that needs them.
+/// calls [`Engine::site`] there once the step named on the row has made it.
 pub const SITES: &[Entry] = &[
-    // TESForm::~TESForm 00483630: the form extra data detour (FormExtraData; for now the cells
-    // whose references all loaded).
-    Entry {
-        addr: 0x0048_3669,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The equip of 004bffe0 (InventoryChanges): OnActorEquip (xNVSE's OnActorEquipHook).
-    Entry {
-        addr: 0x004c_0032,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // ImageSpaceModifierInstanceForm::Trigger 005299a0 and ::Stop 00529c90: OnApplyIMOD,
-    // OnRemoveIMOD.
-    Entry {
-        addr: 0x0052_9a37,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0052_9d37,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectCELL::PerformCellNodeAttach 005496b0: OnRefAttach.
-    Entry {
-        addr: 0x0054_9787,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The cell's per-frame update 00551890: OnCellRefsLoaded.
-    Entry {
-        addr: 0x0055_18a5,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectREFR::Set3DVerySimple 00571080: OnRefSet3D, OnRefUnset3D.
-    Entry {
-        addr: 0x0057_1090,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0057_10ac,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // TESObjectREFR::Activate 00573170: OnActivate (xNVSE's TESObjectREFR_ActivateHook).
-    Entry {
-        addr: 0x0057_318e,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The dropped reference made in 005750a0: OnDrop, OnDropItem (xNVSE's DroppedItemHook).
-    Entry {
-        addr: 0x0057_515a,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // CExpression::Eval: a command inside a vanilla expression called with the script's data.
-    Entry {
-        addr: 0x0059_49d4,
-        owners: NVSE,
-        step: "I-6",
-    },
-    // The result zeroed before the handler call in the operand reader 005ac7a0: xNVSE for its
-    // opcodes, JIP LN NVSE's game patch (step 3.9a, "Cmd_Execute >> *result = 0 by default") for
-    // every opcode.
-    Entry {
-        addr: 0x005a_cb9d,
-        owners: NVSE_JIP,
-        step: "I-4, 3.9a",
-    },
-    // Script::ParseParameters 005accb0: each parameter's start (0x5ACD0D), asked only at 0xFFFF,
-    // xNVSE's inline expression: the read ends there for xNVSE's reader (the row
-    // `xnvse.extract_args`, OverrideWithExtractArgsEx's part for the game's opcodes).
-    Entry {
-        addr: 0x005a_cd0d,
-        owners: NVSE,
-        step: "I-4 extract_args",
-    },
-    // ScriptCompiler::Compile 005aeb90: the start of a compile (in place of the call clearing
-    // the compiled flag), the check of the referenced objects (passed while a lambda compiles),
-    // and the epilogue every exit passes (the end of a compile).
-    Entry {
-        addr: 0x005a_ebb1,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005a_ed78,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005a_eda0,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::GetNextLine 005af3f0: xNVSE's line reader in its place (ParseNextLine,
-    // PatchGameCommandParser).
-    Entry {
-        addr: 0x005a_f3f0,
-        owners: NVSE,
-        step: "I-14 B14",
-    },
-    // ScriptCompiler::IsValidVariableName 005afeb0: the form lookup (none with xNVSE).
-    Entry {
-        addr: 0x005a_fedb,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::CompileLine 005aff40: an if's parentheses check (passed over), and the
-    // 0x4000-byte limit of a script's data (the data grows instead).
-    Entry {
-        addr: 0x005b_0a3f,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005b_0f68,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::ReplaceVariablesAndFunctions 005b1570: the call of a command's compile
-    // function on its line on the stack (0x5B17DD), whose command word (+0x410) the exe leaves
-    // unset: the command's opcode written there, for the inline-expression seam's opcode rule.
-    Entry {
-        addr: 0x005b_17dd,
-        owners: NVSE,
-        step: "I-14 extract_args",
-    },
-    // ScriptCompiler::GetFunction: the hashed name lookup over the extended table.
-    Entry {
-        addr: 0x005b_19ba,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // ScriptCompiler::StandardCompile 005b1ba0: each parameter's word read (0x5B1C65), where a
-    // `(` starts an inline expression (xNVSE's InlineExpressionHook, PatchGameCommandParser).
-    Entry {
-        addr: 0x005b_1c65,
-        owners: NVSE,
-        step: "I-14 B14",
-    },
-    // ScriptCompiler::StandardCompile 005b1ba0: the byte map's read for a value parameter (xNVSE
-    // maps the double type to the integer and float case), and the end-of-line check (off while
-    // a command inside an expression parses).
-    Entry {
-        addr: 0x005b_2fa2,
-        owners: NVSE,
-        step: "I-14",
-    },
-    Entry {
-        addr: 0x005b_3a8d,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // An exit of the game in 005b6c90 (xNVSE's exit message).
-    Entry {
-        addr: 0x005b_6ca6,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // HelpFunction: xNVSE's listing for the filter text.
-    Entry {
-        addr: 0x005b_cbc2,
-        owners: NVSE,
-        step: "I-14",
-    },
-    // EnableFunction 005c43d0 and DisableFunction 005c45e0: OnEnable, OnDisable.
-    Entry {
-        addr: 0x005c_453c,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x005c_47b6,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // ScriptRunner::EvaluateLine: the result zeroed before its first and second handler calls
-    // (xNVSE, and JIP LN NVSE's game patch of step 3.9a, as at 005ACB9D).
-    Entry {
-        addr: 0x005e_16c3,
-        owners: NVSE_JIP,
-        step: "I-4, 3.9a",
-    },
-    Entry {
-        addr: 0x005e_2329,
-        owners: NVSE_JIP,
-        step: "I-4, 3.9a",
-    },
     // The object LOD block's prepare 006f66e0, its mesh part's start: the block's other shapes
     // prepared too (the row of LOD Fixes and Improvements built in).
     Entry {
@@ -465,166 +112,10 @@ pub const SITES: &[Entry] = &[
         owners: LOD_FIXES,
         step: "LOD Fixes",
     },
-    // The loading screen's present in 00713fb0: the present notification. Not wired yet; when it is,
-    // the seam runs inside the interface's native section (`native_draw::Pass::Interface`, on main and
-    // on the loading thread) when NV_NATIVE_DRAW is on (REVIEW-1297 nit 2).
-    Entry {
-        addr: 0x0071_47c4,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // BarterMenu::CompleteTransaction 0072fd10: OnSell, an item bought and one sold.
-    Entry {
-        addr: 0x0072_fe3e,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0072_ff20,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // HackingMenu::DoClick 00766b80: OnTerminalHacked, OnTerminalHackFailed.
-    Entry {
-        addr: 0x0076_717a,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0076_74b0,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // LockPickMenu::DoIdle 0078eb50 and ::DoClick 00790330: OnLockPickSuccess,
-    // OnLockPickBroken, OnLockBroken.
-    Entry {
-        addr: 0x0078_f8e5,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0078_fe24,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0079_0461,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // RepairMenu::DoClick 007b5b40 and RepairServicesMenu::RepairItem 007b7f70: OnRepair.
-    Entry {
-        addr: 0x007b_5cac,
-        owners: NVSE,
-        step: "I-12",
-    },
-    Entry {
-        addr: 0x007b_800e,
-        owners: NVSE,
-        step: "I-12",
-    },
-    // Exits of the game in ChooseMainMenu 007d0a70 and 007d0bf0 (xNVSE's exit messages).
-    Entry {
-        addr: 0x007d_0b17,
-        owners: NVSE,
-        step: "I-8",
-    },
-    Entry {
-        addr: 0x007d_0c3e,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // New game in ConfirmNewGame 007d32b0: the co-save cleared.
-    Entry {
-        addr: 0x007d_33ce,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // BGSSaveLoadGame::SaveGame: the co-save written.
-    Entry {
-        addr: 0x0084_7c45,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // BGSSaveLoadGame::LoadGame: the co-save read before the .fos, after it, and post-load.
-    Entry {
-        addr: 0x0084_7fd9,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0084_8c3c,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0084_8c91,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // A save deleted (in 00850360) and one renamed (in 00857370): the co-save goes with it.
-    Entry {
-        addr: 0x0085_0398,
-        owners: NVSE,
-        step: "I-10",
-    },
-    Entry {
-        addr: 0x0085_762b,
-        owners: NVSE,
-        step: "I-10",
-    },
-    // The form extra data detour in 00867f90 (FormExtraData; for now the cells whose references
-    // all loaded).
-    Entry {
-        addr: 0x0086_80a4,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // main: the extender's tick, in place of the call to 0043c4b0, before Main::OnIdle.
-    Entry {
-        addr: 0x0086_b386,
-        owners: NVSE,
-        step: "I-5",
-    },
-    // Main::OnIdle_UpdateImageSpace 0086fd90: OnRemoveIMOD, an instance that ran out.
-    Entry {
-        addr: 0x0086_fe75,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // The present in 0086ff70 (Main::Swap in ADR-0016): the present notification.
-    Entry {
-        addr: 0x0087_055e,
-        owners: NVSE,
-        step: "I-8",
-    },
-    // Actor::EquipObject 0088c830's three calls to Actor::AddWornItem: no OnActorEquip from the
-    // mark while they run (xNVSE's g_inActivateItemInInventory).
-    Entry {
-        addr: 0x0088_caeb,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0088_cb97,
-        owners: NVSE,
-        step: "I-9",
-    },
-    Entry {
-        addr: 0x0088_cd11,
-        owners: NVSE,
-        step: "I-9",
-    },
-    // New game through CenterOnCell 0093db60: the co-save cleared.
-    Entry {
-        addr: 0x0093_db69,
-        owners: NVSE,
-        step: "I-10",
-    },
 ];
 
 /// Checks a table at build time: addresses in increasing order (each once), at least one owner,
-/// owners in the order rows, `nvse`, `jip`, none twice, and at most 255 owners.
+/// owners in the order rows, `nvse`, none twice, and at most 255 owners.
 const fn check_table(table: &[Entry]) {
     let mut i = 0;
     while i < table.len() {
@@ -640,10 +131,7 @@ const fn check_table(table: &[Entry]) {
         let mut j = 1;
         while j < e.owners.len() {
             let (a, b) = (e.owners[j - 1], e.owners[j]);
-            assert!(
-                a.rank() <= b.rank(),
-                "owners out of order: rows, then nvse, then jip"
-            );
+            assert!(a.rank() <= b.rank(), "owners out of order: rows, then nvse");
             let mut k = 0;
             while k < j {
                 assert!(!e.owners[k].same(b), "an owner listed twice");
@@ -676,68 +164,14 @@ const fn no_row_wraps(table: &[Entry]) {
 
 const _: () = no_row_wraps(WRAPS);
 
-mod patch_rows;
-
-/// The seams of JIP LN NVSE's game patches (step 3.9), one table per area of the game
-/// (`extend/patch_rows/`), beside [`SITES`]: each checked as [`SITES`] is, JIP's alone, and no
-/// address listed twice in all of them and [`SITES`].
-pub const PATCH_SITES: &[&[Entry]] = patch_rows::SITES;
-/// The wraps of JIP LN NVSE's game patches, one table per area, beside [`WRAPS`] (checked the same
-/// way).
-pub const PATCH_WRAPS: &[&[Entry]] = patch_rows::WRAPS;
-
-/// Checks the area tables against the main one: each area as [`check_table`] does, its rows JIP's
-/// alone, and no address in two places.
-const fn check_areas(main: &[Entry], areas: &[&[Entry]]) {
-    let mut a = 0;
-    while a < areas.len() {
-        let area = areas[a];
-        check_table(area);
-        let mut i = 0;
-        while i < area.len() {
-            let row = area[i];
-            assert!(
-                row.owners.len() == 1 && row.owners[0].same(Owner::Jip),
-                "an area row has one owner (JIP); a seam shared with another owner is a main row"
-            );
-            let mut j = 0;
-            while j < main.len() {
-                assert!(
-                    main[j].addr != row.addr,
-                    "an area row's address has a main row: add JIP to that row"
-                );
-                j += 1;
-            }
-            let mut b = a + 1;
-            while b < areas.len() {
-                let mut k = 0;
-                while k < areas[b].len() {
-                    assert!(areas[b][k].addr != row.addr, "an address in two areas");
-                    k += 1;
-                }
-                b += 1;
-            }
-            i += 1;
-        }
-        a += 1;
-    }
-}
-
-const _: () = check_areas(SITES, PATCH_SITES);
-const _: () = check_areas(WRAPS, PATCH_WRAPS);
-
-/// Every seam's row: [`SITES`] and the game patches' areas ([`PATCH_SITES`]).
+/// Every seam's row.
 pub fn all_sites() -> impl Iterator<Item = &'static Entry> {
-    SITES
-        .iter()
-        .chain(PATCH_SITES.iter().flat_map(|t| t.iter()))
+    SITES.iter()
 }
 
-/// Every wrap's row: [`WRAPS`] and the game patches' areas ([`PATCH_WRAPS`]).
+/// Every wrap's row.
 pub fn all_wraps() -> impl Iterator<Item = &'static Entry> {
-    WRAPS
-        .iter()
-        .chain(PATCH_WRAPS.iter().flat_map(|t| t.iter()))
+    WRAPS.iter()
 }
 
 /// The index of `addr`'s row in `table` and of `owner` in it.
@@ -768,40 +202,11 @@ struct Slot {
 }
 
 impl Slot {
-    #[cfg(test)]
     const fn new(table: &'static [Entry], owner: Owner, addr: u32) -> Slot {
         match find(table, owner, addr) {
             Some((row, index)) => Slot { table, row, index },
             None => panic!("this owner and address are not listed in the table"),
         }
-    }
-
-    /// The slot in `main` or, when `main` does not list the address, in the area that does.
-    const fn in_tables(
-        main: &'static [Entry],
-        areas: &'static [&'static [Entry]],
-        owner: Owner,
-        addr: u32,
-    ) -> Slot {
-        if let Some((row, index)) = find(main, owner, addr) {
-            return Slot {
-                table: main,
-                row,
-                index,
-            };
-        }
-        let mut a = 0;
-        while a < areas.len() {
-            if let Some((row, index)) = find(areas[a], owner, addr) {
-                return Slot {
-                    table: areas[a],
-                    row,
-                    index,
-                };
-            }
-            a += 1;
-        }
-        panic!("this owner and address are not listed in the table")
     }
     const fn addr(self) -> u32 {
         self.table[self.row].addr
@@ -811,8 +216,8 @@ impl Slot {
     }
 }
 
-/// An owner's wrap at an address of [`WRAPS`] or of a game patch area ([`PATCH_WRAPS`]). Made in a
-/// `const`, an address or owner the tables do not list is a build error:
+/// An owner's wrap at an address of [`WRAPS`]. Made in a `const`, an address or owner the table
+/// does not list is a build error:
 ///
 /// ```compile_fail
 /// use engine_core::extend::{Owner, WrapSlot};
@@ -823,21 +228,12 @@ impl Slot {
 ///     let _ = NOT_LISTED;
 /// }
 /// ```
-///
-/// ```
-/// use engine_core::extend::{Owner, WrapSlot};
-/// engine_core::assemble!();
-/// const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
-/// fn main() {
-///     assert_eq!(RUN.addr(), 0x005e_0d20);
-/// }
-/// ```
 #[derive(Debug, Clone, Copy)]
 pub struct WrapSlot(Slot);
 
 impl WrapSlot {
     pub const fn new(owner: Owner, addr: u32) -> WrapSlot {
-        WrapSlot(Slot::in_tables(WRAPS, PATCH_WRAPS, owner, addr))
+        WrapSlot(Slot::new(WRAPS, owner, addr))
     }
     /// A slot of another table (the unit tests' own).
     #[cfg(test)]
@@ -852,14 +248,14 @@ impl WrapSlot {
     }
 }
 
-/// An owner's handler at a seam of [`SITES`] or of a game patch area ([`PATCH_SITES`]). Made in a
-/// `const`, a seam or owner the tables do not list is a build error:
+/// An owner's handler at a seam of [`SITES`]. Made in a `const`, a seam or owner the table does
+/// not list is a build error:
 ///
 /// ```compile_fail
 /// use engine_core::extend::{Owner, SiteSlot};
 /// engine_core::assemble!();
-/// // JIP is not an owner of the tick.
-/// const NOT_LISTED: SiteSlot = SiteSlot::new(Owner::Jip, 0x0086_b386);
+/// // The fix row `a.row` is no owner of the LOD block's prepare.
+/// const NOT_LISTED: SiteSlot = SiteSlot::new(Owner::Row("a.row"), 0x006f_67d7);
 /// fn main() {
 ///     let _ = NOT_LISTED;
 /// }
@@ -868,9 +264,9 @@ impl WrapSlot {
 /// ```
 /// use engine_core::extend::{Owner, SiteSlot};
 /// engine_core::assemble!();
-/// const TICK: SiteSlot = SiteSlot::new(Owner::Nvse, 0x0086_b386);
+/// const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
 /// fn main() {
-///     assert_eq!(TICK.addr(), 0x0086_b386);
+///     assert_eq!(PREPARE.addr(), 0x006f_67d7);
 /// }
 /// ```
 #[derive(Debug, Clone, Copy)]
@@ -878,7 +274,7 @@ pub struct SiteSlot(Slot);
 
 impl SiteSlot {
     pub const fn new(owner: Owner, addr: u32) -> SiteSlot {
-        SiteSlot(Slot::in_tables(SITES, PATCH_SITES, owner, addr))
+        SiteSlot(Slot::new(SITES, owner, addr))
     }
     #[cfg(test)]
     const fn of(table: &'static [Entry], owner: Owner, addr: u32) -> SiteSlot {
@@ -913,57 +309,6 @@ pub(crate) struct Active {
     addr: u32,
     level: usize,
     depth: usize,
-}
-
-/// The script command table's place as FalloutNV.exe's code reads it (ADR-0016 §2, option A).
-///
-/// xNVSE copies the exe's script command table into its own memory, appends its commands and
-/// its plugins' and writes the new numbers over 19 immediates in 13 exe functions
-/// (`CommandTable.cpp` `kPatch_ScriptCommands_Start`, `_End`, `_MaxIdx` (xNVSE)). The port's
-/// translations read those immediates from here instead: the code is unchanged and only the
-/// numbers move. With no extender installed every read gives the exe's immediate
-/// ([`ScriptTables::EXE`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ScriptTables {
-    /// The first `CommandInfo` record (opcode `0x1000`); the exe's immediate `0x01190910`.
-    /// Field addresses are this plus the field's offset (`+0x10` needs a reference, `+0x12`
-    /// the parameter count, `+0x14` the parameters, `+0x20` the eval), as the exe's
-    /// `0x01190920`, `0x01190922`, `0x01190924`, `0x01190930`.
-    pub start: u32,
-    /// One past the last record; the exe reads the opcode word of the record there
-    /// (`end + 8`, the immediate `0x01196d18` at `005AEA59`).
-    pub end: u32,
-    /// One past the highest script opcode: `0x1280` in the exe (`0059390A`, `005AEA5D`,
-    /// `005B115E`; that minus `0x1000` at `005B19A3` and `005BCBE3`).
-    pub max_opcode: u32,
-}
-
-impl ScriptTables {
-    /// FalloutNV.exe 1.4.0.525's own table: 0x280 records of 0x28 bytes from `0x01190910`.
-    pub const EXE: ScriptTables = ScriptTables {
-        start: 0x0119_0910,
-        end: 0x0119_6d10,
-        max_opcode: 0x1280,
-    };
-    /// The size of one `CommandInfo` record.
-    pub const RECORD: u32 = 0x28;
-    /// The first script opcode.
-    pub const FIRST_OPCODE: u32 = 0x1000;
-
-    /// The address of `opcode`'s record (`0x1000` and up; not checked).
-    pub fn record(self, opcode: u32) -> u32 {
-        self.start.wrapping_add(
-            opcode
-                .wrapping_sub(Self::FIRST_OPCODE)
-                .wrapping_mul(Self::RECORD),
-        )
-    }
-}
-
-impl Default for ScriptTables {
-    fn default() -> ScriptTables {
-        ScriptTables::EXE
-    }
 }
 
 /// The host installs this lock-free slot before starting game threads. Both versions of
@@ -1007,98 +352,8 @@ pub(crate) struct ExtendState {
     /// something only on its own thread.
     pub(crate) active: std::collections::HashMap<u32, Vec<Active>>,
     pub(crate) sites: crate::engine::AddrMap<u32, SiteHandlers>,
-    pub(crate) tables: ScriptTables,
-    /// xNVSE's `TogglePlayerControlsAlt::g_disabledControls` (`Hooks_Gameplay.cpp`): the controls
-    /// the mods disabled with `DisablePlayerControlsAlt`, one word for the whole game (every real
-    /// thread's engine shares it). The translated functions xNVSE patches read it with one load
-    /// ([`Engine::controls_alt`]) and with 0 run the exe's path; `nvse` writes it.
-    pub(crate) controls_alt: std::sync::Arc<std::sync::atomic::AtomicU32>,
-    /// Which of JIP LN NVSE's game patches are on ([`jip_patches`], [`Engine::jip_patches`]), one word
-    /// for the whole game, shared like [`ExtendState::controls_alt`].
-    pub(crate) jip_patches: std::sync::Arc<std::sync::atomic::AtomicU32>,
-    /// The caller marks set around the calls whose seams read their return address
-    /// ([`Engine::mark_plugin_ui_message`]), shared like the word of the game patches.
-    pub(crate) marks: std::sync::Arc<CallerMarks>,
-    /// xNVSE's fixes of the game's own `set`/`if` expression code (`Hook_Script_Init`): the guest
-    /// address of its token buffer (`s_ExpressionParserAltBuffer`, 0x500 bytes) once installed,
-    /// 0 without it ([`Engine::expression_alt_buffer`]). Set before the threads start, copied to
-    /// each thread's engine.
-    pub(crate) expression_alt_buffer: u32,
-    /// xNVSE's reference-cache fix (005AC530); set before thread engines are copied.
-    pub(crate) script_reference_cache_fix: bool,
-    /// xNVSE's numeric variable cache fix (005A9168); set before thread engines are copied.
-    pub(crate) script_variable_cache_fix: bool,
     /// Keep a repair menu's current item alive across inventory rebuilds.
     repair_target_guard: bool,
-}
-
-impl Engine {
-    /// Marks a built-in plugin's call of the game's `QueueUIMessage` (`007052f0`) on this game
-    /// thread, while JIP's fixes are in: JIP's G09 (`QueueUIMessageHook` at `0x70535C`) gives
-    /// the default message time to the game's own callers (return addresses up to `0x96A262`,
-    /// the game's last caller) and lets a plugin's call (an address in its DLL) keep its time;
-    /// the port's plugins call the function as the game's code does, so each marks its call
-    /// with this one line, and the seam reads [`Engine::caller_marked`] at
-    /// [`PLUGIN_UI_MESSAGE`]. Without the fixes: one load, nothing marked.
-    #[must_use]
-    #[inline]
-    pub fn mark_plugin_ui_message(&self) -> CallerMark {
-        if self.jip_patches() & jip_patches::FIXES == 0 {
-            return CallerMark(None);
-        }
-        self.mark_caller_now(PLUGIN_UI_MESSAGE)
-    }
-
-    /// This game thread's mark at `site` put in ([`Engine::mark_plugin_ui_message`]).
-    #[cold]
-    #[inline(never)]
-    fn mark_caller_now(&self, site: u32) -> CallerMark {
-        let key = (crate::thread_host::current_id(self), site);
-        self.extend.marks.lock().insert(key);
-        CallerMark(Some((self.extend.marks.clone(), key)))
-    }
-
-    /// Whether this game thread's call is marked at `site`.
-    pub fn caller_marked(&self, site: u32) -> bool {
-        let key = (crate::thread_host::current_id(self), site);
-        self.extend.marks.lock().contains(&key)
-    }
-}
-
-/// The caller marks: (game thread, call site) pairs.
-#[derive(Debug, Default)]
-pub(crate) struct CallerMarks(std::sync::Mutex<std::collections::HashSet<(u32, u32)>>);
-
-impl CallerMarks {
-    fn lock(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<(u32, u32)>> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
-
-/// The mark key of a built-in plugin's `QueueUIMessage` call ([`Engine::mark_plugin_ui_message`]):
-/// JIP's G09 site in it, `0x70535C`.
-pub const PLUGIN_UI_MESSAGE: u32 = 0x0070_535c;
-
-/// A caller mark's guard ([`Engine::mark_plugin_ui_message`]): drops the mark, if it is still there.
-#[derive(Debug)]
-pub struct CallerMark(Option<(std::sync::Arc<CallerMarks>, (u32, u32))>);
-
-impl Drop for CallerMark {
-    /// Inlined: an empty guard's drop is the test of its pointer; a mark is dropped out of line.
-    #[inline]
-    fn drop(&mut self) {
-        if let Some((marks, key)) = self.0.take() {
-            drop_mark(marks, key);
-        }
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn drop_mark(marks: std::sync::Arc<CallerMarks>, key: (u32, u32)) {
-    marks.lock().remove(&key);
 }
 
 impl Default for ExtendState {
@@ -1116,21 +371,14 @@ impl ExtendState {
             chains: Default::default(),
             active: std::collections::HashMap::new(),
             sites: Default::default(),
-            tables: ScriptTables::default(),
-            controls_alt: Default::default(),
-            jip_patches: Default::default(),
-            marks: Default::default(),
-            expression_alt_buffer: 0,
-            script_reference_cache_fix: false,
-            script_variable_cache_fix: false,
             repair_target_guard: false,
         }
     }
 
-    /// The state a real thread's engine starts with ([`Engine::thread_context`]): the same wraps, seam
-    /// handlers and script tables (installed before the threads start), its own links running,
-    /// the shared slots ([`Engine::share_ext`]) and no slot of its own (a built-in's per-engine
-    /// state does not cross threads).
+    /// The state a real thread's engine starts with ([`Engine::thread_context`]): the same wraps
+    /// and seam handlers (installed before the threads start), its own links running, the shared
+    /// slots ([`Engine::share_ext`]) and no slot of its own (a built-in's per-engine state does not
+    /// cross threads).
     pub(crate) fn for_thread(&self) -> ExtendState {
         ExtendState {
             id: next_engine_id(),
@@ -1146,13 +394,6 @@ impl ExtendState {
             chains: self.chains.clone(),
             active: std::collections::HashMap::new(),
             sites: self.sites.clone(),
-            tables: self.tables,
-            controls_alt: self.controls_alt.clone(),
-            jip_patches: self.jip_patches.clone(),
-            marks: self.marks.clone(),
-            expression_alt_buffer: self.expression_alt_buffer,
-            script_reference_cache_fix: self.script_reference_cache_fix,
-            script_variable_cache_fix: self.script_variable_cache_fix,
             repair_target_guard: self.repair_target_guard,
         }
     }
@@ -1304,22 +545,6 @@ fn next_engine_id() -> u64 {
 pub(crate) type SiteHandlers = (&'static [Entry], Box<[Option<SiteFn>]>);
 
 impl Engine {
-    /// Where the script command table is ([`ScriptTables`]): the exe's own unless an extender
-    /// moved it. The translations of the 13 functions whose immediates xNVSE patches read it.
-    #[inline]
-    pub fn script_tables(&self) -> ScriptTables {
-        self.extend.tables
-    }
-
-    /// Moves the script command table (an extender's install, as xNVSE's `ApplyPatch`).
-    pub fn set_script_tables(&mut self, tables: ScriptTables) {
-        debug_assert!(
-            self.real.is_none(),
-            "the script tables moved after real threads started (their engines copied them before)"
-        );
-        self.extend.tables = tables;
-    }
-
     /// The extension slot of type `T` on this engine, made with `T::default()` at first use: a
     /// built-in's state per engine instance (tests run several engines at once; no
     /// thread-locals). Reached only while no other borrow of the engine is held, so no reference
@@ -1382,10 +607,8 @@ impl Engine {
         other.extend = self.extend.for_thread();
     }
 
-    /// For a translation crate's test of a seam whose row is not in the tables (yet): `f` answers
-    /// the seam at `addr`, with no owner (step 3.9's split rows: the group that owns the translation
-    /// adds the inert seam, the row's home group adds the row and the handler). Refused (a stop):
-    /// the address has a handler already.
+    /// For a test of a seam outside the crate that owns its handler: `f` answers the seam at `addr`,
+    /// with no owner. Refused (a stop): the address has a handler already.
     #[cfg(any(test, feature = "test-support"))]
     pub fn on_site_for_test(&mut self, addr: u32, f: SiteFn) {
         let (_, handlers) = self
@@ -1560,7 +783,7 @@ impl Engine {
     }
 
     /// The dispatch check (ADR-0016 §16): every registration at an address besides its one base
-    /// must be a wrap listed for that address in [`WRAPS`] (or a game patch area's), in the table's order. Answers the
+    /// must be a wrap listed for that address in [`WRAPS`], in the table's order. Answers the
     /// chains that break it (empty when all is well): their address and their wraps' owners.
     pub fn unlisted_wraps(&self) -> Vec<(u32, Vec<Owner>)> {
         self.wrapped()
@@ -1601,7 +824,7 @@ impl Engine {
         *at = Some(f);
     }
 
-    /// The seam at `addr`, called by the translation at the instruction xNVSE or JIP hook: runs
+    /// The seam at `addr`, called by the translation at the instruction its owners hook: runs
     /// the handlers in the table's order until one takes the call, and answers its answer.
     /// `None` (nobody registered, or none took it): the translation goes on as the exe's code.
     /// With no handler anywhere this is one test.
@@ -1627,102 +850,6 @@ impl Engine {
             }
         }
         None
-    }
-
-    /// xNVSE's `g_disabledControls` ([`ExtendState`]): the player controls the mods disabled with
-    /// `DisablePlayerControlsAlt` (xNVSE's `TogglePlayerControlsAlt` flags), 0 when none. The
-    /// translated functions xNVSE patches for them read it here, one load, and with 0 run the
-    /// exe's path untouched.
-    #[inline]
-    pub fn controls_alt(&self) -> u32 {
-        self.extend
-            .controls_alt
-            .load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// Sets [`Engine::controls_alt`] (the built-in xNVSE's commands).
-    pub fn set_controls_alt(&self, flags: u32) {
-        self.extend
-            .controls_alt
-            .store(flags, std::sync::atomic::Ordering::Relaxed);
-    }
-
-    /// Which of JIP LN NVSE's game patches are on ([`jip_patches`]'s bits), 0 while JIP answers
-    /// "not installed". One load: a patch's seam in a translation tests its bit before anything
-    /// else, and with the bit clear the translation runs as the exe's code.
-    #[inline]
-    pub fn jip_patches(&self) -> u32 {
-        self.extend
-            .jip_patches
-            .load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// Sets [`Engine::jip_patches`] (before the threads start).
-    pub fn set_jip_patches(&self, bits: u32) {
-        self.extend
-            .jip_patches
-            .store(bits, std::sync::atomic::Ordering::Relaxed);
-    }
-
-    /// Turns `bits` of [`Engine::jip_patches`] on, in one atomic step (JIP's install, the host's row,
-    /// `SetOptionalPatch`); answers the word before.
-    pub fn jip_patches_or(&self, bits: u32) -> u32 {
-        self.extend
-            .jip_patches
-            .fetch_or(bits, std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// Turns `bits` of [`Engine::jip_patches`] off, in one atomic step (`SetOptionalPatch`); answers
-    /// the word before.
-    pub fn jip_patches_and_not(&self, bits: u32) -> u32 {
-        self.extend
-            .jip_patches
-            .fetch_and(!bits, std::sync::atomic::Ordering::Relaxed)
-    }
-
-    /// xNVSE's two fixes of the game's own expression code, when the built-in xNVSE installed
-    /// them (`Hook_Script_Init`), else 0: the address of the 0x500-byte token buffer
-    /// (`s_ExpressionParserAltBuffer`) that `CExpression`'s infix-to-postfix conversion
-    /// (`00593500`) reads its tokens into instead of its 0x44-byte stack buffer
-    /// (`ExpressionParserBufferOverflowHook_1/_2` at `005935D0` and `005937DE`). A non-zero
-    /// value also means `CExpression::Eval` (`00593db0`) has its token buffer moved 0x400 bytes
-    /// lower in a frame grown by 0x400 (`SafeWrite8(0x593DB6, 7)`, `SafeWrite16(0x593E5A,
-    /// 0xF8B4)`), clear of the copy of the expression's bytes. One load; 0 runs the exe's layout.
-    #[inline]
-    pub fn expression_alt_buffer(&self) -> u32 {
-        self.extend.expression_alt_buffer
-    }
-
-    /// Sets [`Engine::expression_alt_buffer`] (the built-in xNVSE's install, before the threads
-    /// start).
-    pub fn set_expression_alt_buffer(&mut self, buffer: u32) {
-        self.extend.expression_alt_buffer = buffer;
-    }
-
-    /// Whether xNVSE's stale reference fix is on (005AC530, `Hook_Script_Init`; the host's row
-    /// `NV_NVSE_REF_RELOAD`).
-    /// The game's reference lookup reloads the form from the local even on repeated lookups.
-    #[inline]
-    pub fn script_reference_cache_fix(&self) -> bool {
-        self.extend.script_reference_cache_fix
-    }
-
-    /// Enables [`Engine::script_reference_cache_fix`] before the game starts its threads.
-    pub fn enable_script_reference_cache_fix(&mut self) {
-        self.extend.script_reference_cache_fix = true;
-    }
-
-    /// Whether xNVSE's stale numeric variable fix is on (005A9168, `Hook_Script_Init`; the host's
-    /// row `NV_NVSE_VAR_SEARCH`).
-    /// The game's variable lookup searches the locals' list even on repeated lookups.
-    #[inline]
-    pub fn script_variable_cache_fix(&self) -> bool {
-        self.extend.script_variable_cache_fix
-    }
-
-    /// Enables [`Engine::script_variable_cache_fix`] before the game starts its threads.
-    pub fn enable_script_variable_cache_fix(&mut self) {
-        self.extend.script_variable_cache_fix = true;
     }
 
     /// Enables the repair target crash fix for this run, before the game threads start.
@@ -1782,19 +909,14 @@ mod tests {
     use super::*;
     use crate::abi::Ret;
 
-    /// A table of the tests' own, with an address both extenders wrap.
-    const BOTH: &[Owner] = &[Owner::Nvse, Owner::Jip];
+    /// A table of the tests' own, with an address two owners wrap: a fix row, then xNVSE.
+    const BOTH: &[Owner] = &[Owner::Row("a.row"), Owner::Nvse];
     const TEST_WRAPS: &[Entry] = &[Entry {
         addr: 0x0000_1100,
         owners: BOTH,
         step: "test",
     }];
-    const ROWS_FIRST: &[Owner] = &[
-        Owner::Row("a.row"),
-        Owner::Row("b.row"),
-        Owner::Nvse,
-        Owner::Jip,
-    ];
+    const ROWS_FIRST: &[Owner] = &[Owner::Row("a.row"), Owner::Row("b.row"), Owner::Nvse];
     const TEST_SITES: &[Entry] = &[Entry {
         addr: 0x0000_1200,
         owners: ROWS_FIRST,
@@ -1803,8 +925,8 @@ mod tests {
     const _: () = check_table(TEST_WRAPS);
     const _: () = check_table(TEST_SITES);
 
+    const ROW_AT: WrapSlot = WrapSlot::of(TEST_WRAPS, Owner::Row("a.row"), 0x0000_1100);
     const NVSE_AT: WrapSlot = WrapSlot::of(TEST_WRAPS, Owner::Nvse, 0x0000_1100);
-    const JIP_AT: WrapSlot = WrapSlot::of(TEST_WRAPS, Owner::Jip, 0x0000_1100);
 
     /// A word of memory the test functions append their marks to, one byte each.
     const LOG: u32 = 0x0100_0000;
@@ -1850,10 +972,10 @@ mod tests {
         r
     }
 
-    fn jip_wrap(e: &mut Engine, a: &[u32]) -> Ret {
-        mark(e, b'j');
+    fn row_wrap(e: &mut Engine, a: &[u32]) -> Ret {
+        mark(e, b'r');
         let r = e.call_next(0x0000_1100, &[a[0] + 100]);
-        mark(e, b'J');
+        mark(e, b'R');
         Ret {
             eax: r.eax * 2,
             ..r
@@ -1870,13 +992,13 @@ mod tests {
         // Prime the call cache with the base.
         assert_eq!(e.call(0x0000_1100, &[1]).eax, 2);
         e.mem.set_u32(LOG, 0);
+        e.wrap(ROW_AT, row_wrap);
         e.wrap(NVSE_AT, nvse_wrap);
-        e.wrap(JIP_AT, jip_wrap);
-        // jip: 3 + 100 = 103; nvse: 1030; base: 1031; jip doubles it.
-        assert_eq!(e.call(0x0000_1100, &[3]).eax, 2062);
-        assert_eq!(marks(&e), b"jnbNJ");
-        assert_eq!(e.wraps_at(0x0000_1100), [Owner::Nvse, Owner::Jip]);
-        assert_eq!(e.wrapped(), [(0x0000_1100, vec![Owner::Nvse, Owner::Jip])]);
+        // nvse: 3 * 10 = 30; the row: 130; base: 131; the row doubles it.
+        assert_eq!(e.call(0x0000_1100, &[3]).eax, 262);
+        assert_eq!(marks(&e), b"nrbRN");
+        assert_eq!(e.wraps_at(0x0000_1100), BOTH);
+        assert_eq!(e.wrapped(), [(0x0000_1100, BOTH.to_vec())]);
     }
 
     /// A shared slot ([`Engine::share_ext`]) keeps its value and is the one value of every engine
@@ -1995,8 +1117,8 @@ mod tests {
         let mut e = engine();
         e.register(0x0000_1100, base);
         e.register(0x0000_1300, callee);
+        e.wrap(ROW_AT, row_wrap);
         e.wrap(NVSE_AT, nvse_wrap);
-        e.wrap(JIP_AT, jip_wrap);
         e.ext::<Slot>().0 = 7;
         let mut t = engine();
         t.register(0x0000_1300, callee);
@@ -2005,9 +1127,9 @@ mod tests {
             e.callable_at(0x0000_1100).and_then(Result::ok).unwrap(),
         );
         t.extend = e.extend.for_thread();
-        assert_eq!(t.call(0x0000_1100, &[3]).eax, 2062);
-        assert_eq!(marks(&t), b"jnbNJ");
-        assert_eq!(t.wraps_at(0x0000_1100), [Owner::Nvse, Owner::Jip]);
+        assert_eq!(t.call(0x0000_1100, &[3]).eax, 262);
+        assert_eq!(marks(&t), b"nrbRN");
+        assert_eq!(t.wraps_at(0x0000_1100), BOTH);
         assert_eq!(t.ext::<Slot>().0, 0);
         assert_eq!(e.ext::<Slot>().0, 7);
     }
@@ -2126,8 +1248,8 @@ mod tests {
     fn wraps_install_in_table_order() {
         let mut e = engine();
         e.register(0x0000_1100, base);
-        e.wrap(JIP_AT, jip_wrap);
         e.wrap(NVSE_AT, nvse_wrap);
+        e.wrap(ROW_AT, row_wrap);
     }
 
     #[test]
@@ -2158,40 +1280,15 @@ mod tests {
         assert_eq!(e.call(0x0000_1100, &[0]).eax, 7);
     }
 
-    /// The dispatch check passes wraps listed in `WRAPS` and names a chain that is not (here one
-    /// made through the tests' own table, the only way to make one).
+    /// The dispatch check names a chain that is not listed in `WRAPS` (here one made through the
+    /// tests' own table, the only way to make one).
     #[test]
     fn the_dispatch_check_allows_only_listed_wraps() {
-        fn run_wrap(e: &mut Engine, a: &[u32]) -> Ret {
-            e.call_next(0x005e_0d20, a)
-        }
-        const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
         let mut e = engine();
-        e.register(0x005e_0d20, base);
-        e.register(0x0000_1300, callee);
-        e.wrap(RUN, run_wrap);
-        assert_eq!(e.call(0x005e_0d20, &[1]).eax, 2);
-        assert!(e.unlisted_wraps().is_empty());
         e.register(0x0000_1100, base);
+        assert!(e.unlisted_wraps().is_empty());
         e.wrap(NVSE_AT, nvse_wrap);
         assert_eq!(e.unlisted_wraps(), [(0x0000_1100, vec![Owner::Nvse])]);
-    }
-
-    /// Every wrap address of the real table is listed for `nvse`, and the slots name them.
-    #[test]
-    fn the_wrap_table_lists_the_interpreter_entries() {
-        const RUN: WrapSlot = WrapSlot::new(Owner::Nvse, 0x005e_0d20);
-        assert_eq!((RUN.addr(), RUN.owner()), (0x005e_0d20, Owner::Nvse));
-        for a in [
-            0x005e_0d20,
-            0x005e_1160,
-            0x005e_13a0,
-            0x005e_1550,
-            0x005a_ccb0,
-        ] {
-            assert!(find(WRAPS, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
-        assert!(find(WRAPS, Owner::Jip, 0x005e_0d20).is_none());
     }
 
     const AT: u32 = 0x0000_1200;
@@ -2208,174 +1305,66 @@ mod tests {
         mark(e, b'n');
         (a[0] == 2).then_some(22)
     }
-    fn jip_site(e: &mut Engine, _: &[u32]) -> Option<u32> {
-        mark(e, b'j');
-        Some(33)
-    }
 
     /// A seam with no handler answers `None` (the translation goes on as the exe's code).
     #[test]
     fn a_seam_with_no_handler_changes_nothing() {
         let mut e = engine();
-        assert_eq!(e.site(0x0086_b386, &[1, 2]), None);
+        assert_eq!(e.site(0x006f_67d7, &[1, 2]), None);
         assert_eq!(e.site(AT, &[1]), None);
-        assert!(e.site_owners(0x0086_b386).is_empty());
+        assert!(e.site_owners(0x006f_67d7).is_empty());
     }
 
-    /// Handlers run rows first, then nvse, then jip, whatever order they were registered in; the
-    /// first that takes the call ends it.
+    /// Handlers run rows first, then nvse, whatever order they were registered in; the first that
+    /// takes the call ends it, and with none that does the seam answers `None`.
     #[test]
     fn seam_handlers_run_in_table_order_until_one_takes_the_call() {
         let mut e = engine();
-        e.on_site(SiteSlot::of(TEST_SITES, Owner::Jip, AT), jip_site);
         e.on_site(SiteSlot::of(TEST_SITES, Owner::Nvse, AT), nvse_site);
         e.on_site(SiteSlot::of(TEST_SITES, Owner::Row("b.row"), AT), row_b);
         e.on_site(SiteSlot::of(TEST_SITES, Owner::Row("a.row"), AT), row_a);
-        assert_eq!(
-            e.site_owners(AT),
-            [
-                Owner::Row("a.row"),
-                Owner::Row("b.row"),
-                Owner::Nvse,
-                Owner::Jip
-            ]
-        );
+        assert_eq!(e.site_owners(AT), ROWS_FIRST);
         assert_eq!(e.site(AT, &[1]), Some(11));
         assert_eq!(marks(&e), b"ab");
         e.mem.set_u32(LOG, 0);
         assert_eq!(e.site(AT, &[2]), Some(22));
         assert_eq!(marks(&e), b"abn");
         e.mem.set_u32(LOG, 0);
-        assert_eq!(e.site(AT, &[0]), Some(33));
-        assert_eq!(marks(&e), b"abnj");
+        assert_eq!(e.site(AT, &[0]), None);
+        assert_eq!(marks(&e), b"abn");
         // Another seam is untouched.
-        assert_eq!(e.site(0x0086_b386, &[0]), None);
+        assert_eq!(e.site(0x006f_67d7, &[0]), None);
     }
 
     #[test]
     #[should_panic(expected = "has a handler at this seam already")]
     fn a_seam_slot_takes_one_handler() {
         let mut e = engine();
-        const TICK: SiteSlot = SiteSlot::new(Owner::Nvse, 0x0086_b386);
-        e.on_site(TICK, nvse_site);
-        e.on_site(TICK, nvse_site);
+        const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
+        e.on_site(PREPARE, row_a);
+        e.on_site(PREPARE, row_a);
     }
 
-    /// xNVSE's expression token buffer: 0 until a built-in sets it, then the same on a real
-    /// thread's engine.
+    /// The real seam table lists the two seams of LOD Fixes and Improvements' every shape of an
+    /// object LOD block, for its fix row alone.
     #[test]
-    fn the_expression_buffer_reaches_the_threads() {
-        let mut e = engine();
-        assert_eq!(e.expression_alt_buffer(), 0);
-        e.set_expression_alt_buffer(0x7f10_0000);
-        assert_eq!(e.expression_alt_buffer(), 0x7f10_0000);
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert_eq!(t.expression_alt_buffer(), 0x7f10_0000);
-    }
-
-    /// xNVSE's reference-cache fix: off until its row switches it on, then on for a real thread's
-    /// engine too.
-    #[test]
-    fn the_script_reference_cache_fix_reaches_the_threads() {
-        let mut e = engine();
-        assert!(!e.script_reference_cache_fix());
-        e.enable_script_reference_cache_fix();
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert!(t.script_reference_cache_fix());
-    }
-
-    /// The same for xNVSE's numeric variable cache fix, which is a switch of its own.
-    #[test]
-    fn the_script_variable_cache_fix_reaches_the_threads() {
-        let mut e = engine();
-        assert!(!e.script_variable_cache_fix());
-        e.enable_script_variable_cache_fix();
-        assert!(!e.script_reference_cache_fix());
-        let mut t = engine();
-        t.extend = e.extend.for_thread();
-        assert!(t.script_variable_cache_fix());
-    }
-
-    /// A plugin's `QueueUIMessage` mark (JIP's G09): none without JIP's fixes (the word 0 or
-    /// `INSTALLED` alone); with them, set at `0x70535C` until its guard drops, also on an
-    /// unwinding panic.
-    #[test]
-    fn plugin_ui_message_marks_only_with_the_fixes() {
-        let e = engine();
-        for word in [0, jip_patches::INSTALLED] {
-            e.set_jip_patches(word);
-            let guard = e.mark_plugin_ui_message();
-            assert!(!e.caller_marked(PLUGIN_UI_MESSAGE), "{word:#x}");
-            drop(guard);
-        }
-        e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
-        let guard = e.mark_plugin_ui_message();
-        assert_eq!(PLUGIN_UI_MESSAGE, 0x0070_535c);
-        assert!(e.caller_marked(PLUGIN_UI_MESSAGE));
-        drop(guard);
-        assert!(!e.caller_marked(PLUGIN_UI_MESSAGE), "gone with the guard");
-        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = e.mark_plugin_ui_message();
-            assert!(e.caller_marked(PLUGIN_UI_MESSAGE));
-            panic!("a guest exception");
-        }));
-        assert!(caught.is_err());
-        assert!(
-            !e.caller_marked(PLUGIN_UI_MESSAGE),
-            "gone with the unwinding"
-        );
-    }
-
-    /// The real seam table names the sites of ADR-0016 §12 for `nvse`.
-    #[test]
-    fn the_seam_table_lists_the_extender_core_sites() {
-        for a in [
-            0x0086_b386,
-            0x0059_49d4,
-            0x005a_cb9d,
-            0x005a_cd0d,
-            0x005e_16c3,
-            0x005e_2329,
-            0x0084_7c45,
-        ] {
-            assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
-        assert_eq!(SITES.len(), 60);
-        // LOD Fixes and Improvements' every shape of an object LOD block, its fix row's alone.
+    fn the_seam_table_lists_the_lod_fixes_seams() {
+        assert_eq!(SITES.len(), 2);
         for a in [0x006f_67d7, 0x006f_eeea] {
             assert!(
                 find(SITES, Owner::Row("NV_LOD_FIXES_INSTALLED"), a).is_some(),
                 "{a:08x}"
             );
         }
-        // The run-time compiler's (I-14), xNVSE's.
-        for a in [
-            0x005a_ebb1,
-            0x005a_ed78,
-            0x005a_eda0,
-            0x005a_f3f0,
-            0x005a_fedb,
-            0x005b_0a3f,
-            0x005b_0f68,
-            0x005b_17dd,
-            0x005b_19ba,
-            0x005b_1c65,
-            0x005b_2fa2,
-            0x005b_3a8d,
-        ] {
-            assert!(find(SITES, Owner::Nvse, a).is_some(), "{a:08x}");
-        }
     }
 
     /// The tables' order rules, checked at build time, also reject a bad table here.
     #[test]
     fn the_table_checks_reject_out_of_order_owners() {
-        const JIP_FIRST: &[Owner] = &[Owner::Jip, Owner::Nvse];
+        const NVSE_FIRST: &[Owner] = &[Owner::Nvse, Owner::Row("x")];
         static BAD: [Entry; 1] = [Entry {
             addr: 1,
-            owners: JIP_FIRST,
+            owners: NVSE_FIRST,
             step: "test",
         }];
         assert!(std::panic::catch_unwind(|| check_table(&BAD)).is_err());
@@ -2386,6 +1375,7 @@ mod tests {
             step: "test",
         }];
         assert!(std::panic::catch_unwind(|| check_table(&DUP)).is_err());
+        const NVSE: &[Owner] = &[Owner::Nvse];
         static UNSORTED: [Entry; 2] = [
             Entry {
                 addr: 2,
@@ -2399,55 +1389,6 @@ mod tests {
             },
         ];
         assert!(std::panic::catch_unwind(|| check_table(&UNSORTED)).is_err());
-    }
-
-    /// The game patches' area tables (step 3.9): a slot is found in an area, and the checks refuse
-    /// an area row with another owner, an address a main row has, and an address in two areas.
-    #[test]
-    fn the_area_checks_find_slots_and_refuse_overlaps() {
-        const LOAD: SiteSlot = SiteSlot::new(Owner::Jip, 0x0061_e086);
-        assert_eq!((LOAD.addr(), LOAD.owner()), (0x0061_e086, Owner::Jip));
-        const OWNER_TOPIC: WrapSlot = WrapSlot::new(Owner::Jip, 0x0061_a310);
-        assert_eq!(OWNER_TOPIC.addr(), 0x0061_a310);
-        assert!(all_sites().any(|s| s.addr == 0x0061_e086));
-        assert!(all_wraps().any(|s| s.addr == 0x0061_a310));
-        assert!(
-            all_sites().any(|s| s.addr == 0x0086_b386),
-            "the main rows too"
-        );
-        // Result zeroing (3.9a): JIP is the second owner of xNVSE's three seams, not an area row.
-        for a in [0x005a_cb9d, 0x005e_16c3, 0x005e_2329] {
-            let row = find(SITES, Owner::Nvse, a).unwrap().0;
-            assert_eq!(find(SITES, Owner::Jip, a), Some((row, 1)), "{a:08x}");
-        }
-        static MAIN: [Entry; 1] = [Entry {
-            addr: 5,
-            owners: NVSE,
-            step: "test",
-        }];
-        static NVSE_AREA: [Entry; 1] = [Entry {
-            addr: 6,
-            owners: NVSE,
-            step: "test",
-        }];
-        static AT_MAIN: [Entry; 1] = [Entry {
-            addr: 5,
-            owners: &[Owner::Jip],
-            step: "test",
-        }];
-        static AT_SIX: [Entry; 1] = [Entry {
-            addr: 6,
-            owners: &[Owner::Jip],
-            step: "test",
-        }];
-        static FINE: [&[Entry]; 1] = [&AT_SIX];
-        static OTHER_OWNER: [&[Entry]; 1] = [&NVSE_AREA];
-        static OVER_MAIN: [&[Entry]; 1] = [&AT_MAIN];
-        static TWO_AREAS: [&[Entry]; 2] = [&AT_SIX, &AT_SIX];
-        check_areas(&MAIN, &FINE);
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &OTHER_OWNER)).is_err());
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &OVER_MAIN)).is_err());
-        assert!(std::panic::catch_unwind(|| check_areas(&MAIN, &TWO_AREAS)).is_err());
     }
 
     fn answer_seven(_: &mut Engine, _: &[u32]) -> Option<u32> {
@@ -2467,65 +1408,6 @@ mod tests {
             e.on_site_for_test(0x0040_1234, answer_seven)
         }));
         assert!(again.is_err());
-    }
-
-    /// The word of JIP's game patches: 0 on a new engine, shared with a real thread's engine, and
-    /// the switches' bits are JIP's `SetOptionalPatch` numbers.
-    #[test]
-    fn the_game_patch_word_is_shared_and_numbered_as_jip() {
-        let e = engine();
-        assert_eq!(e.jip_patches(), 0);
-        let thread = e.extend.for_thread();
-        e.set_jip_patches(jip_patches::FIXES | jip_patches::IGNORE_DTDR_FIX);
-        assert_eq!(
-            thread
-                .jip_patches
-                .load(std::sync::atomic::Ordering::Relaxed),
-            0b11
-        );
-        assert_eq!(e.jip_patches_or(jip_patches::INSTALLED), 0b11);
-        assert_eq!(
-            e.jip_patches_and_not(jip_patches::IGNORE_DTDR_FIX),
-            0b11 | jip_patches::INSTALLED
-        );
-        assert_eq!(e.jip_patches(), jip_patches::FIXES | jip_patches::INSTALLED);
-        assert_eq!(jip_patches::CREATURE_SPREAD_FIX, 1 << 19);
-        assert_eq!(jip_patches::FO3_WPN_DEGRADATION, 1 << 11);
-        assert!(std::panic::catch_unwind(|| jip_patches::optional(10)).is_err());
-        assert!(std::panic::catch_unwind(|| jip_patches::optional(20)).is_err());
-        assert!(std::panic::catch_unwind(|| jip_patches::optional(0)).is_err());
-        assert_eq!(
-            jip_patches::INSTALLED & 0xf_fffe,
-            0,
-            "apart from the switches"
-        );
-    }
-
-    /// With nothing installed, every read of the descriptor gives the exe's immediates: the table
-    /// start `0x01190910` (`005B1172` and the field addresses `0x01190920`, `0x01190922`,
-    /// `0x01190924`, `0x01190930`), the end marker `0x01196d18` (`005AEA59`), the highest opcode
-    /// `0x1280` (`0059390A`, `005AEA5D`, `005B115E`).
-    #[test]
-    fn the_script_tables_are_the_exes_until_moved() {
-        let mut e = engine();
-        let t = e.script_tables();
-        assert_eq!(t, ScriptTables::EXE);
-        assert_eq!(t.start, 0x0119_0910);
-        assert_eq!(
-            [0x10, 0x12, 0x14, 0x20].map(|f| t.start + f),
-            [0x0119_0920, 0x0119_0922, 0x0119_0924, 0x0119_0930]
-        );
-        assert_eq!(t.end + 8, 0x0119_6d18);
-        assert_eq!(t.max_opcode, 0x1280);
-        assert_eq!(t.record(0x127f), 0x0119_0910 + 0x27f * 0x28);
-        let moved = ScriptTables {
-            start: 0x7f00_0000,
-            end: 0x7f00_0000 + 0x28,
-            max_opcode: 0x1001,
-        };
-        e.set_script_tables(moved);
-        assert_eq!(e.script_tables(), moved);
-        assert_eq!(Engine::new().script_tables(), ScriptTables::EXE);
     }
 
     /// Two engines keep their own extension state; slots are keyed by type.

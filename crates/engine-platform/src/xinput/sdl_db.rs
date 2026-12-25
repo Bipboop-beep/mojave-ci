@@ -592,13 +592,13 @@ impl Database {
             if let Ok(bytes) = std::fs::read(&path) {
                 let added = db.add_players(&text_of(&bytes), Some("Windows"));
                 log.push(format!(
-                    "nv-rs: game pads: {} lines taken from {}",
+                    "MCI: game pads: {} lines taken from {}",
                     added.taken,
                     path.display()
                 ));
                 for name in added.other_platform {
                     log.push(format!(
-                        "nv-rs: game pads: the line for {name} in {} has no platform:Windows and is \
+                        "MCI: game pads: the line for {name} in {} has no platform:Windows and is \
                          not taken",
                         path.display()
                     ));
@@ -608,7 +608,7 @@ impl Database {
         if let Some(hint) = hint {
             let added = db.add_players(hint, None);
             log.push(format!(
-                "nv-rs: game pads: {} lines taken from SDL_GAMECONTROLLERCONFIG",
+                "MCI: game pads: {} lines taken from SDL_GAMECONTROLLERCONFIG",
                 added.taken
             ));
         }
@@ -850,14 +850,14 @@ mod tests {
         assert_eq!(db.mapping(0xcccc, 0xdddd), None);
         assert_eq!(db.len(), 765);
         assert_eq!(log.len(), 2);
-        assert!(log[0].starts_with("nv-rs: game pads: 2 lines taken from "));
+        assert!(log[0].starts_with("MCI: game pads: 2 lines taken from "));
         assert!(log[1].contains("the line for Mac") && log[1].contains("no platform:Windows"));
         let hint = "03000000c82d00000660000000000000,Hint,a:b0";
         let (db, log) = Database::with_players_lines(Some(&dir), Some(hint));
         assert_eq!(db.mapping(0x2dc8, 0x6006).unwrap().name, "Hint");
         assert_eq!(
             log.last().unwrap(),
-            "nv-rs: game pads: 1 lines taken from SDL_GAMECONTROLLERCONFIG"
+            "MCI: game pads: 1 lines taken from SDL_GAMECONTROLLERCONFIG"
         );
         std::fs::remove_dir_all(&dir).unwrap();
         let (db, log) = Database::with_players_lines(Some(&dir), None);

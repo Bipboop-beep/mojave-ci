@@ -17,7 +17,7 @@ const DEHYDRATION_STAGE_VTABLE: u32 = 0x0101_144c;
 const DEHYDRATION_STAGE_TYPE: u32 = 0x76;
 /// The component offset at +0x18.
 const COMPONENT: u32 = 0x18;
-/// `TESForm`'s form-type setter (`thiscall(type)`; JIP LN NVSE overrides it).
+/// `TESForm`'s form-type setter (`thiscall(type)`), the wrapped family's.
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The vtable slot [`forward_to_slot_20`] calls.
 const SLOT_20: u32 = 0x20;

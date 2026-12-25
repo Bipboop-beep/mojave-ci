@@ -11,8 +11,8 @@
 //! `00a7b860`) and the empty body the stream passes share (`00a89af0`).
 //!
 //! No floats. The counted pointer's add and release are the dispatch family's (`0040f6e0`,
-//! `00401970`, `0045cec0`), the embedded reader `00559450` engine-core's leaf (with JIP LN's null
-//! check). None of these is wrapped, patched or overridable (the scene family's guard test).
+//! `00401970`, `0045cec0`), the embedded reader `00559450` engine-core's leaf. None of these is
+//! wrapped, patched or overridable (the scene family's guard test).
 
 use super::FAMILY;
 use crate::ai;

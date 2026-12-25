@@ -770,7 +770,6 @@ pub fn fn_004ab750(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
     {
         return;
     }
-    // By address: JIP LN's G93 wraps `004ab400` (step 3.9, overridable.tsv).
     e.call(0x004a_b400, &args![this, form, u32::from(flags)]);
     let requester = e.get(this, BipedAnim::m_pRequester);
     let player = e.global::<u32>(PLAYER);
@@ -1507,16 +1506,9 @@ fn load_part(
     if part.is_null() || part.addr() == 0xffff_ffff {
         return;
     }
-    // Seam (JIP's H15, its slot visibility mask at `0x4AC645`): words: the slot; an answer is whether
-    // the slot's part loads in first person (the game's: slots 2 to 6).
-    if first_person {
-        let shown = match e.site(0x004a_c645, &[slot]) {
-            Some(answer) => answer != 0,
-            None => (2..=6).contains(&slot),
-        };
-        if !shown {
-            return;
-        }
+    // In first person only the parts of slots 2 to 6 load.
+    if first_person && !(2..=6).contains(&slot) {
+        return;
     }
     if flag == 0
         && is_face_gen_slot(e, this, slot)
@@ -1799,7 +1791,7 @@ fn load_part(
         }
     }
     if !result.is_null() {
-        finish_part(e, this, slot, node, file, result, bone_index, first_person);
+        finish_part(e, this, slot, node, file, result, bone_index);
     }
     ni_pointer_release(e, handle);
     stack_free(e, handle);
@@ -1944,8 +1936,6 @@ fn apply_face_gen(e: &mut Engine, requester: Ptr, face: Ptr, geometry: Ptr) {
 /// model `file`, attaches an unskinned node to its bone (or the root, or
 /// logs when the slot has no bone), hides dismembered limbs, flags the
 /// weapon and stores `result` as the slot's clone.
-// One argument per word the seam passes (first person, as the exe keeps it in its frame).
-#[allow(clippy::too_many_arguments)]
 fn finish_part(
     e: &mut Engine,
     this: Ptr<BipedAnim>,
@@ -1954,25 +1944,12 @@ fn finish_part(
     file: Ptr,
     result: Ptr,
     bone_index: u32,
-    first_person: bool,
 ) {
     let current = object(this, slot);
     let requester = e.get(this, BipedAnim::m_pRequester);
     let mut result = result;
     let form = e.get(current, BipedObject::pParent);
-    // Seam (JIP's H10, `LoadBip01SlotHook` at `0x4ACCF1` up to `0x4ACD8C`): words: the form, the
-    // clone, the model's root, the slot, first person; an answer means the clone is named (and
-    // JIP's inserted objects and lights put in) by the handler.
-    let words = [
-        form.addr(),
-        result.addr(),
-        node.addr(),
-        slot,
-        u32::from(first_person),
-    ];
-    if e.site(0x004a_ccf1, &words).is_none() {
-        name_part_node(e, result, form, slot);
-    }
+    name_part_node(e, result, form, slot);
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_f240,
@@ -3882,34 +3859,24 @@ pub fn biped_anim_load_and_attach_add_on(
                 crate::culling::fade::set_lod_type(e, crate::word_as(copy), crate::word_as(7u32))
             );
         }
-        // Seam (JIP's H10, `LoadWeaponSlotHook` at `0x4AF0DE` up to `0x4AF0F8`): words: the clone, the
-        // form, the root override; an answer means the clone's rotation and translation were reset
-        // (and JIP's inserted objects and lights put in) by the handler.
-        if e.site(
-            0x004a_f0de,
-            &[copy.addr(), form.addr(), root_override.addr()],
-        )
-        .is_none()
-        {
-            typed_call!(
-                crate::animation::FAMILY,
-                0x0044_0460,
-                crate::animation::bone::set_translate(
-                    e,
-                    crate::word_as(copy),
-                    crate::word_as(ZERO_TRANSLATION)
-                )
-            );
-            typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0043_fa80,
-                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
-                    e,
-                    crate::word_as(copy),
-                    crate::word_as(IDENTITY_ROTATION)
-                )
-            );
-        }
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0460,
+            crate::animation::bone::set_translate(
+                e,
+                crate::word_as(copy),
+                crate::word_as(ZERO_TRANSLATION)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(copy),
+                crate::word_as(IDENTITY_ROTATION)
+            )
+        );
         if typed_call!(
             crate::animation::FAMILY,
             0x0049_10d0,

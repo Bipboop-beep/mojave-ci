@@ -4,10 +4,9 @@
 //! game hooks and the copy.
 //!
 //! **Native.** The exe's order of reads, stores and calls stays, and so do its stack buffers.
-//! Natives are called with `typed_call!`. Called by address: what has no native body and the
-//! overridable addresses (`0061a310`, `00619820`, `004f15a0`, `005ac1e0`, `005b5e40`); `sprintf`
-//! (varargs). Virtual calls stay virtual. The seams stay where the translation has them:
-//! `0061cd16`, `0061ceee`, `0061d041` and `0061e086` (JIP LN's fixes).
+//! Natives are called with `typed_call!`. Called by address: what has no native body, the
+//! overridable addresses (`0061a310`, `00619820`, `005ac1e0`, `005b5e40`) and the wrapped family's
+//! `004f15a0`; `sprintf` (varargs). Virtual calls stay virtual.
 //!
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 
@@ -776,9 +775,6 @@ fn low_byte(word: u32) -> u8 {
 pub fn construct(e: &mut Engine, this: u32, kind: u32) -> u32 {
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, this));
     e.mem.set_u32(this, TOPIC_INFO_VTABLE);
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0061_cd16, &[this]);
-    }
     let conditions = this.wrapping_add(INFO_CONDITIONS);
     typed_call!(FAMILY, 0x0068_0890, conditions::construct(e, conditions));
     engine_core::typed_call!(
@@ -814,9 +810,6 @@ pub fn construct(e: &mut Engine, this: u32, kind: u32) -> u32 {
 pub fn destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, TOPIC_INFO_VTABLE);
     typed_call!(FAMILY, 0x0061_cff0, clear_data(e, this));
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0061_ceee, &[this]);
-    }
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,
@@ -867,15 +860,7 @@ fn info_index(e: &mut Engine, info: u32) -> u16 {
 pub fn clear_data(e: &mut Engine, this: u32) {
     if !form_temporary(e, this) {
         if info_index(e, this) != NO_INDEX {
-            let recorded = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x0061_d041, &[this])
-            } else {
-                None
-            };
-            let topic = match recorded {
-                Some(topic) => topic,
-                None => owner_topic(e, this),
-            };
+            let topic = owner_topic(e, this);
             if topic != 0 {
                 typed_call!(FAMILY, 0x0061_d140, leave_topic(e, this, topic));
             }
@@ -1364,9 +1349,6 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
             let current = e.mem.u32(CURRENT_TOPIC);
             let topic_id = e.mem.u32(topic);
             let previous_id = e.mem.u32(previous);
-            if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                e.site(0x0061_e086, &[current, this]);
-            }
             if !e
                 .call(INSERT_INFO, &args![current, topic_id, this, previous_id])
                 .bool()

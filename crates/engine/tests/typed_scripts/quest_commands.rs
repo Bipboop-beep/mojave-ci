@@ -1,5 +1,4 @@
 use engine_core::abi::{Arg, RetVal};
-use engine_core::extend::jip_patches;
 use engine_core::typed::diff::{Case, Diff, Input};
 
 use engine_core::{args, entry, Engine, Ptr, Ret};
@@ -594,9 +593,6 @@ const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 
-thread_local! {
-    static COMBAT_MODES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
-}
 type Created = std::rc::Rc<std::cell::RefCell<Vec<(u32, [f32; 3], [f32; 3])>>>;
 type SavedCalls = std::rc::Rc<std::cell::RefCell<Vec<(Vec<u32>, Vec<u8>)>>>;
 struct SwapSetup {
@@ -1111,17 +1107,6 @@ fn world_set_echo(e: &mut Engine, on: bool) {
 fn f64_words(value: f64) -> [u32; 2] {
     let bits = value.to_bits();
     [bits as u32, (bits >> 32) as u32]
-}
-
-fn jip_fixes_on(e: &mut Engine) {
-    e.register_double(0x00fd_f088, |_, _| Ret {
-        eax: 0xffff_ffff,
-        ..Ret::default()
-    });
-    e.register_double(0x0061_a310, |_, _| Ret::default());
-    e.set_jip_patches(jip_patches::FIXES | jip_patches::INSTALLED);
-    e.on_site_for_test(0x005d_3b69, |_, _| Some(1));
-    assert_ne!(e.jip_patches() & jip_patches::FIXES, 0);
 }
 
 fn words(a: ScriptArgs) -> Vec<u32> {
@@ -2990,19 +2975,6 @@ fn prepare_add_achievement_unlocks_unless_disabled(e: &mut Engine, stage: u32) -
     world_assert_parsed(e, this_obj);
 
     e.set_global(AWARDS_DISABLED, 1u8);
-    world_start_log(e);
-    args![a].to_vec()
-}
-
-fn prepare_unlock_with_active_patch(e: &mut Engine) -> Vec<u32> {
-    world_engine(e);
-    let this_obj = world_object(e);
-    let a = world_command(e, this_obj);
-    e.register_double(AWARDS_QUERY_INSTANCE, |_, _| 0x6000u32.into_ret());
-    e.register_double(AWARDS_UNLOCK, |_, _| Ret::default());
-    world_parse_gives(e, true, &[12]);
-    e.set_global(AWARDS_DISABLED, 1u8);
-    jip_fixes_on(e);
     world_start_log(e);
     args![a].to_vec()
 }
@@ -6540,8 +6512,6 @@ fn prepare_blend_face_needs_both_objects(e: &mut Engine, stage: u32) -> Vec<u32>
 fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: u32) -> Vec<u32> {
     base_engine(e);
 
-    COMBAT_MODES.with(|m| m.borrow_mut().clear());
-    e.on_site_for_test(0x005d_bcfd, combat_mode_answer);
     let (a, _) = script_args(e, 0);
     e.register_double(QUEST_PARSE_PARAMETERS, |_, _| ret(0));
     if stage == 0 {
@@ -6621,7 +6591,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
     let mode = [1u32, 2][0];
 
     parse_writes(e, vec![mode]);
@@ -7748,12 +7717,11 @@ fn execute_script_add_note_function() {
 #[test]
 fn execute_script_add_achievement() {
     Diff::new(entry!(0x005d_3b20, quest_commands::script_add_achievement(ScriptArgs) -> bool))
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_add_achievement_unlocks_unless_disabled(e, 0),
             1 => prepare_add_achievement_unlocks_unless_disabled(e, 1),
-            2 => prepare_unlock_with_active_patch(e),
             _ => unreachable!(),
         })
         .run()
@@ -8914,9 +8882,4 @@ fn execute_place_at_reference() {
 _=>unreachable!(),
 })
 .run().assert_same();
-}
-
-fn combat_mode_answer(_: &mut Engine, a: &[u32]) -> Option<u32> {
-    COMBAT_MODES.with(|m| m.borrow_mut().push(a[0]));
-    Some(0x7500)
 }

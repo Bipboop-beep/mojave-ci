@@ -5746,16 +5746,17 @@ fn the_engine_starts_with_calendar_and_cell_priority_registered() {
     assert_eq!(e.mem.u8(calendar + 0x1c), 0x55);
 }
 
-/// The families built around xNVSE's wraps (`script_lines`: the script runner's functions xNVSE
-/// wraps, also rows of `overridable.tsv`), whose doc says the family goes by address once they are
-/// wrapped: its value is the typed bodies the wraps call into.
+/// The families made of functions the original xNVSE hooks (`script_lines`: the script runner's
+/// functions and the parameter read, rows of `overridable.tsv`). Every call into them goes by
+/// address, so a function registered over one of them is reached; the registration sends the whole
+/// family by address for the rest of the run.
 const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 
 /// Members that something built in wraps or registers over, so their family goes by address while
 /// that runs, as the family's or the built-in's doc says. Each is known and left to its family's
 /// lane; a new one fails the checks below. `topic_search`'s `0061a310` (`TESTopic::GetOwnerTopic`):
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
-/// family then goes by address), JIP LN's dialogue patch wraps it (`patch_rows/dialogue.rs`).
+/// family then goes by address).
 const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // Keep host and extender replacements separate from the direct CRT and render families.
     ("wrapped", 0x0045_12a0),
@@ -5763,7 +5764,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0077_f420),
     ("wrapped", 0x0077_f490),
     ("wrapped", 0x005b_5e40),
-    ("wrapped", 0x008d_9300),
     ("wrapped", 0x00a6_1890),
     ("wrapped", 0x00a6_1a60),
     ("wrapped", 0x00aa_14d0),
@@ -5780,43 +5780,26 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0044_6b50),
     ("wrapped", 0x0044_8cc0),
     ("wrapped", 0x0045_dfe0),
-    ("wrapped", 0x0048_2090),
     ("wrapped", 0x0049_3800),
     ("wrapped", 0x004a_0370),
     ("wrapped", 0x004a_03c0),
-    ("wrapped", 0x004a_b400),
     ("wrapped", 0x004b_d570),
-    ("wrapped", 0x004b_d820),
-    ("wrapped", 0x004b_da70),
-    ("wrapped", 0x004b_f630),
     ("wrapped", 0x004c_6a10),
-    ("wrapped", 0x004c_a200),
     ("wrapped", 0x004d_a570),
     ("wrapped", 0x004d_a670),
-    ("wrapped", 0x004f_15a0),
-    ("wrapped", 0x0050_de20),
-    ("wrapped", 0x0050_f9e0),
     ("wrapped", 0x0051_8f00),
     ("wrapped", 0x0052_5b20),
     ("wrapped", 0x0052_82d0),
     ("wrapped", 0x0058_3560),
     ("wrapped", 0x0058_54f0),
-    ("wrapped", 0x0058_e9d0),
-    ("wrapped", 0x0059_5560),
     ("wrapped", 0x005a_f3f0),
     ("wrapped", 0x005b_6cd0),
     ("wrapped", 0x005c_67e0),
-    ("wrapped", 0x005d_2860),
-    ("wrapped", 0x005e_3630),
     ("wrapped", 0x005e_4810),
-    ("wrapped", 0x0060_1c30),
     ("wrapped", 0x0061_55f0),
     ("wrapped", 0x0061_9820),
     ("wrapped", 0x0061_a380),
     ("wrapped", 0x0061_a5a0),
-    ("wrapped", 0x0064_6260),
-    ("wrapped", 0x0064_6360),
-    ("wrapped", 0x0064_6d00),
     ("wrapped", 0x0065_1b50),
     ("wrapped", 0x006d_d6f0),
     ("wrapped", 0x0070_06c0),
@@ -5828,7 +5811,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0078_0c50),
     ("wrapped", 0x0078_0d60),
     ("wrapped", 0x0078_38a0),
-    ("wrapped", 0x0078_ac60),
     ("wrapped", 0x007a_cb60),
     ("wrapped", 0x007a_dce0),
     ("wrapped", 0x007b_4b50),
@@ -5837,12 +5819,10 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0086_6770),
     ("wrapped", 0x0086_6d10),
     ("wrapped", 0x0086_6e00),
-    ("wrapped", 0x0086_7a40),
     ("wrapped", 0x0088_1d30),
     ("wrapped", 0x0088_2b90),
     ("wrapped", 0x0088_3240),
     ("wrapped", 0x0088_3800),
-    ("wrapped", 0x008b_ca90),
     ("wrapped", 0x008c_1f80),
     ("wrapped", 0x008d_4e80),
     ("wrapped", 0x0090_3180),
@@ -5858,12 +5838,9 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x0098_1520),
     ("wrapped", 0x0098_6c60),
     ("wrapped", 0x009a_c5a0),
-    ("wrapped", 0x009b_5a30),
     ("wrapped", 0x009d_a7c0),
-    ("wrapped", 0x009f_996e),
     ("wrapped", 0x00a0_a270),
     ("wrapped", 0x00a0_a300),
-    ("wrapped", 0x00a2_39e0),
     ("wrapped", 0x00a2_e280),
     ("wrapped", 0x00a2_f800),
     ("wrapped", 0x00a3_0540),
@@ -5871,12 +5848,7 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00a3_0c80),
     ("wrapped", 0x00a3_4f20),
     ("wrapped", 0x00a3_5030),
-    ("wrapped", 0x00a5_b460),
-    ("wrapped", 0x00a5_b630),
-    ("wrapped", 0x00a5_b690),
     ("wrapped", 0x00a5_fe30),
-    ("wrapped", 0x00af_01e0),
-    ("wrapped", 0x00af_0290),
     ("wrapped", 0x00af_f300),
     ("wrapped", 0x00b0_04e0),
     ("wrapped", 0x00b5_4090),
@@ -5890,10 +5862,9 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("wrapped", 0x00c7_3170),
     ("wrapped", 0x00e6_dc40),
     ("wrapped", 0x00e9_0c70),
-    ("wrapped", 0x00ee_820a),
     ("topic_search", 0x0061_a310),
-    // The families converted since hold addresses that a built-in extender, fix or the
-    // host registers over, so their family goes by address while one runs.
+    // The families converted since hold addresses that an extender, a fix or the host may
+    // register over; their family goes by address from then on.
     ("scripts", 0x005a_a1a0),
     ("havok", 0x00c6_5a80),
     ("havok", 0x00d5_3a80),
@@ -5902,8 +5873,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("main", 0x0086_c600),
     ("main", 0x0087_05d0),
     ("main", 0x0087_06b0),
-    // xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry while its script command
-    // runs: the interface family goes by address while that runs.
+    // The original xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry: a function
+    // registered there sends the interface family by address for the rest of the run.
     ("interface", 0x0070_52f0),
     // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
     ("havok", 0x00c9_03a0),
@@ -5914,17 +5885,13 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("havok", 0x00c9_0740),
 ];
 
-/// A wrap an extender registers over a member of a family (its WRAPS rows, the game patches'
-/// rows) clears the whole family's direct bit for the run, so every `typed_call!` of the family
-/// goes by address from then on. So no family on by default, in any crate, holds a wrapped address,
-/// except one whose doc says it is built around that and the known ones above.
+/// A wrap an extender registers over a member of a family (its WRAPS rows) clears the whole
+/// family's direct bit for the run, so every `typed_call!` of the family goes by address from then
+/// on. So no family on by default, in any crate, holds a wrapped address, except the families of
+/// `BUILT_AROUND_WRAPS` and the known ones above.
 #[test]
 fn no_family_past_its_gate_holds_a_wrapped_address() {
-    let wrapped: Vec<u32> = engine_core::extend::WRAPS
-        .iter()
-        .chain(engine_core::extend::PATCH_WRAPS.iter().copied().flatten())
-        .map(|w| w.addr)
-        .collect();
+    let wrapped: Vec<u32> = engine_core::extend::WRAPS.iter().map(|w| w.addr).collect();
     let mut held = Vec::new();
     for family in every_family() {
         if !family.past_gate || BUILT_AROUND_WRAPS.contains(&family.name) {
@@ -6238,9 +6205,7 @@ fn scan_ident_before(text: &str, at: usize) -> (&str, usize) {
 
 /// Uses of a slot's or a vtable's word that compare nothing (file, line): the downward pass's census
 /// key and its log line, the RTTI locator before a vtable (`FindCompleteObject`'s and
-/// `__RTDynamicCast`'s), the render probe's record of the `OnVisible` slot's word, and the actor
-/// value owner's slot 0x28 that JIP LN's detection level seam (`0x8A147C`) has called on the owner
-/// it answers.
+/// `__RTDynamicCast`'s) and the render probe's record of the `OnVisible` slot's word.
 const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
     (
         "process/bones.rs",
@@ -6256,10 +6221,6 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
         "let locator = e.mem.u32(vtable.wrapping_sub(4));",
     ),
     ("culling/probe.rs", "target,"),
-    (
-        "ai/actor_p3.rs",
-        "let function = e.mem.u32(vtable.wrapping_add(0x28));",
-    ),
     (
         "ai/active_process.rs",
         "let aggression_slot = e.mem.u32(owner_vtable + 8);",
@@ -7031,23 +6992,9 @@ fn scan_test_list(
 /// every crate's typed sources and every `typed_*.rs`, failing on what it can't read), is an
 /// address an extender wraps (`all_wraps()`), one `overridable.tsv` lists, or a function holding a
 /// patched site (`all_sites()`: the translated function starting nearest below it): the wrap, the
-/// override or the seam runs only through the call. #1281's muzzle flash (`008d9300`, JIP LN's H01
-/// wrap, reached through `HighProcess`' vtable) answered in place skipped JIP's hook. Except the
-/// bodies whose typed versions keep the site's `e.site` call (the guard of the seams below checks
-/// them).
+/// override or the seam runs only through the call.
 #[test]
 fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
-    const KEEPS_ITS_SITE: &[(u32, &str)] = &[
-        (
-            0x0050_ee50,
-            "a forms member compared in `forms/object.rs`; its typed body keeps `e.site` at its seam",
-        ),
-        (
-            0x00c6_5b00,
-            "a collision member compared in `process/bones.rs`; its typed body keeps `e.site` at its \
-             seam",
-        ),
-    ];
     // Compared, not answered: `process/bones.rs` sorts the interpolators by it for the off-by-default
     // `NV_PAR_BONES` and still calls it through the slot; kNVSE, which overrides it, is not built in.
     const COMPARED_ONLY: &[u32] = &[0x00a3_fdb0];
@@ -7082,7 +7029,6 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
     );
     let mut hits: Vec<_> = bodies
         .iter()
-        .filter(|(addr, _)| !KEEPS_ITS_SITE.iter().any(|(a, _)| a == addr))
         .filter(|(addr, _)| !COMPARED_ONLY.contains(addr))
         .filter_map(|(addr, file)| why.get(addr).map(|w| (*addr, *w, file.clone())))
         .collect();
@@ -7093,20 +7039,14 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
         "bodies answered in place that an extender wraps, a fix overrides or a patch holds \
          (address, why, where): {hits:x?}; call them through the slot or by address"
     );
-    for (addr, reason) in KEEPS_ITS_SITE {
-        assert!(
-            distinct.contains(addr) && why.get(addr) == Some(&"holds a patched site"),
-            "{addr:08x} ({reason}) is no longer a compared body holding a site"
-        );
-    }
 }
 
 /// A plain registration over a member (a fix row, an nv-rs built-in, a plugin's override: the
 /// addresses of `overridable.tsv`) clears the family's direct bit too, for the run, once it is
 /// registered. So no family on by default, in any crate, holds one, except the rows below, each
 /// overridden only by a plugin that is not built in (kNVSE, ITR) or by a script or frame function,
-/// so the family goes by address only while that one runs; the families built around the wraps; and
-/// the known ones above.
+/// so the family goes by address only while that one runs; the families of `BUILT_AROUND_WRAPS`;
+/// and the known ones above.
 #[test]
 fn no_family_past_its_gate_holds_an_overridable_address() {
     const ONLY_WHILE_A_PLUGIN_RUNS: &[(&str, u32)] = &[
@@ -7323,9 +7263,7 @@ fn called_names(body: &str) -> std::collections::HashSet<&str> {
 /// Whether the typed body of `start` (its text from its `Typed from` mark to the next mark) calls
 /// `e.site` at `seam`: with the address or a constant holding it, or through a function of the
 /// family's sources that calls `e.site`, or a function that does, and is given the address or
-/// holds it, or
-/// through a table of the family's sources with a row `site: <seam>,` that the code reads as
-/// `e.site(spec.site, ..)`. Comments don't count: the text read is each line's code up to its `//`.
+/// holds it. Comments don't count: the text read is each line's code up to its `//`.
 fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
     let mut names = vec![
         format!("0x{:04x}_{:04x}", seam >> 16, seam & 0xffff),
@@ -7336,17 +7274,10 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
             names.push(name.clone());
         }
     }
-    let in_table = |n: &String| {
-        scan.sources
-            .iter()
-            .any(|source| bare_code(source).contains(&format!("site:{n},")))
-    };
     let calls_site = |text: &str| {
-        names.iter().any(|n| {
-            text.contains(&format!(".site({n},"))
-                || (text.contains(".site(spec.site,") && in_table(n))
-                || text.contains(&format!(".site({n})"))
-        })
+        names
+            .iter()
+            .any(|n| text.contains(&format!(".site({n},")) || text.contains(&format!(".site({n})")))
     };
     let mark = format!("Typed from {start:08x}");
     let Some(body) = scan.sources.iter().find_map(|text| {
@@ -7387,356 +7318,20 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
     false
 }
 
-/// A seam (`extend.rs`'s SITES and the game patches' rows: an instruction inside a translated
-/// function where a built-in takes part through `e.site`) inside a member of a family on by default
-/// is skipped unless the typed body keeps its `e.site` call there. So no such member, in any
-/// crate's family, holds a seam, except the ones listed, whose typed bodies still call `e.site` at
-/// it (read in their sources: the address or its constant in an `e.site` call of the body, or of a
-/// function of the family the body calls). The function holding a seam is the translated function
-/// that starts nearest below it.
+/// A seam (`extend.rs`'s SITES: an instruction inside a translated function where a built-in takes
+/// part through `e.site`) inside a member of a family on by default is skipped unless the typed
+/// body keeps its `e.site` call there. So no such member, in any crate's family, holds a seam,
+/// except the ones listed, whose typed bodies still call `e.site` at it (read in their sources: the
+/// address or its constant in an `e.site` call of the body, or of a function of the family the
+/// body calls). The function holding a seam is the translated function that starts nearest below
+/// it.
 #[test]
 fn no_member_of_a_family_on_by_default_holds_a_seam() {
-    // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
-    // same extender test as the translation's.
-    /// The loading screen's present notification: neither the translation nor the native calls
-    /// `e.site` there yet (`extend.rs`).
-    const NOT_WIRED: u32 = 0x0071_47c4;
+    // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, under the
+    // translation's condition.
     const KEPT: &[(u32, &str)] = &[
-        // Checked 2026-12-22 for the conversions of #69, #103 and #109: each address reaches its
-        // `e.site` call under the translation's condition.
-        (0x0046_3855, "forms"),
-        (0x004a_c645, "cell_refs"),
-        (0x004a_ccf1, "cell_refs"),
-        (0x004a_f0de, "cell_refs"),
-        (0x004d_4c11, "forms"),
-        (0x004e_400e, "cell_refs"),
-        (0x0050_da73, "forms"),
-        (0x0051_2f3d, "forms"),
-        (0x0051_2faf, "forms"),
-        (0x0052_4014, "forms"),
-        (0x0052_48ef, "forms"),
-        (0x0055_a488, "cell_refs"),
-        (0x0056_74d5, "cell_refs"),
-        (0x0056_a30a, "cell_refs"),
-        (0x0057_318e, "cell_refs"),
-        (0x0057_3194, "cell_refs"),
-        (0x0057_3fe8, "cell_refs"),
-        (0x0057_445b, "cell_refs"),
-        (0x0057_5a7f, "cell_refs"),
-        (0x0057_d3b9, "forms"),
-        (0x005b_cbc2, "scripts"),
-        (0x005c_240d, "scripts"),
-        (0x005e_b79b, "forms"),
-        (0x005f_a977, "forms"),
-        (0x005f_b122, "forms"),
-        (0x0061_cd16, "forms"),
-        (0x0061_ceee, "forms"),
-        (0x0061_d041, "forms"),
-        (0x0061_e086, "forms"),
-        (0x0070_b285, "interface"),
-        (0x0070_e5fe, "interface"),
-        (0x0072_880d, "interface"),
-        (0x0072_8e10, "interface"),
-        (0x0072_94dc, "interface"),
-        (0x0072_9616, "interface"),
-        (0x0074_16d6, "interface"),
-        (0x0074_1705, "interface"),
-        (0x0077_53b8, "interface"),
-        (0x0077_57b1, "interface"),
-        (0x0077_7123, "interface"),
-        (0x0077_765a, "interface"),
-        (0x0078_a79b, "interface"),
-        (0x0079_2dc0, "interface"),
-        (0x0079_74cc, "interface"),
-        (0x0079_9861, "interface"),
-        (0x0079_df73, "interface"),
-        (0x007a_9aee, "interface"),
-        (0x007a_9c45, "interface"),
-        (0x007a_a80f, "interface"),
-        (0x007e_6f04, "interface"),
-        (0x007e_ce32, "interface"),
-        (0x0081_c095, "magic"),
-        (0x0083_ad97, "audio"),
-        (0x0085_762b, "forms"),
-        (0x008d_5003, "ai"),
-        (0x008d_535f, "ai"),
-        (0x008d_aa6f, "ai"),
-        (0x0093_1384, "ai"),
-        (0x0093_13ec, "ai"),
-        (0x0093_4ac8, "ai"),
-        (0x0093_9258, "ai"),
-        (0x0093_b87f, "ai"),
-        (0x0093_db69, "ai"),
-        (0x0094_59ed, "ai"),
-        (0x0094_7dd2, "ai"),
-        (0x0094_a93c, "ai"),
-        (0x0094_a95f, "ai"),
-        (0x0094_ab59, "ai"),
-        (0x0094_ab88, "ai"),
-        (0x0094_e4a1, "ai"),
-        (0x0094_e5f6, "ai"),
-        (0x0095_400f, "ai"),
-        (0x009a_ca23, "ai"),
-        (0x009a_cec6, "ai"),
-        (0x009a_d2c5, "ai"),
-        (0x009a_e68c, "ai"),
-        (0x009b_5623, "ai"),
-        (0x009b_5702, "ai"),
-        (0x009b_6e81, "ai"),
-        (0x009c_6cb6, "ai"),
-        (0x009c_6d3d, "ai"),
-        (0x009d_10f3, "ai"),
-        (0x009e_e367, "ai"),
-        (0x00ec_c46b, "crt"),
-        // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
-        (0x00a6_8d6b, "nimain"),
-        // The seams inside members the run converted: each typed body keeps its `e.site`.
-        (0x0080_ea39, "magic"),
-        (0x0080_eca8, "magic"),
-        (0x0081_5ee6, "magic"),
-        (0x0081_6519, "magic"),
-        (0x00850398, "save"),
-        (0x005aebb1, "scripts"),
-        (0x005aed78, "scripts"),
-        (0x005aeda0, "scripts"),
-        (0x005afedb, "scripts"),
-        (0x005b0a3f, "scripts"),
-        (0x005b0f68, "scripts"),
-        (0x005b17dd, "scripts"),
-        (0x005b19ba, "scripts"),
-        (0x005b1c65, "scripts"),
-        (0x005b2fa2, "scripts"),
-        (0x005b3a8d, "scripts"),
-        (0x0072fe3e, "interface"),
-        (0x0072ff20, "interface"),
-        (0x0075_bf18, "interface"),
-        (0x0075_bf97, "interface"),
-        (0x0075_d1a5, "interface"),
-        (0x0078_18b2, "interface"),
-        (0x0078_2876, "interface"),
-        (0x00847c45, "save"),
-        (0x00847fd9, "save"),
-        (0x00848c3c, "save"),
-        (0x00848c91, "save"),
-        (0x008497cd, "save"),
-        (0x0086b386, "main"),
-        (0x0087055e, "main"),
-        (0x0072d661, "interface"),
-        (0x0072d8b4, "interface"),
-        (0x0072f33d, "interface"),
-        (0x0073005c, "interface"),
-        (0x009bc241, "ai"),
-        (0x009c35f7, "ai"),
-        (0x009c3bd6, "ai"),
-        (0x00846ffb, "save"),
-        (0x0086b1ee, "main"),
-        (0x00454576, "cell_refs"),
-        (0x009bc6d9, "ai"),
-        (0x009bdc92, "ai"),
-        (0x009699c5, "ai"),
-        (0x00969c41, "ai"),
-        (0x0059d0b3, "scripts"),
-        (0x0059e034, "scripts"),
-        (0x0086ac60, "main"),
-        (0x0087a12a, "dispatch"),
-        (0x00cd3fdd, "havok"),
-        (0x00cd4468, "havok"),
-        (0x009b_7e14, "ai"),
-        (0x009b_ad76, "ai"),
-        // JIP LN NVSE's muzzle-flash fade hook, kept behind FIXES with `e.site`.
-        (0x009b_b906, "ai"),
-        (0x006b_10a3, "pathing"),
-        // Wind sampling keeps both FIXES sites and SetCurrentClimate checks INSTALLED.
-        (0x0063_c4d6, "sky"),
-        (0x0063_c52c, "sky"),
-        (0x0063_c918, "sky"),
-        (0x0063_e705, "sky"),
-        (0x0063_f385, "sky"),
-        (0x0063_f3f7, "sky"),
-        (0x0040_f9d7, "cell_refs"),
-        (0x0045_234e, "cell_refs"),
-        (0x0054_e2a4, "cell_refs"),
-        (0x0054_e421, "cell_refs"),
-        (0x0054_e4e1, "cell_refs"),
-        (0x00c6_5b5b, "collision"),
-        (0x00a1_54dd, "dispatch"),
-        (0x00a1_b032, "dispatch"),
-        (0x00a1_f035, "dispatch"),
-        (0x00a0_8718, "dispatch"),
-        (0x00a0_871c, "dispatch"),
         (0x006f_67d7, "distant_terrain"),
         (0x006f_eeea, "distant_terrain"),
-        (0x00a7_d6e2, "geometry"),
-        (0x0055_18a5, "game_update"),
-        (0x0086_fe75, "game_update"),
-        (0x00ae_acaa, "game_sound"),
-        (0x0041_1978, "extra_data"),
-        (0x0041_2675, "extra_data"),
-        (0x0041_271e, "extra_data"),
-        (0x0041_c833, "extra_data"),
-        (0x0041_d0f6, "extra_data"),
-        (0x0041_d212, "extra_data"),
-        (0x0041_d25a, "extra_data"),
-        (0x0042_7f30, "extra_data"),
-        (0x0084_5558, "save"),
-        (0x0042_c328, "extra_data"),
-        (0x0048_3669, "forms"),
-        (0x0059_56bc, "forms"),
-        (0x005a_64d7, "forms"),
-        (0x0048_4e03, "forms"),
-        (0x0048_e761, "forms"),
-        (0x004f_49ab, "forms"),
-        (0x004f_49d2, "forms"),
-        (0x004f_4f90, "forms"),
-        (0x0050_ef46, "forms"),
-        (0x0067_0c30, "forms"),
-        (0x005e_592f, "forms"),
-        (0x004c_0032, "forms"),
-        (0x0060_7c8e, "forms"),
-        (0x004c_21eb, "forms"),
-        (0x004c_2291, "forms"),
-        (0x004c_232c, "forms"),
-        (0x004c_273a, "forms"),
-        (0x004c_3976, "forms"),
-        (0x004c_afa3, "forms"),
-        (0x0060_61d9, "forms"),
-        (0x0077_04ae, "hud"),
-        (0x0077_0b0e, "hud"),
-        (0x0077_14da, "hud"),
-        (0x0070_535c, "interface"),
-        (0x0071_d0d2, "interface"),
-        (0x0079_0461, "interface"),
-        (0x0079_0966, "interface"),
-        (0x0078_f8e5, "interface"),
-        (0x0078_fe24, "interface"),
-        (0x007b_5cac, "interface"),
-        (0x007b_5ced, "interface"),
-        (0x007b_5dad, "interface"),
-        (0x007b_58db, "interface"),
-        (0x007a_c179, "interface"),
-        (0x007b_800e, "interface"),
-        (0x007b_d47d, "interface"),
-        (0x007b_d4a0, "interface"),
-        (0x007b_d4dd, "interface"),
-        (0x007e_0c1f, "interface"),
-        // JIP H03 extends the point light allocated by CreateMenuLight.
-        (0x007f_c4da, "interface"),
-        // JIP H03 extends the preview scene light when installed.
-        (0x007f_d49f, "interface"),
-        (0x0076_717a, "interface"),
-        (0x0076_74b0, "interface"),
-        (0x007d_0b17, "interface"),
-        (0x007d_0c3e, "interface"),
-        (0x007d_333b, "interface"),
-        (0x007d_33ce, "interface"),
-        (0x007c_6f86, "interface"),
-        (0x00a7_d7c3, "nimain"),
-        (0x0040_6720, "magic"),
-        (0x0040_686d, "magic"),
-        (0x0040_69d4, "magic"),
-        (0x0082_36fd, "magic"),
-        (0x00b5_cd2a, "scene_node"),
-        (0x0059_3fbc, "scripts"),
-        (0x0059_49d4, "scripts"),
-        (0x005a_cb9d, "scripts"),
-        (0x005b_4dbc, "scripts"),
-        (0x005b_54e7, "scripts"),
-        (0x005a_cd0d, "script_lines"),
-        (0x005e_0dd1, "script_lines"),
-        (0x005e_0fbe, "script_lines"),
-        (0x005e_16c3, "script_lines"),
-        (0x005e_1a23, "script_lines"),
-        (0x005e_1f0b, "script_lines"),
-        (0x005e_2329, "script_lines"),
-        (0x0087_de3f, "ai"),
-        (0x0087_f427, "ai"),
-        (0x0088_1a9c, "ai"),
-        (0x008a_b6d9, "ai"),
-        (0x0089_abdc, "ai"),
-        (0x0089_b455, "ai"),
-        (0x0089_d2ff, "ai"),
-        (0x0089_dc0e, "ai"),
-        (0x0089_e790, "ai"),
-        (0x0089_f351, "ai"),
-        (0x008a_04b2, "ai"),
-        (0x008a_0dab, "ai"),
-        (0x008a_1291, "ai"),
-        (0x008a_131d, "ai"),
-        (0x008a_147c, "ai"),
-        (0x008a_19cf, "ai"),
-        (0x008b_0fbf, "ai"),
-        (0x0088_caeb, "ai"),
-        (0x0088_cb97, "ai"),
-        (0x0088_cd11, "ai"),
-        (0x0088_dcdc, "ai"),
-        (0x0088_ebaa, "ai"),
-        (0x008c_227f, "ai"),
-        (0x008c_17d9, "ai"),
-        (0x008c_1959, "ai"),
-        (0x008c_7c4e, "ai"),
-        (0x008c_7e18, "ai"),
-        // JIP G42 supplies the move-away distance for the two back-up point queries.
-        (0x009e_d3f8, "ai"),
-        (0x009e_d528, "ai"),
-        // JIP LN NVSE's combat controller seams, kept with e.site: the constructor's cleared size and
-        // its InitCombatControllerHook, and the controller size of `CombatManager`'s AddCombatant,
-        // AddGroupMember and AddPretendCombatant.
-        (0x0097_d55f, "ai"),
-        (0x0097_d71f, "ai"),
-        // Combat dialogue keeps JIP G101 and its speaker override (typed_dialogue::start_line).
-        (0x0098_4156, "ai"),
-        (0x0099_21c2, "ai"),
-        (0x0099_2352, "ai"),
-        (0x0099_2416, "ai"),
-        (0x0057_1090, "refr_3d"),
-        (0x0057_10ac, "refr_3d"),
-        (0x0057_19ed, "refr_3d"),
-        (0x0057_1f65, "refr_3d"),
-        (0x0057_1fdf, "refr_3d"),
-        (0x0044_7155, "cell_refs"),
-        // The seams inside members this train's batches converted: each typed body keeps its
-        // `e.site`, in the body, a family helper (`jip_ash_pile_test`, `jip_sound_request`) or a
-        // form table that `e.site(spec.site, ..)` reads.
-        (0x0052_9a37, "cell_refs"),
-        (0x0052_9d37, "cell_refs"),
-        (0x0054_9787, "cell_refs"),
-        (0x005c_453c, "scripts"),
-        (0x005c_47b6, "scripts"),
-        (0x0047_667d, "forms"),
-        (0x0099_51b3, "ai"),
-        (0x009f_50c4, "ai"),
-        (0x0057_8e16, "cell_refs"),
-        (0x009e_6a82, "ai"),
-        (0x0047_079d, "forms"),
-        (0x0047_0d56, "forms"),
-        (0x0052_51a3, "forms"),
-        (0x0057_6af0, "cell_refs"),
-        (0x0057_9942, "cell_refs"),
-        (0x005d_bcfd, "scripts"),
-        (0x0046_5488, "forms"),
-        (0x005d_3b69, "scripts"),
-        (0x0082_d416, "main"),
-        (0x0082_d8ca, "main"),
-        // The unplaced bodies keep these hooks at the corresponding extension points.
-        (0x0057_515a, "forms"), // xNVSE dropped item
-        (0x0062_4958, "havok"), // JIP reference query
-        (0x0064_570f, "forms"), // JIP NPC weapon perks
-        // JIP LN NVSE's hooks in the IK commands, the garbage collector, the task pump and the
-        // character controller.
-        (0x005b_6ca6, "scripts"),
-        (0x0086_80a4, "garbage"),
-        (0x00c7_2ea3, "havok"),
-        // The functions a script extender or a game patch takes over or joins: each native body asks at
-        // the same point as its translation.
-        (0x004b_d820, "wrapped"),
-        (0x004b_da70, "wrapped"),
-        (0x004b_f630, "wrapped"),
-        (0x004c_a200, "wrapped"),
-        (0x005a_f3f0, "wrapped"),
-        (0x0078_0b09, "wrapped"),
-        (0x0095_f7fe, "wrapped"),
-        (0x009b_6335, "wrapped"),
-        (0x00c4_4405, "wrapped"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
@@ -7749,8 +7344,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     }
     let mut found = Vec::new();
     for site in engine_core::extend::all_sites() {
-        // Back as far as the longest member holding a seam reaches (`LoadGame_ov2`, `00428150`, holds
-        // JIP's `0x42C328` 0x41d8 bytes in).
+        // Back as far as a member holding a seam may reach.
         let holder = (0..0x8000u32)
             .map(|back| site.addr.wrapping_sub(back))
             .find(|&start| e.is_translated(start));
@@ -7760,7 +7354,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     }
     let unkept: Vec<_> = found
         .iter()
-        .filter(|(seam, family, _)| *seam != NOT_WIRED && !KEPT.contains(&(*seam, *family)))
+        .filter(|(seam, family, _)| !KEPT.contains(&(*seam, *family)))
         .collect();
     assert!(
         unkept.is_empty(),
@@ -7771,14 +7365,6 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     for &(seam, family) in KEPT {
         let Some(&(_, _, start)) = found.iter().find(|f| (f.0, f.1) == (seam, family)) else {
             panic!("{seam:08x} in `{family}` is no member's seam any more");
-        };
-        // Both the host and CRT enter WinMain. G112 runs at the callee's entry, once.
-        let (family, start) = if seam == 0x00ec_c46b {
-            assert_eq!(start, 0x00ec_c35d);
-            assert_eq!(members.get(&0x0086_a850), Some(&"main"));
-            ("main", 0x0086_a850)
-        } else {
-            (family, start)
         };
         let scan = scans
             .entry(family)
@@ -8519,15 +8105,15 @@ fn put_stats_menu(e: &mut Engine, variant: u32) {
 }
 
 /// The variants of [`put_status_data`]'s world.
-const STATUS_DATA_VARIANTS: [u32; 5] = [0, 1, 2, 3, 4];
+const STATUS_DATA_VARIANTS: [u32; 4] = [0, 1, 2, 3];
 
 /// A world for the status data list (object 3, its embedded list at `+4`: an entry of key 2, then a
 /// node, object 231, with an entry of key 0x36) and an effect item's words on both pointer values
 /// (objects 40 and 3: its actor value `+0x10`, its setting `+0x14` object 233 of archetype 0, so
 /// the plain case, object 3 twice, runs every variant). The archetype table's entry 0 has bit 2 but
 /// in the variant 2 (the key is then -1). By variant: the effect's key 0x36 (found), 0x37 with the
-/// setting's flag 4 (negated, with a duration), 0x37 with flag 2 (no duration), 0x37 with neither
-/// and JIP LN's fixes on (the G107 seam asked and answered 0x1234), and the same with no answer.
+/// setting's flag 4 (negated, with a duration), 0x37 with flag 2 (no duration), and 0x37 with
+/// neither (a duration).
 fn put_status_data(e: &mut Engine, variant: u32) {
     use arena::object;
     let list = object(3);
@@ -8549,18 +8135,8 @@ fn put_status_data(e: &mut Engine, variant: u32) {
     e.mem.set_u32(object(234) + 0x14, object(233));
     e.mem.set_u32(object(233) + 0x98, 0);
     e.mem
-        .set_u32(object(233) + 0x58, [0, 4, 2, 0, 0][variant as usize]);
+        .set_u32(object(233) + 0x58, [0, 4, 2, 0][variant as usize]);
     e.mem.set_u32(0x0118_3328, if variant == 2 { 0 } else { 2 });
-    if variant >= 3 {
-        e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-    }
-    if variant == 3 {
-        fn duration(_: &mut Engine, _: &[u32]) -> Option<u32> {
-            Some(0x1234)
-        }
-        use engine_core::extend::{Owner, SiteSlot};
-        e.on_site(SiteSlot::new(Owner::Jip, 0x007e_0c1f), duration);
-    }
 }
 
 /// The variants of [`put_status_effects`]'s world.
@@ -14167,6 +13743,51 @@ fn barter_menu_do_enter_diff() {
     .assert_same();
 }
 
+/// [`put_barter`] with one item in the vendor's list, whose tile is `Arg::Word`'s object. With `current`
+/// 0 no list is current yet, as when the mouse goes straight to an item: the menu then finds the side
+/// the item is on (its virtual call that makes that side current is a stand-in, so the function ends
+/// there). Else the vendor's list is current and the item is its highlighted one, so the function goes
+/// on to the item's card and description.
+fn put_barter_vendor_item(e: &mut Engine, current: u32) {
+    put_barter(e, 0);
+    let me = arena::object(3);
+    let (menu_tile, item, item_tile) = (arena::object(4), arena::object(6), arena::object(5));
+    e.mem
+        .set_u32(me + 0x108, if current == 0 { 0 } else { me + 0xd8 });
+    e.mem.set_u32(me + 0xdc, item);
+    e.mem.set_u32(me + 0xe0, 0);
+    e.mem.set_u32(item, item_tile);
+    e.mem.set_u32(item + 4, arena::object(7));
+    e.mem.set_u32(me + 0xe8, item_tile);
+    // The menu's own words at +4 and +8 read as a list end after one node, so a walk that starts at the
+    // menu instead of its list stops with another answer, not never.
+    e.mem.set_u32(me + 4, menu_tile);
+    e.mem.set_u32(menu_tile, 0);
+    e.mem.set_u32(me + 8, 0);
+}
+
+#[test]
+fn barter_menu_do_enter_item_diff() {
+    Diff::new(engine_core::entry!(
+        0x0072_e370,
+        interface::barter_menu::barter_menu_do_enter(
+            Ptr<interface::barter_menu::BarterMenu>,
+            i32,
+            u32,
+        )
+    ))
+    .in_arena_and(
+        &[Arg::Object, Arg::BarterEnterId, Arg::Word],
+        CALLEES,
+        &[],
+        &[0, 1],
+        put_barter_vendor_item,
+    )
+    .max_cases(160)
+    .run()
+    .assert_same();
+}
+
 #[test]
 fn barter_menu_do_leave_diff() {
     Diff::new(engine_core::entry!(
@@ -15293,6 +14914,78 @@ fn repair_do_enter_diff() {
     .assert_same();
 }
 
+/// DoEnter on the menu at object 3 with the hovered entry's tile (the argument, object 5) and the
+/// menu's +0x40 tile (object 6) holding different `_RepairCost` (150 and 7) and `_CanRepair` (1
+/// and 0), natively (`typed`) or translated: the cost the line's format gets and the alpha set on
+/// +0x58.
+fn repair_do_enter_cost_and_alpha(typed: bool) -> (u32, u32) {
+    const COST_TRAIT: u32 = 0x7a01;
+    const CAN_REPAIR_TRAIT: u32 = 0x7a02;
+    const SEEN: u32 = 0x0700_0000;
+    let (menu, tile, tile40) = (arena::object(3), arena::object(5), arena::object(6));
+    let mut e = Engine::new_untyped_for_test();
+    arena::world(&mut e, 1, REPAIR_CALLEES, &[]);
+    put_vendor_condition(&mut e, &[menu]);
+    e.map(SEEN, 0x1000);
+    e.mem.set_u32(menu + 0x40, tile40);
+    e.mem.set_u32(0x011d_a7e4, COST_TRAIT); // `_RepairCost`'s trait word
+    e.mem.set_u32(0x011d_a7dc, CAN_REPAIR_TRAIT); // `_CanRepair`'s
+    e.mem.set_f32(0x0102_3cd8, 255.0); // the full alpha
+    e.mem.set_f32(0x0101_e704, 128.0); // the dimmed one
+    e.register_double(0x00a0_11b0, move |_, w| Ret {
+        st0: match (w[0], w[1]) {
+            (t, COST_TRAIT) if t == tile => 150.0,
+            (_, COST_TRAIT) => 7.0,
+            _ => 1.0,
+        },
+        ..Ret::default()
+    });
+    e.register_double(0x00a0_1230, move |_, w| Ret {
+        eax: u32::from(w[0] == tile && w[1] == CAN_REPAIR_TRAIT),
+        ..Ret::default()
+    });
+    e.register_double(0x00ec_62c0, |_, w| Ret {
+        eax: f64::from_bits(u64::from(w[0]) | u64::from(w[1]) << 32) as i32 as u32,
+        ..Ret::default()
+    });
+    e.register_double(0x0040_6d00, |e, w| {
+        if w.len() == 4 {
+            e.mem.set_u32(SEEN, w[3]);
+        }
+        Ret::default()
+    });
+    e.register_double(0x00a0_12d0, |e, w| {
+        if w[1] == 0xfa9 {
+            e.mem.set_u32(SEEN + 4, w[2]);
+        }
+        Ret::default()
+    });
+    if typed {
+        interface::repair_services_menu::repair_services_menu_do_enter(
+            &mut e,
+            Ptr::new(menu),
+            0x11,
+            tile,
+        );
+    } else {
+        e.call(0x007b_82f0, &[menu, 0x11, tile]);
+    }
+    (e.mem.u32(SEEN), e.mem.u32(SEEN + 4))
+}
+
+#[test]
+fn repair_do_enter_cost_of_the_hovered_tile() {
+    // 007b8a33 and 007b8a79 read `_RepairCost` and `_CanRepair` from the argument tile
+    // ([ebp+0xc]): the cost line formats 150 and is drawn at the full alpha (01023cd8).
+    for typed in [false, true] {
+        assert_eq!(
+            repair_do_enter_cost_and_alpha(typed),
+            (150, 255.0f32.to_bits()),
+            "typed: {typed}"
+        );
+    }
+}
+
 #[test]
 fn repair_do_leave_diff() {
     Diff::new(engine_core::entry!(
@@ -15757,6 +15450,43 @@ fn roulette_do_click_diff() {
     .assert_same();
 }
 
+/// [`put_roulette_click`] with no bet yet: nine bets set after a tenth was removed leave the
+/// current bet at 0 with the lower tile shown again.
+fn put_roulette_unbet_click(e: &mut Engine, words: &[u32]) {
+    put_roulette_click(e, &[words[0], words[1], 0]);
+}
+
+/// Every click from a bet of 0, against the translation: lowering it (id 7, the table at
+/// 007bd284's fifth arm) makes it -1, which the exe's signed compares (007bd155 `JG`, 007bd178
+/// `JGE`) raise to the minimum bet.
+#[test]
+fn roulette_do_click_from_no_bet_diff() {
+    Diff::new(engine_core::entry!(
+        0x007b_c870,
+        interface::roulette_menu::roulette_menu_do_click(Ptr, u32, u32)
+    ))
+    .in_arena_after(
+        &[Arg::Object, Arg::BetClick, Arg::Bet],
+        ROULETTE_CALLEES,
+        &[],
+        put_roulette_unbet_click,
+    )
+    .max_calls(2000)
+    .run()
+    .assert_same();
+}
+
+/// Lowering a bet of 0 with nine bets set takes the minimum bet (5), not 0.
+#[test]
+fn roulette_lowering_no_bet_takes_the_minimum() {
+    let mut e = Engine::new_untyped_for_test();
+    arena::world(&mut e, arena::SEEDS[0], ROULETTE_CALLEES, &[]);
+    let menu = arena::object(3);
+    put_roulette_unbet_click(&mut e, &[menu, 7]);
+    interface::roulette_menu::roulette_menu_do_click(&mut e, Ptr::new(menu), 7, 0);
+    assert_eq!(e.mem.u32(menu + 0x3fe8), 5); // iCurrentBet
+}
+
 /// The idle's world in one state: the menu betting with the bet list of [`put_roulette_bets`],
 /// and the state `state` (1 spin, 3 payout, 4 betting, 5 closing).
 fn put_roulette_idle(e: &mut Engine, words: &[u32], state: u32) {
@@ -15783,6 +15513,24 @@ fn put_roulette_idle_payout(e: &mut Engine, words: &[u32]) {
 
 fn put_roulette_idle_betting(e: &mut Engine, words: &[u32]) {
     put_roulette_idle(e, words, 4);
+}
+
+/// The `_X` and `_Value` trait ids the roulette menu keeps (`011da86c`, `011da870`), as two
+/// different words.
+const ROULETTE_X_TRAIT: u32 = 0x7c01;
+const ROULETTE_VALUE_TRAIT: u32 = 0x7c02;
+
+/// Betting with the current bet over the chips left (105 chips, 100 bet, a current bet of 10,
+/// the minimum 5), as after a lower to the minimum (`007bd17a`): the idle's clamp
+/// (`007beb68`) sets the current bet to 5 and shows it, and the menu stays open.
+fn put_roulette_idle_bet_over_chips(e: &mut Engine, words: &[u32]) {
+    put_roulette_idle(e, words, 4);
+    let menu = words[0];
+    e.mem.set_u32(menu + 0x3fe8, 10); // iCurrentBet
+    e.mem.set_u32(menu + 0x3fec, 0x64); // iTotalBet
+    e.mem.set_u32(menu + 0x3ff0, 0x69); // iChipCount
+    e.mem.set_u32(0x011d_a86c, ROULETTE_X_TRAIT);
+    e.mem.set_u32(0x011d_a870, ROULETTE_VALUE_TRAIT);
 }
 
 fn put_roulette_idle_closing(e: &mut Engine, words: &[u32]) {
@@ -15850,6 +15598,68 @@ fn roulette_do_idle_betting_diff() {
     .max_calls(4000)
     .run()
     .assert_same();
+}
+
+#[test]
+fn roulette_do_idle_bet_over_chips_diff() {
+    Diff::new(engine_core::entry!(
+        0x007b_d2a0,
+        interface::roulette_menu::roulette_menu_do_idle(Ptr)
+    ))
+    .in_arena_after(
+        &[Arg::Object],
+        ROULETTE_CALLEES,
+        ROULETTE_IDLE_PLAIN,
+        put_roulette_idle_bet_over_chips,
+    )
+    .max_calls(4000)
+    .run()
+    .assert_same();
+}
+
+/// The idle of [`put_roulette_idle_bet_over_chips`] on the menu at object 3, natively (`typed`)
+/// or translated: how many pokes and integer sets name `_Value`'s trait, and the last value set.
+fn roulette_idle_value_trait_writes(typed: bool) -> (u32, u32, u32) {
+    const SEEN: u32 = 0x0700_0000;
+    let menu = arena::object(3);
+    let mut e = Engine::new_untyped_for_test();
+    arena::world(&mut e, 1, ROULETTE_CALLEES, &[]);
+    put_roulette_idle_bet_over_chips(&mut e, &[menu]);
+    e.map(SEEN, 0x1000);
+    e.register_double(0x00a0_1290, |e, w| {
+        if w[1] == ROULETTE_VALUE_TRAIT {
+            let pokes = e.mem.u32(SEEN);
+            e.mem.set_u32(SEEN, pokes + 1);
+        }
+        Ret::default()
+    });
+    e.register_double(0x0070_0320, |e, w| {
+        if w[1] == ROULETTE_VALUE_TRAIT {
+            let sets = e.mem.u32(SEEN + 4);
+            e.mem.set_u32(SEEN + 4, sets + 1);
+            e.mem.set_u32(SEEN + 8, w[2]);
+        }
+        Ret::default()
+    });
+    if typed {
+        interface::roulette_menu::roulette_menu_do_idle(&mut e, Ptr::new(menu));
+    } else {
+        e.call(0x007b_d2a0, &[menu]);
+    }
+    (e.mem.u32(SEEN), e.mem.u32(SEEN + 4), e.mem.u32(SEEN + 8))
+}
+
+#[test]
+fn roulette_do_idle_clamps_the_bet_into_value() {
+    // 007beb9a and 007bebbb: the clamped bet (105 - 100) is poked and set through `_Value`'s
+    // trait (011da870), not `_X`'s (011da86c).
+    for typed in [false, true] {
+        assert_eq!(
+            roulette_idle_value_trait_writes(typed),
+            (1, 1, 5),
+            "typed: {typed}"
+        );
+    }
 }
 
 #[test]
@@ -16050,17 +15860,7 @@ fn quantity_menu_do_idle_diff() {
         0x007a_c170,
         interface::quantity_menu::quantity_menu_do_idle(Ptr)
     ))
-    .in_arena_and(&[Arg::Ptr], CALLEES, &[], &[0, 1], |e, jip| {
-        // JIP's G69 seam at 0x7AC179: with the fix row on and a handler answering, its
-        // click of the menu's slot +0xC runs first, as the translation does.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            e.on_site_for_test(0x007a_c179, |e, w| {
-                e.vcall(w[0], 0xc, &args![9u32, 0u32]);
-                None
-            });
-        }
-    })
+    .in_arena(&[Arg::Ptr], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -16422,18 +16222,12 @@ fn fn_007052f0_diff() {
         ],
         CALLEES,
         &[],
-        Some((&[0, 1], |e, jip| {
+        Some((&[0], |e, _| {
             // The manager ready and the HUD object there, so the show runs.
             let manager = arena::object(7);
             e.mem.set_u32(0x011d_8a80, manager);
             e.mem.set_u8(manager, 1);
             e.mem.set_u32(0x011d_96c0, arena::object(9));
-            // JIP's G09 seam at 0x70535C: with the fixes on and a handler answering, its
-            // float is the subtitle's time, as the translation reads it.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                e.on_site_for_test(0x0070_535c, |_, a| Some(a[0].wrapping_add(1)));
-            }
         })),
     )
     .max_cases(32)
@@ -16795,16 +16589,7 @@ fn repair_menu_init_func_diff() {
         0x007b_57f0,
         interface::repair_menu::repair_menu_init_func(u32, u32)
     ))
-    .in_arena_and(&[Arg::Word, Arg::Word], CALLEES, &[], &[0, 1], |e, jip| {
-        // JIP's FO3 repair seam at 0x7B58DB: with the patch on and a handler answering,
-        // the repair amount it gives replaces the condition, as the translation does.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-            e.on_site_for_test(0x007b_58db, |_, a| {
-                Some(0x3f00_0000 ^ (a[0].wrapping_add(a[1]) & 0x007f_ffff))
-            });
-        }
-    })
+    .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -16821,16 +16606,12 @@ fn repair_menu_do_click_diff() {
         CALLEES,
         &[],
         &[0, 1],
-        |e, jip| {
+        |e, open| {
             // The repair list's vtable: the arena's stand-ins.
             e.mem.set_u32(arena::object(3) + 0x5c, arena::VTABLES);
-            // JIP's RepairMenuClickHook seam at 0x7B5CED: with the patch on and a handler
-            // answering "set up again" (1), the click takes that instead of the 99 test,
-            // which the item's health above 99 would otherwise pass. The click's gates
-            // (the item tile at full alpha, the shown tile's trait) are opened too.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-                e.on_site_for_test(0x007b_5ced, |_, _| Some(1));
+            // The click's gates open (the item tile at full alpha, the shown tile's trait), and
+            // the item's health at 100, above the 99 the menu sets itself up again below.
+            if open == 1 {
                 e.mem.set_u64(0x0101_e568, 255.0f64.to_bits());
                 e.register_double(0x00a0_11b0, |_, _| Ret {
                     st0: 300.0,
@@ -16859,20 +16640,7 @@ fn repair_menu_repair_item_diff() {
         interface::repair_menu::repair_menu_repair_item(Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .in_arena_and(
-        &[Arg::Object, Arg::Word],
-        CALLEES,
-        &[],
-        &[0, 1],
-        |e, jip| {
-            // JIP's DoRepairItemHook seam at 0x7B5DAD: with the patch on and a handler answering,
-            // its repair amount replaces the condition, as the translation does.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::ENABLE_FO3_REPAIR);
-                e.on_site_for_test(0x007b_5dad, |_, a| Some(0x3f80_0000 ^ (a[0] & 0x007f_ffff)));
-            }
-        },
-    )
+    .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -17192,20 +16960,15 @@ fn lock_pick_menu_rotate_lockpick_diff() {
         0x0079_08f0,
         interface::lock_pick_menu::lock_pick_menu_rotate_lockpick(Ptr)
     ))
-    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1], |e, jip| {
-        // The gamepad's turn, so the dead zone's seam is reached.
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1], |e, zone| {
+        // The gamepad's turn, so the dead zone is reached.
         e.register_double(0x004b_71d0, |_, _| Ret {
             eax: 1,
             ..Ret::default()
         });
-        // JIP's D04 seam at 0x790966: with JIP installed and a handler answering the address
-        // of the dead zone's double (100.0), the axis is cleared by it; the exe's own double
-        // is a NaN, which clears nothing.
-        if jip == 1 {
-            e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            e.on_site_for_test(0x0079_0966, |_, _| Some(arena::object(60)));
-            e.mem.set_u64(arena::object(60), 100.0f64.to_bits());
-            e.mem.set_u64(0x0107_18f0, f64::NAN.to_bits());
+        // A dead zone of 100.0 clears the small axes.
+        if zone == 1 {
+            e.mem.set_u64(0x0107_18f0, 100.0f64.to_bits());
         }
     })
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
@@ -17321,7 +17084,7 @@ fn menu_console_fn_0071d0a0_diff() {
         &[Arg::Object, Arg::Word, Arg::Word],
         CALLEES,
         &[],
-        &[0, 1, 2, 3, 4],
+        &[0, 1, 2, 3],
         |e, v| {
             console_world(e, 0);
             let this = arena::object(3);
@@ -17330,13 +17093,8 @@ fn menu_console_fn_0071d0a0_diff() {
                 1 => e.mem.set_i32(this + 0x24, 1),
                 // The font breaks the text into no line: the early destructor.
                 2 => e.register_double(0x00a1_60c0, |_, _| Ret::default()),
-                // JIP's fixes' seam at 0x71D0D2 answering: both tests are skipped.
-                3 => {
-                    e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                    e.on_site_for_test(0x0071_d0d2, |_, _| Some(1));
-                }
                 // Append to the log, evict the previous line and redraw the new tail.
-                4 => {
+                3 => {
                     e.mem.set_i32(this + 0x24, 1);
                     e.mem.set_i32(0x011d_8cf4, 1);
                     e.mem.write(this + 0x810, b"console.log\0");

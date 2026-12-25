@@ -144,15 +144,15 @@ impl ArchiveError {
     /// What the player reads.
     pub fn player_text(&self) -> String {
         let advice = match self.problem {
-            Problem::Rar => "This mod is a RAR archive, which nv-rs can't open. Open it with 7-Zip or another archive program, save it again as a .7z or .zip file, and put that in the mods folder instead.",
+            Problem::Rar => "This mod is a RAR archive, which MCI can't open. Open it with 7-Zip or another archive program, save it again as a .7z or .zip file, and put that in the mods folder instead.",
             Problem::NotAnArchive => "This file is not a .7z or .zip archive. If it is a mod, download it again; if it is another kind of archive, save it again as .7z or .zip.",
-            Problem::Encrypted => "This archive is locked with a password. nv-rs can't open locked archives: unpack it with 7-Zip and save it again without a password.",
-            Problem::Unsupported => "This archive is packed in a way nv-rs can't read yet. Open it with 7-Zip and save it again as a normal .7z or .zip file.",
+            Problem::Encrypted => "This archive is locked with a password. MCI can't open locked archives: unpack it with 7-Zip and save it again without a password.",
+            Problem::Unsupported => "This archive is packed in a way MCI can't read yet. Open it with 7-Zip and save it again as a normal .7z or .zip file.",
             Problem::Damaged => "This archive is damaged or was not downloaded completely. Download it again.",
-            Problem::Io => "nv-rs could not read or write a file. Check there is room on the drive and that no other program has the file open, then try again.",
+            Problem::Io => "MCI could not read or write a file. Check there is room on the drive and that no other program has the file open, then try again.",
             Problem::Outside => "This mod tries to put a file outside its own folder, so nothing was installed. Please tell the mod's author.",
-            Problem::TooBig => "This archive unpacks to more than nv-rs allows or than there is room for on the drive. Free some space and try again; if it still happens, the archive is damaged: download it again.",
-            Problem::NotAMod => "This archive's list of files is not a mod's: far too many files, or names far too long or too deeply nested. Download it again; if it still happens, it is not a mod nv-rs can install.",
+            Problem::TooBig => "This archive unpacks to more than MCI allows or than there is room for on the drive. Free some space and try again; if it still happens, the archive is damaged: download it again.",
+            Problem::NotAMod => "This archive's list of files is not a mod's: far too many files, or names far too long or too deeply nested. Download it again; if it still happens, it is not a mod MCI can install.",
             Problem::NoRoom => "There is not enough room on the drive for this mod. Free some space on the drive and try again.",
         };
         // The detail on lines of its own: it often starts with a path, which a front end then
@@ -773,7 +773,7 @@ fn write_whole(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let temporary = (0..100u32)
-        .map(|n| dir.join(format!(".{name}.nv-rs-part{n}")))
+        .map(|n| dir.join(format!(".{name}.mojave-ci-part{n}")))
         .find_map(|path| {
             std::fs::OpenOptions::new()
                 .write(true)

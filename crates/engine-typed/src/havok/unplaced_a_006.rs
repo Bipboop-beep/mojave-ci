@@ -809,7 +809,8 @@ pub fn island_entities_array(_e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00624720
-/// Island deactivation callback: settles references, updates lighting/ash-piles (with JIP seam `00624958`), and syncs transforms.
+/// Island deactivation callback: settles references, updates lighting and ash piles, and syncs
+/// transforms.
 pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr) {
     if island.is_null() {
         return;
@@ -897,22 +898,10 @@ pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr)
                     cell_refs::lighting::update_object_lighting(e, scene, node, 0)
                 );
             }
-            let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                e.site(0x0062_4958, &[reference])
-            } else {
-                None
-            };
-            let matches = match jip {
-                Some(answer) => answer & 0xff != 0,
-                None => {
-                    let form =
-                        typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    form == e.global::<u32>(ASH_PILE_FORM_A) || {
-                        let form =
-                            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                        form == e.global::<u32>(ASH_PILE_FORM_B)
-                    }
-                }
+            let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+            let matches = form == e.global::<u32>(ASH_PILE_FORM_A) || {
+                let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+                form == e.global::<u32>(ASH_PILE_FORM_B)
             };
             if matches {
                 typed_call!(

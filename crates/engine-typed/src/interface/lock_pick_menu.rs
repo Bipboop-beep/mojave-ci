@@ -959,8 +959,6 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
             return;
         }
         let target = e.mem.u32(base + LOCK_TARGET);
-        // The seam at this call (`0x00790461`, ADR-0016): the script extender's OnLockBroken.
-        e.site(0x0079_0461, &[target]);
         let lock = typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_9160,
@@ -2236,13 +2234,7 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
             0x0040_8820,
             crate::animation::bone::abs_of(e, crate::word_as(x87_store32(f64::from(axis))))
         ));
-        // JIP LN NVSE's D04 seam (step 3.9): the operand's double.
-        let dead_zone = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-            e.site(0x0079_0966, &[]).unwrap_or(DEAD_ZONE_718F0)
-        } else {
-            DEAD_ZONE_718F0
-        };
-        if magnitude <= e.global::<f64>(dead_zone) {
+        if magnitude <= e.global::<f64>(DEAD_ZONE_718F0) {
             axis = 0;
         }
         let ratio = x87_store32(x87_div(f64::from(axis), x87_m32(scale)));
@@ -3173,8 +3165,6 @@ fn open_lock(e: &mut Engine, base: u32) {
     }
     play_sound(e, UNLOCK_SOUND, 0x101);
     let target = e.mem.u32(base + LOCK_TARGET);
-    // The seam at this call (`0x0078F8E5`, ADR-0016): the script extender's OnLockPickSuccess.
-    e.site(0x0078_f8e5, &[target]);
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_92a0,
@@ -3386,10 +3376,6 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
         )
     );
     play_sound(e, BREAK_SOUND, 0x101);
-    // The seam at the sound handle's (empty) release (`0x0078FE24`, ADR-0016): the script
-    // extender's OnLockPickBroken, for the menu's target.
-    let target = e.mem.u32(base + LOCK_TARGET);
-    e.site(0x0078_fe24, &[target]);
     if e.mem.u32(base + LOCK_TARGET) != 0 {
         let item: u32 = e.global(LOCKPICK_ITEM);
         let player = e.global::<u32>(PLAYER);

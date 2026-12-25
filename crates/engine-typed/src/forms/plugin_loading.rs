@@ -935,7 +935,6 @@ const FORM_TYPE_GMST: u32 = 0x03;
 const FORM_TYPE_GRUP: u32 = 0x02;
 const FORM_TYPE_IDLE: u32 = 0x48;
 const FORM_TYPE_LAND: u32 = 0x42;
-const FORM_TYPE_LIGHT: u8 = 0x1e;
 const FORM_TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const FORM_TYPE_NAVI: u32 = 0x38;
 const FORM_TYPE_NAV_MESH: u32 = 0x43;
@@ -4261,9 +4260,6 @@ fn open_with_scratch(
         )
     );
 
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0047_0d56, &[this.addr(), file_name.addr()]);
-    }
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_6d30,
@@ -6394,14 +6390,6 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
             } else {
                 HANDLER_OPERATOR_NEW
             };
-
-            let size = if form_type == FORM_TYPE_LIGHT
-                && e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-            {
-                e.site(0x0046_5488, &[]).unwrap_or(size)
-            } else {
-                size
-            };
             let memory = e.call(allocator, &args![size]).u32();
             let object = if memory == 0 {
                 0
@@ -7907,10 +7895,6 @@ pub fn tes_file(
     );
     e.set(this, TESFile::bCached, false);
     e.set(this, TESFile::bCloseFileOverride, false);
-
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0047_079d, &[this.addr()]);
-    }
     e.set(this, TESFile::pDecompressedFormBuffer, Ptr::NULL);
     e.set(this, TESFile::iDecompressedFormBufferSize, 0);
     e.set(this, TESFile::m_firstCellOffset, 0);

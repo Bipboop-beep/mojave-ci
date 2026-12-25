@@ -1,7 +1,7 @@
 //! The differential test of the projectile class's constructor, destructor and node update of
 //! the AI family (`engine_typed::ai::run_009b7a20`) against their translations: the deleting
 //! destructor, both constructors, the destructor with the flag test and the node entry it
-//! hands over, the nine-flag set-up (its JIP seam included), the node update and the global key
+//! hands over, the nine-flag set-up, the node update and the global key
 //! getter.
 //!
 //! The world of each test: an object with its vtable, the doubles of the callees (plain

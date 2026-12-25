@@ -1,7 +1,7 @@
 //! `fallout/ai/run_009b7a20`: a projectile class's constructor and destructor pair and its
 //! per-frame node update: the deleting destructor (`009b7a20`), the constructors (`009b7af0`,
 //! `009b7a50`), the destructor (`009b7bc0`), the flag test it asks (`009b7c90`), the nine-flag
-//! set-up (`009b7cc0`, whose JIP seam at `0x9b7e14` stays), the node update (`009b7e40`) and the
+//! set-up (`009b7cc0`), the node update (`009b7e40`) and the
 //! global key getter (`009b7cb0`).
 //!
 //! **Native.** Calls between these functions are this family's typed calls; the base class's
@@ -150,7 +150,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// gives on the base object is above the `double` at `01012060` (ordered): mask 0x10 gets
 /// `first`, 1 and 8 get `second`, 0x20 `first && second`, 2 `!first && second`, 0x40
 /// `positive && !second`, 0x100 gets 1, 0x8000 `second == 0`, 0x2000 `second`. Then
-/// `009bda10`. At `0x9b7e14` JIP's O4 (`bProjImpactDmgFix`) may replace the 0x8000 call.
+/// `009bda10`.
 pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
     let in_state_four =
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, STATE_OWNER)) == 4;
@@ -203,15 +203,6 @@ pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
         (0x2000, u32::from(second)),
     ];
     for (mask, value) in flags {
-        // 009b7e14: JIP's O4 (`bProjImpactDmgFix`) replaces the 0x8000 call: the seam sets
-        // the flag only for a flagged projectile base and never clears it (words: the
-        // projectile, the value). One load while JIP is not installed.
-        if mask == 0x8000
-            && e.jip_patches() & engine_core::extend::jip_patches::PROJ_IMPACT_DMG_FIX != 0
-            && e.site(0x009b_7e14, &[this.addr(), value]).is_some()
-        {
-            continue;
-        }
         typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), crate::word_as(mask), crate::word_as(value)); words this, mask, value);
     }
     typed_call!(

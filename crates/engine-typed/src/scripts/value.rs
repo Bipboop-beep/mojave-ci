@@ -23,7 +23,7 @@ const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
-/// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
+/// `Script::ParseParameters`, by address.
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The script log, the "variable not found" format, `"UNKNOWN"` and the line being run.
 const SCRIPT_LOG: u32 = 0x005b_5e40;
@@ -94,9 +94,7 @@ fn take_u8(e: &Engine, code: u32, offset: u32) -> u8 {
 pub fn get_variable(e: &mut Engine, this: Ptr, id: u32, script: Ptr) -> f64 {
     let tls = e.tls();
     let mut variable = 0u32;
-    // xNVSE 6.4.9, `Hook_Script_Init` (005A9168): always search the list.
-    if !e.script_variable_cache_fix()
-        && e.mem.u32(tls + TLS_LAST_LOCALS) == this.addr()
+    if e.mem.u32(tls + TLS_LAST_LOCALS) == this.addr()
         && e.mem.u32(tls + TLS_LAST_VARIABLE_ID) == id
     {
         variable = e.mem.u32(tls + TLS_LAST_VARIABLE);
@@ -144,9 +142,7 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
         return 0;
     }
     let tls = e.tls();
-    // xNVSE 6.4.9, `Hook_Script_Init` (005AC530): always take the cache-miss path.
-    if !e.script_reference_cache_fix()
-        && e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr()
+    if e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr()
         && e.mem.u32(tls + TLS_LAST_REF_INDEX) == index
         && e.mem.u32(tls + TLS_LAST_REF_LOCALS) == locals
     {
@@ -212,9 +208,6 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
 /// command table; with `parse` set only its parameters are parsed and the answer is false;
 /// otherwise its handler runs with the command signature's eight words. Any other marker (`f`, `l`
 /// or `s`) is a 16-bit variable id read from the locals. False when the data cannot be read.
-///
-/// Seam `005acb9d` before a command's handler (ADR-0016): the opcode, the record and the result's
-/// address.
 #[allow(clippy::too_many_arguments)]
 pub fn read_operand(
     e: &mut Engine,
@@ -426,7 +419,6 @@ pub fn read_operand(
         if handler == 0 {
             return false;
         }
-        e.site(0x005a_cb9d, &[function_id, definition, out]);
         e.call(
             handler,
             &args![

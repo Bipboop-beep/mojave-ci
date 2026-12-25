@@ -6,7 +6,7 @@ the "engine tests" jobs take shards 1 and up, and the workspace job shard 0, a s
 Nothing is left out: the suites come from cargo's own list of the engine's test targets, each one goes to
 exactly one shard, and a suite the table below doesn't name (a new one) is given to a shard too, with a warning.
 A shard runs its suites as the single job did: the same `test` profile (debug assertions and overflow checks on)
-and `--workspace`, so the dependencies' features are the whole workspace's (xNVSE's `test-support`,
+and `--workspace`, so the dependencies' features are the whole workspace's (engine-core's `test-support`,
 which other crates' tests turn on, among them).
 
   ./scripts/ci-engine-tests.ps1 -Plan -Shards 4                # the split (and, on CI, the plan job's outputs)
@@ -63,7 +63,6 @@ $Seconds = @{
     capture_run_mode = 1; compact_culling = 1; havok_bodies = 1; menu_mouse_move = 1
     par_bones = 1; par_manager = 1; par_tasks = 1; real_scda = 1; recursive_lock_publication = 1
     scrap_heap_publication = 1; typed_archives = 1; typed_facegen_sizes = 1; water_clip_plane = 1; xinput_pad = 1
-    xnvse_inline_arguments = 1; xnvse_line_reader = 1
 }
 $Unknown = 300
 # Shard 0 is the workspace job's share: it builds and tests every other crate and runs the lints first, about

@@ -1447,24 +1447,6 @@ fn play_note(e: &mut Engine, this: Ptr<MapMenu>, note: u32, handle: u32) {
     }
 }
 
-/// The sound flags of a conversation note's voice line: the exe's `PUSH 0x105` (`0x7974C9`).
-/// JIP's `bVoiceModulationFix` (group GE's row O13: `SafeWrite8(0x7974CC, 8)`, the flags'
-/// third byte, so 0x80105) is asked only with that switch's bit; no answer keeps 0x105.
-fn note_voice_flags(e: &mut Engine) -> u32 {
-    let flags = 0x105u32;
-    if e.jip_patches() & engine_core::extend::jip_patches::VOICE_MODULATION_FIX != 0 {
-        e.site(JIP_NOTE_VOICE_FLAGS, &[flags]).unwrap_or(flags)
-    } else {
-        flags
-    }
-}
-
-/// JIP's O13 seam in the note's voice line (the `PUSH 0x105` operand's third byte).
-const JIP_NOTE_VOICE_FLAGS: u32 = 0x0079_74cc;
-/// JIP's G87 seam (`RefreshMapMenuHook`, a jump at `0x79DF73`) in
-/// [`map_menu_add_map_icons`]: before the map tile is centred.
-const JIP_MAP_SKIP_CENTRING: u32 = 0x0079_df73;
-
 /// A conversation note: a temporary `Character` (0x1c8 bytes) of the note's
 /// speaker, a `Conversation` (0xc bytes) with the player and the note's
 /// topic, and for each response its subtitle, its result script (before and
@@ -1666,11 +1648,10 @@ fn run_note_conversation(e: &mut Engine, this: Ptr<MapMenu>, note: u32, handle: 
                 )
                 .into_ret()
                 .u32();
-                let flags = note_voice_flags(e);
                 let found = e
                     .call(
                         AUDIO_SOUND_BY_FILENAME,
-                        &args![audio, temp, file_name, flags, 0u32],
+                        &args![audio, temp, file_name, 0x105u32, 0u32],
                     )
                     .u32();
                 typed_call!(
@@ -1823,11 +1804,6 @@ fn do_click_marker(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
             .into_ret()
             .bool()
             {
-                // xNVSE's `MaybePreventFastTravel` (a jump at 00798020, before the player's check)
-                // is meant to end DoClick there (00798348) with the mods' fast travel disabled;
-                // the shipped 6.4.9 DLL reads the flag word as a byte (`movzx eax, byte`, then
-                // `and eax, 4000h`), so it never does and the click still travels. The shipped
-                // DLL is matched: nothing here (the intended blocking is a candidate fixes row).
                 let player = e.mem.u32(PLAYER);
                 if engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -2234,10 +2210,7 @@ fn gamepad_sticks(e: &mut Engine, this: Ptr<MapMenu>) -> bool {
     );
     if e.get(this, MapMenu::iCurrentPage) == 0x20 || e.get(this, MapMenu::iCurrentPage) == 0x21 {
         let mut zoom = input_axis(e, 8);
-        // JIP LN NVSE's D04 seam (step 3.9): the operand's double.
-        let dead_zone =
-            super::caravan_menu_play::left_stick_dead_zone(e, 0x0079_9861, ZOOM_DEAD_ZONE_DOUBLE);
-        if !axis_beyond(e, zoom, dead_zone) {
+        if !axis_beyond(e, zoom, ZOOM_DEAD_ZONE_DOUBLE) {
             zoom = 0;
         }
         if zoom != 0 {
@@ -2862,15 +2835,8 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
             )
         );
     }
-    // JIP's G87 (`0x79DF73`): an answer other than 0 skips the centring (to `0x79E053`); JIP's
-    // other path is the exe's (its `fmul 0.5` for the exe's `fdiv 2.0` gives the same float).
-    let skip = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
-        && e.site(JIP_MAP_SKIP_CENTRING, &[]).unwrap_or(0) != 0;
     let two: f64 = e.global(TWO_DOUBLE);
     for (size_id, along, target) in [(0xfb1u32, point[0], 0xfa1u32), (0xfb0, point[1], 0xfa2)] {
-        if skip {
-            break;
-        }
         let map = e.get(this, MapMenu::pMapTile);
         let owner = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, map));
         let size = typed_call!(

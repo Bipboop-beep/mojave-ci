@@ -412,19 +412,6 @@ fn is_playing(e: &mut Engine, handle: u32) -> bool {
     .bool()
 }
 
-fn jip_pending_space(e: &mut Engine, next: u32) -> bool {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        return e.site(0x0082_d8ca, &[next]).is_some();
-    }
-    false
-}
-
-fn jip_sound_request(e: &mut Engine, handle: Ptr, sound: Ptr<TESSound>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        e.site(0x0082_d416, &[handle.addr(), sound.addr()]);
-    }
-}
-
 fn member_or_new(
     e: &mut Engine,
     owner: u32,
@@ -1186,7 +1173,6 @@ pub fn fallout_audio_apply_settings_from_master_file(
     if sound.is_null() {
         return 0;
     }
-    jip_sound_request(e, handle, sound);
     let mut result = 0u32;
     let attenuation = engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -1425,8 +1411,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     }
     if e.global::<u8>(UPDATE_ACOUSTIC_SPACE) != 0 {
         let next: u32 = e.global(NEXT_SPACE);
-        if jip_pending_space(e, next) {
-        } else if next == e.global::<u32>(CURRENT_SPACE) {
+        if next == e.global::<u32>(CURRENT_SPACE) {
             e.set_global(NEXT_SPACE, 0u32);
             e.set_global(UPDATE_ACOUSTIC_SPACE, 0u8);
         } else {

@@ -28,17 +28,17 @@ D3DX's are in `crates/d3dx-tex/data` and `crates/engine-platform/data/d3dx`.
 The repository hygiene test (`crates/nvinspect/tests/repo_hygiene.rs`) rejects
 the file types above.
 
-To run nv-rs you need your own legally obtained copy of Fallout: New Vegas.
-nv-rs reads that copy's `Data` folder at runtime and never modifies the
+To run MCI you need your own legally obtained copy of Fallout: New Vegas.
+MCI reads that copy's `Data` folder at runtime and never modifies the
 installation.
 
-In a Windows package, `app\FalloutNV.exe` is nv-rs's own program under that name
+In a Windows package, `app\FalloutNV.exe` is MCI's own program under that name
 (graphics drivers' game fixes and Windows' per-program sound go by the name), not
 the game's; the game's own program is read from the player's installation.
 
 ## How the game's behaviour is learned
 
-nv-rs reproduces the original game's behaviour. Its sources are the game's
+MCI reproduces the original game's behaviour. Its sources are the game's
 data files, recordings of the original game, and analysis of the game's
 program (`FalloutNV.exe`) with a decompiler. Since 2026-10-05 the maintainer
 has also allowed two further sources:
@@ -80,8 +80,12 @@ that the repository granted no licence. Only its contributors' own work is used,
 not its `third_party/` folder (zlib, under its own licence), and nothing from it
 gives rights in the game or in the libraries linked into it. A translation
 written or corrected against it, and its native rewrite, say so beside the
-function's address (`read against fnv_decomp`); no name, type or layout in the
-tree is recorded as taken from it, and no C++ from it is committed. Material
+function's address (`read against fnv_decomp`). One table is taken from it:
+`script-extender/src/tables/conv.txt`, how the game's functions take their
+arguments, read from fnv_decomp's decorated function names, with the names
+themselves left out; the file says so in its first lines. Apart from that table
+no name, type or layout in the tree is recorded as taken from it, and no C++
+from it is committed. Material
 from it is not covered by the project's licence, like anything translated from
 the game's program (see Licence below). We thank its contributors.
 
@@ -125,29 +129,17 @@ terms, whose notice must be kept:
   exactly as the library the game ships with. Their copyright and licence
   notice is in [crates/vorbis/LICENSE-libvorbis](crates/vorbis/LICENSE-libvorbis),
   and each file that follows them says so in its first lines.
-- `ValidateRegex`'s pattern check in `crates/nvse/src/commands/string.rs` (module
-  `regex_check`) is derived from the Microsoft C++ Standard Library's `<regex>` (MSVC
-  14.50, the version compiled into xNVSE 6.4.9), translated to Rust and modified to keep
-  only the parse that decides its errors (Microsoft Corporation, Apache-2.0 WITH
-  LLVM-exception). The copyright line and licence are in
-  [crates/nvse/LICENSE-msvc-stl](crates/nvse/LICENSE-msvc-stl), and the module says so
-  in its first lines. Three more pieces of `crates/nvse` come from the same library under the
-  same notice: `std::sort` (`<algorithm>`) in `src/commands/ui.rs` and the directory walk
-  (`<filesystem>`) in `src/compile_script.rs`, both translated, and the `std::unordered_map`
-  model in `src/newlang/msvc.rs`, which follows `<xhash>` (MSVC 14.44).
-- `crates/nvse` translates parts of xNVSE 6.4.9 (GPL-3.0; its authors are named in
-  [crates/nvse/NOTICE](crates/nvse/NOTICE)). Two pieces of it come from code xNVSE carries
-  under other licences: the vector and quaternion commands in `src/commands/algohol.rs` from
-  Algohol (Copyright (c) 2007 entim, MIT licence:
-  [crates/nvse/LICENSE-algohol](crates/nvse/LICENSE-algohol)), and the MT19937 generator in
-  `src/mt19937.rs` from Makoto Matsumoto's and Takuji Nishimura's reference code (BSD 3-clause
-  licence: [crates/nvse/LICENSE-mt19937](crates/nvse/LICENSE-mt19937)).
-- The engine crates hold parts translated from JIP LN NVSE 57.30 (jazzisparis; GPL-3.0); see
-  [crates/engine-core/NOTICE-jip](crates/engine-core/NOTICE-jip). Where a fix of JIP's changes
-  one of the engine's own functions it is written into that function and marked there: two null
-  pointer checks, in `crates/engine-bs/src/units/bsshader/bsshaderlightingproperty.rs`,
-  `crates/engine-core/src/typed/leaf.rs` and `crates/engine-typed/src/draw/lights.rs`.
-  `crates/host/src/scene_light.rs` takes structure layouts from JIP's headers.
+- The engine crates name places where xNVSE 6.4.9 (GPL-3.0) patches the game, in the rows of a
+  table of addresses and in comments. These places were read from xNVSE's source. No xNVSE code is
+  in MCI, neither its C++ nor a translation of it. Its authors are named in
+  [crates/engine-core/NOTICE-nvse](crates/engine-core/NOTICE-nvse).
+- `script-extender/`, the Linux package's experimental script extender mode, holds no code of
+  xNVSE, of its plugins or of Wine: it loads the player's own files when the game starts. Its
+  tables of how functions take their arguments come from fnv_decomp (`conv.txt`, see above),
+  from the headers and libraries of mingw-w64 (`pops.txt`, `com.txt`: the argument words of
+  Windows' functions), and from the game's program and this engine's declarations (the others);
+  [script-extender/README.md](script-extender/README.md) names each. It uses the crate iced-x86
+  (MIT licence, in [distribution/THIRD-PARTY-NOTICES.txt](distribution/THIRD-PARTY-NOTICES.txt)).
 - `crates/bink`'s video decoder (`src/video.rs`) follows FFmpeg's Bink video decoder, translated
   to Rust and changed, and the block decoding and set-up of its audio decoder (`src/audio.rs`)
   closely match FFmpeg's Bink audio decoder (Konstantin Shishkov, Peter Ross, Daniel Verkamp;

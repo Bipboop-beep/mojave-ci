@@ -7,11 +7,7 @@
 # (every_package_carries_every_notice) that each package script copies this list and no notice of
 # its own.
 crates/vorbis/LICENSE-libvorbis	LICENSE-libvorbis
-crates/nvse/LICENSE-msvc-stl	LICENSE-msvc-stl
-crates/nvse/LICENSE-algohol	LICENSE-algohol
-crates/nvse/LICENSE-mt19937	LICENSE-mt19937
-crates/nvse/NOTICE	NOTICE-nvse
-crates/engine-core/NOTICE-jip	NOTICE-jip
+crates/engine-core/NOTICE-nvse	NOTICE-nvse
 vendor/wgpu-hal/LICENSE.APACHE	LICENSE-wgpu-hal.APACHE
 vendor/wgpu-hal/LICENSE.MIT	LICENSE-wgpu-hal.MIT
 crates/engine-platform/data/LICENSE-SDL_GameControllerDB	LICENSE-SDL_GameControllerDB

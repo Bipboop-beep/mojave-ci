@@ -32,8 +32,7 @@
 //! - [`stats_menu`]: the stats menu's unit, its first part: the status data list's clean-ups, the
 //!   fade object, the idle, the pages, the actor values, perks, healing options and mode, the
 //!   SPECIAL and skill rows, the face image, the radiation meter, the sorts and availability
-//!   callbacks, the status data list's `Register` (with JIP LN's G107 seam) and two list boxes'
-//!   `AddItem`.
+//!   callbacks, the status data list's `Register` and two list boxes' `AddItem`.
 //! - [`map_menu`]: the map menu's unit, its first part: the five `ListBox<T *>` instances of the
 //!   Pip-Boy's data pages (quests, notes, radio stations, objectives, challenges) over the template's
 //!   bodies, with their `SetEnabled`, `Filter` and last tile, the notes' list state saved and

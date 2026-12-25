@@ -1,5 +1,5 @@
-//! `NiPointLight`'s natives against their translations: equality, RTTI, the clone (with the
-//! H03 seam's size), binary load and save, and the viewer strings.
+//! `NiPointLight`'s natives against their translations: equality, RTTI, the clone, binary
+//! load and save, and the viewer strings.
 
 use super::math_world::{
     absorb_net_reads, all_viewer_doubles, make_rtti, make_stream, object_world,
@@ -81,11 +81,6 @@ fn point_light_get_rtti() {
         .assert_same();
 }
 
-/// H03's answer: the size JIP's light data asks for.
-fn h03(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(0x110)
-}
-
 #[test]
 fn point_light_create_clone() {
     Diff::new(entry!(
@@ -97,23 +92,19 @@ fn point_light_create_clone() {
     ))
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
-    .expect_stops(|c| c.word(0) & 1 == 0)
+    .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
         object_world(e);
         e.map(0x011a_9000, 0x1000);
         e.mem.set_u32(NEXT_INDEX_COUNTER, 2);
-        if c.word(0) & 1 == 0 {
+        if c.word(0) == 0 {
             e.register(ALLOCATE, |_, _| 0u32.into_ret());
         } else {
             e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
         }
         e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(LIGHT_COPY_MEMBERS, |_, _| Ret::default());
-        if c.word(0) & 2 != 0 {
-            e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            e.on_site_for_test(0x00a7_d7c3, h03);
-        }
         let this = light(e, [0x3f00_0000, 0x3e80_0000, 0x3e00_0000]);
         e.mem.set_u32(this + 0xf8, 0x7f80_0001);
         vec![this, 0x4444]

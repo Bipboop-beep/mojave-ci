@@ -1416,23 +1416,17 @@ fn update_health_heartbeat(e: &mut Engine, this: Ptr<PlayerCharacter>, before: f
 }
 
 /// The part shared by `0093b3a0` and `0093b7a0`: `before` is the health
-/// fraction before the change (1.0 for other actor values); `old`, when
-/// given, is the value before the change already read (`0093b7a0` with JIP's G105).
-#[allow(clippy::too_many_arguments)]
+/// fraction before the change (1.0 for other actor values).
 fn apply_health_change(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
     actor_value: u32,
     before: f32,
-    old: Option<f32>,
     delta: f32,
     lost: bool,
     source: Ptr,
 ) {
-    let old = match old {
-        Some(old) => old,
-        None => owner_actor_value_or_zero(e, this, actor_value),
-    };
+    let old = owner_actor_value_or_zero(e, this, actor_value);
     let flagged = e.call(0x0040_6d70, &args![actor_value, 0x200u32]).bool() as u32;
     e.call(0x0094_c4f0, &args![this, 2u32, actor_value, delta, flagged]);
     e.call(0x0070_4e10, &args![actor_value]);
@@ -1481,7 +1475,6 @@ pub fn fn_0093b3a0(
         this,
         actor_value,
         before,
-        None,
         delta as f32,
         delta < 0,
         source,
@@ -1514,54 +1507,19 @@ pub fn fn_0093b7a0(
     } else {
         1.0
     };
-    let mut delta = e
+    let delta = e
         .call(0x0088_0890, &args![this, actor_value, amount, source])
         .f32();
-    // JIP LN NVSE's G105 at `0x0093B87F` (`DamagePCFatigueMinFixHook`, a fix row): the value
-    // read before the change, then the seam with the actor value, that value and the change
-    // (`f32` bits); an answer is the change to make instead (fatigue stopped at
-    // `fMinFatigue`). JIP's hook makes the exe's read itself, so the seam sits after it. One
-    // load while the row is off: the read stays in `apply_health_change`.
-    let old = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-        Some(read_then_fatigue_floor(e, this, actor_value, &mut delta))
-    } else {
-        None
-    };
     let zero: f64 = e.global(ZERO_DOUBLE);
     apply_health_change(
         e,
         this,
         actor_value,
         before,
-        old,
         delta,
         (delta as f64) < zero,
         source,
     );
-}
-
-/// [`owner_actor_value_or_zero`] with JIP's G105 seam (`0x0093B87F`) after the read, inside the
-/// branch that reads (JIP's jump is there): an answer replaces `delta`.
-fn read_then_fatigue_floor(
-    e: &mut Engine,
-    this: Ptr<PlayerCharacter>,
-    actor_value: u32,
-    delta: &mut f32,
-) -> f32 {
-    if !e.call(0x0066_ee10, &args![actor_value]).bool() {
-        return 0.0;
-    }
-    let old = e
-        .vcall(
-            this.addr() + ACTOR_VALUE_OWNER_BASE,
-            0xc,
-            &args![actor_value],
-        )
-        .f32();
-    if let Some(bits) = e.site(0x0093_b87f, &[actor_value, old.to_bits(), delta.to_bits()]) {
-        *delta = f32::from_bits(bits);
-    }
-    old
 }
 
 /// `TESDataHandler` singleton pointer (`011c3f2c`).
@@ -2919,9 +2877,6 @@ pub fn player_character_center_on_cell(
     editor_id: u32,
     cell: Ptr,
 ) {
-    // The seam at this (empty) call (`0x0093DB69`, ADR-0016): the script extender's new game
-    // when a `coc` from the main menu starts one (xNVSE's detour of the call).
-    e.site(0x0093_db69, &[]);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words this);
     let handler = e.global::<u32>(DATA_HANDLER);
     let mut cell = cell.addr();
@@ -4768,12 +4723,6 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                 let run_asked = e.call(0x00a2_4660, &args![main_state, 9u32, 1u32]).u32() != 0
                     || e.call(0x00a2_4660, &args![main_state, 9u32, 0u32]).u32() != 0
                     || full_speed;
-                // xNVSE's `MaybePreventRunningForControllers` (a jump at 00941702, the run block's
-                // first instruction) is meant to skip to 00941792 (the walk flag) with the mods'
-                // running disabled; the shipped 6.4.9 DLL reads the flag word as a byte
-                // (`movzx eax, byte`, then `and eax, 800h`), so it never does and the gamepad
-                // still runs. The shipped DLL is matched: nothing here (the intended blocking is
-                // a candidate fixes row).
                 if run_asked {
                     let process = process_of(e, this);
                     let mut run = e.vcall(process, 0x3e4, &args![]).u32() != 7
@@ -4890,12 +4839,6 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             if (limit as f64) < weight as f64 {
                 and_word(e, word_slot, 0xfdff);
             }
-            // xNVSE's `MaybePreventRunningForNonController` (the call at 00941b60): with the mods'
-            // running disabled, the run bit (0x200) of the move flags at EBP-0x6C cleared first.
-            let alt = e.controls_alt();
-            if alt != 0 && alt & engine_core::extend::controls_alt::RUNNING != 0 {
-                and_word(e, word_slot, 0xfdff);
-            }
             let speed = e.call(0x008a_0b10, &args![this]).f32();
             let move_speed: f32 = e.global(MOVE_SPEED_011A3B3C);
             let step = (speed as f64 * move_speed as f64) as f32;
@@ -4991,14 +4934,8 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                 e.set_global(HOLD_VALUE_011E07AC, 0u32);
                 e.set_global(HOLD_VALUE_011E07B0, 0.0f32);
             } else {
-                // xNVSE's `GetControlState_Aiming_IsPressedHook` and `_IsHeldHook` (the calls at
-                // 00941f4f and 00941f5f): each read is made, and answers 0 with the mods' aiming
-                // disabled.
-                let aim = engine_core::extend::controls_alt::AIMING_OR_BLOCKING;
-                if (e.call(0x00a2_4660, &args![main_state, 6u32, 1u32]).u32() != 0
-                    && !alt_blocked(e, aim))
-                    || (e.call(0x00a2_4660, &args![main_state, 6u32, 0u32]).u32() != 0
-                        && !alt_blocked(e, aim))
+                if e.call(0x00a2_4660, &args![main_state, 6u32, 1u32]).u32() != 0
+                    || e.call(0x00a2_4660, &args![main_state, 6u32, 0u32]).u32() != 0
                 {
                     let process = process_of(e, this);
                     if e.vcall(process, 0x3e4, &args![]).u32() != 7
@@ -5059,10 +4996,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
         }
         if !busy
             && !jump_blocked(e, this)
-            // xNVSE's `GetControlState_JumpingHook` (the call at 0094215f): 0 with the mods'
-            // jumping disabled.
             && e.call(0x00a2_4660, &args![main_state, 0x0cu32, 1u32]).u32() != 0
-            && !alt_blocked(e, engine_core::extend::controls_alt::JUMPING)
             && !e.vcall(this.addr(), 0x358, &args![]).bool()
         {
             let node = e.vcall(this.addr(), 0x1e4, &args![]).u32();
@@ -5118,11 +5052,8 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             }
         }
         let mut wait_menu = false; // -0x2c8
-                                   // xNVSE's `WaitMenuControlPress::GetPCControlFlags_Hook` (the call at 0094239c): the
-                                   // flags read, then 1 with the mods' waiting disabled.
         if e.call(0x00a2_4660, &args![main_state, 0x0fu32, 1u32]).u32() != 0
-            && !(e.call(0x005a_03d0, &args![this]).bool()
-                || alt_blocked(e, engine_core::extend::controls_alt::WAIT))
+            && !e.call(0x005a_03d0, &args![this]).bool()
         {
             let _ = &mut wait_menu;
             let icon = FAST_TRAVEL_ICON;
@@ -5252,10 +5183,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             let reactor = e.global::<u32>(FAST_TRAVEL_REACTOR);
             e.call(0x0085_09f0, &args![reactor]);
         }
-        // xNVSE's `GetControlState_VATSHook` (the call at 00942884): 0 with the mods' V.A.T.S.
-        // disabled.
-        let quick_slot = e.call(0x00a2_4660, &args![main_state, 0x10u32, 1u32]).i32() > 0 // -0x309
-            && !alt_blocked(e, engine_core::extend::controls_alt::ENTER_VATS);
+        let quick_slot = e.call(0x00a2_4660, &args![main_state, 0x10u32, 1u32]).i32() > 0; // -0x309
         let mut run_body = e.global::<u8>(QUICK_STATE_011E0780) != 0;
         if !run_body && quick_slot {
             run_body = !(e.call(0x005a_03f0, &args![this, 8u32]).bool()
@@ -6003,18 +5931,6 @@ fn new_list(e: &mut Engine) -> u32 {
     }
 }
 
-/// The store of `bMenuModeButtonClicked` at `0x939258` (`MOV byte ptr [ECX+0xD54], 0`). JIP LN
-/// NVSE's G49 (JIP's own; `SafeWrite32(0x939258, 0xD54A183)`, making it `AND dword ptr
-/// [ECX+0xD54], 0`) clears the three bytes after it too, among them the state byte of its sneak
-/// shape (O14, `+0xD57`): the seam is asked with the player after the exe's store. With the
-/// word's `INSTALLED` bit clear: one load, nothing asked.
-#[inline]
-fn menu_mode_byte_seam(e: &mut Engine, this: Ptr<PlayerCharacter>) {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x0093_9258, &[this.addr()]);
-    }
-}
-
 // Translated from 00938180 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `PlayerCharacter::PlayerCharacter` (Xbox PDB): constructs the player in
 /// the 0xE50 bytes at `this` and returns it. Runs the `Actor` base
@@ -6480,7 +6396,6 @@ pub fn player_character_construct(
         e.set(this, PlayerCharacter::fPickPocketWarningTimer, timer);
         e.set(this, PlayerCharacter::pListofPercievedActors, Ptr::NULL);
         e.set(this, PlayerCharacter::bMenuModeButtonClicked, false);
-        menu_mode_byte_seam(e, this);
         e.set(this, PlayerCharacter::fMenuModeButtonTimer, 0.0);
         e.set(this, PlayerCharacter::fAmmoSwapButtonTimer, 0.0);
         e.set(this, PlayerCharacter::pIronsightsDOFInstance, Ptr::NULL);
@@ -7593,14 +7508,7 @@ pub fn fn_00947d80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         }
         list
     };
-    // JIP LN NVSE's G72 at `0x00947DD2` (`BuildMusicMarkerListHook`, a fix row), in the world
-    // space's branch only: the seam with the world space and its list; an answer means JIP's
-    // cache filled the player's list and the loop is skipped (JIP goes on at `0x947E79`, the
-    // list's release). One load while the row is off.
-    let jip_filled = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
-        && world_space != 0
-        && e.site(0x0094_7dd2, &[world_space, list]).is_some();
-    let mut node = if jip_filled { 0 } else { list };
+    let mut node = list;
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let reference = e.mem.u32(slot);
@@ -8553,13 +8461,7 @@ fn apply_look_input(
     if e.mem.u8(invert) != 0 {
         pitch = pitch.wrapping_neg();
     }
-    // Seam (JIP's H02, `GetVanityDisabledHook` at `0x9459ED`): words: the player; an answer is the
-    // vanity camera test's (JIP's HUD cursor: the HUD's mouse handling run, then true).
-    let vanity_disabled = match e.site(0x0094_59ed, &[this.addr()]) {
-        Some(answer) => answer & 0xff != 0,
-        None => e.call(0x005a_03f0, &args![this, 2u32]).u8() != 0,
-    };
-    if vanity_disabled {
+    if e.call(0x005a_03f0, &args![this, 2u32]).u8() != 0 {
         yaw = 0;
         pitch = 0;
         zoom = 0;
@@ -9348,20 +9250,9 @@ const DEAD_ZONE_DOUBLE: u32 = 0x0107_18f0;
 
 /// Zeroes `value` when `|value|` (`00408820`, taking the integer as a float)
 /// is not above the dead zone 7849.0 (the double at `010718f0`).
-///
-/// JIP LN NVSE's D04 (group GB's rows and handlers): `site` is the patched `FCOMP`'s operand
-/// (`0x94A93C`, `0x94A95F` the look axes, `0x94AB59`, `0x94AB88` the move axes); with
-/// `INSTALLED` (all four, GB's rows) the seam (no arguments) may answer the guest address of
-/// the double to compare with (JIP's dead zones), else the exe's. One load while JIP is not
-/// installed.
-fn ufo_dead_zone(e: &mut Engine, value: i32, site: u32) -> i32 {
+fn ufo_dead_zone(e: &mut Engine, value: i32) -> i32 {
     let size = e.call(0x0040_8820, &args![value as f32]).f64();
-    let at = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(site, &[]).unwrap_or(DEAD_ZONE_DOUBLE)
-    } else {
-        DEAD_ZONE_DOUBLE
-    };
-    if size <= e.global::<f64>(at) {
+    if size <= e.global::<f64>(DEAD_ZONE_DOUBLE) {
         0
     } else {
         value
@@ -9402,8 +9293,8 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     if e.call(0x004b_71d0, &args![]).u8() != 0 {
         look_x = e.call(0x00a2_3390, &args![input, 0u32, 9u32]).i32();
         look_y = e.call(0x00a2_3390, &args![input, 0u32, 0xau32]).i32();
-        look_x = ufo_dead_zone(e, look_x, 0x0094_a93c);
-        look_y = ufo_dead_zone(e, look_y, 0x0094_a95f);
+        look_x = ufo_dead_zone(e, look_x);
+        look_y = ufo_dead_zone(e, look_y);
     } else {
         look_x = e.call(0x00a2_39e0, &args![input, 1u32]).i32();
         look_y = e.call(0x00a2_39e0, &args![input, 2u32]).i32();
@@ -9465,10 +9356,10 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     if e.call(0x004b_71d0, &args![]).u8() != 0 {
         let mut stick_x = e.call(0x00a2_3390, &args![input, 0u32, 7u32]).i32();
         let mut stick_y = e.call(0x00a2_3390, &args![input, 0u32, 8u32]).i32();
-        stick_x = ufo_dead_zone(e, stick_x, 0x0094_ab59);
+        stick_x = ufo_dead_zone(e, stick_x);
         let range = e.global::<f64>(0x0102_9790);
         let move_x = (x87_step(stick_x as f64) / range).single();
-        stick_y = ufo_dead_zone(e, stick_y, 0x0094_ab88);
+        stick_y = ufo_dead_zone(e, stick_y);
         let move_y = (x87_step(stick_y as f64) / range).single();
         let speed = e.global::<f64>(0x0101_5a38);
         let x = (x87_step(move_x as f64) * speed + e.mem.f32(movement) as f64).single();
@@ -9560,16 +9451,6 @@ const ATTACK_RELEASE_BYTE: u32 = 0x011e_0783;
 const VATS_ATTACK_DELAY: u32 = 0x011e_0bf4;
 const ATTACK_COUNTER: u32 = 0x011e_0bf0;
 const COMBAT_DIALOGUE_MANAGER: u32 = 0x011f_1708;
-
-/// Whether the `slot` of the player's process (`pCurrentProcess`) reports
-/// true (its low byte).
-/// Whether the mods disabled `flag` with xNVSE's `DisablePlayerControlsAlt`
-/// ([`Engine::controls_alt`]): one load, false when nothing is disabled.
-#[inline]
-fn alt_blocked(e: &Engine, flag: u32) -> bool {
-    let alt = e.controls_alt();
-    alt != 0 && alt & flag != 0
-}
 
 /// The jump test of `PlayerCharacter::Update` (`0x942148`, `005a03f0` with 1: the player's control
 /// flags at +0x680 forbid it).
@@ -9777,6 +9658,8 @@ fn vanity_pitch_rotation(e: &mut Engine, matrix: u32, angle: f32) {
     e.call(0x0052_4ac0, &args![matrix, angle]);
 }
 
+/// Whether the `slot` of the player's process (`pCurrentProcess`) reports
+/// true (its low byte).
 fn process_flag(e: &mut Engine, this: Ptr<PlayerCharacter>, slot: u32) -> bool {
     let process = e.mem.u32(at(this, ACTOR_CURRENT_PROCESS));
     e.vcall(process, slot, &args![]).u8() != 0
@@ -10547,17 +10430,6 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
             group = queued_attack_group(e, this, anim0, weapon, group);
             break 'select;
         }
-        // xNVSE's `PreventRememberingAttackInputs` (a jump at 009489fb, the press check): with the
-        // mods' attacking disabled and the weapon out, straight to 00949676, the release handling,
-        // so no press or hold is remembered.
-        let alt = e.controls_alt();
-        if alt != 0
-            && alt & engine_core::extend::controls_alt::ATTACKING != 0
-            && process_flag(e, this, 0x454)
-        {
-            released_attack(e, this, input, anim0, weapon, &mut ready);
-            break 'select;
-        }
         if button_state(e, input, 4, 1) && e.mem.u8(ATTACK_BUTTON_LATCH) == 0 {
             if !process_flag(e, this, 0x454) {
                 let bits = e.call(0x0088_46e0, &args![this]).u32();
@@ -10673,14 +10545,7 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
                 group = 0xa9;
             }
         }
-        // xNVSE's `PreventFiring` (the call at 00949cf1): with the mods' attacking disabled the
-        // attack does not start.
-        let alt = e.controls_alt();
-        let started = if alt != 0 && alt & engine_core::extend::controls_alt::ATTACKING != 0 {
-            false
-        } else {
-            e.call(0x0089_3a40, &args![this, group]).u8() != 0
-        };
+        let started = e.call(0x0089_3a40, &args![this, group]).u8() != 0;
         if started
             && weapon != 0
             && (e.call(0x0052_4b40, &args![weapon]).u8() != 0 || e.mem.u32(at(this, 0x1a0)) != 0)
@@ -12842,43 +12707,16 @@ mod tests {
         (this, old.addr())
     }
 
-    /// JIP LN NVSE's G49 seam at `0x939258`: the constructor clears `bMenuModeButtonClicked` and
-    /// leaves the three bytes after it; with the word's `INSTALLED` bit the seam is asked with the
-    /// player after that store (a test handler clears the word as JIP's `AND dword` does); with
-    /// the word 0 or only `FIXES` it is not asked.
+    /// The constructor clears `bMenuModeButtonClicked` (the byte store at `0x939258`) and leaves the
+    /// three bytes after it.
     #[test]
-    fn g49_seam_after_the_menu_mode_byte() {
-        use engine_core::extend::{jip_patches, Owner, SiteSlot};
-        thread_local! {
-            static ASKED: std::cell::RefCell<Vec<(Vec<u32>, u8)>> = const { std::cell::RefCell::new(Vec::new()) };
-        }
-        fn handler(e: &mut Engine, a: &[u32]) -> Option<u32> {
-            ASKED.with(|s| s.borrow_mut().push((a.to_vec(), e.mem.u8(a[0] + 0xd54))));
-            e.mem.set_u32(a[0] + 0xd54, 0);
-            Some(0)
-        }
-        for (word, asked) in [
-            (0, false),
-            (jip_patches::FIXES, false),
-            (jip_patches::INSTALLED, true),
-        ] {
-            let mut e = engine();
-            let (this, _) = constructor_world(&mut e, 0x5000);
-            e.map(0x0000_5000, 0x1000);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0093_9258), handler);
-            e.set_jip_patches(word);
-            e.mem.set_u32(this.addr() + 0xd54, 0xffff_ffff);
-            ASKED.with(|s| s.borrow_mut().clear());
-            e.call(0x0093_8180, &args![this]);
-            let seen = ASKED.with(|s| s.take());
-            if asked {
-                assert_eq!(seen, vec![(vec![this.addr()], 0)], "after the store");
-                assert_eq!(e.mem.u32(this.addr() + 0xd54), 0);
-            } else {
-                assert!(seen.is_empty(), "{word:08x}");
-                assert_eq!(e.mem.u32(this.addr() + 0xd54), 0xffff_ff00, "{word:08x}");
-            }
-        }
+    fn the_constructor_clears_the_menu_mode_byte_alone() {
+        let mut e = engine();
+        let (this, _) = constructor_world(&mut e, 0x5000);
+        e.map(0x0000_5000, 0x1000);
+        e.mem.set_u32(this.addr() + 0xd54, 0xffff_ffff);
+        e.call(0x0093_8180, &args![this]);
+        assert_eq!(e.mem.u32(this.addr() + 0xd54), 0xffff_ff00);
     }
 
     #[test]
@@ -13785,54 +13623,20 @@ mod tests {
         assert!(called(&e, 0x0088_0890).is_empty());
     }
 
-    thread_local! {
-        static JIP_SEEN: RefCell<Vec<(u32, Vec<u32>)>> = const { RefCell::new(Vec::new()) };
-    }
-
-    fn fatigue_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        JIP_SEEN.with(|s| s.borrow_mut().push((0x0093_b87f, a.to_vec())));
-        Some((-1.0f32).to_bits())
-    }
-
-    /// JIP LN NVSE's G105 seam (`0x0093B87F`, a fix row): with the word 0 or `INSTALLED` alone it
-    /// is not asked and the change is the exe's; with `FIXES` it is asked after the value's one
-    /// read, with the actor value, the value and the change, and its answer is the change
-    /// recorded; when `0066ee10` says the value is not read, not asked (JIP's jump is in the
-    /// reading branch).
+    /// The value is read once when `0066ee10` says so, else not at all; the change recorded is
+    /// the same.
     #[test]
-    fn fn_0093b7a0_jip_fatigue_floor_seam() {
-        use engine_core::extend::{jip_patches, Owner, SiteSlot};
-        let run = |word: u32, readable: bool| {
+    fn fn_0093b7a0_reads_the_value_once() {
+        for readable in [true, false] {
             let mut e = engine();
             let this = damage_world(&mut e, false, false, true);
             e.register_double(0x0066_ee10, move |_, _| int(u32::from(readable)));
             e.register_double(0x00b0_000c, |_, _| float(30.0));
             give_owner(&mut e, this, 0x0201_0000, &[(0xc, 0x00b0_000c)]);
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0093_b87f), fatigue_handler);
-            e.set_jip_patches(word);
             e.call(0x0093_b7a0, &args![this, 0x16u32, 4.0f32, 0x6000u32]);
-            let seen = JIP_SEEN.with(|s| s.take());
-            let record = f(&called(&e, 0x0094_c4f0)[0], 3);
-            let reads = called(&e, 0x00b0_000c).len();
-            (seen, record, reads)
-        };
-        for word in [0, jip_patches::INSTALLED] {
-            let (seen, record, reads) = run(word, true);
-            assert!(seen.is_empty(), "{word:#x}");
-            assert_eq!((record, reads), (-2.5, 1));
+            assert_eq!(f(&called(&e, 0x0094_c4f0)[0], 3), -2.5);
+            assert_eq!(called(&e, 0x00b0_000c).len(), usize::from(readable));
         }
-        let (seen, record, reads) = run(jip_patches::FIXES, true);
-        assert_eq!(
-            seen,
-            vec![(
-                0x0093_b87f,
-                vec![0x16, 30.0f32.to_bits(), (-2.5f32).to_bits()]
-            )]
-        );
-        assert_eq!((record, reads), (-1.0, 1), "one read; the answer recorded");
-        let (seen, record, reads) = run(jip_patches::FIXES, false);
-        assert!(seen.is_empty());
-        assert_eq!((record, reads), (-2.5, 0));
     }
 
     /// The globals of the cell-grid functions: the `TES` singleton pointer
@@ -16938,11 +16742,13 @@ mod tests {
         }
     }
 
-    /// xNVSE's aiming hooks (00941f4f, 00941f5f): with the mods' aiming disabled both reads of
-    /// the aim button answer 0, so a drawn gun is neither raised nor blocked with.
+    /// The aim button's two reads (00941f4f pressed, 00941f5f held): either one raises a drawn
+    /// gun's sights, and with neither they stay down.
     #[test]
-    fn aiming_disabled_raises_and_blocks_nothing() {
-        let aim = |alt: u32| {
+    fn aiming_pressed_or_held_raises_a_drawn_gun() {
+        let cases: [(&'static [u32], bool); 4] =
+            [(&[0, 1], true), (&[1], true), (&[0], true), (&[], false)];
+        for (states, raised) in cases {
             let mut e = engine();
             let this = update_world(&mut e);
             let process = e.mem.u32(this.addr() + 0x68);
@@ -16954,37 +16760,25 @@ mod tests {
             e.register(0x0044_ddc0, |_, _| int(0x6000));
             e.register_double(0x0064_50c0, |_, _| int(0));
             e.register(0x008a_16d0, |_, _| int(1));
-            e.register(0x00a2_4660, |_, a| int(u32::from(a[1] == 6 && a[2] < 2)));
-            e.set_controls_alt(alt);
+            e.register_double(0x00a2_4660, move |_, a| {
+                int(u32::from(a[1] == 6 && states.contains(&a[2])))
+            });
             player_character_update(&mut e, this, 0.5);
-            (e, this)
-        };
-        // The word 0, or every control but aiming: the gun's sights are raised as before.
-        for alt in [0, all_but(1 << 10)] {
-            let (e, this) = aim(alt);
-            assert!(
+            assert_eq!(
                 called(&e, 0x008b_b650).contains(&vec![this.addr(), 1, 0, 0]),
-                "{alt:x}"
+                raised,
+                "{states:?}"
             );
+            assert!(!called(&e, 0x0089_4cc0).contains(&vec![this.addr(), 1]));
         }
-        let (e, this) = aim(1 << 10);
-        assert!(!called(&e, 0x008b_b650).contains(&vec![this.addr(), 1, 0, 0]));
-        assert!(!called(&e, 0x0089_4cc0).contains(&vec![this.addr(), 1]));
-        // Both reads were still made (xNVSE's detours call the game's first).
-        let reads: Vec<Vec<u32>> = called(&e, 0x00a2_4660)
-            .into_iter()
-            .filter(|a| a[1] == 6 && a[2] < 2)
-            .collect();
-        assert!(reads.len() >= 2, "{reads:?}");
     }
 
     /// The mover's flags setter (its slot 0xc) in [`update_pressing`].
     const MOVER_SET_FLAGS: u32 = 0x00b2_0000;
 
-    /// `Update` in [`update_world`] with the control button `key` pressed (both states), the
-    /// mods' disabled controls `alt`, a gamepad in use or not, and a mover whose flags setter
-    /// is recorded.
-    fn update_pressing(key: u32, alt: u32, controller: bool) -> (Engine, Ptr<PlayerCharacter>) {
+    /// `Update` in [`update_world`] with the control button `key` pressed (both states), a gamepad
+    /// in use or not, and a mover whose flags setter is recorded.
+    fn update_pressing(key: u32, controller: bool) -> (Engine, Ptr<PlayerCharacter>) {
         let mut e = engine();
         let this = update_world(&mut e);
         let slots: Vec<(u32, u32)> = (0..0x200).map(|i| (i * 4, 0x00b0_0000)).collect();
@@ -16998,7 +16792,6 @@ mod tests {
             e.register(0x004b_71d0, |_, _| int(1));
             e.register(0x0045_7990, |_, _| float(1.0));
         }
-        e.set_controls_alt(alt);
         player_character_update(&mut e, this, 0.5);
         (e, this)
     }
@@ -17064,76 +16857,37 @@ mod tests {
         assert_eq!(run(0, 0, 0x7ffe).1, 0.0);
     }
 
-    /// The disabled controls other than `flag`: none of them changes what pressing that button
-    /// does.
-    fn all_but(flag: u32) -> u32 {
-        engine_core::extend::controls_alt::ALL & !flag
+    /// The jump button (the read at 0094215f) starts the jump (`0095f6a0`).
+    #[test]
+    fn the_jump_button_starts_a_jump() {
+        let (e, this) = update_pressing(0x0c, false);
+        assert_eq!(called(&e, 0x0095_f6a0), vec![vec![this.addr()]]);
     }
 
-    /// xNVSE's jumping hook (the call at 0094215f): the jump button reads as not pressed with the
-    /// mods' jumping disabled, so the jump (`0095f6a0`) is not started; nothing set, or only
-    /// other controls set, the jump starts as before.
+    /// The wait button with the player's control flags (the read at 0094239c) clear goes on to the
+    /// wait checks.
     #[test]
-    fn jumping_disabled_starts_no_jump() {
-        use engine_core::extend::controls_alt::JUMPING;
-        let (free, this) = update_pressing(0x0c, 0, false);
-        assert_eq!(called(&free, 0x0095_f6a0), vec![vec![this.addr()]]);
-        let (others, _) = update_pressing(0x0c, all_but(JUMPING), false);
-        assert_eq!(called(&others, 0x0095_f6a0), vec![vec![this.addr()]]);
-        let (blocked, _) = update_pressing(0x0c, JUMPING, false);
-        assert!(called(&blocked, 0x0095_f6a0).is_empty());
+    fn the_wait_button_reads_the_control_flags_and_runs_the_wait_checks() {
+        let (e, this) = update_pressing(0x0f, false);
+        assert!(!called(&e, 0x005a_03d0).is_empty());
+        assert_eq!(called(&e, 0x0095_3c80), vec![vec![this.addr()]]);
     }
 
-    /// xNVSE's wait hook (the call at 0094239c): with the mods' waiting disabled the wait button
-    /// is treated as if the game's own controls were disabled, so none of the wait checks run.
+    /// The V.A.T.S. button (the read at 00942884) asks whether V.A.T.S. can be entered
+    /// (`007f52c0`).
     #[test]
-    fn waiting_disabled_opens_no_wait_menu() {
-        use engine_core::extend::controls_alt::WAIT;
-        let (free, this) = update_pressing(0x0f, 0, false);
-        assert_eq!(called(&free, 0x0095_3c80), vec![vec![this.addr()]]);
-        let (others, _) = update_pressing(0x0f, all_but(WAIT), false);
-        assert_eq!(called(&others, 0x0095_3c80).len(), 1);
-        let (blocked, _) = update_pressing(0x0f, WAIT, false);
-        assert!(called(&blocked, 0x0095_3c80).is_empty());
-        // The game's own flags were still read first.
-        assert!(!called(&blocked, 0x005a_03d0).is_empty());
+    fn the_vats_button_asks_to_enter_vats() {
+        let (e, _) = update_pressing(0x10, false);
+        assert_eq!(called(&e, 0x007f_52c0).len(), 1);
     }
 
-    /// xNVSE's V.A.T.S. hook (the call at 00942884): the V.A.T.S. button reads as not pressed with
-    /// the mods' V.A.T.S. disabled, so V.A.T.S. is not entered (`007f52c0` not asked).
+    /// The run button sets the run bit 0x200 of the mover's flags, on the keyboard and on a
+    /// gamepad.
     #[test]
-    fn vats_disabled_enters_no_vats() {
-        use engine_core::extend::controls_alt::ENTER_VATS;
-        let (free, _) = update_pressing(0x10, 0, false);
-        assert_eq!(called(&free, 0x007f_52c0).len(), 1);
-        let (others, _) = update_pressing(0x10, all_but(ENTER_VATS), false);
-        assert_eq!(called(&others, 0x007f_52c0).len(), 1);
-        let (blocked, _) = update_pressing(0x10, ENTER_VATS, false);
-        assert!(called(&blocked, 0x007f_52c0).is_empty());
-    }
-
-    /// xNVSE's running hooks: on the keyboard (the call at 00941b60) the run bit 0x200 is
-    /// cleared from the move flags. On a gamepad the jump at 00941702 never fires in the shipped
-    /// 6.4.9 DLL (it tests the flag word as a byte), so the stick still runs. Nothing set, the
-    /// run bit reaches the mover as before.
-    #[test]
-    fn running_disabled_walks_on_the_keyboard_only() {
-        use engine_core::extend::controls_alt::{ALL, RUNNING};
+    fn the_run_button_reaches_the_mover() {
         for controller in [false, true] {
-            let (free, _) = update_pressing(9, 0, controller);
-            let free_flags = move_flags(&free);
-            assert_eq!(free_flags & 0x200, 0x200, "controller {controller}");
-            let (others, _) = update_pressing(9, all_but(RUNNING), controller);
-            assert_eq!(move_flags(&others) & 0x300, free_flags & 0x300);
-            for alt in [RUNNING, ALL] {
-                let (blocked, _) = update_pressing(9, alt, controller);
-                let flags = move_flags(&blocked);
-                if controller {
-                    assert_eq!(flags & 0x300, free_flags & 0x300, "{alt:x}");
-                } else {
-                    assert_eq!(flags, free_flags & !0x200, "{alt:x}");
-                }
-            }
+            let (e, _) = update_pressing(9, controller);
+            assert_eq!(move_flags(&e) & 0x200, 0x200, "controller {controller}");
         }
     }
 
@@ -17804,64 +17558,6 @@ mod tests {
         assert!(called(&e, 0x0058_83c0).is_empty());
     }
 
-    thread_local! {
-        static MARKER_LIST_SEEN: RefCell<Vec<Vec<u32>>> = const { RefCell::new(Vec::new()) };
-    }
-
-    fn marker_list_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        MARKER_LIST_SEEN.with(|s| s.borrow_mut().push(a.to_vec()));
-        Some(1)
-    }
-
-    /// JIP LN NVSE's G72 seam (`0x00947DD2`, a fix row): with the word 0 or `INSTALLED` alone it
-    /// is not asked and the loop runs; with `FIXES` it is asked with the world space and its
-    /// list, and its answer skips the loop (no entry made) while the list is still released; in
-    /// the cell's branch (no world space) never asked.
-    #[test]
-    fn rebuilding_the_audio_markers_jip_seam() {
-        use engine_core::extend::{jip_patches, Owner, SiteSlot};
-        let run = |word: u32, world: u32| {
-            let mut e = engine();
-            list_world(&mut e);
-            stub(
-                &mut e,
-                &[
-                    0x0054_b8c0,
-                    0x0057_5d70,
-                    0x0058_83c0,
-                    0x005a_e3d0,
-                    0x008d_6f30,
-                ],
-            );
-            let this = player(&mut e);
-            let references = node_chain(&mut e, &[0x100, 0x200]);
-            e.register_double(0x0057_5d70, move |_, _| int(world));
-            e.register_double(0x0058_83c0, move |_, _| int(references));
-            e.register(0x008d_6f30, |_, _| int(0x4000));
-            e.register(0x0056_9080, |_, _| int(9));
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0094_7dd2), marker_list_handler);
-            e.set_jip_patches(word);
-            e.call(0x0094_7d80, &args![this]);
-            let seen = MARKER_LIST_SEEN.with(|s| s.take());
-            (
-                seen,
-                called(&e, 0x005a_e3d0).len(),
-                called(&e, LIST_DELETING_DESTRUCT).len(),
-                references,
-            )
-        };
-        for word in [0, jip_patches::INSTALLED] {
-            let (seen, appended, released, _) = run(word, 0x7000);
-            assert!(seen.is_empty(), "{word:#x}");
-            assert_eq!((appended, released), (2, 1));
-        }
-        let (seen, appended, released, references) = run(jip_patches::FIXES, 0x7000);
-        assert_eq!(seen, vec![vec![0x7000, references]]);
-        assert_eq!((appended, released), (0, 1), "loop skipped, list released");
-        let (seen, _, _, _) = run(jip_patches::FIXES, 0);
-        assert!(seen.is_empty(), "the cell's branch");
-    }
-
     #[test]
     fn resetting_the_map_markers_rebuilds_them_when_the_world_space_changed() {
         let mut e = engine();
@@ -18034,38 +17730,6 @@ mod tests {
         assert_eq!(e.global::<f32>(ATTACK_HOLD_TIMER), 0.0);
     }
 
-    /// xNVSE's `PreventRememberingAttackInputs` (009489fb): with the mods' attacking disabled
-    /// and the weapon out (process slot 0x454), a new press goes straight to the release
-    /// handling; with the weapon away, or the word 0, the press is handled as before.
-    #[test]
-    fn attacking_disabled_forgets_a_press_with_the_weapon_out() {
-        let mut e = engine();
-        let this = attack_world(&mut e, 0x0265_0000, &[(0x454, 1), (0x14c, 0x5200)]);
-        only_button(&mut e, 4, 1);
-        e.register(0x008a_7570, |_, _| int(0x11));
-        e.set_controls_alt(1 << 7);
-        assert!(!e.call(0x0094_8310, &args![this]).bool());
-        assert!(called(&e, 0x0072_6070).is_empty(), "no reload attack");
-        // The word 0, or every control but attacking: the press is handled (the reload path, as
-        // in the test below).
-        for alt in [0, all_but(1 << 7)] {
-            let mut e = engine();
-            let this = attack_world(&mut e, 0x0265_0000, &[(0x454, 1), (0x14c, 0x5200)]);
-            only_button(&mut e, 4, 1);
-            e.register(0x008a_7570, |_, _| int(0x11));
-            e.set_controls_alt(alt);
-            assert!(!e.call(0x0094_8310, &args![this]).bool());
-            assert_eq!(called(&e, 0x0072_6070), vec![vec![0x5200]], "{alt:x}");
-        }
-        // The weapon away: the press draws it, as without the flag.
-        let mut e = engine();
-        let this = attack_world(&mut e, 0x0265_0000, &[]);
-        only_button(&mut e, 4, 1);
-        e.set_controls_alt(1 << 7);
-        assert!(e.call(0x0094_8310, &args![this]).bool());
-        assert_eq!(called(&e, 0x008a_6840), vec![vec![this.addr(), 1]]);
-    }
-
     #[test]
     fn a_new_press_while_reloading_with_an_empty_magazine_stops_early() {
         let mut e = engine();
@@ -18128,38 +17792,6 @@ mod tests {
         );
         e.register_double(0x00b0_000c, move |_, _| float(value));
         put_vtable(e, this.addr() + 0xa4, 0x0267_0000, &[(0xc, 0x00b0_000c)]);
-    }
-
-    /// xNVSE's `PreventFiring` (00949cf1): with the mods' attacking disabled the chosen attack
-    /// is not started (`Actor::StartAttack` not called) and the queue is still cleared; with
-    /// every control but attacking disabled, it starts as with nothing set.
-    #[test]
-    fn attacking_disabled_starts_no_attack() {
-        let queued = |alt: u32| {
-            let mut e = engine();
-            let this = attack_world(&mut e, 0x0265_0000, &[]);
-            player_slots(&mut e, this, 5.0);
-            e.set_global(ATTACK_QUEUED, 2u32);
-            e.register(0x0088_46e0, |_, _| int(1));
-            e.register(0x005e_58f0, |e, a| {
-                e.mem.set_f32(a[2], 1.0);
-                Ret::default()
-            });
-            e.register(0x0089_3a40, |_, _| int(1));
-            e.register(0x004d_ff00, |_, _| int(1));
-            e.set_controls_alt(alt);
-            e.call(0x0094_8310, &args![this]);
-            (e, this)
-        };
-        let (e, _) = queued(1 << 7);
-        assert!(called(&e, 0x0089_3a40).is_empty());
-        assert!(
-            called(&e, 0x0098_39b0).is_empty(),
-            "no combat dialogue either"
-        );
-        assert_eq!(e.global::<u32>(ATTACK_QUEUED), 0);
-        let (e, this) = queued(all_but(1 << 7));
-        assert_eq!(called(&e, 0x0089_3a40), vec![vec![this.addr(), 0x61]]);
     }
 
     #[test]
@@ -18485,11 +18117,10 @@ mod tests {
         assert_eq!(e.global::<f32>(LAST_HEADING), 0.0);
     }
 
-    /// The seam at 0x9459ED (JIP's H02): its answer stands for the vanity camera test, so an
-    /// answer of 1 (JIP's HUD cursor on) drops the look input: the player does not turn, and the
-    /// game's test (`005a03f0`) is not asked.
+    /// While the vanity camera test (`005a03f0`) holds, the look input is dropped: the player does
+    /// not turn.
     #[test]
-    fn the_free_look_ignores_the_input_when_the_seam_disables_it() {
+    fn the_free_look_ignores_the_input_while_the_vanity_camera_test_holds() {
         let (mut e, this) = look_world(0);
         e.register(0x00a2_39e0, |_, a| int(if a[1] == 1 { 100 } else { 0 }));
         e.register(0x00ec_7d40, |_, a| int((a[0] as i32).unsigned_abs()));
@@ -18499,15 +18130,11 @@ mod tests {
         e.register(0x0045_c670, |_, _| int(0x6000));
         e.set_global(0x011e_0a6c, 2.0f32);
         e.set_global(0x0120_315c, 2.0f32);
-        e.on_site_for_test(0x0094_59ed, |_, _| Some(1));
+        e.register(0x005a_03f0, |_, _| int(1));
         let flags = Ptr::<()>::new(e.mem.alloc(4));
         e.mem.set_u16(flags.addr(), 0x0001);
         e.call(0x0094_45b0, &args![this, 0.5f32, false, flags, 0u32]);
         assert!(called(&e, 0x0093_1d30).is_empty(), "no turn");
-        assert!(
-            called(&e, 0x005a_03f0).is_empty(),
-            "the game's test not asked"
-        );
         assert_eq!(e.mem.u16(flags.addr()), 0x0001, "no turn flag");
     }
 
@@ -19490,108 +19117,30 @@ mod tests {
         (e, this)
     }
 
-    thread_local! {
-        static DEAD_ZONE_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-    }
-
-    fn dead_zone_answer(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        assert!(a.is_empty(), "no arguments");
-        Some(DEAD_ZONE_AT.with(|c| c.get()))
-    }
-
-    fn dead_zone_never(_: &mut Engine, _: &[u32]) -> Option<u32> {
-        panic!("a D04 seam asked with its bit clear");
-    }
-
-    /// JIP LN NVSE's D04 seams in the free camera (group GB's rows and handlers; the format of
-    /// GROUP-GB-NOTES "D04 seam format for GP"): the look axes `0x94A93C`, `0x94A95F` and the move
-    /// axes `0x94AB59`, `0x94AB88`, all under `INSTALLED`. With it set the answer is the address
-    /// of the double compared with (20000: 10000 zeroed; 0: kept); with the word 0 or only
-    /// `FIXES` the seam is not asked and the exe's 7849 decides
-    /// (10000 kept, 5000 zeroed); no handler (the row not on main yet): the exe's.
+    /// The free camera's dead zone keeps an axis above 7849.0 and zeroes the rest.
     #[test]
-    fn ufo_dead_zone_jip_seams() {
-        use engine_core::extend::jip_patches::{FIXES, INSTALLED};
-        for site in [0x0094_a93cu32, 0x0094_a95f, 0x0094_ab59, 0x0094_ab88] {
-            let mut e = engine();
-            map_exe_data(&mut e);
-            e.set_global(DEAD_ZONE_DOUBLE, 7849.0f64);
-            e.register(0x0040_8820, |_, a| float(f32::from_bits(a[0]).abs() as f64));
-            let double = e.mem.alloc(8);
-            DEAD_ZONE_AT.with(|c| c.set(double));
-            // No handler: the exe's double.
-            e.set_jip_patches(INSTALLED);
-            assert_eq!(ufo_dead_zone(&mut e, 10000, site), 10000);
-            assert_eq!(ufo_dead_zone(&mut e, -5000, site), 0);
-            e.on_site_for_test(site, dead_zone_never);
-            for word in [0, FIXES] {
-                e.set_jip_patches(word);
-                assert_eq!(ufo_dead_zone(&mut e, 10000, site), 10000, "{site:#x}");
-                assert_eq!(ufo_dead_zone(&mut e, 5000, site), 0);
-            }
-            let mut e2 = engine();
-            map_exe_data(&mut e2);
-            e2.set_global(DEAD_ZONE_DOUBLE, 7849.0f64);
-            e2.register(0x0040_8820, |_, a| float(f32::from_bits(a[0]).abs() as f64));
-            let double = e2.mem.alloc(8);
-            DEAD_ZONE_AT.with(|c| c.set(double));
-            e2.on_site_for_test(site, dead_zone_answer);
-            e2.set_jip_patches(INSTALLED);
-            e2.mem.set_f64(double, 20000.0);
-            assert_eq!(ufo_dead_zone(&mut e2, 10000, site), 0, "{site:#x}");
-            assert_eq!(ufo_dead_zone(&mut e2, -10000, site), 0);
-            e2.mem.set_f64(double, 0.0);
-            assert_eq!(ufo_dead_zone(&mut e2, 5000, site), 5000);
+    fn ufo_dead_zone_zeroes_small_axes() {
+        let mut e = engine();
+        map_exe_data(&mut e);
+        e.set_global(DEAD_ZONE_DOUBLE, 7849.0f64);
+        e.register(0x0040_8820, |_, a| float(f32::from_bits(a[0]).abs() as f64));
+        for (axis, kept) in [(10000, 10000), (-10000, -10000), (7849, 0), (-5000, 0)] {
+            assert_eq!(ufo_dead_zone(&mut e, axis), kept);
         }
     }
 
-    thread_local! {
-        /// The double each D04 site answers with, in the order look x `0x94A93C`, look y
-        /// `0x94A95F`, move x `0x94AB59`, move y `0x94AB88`.
-        static D04_AT: [std::cell::Cell<u32>; 4] = const {
-            [const { std::cell::Cell::new(0) }; 4]
-        };
-    }
-
-    fn d04_answer(i: usize, a: &[u32]) -> Option<u32> {
-        assert!(a.is_empty(), "no arguments");
-        Some(D04_AT.with(|c| c[i].get()))
-    }
-
-    fn d04_look_x(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        d04_answer(0, a)
-    }
-
-    fn d04_look_y(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        d04_answer(1, a)
-    }
-
-    fn d04_move_x(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        d04_answer(2, a)
-    }
-
-    fn d04_move_y(_: &mut Engine, a: &[u32]) -> Option<u32> {
-        d04_answer(3, a)
-    }
-
-    /// D04 through the whole free camera (`0094a8c0`, analog input) with `INSTALLED`: each of the
-    /// four sites answers its own double (the exe's call sites: `0x94A93C`, `0x94A95F` look x
-    /// and y, `0x94AB59`, `0x94AB88` move x and y). In run k only site k's double is 20000 (its
-    /// axis, 10000, zeroed); each other site's is its index 0 to 3 (kept): exactly axis k is
-    /// zeroed.
+    /// The free camera with analog input: in run k only axis k (look x, look y, move x, move y,
+    /// asked as 9, 10, 7, 8) is inside the dead zone, and exactly it is zeroed.
     #[test]
-    fn ufo_camera_jip_dead_zones_per_site() {
-        use engine_core::extend::jip_patches::INSTALLED;
-        let sites: [(u32, engine_core::extend::SiteFn); 4] = [
-            (0x0094_a93c, d04_look_x),
-            (0x0094_a95f, d04_look_y),
-            (0x0094_ab59, d04_move_x),
-            (0x0094_ab88, d04_move_y),
-        ];
+    fn ufo_camera_applies_the_dead_zone_to_each_axis() {
         for k in 0..4 {
             let (mut e, this) = ufo_world();
             e.register(0x004b_71d0, |_, _| int(1));
-            e.register(0x00a2_3390, |_, _| int(10000));
+            let inside = [9u32, 10, 7, 8][k];
+            e.register_double(0x00a2_3390, move |_, a| {
+                int(if a[2] == inside { 5000 } else { 10000 })
+            });
+            e.set_global(DEAD_ZONE_DOUBLE, 7849.0f64);
             e.register(0x0040_8820, |_, a| float(f32::from_bits(a[0]).abs() as f64));
             e.set_global(0x011e_0a6c, 0.1f32); // look speed
             e.set_global(0x011e_090c, 2.0f32); // move speed
@@ -19600,14 +19149,6 @@ mod tests {
             e.register(0x0040_ebd0, |_, a| {
                 float(f32::from_bits(a[0]).min(f32::from_bits(a[1])) as f64)
             });
-            for (i, (site, handler)) in sites.iter().enumerate() {
-                let double = e.mem.alloc(8);
-                let limit = if i == k { 20000.0 } else { i as f64 };
-                e.mem.set_f64(double, limit);
-                D04_AT.with(|c| c[i].set(double));
-                e.on_site_for_test(*site, *handler);
-            }
-            e.set_jip_patches(INSTALLED);
             e.call(0x0094_a8c0, &args![this]);
             let heading = e.get(this, PlayerCharacter::fUFOCameraHeading);
             let pitch = e.get(this, PlayerCharacter::fUFOCameraPitch);

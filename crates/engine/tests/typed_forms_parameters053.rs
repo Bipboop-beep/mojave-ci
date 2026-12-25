@@ -12,7 +12,7 @@ fn command(e: &mut Engine, mode: u32) -> u32 {
     }
     let data = e.mem.alloc(16);
     let opcode = if mode == 1 { 0x198u16 } else { 2 };
-    let entry = e.script_tables().start + 0x28 * u32::from(opcode);
+    let entry = 0x0119_0910 + 0x28 * u32::from(opcode);
     e.map(entry, 0x28);
     e.map(0x0118_cdd0, 0x100);
     let list = e.mem.alloc(36);
@@ -32,7 +32,7 @@ fn command(e: &mut Engine, mode: u32) -> u32 {
     data
 }
 #[test]
-fn command_count_uses_the_active_opcode_table() {
+fn command_count_reads_the_command_table() {
     Diff::new(entry!(0x0068_2270,parameters::parameter_count(Ptr)->u32))
         .inputs(&[CASES])
         .setup(|e, c| vec![command(e, c.word(0))])

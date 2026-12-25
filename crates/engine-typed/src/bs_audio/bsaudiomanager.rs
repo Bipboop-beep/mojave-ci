@@ -4040,17 +4040,6 @@ pub fn fn_00adf080(
             51 => message_add_sound_to_cache(e, this, message),
             52 => message_terminate_thread(e, this, message),
             53 => stop = message_suspend_thread(e, this, message),
-            // Kind 54 has no case in the exe (jump table word `0xAE5648` = the end, `0xAE5527`).
-            // JIP LN NVSE's G108 (group GW's row and handler, not in yet:
-            // `SafeWrite32(0xAE5648, SetSourceSoundRequestHook)`, which gives the sound with the
-            // message's id the message's word +8 and a frequency, then goes to the end): the seam
-            // with the manager and the message; its answer is not read. One load while JIP's fixes
-            // are not in.
-            54 => {
-                if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
-                    e.site(0x00ae_5648, &[this.addr(), message.addr()]);
-                }
-            }
             55 => message_set_underwater(e, this),
             56 => message_set_listener_position(e, this, message),
             57 => message_data_request(e, this, message),
@@ -4063,6 +4052,7 @@ pub fn fn_00adf080(
             64 => message_set_at_listener(e, this, message),
             65 => message_set_priority(e, this, message),
             66 => message_set_mod_frequency(e, this, message),
+            // Kind 54 has no case in the exe: its jump table word is the end, `0xAE5527`.
             _ => {}
         }
         stop

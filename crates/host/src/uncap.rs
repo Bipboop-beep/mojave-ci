@@ -2,7 +2,7 @@
 //! FalloutNV.exe**, and in the `vanilla` preset nothing here runs.
 //!
 //! **The uncapped frame rate (`NV_UNCAP`).** New Vegas Tick Fix (carxt, lStewieAl, jazzisparis) showed the
-//! way; this is its idea in nv-rs's own code ([docs/FIXES.md](../../../docs/FIXES.md) has the credits).
+//! way; this is its idea in MCI's own code ([docs/FIXES.md](../../../docs/FIXES.md) has the credits).
 //!
 //! The game paces its frames with `BSTimer`'s step (`00aa4ee0`, engine-bs `bscore/bstimer.rs`):
 //! for a real-time timer (`fClamp` 0) a step that comes less than 10 ms (by `GetTickCount`)

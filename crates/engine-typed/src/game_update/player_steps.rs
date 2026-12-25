@@ -32,8 +32,7 @@
 //! `009c8d60`...), the Havok calls, the list removals (`00905330`), the free (`00401030`), every
 //! virtual call, and every function of the engine below.
 //!
-//! **JIP LN NVSE and the other extenders.** None of them wraps or patches one of these functions or
-//! puts a site inside one.
+//! **xNVSE.** It wraps or patches none of these functions and puts no site inside one.
 //!
 //! **Floats.** Main only (24-bit x87 precision). A single sum or difference of two floats is the
 //! translation's step: widened to `f64` and rounded once to the `f32` the exe stores, which is the

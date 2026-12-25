@@ -2,9 +2,9 @@
 //! (`engine_platform::mod_files`). Nothing is written there; on Windows the game pads' controller
 //! database reads the player's `gamecontrollerdb.txt` from it.
 //!
-//! `NV_MOD_FILES_OUT=DIR` names it; without it, `nv-rs mod files` beside `NV_SAVE_OUT`'s folder
+//! `NV_MOD_FILES_OUT=DIR` names it; without it, `mojave-ci mod files` beside `NV_SAVE_OUT`'s folder
 //! (the launcher's `userdata\<game|mods>\Documents\My Games\FalloutNV\Saves` gives
-//! `...\My Games\FalloutNV\nv-rs mod files`). With neither, there is none, and the start-up log
+//! `...\My Games\FalloutNV\mojave-ci mod files`). With neither, there is none, and the start-up log
 //! says so in one line. A folder inside the player's Documents or AppData ([`save_out::refused`]) or
 //! inside the game's folder, by its text or by the real path it leads to (junctions, `subst`, short
 //! names resolved), is refused, with a line, and none is used; so is any folder when the game's
@@ -14,7 +14,7 @@ use crate::save_out;
 use std::path::{Path, PathBuf};
 
 /// The name of the folder beside the saves.
-pub const BESIDE_SAVES: &str = "nv-rs mod files";
+pub const BESIDE_SAVES: &str = "mojave-ci mod files";
 
 /// The folder `NV_MOD_FILES_OUT` (`mod_out`) or `NV_SAVE_OUT` (`save_out`) gives, before any
 /// check: the first as it is, else the second's parent with [`BESIDE_SAVES`].
@@ -140,7 +140,7 @@ pub fn folder_from_with(
 /// [`folder_from`] with the environment); its line printed. On Linux and macOS the save guard's
 /// rule decides ([`folder_from_with`] with `save_out::refused_to_write`: the player's folders
 /// there and the game's folder the port was started with); the first Linux start (2026-11-17)
-/// refused `/home/USER/.local/share/nv-rs/...` as "not a full path" by Windows' rule.
+/// refused `/home/USER/.local/share/mojave-ci/...` as "not a full path" by Windows' rule.
 pub fn folder(data: &Path) -> Option<PathBuf> {
     let mod_out = std::env::var_os("NV_MOD_FILES_OUT").map(PathBuf::from);
     let save_out = std::env::var_os("NV_SAVE_OUT").map(PathBuf::from);
@@ -179,7 +179,7 @@ mod tests {
         let saves = PathBuf::from(r"C:\nv\userdata\mods\Documents\My Games\FalloutNV\Saves");
         assert_eq!(
             chosen(None, Some(saves.clone())).unwrap(),
-            PathBuf::from(r"C:\nv\userdata\mods\Documents\My Games\FalloutNV\nv-rs mod files")
+            PathBuf::from(r"C:\nv\userdata\mods\Documents\My Games\FalloutNV\mojave-ci mod files")
         );
         assert_eq!(
             chosen(Some(PathBuf::from(r"D:\keep")), Some(saves)).unwrap(),
@@ -200,7 +200,7 @@ mod tests {
         let profile = Path::new(r"C:\Users\<name>");
         let game = Path::new(r"C:\Games\Steam\steamapps\common\Fallout New Vegas");
         for dir in [
-            r"C:\Users\<name>\Documents\My Games\FalloutNV\nv-rs mod files",
+            r"C:\Users\<name>\Documents\My Games\FalloutNV\mojave-ci mod files",
             r"C:\Users\<name>\AppData\Local\x",
             r"c:/games/steam/steamapps/common/fallout new vegas/Data/Config",
             r"C:\Games\Steam\steamapps\common\Fallout New Vegas",
@@ -213,8 +213,8 @@ mod tests {
             );
         }
         for dir in [
-            r"C:\nv\userdata\mods\Documents\My Games\FalloutNV\nv-rs mod files",
-            r"C:\Users\<name>\OneDrive\Desktop\nv-rs-play-new\docs-mods\nv-rs mod files",
+            r"C:\nv\userdata\mods\Documents\My Games\FalloutNV\mojave-ci mod files",
+            r"C:\Users\<name>\OneDrive\Desktop\mojave-ci-play-new\docs-mods\mojave-ci mod files",
             r"C:\Games\Steam\steamapps\common\Fallout New Vegas Other",
         ] {
             assert_eq!(
@@ -300,7 +300,7 @@ mod tests {
         assert_eq!(
             d.folder,
             Some(PathBuf::from(
-                r"D:\nv\userdata\game\Documents\My Games\FalloutNV\nv-rs mod files"
+                r"D:\nv\userdata\game\Documents\My Games\FalloutNV\mojave-ci mod files"
             ))
         );
     }
@@ -415,7 +415,7 @@ mod tests {
         assert_ne!(e.mem.cstr(SAVE_DIR), b".\\");
     }
 
-    /// Linux and macOS: the launcher's folder beside the saves inside nv-rs's own folder (a full
+    /// Linux and macOS: the launcher's folder beside the saves inside MCI's own folder (a full
     /// path beginning with `/`, the first Linux start's, refused there as "not a full path" by
     /// Windows' rule, 2026-11-17) is taken through the save guard's rule; the player's Documents,
     /// the game's folder and a relative folder are refused.
@@ -425,7 +425,7 @@ mod tests {
         use game_folders::{Guarded, System};
         let home = Path::new("/home/USER");
         let game = home.join(".local/share/Steam/steamapps/common/Fallout New Vegas");
-        let saves = home.join(".local/share/nv-rs/game/Documents/My Games/FalloutNV/Saves");
+        let saves = home.join(".local/share/mojave-ci/game/Documents/My Games/FalloutNV/Saves");
         let never = [Guarded {
             root: home.join("Documents"),
             except: None,
@@ -435,13 +435,15 @@ mod tests {
         let d = folder_from_with(None, Some(saves), &game, player);
         assert_eq!(
             d.folder,
-            Some(home.join(".local/share/nv-rs/game/Documents/My Games/FalloutNV/nv-rs mod files")),
+            Some(home.join(
+                ".local/share/mojave-ci/game/Documents/My Games/FalloutNV/mojave-ci mod files"
+            )),
             "{}",
             d.line
         );
         assert!(d.line.contains("own folder is"), "{}", d.line);
         for dir in [
-            home.join("Documents/My Games/FalloutNV/nv-rs mod files"),
+            home.join("Documents/My Games/FalloutNV/mojave-ci mod files"),
             game.clone(),
             game.join("Data/Config"),
             PathBuf::from("relative/folder"),
@@ -455,14 +457,14 @@ mod tests {
         let scratch =
             std::env::temp_dir().join(format!("nv-mod-files-unix-{}", std::process::id()));
         let d = folder_from_with(
-            Some(scratch.join("nv-rs mod files")),
+            Some(scratch.join("mojave-ci mod files")),
             None,
             &game,
             save_out::refused_to_write,
         );
         assert_eq!(
             d.folder,
-            Some(scratch.join("nv-rs mod files")),
+            Some(scratch.join("mojave-ci mod files")),
             "{}",
             d.line
         );
@@ -470,7 +472,7 @@ mod tests {
         let d = folder_from_with(
             Some(
                 home.home
-                    .join("Documents/My Games/FalloutNV/nv-rs mod files"),
+                    .join("Documents/My Games/FalloutNV/mojave-ci mod files"),
             ),
             None,
             &game,

@@ -2081,20 +2081,7 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
         let player: u32 = e.global(PLAYER_CHARACTER);
         if r != player {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, r));
-            // JIP LN's O17 and O18 (`bNPCWeaponMods`, `uNPCPerks`: either writes
-            // `WriteRelJump(0x45234E, DoOnLoadActorHook)`): the handler puts the NPC's perks on and
-            // deals its weapon mods, and answers the node it reads itself (its render state's) in
-            // place of `0043fcd0`'s. Words: the actor.
-            use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
-            let jip_node = if e.jip_patches() & (NPC_WEAPON_MODS | NPC_PERKS) != 0 {
-                e.site(0x0045_234e, &[r])
-            } else {
-                None
-            };
-            let node_3d = match jip_node {
-                Some(node) => node,
-                None => e.call(0x0043_fcd0, &args![r]).u32(),
-            };
+            let node_3d = e.call(0x0043_fcd0, &args![r]).u32();
             e.call(0x004b_6dc0, &args![node_3d, form_id]);
         }
     }
@@ -2872,33 +2859,35 @@ pub fn tes_all_cells_in_grid_loaded(e: &mut Engine, this: Ptr<TES>) -> bool {
     true
 }
 
-/// The "cell borders in steps" row (`NV_GRID_STEPS`, OFF in every preset until its in-game check): at a grid shift in
-/// play, the new cells that `TES::GridArrayLoad`'s second loop would bring up in the shift's frame (load state 5:
-/// `0054bcf0` attaches the cell's references and queues their models, the cell goes into the buffer, its 3D's
-/// properties and update) are left pending and brought up at the start of the next grid updates
-/// (`TES::UpdateCurrentGridCell`, from the frame's update `0086fbe0`), [`GRID_STEPS_PER_FRAME`] each, in the loop's
-/// order. Each one is brought up by exactly the exe's calls with the exe's arguments; only the frame differs.
-/// The frame's update skips the grid while a menu is up (the Pip-Boy, a dialogue, VATS, the console), while the grid
-/// is held and while time is frozen, so cells pending when one opens stay pending until it closes. A straight border
-/// leaves up to `uGridsToLoad` cells pending and a diagonal one up to twice that less one: 5 and 9 on the default 5
-/// (3 and 5 grid updates), 7 and 13 on 7, 11 and 21 on 11; a grid under 5 across leaves none (the exe's single
-/// pass: on 3 the ring around the player's cell is the player's neighbours).
-/// Meanwhile the cells are "loaded but not attached", load state 5, which in the exe exists only inside
-/// `GridArrayLoad`: `TES::IsCellLoaded` (`004511e0`) counts them as loaded with either flag, so
-/// `GetDesiredProcessLevel` and `ChangeProcessLevel` treat their actors as in the loaded area, and
-/// `TESObjectCELL::AddReference` (`00548230`) attaches the 3D of a reference added to one, or queues its model, at
-/// once (`0054bcf0` later queues and attaches it again; `QueueReference` finds it in its map and does not queue it
-/// twice); the tests for state 6 (`00450ff0`: `InitHavok`, `IsActorInLoadedArea`, `ResolveNavMeshInfo`,
-/// `UpdateGridLights`) treat them as outside. Whatever needs them up first finishes them all: the next shift (before
-/// its cancel and the grid's move, so no cell is still waiting when the grid moves, as in the exe), the next grid
-/// load (`TES::GridArrayLoad`), the area's load at a far place (`004515a0`, before it stores the new centre) and
-/// `004512c0`, the area switch to or from an interior ([`fn_00453dc0`]), a change of world space (`TES::SetWorldSpace`,
-/// before it stores the new one), the grid's attach or detach
-/// (`TES::CullGridCells`, which detaches only state 6 cells), any detach of a grid slot (`GridCellArray::Detach`,
-/// also from `GridArray::DetachAll` in the game's unload of every cell `004539a0`), and a save's or a load's start
-/// ([`grid_steps_finish`], called from those entries): so no pending cell is detached before its attach, and xNVSE's
-/// OnCellDetach never comes without its OnCellAttach. Not with the loading menu up (a load, a fast travel): the
-/// exe's single pass.
+/// The "cell borders in steps" row (`NV_GRID_STEPS`, OFF in every preset until its in-game check):
+/// at a grid shift in play, the new cells that `TES::GridArrayLoad`'s second loop would bring up in
+/// the shift's frame (load state 5: `0054bcf0` attaches the cell's references and queues their
+/// models, the cell goes into the buffer, its 3D's properties and update) are left pending and
+/// brought up at the start of the next grid updates (`TES::UpdateCurrentGridCell`, from the frame's
+/// update `0086fbe0`), [`GRID_STEPS_PER_FRAME`] each, in the loop's order. Each one is brought up
+/// by exactly the exe's calls with the exe's arguments; only the frame differs. The frame's update
+/// skips the grid while a menu is up (the Pip-Boy, a dialogue, VATS, the console), while the grid
+/// is held and while time is frozen, so cells pending when one opens stay pending until it closes.
+/// A straight border leaves up to `uGridsToLoad` cells pending and a diagonal one up to twice that
+/// less one: 5 and 9 on the default 5 (3 and 5 grid updates), 7 and 13 on 7, 11 and 21 on 11; a
+/// grid under 5 across leaves none (the exe's single pass: on 3 the ring around the player's cell
+/// is the player's neighbours). Meanwhile the cells are "loaded but not attached", load state 5,
+/// which in the exe exists only inside `GridArrayLoad`: `TES::IsCellLoaded` (`004511e0`) counts
+/// them as loaded with either flag, so `GetDesiredProcessLevel` and `ChangeProcessLevel` treat
+/// their actors as in the loaded area, and `TESObjectCELL::AddReference` (`00548230`) attaches the
+/// 3D of a reference added to one, or queues its model, at once (`0054bcf0` later queues and
+/// attaches it again; `QueueReference` finds it in its map and does not queue it twice); the tests
+/// for state 6 (`00450ff0`: `InitHavok`, `IsActorInLoadedArea`, `ResolveNavMeshInfo`,
+/// `UpdateGridLights`) treat them as outside. Whatever needs them up first finishes them all: the
+/// next shift (before its cancel and the grid's move, so no cell is still waiting when the grid
+/// moves, as in the exe), the next grid load (`TES::GridArrayLoad`), the area's load at a far place
+/// (`004515a0`, before it stores the new centre) and `004512c0`, the area switch to or from an
+/// interior ([`fn_00453dc0`]), a change of world space (`TES::SetWorldSpace`, before it stores the
+/// new one), the grid's attach or detach (`TES::CullGridCells`, which detaches only state 6 cells),
+/// any detach of a grid slot (`GridCellArray::Detach`, also from `GridArray::DetachAll` in the
+/// game's unload of every cell `004539a0`), and a save's or a load's start ([`grid_steps_finish`],
+/// called from those entries): so no pending cell is detached before its attach. Not with the
+/// loading menu up (a load, a fast travel): the exe's single pass.
 pub const GRID_STEPS_PER_FRAME: usize = 2;
 
 use engine_core::grid_steps::{self, GridStepsCell};
@@ -3816,14 +3805,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         } else {
             e.call(0x0054_af40, &args![interior, 1u32]);
         }
-        // JIP LN's G90 (a fix row, `WriteRelJump(0x454576, CloudsFixHook)`): any answer of the
-        // handler (words: this) takes the place of the call that clears the interior cell (the
-        // handler clears it and ends the sky's weather transition at the next main loop).
-        if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
-            || e.site(0x0045_4576, &[this.addr()]).is_none()
-        {
-            e.call(0x008d_7dc0, &args![this, 0u32]);
-        }
+        e.call(0x008d_7dc0, &args![this, 0u32]);
         if !e.call(0x0042_ce10, &args![script_context]).bool() {
             if e.get(this, TES::iSaveGridX) == 0x7fff_ffff {
                 if e.call(0x0045_7620, &args![this, pos]).u32() == 0 {
@@ -8433,46 +8415,6 @@ mod tests {
         assert_eq!(log.last().unwrap().0, 0x004b_6dc0);
     }
 
-    /// JIP LN's O17 and O18 seam at `0x45234E` (`bNPCWeaponMods`, `uNPCPerks`): its answer is the
-    /// node given to `004b6dc0` in place of `0043fcd0`'s; only with either switch's bit; no answer
-    /// is the exe's.
-    #[test]
-    fn loading_an_actor_asks_jip_o17_for_the_node() {
-        use crate::units::fallout_shared::tesobjectrefr::jip_seam;
-        use engine_core::extend::jip_patches;
-        let (mut e, tes, refr, cell) = reference_engine();
-        returns(&mut e, 0x0300_0100, 1);
-        returns(&mut e, 0x0056_4e60, 1);
-        jip_seam::put(&mut e, 0x0045_234e, Some(0x5150));
-        let run = |e: &mut Engine| {
-            run_logged(e, |e| {
-                e.call(0x0045_1ef0, &args![tes, refr, cell, 0u32, 0u8]);
-            })
-        };
-        e.set_jip_patches(jip_patches::FIXES | jip_patches::LOAD_SCREEN_FIX);
-        let log = run(&mut e);
-        assert!(
-            jip_seam::seen().is_empty(),
-            "only the two switches' bits ask"
-        );
-        assert_eq!(calls_to(&log, 0x004b_6dc0), vec![vec![0x9100, 0x1010]]);
-        e.set_jip_patches(jip_patches::NPC_WEAPON_MODS);
-        let log = run(&mut e);
-        assert_eq!(jip_seam::seen(), vec![vec![refr]]);
-        assert!(
-            calls_to(&log, 0x0043_fcd0).is_empty(),
-            "the exe's lookup replaced"
-        );
-        assert_eq!(calls_to(&log, 0x004b_6dc0), vec![vec![0x5150, 0x1010]]);
-        e.set_jip_patches(jip_patches::NPC_PERKS);
-        run(&mut e);
-        assert_eq!(jip_seam::seen(), vec![vec![refr]], "O18's bit asks too");
-        jip_seam::answer_with(None);
-        let log = run(&mut e);
-        assert_eq!(calls_to(&log, 0x004b_6dc0), vec![vec![0x9100, 0x1010]]);
-        jip_seam::seen();
-    }
-
     #[test]
     fn the_player_does_not_get_a_reference_id_on_the_scene_graph() {
         let (mut e, tes, refr, cell) = reference_engine();
@@ -11001,6 +10943,8 @@ mod tests {
         assert_eq!(calls_to(&log, 0x006f_cdb0), vec![vec![0x7001, pos]]);
         // The interior is detached; the cell test (`00454bd0` false) unloads it.
         assert_eq!(calls_to(&log, CELL_DETACH), vec![vec![0x6200, 1]]);
+        // The loaded interior cell is cleared (`008d7dc0` with 0).
+        assert_eq!(calls_to(&log, 0x008d_7dc0), vec![vec![tes.addr(), 0]]);
         let handler: u32 = e.global(DATA_HANDLER);
         assert_eq!(calls_to(&log, 0x0046_2290), vec![vec![handler, 0x6200]]);
         assert_eq!(e.get(tes, TES::iSaveGridX), 0x7fff_ffff);
@@ -11028,60 +10972,6 @@ mod tests {
         }
         assert_eq!(e.global::<f32>(GRID_FLOAT_011F94AC), 1.5);
         assert_eq!(e.global::<u8>(GRID_FLAG_TERRAIN), 0);
-    }
-
-    /// JIP LN's G90 seam at `0x454576` (a fix row): an answer takes the place of the call that
-    /// clears the interior cell (`008d7dc0(this, 0)`); only with the fix row's bit, and only
-    /// when an interior is left.
-    #[test]
-    fn leaving_an_interior_asks_jip_g90_in_place_of_the_cell_clear() {
-        use crate::units::fallout_shared::tesobjectrefr::jip_seam;
-        use engine_core::extend::jip_patches;
-        let (mut e, tes, _) = switch_engine();
-        returns(&mut e, GET_INTERIOR_CELL, 0x6200);
-        // The world of `leaving_an_interior_restores_the_saved_grid_and_starts_the_fade`.
-        let exterior = buffer(&mut e, &[0x2100, 0, 0]);
-        e.set(tes, TES::pExteriorBuffer, Ptr::new(exterior));
-        e.map(0x2100, 0x100);
-        let empty = e.mem.alloc(8);
-        returns(&mut e, 0x0040_8da0, empty);
-        returns(&mut e, 0x0070_ec90, 0xe000);
-        returns(&mut e, 0x0045_4b50, empty);
-        let pos = position(&mut e, 7.0 * 4096.0 + 2048.0, 8.0 * 4096.0 + 2048.0);
-        jip_seam::put(&mut e, 0x0045_4576, Some(0));
-        let run = |e: &mut Engine| {
-            e.set(tes, TES::iSaveGridX, 7);
-            e.set(tes, TES::iSaveGridY, 8);
-            run_logged(e, |e| {
-                e.call(0x0045_4450, &args![tes, pos]);
-            })
-        };
-        e.set_jip_patches(jip_patches::INSTALLED);
-        let log = run(&mut e);
-        assert_eq!(
-            calls_to(&log, 0x008d_7dc0),
-            vec![vec![tes.addr(), 0]],
-            "the exe"
-        );
-        assert!(jip_seam::seen().is_empty(), "only FIXES asks");
-        let exe_calls = log.len();
-        e.set_jip_patches(jip_patches::FIXES);
-        let log = run(&mut e);
-        assert_eq!(jip_seam::seen(), vec![vec![tes.addr()]]);
-        assert!(calls_to(&log, 0x008d_7dc0).is_empty(), "replaced");
-        assert_eq!(
-            log.len(),
-            exe_calls - 1,
-            "only that call left out; the rest goes on"
-        );
-        jip_seam::answer_with(None);
-        let log = run(&mut e);
-        assert_eq!(calls_to(&log, 0x008d_7dc0).len(), 1, "no answer: the exe");
-        // No interior: never asked.
-        returns(&mut e, GET_INTERIOR_CELL, 0);
-        jip_seam::seen();
-        run(&mut e);
-        assert!(jip_seam::seen().is_empty());
     }
 
     #[test]

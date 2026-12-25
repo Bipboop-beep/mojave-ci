@@ -1,8 +1,7 @@
-//! The script functions xNVSE wraps that every command line and every script event goes through:
-//! a command's parameter read (`Script::ParseParameters`, `005accb0`), the script event mark
-//! (`Script::SetActionFlag`, `005ac750`) and the locals' deleting destructor (`0041af70`). In this
-//! family because a wrap over any of them clears its family's direct bit: every call into them
-//! stays by address, and the wrap's own call reaches the typed body here.
+//! The script functions that every command line and every script event goes through: a command's
+//! parameter read (`Script::ParseParameters`, `005accb0`), the script event mark
+//! (`Script::SetActionFlag`, `005ac750`) and the locals' deleting destructor (`0041af70`). Every
+//! call into the first goes by address.
 
 use crate::crt;
 use crate::scripts;
@@ -337,9 +336,6 @@ fn low_word(value: u64) -> u32 {
 /// integer or float operand (1, 0x17, 2), a 16-bit integer (5, 0xa, 0x12, 0x1c, 0x29, 0x33, 0x34,
 /// 0x37), a byte (8) or a 16-bit value stored as a byte (0x20). Any other type, a missing marker or
 /// a rejected form answers false (an unimplemented referenced-object type is logged).
-///
-/// The seam at `005acd0d` (xNVSE's inline expression, the parameter starting with `0xFFFF`): an
-/// answer ends the read with false for xNVSE's reader to take the command.
 #[allow(clippy::too_many_arguments)]
 pub fn parse_parameters(
     e: &mut Engine,
@@ -359,11 +355,6 @@ pub fn parse_parameters(
     let count = take_i16(e, code, offset);
     let mut index: i16 = 0;
     while index < count {
-        if e.mem.u16(code.wrapping_add(e.mem.u32(offset))) == 0xffff
-            && e.site(0x005a_cd0d, &[code, offset]).is_some()
-        {
-            return false;
-        }
         let entry = parameters.wrapping_add(widen(index).wrapping_mul(12));
         let parameter = e.mem.u32(entry.wrapping_add(4));
         let is_reference = e

@@ -252,40 +252,16 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
     .assert_same();
 }
 
-fn h05_answer(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    Some(1)
-}
-
-fn h05_none(_: &mut Engine, _: &[u32]) -> Option<u32> {
-    None
-}
-
 #[test]
-fn dynamic_effect_copy_members_and_jip_h05_seam() {
-    use engine_core::extend::jip_patches;
-
+fn dynamic_effect_copy_members() {
     Diff::new(entry!(
         0x00a6_8d40,
         dynamic_effect::copy_members(Ptr, u32, u32)
     ))
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
-    .inputs(&[
-        Input::Of(&[
-            0,
-            jip_patches::FIXES,
-            jip_patches::INSTALLED,
-            jip_patches::INSTALLED | jip_patches::FIXES,
-        ]),
-        Input::Flag,
-    ])
-    .setup(|e, c| {
+    .setup(|e, _| {
         object_world(e);
-        e.set_jip_patches(c.word(0));
-        e.on_site_for_test(
-            0x00a6_8d6b,
-            if c.word(1) != 0 { h05_answer } else { h05_none },
-        );
         let this = e.mem.alloc(0xc4);
         let clone = e.mem.alloc(0xc4);
         e.mem.set_u32(this + 0x9c, 0x8102_0201);

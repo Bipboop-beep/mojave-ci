@@ -1268,28 +1268,6 @@ fn new_capsule(e: &mut Engine, first: u32, second: u32, radius: u32) -> u32 {
     .addr()
 }
 
-/// The shared shape's copy into the controller at `0xC72EA3` (`00c663d0` with the static
-/// `NiPointer` `01267be0`). JIP LN NVSE's O14 (`bSneakBoundingBoxFix`, `InitControllerShapeHook`)
-/// gives the player and teammates a shape of its own (made once, with the frame's capsule
-/// vertices, radius and step height, `00c70de0`) whose vertices its sneak test at `0x770B0E`
-/// swaps: the seam is asked with the cinfo and the frame's capsule vertices `A` and `B`, the
-/// radius and the step height (their bits), and an answer is the `NiPointer` to copy from. With the
-/// word's switch bit clear: one load, none (the static one).
-#[inline]
-fn controller_shape_seam(e: &mut Engine, me: u32, info: u32, f: u32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::SNEAK_BOUNDING_BOX_FIX == 0 {
-        return None;
-    }
-    let words = [
-        info,
-        f + frame::A,
-        f + frame::B,
-        e.mem.u32(f + frame::RADIUS),
-        e.mem.u32(me + 0x470),
-    ];
-    e.site(0x00c7_2ea3, &words)
-}
-
 /// Slots of `00c72410`'s stack frame (offsets from its `ESP` after the prologue, which
 /// this translation keeps so that the slot the exe reads uninitialised stays one).
 mod frame {
@@ -1541,11 +1519,14 @@ fn measure_and_build(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
                 )
             );
         }
-        let holder = controller_shape_seam(e, me, info, f).unwrap_or(STATIC_NI_POINTER);
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_63d0,
-            crate::havok::bodies::ref_assign(e, crate::word_as(second), crate::word_as(holder))
+            crate::havok::bodies::ref_assign(
+                e,
+                crate::word_as(second),
+                crate::word_as(STATIC_NI_POINTER)
+            )
         );
     } else {
         let shape = typed_call!(

@@ -63,8 +63,7 @@ pub fn run_function(
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl with variable
 /// arguments). For an actor and an entry point below 0x4A: the actor's (or,
 /// when it is not the player and passes `00566950`, the player's) perk
-/// entries for the entry point (its virtual `+0x4AC`; with JIP LN's
-/// `uNPCPerks`, seam `0x5E592F`, a teammate's own). The extra words are
+/// entries for the entry point (its virtual `+0x4AC`). The extra words are
 /// the entry point's filter arguments after the actor, then its function
 /// type's arguments (counts from the tables). With every argument set, each
 /// entry whose conditions pass (its virtual `+0` with the filters) runs its
@@ -87,12 +86,7 @@ pub fn handle_entry_point(e: &mut Engine, entry_point: u32, actor: Ptr, extra: &
         ) != 0)
     {
         forced = true;
-        // JIP LN's O18 (`uNPCPerks`): an answer keeps the actor as the owner.
-        let jip_keeps = e.jip_patches() & engine_core::extend::jip_patches::NPC_PERKS != 0
-            && e.site(0x005e_592f, &[owner]).is_some();
-        if !jip_keeps {
-            owner = e.global::<u32>(PLAYER);
-        }
+        owner = e.global::<u32>(PLAYER);
     }
     let mut list = e
         .vcall(owner, 0x4ac, &args![entry_point & 0xff, u32::from(forced)])

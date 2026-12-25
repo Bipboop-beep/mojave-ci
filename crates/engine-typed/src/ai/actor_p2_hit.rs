@@ -6,19 +6,18 @@
 //!   its sounds played at the hit position when the listener is within their range, and the
 //!   material-4 sounds after them while the actor's power armor flag is set.
 //! - The hit effects (`0088e8d0`): the player's points for the damage, the test whether the hit is
-//!   shown (the combat load, the distance, the visibility test), the blood's impact data (JIP LN
-//!   NVSE's G120 seam, `0088ebaa`), the impact decal on the cell with the hit body parts, the
-//!   blood sound and spurt, and the second decal where a short ray from the hit point meets
-//!   something of the actor.
+//!   shown (the combat load, the distance, the visibility test), the blood's impact data,
+//!   the impact decal on the cell with the hit body parts, the blood sound and spurt, and the
+//!   second decal where a short ray from the hit point meets something of the actor.
 //!
 //! **Native.** The AI family's own functions are typed calls (the power armor test, the current
 //! weapon, the node's parent), as are the other families' (the leaves, the points, the extra
 //! data's form and sound handle, the audio and setting readers, the cell's Havok world, the
 //! settings' words, the parent cell, the scope timer, the reference of a 3D node, the collidable's
 //! object, `_ftol2`). Every slot is called through the slot, and every other callee by address,
-//! as the exe calls it; the sound set's entry (`0058e9d0`) and the sound's position (`00ad8b60`)
-//! stay calls by address, as a fix can override them. The frames keep the exe's locals where the
-//! translation keeps them.
+//! as the exe calls it; the sound set's entry (`0058e9d0`, the wrapped family's) and the sound's
+//! position (`00ad8b60`, which a fix can override) stay calls by address. The frames keep the
+//! exe's locals where the translation keeps them.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The computed floats are the exe's x87 steps at the running thread's precision
@@ -35,7 +34,6 @@ use super::{
 use crate::{
     ai_queries, crt, dispatch, draw, extra_data, game_update, havok, multibound, pathing, scene,
 };
-use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -521,19 +519,6 @@ pub fn hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr) {
     });
 }
 
-/// The hit blood's impact data (`0x88EBAA` to `0x88EC51`: the aggressor's current weapon, its
-/// impact data set, the set's data for the material, its texture set). JIP LN NVSE's G120
-/// (`CreateHitBloodHook`, a fix) replaces that span: the seam is asked with the hit and the
-/// material and its answer is the impact data (its `+0x48` the sound). With the word's `FIXES`
-/// bit clear: one load, `None`, the exe's calls.
-#[inline]
-fn hit_blood_impact(e: &mut Engine, hit: u32, material: u32) -> Option<u32> {
-    if e.jip_patches() & jip_patches::FIXES != 0 {
-        return e.site(0x0088_ebaa, &[hit, material]);
-    }
-    None
-}
-
 /// What the stack frame of `0088e8d0` holds at its distances below the frame pointer.
 struct Frame(u32);
 
@@ -616,41 +601,26 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     } else {
         material_of(e, actor)
     };
-    let (mut entry, mut hit_sound) = match hit_blood_impact(e, hit, material) {
-        Some(entry) => (
-            entry,
-            if entry != 0 {
-                e.mem.u32(entry.wrapping_add(0x48))
-            } else {
-                0
-            },
-        ),
-        None => {
-            let weapon = if target != 0 {
-                typed_call!(
-                    FAMILY,
-                    0x008a_1710,
-                    actor_update::current_weapon(e, Ptr::new(target))
-                )
-            } else {
-                0
-            };
-            let source = if weapon != 0 {
-                typed_call!(
-                    FAMILY,
-                    0x008d_8ac0,
-                    super::fields::middle_high_process_get_face_skinned_node(
-                        e,
-                        crate::word_as(weapon)
-                    )
-                )
-                .addr()
-            } else {
-                0
-            };
-            entry_and_sound(e, source, material)
-        }
+    let weapon = if target != 0 {
+        typed_call!(
+            FAMILY,
+            0x008a_1710,
+            actor_update::current_weapon(e, Ptr::new(target))
+        )
+    } else {
+        0
     };
+    let source = if weapon != 0 {
+        typed_call!(
+            FAMILY,
+            0x008d_8ac0,
+            super::fields::middle_high_process_get_face_skinned_node(e, crate::word_as(weapon))
+        )
+        .addr()
+    } else {
+        0
+    };
+    let (mut entry, mut hit_sound) = entry_and_sound(e, source, material);
     let root = e.vcall(actor, VSLOT_GET_3D, &args![]).u32();
     let direction_a = f.at(0xa4);
     let direction_b = f.at(0xb0);

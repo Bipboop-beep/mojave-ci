@@ -1,6 +1,6 @@
-THIRD-PARTY NOTICES — nv-rs (nv-viewer: the Windows build, and the Linux and macOS builds)
+THIRD-PARTY NOTICES — Mojave Conservation Initiative (MCI): nv-viewer (the Windows, Linux and macOS builds)
 
-This file indexes the license texts of the 280 external packages in the repository's root Cargo.lock, which nv-viewer and the launcher (nv-rs, Play.exe) are built from (the launcher's clipboard library arboard with what it uses on each system, the build-time macro crates, every platform variant of windows-targets, the sound library cpal and the window library winit with what they use on Linux, macOS and other systems included; each program links only its own system's). Package names, versions and license expressions come from each package's Cargo.toml in the local Cargo registry; the files were copied from that exact version there. A package that ships no license file gets the standard text of its license expression (MIT with its authors as the copyright line), marked in its entry. It ends with the notices of source code the translation followed that is not a package.
+This file indexes the license texts of the 280 external packages in the repository's root Cargo.lock, which nv-viewer and the launcher (mojave-ci, Play.exe) are built from (the launcher's clipboard library arboard with what it uses on each system, the build-time macro crates, every platform variant of windows-targets, the sound library cpal and the window library winit with what they use on Linux, macOS and other systems included; each program links only its own system's). It also indexes the two packages that only script-extender/Cargo.lock has (iced-x86 and lazy_static), which app/nv-viewer-se of the Linux package is built from. Package names, versions and license expressions come from each package's Cargo.toml in the local Cargo registry; the files were copied from that exact version there. A package that ships no license file gets the standard text of its license expression (MIT with its authors as the copyright line), marked in its entry. It ends with the notices of source code the translation followed that is not a package.
 
 Files are bundled under licenses/<package>-<version>/ in release ZIPs (distribution/licenses/ in the source tree). No crate source or game assets are included.
 
@@ -516,6 +516,13 @@ hermit-abi 0.5.3
     hermit-abi-0.5.3/LICENSE-APACHE
     hermit-abi-0.5.3/LICENSE-MIT
 
+iced-x86 1.22.0
+  License expression: MIT
+  Repository: https://github.com/icedland/iced
+  (The package ships no license file: the text below is written from its license expression; the MIT copyright line is that of its source files.)
+  Bundled license files:
+    iced-x86-1.22.0/LICENSE-MIT
+
 indexmap 2.14.2
   License expression: Apache-2.0 OR MIT
   Repository: https://github.com/indexmap-rs/indexmap
@@ -574,6 +581,13 @@ js-sys 0.3.106
   Bundled license files:
     js-sys-0.3.106/LICENSE-APACHE
     js-sys-0.3.106/LICENSE-MIT
+
+lazy_static 1.5.1
+  License expression: MIT OR Apache-2.0
+  Repository: https://github.com/rust-lang-nursery/lazy-static.rs
+  Bundled license files:
+    lazy_static-1.5.1/LICENSE-APACHE
+    lazy_static-1.5.1/LICENSE-MIT
 
 libc 0.2.191
   License expression: MIT OR Apache-2.0
@@ -1995,18 +2009,6 @@ DirectXTex (Microsoft)
     FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
-
-Microsoft C++ Standard Library (Microsoft)
-  License: Apache-2.0 WITH LLVM-exception
-  Repository: https://github.com/microsoft/STL
-  Used for: crates/nvse (src/commands/string.rs, regex_check), the check behind xNVSE's ValidateRegex. The STL's regex parser (the _Parser of <regex>, as MSVC 14.50 compiles it into xNVSE 6.4.9) was translated to Rust and reduced to the parse, so a pattern is refused with the same error as in xNVSE; nothing is matched.
-  Used for: crates/nvse, three more pieces from the same library under the same notice: std::sort of <algorithm> (src/commands/ui.rs) and the directory walk of <filesystem> (src/compile_script.rs), both translated to Rust, and the model of std::unordered_map after <xhash> (src/newlang/msvc.rs).
-  Bundled license files:
-    LICENSE-msvc-stl
-  Notice:
-    Copyright (c) Microsoft Corporation.
-    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-    Modified: translated to Rust, reduced to the parse, made to answer as MSVC 14.50.
 
 DXVK v3.1.1 (Philip Rebohle and contributors)
   License: zlib/libpng

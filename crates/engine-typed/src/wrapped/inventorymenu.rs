@@ -1134,51 +1134,34 @@ fn click_drop(e: &mut Engine, this: Ptr<InventoryMenu>) {
         )
         .into_ret()
         .i32();
-        // `0x780B09` (JIP LN NVSE's `QttSelectInventoryHook`, O9, with `bQttSelectShortKeys`):
-        // Ctrl drops one, Shift the whole stack, without the quantity menu (the answer is the
-        // count). One load while off.
-        if let Some(chosen) = jip_quantity_keys(e, 0x0078_0b09, count) {
-            e.call(0x0078_0c50, &args![chosen]);
+        let limit = typed_call!(
+            crate::multibound::FAMILY,
+            0x0043_d4d0,
+            crate::multibound::getters::setting_value(e, crate::word_as(QUANTITY_SETTING))
+        )
+        .into_ret()
+        .u32();
+        if count > e.mem.i32(limit) {
+            let count = typed_call!(
+                leaf::FAMILY,
+                0x0072_6070,
+                leaf::word_at_4(e, current_item(e))
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007a_ba00,
+                crate::interface::quantity_menu::quantity_menu_create(
+                    e,
+                    crate::word_as(count),
+                    crate::word_as(0x0078_0c50u32),
+                    crate::word_as(0x7fff_ffffu32)
+                )
+            );
         } else {
-            let limit = typed_call!(
-                crate::multibound::FAMILY,
-                0x0043_d4d0,
-                crate::multibound::getters::setting_value(e, crate::word_as(QUANTITY_SETTING))
-            )
-            .into_ret()
-            .u32();
-            if count > e.mem.i32(limit) {
-                let count = typed_call!(
-                    leaf::FAMILY,
-                    0x0072_6070,
-                    leaf::word_at_4(e, current_item(e))
-                );
-                typed_call!(
-                    crate::interface::FAMILY,
-                    0x007a_ba00,
-                    crate::interface::quantity_menu::quantity_menu_create(
-                        e,
-                        crate::word_as(count),
-                        crate::word_as(0x0078_0c50u32),
-                        crate::word_as(0x7fff_ffffu32)
-                    )
-                );
-            } else {
-                e.call(0x0078_0c50, &args![1]);
-            }
+            e.call(0x0078_0c50, &args![1]);
         }
         refresh_player(e);
     });
-}
-
-/// JIP LN NVSE's quantity short keys (O9, `bQttSelectShortKeys`, step 3.9 GB-4) at `site` with the
-/// stack's count: the count to take without the quantity menu, `None` for the exe's test (and
-/// with the switch's bit clear, the only load).
-fn jip_quantity_keys(e: &mut Engine, site: u32, count: i32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS == 0 {
-        return None;
-    }
-    e.site(site, &[count as u32])
 }
 
 /// This module's functions by address.

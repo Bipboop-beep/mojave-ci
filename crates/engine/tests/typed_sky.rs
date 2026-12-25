@@ -4218,15 +4218,9 @@ mod wind_and_flash {
                 Input::Of(&[1, 2, 3]),
                 Input::Of(&[0, 1, 2]),
                 Input::Of(&[0, 0x3ec0_0000, 0x3f80_0000]),
-                Input::Flag,
             ])
-            .max_cases(54)
+            .max_cases(27)
             .setup(|e, c| {
-                if c.word(3) != 0 {
-                    e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                    e.on_site_for_test(0x0063_c4d6, |_, _| Some(0.25f32.to_bits()));
-                    e.on_site_for_test(0x0063_c52c, |_, _| Some(0.75f32.to_bits()));
-                }
                 angle_data(e);
                 for page in [
                     0x011a_9000,
@@ -4847,7 +4841,7 @@ fn sky_mode_crossings_manage_visibility_and_sound() {
 }
 
 #[test]
-fn climate_default_forced_and_unchanged() {
+fn climate_default_new_and_unchanged() {
     use engine_typed::sky::state;
     Diff::new(entry!(0x0063_c8f0, state::set_climate(u32, u32, bool)))
         .family_with_doubles(&SKY)
@@ -4856,14 +4850,9 @@ fn climate_default_forced_and_unchanged() {
             Input::Of(&[0, 0x1100, 0x2200]),
             Input::Flag,
             Input::Flag,
-            Input::Flag,
         ])
-        .max_cases(48)
+        .max_cases(24)
         .setup(|e, c| {
-            if c.word(4) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-                e.on_site_for_test(0x0063_c918, |_, a| Some(a[0] + 0x100));
-            }
             quiet_all(e, &[0x0040_4eb0, 0x0040_4ee0]);
             e.register(0x0048_39c0, |_, _| 0x3300u32.into_ret());
             let found = c.word(3) != 0;
@@ -5083,7 +5072,7 @@ fn hdr_hours(e: &mut Engine) {
 }
 
 #[test]
-fn hdr_weather_crossfade_and_high_noon_sites() {
+fn hdr_weather_crossfade_through_the_day() {
     use engine_typed::sky::hdr;
     Diff::new(entry!(0x0063_ef20, hdr::update(u32)))
         .family_with_doubles(&SKY)
@@ -5095,9 +5084,8 @@ fn hdr_weather_crossfade_and_high_noon_sites() {
                 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 0xff,
             ]),
             Input::Of(&[0, 1, 2, 3]),
-            Input::Of(&[0, 1, 2, 3]),
         ])
-        .max_cases(608)
+        .max_cases(152)
         .setup(|e, c| {
             hdr_hours(e);
             let sky = e.mem.alloc(0x140);
@@ -5112,7 +5100,7 @@ fn hdr_weather_crossfade_and_high_noon_sites() {
             e.mem.set_f32(sky + 0x12c, 12.0);
             e.mem.set_f32(
                 sky + 0xf4,
-                match c.word(2) {
+                match c.word(1) {
                     0 => 1.0,
                     1 => 0.375,
                     2 => 0.0,
@@ -5120,7 +5108,7 @@ fn hdr_weather_crossfade_and_high_noon_sites() {
                 },
             );
             for offset in [0x10, 0x14] {
-                if c.word(2) == 2 {
+                if c.word(1) == 2 {
                     continue;
                 }
                 let weather = e.mem.alloc(0x40);
@@ -5129,22 +5117,6 @@ fn hdr_weather_crossfade_and_high_noon_sites() {
                     e.mem
                         .set_u32(weather + 0x1c + 4 * index, 0x5000 + offset + index);
                 }
-            }
-            if c.word(1) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            }
-            if c.word(1) == 3 {
-                e.on_site_for_test(0x0063_f385, |_, _| None);
-                e.on_site_for_test(0x0063_f3f7, |_, _| None);
-            } else if c.word(1) != 1 {
-                e.on_site_for_test(0x0063_f385, |_, a| {
-                    assert!(a.is_empty());
-                    Some(0xabcd_0104)
-                });
-                e.on_site_for_test(0x0063_f3f7, |_, a| {
-                    assert!(a.is_empty());
-                    Some(0x1234_0401)
-                });
             }
             vec![sky]
         })
@@ -5730,16 +5702,12 @@ fn climate_dirty_flag_moon_lifetime_and_sun_entries() {
 }
 
 #[test]
-fn visible_sky_moon_shadows_clouds_and_glare_hook() {
+fn visible_sky_moon_shadows_clouds_and_glare() {
     use engine_typed::sky::climate;
     Diff::new(entry!(0x0063_e2f0, climate::load(u32)))
         .climate_cases()
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 7]),
-            Input::Of(&[0, 1, 2, 3, 4, 5]),
-            Input::Flag,
-        ])
-        .max_cases(60)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 7]), Input::Flag])
+        .max_cases(10)
         .setup(|e, c| {
             let sky = climate_scene(e, c.word(0));
             let climate = e.mem.u32(sky + 12);
@@ -5761,18 +5729,8 @@ fn visible_sky_moon_shadows_clouds_and_glare_hook() {
                 e.mem.set_u32(a[0], a[3]);
                 Ret::default()
             });
-            let found = c.word(2);
+            let found = c.word(1);
             e.register_double(0x0045_6a20, move |_, _| found.into_ret());
-            if c.word(1) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            }
-            match c.word(1) {
-                0 | 2 => e.on_site_for_test(0x0063_e705, |_, _| Some(0xff00_0001)),
-                3 => e.on_site_for_test(0x0063_e705, |_, _| Some(0xff)),
-                4 => e.on_site_for_test(0x0063_e705, |_, _| Some(2)),
-                5 => e.on_site_for_test(0x0063_e705, |_, _| None),
-                _ => {}
-            }
             vec![sky]
         })
         .run()

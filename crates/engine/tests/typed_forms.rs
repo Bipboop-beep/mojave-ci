@@ -10,12 +10,11 @@
 //! One world serves the whole unit: the unit's globals (the registries, the record writer's buffer,
 //! the save games, the data handler, the form-type table and the group tag, the big-endian byte);
 //! forms with one vtable whose slots are stand-ins, each answering a word the case sets; files,
-//! save buffers and components with the real fields the one-line bodies read; handlers at the
-//! unit's seams; and doubles for the callees by address that do real work. Most doubles answer a
-//! word the case sets; the allocator, the resize and the source file list's operations do their
-//! work on the test's own objects, so the loops over the list run as they do in the game. The
-//! bodies the typed code does in place have no double ([`IN_PLACE`]): their translations run, and
-//! `memcpy` and `memset` run as they are.
+//! save buffers and components with the real fields the one-line bodies read; and doubles for the
+//! callees by address that do real work. Most doubles answer a word the case sets; the allocator,
+//! the resize and the source file list's operations do their work on the test's own objects, so the
+//! loops over the list run as they do in the game. The bodies the typed code does in place have no
+//! double ([`IN_PLACE`]): their translations run, and `memcpy` and `memset` run as they are.
 //!
 //! `__RTDynamicCast` is the C runtime's and runs as it is, over RTTI records the world builds
 //! ([`give_casts`]): the test vtable's class finds nothing, so a form casts to null unless its case
@@ -69,8 +68,6 @@ const DEFLATED: u32 = 0x0300_3014;
 const DEFLATE_STATUS: u32 = 0x0300_3018;
 /// Whether the string local's constructor leaves it without text.
 const STRING_EMPTY: u32 = 0x0300_3020;
-/// What the seams' handlers were given: the destructor's, `SetTemporary`'s.
-const SEAMS_SEEN: u32 = 0x0300_3024;
 /// A float the chunk read puts in the chunk (its bits, 0 for none) and its offset there.
 const CHUNK_FLOAT: u32 = 0x0300_302c;
 const CHUNK_FLOAT_AT: u32 = 0x0300_3030;
@@ -421,12 +418,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(FORM_ENUM_TABLE + 12 * t + 4, 0x0101_0000 | t);
     }
     e.mem.set_u32(GROUP_TAG, GROUP_TAG_VALUE);
-    // The seam the destructor keeps (the script extender's, `00483669`): its handler notes the
-    // form it is given, so a seam not reached, or given another word, shows in memory.
-    e.on_site_for_test(0x0048_3669, |e, a| {
-        e.mem.set_u32(SEAMS_SEEN, a[0]);
-        None
-    });
     for address in [
         0x0047_0470,
         0x0046_ffb0,
@@ -1709,19 +1700,11 @@ fn read_flags() {
             Input::Flag,
             Input::Of(&[0, 0xffff_ffff, 0x5a5a_5a5a]),
             Input::Of(&[0, 0xffff_ffff]),
-            // JIP LN's G45: off; on with no handler; on, its handler adding 0x400000 to the mask.
-            Input::Of(&[0, 1, 2]),
         ])
         .setup(|e, case| {
             world(e);
             e.mem.set_u32(SLOT_ANSWERS + 0xf0, case.word(1));
             e.mem.set_u32(READ_WORD, case.word(2));
-            if case.word(4) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-            }
-            if case.word(4) == 2 {
-                e.on_site_for_test(0x0048_4e03, |_, a| Some(a[0] | 0x40_0000));
-            }
             let buffer = e.mem.alloc(0x20);
             e.mem.set_u32(buffer + SAVE_KIND_AT, case.word(0));
             vec![form(e, 0x20, case.word(3), 0x14), buffer]
@@ -6702,12 +6685,10 @@ fn assert_direct_each_run_beside_casts(report: &engine_core::typed::diff::Report
 
 // ---- TESObject's unit: the debug-heap string (`debug_string`) and the object classes (`object`) ----
 
-/// The unit's answer words (one per callee in [`OB_ANSWERED`]); what the JIP LN seam answers and
-/// was given; the word the model loader's find puts in the model holder; the object a throw throws;
-/// a vtable whose slot 0x14c holds `Clone3D` itself.
+/// The unit's answer words (one per callee in [`OB_ANSWERED`]); the word the model loader's find
+/// puts in the model holder; the object a throw throws; a vtable whose slot 0x14c holds `Clone3D`
+/// itself.
 const OB_ANSWERS: u32 = 0x0320_0000;
-const OB_SEAM: u32 = 0x0320_1f00;
-const OB_SEAM_SEEN: u32 = 0x0320_1f04;
 const OB_FIND: u32 = 0x0320_1f10;
 const OB_THROWN: u32 = 0x0320_1f20;
 const OB_CLONE_VTABLE: u32 = 0x0320_1800;
@@ -6847,13 +6828,6 @@ fn ob_scale(e: &mut Engine, a: &[u32]) -> Ret {
         edx: 0,
         st0: e.mem.f64(a[0] + OB_SCALE_AT),
     }
-}
-
-/// The JIP LN seam's handler: notes the three words and answers [`OB_SEAM`].
-fn ob_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
-    let seen = a[0] ^ a[1].rotate_left(8) ^ a[2].rotate_left(16);
-    e.mem.set_u32(OB_SEAM_SEEN, seen);
-    Some(e.mem.u32(OB_SEAM))
 }
 
 /// The world of the unit's cases: the shared one, the unit's globals and read-only doubles, the
@@ -7767,8 +7741,6 @@ fn ob_clone_3d() {
             Input::Of(&[0, 1, 2]),
             // The deep copy flag.
             Input::Flag,
-            // JIP LN: off; on, its seam answering 0; answering 1.
-            Input::Of(&[0, 1, 2]),
             // The form type.
             Input::Of(&[0x15, 0x2b, 0x1c, 0x23, 0x28, 0x29, 0x2a, 0x33, 0x51, 0x20]),
             // The checks' answers, a bit each; the last three words make the emittance alone refuse,
@@ -7798,11 +7770,11 @@ fn ob_clone_3d() {
         .setup(|e, case| {
             ob_world(e);
             let this = ob_object(e, VTABLE);
-            e.mem.set_u8(this + 4, case.word(6) as u8);
+            e.mem.set_u8(this + 4, case.word(5) as u8);
             if case.word(0) != 0 {
                 e.mem.set_u32(0x011c_a250, this);
             }
-            let (reference_scale, model_scale) = OB_SCALES[case.word(8) as usize];
+            let (reference_scale, model_scale) = OB_SCALES[case.word(7) as usize];
             let reference = if case.word(1) != 0 {
                 let r = ob_object(e, VTABLE);
                 e.mem.set_f64(r + OB_SCALE_AT, reference_scale);
@@ -7825,12 +7797,7 @@ fn ob_clone_3d() {
                 }
             };
             e.mem.set_u32(SLOT_ANSWERS + 0x174, source);
-            if case.word(5) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-                e.mem.set_u32(OB_SEAM, case.word(5) - 1);
-                e.on_site_for_test(0x0050_ef46, ob_seam);
-            }
-            let bits = case.word(7);
+            let bits = case.word(6);
             let bit = |i: u32| (bits >> i) & 1;
             const HAS_TEXTURE_SWAP: u32 = 0x0048_b310;
             for (i, callee) in [
@@ -7885,7 +7852,7 @@ fn ob_clone_3d() {
             let found = ob_object(e, VTABLE);
             e.mem.set_f64(
                 found + OB_SCALE_AT,
-                if case.word(10) == 1 {
+                if case.word(9) == 1 {
                     reference_scale
                 } else {
                     7.0
@@ -7898,8 +7865,8 @@ fn ob_clone_3d() {
             // The helper's copy and the nodes.
             let node = ob_object(e, VTABLE);
             e.mem
-                .set_u32(SLOT_ANSWERS + 0xc, if case.word(9) == 1 { 0 } else { node });
-            let copy = if case.word(9) == 2 {
+                .set_u32(SLOT_ANSWERS + 0xc, if case.word(8) == 1 { 0 } else { node });
+            let copy = if case.word(8) == 2 {
                 0
             } else {
                 ob_object(e, VTABLE)
@@ -7915,8 +7882,8 @@ fn ob_clone_3d() {
             // The model loader's find and add, the model's constructor and the names.
             let held = ob_object(e, VTABLE);
             e.mem
-                .set_u32(OB_FIND, if case.word(10) != 0 { held } else { 0 });
-            set_ob_answer(e, 0x0044_7010, case.word(11));
+                .set_u32(OB_FIND, if case.word(9) != 0 { held } else { 0 });
+            set_ob_answer(e, 0x0044_7010, case.word(10));
             let created = ob_object(e, VTABLE);
             set_ob_answer(e, 0x0043_abf0, created);
             set_ob_answer(e, 0x0055_d520, 0x0101_5555);
@@ -11162,24 +11129,13 @@ const PF_CREATED_TYPES: &[u32] = &[
 fn pf_create_package() {
     Diff::new(entry!(0x0067_0b90, package::create_package(i32) -> u32))
         .pf_caller()
-        .inputs(&[
-            Input::Of(PF_CREATED_TYPES),
-            Input::Flag,
-            Input::Of(&[0, 1, 2]),
-        ])
+        .inputs(&[Input::Of(PF_CREATED_TYPES), Input::Flag])
         .setup(|e, case| {
             ob_world(e);
             pf_doubles(e);
             e.mem.set_u32(FORM_COUNT, 5);
             e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(NEW_FAILS, case.word(1));
-            // JIP LN installed (1: its H16 seam answers nothing, 2: the 0x18c size it patches in).
-            if case.word(2) != 0 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-            }
-            if case.word(2) == 2 {
-                e.on_site_for_test(0x0067_0c30, |_, _| Some(0x18c));
-            }
             vec![case.word(0)]
         })
         .run()
@@ -16444,7 +16400,7 @@ fn media_controller_update() {
             Input::Of(&[0, 1]),
             Input::Flag,
             Input::Flag,
-            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 2]),
         ])
         .setup(|e, case| {
             media_runtime(e);
@@ -16533,19 +16489,8 @@ fn media_controller_update() {
             let pick = e.mem.alloc(0x40);
             e.mem.set_u32(b + 0x50, pick);
             e.mem.set_u32(MEDIA_LAST, b);
-            // A time after `now`: the ratio check's early return. The JIP fixes bit makes the
-            // reaction go through the G110 site at 005956bc.
+            // A time after `now`: the ratio check's early return.
             e.mem.set_u32(b + 0x24, if mode == 2 { 6000 } else { 0 });
-            if mode == 3 {
-                e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
-                e.on_site(
-                    engine_core::extend::SiteSlot::new(
-                        engine_core::extend::Owner::Jip,
-                        0x0059_56bc,
-                    ),
-                    |_, _| Some(2),
-                );
-            }
             vec![this, 1]
         })
         .run()
@@ -18103,20 +18048,13 @@ fn ls_entry_and_words() {
 }
 
 #[test]
-fn globals_load_jip_g52_seam() {
-    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+fn globals_load_reads_the_record_whatever_the_forms_flag_0x40() {
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
         .family(&leaf::LEAVES)
-        .inputs(&[Input::Flag, Input::Flag])
+        .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
-            if case.word(0) != 0 {
-                e.set_jip_patches(jip_patches::FIXES);
-            }
-            e.on_site(SiteSlot::new(Owner::Jip, 0x005a_64d7), |e, a| {
-                (e.mem.u8(a[0] + 8) & 0x40 != 0).then_some(1)
-            });
-            let form_flag = case.word(1) != 0;
+            let form_flag = case.word(0) != 0;
             let f = form(e, 0x20, if form_flag { 0x40 } else { 0 }, 1);
             let file = file(e, false);
             chunks::record(e, file, 6, vec![], 0);

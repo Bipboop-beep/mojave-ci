@@ -1,4 +1,4 @@
-//! The write guard: folders nv-rs must never write into and its own-folder exception.
+//! The write guard: folders MCI must never write into and its own-folder exception.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -7,20 +7,20 @@ use crate::{
     System,
 };
 
-/// A folder nv-rs never writes into, but for nv-rs's own folder when it lies inside it.
+/// A folder MCI never writes into, but for MCI's own folder when it lies inside it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Guarded {
     pub root: PathBuf,
-    /// nv-rs's own folder ([`own_folder`]): taken only as the real folder at its own place.
+    /// MCI's own folder ([`own_folder`]): taken only as the real folder at its own place.
     pub except: Option<PathBuf>,
-    /// Whose rule names the exception: on Linux its names must match exactly (`NV-RS` is another
+    /// Whose rule names the exception: on Linux its names must match exactly (`MOJAVE-CI` is another
     /// folder there); macOS's disks ignore case, so there they are compared without it. The
     /// guarded folder itself is compared without case on both (refusing more, never less).
     pub system: System,
 }
 
-/// The player's own folders, which nv-rs never writes into (saves, settings, anything), each with
-/// nv-rs's own folder as its one exception: what Documents and AppData are on Windows. Linux:
+/// The player's own folders, which MCI never writes into (saves, settings, anything), each with
+/// MCI's own folder as its one exception: what Documents and AppData are on Windows. Linux:
 /// `~/Documents` and the XDG Documents folder; Steam's and the Wine tools' whole folders
 /// ([`whole_folders`]), every Steam folder and library (the game, Proton's prefixes with the
 /// player's Proton saves), every game folder, prefix and saves folder found. macOS: `~/Documents`
@@ -130,7 +130,7 @@ fn exact_parts(path: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Whether the place (`dir`, really `real_dir`) lies inside nv-rs's own folder `own` as the real
+/// Whether the place (`dir`, really `real_dir`) lies inside MCI's own folder `own` as the real
 /// folder at its own place: `own`'s real path must be its parent's real path plus its own name (a
 /// link AT the own folder opens nothing up), and the place must be inside it both by text and by
 /// where it leads (a link inside it to elsewhere is not inside it). Names compared by `system`'s
@@ -149,11 +149,11 @@ fn excepted(dir: &Path, real_dir: &Path, own: &Path, system: System) -> bool {
         && inside(&key(real_dir), &own_real)
 }
 
-/// Why nv-rs may not write into `dir` (Linux and macOS): it is not a full path, it has a `..`, its
+/// Why MCI may not write into `dir` (Linux and macOS): it is not a full path, it has a `..`, its
 /// parts are shaped like a Steam library's or a Wine prefix's ([`by_shape`]), or it lies inside one
 /// of `never` ([`never_written`]) but not inside that one's exception, by its text or by the real
 /// path it leads to (a link doesn't get round this), parts compared without case; or it lies
-/// inside nv-rs's own folder (an exception's) by its text but leads out of it ([`leaves_own`]).
+/// inside MCI's own folder (an exception's) by its text but leads out of it ([`leaves_own`]).
 pub fn refused(dir: &Path, never: &[Guarded]) -> Option<&'static str> {
     if !dir.has_root() {
         return Some("not a full path");
@@ -179,9 +179,9 @@ pub fn refused(dir: &Path, never: &[Guarded]) -> Option<&'static str> {
         }
         return Some("inside the player's own folders");
     }
-    // Review of #630 (round 5): a place inside nv-rs's own folder by its text must stay inside it
+    // Review of #630 (round 5): a place inside MCI's own folder by its text must stay inside it
     // by where it leads. A link in there to a place no list names (a mounted Windows partition's
-    // `Users/<name>/Documents/My Games/FalloutNV`, another disk's saves) is refused too: nv-rs
+    // `Users/<name>/Documents/My Games/FalloutNV`, another disk's saves) is refused too: MCI
     // never makes a link in its own folder (play.sh refuses any it finds), so ordinary play never
     // meets this. This rule compares the place with where the own folder leads, so a link AT the
     // own folder (moved to another disk) passes it; but only on Linux is such a folder written:
@@ -197,7 +197,7 @@ pub fn refused(dir: &Path, never: &[Guarded]) -> Option<&'static str> {
     None
 }
 
-/// Whether `dir` lies inside nv-rs's own folder `own` by its text but its real path `real_dir`
+/// Whether `dir` lies inside MCI's own folder `own` by its text but its real path `real_dir`
 /// leads out of `own`'s real path. Names compared by `system`'s rule, as [`excepted`] does.
 /// A link AT `dir`'s own name that does not lead to a folder is not followed: the host never
 /// writes or deletes through one (a write removes it and makes a new file, the rename replaces
@@ -218,8 +218,8 @@ fn leaves_own(dir: &Path, real_dir: &Path, own: &Path, system: System) -> bool {
     inside(&key(dir), &key(own)) && !inside(&key(&real), &key(&real_path(own)))
 }
 
-/// [`refused`]'s reason for a place in nv-rs's own folder that a link leads out of it.
-pub(crate) const LEAVES_OWN: &str = "a link inside nv-rs's own folder leads out of it";
+/// [`refused`]'s reason for a place in MCI's own folder that a link leads out of it.
+pub(crate) const LEAVES_OWN: &str = "a link inside MCI's own folder leads out of it";
 
 /// [`refused`]'s reason for a path with a `..` in it.
 const PARENT: &str = "a `..` in the path";
@@ -227,7 +227,7 @@ const PARENT: &str = "a `..` in the path";
 /// [`refused`]'s reason for a path shaped like a Steam library's or a Wine prefix's folders.
 const SHAPED: &str = "inside a Steam library's or a Wine prefix's folders";
 
-/// The player folders nv-rs's own folder lies inside (its exception keeps it writable, but the
+/// The player folders MCI's own folder lies inside (its exception keeps it writable, but the
 /// player should know), and why the own folder itself would be refused, in plain words with what
 /// to do: a `..` in its path, a path shaped like Steam's or Wine's folders, or (the one cause
 /// left) a link at it or above it leading elsewhere.
@@ -237,7 +237,7 @@ pub fn own_folder_warnings(home: &Home, never: &[Guarded]) -> Vec<String> {
     out
 }
 
-/// The player folders nv-rs's own folder lies inside (its exception keeps it writable, but the
+/// The player folders MCI's own folder lies inside (its exception keeps it writable, but the
 /// player should know).
 pub fn own_folder_notes(home: &Home, never: &[Guarded]) -> Vec<String> {
     let own = own_folder(home);
@@ -248,7 +248,7 @@ pub fn own_folder_notes(home: &Home, never: &[Guarded]) -> Vec<String> {
         let root = [parts(&g.root), parts(&real_path(&g.root))];
         if root.iter().any(|r| inside(&text, r) || inside(&real, r)) {
             out.push(format!(
-                "nv-rs's own folder {} lies inside {}, one of your own folders: nv-rs writes only into its own folder there",
+                "MCI's own folder {} lies inside {}, one of your own folders: MCI writes only into its own folder there",
                 own.display(),
                 g.root.display()
             ));
@@ -257,7 +257,7 @@ pub fn own_folder_notes(home: &Home, never: &[Guarded]) -> Vec<String> {
     out
 }
 
-/// The deepest folder play.sh writes into: the game's own save folder inside nv-rs's own folder
+/// The deepest folder play.sh writes into: the game's own save folder inside MCI's own folder
 /// (`game/Documents/My Games/FalloutNV/Saves`, where the game finds its saves).
 pub fn own_saves_folder(home: &Home) -> PathBuf {
     own_folder(home)
@@ -268,7 +268,7 @@ pub fn own_saves_folder(home: &Home) -> PathBuf {
         .join("Saves")
 }
 
-/// Why nv-rs's own folder may not be written at all, in plain words with the folder's name and
+/// Why MCI's own folder may not be written at all, in plain words with the folder's name and
 /// what to do (`--find`'s `refused` record: play.sh stops before its first write): checked at
 /// the deepest folder written ([`own_saves_folder`]), so a link anywhere along the way counts.
 pub fn own_folder_refusal(home: &Home, never: &[Guarded]) -> Option<String> {
@@ -281,20 +281,20 @@ pub fn own_folder_refusal(home: &Home, never: &[Guarded]) -> Option<String> {
         };
         let cause = match why {
             PARENT => format!(
-                "its path has a `..` in it, which nv-rs never writes through. Set {set} to a plain full path without `..`"
+                "its path has a `..` in it, which MCI never writes through. Set {set} to a plain full path without `..`"
             ),
             SHAPED => format!(
-                "its path lies inside what looks like a Steam library's or a Wine prefix's folders (steamapps/common, steamapps/compatdata or drive_c/users), which nv-rs never writes into. Set {set} to a folder outside those"
+                "its path lies inside what looks like a Steam library's or a Wine prefix's folders (steamapps/common, steamapps/compatdata or drive_c/users), which MCI never writes into. Set {set} to a folder outside those"
             ),
             LEAVES_OWN => format!(
-                "a folder inside it is a link to a place outside it, which nv-rs never writes through. Make that folder a plain folder (not a link), or set {set} elsewhere"
+                "a folder inside it is a link to a place outside it, which MCI never writes through. Make that folder a plain folder (not a link), or set {set} elsewhere"
             ),
             _ => format!(
                 "it leads into one of your own folders (it, or a folder above it, is a link to elsewhere). Make it a plain folder, or set {set} elsewhere"
             ),
         };
         Some(format!(
-            "nv-rs's own folder {} cannot be written, so saves will NOT be kept: {cause}",
+            "MCI's own folder {} cannot be written, so saves will NOT be kept: {cause}",
             own.display()
         ))
     }

@@ -531,13 +531,13 @@ fn the_folders_are_nv_rs_own_on_drive_z() {
     assert!(folder_lines(std::path::Path::new(&long)).is_err());
 }
 
-/// The profile play.sh names (`NV_RS_PROFILE`, not the profiler's `NV_PROFILE`): `mods` only for
-/// `mods`; unset, `game` or anything else is `game`. Each profile's Documents, AppData folders and
-/// plugin list sit in nv-rs's own folder under its name, as `--build-mods` and the saves expect
+/// The profile play.sh names (`MOJAVE_CI_PROFILE`, not the profiler's `NV_PROFILE`): `mods` only
+/// for `mods`; unset, `game` or anything else is `game`. Each profile's Documents, AppData folders
+/// and plugin list sit in MCI's own folder under its name, as `--build-mods` and the saves expect
 /// (review of #763: `--mods` must not read the `game` folders).
 #[test]
 fn the_profile_is_mods_only_when_play_sh_says_mods() {
-    assert_eq!(PROFILE_VARIABLE, "NV_RS_PROFILE");
+    assert_eq!(PROFILE_VARIABLE, "MOJAVE_CI_PROFILE");
     assert_eq!(profile_from(Some("mods")), "mods");
     assert_eq!(profile_from(Some("game")), "game");
     assert_eq!(profile_from(None), "game");
@@ -566,7 +566,7 @@ fn the_profile_is_mods_only_when_play_sh_says_mods() {
     );
 }
 
-/// The folders the game is told follow play.sh's `NV_RS_PROFILE` and nothing else (review of
+/// The folders the game is told follow play.sh's `MOJAVE_CI_PROFILE` and nothing else (review of
 /// #777): `mods` gives the mods profile's Documents; the profiler's `NV_PROFILE=mods` alone, or
 /// nothing set, gives the game profile's.
 #[test]
@@ -590,7 +590,7 @@ fn the_games_folders_follow_play_shs_profile_variable_only() {
             .collect();
         String::from_utf8(bytes).unwrap()
     };
-    let mods = with(&[("NV_RS_PROFILE", "mods")]);
+    let mods = with(&[("MOJAVE_CI_PROFILE", "mods")]);
     let profiler = with(&[("NV_PROFILE", "mods")]);
     let none = with(&[]);
     assert_eq!(
@@ -879,11 +879,11 @@ mod this_system {
     }
 }
 
-/// play.sh's `--mod-manager` (`NV_RS_PROFILE=manager`): the game's Documents and roaming AppData
-/// are the manager profile's in nv-rs's own folder, and its local AppData is the mod manager's
-/// (`NV_RS_MANAGER_APPDATA`: Amethyst's, in the game's Proton prefix), so the game reads the
-/// manager's `FalloutNV/plugins.txt`. The variable is read in that profile only: the other
-/// profiles' folders are as before with it set, and a relative one is not taken.
+/// play.sh's `--mod-manager` (`MOJAVE_CI_PROFILE=manager`): the game's Documents and roaming
+/// AppData are the manager profile's in MCI's own folder, and its local AppData is the mod
+/// manager's (`MOJAVE_CI_MANAGER_APPDATA`: Amethyst's, in the game's Proton prefix), so the game
+/// reads the manager's `FalloutNV/plugins.txt`. The variable is read in that profile only: the
+/// other profiles' folders are as before with it set, and a relative one is not taken.
 #[test]
 fn the_manager_profile_reads_the_mod_managers_local_appdata_only() {
     let own = std::path::Path::new("/home/me/.local/share/nv-rs");
@@ -907,12 +907,12 @@ fn the_manager_profile_reads_the_mod_managers_local_appdata_only() {
             })
             .collect::<Vec<String>>()
     };
-    assert_eq!(MANAGER_APPDATA_VARIABLE, "NV_RS_MANAGER_APPDATA");
+    assert_eq!(MANAGER_APPDATA_VARIABLE, "MOJAVE_CI_MANAGER_APPDATA");
     assert_eq!(profile_from(Some("manager")), "manager");
     assert_eq!(profile_from(Some("Manager")), "game");
     let manager = answers(vec![
-        ("NV_RS_PROFILE", "manager".into()),
-        ("NV_RS_MANAGER_APPDATA", prefix.into()),
+        ("MOJAVE_CI_PROFILE", "manager".into()),
+        ("MOJAVE_CI_MANAGER_APPDATA", prefix.into()),
     ]);
     assert_eq!(
         manager,
@@ -924,15 +924,15 @@ fn the_manager_profile_reads_the_mod_managers_local_appdata_only() {
     );
     // The folders made in nv-rs's own folder stay its own (the host makes them; nothing is made in
     // the prefix).
-    let env = |name: &str| (name == "NV_RS_PROFILE").then(|| "manager".to_string());
+    let env = |name: &str| (name == "MOJAVE_CI_PROFILE").then(|| "manager".to_string());
     assert_eq!(
         game_folders_with(own, &env)[2],
         own.join("manager").join("AppData").join("Local")
     );
     // Without the variable, or with a relative one: the profile's own local AppData.
     for value in [None, Some("AppData/Local")] {
-        let mut pairs = vec![("NV_RS_PROFILE", "manager".to_string())];
-        pairs.extend(value.map(|v| ("NV_RS_MANAGER_APPDATA", v.to_string())));
+        let mut pairs = vec![("MOJAVE_CI_PROFILE", "manager".to_string())];
+        pairs.extend(value.map(|v| ("MOJAVE_CI_MANAGER_APPDATA", v.to_string())));
         assert_eq!(
             answers(pairs)[2],
             r"Z:\home\me\.local\share\nv-rs\manager\AppData\Local"
@@ -941,10 +941,10 @@ fn the_manager_profile_reads_the_mod_managers_local_appdata_only() {
     // The other profiles are as before, the variable set or not.
     for profile in ["game", "mods"] {
         let with = answers(vec![
-            ("NV_RS_PROFILE", profile.into()),
-            ("NV_RS_MANAGER_APPDATA", prefix.into()),
+            ("MOJAVE_CI_PROFILE", profile.into()),
+            ("MOJAVE_CI_MANAGER_APPDATA", prefix.into()),
         ]);
-        let without = answers(vec![("NV_RS_PROFILE", profile.into())]);
+        let without = answers(vec![("MOJAVE_CI_PROFILE", profile.into())]);
         assert_eq!(with, without);
         assert_eq!(
             with[2],

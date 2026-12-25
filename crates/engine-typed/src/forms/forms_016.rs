@@ -1,7 +1,7 @@
 //! Native typed conversions for forms-016: 29 claimed functions.
 //!
 //! Converted callees use `typed_call!` (the variadic `00406f60` with explicit words); unconverted,
-//! overridable, and virtual calls remain calls by address. The overridable `004f15a0` is
+//! overridable, and virtual calls remain calls by address. The wrapped family's `004f15a0` is
 //! deliberately not registered.
 
 // =====================================================================

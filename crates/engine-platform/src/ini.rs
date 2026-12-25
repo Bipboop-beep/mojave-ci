@@ -73,7 +73,7 @@ pub fn get_private_profile_int_a(
             let name = String::from_utf8_lossy(&e.mem.cstr(file.addr())).into_owned();
             SAID.call_once(|| {
                 println!(
-                    "{name}: bUseMyGamesDirectory=0 is set in the game folder's settings; nv-rs keeps settings and saves in its own folder"
+                    "{name}: bUseMyGamesDirectory=0 is set in the game folder's settings; MCI keeps settings and saves in its own folder"
                 )
             });
         }
@@ -315,14 +315,14 @@ mod tests {
         assert_eq!(ini_value(text, b"General", b"Back"), None);
     }
 
-    /// A `;` line is never found: a key nv-rs's `Fallout.ini` writes commented out
-    /// (`distribution/nv-rs-sections.ini`) or a player commented out is not the key, and the
-    /// `[nv-rs ...]` sections are sections like any other.
+    /// A `;` line is never found: a key MCI's `Fallout.ini` writes commented out
+    /// (`distribution/mojave-ci-sections.ini`) or a player commented out is not the key, and the
+    /// `[mojave-ci ...]` sections are sections like any other.
     #[test]
     fn a_commented_key_is_never_found() {
-        let text = b"[nv-rs Fixes]\r\n; Uncapped frame rate: a note\r\n;bUncap=1\r\n\
+        let text = b"[mojave-ci Fixes]\r\n; Uncapped frame rate: a note\r\n;bUncap=1\r\n\
                      [Display]\r\n;iPresentInterval=0\r\niPresentInterval=1\r\n";
-        assert_eq!(ini_value(text, b"nv-rs Fixes", b"bUncap"), None);
+        assert_eq!(ini_value(text, b"mojave-ci Fixes", b"bUncap"), None);
         assert_eq!(
             ini_value(text, b"Display", b"iPresentInterval").unwrap(),
             b"1"
@@ -337,12 +337,12 @@ mod tests {
     #[test]
     fn a_heading_glued_to_a_byte_order_mark_is_no_heading() {
         let marked = b"\xef\xbb\xbf[General]\r\nsA=1\r\nsB=two\r\n[Display]\r\nfB=2\r\n\
-                       \r\n[nv-rs General]\r\nsPreset=fixes\r\n";
+                       \r\n[mojave-ci General]\r\nsPreset=fixes\r\n";
         assert_eq!(ini_value(marked, b"General", b"sA"), None);
         assert_eq!(ini_value(marked, b"General", b"sB"), None);
         assert_eq!(ini_value(marked, b"Display", b"fB").unwrap(), b"2");
         assert_eq!(
-            ini_value(marked, b"nv-rs General", b"sPreset").unwrap(),
+            ini_value(marked, b"mojave-ci General", b"sPreset").unwrap(),
             b"fixes"
         );
         // The mark alone on the first line: the next line is a heading.

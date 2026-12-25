@@ -772,7 +772,7 @@ fn lookup(e: &mut Engine, id: u32) -> u32 {
     )
 }
 fn signal(e: &mut Engine, form: u32, word: u32, flag: u32) -> u8 {
-    // SetActionFlag can be replaced by an extension. Preserve its low return byte.
+    // SetActionFlag, called by address: the answer is its low return byte.
     e.call(0x005a_c750, &args![form, word, flag]).u8()
 }
 fn notify_owner(e: &mut Engine, owner: Ptr, form: u32) {

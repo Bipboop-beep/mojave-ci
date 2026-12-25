@@ -59,7 +59,6 @@ fn marker(e: &mut Engine, target: Ptr, activator: Ptr) -> Option<u32> {
     kind
 }
 fn sleep(e: &mut Engine, target: Ptr, actor: Ptr) -> bool {
-    // The shipped xNVSE check reads a byte before testing bit 12, so it never blocks the bed.
     let owner = typed_call!(
         cell_refs::FAMILY,
         0x0056_7790,
