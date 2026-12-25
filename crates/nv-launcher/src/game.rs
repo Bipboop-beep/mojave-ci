@@ -114,7 +114,7 @@ impl Game {
             };
             let text: String = bytes.iter().map(|&b| b as char).collect();
             let get = |key: &str| -> Option<u8> {
-                ini_value(&text, "Interface", key)?
+                game_profile::settings::ini_value(&text, "Interface", key)?
                     .trim()
                     .parse::<u8>()
                     .ok()
@@ -144,35 +144,6 @@ pub fn child(dir: &Path, name: &str) -> Option<PathBuf> {
             .eq_ignore_ascii_case(name)
             .then(|| e.path())
     })
-}
-
-/// The value of `key` in `[section]`, the first section of that name, names without case.
-fn ini_value<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a str> {
-    let mut inside = false;
-    for line in text.split(['\n', '\r']) {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix('[') {
-            if inside {
-                return None;
-            }
-            inside = rest
-                .split(']')
-                .next()
-                .unwrap_or(rest)
-                .trim()
-                .eq_ignore_ascii_case(section);
-            continue;
-        }
-        if !inside {
-            continue;
-        }
-        if let Some((name, value)) = line.split_once('=') {
-            if name.trim().eq_ignore_ascii_case(key) {
-                return Some(value.trim());
-            }
-        }
-    }
-    None
 }
 
 /// The terminal's game settings with text: name, the name's address and the default value's
@@ -226,4 +197,22 @@ impl Pe {
                 .then(|| (raw + (rva - va)) as usize)
         })
     }
+}
+
+#[test]
+fn the_terminal_reads_quoted_colours() {
+    let folder = std::env::temp_dir().join(format!("nv-colour-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let game = Game {
+        data: folder.join("Data"),
+        folder,
+    };
+    let ini = game.folder.join("Fallout.ini");
+    std::fs::write(
+        &ini,
+        "[Interface]\niSystemColorTerminalRed=\"128\"\niSystemColorTerminalGreen='42'\niSystemColorTerminalBlue=0\n",
+    )
+    .unwrap();
+    assert_eq!(game.terminal_colour(&[ini]), Some([128, 42, 0]));
+    std::fs::remove_dir_all(game.folder).unwrap();
 }
