@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests scripts/check-format on a made-up workspace: each case but two (where the script refuses)
-# runs the script and cargo fmt --all -- --check, and both must pass or both fail, the script
-# naming the file.
+# Tests scripts/check-format on a made-up workspace: each case but four (two where the script
+# refuses, two without rustup) runs the script and cargo fmt --all -- --check, and both must pass
+# or both fail, the script naming the file.
 #
 #   sh scripts/test-check-format.sh
 #
@@ -228,6 +228,25 @@ printf '[package]\nname = "c"\nversion = "0.1.0"\nedition = "2021"\n' >"$tmp/out
 printf 'pub fn c() {}\n' >"$tmp/outside/src/lib.rs"
 printf '\n[dependencies]\nc = { path = "../../outside" }\n' >>"$repo/a/Cargo.toml"
 case_ --refuses 'a path dependency outside the workspace is refused' 1 'Path dependencies outside the workspace'
+
+# A PATH without rustup, as with a distribution's Rust: first with rustfmt, then without.
+unset RUSTFMT
+mkdir "$tmp/bin"
+for tool in python3 git cargo rustc rustfmt; do
+    ln -s "$(command -v "$tool")" "$tmp/bin/$tool"
+done
+fresh
+status=0
+out=$(cd -- "$repo" && PATH=$tmp/bin python3 "$here/scripts/check-format" 2>&1) || status=$?
+if [ "$status" = 0 ]; then ok 'without rustup, the rustfmt on PATH runs'; else fail "without rustup: status $status" "$out"; fi
+rm "$tmp/bin/rustfmt"
+status=0
+out=$(cd -- "$repo" && PATH=$tmp/bin python3 "$here/scripts/check-format" 2>&1) || status=$?
+if [ "$status" = 1 ] && [ "$out" = 'rustfmt not found: install it or set RUSTFMT' ]; then
+    ok 'without rustup and rustfmt it says so'
+else
+    fail "without rustup and rustfmt: status $status" "$out"
+fi
 
 printf '%s passed, %s failed\n' "$passed" "$failed"
 [ "$failed" = 0 ]
