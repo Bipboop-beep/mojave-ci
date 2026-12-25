@@ -13981,6 +13981,51 @@ fn barter_menu_do_enter_diff() {
     .assert_same();
 }
 
+/// [`put_barter`] with one item in the vendor's list, whose tile is `Arg::Word`'s object. With `current`
+/// 0 no list is current yet, as when the mouse goes straight to an item: the menu then finds the side
+/// the item is on (its virtual call that makes that side current is a stand-in, so the function ends
+/// there). Else the vendor's list is current and the item is its highlighted one, so the function goes
+/// on to the item's card and description.
+fn put_barter_vendor_item(e: &mut Engine, current: u32) {
+    put_barter(e, 0);
+    let me = arena::object(3);
+    let (menu_tile, item, item_tile) = (arena::object(4), arena::object(6), arena::object(5));
+    e.mem
+        .set_u32(me + 0x108, if current == 0 { 0 } else { me + 0xd8 });
+    e.mem.set_u32(me + 0xdc, item);
+    e.mem.set_u32(me + 0xe0, 0);
+    e.mem.set_u32(item, item_tile);
+    e.mem.set_u32(item + 4, arena::object(7));
+    e.mem.set_u32(me + 0xe8, item_tile);
+    // The menu's own words at +4 and +8 read as a list end after one node, so a walk that starts at the
+    // menu instead of its list stops with another answer, not never.
+    e.mem.set_u32(me + 4, menu_tile);
+    e.mem.set_u32(menu_tile, 0);
+    e.mem.set_u32(me + 8, 0);
+}
+
+#[test]
+fn barter_menu_do_enter_item_diff() {
+    Diff::new(engine_core::entry!(
+        0x0072_e370,
+        interface::barter_menu::barter_menu_do_enter(
+            Ptr<interface::barter_menu::BarterMenu>,
+            i32,
+            u32,
+        )
+    ))
+    .in_arena_and(
+        &[Arg::Object, Arg::BarterEnterId, Arg::Word],
+        CALLEES,
+        &[],
+        &[0, 1],
+        put_barter_vendor_item,
+    )
+    .max_cases(160)
+    .run()
+    .assert_same();
+}
+
 #[test]
 fn barter_menu_do_leave_diff() {
     Diff::new(engine_core::entry!(

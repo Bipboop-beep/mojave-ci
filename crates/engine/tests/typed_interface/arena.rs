@@ -688,6 +688,9 @@ pub enum Arg {
     /// The lock pick menu's click ids: the sweet-spot widths up and down (3, 5, 6, 8), the force
     /// (9), close (10), and ids no case takes (0, 1).
     LockClickId,
+    /// The barter menu's enter ids: an item of either list (0x17), the player's and the vendor's side
+    /// (0, 1), and an id no case takes (0x16).
+    BarterEnterId,
     /// The repair menu's click ids: the repair (0xe), play sound (0xc), 0, 1 and a menu id.
     RepairId,
 }
@@ -737,6 +740,7 @@ const GAMEPAD_CODES: [u32; 6] = [13, 14, 15, 16, 10, 0];
 const MAP_MENUS: [u32; 1] = [ARENA + 255 * OBJECT];
 const MAP_IDS: [u32; 8] = [0xffff_ffff, 14, 15, 0x17, 0x18, 0x19, 0, 0x16];
 const LOCK_CLICK_IDS: [u32; 8] = [3, 5, 6, 8, 9, 10, 0, 1];
+const BARTER_ENTER_IDS: [u32; 4] = [0x17, 0, 1, 0x16];
 const REPAIR_IDS: [u32; 5] = [0xe, 0, 1, 0x3eb, 0x43d];
 const ACTOR_VALUES: [u32; 11] = [0x10, 0xc, 0x18, 0x36, 0x14, 0x17, 0x19, 0x1e, 0x1f, 5, 0x20];
 const TILE_IDS: [u32; 13] = [
@@ -784,6 +788,7 @@ fn values(arg: Arg) -> &'static [u32] {
         Arg::MapMenu => &MAP_MENUS,
         Arg::MapId => &MAP_IDS,
         Arg::LockClickId => &LOCK_CLICK_IDS,
+        Arg::BarterEnterId => &BARTER_ENTER_IDS,
         Arg::RepairId => &REPAIR_IDS,
         Arg::Group => &GROUPS,
         Arg::Effect => &EFFECTS,
