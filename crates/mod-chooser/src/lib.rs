@@ -45,7 +45,7 @@ use fomod::install::{Facts, PlanError, Session};
 use fomod::layout::{layout, Layout, Listing};
 use mod_archive::{Entry, Limits, Problem};
 use mod_install::installs::{self, Installed, Record};
-use std::io::{BufRead, Read, Write};
+use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -79,256 +79,20 @@ const MAX_FACT_FILES: usize = 500_000;
 /// The deepest folder read for them (as `mod_install::overlay::MAX_DEPTH`): past it, the same.
 const MAX_FACT_DEPTH: usize = 64;
 
-/// The most bytes of one typed line kept (the rest of a longer line is read and dropped).
-const MAX_LINE: usize = 4096;
+mod disk;
+mod ui;
+
+pub use disk::room_on_drive;
+use disk::{full_path, no_room, room_limits, spare_for};
+use ui::{ask, numbers, read_answer, say, size_text, Out};
+#[cfg(test)]
+use ui::{path_line, wrap, MAX_LINE, WIDTH};
+
 /// The most bytes of an install record read.
 const MAX_RECORD: u64 = 16 << 20;
-/// The width the text is wrapped to: an 80-column window with room to spare.
-const WIDTH: usize = 78;
-
-/// Room kept free on the drive beyond what a mod unpacks to: the record, the folders, and some
-/// for the system. Plus [`ROOM_PER_FILE`] a file, for the part of the last block each file fills.
-const ROOM_SPARE: u64 = 256 << 20;
-const ROOM_PER_FILE: u64 = 4096;
 
 /// How often a progress line is shown while unpacking.
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
-
-type Out<'a> = &'a mut dyn Write;
-
-/// Whether a line is a path on its own (`C:\...`, `\\server\...`, `/...`, `~/...`): never wrapped,
-/// so it can be copied whole, spaces and all.
-fn path_line(line: &str) -> bool {
-    let t = line.trim_start().as_bytes();
-    t.starts_with(b"/")
-        || t.starts_with(b"\\\\")
-        || t.starts_with(b"~/")
-        || (t.len() >= 3
-            && t[0].is_ascii_alphabetic()
-            && t[1] == b':'
-            && matches!(t[2], b'\\' | b'/'))
-}
-
-/// `text` wrapped at [`WIDTH`] columns on spaces: each line keeps its own indent and its
-/// continuation lines are indented four more (a hanging indent). A word longer than the width
-/// stays whole, and a line that is a path ([`path_line`]) is never wrapped: every message puts a
-/// path on a line of its own.
-fn wrap(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split('\n') {
-        if path_line(line) {
-            out.push_str(line.trim_end());
-            out.push('\n');
-            continue;
-        }
-        let indent = line.len() - line.trim_start_matches(' ').len();
-        let hang = indent + 4;
-        let mut current = " ".repeat(indent);
-        let mut width = indent;
-        let mut empty = true;
-        for word in line.split(' ').filter(|w| !w.is_empty()) {
-            let length = word.chars().count();
-            if !empty && width + 1 + length > WIDTH {
-                out.push_str(&current);
-                out.push('\n');
-                current = " ".repeat(hang);
-                width = hang;
-                empty = true;
-            }
-            if !empty {
-                current.push(' ');
-                width += 1;
-            }
-            current.push_str(word);
-            width += length;
-            empty = false;
-        }
-        out.push_str(current.trim_end());
-        out.push('\n');
-    }
-    out
-}
-
-/// Writes `text` wrapped ([`wrap`]).
-fn say(out: Out, text: &str) -> std::io::Result<()> {
-    write!(out, "{}", wrap(text))
-}
-
-/// One typed line, trimmed, at most [`MAX_LINE`] bytes kept; bytes that are not UTF-8 become
-/// U+FFFD (a typo like any other, answered and asked again). `None` when the input ended.
-fn read_answer(input: &mut dyn BufRead) -> std::io::Result<Option<String>> {
-    let mut kept = Vec::new();
-    let mut any = false;
-    loop {
-        let buffer = match input.fill_buf() {
-            Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(e),
-        };
-        if buffer.is_empty() {
-            break;
-        }
-        any = true;
-        let (part, ended) = match buffer.iter().position(|&b| b == b'\n') {
-            Some(i) => (&buffer[..=i], true),
-            None => (buffer, false),
-        };
-        let room = MAX_LINE.saturating_sub(kept.len());
-        kept.extend_from_slice(&part[..part.len().min(room)]);
-        let used = part.len();
-        input.consume(used);
-        if ended {
-            break;
-        }
-    }
-    if !any {
-        return Ok(None);
-    }
-    Ok(Some(String::from_utf8_lossy(&kept).trim().to_owned()))
-}
-
-/// Asks `question` and reads the answer ([`read_answer`]); `None` when the input ended (taken as
-/// stopping, everywhere).
-fn ask(input: &mut dyn BufRead, out: Out, question: &str) -> std::io::Result<Option<String>> {
-    say(out, question)?;
-    write!(out, "> ")?;
-    out.flush()?;
-    let answer = read_answer(input)?;
-    if answer.is_none() {
-        writeln!(out)?;
-    }
-    Ok(answer)
-}
-
-/// Numbers typed with spaces or commas between them, each from 1 to `count`, as indices from 0;
-/// `Err` with what to type when one is not.
-fn numbers(text: &str, count: usize) -> Result<Vec<usize>, String> {
-    let mut out = Vec::new();
-    for word in text.split([' ', ',']).filter(|w| !w.is_empty()) {
-        match word.parse::<usize>() {
-            Ok(n) if (1..=count).contains(&n) => out.push(n - 1),
-            _ => {
-                return Err(format!(
-                    "\"{word}\" is not one of the numbers shown. Type a number from 1 to {count}."
-                ))
-            }
-        }
-    }
-    Ok(out)
-}
-
-/// A size as a player reads it: bytes, KB, MB or GB (1,024 each, as Windows shows them).
-fn size_text(bytes: u64) -> String {
-    const KB: u64 = 1 << 10;
-    const MB: u64 = 1 << 20;
-    const GB: u64 = 1 << 30;
-    match bytes {
-        b if b < KB => format!("{b} bytes"),
-        b if b < MB => format!("{:.1} KB", b as f64 / KB as f64),
-        b if b < GB => format!("{:.1} MB", b as f64 / MB as f64),
-        b => format!("{:.1} GB", b as f64 / GB as f64),
-    }
-}
-
-/// The bytes free for this user on the drive holding `path` (or its nearest folder that exists);
-/// `None` when the system does not say.
-pub fn room_on_drive(path: &Path) -> Option<u64> {
-    let mut at = path;
-    while std::fs::metadata(at).is_err() {
-        at = at.parent().filter(|p| !p.as_os_str().is_empty())?;
-    }
-    free_bytes(at)
-}
-
-#[cfg(windows)]
-fn free_bytes(path: &Path) -> Option<u64> {
-    use std::os::windows::ffi::OsStrExt;
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetDiskFreeSpaceExW(
-            directory: *const u16,
-            free_to_caller: *mut u64,
-            total: *mut u64,
-            total_free: *mut u64,
-        ) -> i32;
-    }
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-    let mut free = 0u64;
-    // SAFETY: `wide` is a NUL-ended UTF-16 path that lives through the call; `free` is a valid
-    // u64 to write; the two totals are optional and passed as null.
-    let ok = unsafe {
-        GetDiskFreeSpaceExW(
-            wide.as_ptr(),
-            &mut free,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        )
-    };
-    (ok != 0).then_some(free)
-}
-
-#[cfg(unix)]
-#[allow(clippy::useless_conversion)] // the field types differ between Linux and macOS
-fn free_bytes(path: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let name = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-    // SAFETY: statvfs is plain data, valid when zeroed; `name` is a NUL-ended path that lives
-    // through the call, and `stats` a valid statvfs to fill.
-    let mut stats: libc::statvfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statvfs(name.as_ptr(), &mut stats) } != 0 {
-        return None;
-    }
-    Some(u64::from(stats.f_bavail).saturating_mul(u64::from(stats.f_frsize)))
-}
-
-#[cfg(not(any(windows, unix)))]
-fn free_bytes(_: &Path) -> Option<u64> {
-    None
-}
-
-/// `path` as a full path (joined to the current folder when it is relative), to show the player.
-fn full_path(path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        return path.to_path_buf();
-    }
-    std::env::current_dir().map_or_else(|_| path.to_path_buf(), |here| here.join(path))
-}
-
-/// "Not enough room on the drive": the mod's unpacked size, the room nv-rs keeps free beyond it,
-/// what is free, and how much more is needed.
-fn no_room(bytes: u64, spare: u64, free: u64) -> String {
-    let needed = bytes.saturating_add(spare);
-    format!(
-        "Not enough room on the drive: the mod unpacks to {}, and nv-rs keeps {} more free for the system and the folders. {} is free: {} more is needed.",
-        size_text(bytes),
-        size_text(spare),
-        size_text(free),
-        size_text(needed.saturating_sub(free))
-    )
-}
-
-/// The room to keep beyond what `files` files unpack to.
-fn spare_for(files: usize) -> u64 {
-    ROOM_SPARE.saturating_add(ROOM_PER_FILE.saturating_mul(files as u64))
-}
-
-/// The limits to unpack `bytes` in `files` files with `free` bytes on the drive: the written
-/// total lowered to the room on the drive less the spare room (what a 7z may decode is never
-/// lowered: decoding writes nothing); `Err` ([`no_room`]) when it does not fit.
-fn room_limits(bytes: u64, files: usize, free: Option<u64>) -> Result<Limits, String> {
-    let default = Limits::default();
-    let Some(free) = free else {
-        return Ok(default);
-    };
-    let spare = spare_for(files);
-    if bytes.saturating_add(spare) > free {
-        return Err(no_room(bytes, spare, free));
-    }
-    Ok(Limits {
-        total: default.total.min(free - spare),
-        ..default
-    })
-}
 
 /// The archives waiting in the loose folder (its top level, told by their first bytes; RAR too,
 /// to say it can't be read), by name.
