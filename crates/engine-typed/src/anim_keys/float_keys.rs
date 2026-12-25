@@ -3,7 +3,8 @@
 //! step, and the empty function of a key without interpolation), with the cubic Hermite value and
 //! the linear blend they share. Native maths at the running thread's precision ([`Real`]): each
 //! operation rounded as the exe's x87 code rounds it there, each float the exe stores rounded to a
-//! float.
+//! float. On the main thread that is `Main24`, not `f32`: the x87 keeps its exponent range there,
+//! so a step beyond a float's range neither overflows nor becomes a denormal until a store.
 //!
 //! `GenInterp` does the interpolation of a known key type in place, with no call: a table word
 //! holding one of the functions here. Any other word (none in the game) is called by address as the
@@ -154,10 +155,8 @@ pub(crate) fn gen_interp_at(
     let first = count == 1 || time == LOWEST_TIME;
     let mut last = if first { 0 } else { e.mem.u32(last_index) };
     let size = key_size & 0xff;
-    let bits = if directed_rounding() {
+    let bits = if directed_rounding() || float_precision() {
         value::<Main24>(e, time, keys, key_type, count, &mut last, size)
-    } else if float_precision() {
-        value::<f32>(e, time, keys, key_type, count, &mut last, size)
     } else {
         value::<f64>(e, time, keys, key_type, count, &mut last, size)
     };
@@ -171,14 +170,12 @@ pub(crate) fn gen_interp_at(
 /// The linear blend of `a` and `b` by `t` (`cdecl`, three floats, the value in ST0): `t * b + (1 -
 /// t) * a`, rounded to a float.
 pub fn lerp(_e: &mut Engine, t: f32, a: f32, b: f32) -> f64 {
-    let bits = if directed_rounding() {
+    let bits = if directed_rounding() || float_precision() {
         lerp_value(
             Main24::load(t.to_bits()),
             Main24::load(a.to_bits()),
             Main24::load(b.to_bits()),
         )
-    } else if float_precision() {
-        lerp_value(t, a, b)
     } else {
         lerp_value(f64::from(t), f64::from(a), f64::from(b))
     };
@@ -199,11 +196,9 @@ pub fn hermite(
     end: f32,
     end_tangent: f32,
 ) -> f64 {
-    let bits = if directed_rounding() {
+    let bits = if directed_rounding() || float_precision() {
         let w = |x: f32| Main24::load(x.to_bits());
         hermite_value(w(t), w(start), w(start_tangent), w(end), w(end_tangent))
-    } else if float_precision() {
-        hermite_value(t, start, start_tangent, end, end_tangent)
     } else {
         let w = f64::from;
         hermite_value(w(t), w(start), w(start_tangent), w(end), w(end_tangent))
@@ -215,10 +210,8 @@ pub fn hermite(
 /// stored at `result`.
 fn interpolation(e: &mut Engine, function: u32, t: f32, key: Ptr, next: Ptr, result: Ptr) {
     let (t, key, next) = (t.to_bits(), key.addr(), next.addr());
-    let value = if directed_rounding() {
+    let value = if directed_rounding() || float_precision() {
         interpolate::<Main24>(e, function, t, key, next)
-    } else if float_precision() {
-        interpolate::<f32>(e, function, t, key, next)
     } else {
         interpolate::<f64>(e, function, t, key, next)
     };

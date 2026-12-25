@@ -279,8 +279,10 @@ fn fill_at<R: Real>(e: &mut Engine, keys: Ptr, count: u32) {
 /// The TCB position keys' first derivative (`cdecl`, (time, key, next key (not read), result)):
 /// `outgoing + t (2 A + 3 t B)`, each step stored as a `float` (the time slot holds `3 t`).
 pub fn first_derivative(e: &mut Engine, time: f32, key: Ptr, _unused_2: u32, result: Ptr) {
+    // On the main thread a step's denormal result is rounded twice, to 24 bits and then by the
+    // store, which `f32` does once (`00a2b0cf`, `00a2b0d1`).
     if crate::native::float_precision() {
-        first_derivative_at::<f32>(e, time, key, result);
+        first_derivative_at::<crate::native::Main24>(e, time, key, result);
     } else {
         first_derivative_at::<f64>(e, time, key, result);
     }
