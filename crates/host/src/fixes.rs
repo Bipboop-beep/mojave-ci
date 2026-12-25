@@ -6,6 +6,9 @@
 //! translation at its exe address or sets per-game state shared by the translation and native code.
 //! A fix that is off installs nothing.
 //!
+//! The table gets no new row and no row is newly on: MCI 1.0 is the base version, which behaves
+//! like the original (`FIX_ROWS` in `crates/nvinspect/tests/repo_hygiene.rs`).
+//!
 //! [`crate::Host::start`] installs nothing: tests and tools run the original. The viewer reads the
 //! choice ([`Choice::read`]) and calls [`crate::Host::start_with`].
 
@@ -426,8 +429,7 @@ fn install_grid_steps(e: &mut Engine) {
 /// A row whose binding [`install`] makes itself, with the choice.
 fn install_nothing(_: &mut Engine) {}
 
-/// Rows that are off in every preset until the maintainer turns them on: only their own variable or `Fallout.ini`
-/// line turns them on.
+/// Rows that are off in every preset: only their own variable or `Fallout.ini` line turns them on.
 pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     DRAW_THREAD.env,
     HAVOK_REF_COUNTS.env,

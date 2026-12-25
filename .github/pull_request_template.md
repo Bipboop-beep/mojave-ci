@@ -11,9 +11,17 @@ finished text, so you can leave them in.
 ## Change
 
 <!--
-What does this change, and how? Does it fit Project Purity (MCI 1.0)?
-If it affects gameplay, say how you know what the original does (PC version 1.4.0.525).
+What does this change, and how?
 If you bring over work from nv-rs, link it and keep its author on the commits.
+-->
+
+## Original game
+
+<!--
+If this changes the game: what does the original (PC version 1.4.0.525) do
+here, and how do you know? MCI 1.0 behaves like the original, bugs included,
+so a fix for a problem the original has too doesn't go into MCI 1.0.
+Otherwise write "Not a game change".
 -->
 
 ## Tested

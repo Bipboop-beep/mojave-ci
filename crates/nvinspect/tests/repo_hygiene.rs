@@ -3211,6 +3211,336 @@ fn repo_root() -> PathBuf {
     crate_dir.join("../..")
 }
 
+/// The switches of the fixes table by their variables, each with whether it is on for a player
+/// who changes nothing: the rows (`Fix`) and the crash fixes' parts (`Part`) under
+/// `crates/host/src`, which are the keys of `[mojave-ci Fixes]` in `crates/host/data/game_ini.tsv`.
+/// MCI 1.0 is the base version: it behaves like the original, so that mods find the game they
+/// were made for (README, "Preserve gameplay"; CONTRIBUTING.md, "Changes to the game's
+/// behavior"). A switch can make the game differ from the original, so the table gets no new one
+/// and none is newly on. These are the switches nv-rs brought. The list only shrinks, and only a
+/// maintainer's decision adds to it. A repair of a place where MCI differs from the original
+/// needs no switch: the code then behaves like the original.
+const FIX_ROWS: &[(&str, bool)] = &[
+    ("NV_CELL_ENTRY_WAIT", true),
+    ("NV_CELL_OFFSETS", true),
+    ("NV_CRASH_FIXES", true),
+    ("NV_CRASH_FIX_CONTAINER_HOVER", true),
+    ("NV_CRASH_FIX_INVENTORY_EQUIP", true),
+    ("NV_CRASH_FIX_INVENTORY_USE", true),
+    ("NV_CRASH_FIX_MISSING_ANIM_FORM", true),
+    ("NV_CRASH_FIX_MISSING_HUD_TILE", true),
+    ("NV_CRASH_FIX_NAMELESS_ITEM", true),
+    ("NV_CRASH_FIX_NAVMESH_FALLBACK", true),
+    ("NV_CRASH_FIX_QUANTITY_DROP", true),
+    ("NV_CRASH_FIX_REPAIR_TARGET", true),
+    ("NV_CRASH_FIX_TEXTURE_ENTRIES", true),
+    ("NV_CRASH_FIX_TEXTURE_LOOKUPS", true),
+    ("NV_CRASH_FIX_WHEEL_STIMPAK", true),
+    ("NV_DEAD_LIGHT_GUARD", true),
+    ("NV_DIRECT_FILES", true),
+    ("NV_DRAW_THREAD", false),
+    ("NV_FACIAL_HAIR_RACE", true),
+    ("NV_FADER_COVER", true),
+    ("NV_GRAB_PUSH", true),
+    ("NV_GRID_SHIFT_WAIT", true),
+    ("NV_GRID_STEPS", false),
+    ("NV_HALF_LOADED_MOVE", true),
+    ("NV_HAVOK_REFS", false),
+    ("NV_HF_LANDING", true),
+    ("NV_HF_SLOWMO", true),
+    ("NV_IO_WAIT", true),
+    ("NV_LOAD_STEPS", true),
+    ("NV_LOD_FIXES_INSTALLED", false),
+    ("NV_MENU_CAP", true),
+    ("NV_MOD_WORN", true),
+    ("NV_PART_LOCK_FACE_GEN", true),
+    ("NV_PAUSE_BACKDROP_COVERS_SCREEN", true),
+    ("NV_PHYS_BLEND", true),
+    ("NV_PLAYER_HIGH_PROCESS", true),
+    ("NV_QUIT_AUDIO_STOP", true),
+    ("NV_SCRIPTS_AFTER_AI_TASKS", true),
+    ("NV_SHADER_WARM", true),
+    ("NV_STRIP_LOD_WATER", true),
+    ("NV_TEXTURE_READ_FIRST", true),
+    ("NV_THREAD_HEAP", true),
+    ("NV_TOPIC_INDEX", true),
+    ("NV_UNCAP", true),
+];
+
+/// The value of `const NAME: &str = "..."` in a file.
+fn str_constant(text: &str, name: &str) -> Option<String> {
+    let rest = &text[text.find(&format!("const {name}: &str = \""))?..];
+    let open = rest.find('"')? + 1;
+    let close = rest[open..].find('"')?;
+    Some(rest[open..open + close].to_string())
+}
+
+/// The module a file of `crates/host/src` is: `uncap.rs` is `uncap`, `crash_fixes/mod.rs` is
+/// `crash_fixes`.
+fn host_module(path: &str) -> String {
+    let path = path.strip_suffix(".rs").unwrap_or(path);
+    path.strip_suffix("/mod").unwrap_or(path).to_string()
+}
+
+/// One switch of the fixes table: a `Fix` row or a part of the crash fixes (`Part`) under
+/// `crates/host/src`.
+struct Switch {
+    /// The module it is in: `uncap`, `crash_fixes/menus`.
+    module: String,
+    /// Its name there.
+    name: String,
+    /// Its variable.
+    env: String,
+    /// A part of the crash fixes: it follows its family row and its key's default.
+    part: bool,
+}
+
+/// Every switch in the given files of `crates/host/src` (path under that folder, text), and the
+/// places where a `Fix` or a `Part` is written in a way this reader does not take as a row.
+fn fix_rows(sources: &[(String, String)]) -> (Vec<Switch>, Vec<String>) {
+    let mut rows = Vec::new();
+    let mut unread = Vec::new();
+    for (path, text) in sources {
+        for (kind, part) in [("Fix", false), ("Part", true)] {
+            let literal = format!("{kind} {{");
+            let typed = format!(": {kind} = ");
+            let mut from = 0;
+            while let Some(found) = text[from..].find(&literal) {
+                let at = from + found;
+                from = at + literal.len();
+                let before = &text[..at];
+                let other_type = before.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_');
+                if other_type || before.ends_with("struct ") || before.ends_with("impl ") {
+                    continue;
+                }
+                let Some(head) = before.strip_suffix(typed.as_str()) else {
+                    let line = before.matches('\n').count() + 1;
+                    unread.push(format!("{path}:{line}"));
+                    continue;
+                };
+                let name = head
+                    .rsplit(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .next()
+                    .unwrap_or("");
+                let body = &text[at..];
+                let body = &body[..body.find("\n};").unwrap_or(body.len())];
+                let written = body
+                    .lines()
+                    .find_map(|line| line.trim().strip_prefix("env:"))
+                    .map(|value| value.trim().trim_end_matches(','))
+                    .unwrap_or("");
+                let env = match written.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
+                    Some(literal) => literal.to_string(),
+                    None => str_constant(text, written).unwrap_or_else(|| written.to_string()),
+                };
+                rows.push(Switch {
+                    module: host_module(path),
+                    name: name.to_string(),
+                    env,
+                    part,
+                });
+            }
+        }
+    }
+    (rows, unread)
+}
+
+/// The rows `OFF_IN_EVERY_PRESET` of `crates/host/src/fixes.rs` names, as (module, name), or
+/// `None` when the file has no such list. The list may stand on one line or on several.
+fn rows_off_in_every_preset(fixes_rs: &str) -> Option<Vec<(String, String)>> {
+    const OPENS: &str = "= &[";
+    let list = &fixes_rs[fixes_rs.find("pub const OFF_IN_EVERY_PRESET")?..];
+    let open = list.find(OPENS)? + OPENS.len();
+    let close = open + list[open..].find(']')?;
+    let entries: Vec<&str> = list[open..close]
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect();
+    let rows = entries
+        .join(" ")
+        .split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| {
+            let row = entry.strip_suffix(".env").unwrap_or(entry);
+            match row.strip_prefix("crate::") {
+                Some(path) => {
+                    let (module, name) = path.rsplit_once("::").unwrap_or(("fixes", path));
+                    (module.replace("::", "/"), name.to_string())
+                }
+                None => ("fixes".to_string(), row.to_string()),
+            }
+        })
+        .collect();
+    Some(rows)
+}
+
+/// The keys of `[mojave-ci Fixes]` in `crates/host/data/game_ini.tsv`, as (variable, whether the
+/// default is 1).
+fn fix_keys(game_ini: &str) -> Vec<(String, bool)> {
+    game_ini
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            let section = fields.next()?;
+            let _key = fields.next()?;
+            let env = fields.next()?;
+            let value = fields.next()?;
+            (section == "mojave-ci Fixes").then(|| (env.to_string(), value == "1"))
+        })
+        .collect()
+}
+
+/// What is wrong with the fixes table against the list `known`: a switch the list does not have,
+/// in the code or as a key of `game_ini`; one that is on where the list has it as off; an entry
+/// no switch answers to any more; a variable two switches share; and a table this rule can no
+/// longer read.
+fn fix_table_problems(
+    sources: &[(String, String)],
+    game_ini: &str,
+    known: &[(&str, bool)],
+) -> Vec<String> {
+    const LIST: &str = "FIX_ROWS (crates/nvinspect/tests/repo_hygiene.rs)";
+    const INI: &str = "crates/host/data/game_ini.tsv";
+    const NEW: &str = "MCI 1.0 is the base version: it behaves like the original, so that mods \
+        find the game they were made for, and a switch can make the game differ from the \
+        original (CONTRIBUTING.md, \"Changes to the game's behavior\"). A repair of a place \
+        where MCI differs from the original needs no switch: make the code behave like the \
+        original. Anything else doesn't go into MCI 1.0. Ask in an issue: only a maintainer's \
+        decision adds to";
+    const ON: &str = "MCI 1.0 moves toward the original (CONTRIBUTING.md, \"Changes to the \
+        game's behavior\"). Ask in an issue: only a maintainer's decision turns a switch on";
+    let (rows, unread) = fix_rows(sources);
+    let fixes_rs = sources
+        .iter()
+        .find(|(path, _)| path == "fixes.rs")
+        .map_or("", |(_, text)| text.as_str());
+    let has_table = fixes_rs.contains("pub static FIXES");
+    let off = rows_off_in_every_preset(fixes_rs);
+    let keys = fix_keys(game_ini);
+    let mut problems = Vec::new();
+    if has_table && rows.is_empty() {
+        problems.push(
+            "crates/host/src/fixes.rs has FIXES, and this rule finds no row: it no longer reads \
+             the table (fix_rows)"
+                .to_string(),
+        );
+    }
+    if has_table && off.is_none() {
+        problems.push(
+            "crates/host/src/fixes.rs has no OFF_IN_EVERY_PRESET: this rule can't tell which \
+             rows are off (rows_off_in_every_preset)"
+                .to_string(),
+        );
+    }
+    for place in &unread {
+        problems.push(format!(
+            "crates/host/src/{place}: a Fix or a Part is written here in a way this rule does \
+             not read as a row (fix_rows): write it as `const NAME: Fix = Fix {{`"
+        ));
+    }
+    let off = off.unwrap_or_default();
+    for (module, name) in &off {
+        let found = |row: &Switch| !row.part && row.module == *module && row.name == *name;
+        if !rows.iter().any(found) {
+            problems.push(format!(
+                "crates/host/src/fixes.rs: OFF_IN_EVERY_PRESET names {module}::{name}, which \
+                 this rule does not find as a row"
+            ));
+        }
+    }
+    let is_on = |row: &Switch| !off.iter().any(|(m, n)| *m == row.module && *n == row.name);
+    let listed = |env: &str| {
+        known
+            .iter()
+            .find(|(known, _)| *known == env)
+            .map(|(_, on)| *on)
+    };
+    for (index, row) in rows.iter().enumerate() {
+        let Switch {
+            module,
+            name,
+            env,
+            part,
+        } = row;
+        if rows[..index].iter().any(|earlier| earlier.env == *env) {
+            problems.push(format!(
+                "crates/host/src/{module}: the switch {name} has the variable {env}, which \
+                 another switch has too"
+            ));
+        }
+        match listed(env) {
+            None => problems.push(format!(
+                "crates/host/src/{module}: the switch {name} ({env}) is new in the fixes \
+                 table. {NEW} {LIST}"
+            )),
+            Some(false) if !part && is_on(row) => problems.push(format!(
+                "crates/host/src/{module}: the switch {name} ({env}) is on for a player who \
+                 changes nothing, and {LIST} has it as off. {ON}"
+            )),
+            _ => {}
+        }
+    }
+    for (env, default_on) in &keys {
+        match listed(env) {
+            None if !rows.iter().any(|row| row.env == *env) => problems.push(format!(
+                "{INI}: the key of {env} is new in [mojave-ci Fixes]. {NEW} {LIST}"
+            )),
+            Some(false) if *default_on => problems.push(format!(
+                "{INI} gives {env} the default 1, and {LIST} has it as off. {ON}"
+            )),
+            Some(true) if !*default_on => problems.push(format!(
+                "{LIST} has {env} as on for a player, and {INI} gives it the default 0: write \
+                 false"
+            )),
+            _ => {}
+        }
+    }
+    for (env, listed_on) in known {
+        match rows.iter().find(|row| row.env == *env) {
+            None => problems.push(format!(
+                "{LIST} lists {env}, which is no longer a switch of the fixes table: take it out"
+            )),
+            Some(row) if *listed_on && !row.part && !is_on(row) => problems.push(format!(
+                "{LIST} has {env} as on for a player, and the row is off in every preset now: \
+                 write false"
+            )),
+            _ => {}
+        }
+    }
+    problems
+}
+
+/// Every Rust file under a folder, as (path under the folder with `/`, text), sorted.
+fn rust_files_under(dir: &Path) -> Vec<(String, String)> {
+    fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let rel = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, &rel, out);
+            } else if name.ends_with(".rs") {
+                if let Ok(text) = fs::read_to_string(&path) {
+                    out.push((rel, text));
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, "", &mut out);
+    out.sort();
+    out
+}
+
 // ---------------------------------------------------------------------------
 // Tests.
 // ---------------------------------------------------------------------------
@@ -3326,6 +3656,317 @@ fn notice_problems(
         }
     }
     problems
+}
+
+/// The fixes table has only the switches of [`FIX_ROWS`], and none of them is on for a player
+/// where the list has it as off: the base version gets no new switch that can make the game
+/// differ from the original.
+#[test]
+fn the_fixes_table_only_shrinks() {
+    let root = repo_root();
+    let sources = rust_files_under(&root.join("crates/host/src"));
+    let game_ini = fs::read_to_string(root.join("crates/host/data/game_ini.tsv")).unwrap();
+    let problems = fix_table_problems(&sources, &game_ini, FIX_ROWS);
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// The rule finds a new row, a new part and a new key, on or off, and a switch that was turned
+/// on in the code or in the keys' table; it reads a variable given by a constant and a list of
+/// the rows that are off on one line; and it names an entry whose switch is gone or is off now,
+/// a row it can't read, a variable used twice and a table it can't read.
+#[test]
+fn fix_table_problems_are_found() {
+    let fixes = "pub struct Fix {\n    pub env: &'static str,\n}\n\
+                 pub const KEPT: Fix = Fix {\n    name: \"kept\",\n    env: \"NV_KEPT\",\n};\n\
+                 pub const TRIED: Fix = Fix {\n    name: \"tried\",\n    env: \"NV_TRIED\",\n};\n\
+                 pub static FIXES: &[Fix] = &[KEPT, TRIED];\n\
+                 pub const OFF_IN_EVERY_PRESET: &[&str] = &[\n    TRIED.env,\n    \
+                 crate::deep::part::FIX.env,\n];\n";
+    let off_list = "&[\n    TRIED.env,\n    crate::deep::part::FIX.env,\n];";
+    let deep = "const ENV: &str = \"NV_DEEP\";\npub const FIX: Fix = Fix {\n    env: ENV,\n};\n";
+    let parts = "pub struct Part {\n    pub env: &'static str,\n}\n\
+                 const GUARD: Part = Part {\n    env: \"NV_PART\",\n};\n";
+    let ini = "# a comment\nmojave-ci General\tsPreset\tNV_PRESET\tfixes\ttext\n\
+               mojave-ci Fixes\tbKept\tNV_KEPT\t1\ttext\n\
+               mojave-ci Fixes\tbTried\tNV_TRIED\t0\ttext\n\
+               mojave-ci Fixes\tbDeep\tNV_DEEP\t0\ttext\n\
+               mojave-ci Fixes\tbPart\tNV_PART\t1\ttext\n";
+    let known = [
+        ("NV_KEPT", true),
+        ("NV_TRIED", false),
+        ("NV_DEEP", false),
+        ("NV_PART", true),
+    ];
+    let tree = |fixes: &str, extra: &[(&str, &str)]| -> Vec<(String, String)> {
+        let mut all = vec![
+            ("fixes.rs".to_string(), fixes.to_string()),
+            ("deep/part/mod.rs".to_string(), deep.to_string()),
+            ("crash_fixes/mod.rs".to_string(), parts.to_string()),
+        ];
+        all.extend(extra.iter().map(|(p, t)| (p.to_string(), t.to_string())));
+        all
+    };
+    let one = |problems: Vec<String>, says: &str| {
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(problems[0].contains(says), "{problems:#?}");
+    };
+
+    let (rows, unread) = fix_rows(&tree(fixes, &[]));
+    let read: Vec<(&str, &str, &str, bool)> = rows
+        .iter()
+        .map(|r| (r.module.as_str(), r.name.as_str(), r.env.as_str(), r.part))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            ("fixes", "KEPT", "NV_KEPT", false),
+            ("fixes", "TRIED", "NV_TRIED", false),
+            ("deep/part", "FIX", "NV_DEEP", false),
+            ("crash_fixes", "GUARD", "NV_PART", true),
+        ]
+    );
+    assert!(unread.is_empty(), "{unread:#?}");
+    let clean = fix_table_problems(&tree(fixes, &[]), ini, &known);
+    assert!(clean.is_empty(), "{clean:#?}");
+
+    // a new row, a new row that is off, a new part and a new key
+    let new = "pub const FIX: Fix = Fix {\n    name: \"new\",\n    env: \"NV_NEW\",\n};\n";
+    one(
+        fix_table_problems(&tree(fixes, &[("new.rs", new)]), ini, &known),
+        "crates/host/src/new: the switch FIX (NV_NEW) is new",
+    );
+    one(
+        fix_table_problems(&tree(fixes, &[]), ini, &[known[0], known[1], known[3]]),
+        "crates/host/src/deep/part: the switch FIX (NV_DEEP) is new",
+    );
+    let new_part = "const MORE: Part = Part {\n    env: \"NV_PART_MORE\",\n};\n";
+    one(
+        fix_table_problems(
+            &tree(fixes, &[("crash_fixes/menus.rs", new_part)]),
+            ini,
+            &known,
+        ),
+        "crates/host/src/crash_fixes/menus: the switch MORE (NV_PART_MORE) is new",
+    );
+    let new_key = format!("{ini}mojave-ci Fixes\tbNew\tNV_KEY\t0\ttext\n");
+    one(
+        fix_table_problems(&tree(fixes, &[]), &new_key, &known),
+        "the key of NV_KEY is new in [mojave-ci Fixes]",
+    );
+
+    // a row turned on in the code, and a key given the default 1
+    let on_in_code = fixes.replace("    TRIED.env,\n", "");
+    one(
+        fix_table_problems(&tree(&on_in_code, &[]), ini, &known),
+        "the switch TRIED (NV_TRIED) is on for a player",
+    );
+    let on_in_keys = ini.replace("NV_TRIED\t0", "NV_TRIED\t1");
+    one(
+        fix_table_problems(&tree(fixes, &[]), &on_in_keys, &known),
+        "gives NV_TRIED the default 1",
+    );
+
+    // an entry whose switch is gone, and one whose switch is off now, in the code and in the keys
+    let mut with_gone = known.to_vec();
+    with_gone.push(("NV_LEFT", true));
+    one(
+        fix_table_problems(&tree(fixes, &[]), ini, &with_gone),
+        "lists NV_LEFT",
+    );
+    let mut listed_on = known;
+    listed_on[1].1 = true;
+    let off_now = fix_table_problems(&tree(fixes, &[]), ini, &listed_on);
+    assert_eq!(off_now.len(), 2, "{off_now:#?}");
+    assert!(off_now.iter().all(|p| p.contains("has NV_TRIED as on")));
+
+    // the list of the rows that are off on one line, as rustfmt writes a short one, and empty
+    let one_line = fixes.replace(off_list, "&[TRIED.env, crate::deep::part::FIX.env];");
+    assert_ne!(one_line, fixes);
+    let short = fix_table_problems(&tree(&one_line, &[]), ini, &known);
+    assert!(short.is_empty(), "{short:#?}");
+    let none_off = fixes.replace(off_list, "&[];");
+    let all_on = known.map(|(env, _)| (env, true));
+    let empty = fix_table_problems(
+        &tree(&none_off, &[]),
+        &ini.replace("\t0\t", "\t1\t"),
+        &all_on,
+    );
+    assert!(empty.is_empty(), "{empty:#?}");
+
+    // a row written in another way, a variable used twice, and a table this rule can't read
+    let inline = "pub static MORE: &[Fix] = &[Fix {\n    env: \"NV_INLINE\",\n}];\n";
+    one(
+        fix_table_problems(&tree(fixes, &[("more.rs", inline)]), ini, &known),
+        "crates/host/src/more.rs:1: a Fix or a Part is written here",
+    );
+    let again = "pub const AGAIN: Fix = Fix {\n    env: \"NV_KEPT\",\n};\n";
+    one(
+        fix_table_problems(&tree(fixes, &[("again.rs", again)]), ini, &known),
+        "the switch AGAIN has the variable NV_KEPT",
+    );
+    let no_list = fixes.replace("OFF_IN_EVERY_PRESET", "OFF_FOR_ALL");
+    let unlisted = fix_table_problems(&tree(&no_list, &[]), ini, &known);
+    assert!(unlisted
+        .iter()
+        .any(|p| p.contains("can't tell which rows are off")));
+    let renamed = fixes.replace("TRIED.env", "MOVED.env");
+    let stale = fix_table_problems(&tree(&renamed, &[]), ini, &known);
+    assert!(stale
+        .iter()
+        .any(|p| p.contains("OFF_IN_EVERY_PRESET names fixes::MOVED")));
+    let bare = "pub static FIXES: &[Fix] = &[];\npub const OFF_IN_EVERY_PRESET: &[&str] = &[];\n";
+    one(
+        fix_table_problems(&[("fixes.rs".to_string(), bare.to_string())], "", &[]),
+        "no longer reads the table",
+    );
+}
+
+/// The gate's comparisons in `research/original-check/record.tsv`: for each its name, its date,
+/// the inputs that differ and the functions they are in.
+fn gate_numbers(record: &str) -> Vec<(String, String, String, String)> {
+    record
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('\t').collect();
+            if fields.len() < 6 || fields[2] != "gate" {
+                return None;
+            }
+            let words: Vec<&str> = fields[5].split_whitespace().collect();
+            let at = words.iter().position(|word| *word == "differ")?;
+            Some((
+                fields[0].to_string(),
+                fields[4].to_string(),
+                words.get(at.checked_sub(1)?)?.to_string(),
+                words.get(at + 2)?.to_string(),
+            ))
+        })
+        .collect()
+}
+
+/// The whole numbers a text names, without their thousands separators.
+fn numbers_in(text: &str) -> BTreeSet<String> {
+    let mut numbers = BTreeSet::new();
+    let mut number = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let joins =
+            c == ',' && !number.is_empty() && chars.peek().is_some_and(char::is_ascii_digit);
+        if c.is_ascii_digit() {
+            number.push(c);
+        } else if !joins && !number.is_empty() {
+            numbers.insert(std::mem::take(&mut number));
+        }
+    }
+    if !number.is_empty() {
+        numbers.insert(number);
+    }
+    numbers
+}
+
+/// What the README's section on the comparisons lacks of the gate's record: a comparison's date,
+/// its differing inputs or the functions they are in.
+fn readme_number_problems(readme: &str, record: &str) -> Vec<String> {
+    const HEAD: &str = "## What's compared with the original?";
+    const RECORD: &str = "research/original-check/record.tsv";
+    let Some(start) = readme.find(HEAD) else {
+        return vec![format!("README.md has no section \"{HEAD}\"")];
+    };
+    let section = &readme[start + HEAD.len()..];
+    let section = &section[..section.find("\n## ").unwrap_or(section.len())];
+    let named = numbers_in(section);
+    let gates = gate_numbers(record);
+    let mut problems = Vec::new();
+    if gates.len() != 4 {
+        problems.push(format!(
+            "{RECORD}: {} gate comparisons were found, not 4: this rule no longer reads the \
+             record (gate_numbers)",
+            gates.len()
+        ));
+    }
+    for (name, date, inputs, functions) in &gates {
+        if !section.contains(date.as_str()) {
+            problems.push(format!(
+                "README.md, \"{HEAD}\": {name} was recorded on {date}, and the section does \
+                 not give that date"
+            ));
+        }
+        for (what, number) in [("differing inputs", inputs), ("functions", functions)] {
+            if !named.contains(number) {
+                problems.push(format!(
+                    "README.md, \"{HEAD}\": {name} has {number} {what} in {RECORD}, and the \
+                     section does not name that number: take its numbers from the record"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// The README's section on the comparisons names the numbers and the date of the gate's four
+/// comparisons as `research/original-check/record.tsv` has them: a new record without the
+/// README's numbers brought along fails.
+#[test]
+fn the_readme_gives_the_records_numbers() {
+    let root = repo_root();
+    let readme = fs::read_to_string(root.join("README.md")).unwrap();
+    let record = fs::read_to_string(root.join("research/original-check/record.tsv")).unwrap();
+    let problems = readme_number_problems(&readme, &record);
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// The rule reads the gate's four lines, takes a number with its thousands separator, finds the
+/// numbers and the date of an older record, and does not count a number outside the section.
+#[test]
+fn readme_number_problems_are_found() {
+    let line = |name: &str, differ: &str| {
+        format!(
+            "{name}\tengine\tgate\tabc\t2026-12-25\t5637 functions, 241792 inputs: 240319 \
+             equal, {differ} functions, 906 not compared; the original's file\n"
+        )
+    };
+    let record = format!(
+        "# a comment\nroute-by-frame\tprogram\t-\tabc\t2026-12-23\t4351 frames, 32 differ\n{}{}{}{}",
+        line("pure-translated", "108 differ in 4"),
+        line("pure-default", "567 differ in 51"),
+        line("pure-translated-24bit", "112 differ in 5"),
+        line("pure-default-24bit", "1,489 differ in 43").replace("1,489", "1489"),
+    );
+    let readme = "# MCI\n\n## What's compared with the original?\n\nUpdated 2026-12-25. Of \
+                  241,792 inputs, 108 of 4 functions differ, and 567 of 51. At the lower \
+                  precision, 112 of 5 and 1,489 of 43.\n\n## Next\n\n624 and 578.\n";
+    let clean = readme_number_problems(readme, &record);
+    assert!(clean.is_empty(), "{clean:#?}");
+    assert_eq!(gate_numbers(&record).len(), 4);
+    assert!(numbers_in("1,489 of 43, and 2.5").contains("1489"));
+    assert!(!numbers_in("1,489 of 43, and 2.5").contains("1"));
+
+    // the README of the day before a new record: its numbers and its date
+    let older = readme
+        .replace("567 of 51", "624 of 58")
+        .replace("1,489 of 43", "578 of 50")
+        .replace("2026-12-25", "2026-12-24");
+    let stale = readme_number_problems(&older, &record);
+    assert_eq!(stale.len(), 8, "{stale:#?}");
+    for says in [
+        "has 567 differing inputs",
+        "has 51 functions",
+        "has 1489 differing inputs",
+    ] {
+        assert!(stale.iter().any(|p| p.contains(says)), "{says}: {stale:#?}");
+    }
+    assert_eq!(stale.iter().filter(|p| p.contains("2026-12-25")).count(), 4);
+
+    // a number below the section does not count, and a missing section or record is said
+    let moved = readme
+        .replace("567 of 51", "many")
+        .replace("624 and 578", "567 and 51");
+    assert_eq!(readme_number_problems(&moved, &record).len(), 2);
+    assert_eq!(readme_number_problems("# MCI\n", &record).len(), 1);
+    let unread = readme_number_problems(readme, "");
+    assert!(unread
+        .iter()
+        .any(|p| p.contains("no longer reads the record")));
 }
 
 /// Every package (Windows', Linux's, macOS') carries every notice `distribution/notices.txt` lists:

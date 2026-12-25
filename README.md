@@ -128,7 +128,7 @@ without changing the rules that decide who's in it.
 
 ## What's compared with the original?
 
-Updated 2026-12-24. The original is the game's own program,
+Updated 2026-12-25. The original is the game's own program,
 `FalloutNV.exe` of the unmodded PC game, version `1.4.0.525`, running
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
@@ -144,12 +144,11 @@ from their inputs. Each runs in the original program and in MCI with the
 same 241,792 inputs, and we compare the results bit for bit. With the
 code translated from the original by machine alone, 108 inputs of 4
 functions differ. With the hand-written parts that are on by default,
-624 inputs of 58 functions differ. Of those 624 inputs, 518 differ only
-with those parts on, and 515 of the 518 differ only in the bits of a
-result that isn't a number. At the lower floating-point precision the
-game itself runs at, 112 and 578 inputs differ. Of the 578, 468 differ
-only with those parts on. Of those 468, 434 differ only in those bits,
-32 differ in a value, and MCI stops on the other 2. About 900 inputs
+567 inputs of 51 functions differ, 461 of them only with those parts
+on. At the lower floating-point precision the game itself runs at, 112
+inputs of 5 functions and 489 inputs of 43 functions differ. Of the
+489, 379 differ only with those parts on, and MCI stops on 2 of them.
+About 900 inputs
 give no comparison because the original calls Windows or doesn't finish
 in time, both fail, or MCI stops at memory outside the game's program
 that the original may have read. For 1,508 of the functions, the
@@ -212,9 +211,12 @@ that MCI plays like the original.
   the license covers.
 - **Continuity.** Improve the existing nv-rs conversion in small, tested steps.
 - **Preserve gameplay.** Match PC version 1.4.0.525, down to quest outcomes,
-  odds and quirks. Fix crashes, save corruption and technical limits. If a
-  fix affects gameplay, explain the problem and compare outcomes. When in
-  doubt, keep the original behavior. Leave balance changes and new content to optional mods.
+  odds, quirks and bugs. MCI 1.0 is the base version: it behaves like the
+  original, so that mods find the game they were made for. We repair what
+  MCI gets wrong, crashes and damaged saves included. Fixes for the
+  original's own problems, balance changes and new content belong in mods:
+  many mods fix those problems, and a fix of ours could get in their way.
+  When in doubt, keep the original behavior.
 - **Protect saves and mods.** Keep installations, saves and companion files
   safe across upgrades. Aim for full mod compatibility. Support for mods
   that need the script extender comes after MCI 1.0. Report which versions

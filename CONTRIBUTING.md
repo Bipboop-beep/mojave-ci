@@ -47,6 +47,18 @@ The original game is the reference. A change to game code has to show
 that the game still behaves the same, as far as the original lets us
 show it. Game code is every file the game program is built from.
 
+MCI 1.0 is the base version. It behaves like the original, bugs
+included, so that mods find the game they were made for. We repair
+what MCI gets wrong: where it differs from the original, crashes and
+damaged saves included. A fix for a problem the original has too, a
+convenience or an addition doesn't go into MCI 1.0, even as an option
+that is off by default. Many mods fix those problems, and a fix of ours
+could get in their way. We keep pull requests that fix the original's
+crashes open for a later version, when we can test them against mods.
+Work on memory, 64 bits and speed is welcome when the game computes the
+same with the same timing. If your change touches the game, say in the
+pull request what the original does and how you know.
+
 How much you have to show depends on the original itself:
 
 - **Exactly equal** where the original always gives the same result:
