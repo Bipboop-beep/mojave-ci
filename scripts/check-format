@@ -22,6 +22,7 @@ if not sys.flags.isolated and not getattr(sys.flags, "safe_path", False):
 
 import json
 import os
+import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
@@ -80,7 +81,8 @@ def main():
         ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True
     ).stdout.strip()
     # The rustfmt cargo fmt runs: $RUSTFMT, or else rustup's, which picks the compiler from
-    # rust-toolchain.toml at each start, so ask it once where the real one is.
+    # rust-toolchain.toml at each start, so ask it once where the real one is. Without rustup, the
+    # rustfmt on PATH, whatever its version.
     rustfmt = os.environ.get("RUSTFMT")
     if not rustfmt:
         try:
@@ -90,6 +92,8 @@ def main():
             rustfmt = which.stdout.strip() if which.returncode == 0 else "rustfmt"
         except FileNotFoundError:
             rustfmt = "rustfmt"
+        if not shutil.which(rustfmt):
+            sys.exit("rustfmt not found: install it or set RUSTFMT")
 
     found = targets(root)
     # The largest first, so that the last to finish are small.
