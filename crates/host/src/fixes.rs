@@ -20,7 +20,7 @@ pub struct Fix {
     /// Its name in the start-up line and in docs/FIXES.md.
     pub name: &'static str,
     /// The environment variable that turns only this fix on (`1`) or off (`0`) whatever the preset
-    /// says: for tests and gates. A player has the preset and [`Choice::frame_limit`].
+    /// says: for tests and gates. A player has the preset.
     pub env: &'static str,
     /// The exe addresses it registers at. Every one is in `crates/engine-core/data/overridable.tsv`,
     /// so typed code keeps calling it by address (a test here checks).
@@ -33,13 +33,7 @@ pub struct Fix {
 
 /// The fixes, in the order they are installed.
 pub static FIXES: &[Fix] = &[
-    crate::uncap::FIX,
-    crate::uncap::PHYSICS_FIX,
-    crate::uncap::SLOW_MOTION_FIX,
-    crate::uncap::MENU_FIX,
     crate::pause_backdrop_covers::FIX,
-    crate::uncap::GRAB_FIX,
-    crate::phys_blend::FIX,
     crate::mod_fit_worn::FIX,
     crate::fader_cover::FIX,
     crate::topic_index::FIX,
@@ -437,10 +431,9 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[
     crate::lod_fixes::FIX.env,
 ];
 
-/// The rows that register nothing at an exe address: the menu limit paces the uncapped step.
+/// The rows that register nothing at an exe address.
 #[cfg(test)]
 const NO_ADDRESS: &[&str] = &[
-    crate::uncap::MENU_FIX.name,
     crate::lod_fixes::FIX.name,
     SHADER_WARM.name,
     DEAD_LIGHTS.name,
@@ -596,11 +589,11 @@ impl Preset {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub preset: Preset,
-    /// Frames a second at most, 0 for no limit. Only the uncapped step reads it: the original's
-    /// own limit is its sleep, which vanilla keeps.
+    /// Frames a second at most, 0 for no limit (`iFrameLimit`). Read from the player's settings,
+    /// and nothing uses it: the original's own limit is its sleep, which every run keeps.
     pub frame_limit: u32,
-    /// Frames a second at most in a menu, 0 for no limit of its own: read by the menu frame limit
-    /// ([`crate::uncap::MENU_FIX`]), which rides on the uncapped step.
+    /// Frames a second at most in a menu, 0 for no limit of its own (`iMenuFrameLimit`): as
+    /// [`Choice::frame_limit`], read and not used.
     pub menu_frame_limit: u32,
     /// Fixes one environment variable turned on or off, by [`Fix::env`].
     overrides: Vec<(&'static str, bool)>,
@@ -1015,12 +1008,6 @@ impl Choice {
         }
     }
 
-    /// The menu frame limit the uncapped step gets: `None` when [`crate::uncap::MENU_FIX`] is off.
-    pub fn bound_menu_frame_limit(&self) -> Option<u32> {
-        self.is_on(&crate::uncap::MENU_FIX)
-            .then_some(self.menu_frame_limit)
-    }
-
     /// Whether this fix runs: its environment variable if set, else its `Fallout.ini` line
     /// (`[mojave-ci Fixes]`, not commented out), else the preset.
     pub fn is_on(&self, fix: &Fix) -> bool {
@@ -1069,7 +1056,7 @@ impl Choice {
     }
 
     /// The start-up line: what this run is, so a log (and an F12 report) says which game it
-    /// measured: the preset, the fixes on, the limits and the threads asked for ([`Choice::threads`];
+    /// measured: the preset, the fixes on and the threads asked for ([`Choice::threads`];
     /// the host's own `threads:` line says how they ran).
     pub fn describe(&self) -> String {
         let draw_refused = crate::draw_thread::refusal(self)
@@ -1084,19 +1071,8 @@ impl Choice {
                 _ => Some(f.name),
             })
             .collect();
-        let uncapped = on.contains(&crate::uncap::FIX.name);
-        let menu = match self.bound_menu_frame_limit() {
-            Some(0) if uncapped => ", menus no limit of their own".to_string(),
-            Some(n) if uncapped => format!(", menu limit {n}"),
-            _ => String::new(),
-        };
-        let limit = if self.frame_limit == 0 || !uncapped {
-            menu
-        } else {
-            format!("{menu}, frame limit {}", self.frame_limit)
-        };
         format!(
-            "Preset {}: {}{limit}; threads {}",
+            "Preset {}: {}; threads {}",
             self.preset.name(),
             if on.is_empty() {
                 "no fix on".to_string()
@@ -1132,7 +1108,6 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_LOCK_STATS",
     "NV_STAGE_TIME",
     "NV_REAL_DUMP",
-    "NV_PHYS_BLEND_LOG",
     "NV_BENCH_CALLS",
     "NV_BENCH_CALL_COUNTS",
     "NV_PROFILE",
@@ -1291,8 +1266,6 @@ fn parse_limit(value: &str, source: &str) -> Result<u32, String> {
 /// before the game's first frame (EXTENDER-HOOKS R1). Each exe address has one implementation
 /// for the whole run.
 pub fn install(e: &mut Engine, choice: &Choice) {
-    crate::uncap::set_frame_limit(choice.frame_limit);
-    crate::uncap::set_menu_frame_limit(choice.bound_menu_frame_limit());
     // The crash and leak fixes install part by part, each by its own switch.
     for fix in FIXES
         .iter()
@@ -1460,25 +1433,30 @@ pub(crate) mod tests {
         assert!(Choice::from_parts(Some("Preset=none"), no_env).is_err());
         assert!(Choice::from_parts(Some("FrameLimit=fast"), no_env).is_err());
         assert!(Choice::from_parts(None, env_of(&[("NV_FRAME_LIMIT", "-1")])).is_err());
-        assert!(Choice::from_parts(None, env_of(&[("NV_UNCAP", "yes")])).is_err());
+        assert!(Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "yes")])).is_err());
     }
 
-    /// The speed gates run the old `NV_UNCAP=1` on vanilla: only that fix, whatever else.
+    /// A fix's own variable on vanilla: only that fix, whatever else.
     #[test]
     fn one_fix_can_be_switched_alone() {
-        let choice =
-            Choice::from_parts(None, env_of(&[("NV_PRESET", "vanilla"), ("NV_UNCAP", "1")]))
-                .unwrap();
-        assert!(choice.is_on(&crate::uncap::FIX));
-        assert!(!choice.is_on(&crate::uncap::PHYSICS_FIX));
-        let choice = Choice::from_parts(None, env_of(&[("NV_UNCAP", "1")])).unwrap();
+        let choice = Choice::from_parts(
+            None,
+            env_of(&[("NV_PRESET", "vanilla"), ("NV_HALF_LOADED_MOVE", "1")]),
+        )
+        .unwrap();
+        assert!(choice.is_on(&crate::half_loaded_move::FIX));
+        assert!(!choice.is_on(&crate::grid_shift_wait::FIX));
+        let choice = Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "1")])).unwrap();
         assert_eq!(choice.preset, Preset::Vanilla);
-        assert!(choice.is_on(&crate::uncap::FIX));
-        assert!(!choice.is_on(&crate::uncap::PHYSICS_FIX));
-        let choice =
-            Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes"), ("NV_UNCAP", "0")])).unwrap();
-        assert!(!choice.is_on(&crate::uncap::FIX));
-        assert!(choice.is_on(&crate::uncap::PHYSICS_FIX));
+        assert!(choice.is_on(&crate::half_loaded_move::FIX));
+        assert!(!choice.is_on(&crate::grid_shift_wait::FIX));
+        let choice = Choice::from_parts(
+            None,
+            env_of(&[("NV_PRESET", "fixes"), ("NV_HALF_LOADED_MOVE", "0")]),
+        )
+        .unwrap();
+        assert!(!choice.is_on(&crate::half_loaded_move::FIX));
+        assert!(choice.is_on(&crate::grid_shift_wait::FIX));
     }
 
     /// The drawing thread is off in both presets; its variable turns it on (`poison` too, the variable's own
@@ -1503,7 +1481,7 @@ pub(crate) mod tests {
         let off = Choice::from_parts(None, env_of(&[("NV_DRAW_THREAD", "0")])).unwrap();
         assert!(!off.is_on(&DRAW_THREAD));
         assert!(Choice::from_parts(None, env_of(&[("NV_DRAW_THREAD", "on")])).is_err());
-        assert!(Choice::from_parts(None, env_of(&[("NV_UNCAP", "poison")])).is_err());
+        assert!(Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "poison")])).is_err());
         let line = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=1\n", &[]);
         assert!(line.is_on(&DRAW_THREAD));
         let poison = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=poison\n", &[]);
@@ -1649,7 +1627,7 @@ pub(crate) mod tests {
             let choice = Choice::from_parts(None, env_of(real)).unwrap();
             assert_eq!(choice.threads, "real", "{name}");
         }
-        let one_fix = Choice::from_parts(None, env_of(&[("NV_UNCAP", "1")])).unwrap();
+        let one_fix = Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "1")])).unwrap();
         assert_eq!(one_fix.threads, "stepped");
         let plain = Choice::from_parts(Some("Preset=fixes"), no_env).unwrap();
         assert_eq!(plain.threads, PLAY_THREADS);
@@ -1705,7 +1683,7 @@ pub(crate) mod tests {
             let choice = Choice::from_parts(None, env_of(named)).unwrap();
             assert!(choice.render_thread, "{name}");
         }
-        let one_fix = Choice::from_parts(None, env_of(&[("NV_UNCAP", "1")])).unwrap();
+        let one_fix = Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "1")])).unwrap();
         assert!(!one_fix.render_thread);
         assert!(!Choice::vanilla().render_thread);
     }
@@ -1778,71 +1756,34 @@ pub(crate) mod tests {
         assert_eq!(choice.preset, Preset::Fixes);
     }
 
-    /// Menus at 120 unless the file or the environment says otherwise; its own switch turns it off,
-    /// and vanilla binds nothing.
+    /// Menus at 120 unless the file or the environment says otherwise; the start-up line names
+    /// neither limit, since nothing uses them.
     #[test]
-    fn the_menu_frame_limit_and_its_switch() {
+    fn the_menu_frame_limit_is_read() {
         let limit = |text: Option<&str>, pairs: &'static [(&'static str, &'static str)]| {
             Choice::from_parts(text, env_of(pairs))
                 .unwrap()
-                .bound_menu_frame_limit()
+                .menu_frame_limit
         };
-        assert_eq!(limit(None, &[]), Some(DEFAULT_MENU_FRAME_LIMIT));
-        assert_eq!(limit(Some("MenuFrameLimit=60\n"), &[]), Some(60));
-        assert_eq!(limit(Some("menuframelimit = 0\n"), &[]), Some(0));
-        assert_eq!(limit(Some("MenuFrameLimit=\n"), &[]), Some(120));
+        assert_eq!(limit(None, &[]), DEFAULT_MENU_FRAME_LIMIT);
+        assert_eq!(limit(Some("MenuFrameLimit=60\n"), &[]), 60);
+        assert_eq!(limit(Some("menuframelimit = 0\n"), &[]), 0);
+        assert_eq!(limit(Some("MenuFrameLimit=\n"), &[]), 120);
         assert_eq!(
             limit(Some("MenuFrameLimit=60\n"), &[("NV_MENU_FRAME_LIMIT", "0")]),
-            Some(0)
+            0
         );
         assert_eq!(
             limit(
                 Some("MenuFrameLimit=fast\n"),
                 &[("NV_MENU_FRAME_LIMIT", "90")]
             ),
-            Some(90)
+            90
         );
         assert!(Choice::from_parts(Some("MenuFrameLimit=fast\n"), no_env).is_err());
         assert!(Choice::from_parts(None, env_of(&[("NV_MENU_FRAME_LIMIT", "-1")])).is_err());
-        // Vanilla and the row's own switch: nothing bound, and the uncapped step stays.
-        assert_eq!(Choice::vanilla().bound_menu_frame_limit(), None);
-        assert_eq!(
-            limit(Some("Preset=vanilla\nMenuFrameLimit=60\n"), &[]),
-            None
-        );
-        let choice = Choice::from_parts(
-            None,
-            env_of(&[("NV_PRESET", "fixes"), ("NV_MENU_CAP", "0")]),
-        )
-        .unwrap();
-        assert_eq!(choice.bound_menu_frame_limit(), None);
-        assert!(choice.is_on(&crate::uncap::FIX));
-        assert!(!choice.describe().contains("menu"), "{}", choice.describe());
-        // The start-up line says it, and says nothing when the uncapped step is off.
         let line = Choice::from_parts(None, no_env).unwrap().describe();
-        assert!(
-            line.ends_with(&format!(", menu limit 120; threads {PLAY_THREADS}")),
-            "{line}"
-        );
-        let line = Choice::from_parts(None, env_of(&[("NV_PRESET", "fixes"), ("NV_UNCAP", "0")]))
-            .unwrap()
-            .describe();
-        assert!(!line.contains("menu limit"), "{line}");
-    }
-
-    /// The fixes preset turns the dragged-body row on; vanilla and its own switch leave it off.
-    #[test]
-    fn the_grab_row_follows_the_preset_and_its_switch() {
-        let fixes = Choice::from_parts(None, no_env).unwrap();
-        assert!(fixes.is_on(&crate::uncap::GRAB_FIX));
-        assert!(!Choice::vanilla().is_on(&crate::uncap::GRAB_FIX));
-        let off = Choice::from_parts(
-            None,
-            env_of(&[("NV_PRESET", "fixes"), ("NV_GRAB_PUSH", "0")]),
-        )
-        .unwrap();
-        assert!(!off.is_on(&crate::uncap::GRAB_FIX));
-        assert!(off.is_on(&crate::uncap::FIX));
+        assert!(!line.contains("limit"), "{line}");
     }
 
     #[test]
@@ -1856,7 +1797,7 @@ pub(crate) mod tests {
         let line = choice.describe();
         assert!(line.starts_with("Preset fixes: "), "{line}");
         assert!(
-            line.ends_with(&format!(", frame limit 90; threads {PLAY_THREADS}")),
+            line.ends_with(&format!("; threads {PLAY_THREADS}")) && !line.contains("limit"),
             "{line}"
         );
     }
@@ -1964,7 +1905,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// Vanilla binds nothing and the original's sleep stays; the fixes preset's step doesn't sleep.
+    /// The game's own frame step runs in both presets, with the original's sleep.
     #[test]
     fn the_timer_step_in_both_modes() {
         use engine::units::bscore::bstimer::BSTimer;
@@ -1995,8 +1936,7 @@ pub(crate) mod tests {
         };
         assert_eq!(run(&Choice::vanilla()), (vec![6], 0.01));
         let fixes = Choice::from_parts(None, no_env).unwrap();
-        // The first step answers as the original (10 ms); no real sleep, a pass for the other threads.
-        assert_eq!(run(&fixes), (vec![0], 0.01));
+        assert_eq!(run(&fixes), (vec![6], 0.01));
     }
 
     const PLAYER_INI: &str = "[General]\nsLanguage=ENGLISH\n\
@@ -2123,10 +2063,18 @@ pub(crate) mod tests {
             "{repeatable}"
         );
         // A test's variable is unset for play; a fix's line takes the variable's value.
-        let two = note(&[("NV_SETTINGS", "x"), ("NV_PROFILE", "x"), ("NV_UNCAP", "0")]).unwrap();
-        assert!(two.contains("because of NV_PROFILE, NV_UNCAP:"), "{two}");
+        let two = note(&[
+            ("NV_SETTINGS", "x"),
+            ("NV_PROFILE", "x"),
+            ("NV_HALF_LOADED_MOVE", "0"),
+        ])
+        .unwrap();
         assert!(
-            two.contains("set bUncap=0 in Fallout.ini's [mojave-ci Fixes]"),
+            two.contains("because of NV_PROFILE, NV_HALF_LOADED_MOVE:"),
+            "{two}"
+        );
+        assert!(
+            two.contains("set bHalfLoadedMove=0 in Fallout.ini's [mojave-ci Fixes]"),
             "{two}"
         );
         assert!(two.ends_with(" For play, unset NV_PROFILE."), "{two}");
@@ -2774,7 +2722,7 @@ bSunShadowsCharacters=0
             }
         }
         // A fix's own variable, and the viewer's test command line.
-        let one_fix = with_ini(None, PLAYER_INI, &[("NV_UNCAP", "1")]);
+        let one_fix = with_ini(None, PLAYER_INI, &[("NV_HALF_LOADED_MOVE", "1")]);
         assert_eq!(one_fix.borderless, None);
         let marked = Choice::build(None, None, env_of(launcher), true).unwrap();
         assert_eq!(marked.borderless, None);
@@ -2813,7 +2761,7 @@ bSunShadowsCharacters=0
     /// alone, under either preset; the fix's variable beats the line.
     #[test]
     fn a_fix_line_overrides_its_row_only_when_uncommented() {
-        let commented = "[mojave-ci Fixes]\n;bGrabPush=0\n;bUncap=1\n";
+        let commented = "[mojave-ci Fixes]\n;bScriptsAfterAITasks=0\n;bHalfLoadedMove=1\n";
         let choice = with_ini(None, commented, &[]);
         assert!(FIXES
             .iter()
@@ -2822,32 +2770,32 @@ bSunShadowsCharacters=0
         let choice = with_ini(None, &vanilla, &[]);
         assert!(FIXES.iter().all(|f| !choice.is_on(f)));
 
-        let off = with_ini(None, "[mojave-ci Fixes]\nbGrabPush=0\n", &[]);
-        assert!(!off.is_on(&crate::uncap::GRAB_FIX));
-        assert!(off.is_on(&crate::uncap::FIX));
+        let off = with_ini(None, "[mojave-ci Fixes]\nbScriptsAfterAITasks=0\n", &[]);
+        assert!(!off.is_on(&SCRIPTS_AFTER_AI_TASKS));
+        assert!(off.is_on(&crate::half_loaded_move::FIX));
         assert_eq!(off.preset, Preset::Fixes, "a player's line is not a test");
         assert_eq!(off.threads, PLAY_THREADS);
         let on = with_ini(
             None,
-            "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Fixes]\nbUncap=1\n",
+            "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Fixes]\nbHalfLoadedMove=1\n",
             &[],
         );
-        assert!(on.is_on(&crate::uncap::FIX));
-        assert!(!on.is_on(&crate::uncap::PHYSICS_FIX));
+        assert!(on.is_on(&crate::half_loaded_move::FIX));
+        assert!(!on.is_on(&crate::grid_shift_wait::FIX));
         // The variable wins over the line (it also makes the run a test, which then names its
         // preset).
         let pinned = with_ini(
             None,
-            "[mojave-ci Fixes]\nbGrabPush=0\n",
-            &[("NV_PRESET", "fixes"), ("NV_GRAB_PUSH", "1")],
+            "[mojave-ci Fixes]\nbScriptsAfterAITasks=0\n",
+            &[("NV_PRESET", "fixes"), ("NV_SCRIPTS_AFTER_AI_TASKS", "1")],
         );
-        assert!(pinned.is_on(&crate::uncap::GRAB_FIX));
+        assert!(pinned.is_on(&SCRIPTS_AFTER_AI_TASKS));
         // A value it can't use: the preset decides and the one log line names it.
-        let bad = with_ini(None, "[mojave-ci Fixes]\nbGrabPush=off\n", &[]);
-        assert!(bad.is_on(&crate::uncap::GRAB_FIX));
+        let bad = with_ini(None, "[mojave-ci Fixes]\nbScriptsAfterAITasks=off\n", &[]);
+        assert!(bad.is_on(&SCRIPTS_AFTER_AI_TASKS));
         assert_eq!(
             bad.ini_note.as_deref(),
-            Some("Fallout.ini's MCI settings: not used, the default instead: bGrabPush=off")
+            Some("Fallout.ini's MCI settings: not used, the default instead: bScriptsAfterAITasks=off")
         );
     }
 
@@ -2855,7 +2803,8 @@ bSunShadowsCharacters=0
     /// with no file at all, whatever the file says (a fix line included).
     #[test]
     fn a_test_run_ignores_the_players_fallout_ini() {
-        let ini = format!("{PLAYER_INI}[mojave-ci Fixes]\nbUncap=1\nbGrabPush=1\n");
+        let ini =
+            format!("{PLAYER_INI}[mojave-ci Fixes]\nbHalfLoadedMove=1\nbScriptsAfterAITasks=1\n");
         for name in TEST_VARIABLES {
             for pairs in [
                 vec![(*name, "x")],
@@ -2869,16 +2818,16 @@ bSunShadowsCharacters=0
             }
         }
         // A single fix's variable makes a test too.
-        let with = with_ini(None, &ini, &[("NV_UNCAP", "1")]);
+        let with = with_ini(None, &ini, &[("NV_HALF_LOADED_MOVE", "1")]);
         assert_eq!(with.preset, Preset::Vanilla);
-        assert!(!with.is_on(&crate::uncap::GRAB_FIX));
+        assert!(!with.is_on(&SCRIPTS_AFTER_AI_TASKS));
         assert_eq!(with.frame_limit, 0);
         assert_eq!(with.threads, "stepped");
         // The launcher's own variables don't.
         let play = with_ini(None, &ini, &[("NV_SAVE_OUT", "x"), ("NV_D3D9", "real")]);
         assert_eq!(play.preset, Preset::Vanilla);
         assert_eq!(play.frame_limit, 90);
-        assert!(play.is_on(&crate::uncap::FIX));
+        assert!(play.is_on(&crate::half_loaded_move::FIX));
     }
 
     /// The file is read where the run's Documents are; a missing or unreadable one is passed

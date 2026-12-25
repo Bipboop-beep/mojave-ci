@@ -139,8 +139,8 @@ Updated 2026-12-26. The original is the game's own program,
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
 (`NV_PRESET=vanilla`). A normal start turns most of them on. Some of
-them change gameplay, such as the uncapped frame rate, and none of them
-is compared here. None of this runs automatically. A person with a copy
+them change what a player sees, such as how soon far objects appear, and
+none of them is compared here. None of this runs automatically. A person with a copy
 of the game runs each comparison, and CI only checks that a record of
 the run is committed.
 

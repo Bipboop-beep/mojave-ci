@@ -52,7 +52,6 @@ pub const TEST_SWITCHES: &[&str] = &[
     "NV_LOCK_STATS",
     "NV_STAGE_TIME",
     "NV_REAL_DUMP",
-    "NV_PHYS_BLEND_LOG",
     "NV_BENCH_CALLS",
     "NV_BENCH_CALL_COUNTS",
     "NV_PROFILE",
@@ -867,11 +866,14 @@ mod tests {
             assert_eq!(ini_value(out, section, key), Some(want), "{key}");
         }
         assert_eq!(
-            ini_value(out, "mojave-ci Fixes", "bUncap"),
+            ini_value(out, "mojave-ci Fixes", "bHalfLoadedMove"),
             None,
             "commented"
         );
-        assert!(out.contains("\r\n;bUncap=1\r\n") && out.contains("; Each fix follows sPreset."));
+        assert!(
+            out.contains("\r\n;bHalfLoadedMove=1\r\n")
+                && out.contains("; Each fix follows sPreset.")
+        );
         assert_eq!(
             with_sections(out).unwrap().text,
             *out,
@@ -948,10 +950,10 @@ mod tests {
             "[A]\r\nx=1\r\n[mojave-ci Display]\r\n; note\r\n  bBorderless =1\r\n[B]\r\nbBorderless=7\r\n"
         );
         // A commented line of that section becomes the key.
-        let ini = "[mojave-ci Fixes]\n; Uncapped.\n;bUncap=1\n";
+        let ini = "[mojave-ci Fixes]\n; Half-loaded.\n;bHalfLoadedMove=1\n";
         assert_eq!(
-            set_key(ini, "mojave-ci Fixes", "bUncap", "0"),
-            "[mojave-ci Fixes]\n; Uncapped.\nbUncap=0\n"
+            set_key(ini, "mojave-ci Fixes", "bHalfLoadedMove", "0"),
+            "[mojave-ci Fixes]\n; Half-loaded.\nbHalfLoadedMove=0\n"
         );
         // Missing key: under the heading; missing section: at the end, in the file's line ends.
         assert_eq!(
@@ -973,34 +975,43 @@ mod tests {
     /// the name, a key of another name and every other byte stay, and the game then reads no value.
     #[test]
     fn a_key_unset_is_the_generated_note_again() {
-        let ini = "[mojave-ci Fixes]\r\n; Uncapped.\r\n  BUNCAP = 0 \r\nbGrabPush=0\r\nbUncap=1\r\n[A]\r\nbUncap=0\r\n[mojave-ci fixes]\r\nbUncap=0";
-        let out = unset_key(ini, "MOJAVE-CI FIXES", "bUncap", "1");
+        let ini = "[mojave-ci Fixes]\r\n; Half-loaded.\r\n  BHALFLOADEDMOVE = 0 \r\nbScriptsAfterAITasks=0\r\nbHalfLoadedMove=1\r\n[A]\r\nbHalfLoadedMove=0\r\n[mojave-ci fixes]\r\nbHalfLoadedMove=0";
+        let out = unset_key(ini, "MOJAVE-CI FIXES", "bHalfLoadedMove", "1");
         assert_eq!(
             out,
-            "[mojave-ci Fixes]\r\n; Uncapped.\r\n;bUncap=1\r\nbGrabPush=0\r\n;bUncap=1\r\n[A]\r\nbUncap=0\r\n[mojave-ci fixes]\r\nbUncap=0"
+            "[mojave-ci Fixes]\r\n; Half-loaded.\r\n;bHalfLoadedMove=1\r\nbScriptsAfterAITasks=0\r\n;bHalfLoadedMove=1\r\n[A]\r\nbHalfLoadedMove=0\r\n[mojave-ci fixes]\r\nbHalfLoadedMove=0"
         );
-        assert_eq!(ini_value(&out, "mojave-ci Fixes", "bUncap"), None);
-        assert_eq!(ini_value(&out, "mojave-ci Fixes", "bGrabPush"), Some("0"));
+        assert_eq!(ini_value(&out, "mojave-ci Fixes", "bHalfLoadedMove"), None);
+        assert_eq!(
+            ini_value(&out, "mojave-ci Fixes", "bScriptsAfterAITasks"),
+            Some("0")
+        );
         // Set again, the note becomes the key once more.
-        let again = set_key(&out, "mojave-ci Fixes", "bUncap", "0");
-        assert_eq!(ini_value(&again, "mojave-ci Fixes", "bUncap"), Some("0"));
+        let again = set_key(&out, "mojave-ci Fixes", "bHalfLoadedMove", "0");
+        assert_eq!(
+            ini_value(&again, "mojave-ci Fixes", "bHalfLoadedMove"),
+            Some("0")
+        );
         // Nothing to unset: the text as it was (a note, another section, no section, a lone CR).
         for text in [
-            "[mojave-ci Fixes]\n;bUncap=1\n",
-            "[A]\nbUncap=0\n",
+            "[mojave-ci Fixes]\n;bHalfLoadedMove=1\n",
+            "[A]\nbHalfLoadedMove=0\n",
             "",
-            "[mojave-ci Fixes]\rbGrabPush=0\r",
+            "[mojave-ci Fixes]\rbScriptsAfterAITasks=0\r",
         ] {
-            assert_eq!(unset_key(text, "mojave-ci Fixes", "bUncap", "1"), text);
+            assert_eq!(
+                unset_key(text, "mojave-ci Fixes", "bHalfLoadedMove", "1"),
+                text
+            );
         }
         assert_eq!(
             unset_key(
-                "[mojave-ci Fixes]\rbUncap=0\rx=1",
+                "[mojave-ci Fixes]\rbHalfLoadedMove=0\rx=1",
                 "mojave-ci Fixes",
-                "bUncap",
+                "bHalfLoadedMove",
                 "1"
             ),
-            "[mojave-ci Fixes]\r;bUncap=1\rx=1"
+            "[mojave-ci Fixes]\r;bHalfLoadedMove=1\rx=1"
         );
     }
 
@@ -1085,7 +1096,7 @@ mod tests {
         let seeded = with_sections(MADE_UP).unwrap();
         let fresh = seeded.text;
         let settings = Settings::parse(
-            "Borderless=1\nPreset=vanilla\nFrameLimit=90\nMenuFrameLimit=\nVSync=Off\nNV_THREADS=stepped\nNV_RENDER_THREAD=0\nNV_UNCAP=0\nNV_TRACE_LIST=x\nNV_FIXES=vnv\nResolution=1920x1080\n",
+            "Borderless=1\nPreset=vanilla\nFrameLimit=90\nMenuFrameLimit=\nVSync=Off\nNV_THREADS=stepped\nNV_RENDER_THREAD=0\nNV_HALF_LOADED_MOVE=0\nNV_TRACE_LIST=x\nNV_FIXES=vnv\nResolution=1920x1080\n",
         );
         let (out, unused) = apply_choices(&fresh, Some(&settings));
         let get = |s: &str, k: &str| ini_value(&out, s, k);
@@ -1095,9 +1106,9 @@ mod tests {
         assert_eq!(get("mojave-ci Display", "iMenuFrameLimit"), Some("120"));
         assert_eq!(get("mojave-ci Threads", "bSteppedThreads"), Some("1"));
         assert_eq!(get("mojave-ci Threads", "bRenderThread"), Some("0"));
-        assert_eq!(get("mojave-ci Fixes", "bUncap"), Some("0"));
+        assert_eq!(get("mojave-ci Fixes", "bHalfLoadedMove"), Some("0"));
         assert_eq!(
-            get("mojave-ci Fixes", "bMenuCap"),
+            get("mojave-ci Fixes", "bScriptsAfterAITasks"),
             None,
             "other fixes stay commented"
         );
@@ -1154,17 +1165,23 @@ mod tests {
         // note again (any case of the word); another fix's key stays, and a key outside the fixes
         // takes no such word.
         let held = set_key(
-            &set_key(&fresh, FIXES_SECTION, "bUncap", "0"),
+            &set_key(&fresh, FIXES_SECTION, "bHalfLoadedMove", "0"),
             FIXES_SECTION,
-            "bGrabPush",
+            "bScriptsAfterAITasks",
             "0",
         );
-        let back = "NV_UNCAP=Preset\nNV_AO=preset\n";
+        let back = "NV_HALF_LOADED_MOVE=Preset\nNV_AO=preset\n";
         let (out, unused) = apply_choices(&held, Some(&Settings::parse(back)));
-        assert_eq!(out, set_key(&fresh, FIXES_SECTION, "bGrabPush", "0"));
-        assert_eq!(ini_value(&out, FIXES_SECTION, "bUncap"), None);
+        assert_eq!(
+            out,
+            set_key(&fresh, FIXES_SECTION, "bScriptsAfterAITasks", "0")
+        );
+        assert_eq!(ini_value(&out, FIXES_SECTION, "bHalfLoadedMove"), None);
         assert_eq!(unused, ["NV_AO"]);
-        let (same, _) = apply_choices(&fresh, Some(&Settings::parse("NV_UNCAP=preset\n")));
+        let (same, _) = apply_choices(
+            &fresh,
+            Some(&Settings::parse("NV_HALF_LOADED_MOVE=preset\n")),
+        );
         assert_eq!(
             same, fresh,
             "a key that follows the preset already: nothing changes"
@@ -1236,7 +1253,7 @@ mod tests {
         };
         let wide = "\u{ff}\u{fe}[\0G\0e\0n\0e\0r\0a\0l\0]\0";
         let settings = Settings::parse(
-            "Borderless=0\nPreset=vanilla\nFrameLimit=60\nNV_THREADS=stepped\nNV_UNCAP=0\n",
+            "Borderless=0\nPreset=vanilla\nFrameLimit=60\nNV_THREADS=stepped\nNV_HALF_LOADED_MOVE=0\n",
         );
         for text in [wide, "", "[General]\r\nx=1\r\n"] {
             let play = switches(text, Some(&settings), |name| name == "NV_PRESET");
@@ -1292,7 +1309,9 @@ mod tests {
         });
         assert_eq!(test.test, Some("NV_SHOT"));
         assert_eq!(test.kept, ["NV_THREADS"]);
-        assert!(test.passed.contains(&("NV_UNCAP", "0".to_string())));
+        assert!(test
+            .passed
+            .contains(&("NV_HALF_LOADED_MOVE", "0".to_string())));
         assert!(!test.passed.iter().any(|(n, _)| *n == "NV_THREADS"));
     }
 
@@ -1361,7 +1380,7 @@ mod tests {
     /// passes the file's choices on and leaves what was set before as it is.
     #[test]
     fn the_games_variables_follow_the_file_only_in_a_test() {
-        let ini = "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Display]\nbBorderless=0\niFrameLimit=90\niMenuFrameLimit=bad\nfAmbientOcclusionStrength=0.9\n[mojave-ci Threads]\nbSteppedThreads=1\n[mojave-ci Fixes]\n;bUncap=1\nbGrabPush=0\nbTopicIndex=2\n";
+        let ini = "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Display]\nbBorderless=0\niFrameLimit=90\niMenuFrameLimit=bad\nfAmbientOcclusionStrength=0.9\n[mojave-ci Threads]\nbSteppedThreads=1\n[mojave-ci Fixes]\n;bHalfLoadedMove=1\nbScriptsAfterAITasks=0\nbTopicIndex=2\n";
         let fourteen = [
             "NV_PRESET",
             "NV_BORDERLESS",
@@ -1422,7 +1441,7 @@ mod tests {
                 ("NV_THREADS", "stepped"),
                 ("NV_RENDER_THREAD", "1"),
                 ("NV_NOT_BACKGROUND", "1"),
-                ("NV_GRAB_PUSH", "0"),
+                ("NV_SCRIPTS_AFTER_AI_TASKS", "0"),
             ])
         );
         // A file that says nothing: a play run's values, so the test plays like the player's game.
@@ -1449,9 +1468,14 @@ mod tests {
         );
         // A fix's own variable makes a test too; what was set before the start is kept, not
         // passed and not taken out.
-        let set = ["NV_UNCAP", "NV_PRESET", "NV_THREADS", "NV_GRAB_PUSH"];
+        let set = [
+            "NV_HALF_LOADED_MOVE",
+            "NV_PRESET",
+            "NV_THREADS",
+            "NV_SCRIPTS_AFTER_AI_TASKS",
+        ];
         let pinned = switches(ini, None, |name| set.contains(&name));
-        assert_eq!(pinned.test, Some("NV_UNCAP"));
+        assert_eq!(pinned.test, Some("NV_HALF_LOADED_MOVE"));
         assert_eq!(pinned.kept, ["NV_PRESET", "NV_THREADS"]);
         assert!(pinned.removed.is_empty());
         assert_eq!(

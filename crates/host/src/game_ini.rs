@@ -572,14 +572,14 @@ mod tests {
     fn unknown_keys_pass_and_bad_values_fall_back() {
         let text = "[mojave-ci General]\nsPreset=Vanilla\nsSomethingNew=1\n\
                     [mojave-ci Display]\niFrameLimit=fast\nbBorderless=yes\niMenuFrameLimit=\n\
-                    [mojave-ci Fixes]\n;bUncap=0\nbGrabPush=0\nbTopicIndex=2\n\
+                    [mojave-ci Fixes]\n;bHalfLoadedMove=0\nbScriptsAfterAITasks=0\nbTopicIndex=2\n\
                     [General]\nbUseThreadedAI=1\n";
         let keys = Keys::read(text);
         assert_eq!(keys.preset, Some(Preset::Vanilla));
         assert_eq!(keys.frame_limit, None);
         assert_eq!(keys.borderless, None);
         assert_eq!(keys.menu_frame_limit, None);
-        assert_eq!(keys.fixes, [("NV_GRAB_PUSH", false)]);
+        assert_eq!(keys.fixes, [("NV_SCRIPTS_AFTER_AI_TASKS", false)]);
         assert_eq!(
             keys.bad_line().unwrap(),
             "Fallout.ini's MCI settings: not used, the default instead: \

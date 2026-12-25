@@ -2697,7 +2697,10 @@ mod tests {
                 get("mojave-ci Display", "bBorderless").as_deref(),
                 Some("1")
             );
-            assert!(ini.contains("\r\n;bUncap=1\r\n"), "the fix lines too");
+            assert!(
+                ini.contains("\r\n;bHalfLoadedMove=1\r\n"),
+                "the fix lines too"
+            );
             assert!(files.prefs(profile).contains("bFull Screen=0"));
         }
         assert!(!files.package.settings.exists());
@@ -3039,7 +3042,7 @@ mod tests {
         let ini = text_of(&our_block("\r\n"))
             .replace("sPreset=fixes", "sPreset=vanilla")
             .replace("iFrameLimit=0", "iFrameLimit=90")
-            .replace(";bGrabPush=1", "bGrabPush=0");
+            .replace(";bScriptsAfterAITasks=1", "bScriptsAfterAITasks=0");
         let envs = |command: &Command| -> Vec<(String, Option<String>)> {
             command
                 .get_envs()
@@ -3085,7 +3088,7 @@ mod tests {
             ("NV_DRAW_ITEMS", "0"),
             ("NV_RENDER_THREAD", "1"),
             ("NV_NOT_BACKGROUND", "1"),
-            ("NV_GRAB_PUSH", "0"),
+            ("NV_SCRIPTS_AFTER_AI_TASKS", "0"),
         ]
         .iter()
         .map(|(n, v)| (n.to_string(), Some(v.to_string())))

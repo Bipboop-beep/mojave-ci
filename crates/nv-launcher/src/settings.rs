@@ -191,14 +191,8 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bSunLightFromSky", "Shadows follow the sun and moon", "Shadows point away from the sun by day and the moon by night. Off: the original's sun light, low from the north."),
     ("bSunShadowsCharacters", "Characters' sun shadows", "You (in third person), people, creatures and bodies cast sun and moon shadows that move with them, in place of the game's own."),
     ("bNotBackground", "Full speed in the background", "Windows does not slow the game down while its window is not the active one. Off: Windows decides, saving power and heat."),
-    ("bUncap", "Uncapped frame rate", "Frames are not held to the original game's pace. Frame rate limit sets the most frames a second."),
-    ("bHighFrameRateLanding", "Landing at high frame rates", "At high frame rates, when you land while standing still you fall as far as at 60 frames a second."),
-    ("bHighFrameRateSlowMotion", "Slow motion at high frame rates", "Slow motion, as in V.A.T.S., comes on and goes off in the same time at any frame rate."),
-    ("bMenuCap", "Menus use their own limit", "Menus run at most at Frame rate limit in menus; loading screens are not limited."),
     ("bPauseBackdropCovers", "Full-screen pause backdrop", "The pause menu's dark backdrop covers the whole screen on screens wider than 16:9, instead of stopping short of both edges."),
     ("bQuitAudioStop", "Quitting with threaded audio", "Quitting no longer hangs when the game's sound runs on its own thread, as Tale of Two Wastelands sets it up."),
-    ("bGrabPush", "Dragging at high frame rates", "Something you hold and drag is pulled as it is at 60 frames a second, whatever the frame rate."),
-    ("bPhysicsBlend", "Smooth moving objects", "Dropped and thrown items, falling bodies and debris move smoothly instead of freezing on some frames."),
     ("bModFitWorn", "Safe weapon mod fitting", "Fitting a weapon mod can no longer stop the game when the menu closes."),
     ("bFaderCover", "Full-screen fades on ultrawide", "Fades to and from black (loads and doors) cover the whole screen on screens wider than 16:9, instead of a black box in the middle."),
     ("bTopicIndex", "Faster loads with dialogue mods", "The game finds where a dialogue line belongs without searching every topic: the same dialogue, faster loads with dialogue mods."),
@@ -250,7 +244,7 @@ fn without_note(value: &str) -> &str {
     value.split(" (").next().unwrap_or(value)
 }
 
-/// Whether a word names a key or a value (`bUncap`, `iFrameLimit`, `NV_UNCAP`, `x=1`): never in
+/// Whether a word names a key or a value (`bIOWait`, `iFrameLimit`, `NV_IO_WAIT`, `x=1`): never in
 /// a text a player reads.
 fn is_jargon(word: &str) -> bool {
     let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '=');
@@ -304,7 +298,7 @@ fn plain_of(note: &str) -> String {
     }
 }
 
-/// The name a note starts with (`Uncapped frame rate: ...`), without a part in brackets (`Cell
+/// The name a note starts with (`Thread heap: ...`), without a part in brackets (`Cell
 /// borders in steps (off in every preset until checked): ...`); none for a note that says what a value
 /// does (`1 = ...`) or has no name.
 fn name_in(note: &str) -> Option<&str> {
@@ -390,16 +384,11 @@ fn labels() -> &'static [String] {
 }
 
 /// Rows that do something only while another row has one value: the row's key, the other row's
-/// key (one of the twelve's, or a table row's) and the value it must show. The frame rate limits
-/// and the menus' limit are read only by the uncapped step (host `fixes::Choice::frame_limit`,
-/// `uncap::MENU_FIX`); the new lighting is drawn by the
-/// game's own renderer only, its strength and the sun rows used only with their switch on (host
-/// `fixes::Choice`); the shaders are made ready by the real Direct3D 9 renderer only.
-const NEEDS: [(&str, &str, &str); 13] = [
-    ("iFrameLimit", "bUncap", "On"),
-    ("iMenuFrameLimit", "bUncap", "On"),
-    ("iMenuFrameLimit", "bMenuCap", "On"),
-    ("bMenuCap", "bUncap", "On"),
+/// key (one of the twelve's, or a table row's) and the value it must show. The new lighting is
+/// drawn by the game's own renderer only, its strength and the sun rows used only with their
+/// switch on (host `fixes::Choice`); the shaders are made ready by the real Direct3D 9 renderer
+/// only.
+const NEEDS: [(&str, &str, &str); 9] = [
     ("bShaderWarm", "sRenderer", DIRECT3D_9),
     ("bAmbientOcclusion", "sRenderer", OWN_RENDERER),
     ("fAmbientOcclusionStrength", "sRenderer", OWN_RENDERER),
@@ -464,7 +453,7 @@ impl Row {
     }
 
     /// Why the row does nothing with `files`, when it does nothing: the first row of [`NEEDS`]
-    /// that does not show the value it needs ("Does nothing while Uncapped frame rate is Off.").
+    /// that does not show the value it needs ("Does nothing while Sun shadows is Off.").
     pub fn idle_in(self, files: &Files) -> Option<String> {
         let key = self.key()?;
         NEEDS
@@ -1365,61 +1354,61 @@ mod tests {
     /// `Choice::is_on` takes the line first), and the choices screen's first line says which.
     #[test]
     fn a_fix_row_follows_the_preset_until_chosen_here() {
-        let uncap = row("bUncap");
+        let half_loaded = row("bHalfLoadedMove");
         let fixes = generated("fixes");
         let vanilla = generated("vanilla");
-        assert_eq!(uncap.current(&fixes), "On");
-        assert_eq!(uncap.current(&vanilla), "Off");
-        assert_eq!(uncap.now_line(&fixes), "Now: On, from Game fixes");
-        let off = uncap.apply(&fixes, "Off");
+        assert_eq!(half_loaded.current(&fixes), "On");
+        assert_eq!(half_loaded.current(&vanilla), "Off");
+        assert_eq!(half_loaded.now_line(&fixes), "Now: On, from Game fixes");
+        let off = half_loaded.apply(&fixes, "Off");
         assert_eq!(
-            uncap.now_line(&off),
+            half_loaded.now_line(&off),
             "Now: Off, chosen here. Choose On to follow Game fixes."
         );
         // The preset changed afterwards: the choice made here stays.
         let off_vanilla = Row::GameFixes.apply(&off, "Vanilla (the original game)");
-        assert_eq!(uncap.current(&off_vanilla), "Off");
+        assert_eq!(half_loaded.current(&off_vanilla), "Off");
         assert_eq!(
-            uncap.now_line(&off_vanilla),
+            half_loaded.now_line(&off_vanilla),
             "Now: Off, chosen here. Choose Off to follow Game fixes."
         );
         // Choosing Off there, the value it shows and the one Vanilla gives, hands it back: the
         // generated note again, so the next preset change moves it.
-        let back = uncap.apply(&off_vanilla, "Off");
+        let back = half_loaded.apply(&off_vanilla, "Off");
         assert_eq!(back, vanilla, "the generated note again");
-        assert_eq!(uncap.now_line(&back), "Now: Off, from Game fixes");
+        assert_eq!(half_loaded.now_line(&back), "Now: Off, from Game fixes");
         let fixes_again = Row::GameFixes.apply(&back, "Fixes (recommended)");
         assert_eq!(fixes_again, fixes);
-        assert_eq!(uncap.current(&fixes_again), "On");
-        let on_vanilla = uncap.apply(&vanilla, "On");
+        assert_eq!(half_loaded.current(&fixes_again), "On");
+        let on_vanilla = half_loaded.apply(&vanilla, "On");
         assert_eq!(
-            uncap.now_line(&on_vanilla),
+            half_loaded.now_line(&on_vanilla),
             "Now: On, chosen here. Choose Off to follow Game fixes."
         );
         let on_fixes = Row::GameFixes.apply(&on_vanilla, "Fixes (recommended)");
-        assert_eq!(uncap.current(&on_fixes), "On");
+        assert_eq!(half_loaded.current(&on_fixes), "On");
         assert_eq!(
-            uncap.now_line(&on_fixes),
+            half_loaded.now_line(&on_fixes),
             "Now: On, chosen here. Choose On to follow Game fixes."
         );
         assert_eq!(
-            uncap.apply(&on_fixes, "On"),
+            half_loaded.apply(&on_fixes, "On"),
             fixes,
             "handed back under Fixes too"
         );
         // A line that is not the preset's value, chosen again, stays as it is.
-        assert_eq!(uncap.apply(&off, "Off"), off);
+        assert_eq!(half_loaded.apply(&off, "Off"), off);
         // The preset's word in any case, as the host reads it.
         let shouted = files("[mojave-ci General]\r\nsPreset=VANILLA\r\n", "");
-        assert_eq!(uncap.current(&shouted), "Off");
+        assert_eq!(half_loaded.current(&shouted), "Off");
         // A line the game cannot use (2, empty, a word) is no choice: the preset's value.
         for bad in ["2", "", "yes"] {
             let f = files(
-                &format!("[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Fixes]\r\nbUncap={bad}\r\n"),
+                &format!("[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Fixes]\r\nbHalfLoadedMove={bad}\r\n"),
                 "",
             );
-            assert_eq!(uncap.current(&f), "Off", "{bad:?}");
-            assert_eq!(uncap.chosen_here(&f), None);
+            assert_eq!(half_loaded.current(&f), "Off", "{bad:?}");
+            assert_eq!(half_loaded.chosen_here(&f), None);
         }
         // A row off in every preset (the table's 0) is off with either.
         let havok = row("bHavokRefCounts");
@@ -1500,28 +1489,11 @@ mod tests {
     }
 
     /// A row that works only with another says so on its first line while that one does not
-    /// have its value: the frame rate limits and the menus' own without the uncapped frame rate,
-    /// the new lighting with Direct3D 9 (on Windows), the
+    /// have its value: the new lighting's strength without it or with Direct3D 9 (on Windows), the
     /// shaders made ready with Vulkan; with the other row's value, nothing is said.
     #[test]
     fn a_row_that_needs_another_says_so() {
         let fixes = generated("fixes");
-        let uncap_off = row("bUncap").apply(&fixes, "Off");
-        let menu = row("bMenuCap");
-        assert_eq!(menu.idle_in(&fixes), None);
-        assert_eq!(
-            menu.now_line(&uncap_off),
-            "Now: On, from Game fixes. Does nothing while Uncapped frame rate is Off."
-        );
-        assert_eq!(
-            Row::FrameLimit.now_line(&uncap_off),
-            "Now: No limit. Does nothing while Uncapped frame rate is Off."
-        );
-        let no_menu_cap = menu.apply(&fixes, "Off");
-        assert_eq!(
-            Row::MenuFrameLimit.idle_in(&no_menu_cap).as_deref(),
-            Some("Does nothing while Menus use their own limit is Off.")
-        );
         let strength = row("fAmbientOcclusionStrength");
         assert_eq!(
             strength.idle_in(&fixes).as_deref(),
@@ -1529,6 +1501,7 @@ mod tests {
         );
         let ao = row("bAmbientOcclusion").apply(&fixes, "On");
         assert_eq!(strength.idle_in(&ao), None);
+        assert_eq!(strength.now_line(&ao), "Now: 0.7");
         let warm = row("bShaderWarm");
         assert_eq!(
             warm.idle_in(&fixes).as_deref(),
@@ -1549,7 +1522,7 @@ mod tests {
             );
         }
         // A row that needs nothing never says so.
-        assert_eq!(row("bUncap").idle_in(&uncap_off), None);
+        assert_eq!(row("bHalfLoadedMove").idle_in(&fixes), None);
         assert_eq!(Row::Resolution.now_line(&fixes), format!("Now: {OWN}"));
     }
 
@@ -1615,8 +1588,8 @@ mod tests {
     #[test]
     fn labels_and_texts_are_plain() {
         assert_eq!(
-            name_in("Uncapped frame rate: the game's frame step"),
-            Some("Uncapped frame rate")
+            name_in("Thread heap: the game's small blocks"),
+            Some("Thread heap")
         );
         assert_eq!(
             name_in("Cell borders in steps (off in every preset until checked): at"),
@@ -1641,7 +1614,7 @@ mod tests {
         let made_up = parse(concat!(
             "mojave-ci Fixes\tbCrashFixInventoryUse\tNV_A\t1\tCrash fix: a click does nothing.\n",
             "mojave-ci Fixes\tbCrashFixQuantityDrop\tNV_B\t1\tCrash fix: a drop drops nothing (bQuantity=1).\n",
-            "mojave-ci Fixes\tbShort\tNV_C\t1\tA short name: yes; with bUncap only.\n",
+            "mojave-ci Fixes\tbShort\tNV_C\t1\tA short name: yes; with bHalfLoadedMove only.\n",
             "mojave-ci Fixes\tbLongOneOfManyKeys\tNV_D\t0\tA name far too long to fit in its row at all: no.\n",
             "mojave-ci Display\tbNew\tNV_E\t0\t1 = new: a shade (Vulkan only); 0 = none.\n",
         ));
@@ -1666,10 +1639,17 @@ mod tests {
                 "New: a shade.",
             ]
         );
-        assert!(is_jargon("bUncap") && is_jargon("iMenuFrameLimit,") && is_jargon("NV_UNCAP"));
+        assert!(
+            is_jargon("bHalfLoadedMove")
+                && is_jargon("iMenuFrameLimit,")
+                && is_jargon("NV_HALF_LOADED_MOVE")
+        );
         assert!(is_jargon("x=1") && !is_jargon("bodies") && !is_jargon("VNV's"));
-        assert_eq!(row("bUncap").label(), "Uncapped frame rate");
-        assert_eq!(row("bGrabPush").label(), "Dragging at high frame rates");
+        assert_eq!(row("bHalfLoadedMove").label(), "Fast running crash fix");
+        assert_eq!(
+            row("bScriptsAfterAITasks").label(),
+            "Script and physics freeze fix"
+        );
         // Ambient occlusion by the name players know; with the mark it would not fit its row, so
         // the list's note says the new lighting is still being tried.
         assert_eq!(row("bAmbientOcclusion").label(), "Ambient occlusion");
@@ -1748,19 +1728,19 @@ mod tests {
             ao.pending_line(&ao.apply(&fixes, "On"), false).as_deref(),
             Some("NV_AO=1")
         );
-        let uncap = row("bUncap");
-        assert_eq!(uncap.pending_line(&fixes, false), None);
+        let half_loaded = row("bHalfLoadedMove");
+        assert_eq!(half_loaded.pending_line(&fixes, false), None);
         // Held in a file the line reaches: the line hands it back to the preset (a 0 or 1 would
         // pin it).
         assert_eq!(
-            uncap.pending_line(&fixes, true).as_deref(),
-            Some("NV_UNCAP=preset")
+            half_loaded.pending_line(&fixes, true).as_deref(),
+            Some("NV_HALF_LOADED_MOVE=preset")
         );
         assert_eq!(
-            uncap
-                .pending_line(&uncap.apply(&fixes, "Off"), false)
+            half_loaded
+                .pending_line(&half_loaded.apply(&fixes, "Off"), false)
                 .as_deref(),
-            Some("NV_UNCAP=0")
+            Some("NV_HALF_LOADED_MOVE=0")
         );
         assert_eq!(Row::FrameLimit.pending_line(&fixes, true), None);
     }

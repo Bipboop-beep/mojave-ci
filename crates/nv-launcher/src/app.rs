@@ -3956,7 +3956,7 @@ mod tests {
         }
         // The fixes list: every fix row with the value the game plays it with.
         let fixes = settings_entries(settings::List::Fixes, &shown, true, Consent::Ask);
-        assert_eq!(fixes[0], "Uncapped frame rate: On");
+        assert!(fixes.contains(&"Fast running crash fix: On".to_string()));
         assert!(fixes.contains(&"Quitting with threaded audio: On".to_string()));
         let more = settings_entries(settings::List::More, &shown, true, Consent::Ask);
         assert_eq!(more[0], "Ambient occlusion: Off");
@@ -4507,16 +4507,16 @@ mod tests {
             assert!(fits(list.name()), "{}", list.name());
         }
         let mut checked = 0;
-        let parents_off = |f: &settings::Files| {
-            ["bUncap", "bMenuCap"]
+        let parents_on = |f: &settings::Files| {
+            ["bAmbientOcclusion", "bSunShadows"]
                 .into_iter()
                 .fold(f.clone(), |f, key| {
-                    settings::Row::of(key).unwrap().apply(&f, "Off")
+                    settings::Row::of(key).unwrap().apply(&f, "On")
                 })
         };
         let fixes = generated("fixes");
         let vanilla = generated("vanilla");
-        let starts = [parents_off(&fixes), fixes, vanilla];
+        let starts = [parents_on(&fixes), fixes, vanilla];
         for shown in starts {
             for list in SUBLISTS {
                 for &row in list.rows() {
@@ -4559,9 +4559,9 @@ mod tests {
         }
         assert!(checked > 120, "{checked}");
         // The preset's screen counts the fixes chosen one by one, and still shows whole.
-        let uncap = settings::Row::of("bUncap").unwrap();
-        let grab = settings::Row::of("bGrabPush").unwrap();
-        let two = grab.apply(&uncap.apply(&generated("fixes"), "Off"), "Off");
+        let half_loaded = settings::Row::of("bHalfLoadedMove").unwrap();
+        let scripts = settings::Row::of("bScriptsAfterAITasks").unwrap();
+        let two = scripts.apply(&half_loaded.apply(&generated("fixes"), "Off"), "Off");
         let s = choices_screen(settings::Row::GameFixes, &two, (1, 1));
         assert_eq!(
             s.welcome.last().map(String::as_str),
@@ -4571,14 +4571,14 @@ mod tests {
         let s = choices_screen(settings::Row::GameFixes, &generated("fixes"), (1, 1));
         assert_eq!(s.welcome, ["Now: Fixes (recommended)"]);
         // A fix row's screen: what it is, where that comes from, and what it does.
-        let s = choices_screen(uncap, &generated("vanilla"), (1, 1));
-        assert_eq!(s.title, "-Uncapped frame rate-");
+        let s = choices_screen(half_loaded, &generated("vanilla"), (1, 1));
+        assert_eq!(s.title, "-Fast running crash fix-");
         assert_eq!(s.welcome[0], "Now: Off, from Game fixes");
-        assert_eq!(s.welcome[1], uncap.about().unwrap());
+        assert_eq!(s.welcome[1], half_loaded.about().unwrap());
         assert!(!s
             .welcome
             .iter()
-            .any(|l| l.contains("bUncap") || l.contains("iFrameLimit")));
+            .any(|l| l.contains("bHalfLoadedMove") || l.contains("iFrameLimit")));
         assert_eq!(s.entries, ["Off", "On", BACK]);
         assert_eq!(s.highlighted, 0);
     }
