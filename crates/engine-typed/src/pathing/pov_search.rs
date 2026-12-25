@@ -3202,8 +3202,15 @@ pub fn search_loop(e: &mut Engine, this: Ptr) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::{turn, TURN};
-    use crate::native::{exact, Main24};
+    use crate::native::{assert_range, exact, Main24};
     use engine_core::x87::{control_word, set_control_word};
+
+    /// [`TURN`] is 2^-63 up to the float below 2^64 at 24 bits and every finite float at 53, the
+    /// bounds its comment shows. A limit moved by one float fails this.
+    #[test]
+    fn turn_ends_at_its_bounds() {
+        assert_range(TURN, [0x2000_0000, 0x5f7f_ffff], [0, 0x7f7f_ffff]);
+    }
 
     /// Words at and next to [`TURN`]'s edges at 24 bits (zero, 2^-63 and the float below it, just
     /// below 2^64 and 2^64 itself), and an infinity and a signalling NaN.

@@ -2856,8 +2856,20 @@ pub fn pov_map_delete(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> P
 #[cfg(test)]
 pub(crate) mod tests {
     use super::{height_weights, weighted_sum, PLANE, SUM};
-    use crate::native::{exact, Main24};
+    use crate::native::{assert_range, exact, Main24};
     use engine_core::x87::{control_word, set_control_word};
+
+    /// [`PLANE`] at 24 and 53 bits is 2^-20 up to the float below 2^18, and [`SUM`] 2^-62 up to the
+    /// float below 2^62: the bounds their comments show. A limit moved by one float fails this.
+    #[test]
+    fn plane_and_sum_end_at_their_bounds() {
+        assert_range(
+            PLANE,
+            [0x3580_0000, 0x487f_ffff],
+            [0x3580_0000, 0x487f_ffff],
+        );
+        assert_range(SUM, [0x2080_0000, 0x5e7f_ffff], [0x2080_0000, 0x5e7f_ffff]);
+    }
 
     /// `count` sets of `N` words, each one of `edges` with either sign (a fixed xorshift sequence).
     pub(crate) fn edge_words<const N: usize>(edges: &[u32], count: usize) -> Vec<[u32; N]> {

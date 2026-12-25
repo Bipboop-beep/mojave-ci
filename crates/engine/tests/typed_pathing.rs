@@ -5404,6 +5404,39 @@ fn rounding_height_in_tiny_weight() {
 }
 
 #[test]
+fn height_in_loads_and_operands() {
+    // Worked out from the exe's instructions by hand, the same at both precisions: corners
+    // (0, 0, signalling NaN 0x7fa00001), (4.0, 0, 1.0), (0, 4.0, 1.0), the point (1.0, NaN
+    // 0x7fc00000, 0), limits 100.0. The determinant is 16; the differences in y from the point
+    // are 0x7fc00000, so every weight is 0x7fc00000 and passes (unordered). The FMUL at 006b9e24
+    // takes the first corner's z as a memory operand, where the signalling NaN loses to the quiet
+    // weight on the stack: 0x7fc00000, and so the height, the difference and the store. A loaded
+    // z (quieted first, 0x7fe00001) would win by its significand.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        let mut e = Engine::new_untyped_for_test();
+        let p1 = point(&mut e, [0, 0, 0x7fa0_0001]);
+        let p2 = point(&mut e, [0x4080_0000, 0, 0x3f80_0000]);
+        let p3 = point(&mut e, [0, 0x4080_0000, 0x3f80_0000]);
+        let p = point(&mut e, [0x3f80_0000, 0x7fc0_0000, 0]);
+        let out = e.mem.alloc(4);
+        engine_core::units::crt::set_x87_control_word(&mut e, word);
+        let inside = pov::height_in(
+            &mut e,
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            Ptr::new(p),
+            Ptr::new(out),
+            100.0,
+            100.0,
+        );
+        engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+        assert!(inside, "{word:#06x}");
+        assert_eq!(e.mem.u32(out), 0x7fc0_0000, "{word:#06x}");
+    }
+}
+
+#[test]
 fn rounding_sphere_tangents() {
     // Two spheres of radius 0 (no division) whose centres differ by (0x3f83778e, 0x3fb97894): the
     // outer tangent's first direction is 0x3f50da81 rounded each step and 0x3f50da82 once.
@@ -5913,6 +5946,43 @@ fn rounding_geo_barycentric_2d_tiny_products() {
         [e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8)],
         [0x8d80_0000, 0x0d80_0000, 0x8000_0000]
     );
+}
+
+#[test]
+fn geo_barycentric_2d_loads_and_operands() {
+    // Worked out from the exe's instructions by hand, the same at both precisions: p1 (0, 0), p2
+    // (NaN 0x7fc00000, 0), p3 (0x7fc00000, 4.0), p4 (signalling NaN 0x7fa00001, 1.0). The area
+    // is 0x7fc00000 (unordered, so on at 006b9869) and so is its inverse. Each weight subtracts
+    // p4 as an FSUB memory operand, where a signalling NaN loses to a quiet one on the stack:
+    // p2.x - p4.x (006b9884) gives 0x7fc00000, so w0 is 0x7fc00000; 0 - p4.x is the signalling
+    // NaN quieted, 0x7fe00001, which wins over 0x7fc00000 by its significand in w1 and w2. A
+    // loaded p4.x (quieted first) would give w0 0x7fe00001.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        let mut e = Engine::new_untyped_for_test();
+        let points = [
+            fixed_point2(&mut e, 0, 0),
+            fixed_point2(&mut e, 0x7fc0_0000, 0),
+            fixed_point2(&mut e, 0x7fc0_0000, 0x4080_0000),
+            fixed_point2(&mut e, 0x7fa0_0001, 0x3f80_0000),
+        ];
+        let out = e.mem.alloc(0xc);
+        engine_core::units::crt::set_x87_control_word(&mut e, word);
+        let inside = geometry::barycentric_2d(
+            &mut e,
+            Ptr::new(points[0]),
+            Ptr::new(points[1]),
+            Ptr::new(points[2]),
+            Ptr::new(points[3]),
+            Ptr::new(out),
+        );
+        engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+        assert!(inside, "{word:#06x}");
+        assert_eq!(
+            [e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8)],
+            [0x7fc0_0000, 0x7fe0_0001, 0x7fe0_0001],
+            "{word:#06x}"
+        );
+    }
 }
 
 #[test]

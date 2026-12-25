@@ -7,7 +7,7 @@
 //! Where those types are not exact, [`Main24`] is the x87 model: each step through the x87 helpers,
 //! with the x87's exponent range at 24 bits (a step beyond a float's range neither overflows nor
 //! becomes a denormal until a store) and the x87's choice where two NaNs meet. It is several times
-//! slower, so a function that needs it on some inputs picks per call ([`arithmetic`], [`exact!`]):
+//! slower, so a function that needs it on some inputs picks per call ([`arithmetic_in`], [`exact!`]):
 //! `f32` or `f64` where every input keeps them exact, the model for the rest.
 //!
 //! This is the one shared place for that rule: typed code of any family that needs the per-thread
@@ -32,7 +32,7 @@ pub(crate) fn directed_rounding() -> bool {
 }
 
 /// The type that gives the x87's result of one function's float inputs on the running thread
-/// ([`arithmetic`]).
+/// ([`arithmetic_in`]).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Arithmetic {
     /// `f32`.
@@ -41,22 +41,6 @@ pub(crate) enum Arithmetic {
     Double,
     /// [`Main24`].
     X87,
-}
-
-/// The arithmetic that gives the x87's result for the float words `inputs` of a function of a few
-/// sums and products (with at most four factors in a product, as `00a42070`'s value has) under the
-/// running thread's control word, rounding to nearest. At 24 bits `f32` when every input is 0 or
-/// has a magnitude from 2^-12 to 2^19: every nonzero step stays between about 2^-117 and 2^80, in a
-/// float's normal range, where the x87 rounds as `f32` does. At 53 bits `f64` when every input has
-/// a magnitude of at most 2^19: every nonzero step stays between 2^-596 and 2^169 (a ratio's
-/// quotient, whose store to infinity is alike on both), in a double's normal range; the steps of a
-/// sum of products stay below about 2^80, so no float stored between them overflows; and no NaN
-/// can arise but a `0 / 0` (which a caller gives to [`Main24`]: the x87's indefinite is negative,
-/// an ARM host's positive).
-/// [`Main24`] otherwise, and under any other precision or rounding.
-#[inline]
-pub(crate) fn arithmetic(inputs: &[u32]) -> Arithmetic {
-    arithmetic_in(inputs, KEYS)
 }
 
 /// The magnitudes (a float's bits without the sign, both ends included) of the inputs that keep a
@@ -68,13 +52,22 @@ pub(crate) struct Range {
     pub(crate) double: [u32; 2],
 }
 
-/// [`arithmetic`]'s range: from 2^-12 to 2^19 at 24 bits, up to 2^19 at 53.
+/// The anim keys' range, for a function of a few sums and products (with at most four factors in a
+/// product, as `00a42070`'s value has). At 24 bits every input 0 or a magnitude from 2^-12 to 2^19:
+/// every nonzero step stays between about 2^-117 and 2^80, in a float's normal range, where the x87
+/// rounds as `f32` does. At 53 bits every magnitude at most 2^19: every nonzero step stays between
+/// 2^-596 and 2^169 (a ratio's quotient, whose store to infinity is alike on both), in a double's
+/// normal range; the steps of a sum of products stay below about 2^80, so no float stored between
+/// them overflows; and no NaN can arise but a `0 / 0` (which a caller gives to [`Main24`]: the x87's
+/// indefinite is negative, an ARM host's positive).
 pub(crate) const KEYS: Range = Range {
     float: [0x3980_0000, 0x4900_0000],
     double: [0, 0x4900_0000],
 };
 
-/// [`arithmetic`] with the inputs' `range` in place of [`KEYS`].
+/// The arithmetic that gives the x87's result for the float words `inputs` under the running
+/// thread's control word, rounding to nearest: `f32` at 24 bits and `f64` at 53 bits when every
+/// input is within `range`, [`Main24`] otherwise, and under any other precision or rounding.
 #[inline]
 pub(crate) fn arithmetic_in(inputs: &[u32], range: Range) -> Arithmetic {
     let within = |[lowest, highest]: [u32; 2]| {
@@ -90,8 +83,8 @@ pub(crate) fn arithmetic_in(inputs: &[u32], range: Range) -> Arithmetic {
     }
 }
 
-/// `$e` with `R` the type [`arithmetic`] picks for the float words `$inputs` (or
-/// [`arithmetic_in`] with `$range`).
+/// `$e` with `R` the type [`arithmetic_in`] picks for the float words `$inputs` in `$range`
+/// ([`KEYS`] when it is left out).
 macro_rules! exact {
     ($inputs:expr, $e:expr) => {
         $crate::native::exact!($inputs, $crate::native::KEYS, $e)
@@ -114,6 +107,35 @@ macro_rules! exact {
     };
 }
 pub(crate) use exact;
+
+/// Asserts that [`arithmetic_in`] takes `range` for the magnitudes `float` at 24 bits and `double`
+/// at 53 bits: both ends and 0 (and the smallest denormal where the range starts at 0), either
+/// sign, take plain arithmetic, and the float just past each end (beyond 0 and below an infinity,
+/// which is past every range) the x87 model.
+#[cfg(test)]
+pub(crate) fn assert_range(range: Range, float: [u32; 2], double: [u32; 2]) {
+    let saved = engine_core::x87::control_word();
+    let precisions = [
+        (0x007f, Arithmetic::Float, float),
+        (0x027f, Arithmetic::Double, double),
+    ];
+    for (word, plain, [lowest, highest]) in precisions {
+        engine_core::x87::set_control_word(word);
+        for sign in [0, 0x8000_0000] {
+            for m in [0, lowest.max(1), highest] {
+                let got = arithmetic_in(&[m | sign], range);
+                assert_eq!(got, plain, "{:#010x} under {word:#06x}", m | sign);
+            }
+            for m in [lowest.wrapping_sub(1), highest + 1] {
+                if m != 0 && m != u32::MAX {
+                    let got = arithmetic_in(&[m | sign], range);
+                    assert_eq!(got, Arithmetic::X87, "{:#010x} under {word:#06x}", m | sign);
+                }
+            }
+        }
+    }
+    engine_core::x87::set_control_word(saved);
+}
 
 /// A float store of a double (`FSTP dword`): rounded to the nearest float.
 #[allow(clippy::cast_possible_truncation)]
