@@ -600,6 +600,37 @@ pub fn draw_intro(look: &Look, lines: &[String]) -> Canvas {
 mod tests {
     use super::*;
 
+    #[test]
+    fn plain_buttons_include_their_origins_but_exclude_far_edges() {
+        let look = Look::plain();
+        assert_eq!(
+            buttons(&look, 960),
+            [
+                (Button::Minimise, (865, 10, 40, 40)),
+                (Button::Exit, (910, 10, 40, 40))
+            ]
+        );
+        assert_eq!(Button::Minimise.sign(), "_");
+        assert_eq!(Button::Exit.sign(), "X");
+        let hit = |x, y| button_at(&look, 960, (x, y));
+        assert_eq!(hit(865.0, 10.0), Some(Button::Minimise));
+        assert_eq!(hit(910.0, 10.0), Some(Button::Exit));
+        assert_eq!(hit(905.0, 10.0), None);
+        assert_eq!(hit(950.0, 10.0), None);
+        assert_eq!(hit(910.0, 50.0), None);
+        let image = |button| {
+            let mut canvas = Canvas::new(960, 60);
+            draw_buttons(&mut canvas, &look, Some(button));
+            canvas.pixels
+        };
+        let left = image(Button::Minimise);
+        let right = image(Button::Exit);
+        let at = |x: usize| (9600 + x) * 4;
+        assert_ne!(left, right);
+        assert_eq!(&left[at(865)..at(865) + 4], &right[at(910)..at(910) + 4]);
+        assert_eq!(&left[at(910)..at(910) + 4], &right[at(865)..at(865) + 4]);
+    }
+
     fn screen(welcome: &[&str]) -> Screen {
         Screen {
             title: "-Mojave Conservation Initiative-".into(),
