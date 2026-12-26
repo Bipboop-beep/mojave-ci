@@ -89,3 +89,78 @@ fn check_route(typed: bool, reverse: bool, reachable: bool) {
     assert_eq!(parent, if best == end_left { left } else { right });
     assert_eq!(e.mem.u32(parent + 0x24), start);
 }
+
+#[test]
+fn doors_to_the_same_destination_share_a_node_and_keep_the_cheaper_arrival() {
+    for typed in [false, true] {
+        for order in [[0, 1], [1, 0]] {
+            check_doors(typed, order, POSITIONS[0], 0, 0.0);
+            check_doors(typed, order, POSITIONS[1], 1, 0.0);
+            // Equal distances keep the first door in the cell's list.
+            check_doors(typed, order, [3., 4., 0.], order[0], 5.0);
+        }
+    }
+}
+
+const POSITIONS: [[f32; 3]; 2] = [[0., 0., 0.], [6., 8., 0.]];
+const ARRIVALS: [[f32; 3]; 2] = [[10., 20., 30.], [40., 50., 60.]];
+
+fn check_doors(typed: bool, order: [usize; 2], start: [f32; 3], winner: usize, cost: f32) {
+    let mut e = Engine::new_untyped_for_test();
+    if typed {
+        e.typed_apply_for_test(&[&PATHING], "pathing");
+    }
+    tds_stand_ins(&mut e);
+    let search = tds_search(&mut e, 100.);
+    let node = tds_node(&mut e, 0., 0.);
+    // Use the node position rather than the search origin.
+    e.register_double(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
+    let source = e.mem.alloc(0xc4);
+    let destination = e.mem.alloc(0xc4);
+    e.mem.set_u32(node + 0x10, source);
+    let parent = tds_node(&mut e, 0., 0.);
+    e.mem.set_u32(node + 0x24, parent);
+    super::point_at(&mut e, node + 0x18, start.map(f32::to_bits));
+    e.mem.set_u32(search + 0x20b4, 1);
+    let vt = e.mem.alloc(0x200);
+    e.mem.set_u32(vt + 0x1f4, 0x0300_0160);
+    e.register_double(0x0300_0160, |_, a| ret(a[0] + 0x30));
+    e.register_double(0x0056_8e50, |_, a| ret(a[0] + 0x50));
+    e.register_double(0x0043_a320, |_, _| ret(0));
+    e.register_double(0x0043_a2b0, move |_, _| ret(destination));
+    e.register_double(0x0071_7e50, |_, a| ret(a[0] + 4));
+    e.register_double(0x0050_2450, |e, a| {
+        e.mem.set_u8(a[3], 0);
+        ret(1)
+    });
+    let doors = [0, 1].map(|i| {
+        let d = e.mem.alloc(0x60);
+        e.mem.set_u32(d, vt);
+        super::point_at(&mut e, d + 0x30, POSITIONS[i].map(f32::to_bits));
+        super::point_at(&mut e, d + 0x54, ARRIVALS[i].map(f32::to_bits));
+        d
+    });
+    let data = e.mem.alloc(8);
+    e.mem.set_u32(data, doors[order[0]]);
+    e.mem.set_u32(data + 4, doors[order[1]]);
+    e.register_double(0x0054_db50, move |e, a| {
+        super::embed_array(e, a[1], data, 2, 2);
+        ret(0)
+    });
+    let buffer = e.mem.alloc(8);
+    e.register_double(0x007c_b2e0, super::b28_push);
+    let out = super::array(&mut e, buffer, 0, 2);
+    assert!(e.call(0x006f_36d0, &[search, node, out]).bool());
+    assert_eq!(e.mem.u32(out + 8), 1 + u32::from(order[0] != winner));
+    let found = e.mem.u32(buffer);
+    // A cheaper door enqueues the same updated node a second time.
+    if order[0] != winner {
+        assert_eq!(e.mem.u32(buffer + 4), found);
+    }
+    assert_eq!(e.mem.u32(found + 0x10), destination);
+    assert_eq!(e.mem.u32(found + 0x14), doors[winner]);
+    assert_eq!(e.mem.u32(found), cost.to_bits());
+    for (i, v) in ARRIVALS[winner].iter().enumerate() {
+        assert_eq!(e.mem.u32(found + 0x18 + i as u32 * 4), v.to_bits());
+    }
+}
