@@ -69,6 +69,9 @@ def pack(session):
     for name in sorted(os.listdir(root)):
         folder = os.path.join(root, name)
         start, end = frames_of(folder)
+        if start >= end:
+            print(f"Recording {name} has no frames. Skipping replay.")
+            continue
         for part in ("track.tsv", "times.tsv"):
             lines = read(os.path.join(session, part)).split("\n")
             with open(os.path.join(folder, part), "w") as f:
@@ -82,10 +85,17 @@ def pack(session):
         print(f"Recording {name}: frames {start} to {end}. Again: bash {script}")
 
 
-def plan(folder):
+def replay_frames(folder):
     start, end = frames_of(folder)
+    if start >= end:
+        sys.exit("Recording has no frames.")
+    return start, end
+
+
+def plan(folder):
+    start, end = replay_frames(folder)
     rows = track(os.path.join(folder, "track.tsv"), end)
-    span = max(1, end - start)
+    span = end - start
     marks = sorted({start + span * i // PICTURES for i in range(PICTURES)} | {end - 1})
     shots = sorted({int(rows[m][3]) for m in marks if m in rows and int(rows[m][3]) > 0})
     print(f"NV_TEST_REPLAY={folder}/input.tsv")
@@ -144,7 +154,7 @@ def compare(folder):
     root = os.path.join(folder, "replays")
     runs = sorted(os.listdir(root)) if os.path.isdir(root) else []
     out = [f"Replays of {folder}: {len(runs)}"]
-    _, end = frames_of(folder)
+    _, end = replay_frames(folder)
     if len(runs) == 1:
         out.append("Only one replay. A second replay is needed to compare saves, pictures and sound.")
     recorded = track(os.path.join(folder, "track.tsv"), end)

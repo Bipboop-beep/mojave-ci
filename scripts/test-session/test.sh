@@ -50,6 +50,20 @@ python3 -I "$here/session-replay.py" plan "$s/recordings/01" > "$t/out"
 has "NV_TEST_REPLAY_TO=90"
 has "NV_SHOT_LIST=15,25,35,45,55,65,75,85,94"
 
+# A crash just after the start marker leaves only the setup frames.
+printf 'r 2 0\nr 3 1\n' >> "$s/input.tsv"
+python3 -I "$here/session-replay.py" pack "$s" > "$t/out"
+has "Recording 03 has no frames"
+[ ! -e "$s/recordings/03/replay.sh" ] || fail "empty recording got a replay"
+[ -s "$s/recordings/02/replay.sh" ] || fail "lost earlier recording"
+
+for action in plan compare; do
+  if python3 -I "$here/session-replay.py" "$action" "$s/recordings/03" > "$t/out" 2>&1; then
+    fail "$action accepted setup frames alone"
+  fi
+  has "Recording has no frames"
+done
+
 # Three replays: the second equal to the first, the third another save and another way from
 # frame 50 on.
 for r in 1 2 3; do
