@@ -10453,7 +10453,7 @@ const PROCESS_LISTS_GET_ARRAY: u32 = 0x0071_7e50;
 const PROCESS_ARRAY_COUNT: u32 = 0x005b_e5c0;
 /// `00968670`: thiscall on the array, takes an index; returns the actor.
 const PROCESS_ARRAY_GET_ACTOR: u32 = 0x0096_8670;
-/// `005ae3d0`: thiscall on a list, appends the value at the pointer.
+/// `005ae3d0`: thiscall on a list, prepends the value at the pointer.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `0096a2d0`: thiscall on a list head, initializes it.
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
@@ -22108,7 +22108,7 @@ mod tests {
     }
 
     /// Doubles for the `BSSimpleList` functions the head tracking uses: the
-    /// constructor clears the head, `append` puts the item in the head and
+    /// constructor clears the head, `prepend` puts the item in the head and
     /// moves the old item into a new node after it, the node test is true
     /// for an empty head, `next` reads the node's second word.
     fn stub_list_functions(e: &mut Engine) {
@@ -22367,7 +22367,7 @@ mod tests {
         stub(&mut e, ACTOR_LINE_OF_SIGHT, 1);
         stub(&mut e, ACQUIRE_OBJECT_FIELD_28, 0);
         assert_eq!(fn_008a3ed0(&mut e, actor), near_addr);
-        // Both were appended and the list was cleaned up.
+        // Both were prepended and the list was cleaned up.
         assert_eq!(call_count(&e, LIST_APPEND), 2);
         assert_eq!(call_count(&e, LIST_CLEAR), 1);
         assert_eq!(call_count(&e, LIST_DESTRUCT), 1);
