@@ -627,6 +627,27 @@ pub fn switches(
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_first_test_wins_and_draw_items_is_case_sensitive() {
+        for (word, expected) in [("check", "check"), ("CHECK", "0")] {
+            let ini = format!(
+                "[mojave-ci Display]\nsDrawItems={word}\n[mojave-ci Fixes]\nbHalfLoadedMove=0\n"
+            );
+            let choices = switches(&ini, None, |name| {
+                matches!(name, "NV_SHOT" | "NV_TRACE_LIST" | "NV_HALF_LOADED_MOVE")
+            });
+            assert_eq!(choices.test, Some("NV_TRACE_LIST"));
+            assert!(!choices.kept.contains(&"NV_HALF_LOADED_MOVE"));
+            assert!(!choices
+                .passed
+                .iter()
+                .any(|(name, _)| *name == "NV_HALF_LOADED_MOVE"));
+            assert!(choices
+                .passed
+                .contains(&("NV_DRAW_ITEMS", expected.to_string())));
+        }
+    }
+
     /// Made-up text in the shape of a game's INI file (not the game's own).
     const MADE_UP: &str = "[General]\r\nsTestName=Abc\r\niTestCount=3\r\n\r\n[Display]\r\nfTestSize=1.5000\r\niPresentInterval=1\r\n";
 
