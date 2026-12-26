@@ -31,7 +31,7 @@ const ONE: u32 = 0x0101_2070;
 /// (`011fa070`, a word each) and the last light's flag byte (`011f91a6`).
 const AMBIENT_COLOR: u32 = 0x011f_a0c0;
 const LIGHT_COLORS: u32 = 0x011f_a0d0;
-const LIGHT_DIRECTIONS: u32 = 0x011f_a1f0;
+const POINT_LIGHT_RADII: u32 = 0x011f_a1f0;
 const LIGHT_KINDS: u32 = 0x011f_a070;
 const LAST_LIGHT_FLAG: u32 = 0x011f_91a6;
 /// The colour a point light gets below full strength (3 words,
@@ -272,17 +272,17 @@ pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
         e.set_global(slot + 0xc, alpha);
     });
     if point_light != 0 {
-        let direction = LIGHT_DIRECTIONS.wrapping_add(index << 4);
+        let radius_row = POINT_LIGHT_RADII.wrapping_add(index << 4);
         let first = x87_quiet_bits(e.mem.u32(data.wrapping_add(0xe0)));
         // The exe also reads +0xE4 and +0xE8 and overwrites them with 0.0.
         let _ = (
             e.mem.u32(data.wrapping_add(0xe4)),
             e.mem.u32(data.wrapping_add(0xe8)),
         );
-        e.set_global(direction, first);
-        e.set_global(direction + 4, 0.0f32);
-        e.set_global(direction + 8, 0.0f32);
-        e.set_global(direction + 0xc, 1.0f32);
+        e.set_global(radius_row, first);
+        e.set_global(radius_row + 4, 0.0f32);
+        e.set_global(radius_row + 8, 0.0f32);
+        e.set_global(radius_row + 0xc, 1.0f32);
     }
     e.set_global(LAST_LIGHT_FLAG, point_light);
     e.set_global(LIGHT_KINDS + 4 * index, u32::from(point_light != 0) + 1);
@@ -325,7 +325,7 @@ pub fn fn_00b70de0(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
     }
     let object = shader_object(e);
     let data = e.mem.u32(light + 0xf8);
-    let position: [u32; 3] =
+    let direction: [u32; 3] =
         std::array::from_fn(|i| x87_quiet_bits(e.mem.u32(data.wrapping_add(0xf0 + 4 * i as u32))));
     let w = if object != 0 {
         e.vcall(object, 0x10c, &args![]).f64()
@@ -368,9 +368,9 @@ pub fn fn_00b70de0(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
         SET_LIGHT_COLORS,
         &args![
             index,
-            position[0],
-            position[1],
-            position[2],
+            direction[0],
+            direction[1],
+            direction[2],
             w,
             color[0],
             color[1],
@@ -482,7 +482,7 @@ mod tests {
             (ONE, 8),
             (AMBIENT_COLOR, 0x10),
             (LIGHT_COLORS, 0x80),
-            (LIGHT_DIRECTIONS, 0x80),
+            (POINT_LIGHT_RADII, 0x80),
             (LIGHT_KINDS, 0x20),
             (LAST_LIGHT_FLAG, 1),
             (DIMMED_COLOR, 0xc),
@@ -619,7 +619,7 @@ mod tests {
             vec![0x100, 0x101, 0x102, 0.75f32.to_bits()]
         );
         assert_eq!(
-            global_words(&e, LIGHT_DIRECTIONS + 0x30),
+            global_words(&e, POINT_LIGHT_RADII + 0x30),
             bits([5.0, 0.0, 0.0, 1.0])
         );
         assert_eq!(e.global::<u32>(LIGHT_KINDS + 0xc), 2);
@@ -627,7 +627,7 @@ mod tests {
     }
 
     #[test]
-    fn point_light_colours_go_to_the_shader() {
+    fn non_point_light_colours_go_to_the_shader() {
         let (mut e, light) = shader_engine(0.0);
         e.call(0x00b7_0de0, &args![4u32, 0u32, 1.0f32]);
         assert_eq!(
