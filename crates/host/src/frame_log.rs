@@ -181,7 +181,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn delay_columns_match_the_poll_and_the_present_that_was_shown() {
+    fn polls_pair_with_shown_presents_and_timestamps_convert_to_counter_ticks() {
         let start = Instant::now();
         let us = |n| start + std::time::Duration::from_micros(n);
         let counter = |t| qpc_at(t, us(40_000), (500_000, 10_000_000));
