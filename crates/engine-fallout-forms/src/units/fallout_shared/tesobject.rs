@@ -3012,7 +3012,7 @@ mod tests {
         e.set_global(COUNTER_B, 20u32);
         let form = 0x3000;
 
-        // Scale 1.0 registers the plain path, and type 0x2a runs its hook.
+        // Scale 1.0 releases the plain path, and type 0x2a runs its hook.
         e.set_global(SCRATCH_COUNT, 1.0f32);
         start_log(&mut e);
         e.call(0x0050fbf0, &[form, 0x4000]);
@@ -3020,7 +3020,7 @@ mod tests {
         assert!(log.contains(&(0x0045_a5e0, vec![0x1234, path])));
         assert_eq!(log.last().unwrap(), &(0x0060_3bb0, vec![form]));
 
-        // Another scale registers the scaled name; a found model that is
+        // Another scale releases the scaled name; a found model that is
         // still referenced decrements counter B.
         e.set_global(SCRATCH_COUNT, 2.0f32);
         e.set_global(SCRATCH_LENGTH, 1u32);
@@ -3042,7 +3042,7 @@ mod tests {
         e.call(0x0050fbf0, &[form, 0x4000]);
         assert_eq!(e.global::<u32>(COUNTER_A), 8);
 
-        // An empty path registers nothing; the special forms ignore the reference.
+        // An empty path releases nothing; the special forms ignore the reference.
         let empty = c_string(&mut e, b"");
         e.register_double(0x0057_15d0, move |_, _| ret(empty));
         start_log(&mut e);
