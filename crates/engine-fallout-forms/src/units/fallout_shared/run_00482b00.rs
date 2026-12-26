@@ -13,7 +13,7 @@ const INITIALIZE_DATA_COMPONENT: u32 = 0x0048_2c80;
 /// The allocator `00401000` (`cdecl (size)`), the list constructor
 /// `0096a2d0` (`thiscall`, answers the list), the node's item address
 /// `006815c0` (`thiscall`, answers `this`), the next node `00726070`
-/// (`thiscall`), the append `005ae3d0` (`thiscall (list, &item)`) and the
+/// (`thiscall`), the prepend `005ae3d0` (`thiscall (list, &item)`) and the
 /// removal `00905330` (`thiscall (list, &item)`).
 const ALLOCATE: u32 = 0x0040_1000;
 const LIST_CONSTRUCTOR: u32 = 0x0096_a2d0;
@@ -55,7 +55,7 @@ fn next(e: &mut Engine, node: u32) -> u32 {
 // Translation incomplete: 00482b00 - the exception-unwinding frame (FS:[0]) is not translated.
 /// Unnamed in the engine map: a new 8-byte list (`00401000`, constructed
 /// by `0096a2d0` when allocated, else null) filled with the items of the
-/// list at `this + 4` (each node's item `006815c0`, appended by `005ae3d0`
+/// list at `this + 4` (each node's item `006815c0`, prepended by `005ae3d0`
 /// while the item is non-null), then made unique: for each node, every
 /// later node whose item's word at +4 equals this one's is removed
 /// (`00905330`, the scan restarting after the current node). Answers the
@@ -121,7 +121,7 @@ mod tests {
     }
 
     /// Lists are nodes of (item, next); the doubles walk them in place, the
-    /// append adds a node at the end, the removal unlinks the node holding
+    /// the test double adds a node at the end, the removal unlinks the node holding
     /// the item.
     fn engine() -> Engine {
         let mut e = Engine::new();
