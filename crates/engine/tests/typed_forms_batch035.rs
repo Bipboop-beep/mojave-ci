@@ -1019,6 +1019,58 @@ fn legacy_quest_load_handles_block_mismatches_and_item_replacement() {
 }
 
 #[test]
+fn quest_load_skips_missing_objectives_and_updates_the_first_match() {
+    // GOG 0060edf7 reads each complete pair before looking up its objective.
+    // 0060c8e0 selects the first matching ID in the list at quest + 0x4c.
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+        }
+        let quest = e.mem.alloc(0x80);
+        let mut node = quest + 0x4c;
+        let objectives = [7, 7, 9, 10].map(|id| {
+            let item = e.mem.alloc(0x24);
+            e.mem.set_u32(item + 4, id);
+            e.mem.set_u32(item + 0x20, 0x55);
+            e.mem.set_u32(node, item);
+            let next = e.mem.alloc(8);
+            e.mem.set_u32(node + 4, next);
+            node = next;
+            item
+        });
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(node + 4, 0);
+
+        let buffer = e.mem.alloc(0x40);
+        e.mem.set_u32(buffer + 0x17, 0x2000_0000);
+        let words = [7, 1, 99, 3, 9, 2, 7, 0];
+        e.mem.set_u32(buffer + 4, 0);
+        e.register_double(0x0048_4da0, |_, _| Ret::default());
+        e.register_double(0x0086_4a60, |_, _| 4u32.into_ret());
+        e.register_double(0x0086_4980, move |e, a| {
+            assert_eq!(a[2], 4);
+            let pos = e.mem.u32(a[0] + 4);
+            // The first update must survive the missing objective until the final reset.
+            if pos == 8 || pos == 16 {
+                assert_eq!(e.mem.u32(objectives[0] + 0x20), 1);
+            }
+            e.mem.set_u32(a[1], words[(pos / 4) as usize]);
+            e.mem.set_u32(a[0] + 4, pos + 4);
+            Ret::default()
+        });
+
+        e.call(0x0060_eaf0, &args![quest, buffer]);
+        assert_eq!(e.mem.u32(buffer + 4), 32);
+        assert_eq!(
+            objectives.map(|item| e.mem.u32(item + 0x20)),
+            [0, 0x55, 2, 0x55],
+            "typed={typed}"
+        );
+    }
+}
+
+#[test]
 fn quest_buffer_load_consumes_missing_stages_and_temporary_locals() {
     Diff::new(entry!(0x0060_eaf0, quest_log::load_quest(Ptr, Ptr)))
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
