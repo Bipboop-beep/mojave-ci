@@ -420,7 +420,7 @@ const FORMAT_OVERRUN: u32 = 0x0101_54a0;
 const FORMAT_UNDERRUN: u32 = 0x0101_5440;
 /// Prepends the item whose address is the argument to a `BSSimpleList`
 /// (`005ae3d0`, `ECX` = the list).
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// Type descriptors the second load pass casts to.
 const RTTI_RESOLVE_0208: u32 = 0x0119_9c3c;
 const RTTI_SPELL_INTERFACE: u32 = 0x0118_395c;
@@ -6525,7 +6525,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                 let id = load_id_value(e, player);
                 let slot = frame.addr() + 0xc;
                 e.mem.set_u32(slot, id);
-                e.call(LIST_APPEND, &args![0x011e_0ae8u32, slot]);
+                e.call(LIST_PREPEND, &args![0x011e_0ae8u32, slot]);
                 index += 1;
             }
         }
@@ -6554,7 +6554,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
             if topic != 0 {
                 let slot = frame.addr() + 0x18c;
                 e.mem.set_u32(slot, topic);
-                e.call(LIST_APPEND, &args![player + 0x6a8, slot]);
+                e.call(LIST_PREPEND, &args![player + 0x6a8, slot]);
             }
             index += 1;
         }
@@ -7204,10 +7204,10 @@ fn buffer_version(e: &mut Engine, buffer: u32) -> u32 {
 }
 
 /// Inserts `item` at the head (`005ae3d0`) or tail (`00905820`) of `list`.
-fn append_item(e: &mut Engine, append: u32, list: u32, item: u32) {
+fn insert_item(e: &mut Engine, insert: u32, list: u32, item: u32) {
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, item);
-    e.call(append, &args![list, slot]);
+    e.call(insert, &args![list, slot]);
     e.mem.free(slot);
 }
 
@@ -7418,7 +7418,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     while index < count {
         let topic = buffer_read_form(e, buffer, RTTI_LOAD_TOPIC);
         if topic != 0 {
-            append_item(e, LIST_APPEND, player + 0x6a8, topic);
+            insert_list_item(e, LIST_PREPEND, player + 0x6a8, topic);
         }
         index += 1;
     }
@@ -7428,7 +7428,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     while index < count {
         let form = buffer_read_form(e, buffer, RTTI_LOAD_LIST_05E4);
         if form != 0 {
-            append_item(e, 0x0090_5820, player + 0x5e4, form);
+            insert_list_item(e, 0x0090_5820, player + 0x5e4, form);
         }
         index += 1;
     }
@@ -7466,7 +7466,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             buffer_read(e, buffer, entry + 4, 1);
             buffer_read(e, buffer, entry + 5, 1);
             let list = e.mem.u32(player + 0xd48);
-            append_item(e, LIST_APPEND, list, entry);
+            insert_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
@@ -7478,7 +7478,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         let form = buffer_read_form(e, buffer, RTTI_LOAD_PERK);
         e.mem.set_u32(entry, form);
         buffer_read(e, buffer, entry + 4, 1);
-        append_item(e, LIST_APPEND, player + 0x87c, entry);
+        insert_list_item(e, LIST_PREPEND, player + 0x87c, entry);
         index += 1;
     }
     purge_dead_entries(e, player + 0x87c);
@@ -7503,7 +7503,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             buffer_read(e, buffer, entry + 4, 4);
             e.call(0x0086_48e0, &args![buffer, entry + 8]);
             let list = e.mem.u32(player + 0x60c);
-            append_item(e, LIST_APPEND, list, entry);
+            insert_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
@@ -7540,7 +7540,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             buffer_read(e, buffer, entry + 4, 4);
             buffer_read(e, buffer, entry + 8, 2);
             let list = e.mem.u32(player + 0x610);
-            append_item(e, LIST_APPEND, list, entry);
+            insert_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
@@ -7580,7 +7580,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
                 }
                 let object = buffer_read_form(e, buffer, RTTI_LOAD_EFFECT_ITEM);
                 let list = e.mem.u32(player + list_offset);
-                append_item(e, LIST_APPEND, list, object);
+                insert_list_item(e, LIST_PREPEND, list, object);
                 index += 1;
             }
         }
@@ -7600,7 +7600,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             if entry != 0 {
                 let item = e.call(0x0060_f2c0, &args![entry, stage]).u32();
                 if item != 0 {
-                    append_item(e, 0x0090_5820, player + 0x6b0, item);
+                    insert_list_item(e, 0x0090_5820, player + 0x6b0, item);
                 }
             }
         }
@@ -7614,7 +7614,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         if quest != 0 {
             let target = e.call(0x0060_c8e0, &args![quest, delta]).u32();
             if target != 0 {
-                append_item(e, 0x0090_5820, player + 0x6bc, target);
+                insert_list_item(e, 0x0090_5820, player + 0x6bc, target);
             }
         }
         index += 1;
@@ -7640,7 +7640,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             let form = buffer_read_form(e, buffer, RTTI_LOAD_PERK);
             e.mem.set_u32(entry, form);
             buffer_read(e, buffer, entry + 4, 1);
-            append_item(e, LIST_APPEND, player + 0xad4, entry);
+            insert_list_item(e, LIST_PREPEND, player + 0xad4, entry);
             index += 1;
         }
         purge_dead_entries(e, player + 0xad4);
@@ -8129,7 +8129,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         let item_slot = list_item_slot(e, node);
         let item = e.mem.u32(item_slot);
         if item != 0 && e.call(0x0061_9410, &args![item]).bool() {
-            append_item(e, LIST_APPEND, player + 0x6a8, item);
+            insert_list_item(e, LIST_PREPEND, player + 0x6a8, item);
         }
         node = list_next(e, node);
     }
@@ -12068,7 +12068,7 @@ mod tests {
     }
 
     /// Records the item stored in the word the list prepend `005ae3d0` is given.
-    fn record_appends(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
+    fn record_prepends(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
         let seen = Rc::new(RefCell::new(Vec::new()));
         let record = seen.clone();
         e.register_double(0x005a_e3d0, move |e, words| {
@@ -12086,14 +12086,14 @@ mod tests {
         let second = node(&mut e, 0xb0b, 0);
         let head = node(&mut e, 0xa0a, second);
         double(&mut e, 0x0046_4e30, eax(head));
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         start_log(&mut e);
         assert!(!fn_00952830(&mut e, player, 0, 1, 1));
         assert!(!fn_00952830(&mut e, player, 0xb0b, 1, 1));
-        assert!(appended.borrow().is_empty());
+        assert!(inserted.borrow().is_empty());
         assert!(calls_to(&e, 0x0061_a5a0).is_empty());
         assert!(fn_00952830(&mut e, player, 0xc0c, 0, 1));
-        assert_eq!(*appended.borrow(), vec![(player.addr() + 0x6a8, 0xc0c)]);
+        assert_eq!(*inserted.borrow(), vec![(player.addr() + 0x6a8, 0xc0c)]);
         assert!(calls_to(&e, 0x0061_a5a0).is_empty());
         assert!(fn_00952830(&mut e, player, 0xd0d, 1, 0));
         assert_eq!(calls_to(&e, 0x0061_a5a0), vec![vec![1, head]]);
@@ -12105,13 +12105,13 @@ mod tests {
         list_helpers(&mut e);
         let player = new_player(&mut e);
         double(&mut e, 0x0046_4e30, eax(0));
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         let second = node(&mut e, 0xb0b, 0);
         let first = node(&mut e, 0xa0a, second);
         start_log(&mut e);
         fn_009527b0(&mut e, player, first);
         assert_eq!(
-            *appended.borrow(),
+            *inserted.borrow(),
             vec![
                 (player.addr() + 0x6a8, 0xa0a),
                 (player.addr() + 0x6a8, 0xb0b)
@@ -12132,7 +12132,7 @@ mod tests {
         let mut e = engine();
         list_helpers(&mut e);
         let player = new_player(&mut e);
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         assert!(!player_character_add_quest_stage_item(&mut e, player, 0));
         // Not in the log; scripts are not processed: only prepended.
         let log = node(&mut e, 0xa0a, 0);
@@ -12140,17 +12140,17 @@ mod tests {
         double(&mut e, 0x005a_c740, eax(0));
         start_log(&mut e);
         assert!(player_character_add_quest_stage_item(&mut e, player, 0xb0b));
-        assert_eq!(*appended.borrow(), vec![(player.addr() + 0x6b0, 0xb0b)]);
+        assert_eq!(*inserted.borrow(), vec![(player.addr() + 0x6b0, 0xb0b)]);
         assert!(calls_to(&e, 0x0070_6f30).is_empty());
         // Already in the log: refused when the quest says so.
         double(&mut e, 0x0060_d5e0, eax(0));
         assert!(!player_character_add_quest_stage_item(
             &mut e, player, 0xa0a
         ));
-        assert_eq!(appended.borrow().len(), 1);
+        assert_eq!(inserted.borrow().len(), 1);
         double(&mut e, 0x0060_d5e0, eax(1));
         assert!(player_character_add_quest_stage_item(&mut e, player, 0xa0a));
-        assert_eq!(appended.borrow().len(), 2);
+        assert_eq!(inserted.borrow().len(), 2);
     }
 
     #[test]
@@ -12160,7 +12160,7 @@ mod tests {
         let player = new_player(&mut e);
         e.set_global(PLAYER_POINTER, 0x0600_5000u32);
         double(&mut e, 0x0060_da90, eax(0));
-        record_appends(&mut e);
+        record_prepends(&mut e);
         double(&mut e, 0x005a_c740, eax(1));
         double(&mut e, 0x0060_fd70, eax(1));
         double(&mut e, 0x005e_3fa0, eax(0x77));
@@ -12214,20 +12214,20 @@ mod tests {
         double(&mut e, 0x0044_edb0, eax(0x77));
         double(&mut e, 0x005d_43e0, eax(0x0600_5200));
         double(&mut e, LIST_IS_EMPTY, eax(0));
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         start_log(&mut e);
         fn_00952a20(&mut e, player, 0xb0b);
-        assert_eq!(*appended.borrow(), vec![(head, 0xb0b)]);
+        assert_eq!(*inserted.borrow(), vec![(head, 0xb0b)]);
         assert!(calls_to(&e, 0x005e_c500).is_empty());
         // Already present: not added again.
         fn_00952a20(&mut e, player, 0xa0a);
-        assert_eq!(appended.borrow().len(), 1);
+        assert_eq!(inserted.borrow().len(), 1);
         // An empty objective list, or none at all, adds nothing.
         double(&mut e, LIST_IS_EMPTY, eax(1));
         fn_00952a20(&mut e, player, 0xc0c);
         double(&mut e, 0x005d_43e0, eax(0));
         fn_00952a20(&mut e, player, 0xc0c);
-        assert_eq!(appended.borrow().len(), 1);
+        assert_eq!(inserted.borrow().len(), 1);
         // The active quest's target is handed on.
         e.set(player, PlayerCharacter::pActiveQuest, Ptr::new(0x77));
         fn_00952a20(&mut e, player, 0xc0c);
@@ -12859,7 +12859,7 @@ mod tests {
         let reference = e.mem.alloc(0x20);
         slot(&mut e, reference, 0x1d0, eax(0));
         let created = recording_slot(&mut e, p, 0x17c, eax(reference));
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         start_log(&mut e);
         let result = fn_00954610(&mut e, player, item, 0x22, 0x33, 0x44, 0x55);
         assert_eq!(result, reference);
@@ -12873,7 +12873,7 @@ mod tests {
             *created.borrow(),
             vec![vec![p, item, 0x22, 0x33, 0, 1, 0, 0x44, 0x55, 1, 0]]
         );
-        assert_eq!(*appended.borrow(), vec![(p + 0x84c, reference)]);
+        assert_eq!(*inserted.borrow(), vec![(p + 0x84c, reference)]);
         assert_eq!(e.mem.u32(reference + 8) & 0x0040_0000, 0x0040_0000);
         assert_eq!(calls_to(&e, 0x0056_4d20), vec![vec![reference, 1]]);
         assert_eq!(calls_to(&e, 0x008a_ded0), vec![vec![p, item, 0, 0]]);
@@ -13246,20 +13246,20 @@ mod tests {
         double(&mut e, 0x0060_db40, eax(0x9100));
         double(&mut e, 0x0060_f2c0, eax(0x9200));
         double(&mut e, 0x0060_c8e0, eax(0x9300));
-        let appended = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
+        let inserted = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
         for address in [0x005a_e3d0u32, 0x0090_5820] {
-            let seen = appended.clone();
+            let seen = inserted.clone();
             e.register_double(address, move |e, w| {
                 seen.borrow_mut().push((w[0], e.mem.u32(w[1])));
                 eax(0)
             });
         }
         fn_00956f70(&mut e, player, 0x10, 0x55);
-        let appended = appended.borrow();
+        let inserted = inserted.borrow();
         // The quest log, the targets and the topics were inserted.
-        assert!(appended.contains(&(p + 0x6b0, 0x9200)));
-        assert!(appended.contains(&(p + 0x6bc, 0x9300)));
-        assert!(appended.contains(&(p + 0x6a8, 0x2300)));
+        assert!(inserted.contains(&(p + 0x6b0, 0x9200)));
+        assert!(inserted.contains(&(p + 0x6bc, 0x9300)));
+        assert!(inserted.contains(&(p + 0x6a8, 0x2300)));
         assert_eq!(e.mem.u32(p + 0x6b8), 0x2300);
     }
 
@@ -13532,8 +13532,8 @@ mod tests {
         });
         e.register(0x0048_39c0, |_, a| eax(a[0] + 0x1000));
         e.register(DYNAMIC_CAST, |_, a| eax(a[0]));
-        let appended = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
-        let seen = appended.clone();
+        let inserted = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
+        let seen = inserted.clone();
         e.register_double(0x005a_e3d0, move |e, w| {
             seen.borrow_mut().push((w[0], e.mem.u32(w[1])));
             eax(0)
@@ -13550,7 +13550,7 @@ mod tests {
         assert_eq!(e.mem.u32(p + 0x73c), 0x1003);
         assert_eq!(e.mem.u32(p + 0x760), 0x1005);
         assert_eq!(
-            *appended.borrow(),
+            *inserted.borrow(),
             vec![(p + 0x6a8, 0x1007), (p + 0x6a8, 0x1008)]
         );
         assert_eq!(calls_to(&e, 0x0061_a5a0).len(), 1);
@@ -13603,9 +13603,9 @@ mod tests {
         ] {
             e.register(ctor, |_, a| eax(a[0]));
         }
-        let appended = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
+        let inserted = Rc::new(RefCell::new(Vec::<(u32, u32)>::new()));
         for address in [0x005a_e3d0u32, 0x0090_5820] {
-            let seen = appended.clone();
+            let seen = inserted.clone();
             e.register_double(address, move |e, w| {
                 seen.borrow_mut().push((w[0], e.mem.u32(w[1])));
                 eax(0)
@@ -13620,9 +13620,9 @@ mod tests {
         });
         start_log(&mut e);
         fn_0095a3b0(&mut e, player, buffer);
-        let appended = appended.borrow();
-        assert!(appended.contains(&(p + 0x6b0, 0x9200)));
-        assert!(appended.contains(&(p + 0x6bc, 0x9300)));
+        let inserted = inserted.borrow();
+        assert!(inserted.contains(&(p + 0x6b0, 0x9200)));
+        assert!(inserted.contains(&(p + 0x6bc, 0x9300)));
         // The heap lists were created for the objects that were read.
         assert_ne!(e.mem.u32(p + 0xd48), 0);
         assert_ne!(e.mem.u32(p + 0x610), 0);
@@ -13826,7 +13826,7 @@ mod tests {
         let list = node(&mut e, 0x81, 0);
         double(&mut e, 0x0046_12e0, eax(list));
         double(&mut e, 0x0061_9410, eax(1));
-        let appended = record_appends(&mut e);
+        let inserted = record_prepends(&mut e);
         start_log(&mut e);
         fn_0095c9c0(&mut e, player, buffer);
         assert_eq!(e.mem.u8(p + 0x64a), 0);
@@ -13851,7 +13851,7 @@ mod tests {
         assert!(calls_to(&e, LIST_CLEAR).contains(&vec![p + 0x884]));
         assert!(calls_to(&e, LIST_CLEAR).contains(&vec![p + 0xadc + 0x49 * 8]));
         // The topics are rebuilt and the marker removed.
-        assert_eq!(*appended.borrow(), vec![(p + 0x6a8, 0x81)]);
+        assert_eq!(*inserted.borrow(), vec![(p + 0x6a8, 0x81)]);
         assert_eq!(calls_to(&e, 0x005a_ae20), vec![vec![buffer]]);
     }
 
