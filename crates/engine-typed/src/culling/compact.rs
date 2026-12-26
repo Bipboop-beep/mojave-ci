@@ -23,10 +23,9 @@
 //! system, a class with its own `OnVisible`) is walked by the real code from that object. A walk with
 //! the compound frustum in use, or in a mode the copy does not cover, is the real walk.
 //!
-//! **Check mode** (`NV_CULL_COMPACT=check`): every walk is the real walk; before it, every item is
-//! compared with the game's bytes, and the copy's walk is run beside the real one with every outgoing
-//! effect logged instead of made, and the two logs compared. Any difference is printed with the
-//! frame. For tests and the lead's batched check, never for play.
+//! **Check mode** (`NV_CULL_COMPACT=check`) runs the real walk and checks the copy for stale
+//! items, differences in visible geometry and fade nodes reached without a real decision.
+//! It skips objects left to the real walk and ignores registration order and repeated visits.
 
 use super::fade;
 use super::layout::{
