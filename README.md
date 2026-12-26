@@ -146,13 +146,13 @@ record of the run is committed.
 
 **Before a change to the engine lands.** We run 5,637 of the game's
 47,770 functions on their own. These functions only compute a result
-from their inputs. Across all functions we use 241,792 inputs. We give each
-function the same inputs in the original program and in MCI and compare
-the results bit for bit. With the
-code translated from the original by machine alone, 108 inputs of 4
-functions differ. With the hand-written parts that are on by default,
-565 inputs of 49 functions differ, 459 of them only with those parts
-on. At the lower floating-point precision the game itself runs at, 112
+from their inputs. Together they get 241,792 inputs. Each function gets
+the same ones in the original program and in MCI, and we compare the
+results bit for bit. With the code translated from the original by
+machine alone, 108 inputs of 4 functions differ. With the hand-written
+parts that are on by default, 565 inputs of 49 functions differ, 459
+of them only with those parts on. At the lower floating-point precision
+the game itself runs at, 112
 inputs of 5 functions and 488 inputs of 41 functions differ. Of the
 488, 378 differ only with those parts on. About 900 inputs give no
 comparison because the original calls Windows or doesn't finish in
@@ -185,9 +185,9 @@ Goodsprings and the same key presses in both games.
   guarantee equal positions. We compare arguments, and we compare
   pointers only as null or not null. Eight more functions make the same
   calls in other frames. The other 18 differ in how often they run or
-  with which values. MCI calls the sound preparation function 508 times and the original
-  calls it 330 times, and the clock of each particle effect is off by its own
-  constant. Some of that we can't explain yet.
+  with which values. MCI prepares a sound 508 times where the original
+  does so 330 times, and the clock of each particle effect is off by its
+  own constant. Some of that we can't explain yet.
 - **The start of a fight.** In three runs, the first attack came within
   two frames of a run of the original. Two runs of the original can be
   40 frames apart, so the start is as close as the original is to
