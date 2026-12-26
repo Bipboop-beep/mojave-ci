@@ -10,8 +10,8 @@
 //! bytecode, references and variables from the plugin. The probe constructs
 //! referenced forms by type and registers their IDs. For directly referenced
 //! placed objects it reads the base form ID. For directly referenced
-//! quests it also reads the script link and variable declarations so conditions
-//! can read their locals. No other quest scripts are run during setup.
+//! quests it reads the objective indices, script link and variable declarations.
+//! No other quest scripts run during setup.
 //! This measures interpreter coverage with generated forms and fresh locals.
 //!
 //! Needs the player's installation (nothing from it is stored or
@@ -236,7 +236,11 @@ impl Fixture<'_> {
         }
         self.forms.insert(id, form);
         if form != 0 && id != 0x14 {
-            self.attach_base(e, id, form);
+            if e.mem.u8(form + 4) == 0x47 {
+                load_quest_fields(e, self, id, form);
+            } else {
+                self.attach_base(e, id, form);
+            }
         }
         form
     }
@@ -299,14 +303,27 @@ fn load_variables(e: &mut Engine, script: u32, record: &Record) {
 }
 
 /// A condition can read another quest's locals (0059e300) even though
-/// the probe only executes the current script. Build those locals once
-/// per referenced quest without following further references.
-fn load_quest_locals(e: &mut Engine, fixture: &mut Fixture<'_>, id: u32, quest: u32) {
+/// the probe only executes the current script. Build objective indices and
+/// locals once per referenced quest without following further references.
+fn load_quest_fields(e: &mut Engine, fixture: &mut Fixture<'_>, id: u32, quest: u32) {
     let plugin = fixture.plugin;
     let Some(entry) = plugin.get(FormId(id)) else {
         return;
     };
     let record = plugin.record(entry).expect("QUST");
+    // SetObjectiveDisplayed looks up QOBJ by index on the owning quest.
+    let mut objectives = Vec::new();
+    for sub in &record.subrecords {
+        if &sub.kind.0 == b"QOBJ" {
+            let index = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
+            let block = e.call(0x0040_1000, &[0x24]).u32();
+            let objective = e.call(0x005e_c090, &[block]).u32();
+            e.mem.set_u32(objective + 4, index);
+            e.mem.set_u32(objective + 0x10, quest);
+            objectives.push(objective);
+        }
+    }
+    fill_list(e, quest + 0x4c, &objectives);
     let Some(link) = subrecord(&record, b"SCRI") else {
         return;
     };
@@ -346,6 +363,13 @@ fn run_one(
     // Construct the audio singleton queried by script commands. This probe
     // leaves playback disabled and starts no audio thread.
     e.call(0x00ae_a020, &[]);
+    // PlayMovie pauses the I/O manager before calling the movie player.
+    let block = e.call(0x0040_1000, &[0xa0]).u32();
+    let io = e.call(0x00c3_da50, &[block]).u32();
+    e.mem.set_u32(0x0120_2d98, io);
+    let block = e.call(0x0040_1000, &[0x54]).u32();
+    let movie = e.call(0x0086_70e0, &[block]).u32();
+    e.mem.set_u32(0x0126_fac4, movie);
     // FaceGen interns texture names while constructing NPCs.
     e.call(0x00a5_b630, &[]);
     // TES creates the data handler before loading forms.
@@ -392,9 +416,6 @@ fn run_one(
             if &sub.kind.0 == b"SCRO" {
                 let form = fixture.form(&mut e, word);
                 e.mem.set_u32(object + 8, form);
-                if form != 0 && e.mem.u8(form + 4) == 0x47 && e.mem.u32(form + 0x1c) == 0 {
-                    load_quest_locals(&mut e, &mut fixture, word, form);
-                }
             } else {
                 e.mem.set_u32(object + 0xc, word);
             }
