@@ -232,6 +232,7 @@ fn a_constant_first_coefficient_gives_a_constant_level() {
     packet2.extend_from_slice(&block);
     let mut out2 = Vec::new();
     d.decode_packet(&packet2, &mut out2).unwrap();
+    assert_eq!(out2.len(), 1920);
     assert!(out2.iter().all(|&s| s == 32));
 }
 
