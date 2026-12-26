@@ -189,7 +189,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bSunLightFromSky", "Shadows follow the sun and moon", "Shadows point away from the sun by day and the moon by night. Off: the original's sun light, low from the north."),
     ("bSunShadowsCharacters", "Characters' sun shadows", "You (in third person), people, creatures and bodies cast sun and moon shadows that move with them, in place of the game's own."),
     ("bNotBackground", "Full speed in the background", "Windows does not slow the game down while its window is not the active one. Off: Windows decides, saving power and heat."),
-    ("bPauseBackdropCovers", "Full-screen pause backdrop", "The pause menu's dark backdrop covers the whole screen on screens wider than 16:9, instead of stopping short of both edges."),
     ("bModFitWorn", "Safe weapon mod fitting", "Fitting a weapon mod can no longer stop the game when the menu closes."),
     ("bTopicIndex", "Faster loads with dialogue mods", "The game finds where a dialogue line belongs without searching every topic: the same dialogue, faster loads with dialogue mods."),
     ("bShaderWarm", "Shaders made ready in menus", "With Direct3D 9, the graphics driver makes the game's shaders ready in the menus, not at their first use in play, where a frame would wait."),
@@ -1187,7 +1186,7 @@ mod tests {
             .map(|l| l.split('\t').nth(1).unwrap())
             .collect();
         assert_eq!(keys.len(), table().len());
-        assert!(keys.len() > 40, "{}", keys.len());
+        assert!(keys.len() > 30, "{}", keys.len());
         for windows in [true, false] {
             let more = List::More.rows_on(windows);
             let fixes = List::Fixes.rows_on(windows);

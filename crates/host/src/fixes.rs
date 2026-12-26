@@ -33,7 +33,6 @@ pub struct Fix {
 
 /// The fixes, in the order they are installed.
 pub static FIXES: &[Fix] = &[
-    crate::pause_backdrop_covers::FIX,
     crate::mod_fit_worn::FIX,
     crate::topic_index::FIX,
     SHADER_WARM,
