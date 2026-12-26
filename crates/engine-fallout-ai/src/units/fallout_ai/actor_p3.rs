@@ -10454,7 +10454,7 @@ const PROCESS_ARRAY_COUNT: u32 = 0x005b_e5c0;
 /// `00968670`: thiscall on the array, takes an index; returns the actor.
 const PROCESS_ARRAY_GET_ACTOR: u32 = 0x0096_8670;
 /// `005ae3d0`: thiscall on a list, prepends the value at the pointer.
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// `0096a2d0`: thiscall on a list head, initializes it.
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// `0046ffb0`: thiscall on a list head, the destructor.
@@ -11202,7 +11202,7 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             {
                 e.with_stack(4, |e, holder| {
                     e.mem.set_u32(holder.addr(), candidate);
-                    e.call(LIST_APPEND, &args![list, holder]);
+                    e.call(LIST_PREPEND, &args![list, holder]);
                 });
             }
             index = index.wrapping_add(1);
@@ -11213,7 +11213,7 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
         {
             e.with_stack(4, |e, holder| {
                 e.mem.set_u32(holder.addr(), player_addr);
-                e.call(LIST_APPEND, &args![list, holder]);
+                e.call(LIST_PREPEND, &args![list, holder]);
             });
         }
         let mut best_score = 0.0f32;
@@ -22117,7 +22117,7 @@ mod tests {
             e.mem.set_u32(a[0] + 4, 0);
             ret(a[0])
         });
-        stub_with(e, LIST_APPEND, |e, a| {
+        stub_with(e, LIST_PREPEND, |e, a| {
             let head = a[0];
             let item = e.mem.u32(a[1]);
             if e.mem.u32(head) != 0 {
@@ -22368,7 +22368,7 @@ mod tests {
         stub(&mut e, ACQUIRE_OBJECT_FIELD_28, 0);
         assert_eq!(fn_008a3ed0(&mut e, actor), near_addr);
         // Both were prepended and the list was cleaned up.
-        assert_eq!(call_count(&e, LIST_APPEND), 2);
+        assert_eq!(call_count(&e, LIST_PREPEND), 2);
         assert_eq!(call_count(&e, LIST_CLEAR), 1);
         assert_eq!(call_count(&e, LIST_DESTRUCT), 1);
     }
