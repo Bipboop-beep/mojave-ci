@@ -2187,7 +2187,7 @@ fn p2_callees(e: &mut Engine) {
     });
     let player = e.mem.u32(PLAYER);
     if player != 0 && e.mem.u32(player + 0x68) == 0 {
-        let process = object(e, 0x400);
+        let process = object(e, HIGH_PROCESS_BYTES);
         e.mem.set_u32(player + 0x68, process);
     }
     map(e, 0x0108_2cb0);
@@ -4072,7 +4072,7 @@ fn give_processes(e: &mut Engine, lists: u32) {
     for i in 0..8 {
         let a = e.mem.u32(elements + 4 * i);
         if a != 0 && e.mem.u32(a + 0x68) == 0 {
-            let process = object(e, 0x400);
+            let process = object(e, HIGH_PROCESS_BYTES);
             e.mem.set_u32(a + 0x68, process);
         }
     }
@@ -4791,7 +4791,7 @@ macro_rules! p3_slots {
 fn process_lists_p3_radiation() {
     Diff::new(entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)))
         .common()
-        .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
             p2_callees(e);
@@ -4822,18 +4822,13 @@ fn process_lists_p3_radiation() {
                     ..Ret::default()
                 }
             });
-            e.register(0x0064_8e50, |e, a| {
-                log_words(e, 0x12f, a);
-                Ret {
-                    st0: f64::from(a[0] as f32 + a[1] as f32 - a[2] as f32),
-                    ..Ret::default()
-                }
-            });
             e.register(0x0090_42a0, logged::<0x136>);
             e.mem.set_u32(0x011d_0db4, 0x3f00_0000);
             e.mem.set_u32(0x011c_d878, 0x3e80_0000);
             e.map(0x011c_9000, 0x1000);
-            e.mem.set_u8(0x011f_12d8, case.word(1) as u8);
+            let ended = case.word(1) == 3;
+            e.mem
+                .set_u8(0x011f_12d8, if ended { 1 } else { case.word(1) as u8 });
             const EXTRA_LIST: u32 = 0x44;
             const RADIUS: u32 = 0x10;
             const INNER_RADIUS: u32 = 0x14;
@@ -4845,19 +4840,28 @@ fn process_lists_p3_radiation() {
             e.mem.set_u32(head + 4, second);
             e.mem.set_u32(second + 4, 0);
             let sources = e.mem.alloc(SOURCE_MAP + 0x10);
-            e.mem.set_u32(sources + SOURCE_MAP, head);
+            e.mem
+                .set_u32(sources + SOURCE_MAP, if ended { 0 } else { head });
             for reference in [head, second] {
+                answer(e, reference, 0x1f4, reference + 0x30);
                 let extra = reference + EXTRA_LIST;
                 e.mem.set_f32(extra + RADIUS, 10.0);
                 e.mem.set_f32(extra + INNER_RADIUS, 2.0);
             }
             e.mem.set_u32(RADIATION_SOURCES, sources);
+            let player = e.mem.u32(PLAYER);
+            e.mem.set_f32(player + 0x19c, 1.0);
+            e.mem.set_f32(player + 0xf0, 5.0);
             let elements = e.mem.u32(lists + 8);
             for i in 0..6 {
                 let a = e.mem.u32(elements + 4 * i);
                 if a != 0 {
                     let process = e.mem.u32(a + 0x68);
-                    e.mem.set_u32(a + 0xf4, 0x3f80_0000);
+                    e.mem.set_f32(a + 0x19c, 1.0);
+                    if i == 3 {
+                        answer(e, a, 0x100, 1);
+                        e.mem.set_f32(a + 0xf0, 5.0);
+                    }
                     if process != 0 {
                         e.mem
                             .set_u32(process + 0x43c, FLOATS[(i as usize) % FLOATS.len()]);
