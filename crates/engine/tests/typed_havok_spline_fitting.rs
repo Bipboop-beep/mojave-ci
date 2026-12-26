@@ -521,9 +521,22 @@ fn spline_fit_elevate() {
     .spline_case()
     .local_at(0x00d9_ec10, 0, 12)
     .local_at(0x00d9_ec10, 1, 12)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let [a, b, _, _, _, _, w, _] = spline_fixture(e, case.word(0));
+        if case.word(0) == 2 {
+            // A quadratic whose second span inserts at (0.1 - 1/30) / (4/30 - 1/30): the new control
+            // point 4 has x 3e638e37 at 53 bits too, where an unrounded numerator gives 3e638e38.
+            let knots = [0.0f32, 0.0, 0.0, 1.0, 3.0, 4.0, 4.0, 4.0].map(|k| k / 30.0);
+            array(e, a, 8);
+            values(e, a + 64, &knots);
+            array(e, b, 5);
+            for (k, x) in (0..).zip([0.0f32, 0.0, 0.0, 1.0, 1.0]) {
+                values(e, b + 64 + 16 * k, &[x, 0.0, 0.0, 0.0]);
+            }
+            e.mem.set_u32(w, 4);
+            return args![w, 2i32, a, b, 1i32].to_vec();
+        }
         args![w, 3i32, a, b, 1i32].to_vec()
     })
     .run()

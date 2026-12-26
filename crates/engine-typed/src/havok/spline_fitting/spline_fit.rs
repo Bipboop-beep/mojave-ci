@@ -751,7 +751,11 @@ pub fn elevate(e: &mut Engine, last: Ptr, degree: i32, knots: Ptr, controls: Ptr
             for pass in 1..=remaining {
                 let save = remaining - pass;
                 for k in (multiplicity + pass..=degree).rev() {
-                    let alpha = ratio(end, start, value(e, knots, first + k - pass + 1));
+                    // Only here is the numerator stored as a float first (00e5626c).
+                    let alpha = stored(x87_div(
+                        wide(stored(x87_sub(wide(end), wide(start)))),
+                        x87_sub(wide(value(e, knots, first + k - pass + 1)), wide(start)),
+                    ));
                     blend(
                         e,
                         [f + 0x1a0, f + 0x1d0, f + 0x1b0],
