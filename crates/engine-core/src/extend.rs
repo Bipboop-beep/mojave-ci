@@ -324,8 +324,6 @@ pub(crate) struct ExtendState {
     /// something only on its own thread.
     pub(crate) active: std::collections::HashMap<u32, Vec<Active>>,
     pub(crate) sites: crate::engine::AddrMap<u32, SiteHandlers>,
-    /// Keep a repair menu's current item alive across inventory rebuilds.
-    repair_target_guard: bool,
 }
 
 impl Default for ExtendState {
@@ -343,7 +341,6 @@ impl ExtendState {
             chains: Default::default(),
             active: std::collections::HashMap::new(),
             sites: Default::default(),
-            repair_target_guard: false,
         }
     }
 
@@ -366,7 +363,6 @@ impl ExtendState {
             chains: self.chains.clone(),
             active: std::collections::HashMap::new(),
             sites: self.sites.clone(),
-            repair_target_guard: self.repair_target_guard,
         }
     }
 }
@@ -822,42 +818,6 @@ impl Engine {
             }
         }
         None
-    }
-
-    /// Enables the repair target crash fix for this run, before the game threads start.
-    pub fn set_repair_target_guard(&mut self, on: bool) {
-        self.extend.repair_target_guard = on;
-    }
-
-    /// The open repair menu still refers to this item after the list behind it empties.
-    /// Detach it from the list before the game deletes the owned items. The menu's
-    /// destructor clears the menu pointer but leaves the target pointer behind.
-    pub fn keep_repair_target(&mut self, list: u32) {
-        if !self.extend.repair_target_guard {
-            return;
-        }
-        const REPAIR_MENU: u32 = 0x011d_a75c;
-        const REPAIR_TARGET_ENTRY: u32 = 0x011d_a760;
-        let target = self.global::<u32>(REPAIR_TARGET_ENTRY);
-        if self.global::<u32>(REPAIR_MENU) == 0 || target == 0 {
-            return;
-        }
-        let mut items = Vec::new();
-        let mut node = self.mem.u32(list + 8);
-        while node != 0 {
-            let item = self.mem.u32(node);
-            if item == 0 {
-                break;
-            }
-            items.push(item);
-            node = self.mem.u32(node + 4);
-        }
-        items.push(self.mem.u32(list + 4));
-        for item in items.into_iter().filter(|&i| i != 0) {
-            if self.mem.u32(item + 4) == target {
-                self.mem.set_u32(item + 4, 0);
-            }
-        }
     }
 
     /// The owners with a handler at the seam `addr`, in the order they run.

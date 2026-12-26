@@ -3809,11 +3809,7 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                                 .ptr::<()>();
                             let time =
                                 e.call(ANIM_GROUP_GET_TIME, &args![transform, 1u32]).f32() as f64;
-                            // The exe can reach 008956eb with no form. In the fixes preset,
-                            // skip only this transition, before either item or form is read.
-                            if time <= loop_time
-                                && (!weapon_form.is_null() || !e.missing_anim_form_guard)
-                            {
+                            if time <= loop_time {
                                 let mod_active = e
                                     .call(
                                         ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE,
@@ -16662,16 +16658,10 @@ mod tests {
     }
 
     #[test]
-    fn queued_animation_skips_only_missing_forms_with_the_fix_on() {
-        for (fixed, has_item, has_form) in [
-            (false, true, false),
-            (true, false, false),
-            (true, true, false),
-            (true, true, true),
-        ] {
+    fn a_queued_animation_asks_for_the_attack_with_or_without_a_form() {
+        for (has_item, has_form) in [(false, false), (true, false), (true, true)] {
             let mut e = engine();
             let (actor, _, process) = pick_setup(&mut e);
-            e.missing_anim_form_guard = fixed;
             if has_item {
                 set_slot(&mut e, process, PROCESS_SLOT_CURRENT_WEAPON, ret(0x7000));
                 stub(&mut e, ENTRY_FORM, if has_form { 0x7100 } else { 0 });
@@ -16683,16 +16673,15 @@ mod tests {
             stub_float(&mut e, ANIM_GROUP_IS_JUMPING_LOOP_ANIM, 1.0);
             stub_float(&mut e, ANIM_GROUP_GET_TIME, 1.0);
             stub(&mut e, ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE, 0);
-            // Record the vanilla null call instead of dereferencing it.
+            // Record the null call instead of dereferencing it.
             stub(&mut e, WEAPON_GET_ATTACK_ANIM, 0xb1);
             actor_pick_animations(&mut e, actor, 1.0, 1.0);
-            let expected = usize::from(!fixed || has_form);
             assert_eq!(
                 call_count(&e, ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE),
-                expected,
-                "fixed={fixed}, item={has_item}, form={has_form}"
+                1,
+                "item={has_item}, form={has_form}"
             );
-            assert_eq!(call_count(&e, WEAPON_GET_ATTACK_ANIM), expected);
+            assert_eq!(call_count(&e, WEAPON_GET_ATTACK_ANIM), 1);
         }
     }
 

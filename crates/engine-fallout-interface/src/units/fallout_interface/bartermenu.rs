@@ -247,7 +247,6 @@ fn delete_item(
 /// `SetTotalListHeight` (`0071ad30`), clears `pHighlightedItem` and
 /// `UpdateHighlightBoxPos` (`0071a740`).
 pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
-    e.keep_repair_target(this.addr());
     let base = this.addr();
     loop {
         let second = e.mem.u32(base + 8);

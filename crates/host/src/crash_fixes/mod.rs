@@ -7,23 +7,20 @@
 //! (`crates/host/data/game_ini.tsv`): a part's own switch wins, else it follows the family row,
 //! which follows the preset. A part that is off registers nothing and sets nothing, so the game's
 //! code runs as the original. A part that is on registers its own functions at the exe addresses
-//! in [`Part::addresses`] only (each listed in `crates/engine-core/data/overridable.tsv`), or,
-//! for native functions outside the `wrapped` fallback family, turns on a guard and registers
-//! nothing. The texture hooks replace `wrapped` fallbacks without disabling direct calls in
+//! in [`Part::addresses`] only (each listed in `crates/engine-core/data/overridable.tsv`). The
+//! texture hooks replace `wrapped` fallbacks without disabling direct calls in
 //! the render family. The translations do what they did; where one called a part's
 //! function directly, it calls it by its address, so the part is reached on every path (a ratchet
 //! in `overridable.tsv` holds the direct calls left).
 //!
-//! The parts, by the game's system: [`menus`] (item lists, repair and HUD), [`textures`]
-//! (the texture list), [`pathing`] (navmesh lookups) and [`MISSING_ANIM_FORM`] (actor animation
-//! selection).
+//! The parts, by the game's system: [`textures`] (the texture list) and [`pathing`] (navmesh
+//! lookups).
 //!
 //! Written clean-room from behaviour specs.
 
 use crate::fixes::{Choice, Fix};
 use engine::prelude::*;
 
-pub mod menus;
 pub mod pathing;
 pub mod textures;
 
@@ -34,41 +31,23 @@ pub struct Part {
     /// The environment variable that turns only this part on (`1`) or off (`0`), whatever the
     /// family row and the preset say; its `[mojave-ci Fixes]` key in the table has the same switch.
     pub env: &'static str,
-    /// The exe addresses it registers at (none for a part that turns on a native function's guard).
+    /// The exe addresses it registers at.
     pub addresses: &'static [u32],
     /// One line: what a player sees fixed.
     pub summary: &'static str,
-    /// Registers it, at [`Part::addresses`] only, or turns its native guard on for the run.
+    /// Registers it, at [`Part::addresses`] only.
     pub install: fn(&mut Engine),
 }
 
-/// Guard the transition at 008956eb inside Actor::PickAnimations, not the shared getter.
-const MISSING_ANIM_FORM: Part = Part {
-    name: "queued animation with a missing form",
-    env: "NV_CRASH_FIX_MISSING_ANIM_FORM",
-    addresses: &[],
-    summary: "an actor whose equipped item is missing skips the queued animation transition instead of stopping the game",
-    install: |e| e.missing_anim_form_guard = true,
-};
-
 /// The parts, in the order they are installed.
 pub static PARTS: &[Part] = &[
-    menus::REPAIR_TARGET,
-    menus::NAMELESS_ITEM,
-    menus::MISSING_HUD_TILE,
     textures::TEXTURE_ENTRIES,
     textures::TEXTURE_LOOKUPS,
     pathing::NAVMESH_FALLBACK,
-    MISSING_ANIM_FORM,
 ];
 
 /// Every part's addresses, once each (a test holds it to [`PARTS`]).
 const ADDRESSES: &[u32] = &[
-    menus::HUD_CREATE,
-    menus::HUD_SET_WORLDSPACE_TEXT,
-    menus::HUD_SET_TARGET_TYPE,
-    menus::HUD_PLAYER_HIT,
-    menus::HUD_TARGET_HIT,
     textures::TEX_MAP_REMOVE,
     textures::ENTRY_MAP_FIND,
     pathing::RESOLVE_NAV_MESH_INFO,
@@ -105,13 +84,6 @@ pub fn part_by_env(env: &str) -> Option<&'static Part> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The parts whose fix is a native function's guard: they register at no address.
-    const NATIVE_GUARDS: &[&str] = &[
-        menus::NAMELESS_ITEM.env,
-        menus::REPAIR_TARGET.env,
-        MISSING_ANIM_FORM.env,
-    ];
 
     #[test]
     fn the_rows_addresses_are_the_parts_once_each() {
@@ -162,58 +134,8 @@ mod tests {
             assert!(part.env.starts_with("NV_CRASH_FIX_"), "{}", part.name);
             assert!(seen.insert(part.env), "{}", part.env);
             assert!(!part.summary.is_empty());
-            // No address only for the part whose fix is in native code (its guard).
-            assert!(
-                !part.addresses.is_empty() || NATIVE_GUARDS.contains(&part.env),
-                "{}",
-                part.env
-            );
+            assert!(!part.addresses.is_empty(), "{}", part.env);
             assert!(crate::fixes::FIXES.iter().all(|f| f.env != part.env));
-        }
-    }
-
-    #[test]
-    fn missing_anim_form_guard_follows_the_preset_and_override() {
-        for (preset, override_value, expected) in [
-            ("vanilla", None, false),
-            ("fixes", None, true),
-            ("fixes", Some("0"), false),
-            ("vanilla", Some("1"), true),
-        ] {
-            let choice = Choice::from_parts(None, |name| match name {
-                "NV_PRESET" => Some(preset.into()),
-                "NV_CRASH_FIX_MISSING_ANIM_FORM" => override_value.map(String::from),
-                _ => None,
-            })
-            .unwrap();
-            let mut e = Engine::new();
-            if choice.is_part_on(&MISSING_ANIM_FORM) {
-                (MISSING_ANIM_FORM.install)(&mut e);
-            }
-            assert_eq!(e.missing_anim_form_guard, expected);
-        }
-    }
-
-    #[test]
-    fn hud_create_override_follows_the_preset_and_its_own_switch() {
-        for (preset, override_value, expected) in [
-            ("vanilla", None, false),
-            ("fixes", None, true),
-            ("fixes", Some("0"), false),
-            ("vanilla", Some("1"), true),
-        ] {
-            let choice = Choice::from_parts(None, |name| match name {
-                "NV_PRESET" => Some(preset.into()),
-                "NV_CRASH_FIX_MISSING_HUD_TILE" => override_value.map(String::from),
-                _ => None,
-            })
-            .unwrap();
-            let mut e = Engine::new();
-            // A sentinel for the original; the checked Create returns null without a UI resource.
-            e.register_double(menus::HUD_CREATE, |_, _| 1u32.into_ret());
-            e.register_double(0x004b_7210, |_, _| Ret::default());
-            install(&mut e, &choice);
-            assert_eq!(e.call(menus::HUD_CREATE, &[]).u32(), u32::from(!expected));
         }
     }
 

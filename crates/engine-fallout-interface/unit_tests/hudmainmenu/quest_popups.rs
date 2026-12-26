@@ -323,15 +323,8 @@ fn hud_layout_positions_round_at_the_precision_of_the_running_thread() {
     let by_24 = 1000.0f32 - tile + 30.0;
     let by_53 = (1000.0 - f64::from(tile) + 30.0) as f32;
     assert_ne!(by_24, by_53);
-    let hud = HudLayout {
-        menu: 0,
-        checked: false,
-    };
-    let action_points = |word| {
-        hud_layout_float(word, tile, 0xfa1, |e, _| {
-            create_action_points(e, hud, d).unwrap()
-        })
-    };
+    let action_points =
+        |word| hud_layout_float(word, tile, 0xfa1, |e, _| create_action_points(e, 0, d));
     assert_eq!(action_points(at_24), by_24);
     assert_eq!(action_points(at_53), by_53);
     let geometry = |word| hud_layout_float(word, tile, 0xfa1, do_idle_geometry);
@@ -342,11 +335,8 @@ fn hud_layout_positions_round_at_the_precision_of_the_running_thread() {
     let by_24 = 1040.0f32 - tile - 30.0;
     let by_53 = (1040.0 - f64::from(tile) - 30.0) as f32;
     assert_ne!(by_24, by_53);
-    let subtitles = |word| {
-        hud_layout_float(word, tile, 0xfa2, |e, _| {
-            create_info_subtitles(e, hud, d).unwrap()
-        })
-    };
+    let subtitles =
+        |word| hud_layout_float(word, tile, 0xfa2, |e, _| create_info_subtitles(e, 0, d));
     assert_eq!(subtitles(at_24), by_24);
     assert_eq!(subtitles(at_53), by_53);
 }

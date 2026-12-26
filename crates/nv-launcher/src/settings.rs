@@ -1597,8 +1597,8 @@ mod tests {
         // Two notes with one name, a name too long, a row off in every preset: each takes its
         // key's words (the last with the mark, in the room left); and a plain text of its note.
         let made_up = parse(concat!(
-            "mojave-ci Fixes\tbCrashFixRepairTarget\tNV_A\t1\tCrash fix: a click does nothing.\n",
-            "mojave-ci Fixes\tbCrashFixNamelessItem\tNV_B\t1\tCrash fix: a drop drops nothing (bQuantity=1).\n",
+            "mojave-ci Fixes\tbCrashFixTextureEntries\tNV_A\t1\tCrash fix: a click does nothing.\n",
+            "mojave-ci Fixes\tbCrashFixTextureLookups\tNV_B\t1\tCrash fix: a drop drops nothing (bQuantity=1).\n",
             "mojave-ci Fixes\tbShort\tNV_C\t1\tA short name: yes; with bHalfLoadedMove only.\n",
             "mojave-ci Fixes\tbLongOneOfManyKeys\tNV_D\t0\tA name far too long to fit in its row at all: no.\n",
             "mojave-ci Display\tbNew\tNV_E\t0\t1 = new: a shade (Vulkan only); 0 = none.\n",
@@ -1606,8 +1606,8 @@ mod tests {
         assert_eq!(
             labels_of(&made_up),
             [
-                "Crash fix repair target",
-                "Crash fix nameless item",
+                "Crash fix texture entries",
+                "Crash fix texture lookups",
                 "A short name",
                 "Long one of many (experimental)",
                 "New",

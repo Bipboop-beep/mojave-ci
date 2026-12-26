@@ -92,7 +92,7 @@ fn actor_p3_attacks() {
 }
 
 #[test]
-fn queued_transition_checks_the_form_before_reading_the_item() {
+fn queued_transition_reads_the_item_and_the_form_even_when_missing() {
     const PICK: u32 = 0x0089_5110;
     const SEQUENCE: u32 = 0x0c00;
     const LOCATION: u32 = 0x44;
@@ -109,30 +109,25 @@ fn queued_transition_checks_the_form_before_reading_the_item() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::ai::AI)
-    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, case| {
         quiet(e, PICK);
-        let fixed = case.word(0) != 0;
-        let present = case.word(1) == 2;
-        e.missing_anim_form_guard = fixed;
+        let present = case.word(0) == 2;
         answer_slot(e, ACTOR, 0x1e4, eax(animation));
         answer_slot(e, PROCESS, 0x28c, eax(controller));
         answer_slot(e, PROCESS, QUEUED_ACTION, eax(0x11));
         answer_slot(e, PROCESS, ACTION_SEQUENCE, eax(SEQUENCE));
         e.mem.set_u32(SEQUENCE + LOCATION, 1);
-        if case.word(1) != 0 {
+        if case.word(0) != 0 {
             answer_slot(e, PROCESS, CURRENT_ITEM, eax(item));
         }
         answer(e, GET_FORM, eax(if present { form } else { 0 }));
-        // At equality the vanilla path calls both getters, even with a null form.
+        // At equality the game calls both getters, even with a null form.
         answer(e, 0x005f_2420, eax(0xb0));
         answer(e, 0x0049_3800, st0(1.0));
         answer(e, 0x005f_3780, st0(1.0));
         for getter in [MOD_ACTIVE, ATTACK_ANIMATION] {
-            e.register_double(getter, move |_, _| {
-                assert!(!fixed || present, "read a missing form at {getter:08x}");
-                eax(0xb1)
-            });
+            answer(e, getter, eax(0xb1));
         }
         vec![ACTOR, 1.0f32.to_bits(), 1.0f32.to_bits()]
     })

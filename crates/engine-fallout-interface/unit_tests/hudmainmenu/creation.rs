@@ -1,6 +1,8 @@
 use super::*;
 
-fn mock_hud_xml(e: &mut Engine) {
+#[test]
+fn create_unlocks_when_xml_does_not_produce_menu() {
+    let mut e = Engine::new();
     e.register_double(0x004b_7210, |_, _| Ret {
         eax: 0x1010,
         ..Ret::default()
@@ -44,12 +46,6 @@ fn mock_hud_xml(e: &mut Engine) {
         assert_eq!(words, &[0x2020]);
         Ret::default()
     });
-}
-
-#[test]
-fn create_unlocks_when_xml_does_not_produce_menu() {
-    let mut e = Engine::new();
-    mock_hud_xml(&mut e);
     e.call_log = Some(vec![]);
     assert_eq!(hud_main_menu_create(&mut e), Ptr::NULL);
     let calls = e.call_log.as_ref().unwrap();
@@ -61,129 +57,6 @@ fn create_unlocks_when_xml_does_not_produce_menu() {
         2
     );
     assert_eq!(calls.last().unwrap().0, 0x0045_38c0);
-}
-
-#[test]
-fn missing_hud_template_releases_the_partial_menu_before_unlocking() {
-    let (mut e, menu) = destructor_engine();
-    mock_hud_xml(&mut e);
-    e.mem.set_u32(0x011d_96c0, 0);
-    e.map(0x0101_d000, 0x1000);
-    e.map(0x0107_3000, 0x1000);
-    e.mem.set_cstr(0x0107_3400, b"Absent");
-    let table = e.mem.alloc(0x38);
-    e.mem.set_u32(menu.addr(), table);
-    e.mem.set_u32(table, 0x0f00_0040);
-    e.mem.set_u32(table + 0x34, 0x0f00_0044);
-    e.register_double(0x00a0_3c90, move |_, _| Ret {
-        eax: menu.addr(),
-        ..Ret::default()
-    });
-    e.register_double(0x0f00_0044, |_, _| Ret {
-        eax: 0x3ec,
-        ..Ret::default()
-    });
-    e.register_double(0x00a1_dc70, |e, words| {
-        e.mem.set_u32(words[0] + 4, words[1]);
-        Ret::default()
-    });
-    e.register_double(0x0072_6070, |e, words| Ret {
-        eax: e.mem.u32(words[0] + 4),
-        ..Ret::default()
-    });
-    e.map(0x011f_3000, 0x1000);
-    e.map(0x4000, 0x1000);
-    e.mem.set_u32(0x4040, 0x4080);
-    e.mem.set_u32(0x4040 + 0x3c, menu.addr());
-    e.mem.set_u32(0x4080, 0x0f00_0048);
-    e.register_double(0x0f00_0048, |e, words| {
-        assert_eq!(words, &[0x4040, 1]);
-        e.call(0x00a1_eff0, &args![words[0]]);
-        Ret::default()
-    });
-    e.register_double(0x0f00_0040, move |e, words| {
-        assert_eq!(words, &[menu.addr(), 1]);
-        assert_eq!(e.mem.u32(menu.addr() + 4), 0, "root still attached");
-        hud_main_menu_scalar_deleting_destructor(e, menu, 1);
-        Ret::default()
-    });
-    for address in [
-        0x0071_5d40,
-        0x0071_5da0,
-        0x0071_77c0,
-        0x0071_7820,
-        0x00ec_62c0,
-        0x00a0_0940,
-        0x00a0_11b0,
-        0x00a0_12d0,
-        0x0040_1030,
-        0x00a1_e130,
-        0x009f_f690,
-        0x009f_f340,
-    ] {
-        e.register_double(address, |_, _| Ret::default());
-    }
-    e.register_double(0x00a0_8b20, |_, _| Ret {
-        eax: 0x5000,
-        ..Ret::default()
-    });
-    e.register_double(0x0070_0320, |_, words| {
-        assert_eq!(words, &[0x5000, 0xfa8, 1], "SetInt on missing tile");
-        Ret::default()
-    });
-    e.register_double(0x00a1_ddb0, move |_, words| {
-        assert_eq!(words, &[menu.addr(), 0x5000, 0x0107_3400, 0]);
-        Ret::default()
-    });
-    e.call_log = Some(vec![]);
-    assert_eq!(hud_main_menu_create_checked(&mut e), Ptr::NULL);
-    assert_eq!(current_hud(&e), 0);
-    let cleanup: Vec<_> = e
-        .call_log
-        .unwrap()
-        .into_iter()
-        .map(|(addr, _)| addr)
-        .filter(|addr| matches!(*addr, 0x0f00_0048 | 0x0040_1030 | 0x0045_38c0))
-        .collect();
-    assert_eq!(cleanup, [0x0f00_0048, 0x0040_1030, 0x0045_38c0]);
-}
-
-#[test]
-fn failed_render_distinguishes_absent_empty_and_populated_templates() {
-    let mut e = Engine::new();
-    let menu = e.new_object::<HUDMainMenu>().addr();
-    let hud = HudLayout {
-        menu,
-        checked: true,
-    };
-    let template = e.mem.alloc(0x14);
-    let name = e.mem.alloc(16);
-    e.mem.set_cstr(name, b"Center");
-    e.mem.set_u32(template, name);
-    let node = e.mem.alloc(8);
-    e.mem.set_u32(menu + 0xc, node);
-    e.mem.set_u32(node, template);
-    assert_eq!(hud.template_items(&e, b"Other"), None);
-    assert_eq!(hud.template_items(&e, b"Center"), Some(0));
-    e.mem.set_u32(template + 0x10, 4);
-    assert_eq!(hud.template_items(&e, b"Center"), Some(4));
-}
-
-#[test]
-fn only_checked_layout_rejects_missing_named_tiles() {
-    let mut e = Engine::new();
-    e.map(0x011d_9000, 0x1000);
-    let menu = e.new_object::<HUDMainMenu>().addr();
-    e.mem.set_u32(0x011d_96c0, menu);
-    let name = e.mem.alloc(8);
-    e.mem.set_cstr(name, b"Missing");
-    e.register_double(0x00a0_9030, |_, _| Ret::default());
-    e.register_double(0x00a0_8b20, |_, _| Ret::default());
-    for checked in [true, false] {
-        let hud = HudLayout { menu, checked };
-        assert_eq!(hud.lookup(&mut e, 0x118, name).is_none(), checked);
-        assert_eq!(hud.child(&mut e, 0x88, 0x130, name).is_none(), checked);
-    }
 }
 
 #[test]
@@ -287,11 +160,7 @@ fn create_subtitles_sit_above_the_info_box() {
         image_width: 0,
     };
     e.call_log = Some(vec![]);
-    let hud = HudLayout {
-        menu: menu.addr(),
-        checked: true,
-    };
-    create_info_subtitles(&mut e, hud, dimensions).unwrap();
+    create_info_subtitles(&mut e, menu.addr(), dimensions);
     let calls = e.call_log.take().unwrap();
     let y = calls
         .iter()
@@ -410,11 +279,7 @@ fn create_ddt_icons_use_distinct_offsets_and_hardcore_child_order() {
     e.register_double(0x00a0_12d0, |_, _| Ret::default());
     e.register_double(0x0070_0320, |_, _| Ret::default());
     e.call_log = Some(vec![]);
-    let hud = HudLayout {
-        menu: menu.addr(),
-        checked: true,
-    };
-    create_ddt_and_hardcore(&mut e, hud, 75.0).unwrap();
+    create_ddt_and_hardcore(&mut e, 75.0);
     let calls = e.call_log.as_ref().unwrap();
     let x = |tile, expected: f32| {
         let value = calls
