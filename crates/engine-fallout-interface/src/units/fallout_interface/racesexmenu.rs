@@ -6891,6 +6891,42 @@ mod tests {
         assert!(calls(&e, SET_TRAIT_FROM_INT).contains(&vec![tile, 0x1004, 2]));
     }
 
+    /// `_Create` offers exactly the playable parts of the owner's second marker list (the head
+    /// parts), in the list's order, in the option list at `+0x44` with id 0x1c, and each option
+    /// holds its part.
+    #[test]
+    fn create_offers_the_playable_facial_hair_in_list_order() {
+        const OPTIONS: u32 = 0x0060_0000;
+        let (mut e, menu) = world();
+        let owner = e.mem.alloc(0x20);
+        e.set_global(MARKER_OWNER, owner);
+        let head = chain(&mut e, &[0x3009, 0x3003, 0x3008, 0x3001, 0x3002, 0x3007]);
+        e.register_double(MARKER_LIST_HEAD_2, move |_, a| {
+            assert_eq!(a, [owner]);
+            word(head)
+        });
+        // Only the answer's low byte counts.
+        e.register(MARKER_CHECK_2, |_, a| {
+            word(if a[0] < 0x3007 { 1 } else { 0x100 })
+        });
+        e.register(MARKER_NAME, |_, a| word(a[0] + 0x100));
+        e.register(OPTION_LIST_ADD_OPTION, |_, a| word(OPTIONS + a[1]));
+        e.call(0x007a_cb60, &args![menu, 0i32]);
+        let list = e.mem.u32(menu.addr() + 0x44);
+        let offered = [0x3003u32, 0x3001, 0x3002].map(|part| (part, part + 0x18 + 0x100));
+        let added: Vec<Vec<u32>> = calls(&e, OPTION_LIST_ADD_OPTION)
+            .into_iter()
+            .filter(|call| call[0] == list || call[2] == 0x1c)
+            .collect();
+        assert_eq!(added, offered.map(|(_, name)| vec![list, name, 0x1c]));
+        // The face sliders set data too, on options of their own.
+        let held: Vec<Vec<u32>> = calls(&e, OPTION_SET_DATA)
+            .into_iter()
+            .filter(|call| (OPTIONS..OPTIONS + 0x1_0000).contains(&call[0]))
+            .collect();
+        assert_eq!(held, offered.map(|(part, name)| vec![OPTIONS + name, part]));
+    }
+
     /// A menu whose base form object (`+0xD8`) and the option `0x4242` data
     /// word the option checks compare.
     fn check_world() -> (Engine, u32) {
