@@ -30,7 +30,8 @@
 //! changed since the last line, one call of the cell's `GetEditorID`.
 
 pub use crate::hitch_detection::{
-    Cap, Detector, Verdict, BIG_MS, BURST, BURST_SECS, FAST_FLOOR_MS, FAST_MS, FLOOR_MS, WINDOW,
+    judge, Cap, Detector, Judge, Judged, Shown, Verdict, BIG_MS, BURST, BURST_SECS, FAST_FLOOR_MS,
+    FAST_MS, FLOOR_MS, LOADING_PRESENTS, WINDOW,
 };
 use engine::Engine;
 use engine_core::hitch::{Count, WaitKind, COUNTS};
@@ -41,8 +42,6 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-/// A frame that showed more than this many presents showed the loading screen's frames (a normal frame shows one).
-pub const LOADING_PRESENTS: u32 = 2;
 /// `PlayerCharacter` and its parent cell (`008d6f30`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// `Tile::iHibernatingTileCount` (Xbox PDB): the interface's hibernating tiles.
@@ -266,74 +265,6 @@ pub fn take_stages() -> Option<[(f64, u64); engine_core::stage_time::COLUMNS]> {
     // The game's frame tail ends and the host's time between frames starts here.
     engine_core::stage_time::point(engine_core::stage_time::Point::Host);
     Some(engine_core::stage_time::take())
-}
-
-/// Whether a frame is judged, and whether it is the first after a load: a frame that ends on a loading screen, in
-/// which a game was loaded (`loads`; from a menu no loading screen is up), or in which the loading screen's own frames
-/// were shown (`presents` above [`LOADING_PRESENTS`]: a `coc`, a door or fast travel loads inside one of main's frames
-/// while the loading screen draws) is not judged nor counted in the median; the first frame after one
-/// (`was_loading`) is.
-pub fn judge(loading_screen: bool, loads: u64, presents: u32, was_loading: bool) -> (bool, bool) {
-    let loading = loading_screen || loads > 0 || presents > LOADING_PRESENTS;
-    (!loading, was_loading && !loading)
-}
-
-/// What one of main's frames showed, as the hitch log tells it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Shown {
-    /// The frame ends on the game's own loading screen (`uncap::screen`).
-    pub loading_screen: bool,
-    /// It ends in a menu (the console, the Pip-Boy, a dialogue, the main menu).
-    pub menu: bool,
-    /// Games loaded in it.
-    pub loads: u64,
-    /// Presents submitted in it.
-    pub presents: u32,
-}
-
-/// The hitch test of a run's frames, play and menus apart: the pure part of
-/// [`HitchLog::record`].
-#[derive(Clone, Default)]
-pub struct Judge {
-    play: Detector,
-    menu: Detector,
-    was_loading: bool,
-    was_menu: bool,
-}
-
-/// What [`Judge::frame`] tells of a judged frame.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Judged {
-    pub verdict: Verdict,
-    pub after_load: bool,
-    pub menu: bool,
-}
-
-impl Judge {
-    /// A frame of `ms` (none for the run's first) that showed `shown`: none when it is not judged (a loading screen
-    /// or a load in it, the run's first frame). A frame is judged against the kind the frame before it showed, so the
-    /// frame that opens a menu is judged against play and the frames after it against the menu's.
-    pub fn frame(&mut self, ms: Option<f64>, shown: Shown) -> Option<Judged> {
-        let (judged, after_load) = judge(
-            shown.loading_screen,
-            shown.loads,
-            shown.presents,
-            self.was_loading,
-        );
-        self.was_loading = !judged;
-        let ms = ms.filter(|_| judged)?;
-        let was_menu = std::mem::replace(&mut self.was_menu, shown.menu);
-        let detector = if was_menu {
-            &mut self.menu
-        } else {
-            &mut self.play
-        };
-        Some(Judged {
-            verdict: detector.frame(ms),
-            after_load,
-            menu: shown.menu,
-        })
-    }
 }
 
 /// What main waited for, in words.
@@ -1687,15 +1618,6 @@ mod tests {
     use super::*;
     use Verdict::{Hitch, Normal};
 
-    fn shown(menu: bool) -> Shown {
-        Shown {
-            loading_screen: false,
-            menu,
-            loads: 0,
-            presents: 1,
-        }
-    }
-
     #[test]
     fn the_first_hitch_after_warmup_and_the_line_after_a_full_burst() {
         let mut detector = Detector::default();
@@ -1731,133 +1653,6 @@ mod tests {
              likely cause: no one-off work counted (2 hitches before this one not written: \
              too many in 10 s; the longest 12.5 ms)"
         );
-    }
-
-    /// The menu/play split and the loads, as `HitchLog::record` drives them.
-    #[test]
-    fn play_menus_and_loads_are_judged_apart() {
-        let mut j = Judge::default();
-        assert_eq!(j.frame(None, shown(false)), None, "the run's first frame");
-        let verdict = |r: Option<Judged>| r.map(|r| r.verdict);
-        for _ in 0..100 {
-            assert_eq!(verdict(j.frame(Some(5.0), shown(false))), Some(Normal));
-        }
-        // The frame that opens a menu is judged against play.
-        assert_eq!(verdict(j.frame(Some(30.0), shown(true))), Some(Hitch(5.0)));
-        // The menu at 120 fps, then a 12 ms and a 30 ms menu frame: judged against the menu.
-        for _ in 0..100 {
-            assert_eq!(verdict(j.frame(Some(8.3), shown(true))), Some(Normal));
-        }
-        assert_eq!(verdict(j.frame(Some(12.0), shown(true))), Some(Normal));
-        assert_eq!(verdict(j.frame(Some(30.0), shown(true))), Some(Hitch(8.3)));
-        // Back to play: the frame that closes the menu is the menu's, the next ones play's.
-        assert_eq!(verdict(j.frame(Some(5.0), shown(false))), Some(Normal));
-        assert_eq!(verdict(j.frame(Some(10.0), shown(false))), Some(Hitch(5.0)));
-        // A load (the loading screen's frames inside a frame, a loading screen, a game loaded): not judged, and
-        // neither typical frame moves; the frame after it is judged and marked.
-        let loading = Shown {
-            presents: 14,
-            ..shown(false)
-        };
-        assert_eq!(j.frame(Some(1500.0), loading), None);
-        let screen = Shown {
-            loading_screen: true,
-            ..shown(false)
-        };
-        assert_eq!(j.frame(Some(900.0), screen), None);
-        let after = j.frame(Some(30.0), shown(false)).expect("judged");
-        assert_eq!((after.verdict, after.after_load), (Hitch(5.0), true));
-        let next = j.frame(Some(5.0), shown(false)).expect("judged");
-        assert!(!next.after_load);
-        let load = Shown {
-            loads: 1,
-            ..shown(true)
-        };
-        assert_eq!(
-            j.frame(Some(2000.0), load),
-            None,
-            "a game loaded from a menu"
-        );
-        assert!(j.frame(Some(5.0), shown(false)).expect("judged").after_load);
-    }
-
-    /// A loading screen or a load in the frame is not judged; the next frame is, as the first after a load.
-    #[test]
-    fn loads_are_not_judged_and_the_frame_after_one_is() {
-        assert_eq!(judge(false, 0, 1, false), (true, false));
-        assert_eq!(judge(true, 0, 1, false), (false, false));
-        assert_eq!(
-            judge(false, 1, 1, false),
-            (false, false),
-            "a load from a menu"
-        );
-        assert_eq!(
-            judge(false, 0, 2, false),
-            (true, false),
-            "two presents: not yet a loading screen"
-        );
-        assert_eq!(
-            judge(false, 0, 14, false),
-            (false, false),
-            "a coc: the loading screen's frames"
-        );
-        assert_eq!(judge(false, 0, 1, true), (true, true));
-        assert_eq!(judge(true, 0, 1, true), (false, false));
-    }
-
-    /// One present is a normal frame, two are not yet a loading screen, three are.
-    #[test]
-    fn exactly_three_presents_are_a_loading_screen() {
-        let mut j = Judge::default();
-        let presents = |presents| Shown {
-            presents,
-            ..shown(false)
-        };
-        assert!(j.frame(Some(5.0), presents(2)).is_some());
-        assert_eq!(j.frame(Some(5.0), presents(3)), None);
-        let after = j.frame(Some(5.0), presents(1)).unwrap();
-        assert!(after.after_load && !after.menu);
-    }
-
-    /// A frame that is not judged shows its menu to nobody: the next one is judged against the kind of the last
-    /// judged frame. A menu frame says so itself.
-    #[test]
-    fn an_unjudged_menu_frame_leaves_the_history_of_the_next_alone() {
-        let mut j = Judge::default();
-        for _ in 0..32 {
-            j.frame(Some(5.0), shown(false));
-        }
-        let load = Shown {
-            loads: 1,
-            ..shown(true)
-        };
-        assert_eq!(j.frame(Some(900.0), load), None);
-        // Against play's 5 ms; the menu has no typical frame yet and would call it normal.
-        let judged = j.frame(Some(20.0), shown(true)).unwrap();
-        assert_eq!(
-            judged,
-            Judged {
-                verdict: Hitch(5.0),
-                after_load: true,
-                menu: true,
-            }
-        );
-        assert_eq!(j.frame(Some(20.0), shown(true)).unwrap().verdict, Normal);
-    }
-
-    /// The run's first frame has no length. On a loading screen it still marks the first judged one after it.
-    #[test]
-    fn a_run_that_starts_on_a_loading_screen_marks_its_first_judged_frame() {
-        let mut j = Judge::default();
-        let screen = Shown {
-            loading_screen: true,
-            ..shown(false)
-        };
-        assert_eq!(j.frame(None, screen), None);
-        assert!(j.frame(Some(5.0), shown(false)).unwrap().after_load);
-        let mut j = Judge::default();
-        assert_eq!(j.frame(None, shown(false)), None);
-        assert!(!j.frame(Some(5.0), shown(false)).unwrap().after_load);
     }
 
     fn frame() -> Frame {
