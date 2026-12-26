@@ -1981,7 +1981,7 @@ mod tests {
         }
         // The frame that opens a menu is judged against play.
         assert_eq!(verdict(j.frame(Some(30.0), shown(true))), Some(Hitch(5.0)));
-        // The menu at its own limit (120 fps), then a 12 ms and a 30 ms menu frame: judged against the menu.
+        // The menu at 120 fps, then a 12 ms and a 30 ms menu frame: judged against the menu.
         for _ in 0..100 {
             assert_eq!(verdict(j.frame(Some(8.3), shown(true))), Some(Normal));
         }

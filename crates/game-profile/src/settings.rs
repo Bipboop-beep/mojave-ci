@@ -122,7 +122,7 @@ impl Settings {
     }
 
     /// The game's fixes preset and the launcher screens' frame limit as switches, `NV_PRESET`
-    /// (`fixes` or `vanilla`) and `NV_MENU_FRAME_LIMIT` (frames a second, 0 for no limit), from
+    /// (`fixes` or `vanilla`) and `NV_MENU_FRAME_LIMIT` (frames a second, 0 for the default), from
     /// `Preset=` and `MenuFrameLimit=`: the fixes and 120 (the default, host `fixes.rs`) when a
     /// line is missing or empty. A value the game wouldn't take is an error the player reads,
     /// never a silent default. An old `FrameLimit=` line sets nothing.
@@ -135,9 +135,9 @@ impl Settings {
         };
         let menu = match self.get_any_case("MenuFrameLimit").map(str::trim) {
             None | Some("") => MENU_FRAME_LIMIT,
-            Some(v) => v
-                .parse::<u32>()
-                .map_err(|_| format!("MenuFrameLimit={v} (it can be a number, 0 for no limit)"))?,
+            Some(v) => v.parse::<u32>().map_err(|_| {
+                format!("MenuFrameLimit={v} (it can be a number, 0 for the default)")
+            })?,
         };
         Ok([
             ("NV_PRESET", preset),

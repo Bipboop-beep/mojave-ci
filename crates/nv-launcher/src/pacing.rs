@@ -15,10 +15,9 @@
 //!
 //! Every screen after the intro types at 1000 / `iComputersDisplayRateMenus` milliseconds a
 //! character (the terminal display function 007586e0: 6 ms for the default 150); the intro's
-//! lines at their own rates (`crate::intro`). The frames are the game's in menus: the player's
-//! "Launcher text frame rate" (`[mojave-ci Display] iMenuFrameLimit`, default 120). With no limit
-//! the launcher counts 120 frames a second: the game would then follow the monitor, which the
-//! launcher does not guess at (our choice, not the game's).
+//! lines at their own rates (`crate::intro`). The frames are the player's "Launcher text frame
+//! rate" (`[mojave-ci Display] iMenuFrameLimit`, default 120; a stored 0 counts as the default):
+//! our choice, not the game's.
 //!
 //! The launcher's simplifications, not the game's (none of them shows unless the machine stalls):
 //! - The game's clock is `GetTickCount` (00457fe0), wall time in coarse steps (about 16 ms on
@@ -61,12 +60,12 @@ pub enum Beat {
 /// The intro's wait after each of its lines ends (011d93d4 = now + 500).
 pub const INTRO_LINE_WAIT_MS: f64 = 500.0;
 
-/// The frames a second the launcher counts for "No limit" (see the module's text).
-pub const NO_LIMIT_FPS: u32 = 120;
+/// The frames a second the launcher counts for a stored 0 (see the module's text).
+pub const DEFAULT_FPS: u32 = 120;
 
-/// The frame period, milliseconds, for the menu frame limit `fps` (0: no limit).
+/// The frame period, milliseconds, for the launcher's text frame rate `fps` (0: the default).
 pub fn frame_ms(fps: u32) -> f64 {
-    1000.0 / f64::from(if fps == 0 { NO_LIMIT_FPS } else { fps })
+    1000.0 / f64::from(if fps == 0 { DEFAULT_FPS } else { fps })
 }
 
 /// What the queue shows `t` milliseconds after it started, frames `frame` milliseconds apart (the
@@ -211,7 +210,7 @@ mod tests {
         assert_eq!(at(60, 9.0), 19);
         assert_eq!(at(200, 0.0), 1);
         assert_eq!(at(200, 10.0), 6);
-        // "No limit" counts as 120.
+        // 0, the default, counts as 120.
         assert_eq!(frame_ms(0), frame_ms(120));
     }
 

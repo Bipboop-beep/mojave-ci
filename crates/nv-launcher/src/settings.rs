@@ -551,6 +551,10 @@ const NUMBERS: [(&str, &[&str], (f32, f32)); 1] = [(
     (0.1, 1.0),
 )];
 
+/// The "Launcher text frame rate" row's choice for a stored 0: the default, which
+/// [`crate::pacing::DEFAULT_FPS`] is.
+pub const DEFAULT_RATE: &str = "Default (120)";
+
 /// The Renderer row's choice for the game's own renderer (wgpu): on Windows Vulkan, recommended
 /// over the original's Direct3D 9; on Linux Vulkan and on macOS Metal, the only renderer there.
 pub const OWN_RENDERER: &str = if cfg!(windows) {
@@ -740,7 +744,7 @@ impl Row {
             Row::Anisotropy => &[OWN, "Off", "2x", "4x", "8x", "15x"],
             Row::VSync => &[OWN, "On", "Off"],
             Row::GameFixes => &["Fixes (recommended)", "Vanilla (the original game)"],
-            Row::MenuFrameLimit => &["No limit", "30", "60", "90", "120", "144", "165", "240"],
+            Row::MenuFrameLimit => &[DEFAULT_RATE, "30", "60", "90", "120", "144", "165", "240"],
             Row::FrameRateCounter => &["Hidden (F11 shows it)", "Shown (F11 hides it)"],
             Row::GameThreads => &["Side by side (recommended)", "One at a time (slower)"],
             Row::DrawingThread => &["Own thread (recommended)", "Main thread (slower)"],
@@ -835,7 +839,7 @@ impl Row {
             }
             Row::MenuFrameLimit => {
                 match ours(files, "mojave-ci Display", "iMenuFrameLimit").as_str() {
-                    "0" => "No limit".into(),
+                    "0" => DEFAULT_RATE.into(),
                     v => v.into(),
                 }
             }
@@ -935,7 +939,7 @@ impl Row {
                 },
             ),
             Row::MenuFrameLimit => {
-                let value = if choice == "No limit" {
+                let value = if choice == DEFAULT_RATE {
                     "0".to_string()
                 } else {
                     first(choice)
@@ -1061,6 +1065,12 @@ mod tests {
             r.ini,
             f.ini.replace("iMenuFrameLimit=120", "iMenuFrameLimit=144")
         );
+        let r = Row::MenuFrameLimit.apply(&f, "Default (120)");
+        assert_eq!(
+            r.ini,
+            f.ini.replace("iMenuFrameLimit=120", "iMenuFrameLimit=0")
+        );
+        assert_eq!(Row::MenuFrameLimit.current(&r), "Default (120)");
         let r = Row::VSync.apply(&f, "Off");
         assert_eq!(
             r.ini,

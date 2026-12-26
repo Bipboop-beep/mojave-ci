@@ -17,7 +17,7 @@
 //!   step, its read-only mark kept, so a full disk leaves every file whole; a file that cannot be
 //!   read stops the save before anything is written.
 
-use crate::settings::{Files, Row, OWN};
+use crate::settings::{Files, Row, DEFAULT_RATE, OWN};
 use game_profile::game_ini;
 use game_profile::settings::{self as profile_settings, Settings};
 use std::path::{Path, PathBuf};
@@ -150,7 +150,7 @@ pub fn settings_lines(files: &Files) -> Vec<(&'static str, String)> {
         }
     };
     let limit = |row: Row| match now(row).as_str() {
-        "No limit" => "0".to_string(),
+        DEFAULT_RATE => "0".to_string(),
         v => v.to_string(),
     };
     vec![
@@ -193,7 +193,7 @@ pub fn choice_for(name: &str, value: &str) -> Option<(Row, String)> {
     let limit = |row: Row| {
         Some((
             row,
-            if value == "0" { "No limit" } else { value }.to_string(),
+            if value == "0" { DEFAULT_RATE } else { value }.to_string(),
         ))
     };
     match name {

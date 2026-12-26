@@ -1005,9 +1005,9 @@ pub fn may_choose(typed: &str, has_entries: bool, highlighted_started: bool) -> 
     !typed.trim().is_empty() || !has_entries || highlighted_started
 }
 
-/// The player's "Launcher text frame rate" in frames a second (0: no limit), which the game's
-/// terminal types on ([`pacing`]), as the Settings screen shows it (a change saved for Play to
-/// move into the game's files counts already); the play profile's own file when that cannot be
+/// The player's "Launcher text frame rate" in frames a second (0: the default), which the
+/// launcher's text types on ([`pacing`]), as the Settings screen shows it (a change saved for Play
+/// to move into the game's files counts already); the play profile's own file when that cannot be
 /// read; the row's default when neither has it.
 pub fn menu_frame_limit(own: &Path, fallout_ini: &Path) -> u32 {
     let files = crate::profiles::Profiles::at(own)
@@ -1020,10 +1020,10 @@ pub fn menu_frame_limit(own: &Path, fallout_ini: &Path) -> u32 {
 /// model steps through every frame of a screen, so a limit of billions would hold the window).
 pub const MOST_FRAMES: u32 = 1000;
 
-/// The menu frame limit row's value as frames a second: "No limit" (or 0) 0, else its number, at
-/// most [`MOST_FRAMES`] (120 when it reads as nothing else, the row's default).
+/// The "Launcher text frame rate" row's value as frames a second: "Default (120)" (or 0) 0, else
+/// its number, at most [`MOST_FRAMES`] (120 when it reads as nothing else, the row's default).
 pub fn frame_limit_of(value: &str) -> u32 {
-    if value == "No limit" {
+    if value == settings::DEFAULT_RATE {
         0
     } else {
         value.trim().parse::<u32>().unwrap_or(120).min(MOST_FRAMES)
@@ -3999,11 +3999,12 @@ mod tests {
         let choices: Vec<String> = ["Off", "On", BACK].map(String::from).to_vec();
         assert_eq!(on_enter(Kind::Choices, "", 1, "On"), Act::Save("On".into()));
         assert_eq!(on_escape(Kind::Choices, &choices), Act::BackToList);
-        let c: Vec<String> = ["No limit", "60", "90"].map(String::from).to_vec();
+        let first = settings::DEFAULT_RATE;
+        let c: Vec<String> = [first, "60", "90"].map(String::from).to_vec();
         assert_eq!(stepped_choice(&c, "60", true).as_deref(), Some("90"));
-        assert_eq!(stepped_choice(&c, "90", true).as_deref(), Some("No limit"));
-        assert_eq!(stepped_choice(&c, "No limit", false).as_deref(), Some("90"));
-        assert_eq!(stepped_choice(&c, "75", true).as_deref(), Some("No limit"));
+        assert_eq!(stepped_choice(&c, "90", true).as_deref(), Some(first));
+        assert_eq!(stepped_choice(&c, first, false).as_deref(), Some("90"));
+        assert_eq!(stepped_choice(&c, "75", true).as_deref(), Some(first));
         // "Game's setting" is passed over, whichever way.
         let o: Vec<String> = [settings::OWN, "Off", "2x", "4x"]
             .map(String::from)
@@ -4766,7 +4767,7 @@ mod tests {
     /// [`MOST_FRAMES`] (the model steps through every frame).
     #[test]
     fn the_menu_frame_limit_reads_as_frames_a_second() {
-        assert_eq!(frame_limit_of("No limit"), 0);
+        assert_eq!(frame_limit_of("Default (120)"), 0);
         assert_eq!(frame_limit_of("0"), 0);
         assert_eq!(frame_limit_of("144"), 144);
         assert_eq!(frame_limit_of("120"), 120);

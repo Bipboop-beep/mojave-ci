@@ -296,7 +296,7 @@ pub const OFF_IN_EVERY_PRESET: &[&str] = &[];
 #[cfg(test)]
 const NO_ADDRESS: &[&str] = &[SHADER_WARM.name, THREAD_HEAP.name];
 
-/// Menus' frames a second at most when nothing says otherwise (the maintainer, 2026-11-07).
+/// The launcher's text frame rate when nothing says otherwise (the maintainer, 2026-11-07).
 pub const DEFAULT_MENU_FRAME_LIMIT: u32 = 120;
 
 /// How the game's threads run in play when `NV_THREADS` names nothing ([`Choice::threads`]):
@@ -1074,7 +1074,7 @@ fn parse_preset(value: &str, source: &str) -> Result<Preset, String> {
 fn parse_limit(value: &str, source: &str) -> Result<u32, String> {
     value.trim().parse().map_err(|_| {
         format!(
-            "{source}={}: use a number of frames a second, 0 for no limit",
+            "{source}={}: use a number of frames a second, 0 for the default",
             value.trim()
         )
     })
@@ -1475,8 +1475,8 @@ pub(crate) mod tests {
         assert_eq!(choice.preset, Preset::Fixes);
     }
 
-    /// Menus at 120 unless the file or the environment says otherwise; the start-up line names
-    /// no limit, since nothing here uses it.
+    /// The launcher's text frame rate is 120 unless the file or the environment says otherwise;
+    /// the start-up line does not name it, since nothing here uses it.
     #[test]
     fn the_menu_frame_limit_is_read() {
         let limit = |text: Option<&str>, pairs: &'static [(&'static str, &'static str)]| {

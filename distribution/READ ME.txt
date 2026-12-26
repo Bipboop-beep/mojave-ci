@@ -38,8 +38,8 @@ terminals do, and, as there, the entries can be chosen once a screen's text is a
 Where the launcher differs from the game's terminals: Esc and Enter finish the intro (in the game
 only a click does, which works here too); while a screen types, the first key you press or a click
 shows the whole text at once and does nothing else (the game has no such key); with "Launcher
-text frame rate" set to No limit it types as at 120 frames a second (the game would follow your
-monitor); and it times the typing by its own exact clock where the game's runs in coarser steps.
+text frame rate" set to Default (120) it types as at 120 frames a second; and it times the typing
+by its own exact clock where the game's runs in coarser steps.
 It plays the game's own terminal sounds (the fan hum, the typing, the click and the focus
 sound of its entries), read from your installed game, at your game's effects volume; Settings >
 Launcher sounds turns them off. It is silent while its window is minimised or not the one in
