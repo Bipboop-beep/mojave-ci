@@ -15,6 +15,76 @@ const ID_AXES: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0
 const ROT_AXES: [[f32; 3]; 3] = [[0.6, 0.8, 0.0], [-0.48, 0.36, 0.8], [0.64, -0.48, 0.6]];
 
 #[test]
+fn box_world_data_nan_operands() {
+    use engine_core::typed::diff::{MAIN_THREAD, OTHER_THREADS};
+    use engine_core::x87::{control_word, set_control_word};
+
+    // GOG 00ea08c0. With a signalling transform the first axis's y
+    // component and the extents read it only through FMUL dword.
+    let q = 0x7fc0_0000;
+    let s = 0x7f80_0123;
+    let loaded = 0x7fc0_0123;
+    let mut mixed = [loaded; 15];
+    mixed[4] = q;
+    mixed[12..].fill(q);
+    let mut cases = vec![
+        ([q; 15], [s; 13], mixed),
+        ([s; 15], [q; 13], [loaded; 15]),
+        ([0xffff_ffff; 15], [0x7fff_ffff; 13], [0x7fff_ffff; 15]),
+        ([0x7fff_ffff; 15], [0xffff_ffff; 13], [0x7fff_ffff; 15]),
+    ];
+    // Signal one coordinate at a time in the model's centre and axes or
+    // the transform's rotation. Only an FLD before FMUL quiets s in time
+    // for its larger payload to win. Outputs are centre, axes and extents.
+    let x = loaded;
+    #[rustfmt::skip]
+    let lanes = [
+        (true, 0, [x,q,x, x,x,x, q,q,x, q,q,x, q,q,q]),
+        (true, 1, [x,x,q, x,x,x, x,x,q, q,q,q, q,q,q]),
+        (true, 2, [x,x,x, q,x,q, q,x,q, x,x,x, q,q,q]),
+        (false, 0, [q,x,q, q,q,q, x,x,q, x,x,q, q,q,q]),
+        (false, 1, [q,q,x, q,q,q, q,q,x, x,x,x, q,q,q]),
+        (false, 2, [q,q,q, x,q,x, x,q,x, q,q,q, q,q,q]),
+    ];
+    for (in_model, lane, expected) in lanes {
+        let mut model = [q; 15];
+        let mut transform = [q; 13];
+        let triples = if in_model {
+            &mut model[..12]
+        } else {
+            &mut transform[..9]
+        };
+        for triple in triples.chunks_exact_mut(3) {
+            triple[lane] = s;
+        }
+        cases.push((model, transform, expected));
+    }
+    for (model_words, transform_words, expected) in cases {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            let mut e = Engine::new_untyped_for_test();
+            let out = e.mem.alloc(0x40);
+            let model = e.mem.alloc(0x40);
+            let transform = e.mem.alloc(0x34);
+            for (i, bits) in model_words.into_iter().enumerate() {
+                e.mem.set_u32(model + 4 + 4 * i as u32, bits);
+            }
+            for (i, bits) in transform_words.into_iter().enumerate() {
+                e.mem.set_u32(transform + 4 * i as u32, bits);
+            }
+            let saved = control_word();
+            set_control_word(word);
+            box_bv::update_world_data(&mut e, Ptr::new(out), Ptr::new(model), Ptr::new(transform));
+            set_control_word(saved);
+            let actual = std::array::from_fn(|i| e.mem.u32(out + 4 + 4 * i as u32));
+            assert_eq!(
+                actual, expected,
+                "{word:#06x} {model_words:08x?} {transform_words:08x?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn box_bv_lifecycle_stream_normal_and_viewer_strings() {
     // 00ea07a0: equal & 00e9e840: not_equal
     let setup_eq = |e: &mut Engine, case: &engine_core::typed::diff::Case| {

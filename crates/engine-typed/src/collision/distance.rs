@@ -64,10 +64,13 @@ impl<R: Real> Terms<R> {
     /// Terms for two segments (`origin +0`, `direction +0xc`), plus `det = |a00 * a11 - a01^2|`.
     fn from_segments(e: &Engine, first: u32, second: u32) -> (Self, R) {
         let ld = |at: u32, offset: u32| load_r::<R>(e, at.wrapping_add(offset));
-        let [dx, dy, dz] = [0u32, 4, 8].map(|i| spill_r(ld(first, i) - ld(second, i)));
+        let op = |at: u32, offset: u32| R::operand(e.mem.u32(at.wrapping_add(offset)));
+        // FSUB and FMUL use the right operand directly from memory. Only FLD quiets
+        // a signalling NaN before it meets the other operand.
+        let [dx, dy, dz] = [0u32, 4, 8].map(|i| spill_r(ld(first, i) - op(second, i)));
         let dot = |u: u32, v: u32| {
-            let s = ld(u, 0x10) * ld(v, 0x10) + ld(u, 0xc) * ld(v, 0xc);
-            spill_r(s + ld(u, 0x14) * ld(v, 0x14))
+            let s = ld(u, 0x10) * op(v, 0x10) + ld(u, 0xc) * op(v, 0xc);
+            spill_r(s + ld(u, 0x14) * op(v, 0x14))
         };
         let a00 = dot(first, first);
         let a01 = spill_r(-dot(second, first));
@@ -371,9 +374,10 @@ pub fn point_triangle(e: &mut Engine, point: Ptr, triangle: Ptr, out_s: Ptr, out
 
 fn cross_squared_in<R: Real>(e: &Engine, first: u32, second: u32) -> R {
     let ld = |at: u32, offset: u32| load_r::<R>(e, at.wrapping_add(offset));
-    let x = spill_r(ld(first, 0x10) * ld(second, 0x14) - ld(first, 0x14) * ld(second, 0x10));
-    let y = spill_r(ld(second, 0xc) * ld(first, 0x14) - ld(first, 0xc) * ld(second, 0x14));
-    let z = spill_r(ld(first, 0xc) * ld(second, 0x10) - ld(second, 0xc) * ld(first, 0x10));
+    let op = |at: u32, offset: u32| R::operand(e.mem.u32(at.wrapping_add(offset)));
+    let x = spill_r(ld(first, 0x10) * op(second, 0x14) - ld(first, 0x14) * op(second, 0x10));
+    let y = spill_r(ld(second, 0xc) * op(first, 0x14) - ld(first, 0xc) * op(second, 0x14));
+    let z = spill_r(ld(first, 0xc) * op(second, 0x10) - ld(second, 0xc) * op(first, 0x10));
     let s = y * y + x * x;
     spill_r(s + z * z)
 }
@@ -564,11 +568,9 @@ fn segment_segment_in<R: Real>(
 // Typed from 00eaf310
 /// `NiSqrDistance::Compute_ov2` (Xbox PDB; `cdecl`): squared distance between two segments.
 pub fn segment_segment(e: &mut Engine, first: Ptr, second: Ptr, out_s: Ptr, out_t: Ptr) -> f64 {
-    if use_x87() {
-        segment_segment_in::<Main24>(e, first.addr(), second.addr(), out_s.addr(), out_t.addr())
-    } else {
-        segment_segment_in::<f64>(e, first.addr(), second.addr(), out_s.addr(), out_t.addr())
-    }
+    // Main24 follows the running control word. Native f64 loses the x87 NaN
+    // selection at 53 bits when the two parameters have competing payloads.
+    segment_segment_in::<Main24>(e, first.addr(), second.addr(), out_s.addr(), out_t.addr())
 }
 
 #[derive(Clone, Copy)]
