@@ -305,9 +305,8 @@ on stack contents. The calendar example's low-word check does not apply.
   quiet NaN as the exe. A Rust caller of the typed function would still see the
   sNaN. Fix: carry the raw `f32` bits in `Ret`. (`f64` results are not
   affected.)
-- **Only pure functions with scalar arguments or read-only pointer arguments.**
-  Stores through arguments (out-parameters) are phase 2 of #193; dereferenced
-  pointer fields need nested buffers; functions that touch globals need state.
+- **Pointer reads and writes must be at tracked offsets in argument buffers.**
+  Dereferenced pointer fields need nested buffers. Functions that touch globals need state.
 - **Runtime-initialised globals are zero.** Neither nv-call nor the engine runs
   the CRT's static initialisers, so a function reading a table the game fills at
   start-up (the 512-entry sine tables) returns 0 on both sides; such matches are
@@ -322,11 +321,12 @@ on stack contents. The calendar example's low-word check does not apply.
 cd research\nv-oracle
 cargo build --release --target i686-pc-windows-msvc
 
-# purity facts from your project (see research/ghidra/README.md for the .cmd wrapper)
+# Recover the script from history in a folder outside the checkout.
+git show 8d4ae250e^:research/ghidra/NvPurity.java | Set-Content -Encoding ascii <private>\NvPurity.java
 analyzeHeadless <proj> FalloutNV -process FalloutNV_unpacked.exe -noanalysis -readOnly `
-  -scriptPath research\ghidra -postScript NvPurity.java out=<private>\purity.tsv
+  -scriptPath <private> -postScript NvPurity.java out=<private>\purity.tsv
 
-cd research\nv-oracle\nv-pure
+cd nv-pure
 cargo run --release -- list --purity <private>\purity.tsv
 $env:NV_ORACLE_EXE = '<path to the unpacked FalloutNV.exe 1.4.0.525>'
 cargo run --release -- check            # all listed functions
