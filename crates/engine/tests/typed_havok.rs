@@ -9064,14 +9064,33 @@ fn havok_solver_info_subnormal_ratios() {
     let base = block(&mut e, 0x60, &[0; 24]);
     for (bits, main) in [(0x0080_0000, 0x0055_5556), (0x007f_ffff, 0x0055_5554)] {
         let tiny = f32::from_bits(bits);
-        for (a, b, ratio, vector) in [(tiny, 1.5, 0x54, 0x30), (1.5, tiny, 0x50, 0x40)] {
+        for (a, b, ratio, vector) in [
+            (tiny, 1.5, 0x54, Some(0x30)),
+            (1.5, tiny, 0x50, Some(0x40)),
+            (3.0, tiny, 0x58, None),
+            (2.0 * tiny, 1.5, 0x5c, None),
+        ] {
             for (word, expected) in [(MAIN_THREAD, main), (OTHER_THREADS, 0x0055_5555)] {
-                engine_core::x87::set_control_word(word);
-                hkpworld_d::solver_info(&mut e, Ptr::new(base), a, b);
-                engine_core::x87::set_control_word(OTHER_THREADS);
-                assert_eq!(e.mem.u32(base + ratio), expected);
-                for lane in 0..4 {
-                    assert_eq!(e.mem.u32(base + vector + lane * 4), expected);
+                for typed in [false, true] {
+                    // No result of the call before may stand in for this one's.
+                    words(&mut e, base, &[0x5555_5555; 24]);
+                    engine_core::x87::set_control_word(word);
+                    if typed {
+                        hkpworld_d::solver_info(&mut e, Ptr::new(base), a, b);
+                    } else {
+                        e.call(0x00c9_0e60, &engine_core::args![base, a, b]);
+                    }
+                    engine_core::x87::set_control_word(OTHER_THREADS);
+                    assert_eq!(
+                        e.mem.u32(base + ratio),
+                        expected,
+                        "{ratio:#x} typed {typed}"
+                    );
+                    if let Some(vector) = vector {
+                        for lane in 0..4 {
+                            assert_eq!(e.mem.u32(base + vector + lane * 4), expected);
+                        }
+                    }
                 }
             }
         }
