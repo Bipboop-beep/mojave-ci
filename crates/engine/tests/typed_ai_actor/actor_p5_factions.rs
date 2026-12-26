@@ -88,21 +88,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_7010, |e, a| ret(e.mem.u32(a[1] + 0x14) >> 2 & 1));
     e.register(0x0055_d520, |_, _| ret(0x4e4e));
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
-    e.register(0x005a_e3d0, |e, a| {
-        let mut node = a[0];
-        while e.mem.u32(node) != 0 {
-            let next = e.mem.u32(node + 4);
-            if next == 0 {
-                let next = e.mem.alloc(8);
-                e.mem.set_u32(node + 4, next);
-                node = next;
-                break;
-            }
-            node = next;
-        }
-        e.mem.set_u32(node, e.mem.u32(a[1]));
-        ret(0)
-    });
     for at in [
         0x005f_da00,
         0x005f_da50,

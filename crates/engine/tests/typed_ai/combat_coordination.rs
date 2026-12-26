@@ -201,8 +201,6 @@ const IS_POWER_ATTACK_ACTION: u32 = 0x005f_2670;
 const ITEM_KIND: u32 = 0x0055_9450;
 const KNOWN_ACTORS: u32 = 0x1c;
 const LAST_TIME_CHANGED: u32 = 0x14;
-const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_DELETE: u32 = 0x0047_02f0;
@@ -917,21 +915,6 @@ fn alarm_engine(e: &mut Engine) {
         }
         false.into_ret()
     });
-    e.register_double(LIST_ADD, |e, a| {
-        let item = e.mem.u32(a[1]);
-        if e.mem.u32(a[0]) == 0 {
-            e.mem.set_u32(a[0], item);
-            return Ret::default();
-        }
-        let mut node = a[0];
-        while e.mem.u32(node + 4) != 0 {
-            node = e.mem.u32(node + 4);
-        }
-        let fresh = e.mem.alloc(8);
-        e.mem.set_u32(fresh, item);
-        e.mem.set_u32(node + 4, fresh);
-        Ret::default()
-    });
     e.register_double(LIST_COUNT, |e, a| {
         let mut count = 0u32;
         let mut node = a[0];
@@ -1592,20 +1575,6 @@ fn lists(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, after);
         Ret::default()
     });
-    e.register_double(LIST_APPEND, |e, a| {
-        let value = e.mem.u32(a[1]);
-        let mut node = a[0];
-        if e.mem.u32(node) != 0 {
-            while e.mem.u32(node + 4) != 0 {
-                node = e.mem.u32(node + 4);
-            }
-            let fresh = e.mem.alloc(8);
-            e.mem.set_u32(node + 4, fresh);
-            node = fresh;
-        }
-        e.mem.set_u32(node, value);
-        Ret::default()
-    });
     e.register_double(FLEE_LIST_COUNT, |e, a| {
         let mut count = 0u32;
         let mut node = a[0];
@@ -1965,10 +1934,7 @@ fn ok(eax: u32) -> Ret {
 fn package(e: &mut Engine, avoided: &[u32]) -> Ptr {
     let this: Ptr = Ptr::new(e.mem.alloc(0xb0));
     for reference in avoided {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), *reference);
-            e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
-        });
+        list_append(e, field(this, AVOID_LIST), *reference);
     }
     this
 }
@@ -2284,11 +2250,6 @@ fn run_package(
     e.register_double(0x0042_2700, move |_, _| ok(owner));
     e.register_double(NODE_DATA, |_, a| ok(a[0]));
     e.register_double(TASKS_NODE_NEXT, |e, a| ok(e.mem.u32(a[0] + 4)));
-    e.register_double(0x005a_e3d0, |e, a| {
-        let item = e.mem.u32(a[1]);
-        list_append(e, a[0], item);
-        Ret::default()
-    });
 
     quiet(e, &[0x0042_2690, 0x0047_0470, 0x0047_02f0, 0x0042_2720]);
     e.register_double(0x0082_56d0, |_, a| ok(u32::from(a[0] != 0)));

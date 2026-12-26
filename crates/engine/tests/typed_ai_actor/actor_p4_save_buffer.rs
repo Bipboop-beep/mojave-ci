@@ -1,6 +1,6 @@
 //! The differential tests of `engine_typed::ai::actor_save_buffer` against the translations:
 //! `Actor::SaveGame` into a save buffer (`008aaf40`), the buffer format's load (`008ab3a0`), finish
-//! of the initial load (`008abc40`) with the player's list append (`008abfa0`), last load step
+//! of the initial load (`008abc40`) with the player's list insertion (`008abfa0`), last load step
 //! (`008abfe0`) and revert (`008ac1e0`), the package's services test (`008ac680`) and
 //! `Actor::IsInCombatantFaction` (`008ac6f0`).
 //!
@@ -13,7 +13,7 @@
 //! data's faction lists. The buffer's reads copy the bytes a saved image of the actor holds at the
 //! same offsets (other places take a stream of bytes). Every other callee that is not a member is
 //! a stand-in answering the seed's word; the buffer's flag tests, the state word, the base form,
-//! the 3D, the faction flag, the empty bodies, the list append and `operator new` run as the
+//! the 3D, the faction flag, the empty bodies, the list insertion and `operator new` run as the
 //! translations on both sides. The AI members the bodies reach run as themselves, but for two: the
 //! initial load's finish keeps its animation's group 3 loaded, so the animation is not made again
 //! (`00887d00`), and the last load step, whose members update the actor's 3D, position, alpha,

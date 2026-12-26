@@ -297,16 +297,10 @@ fn stand_ins(e: &mut Engine) {
         }
     });
     // The lists: a new one (allocated, then constructed empty), a value pushed (by its address),
-    // emptied and deleted. Items are added by the AI family's append (`00905820`) on both sides.
+    // emptied and deleted. The copy appends (`00905820`), the dismissal list prepends (`005ae3d0`).
     e.register(0x0040_1000, |e, a| {
         log_words(e, 0x59, a);
         ret(e.mem.alloc(a[0].max(4)))
-    });
-    e.register(0x005a_e3d0, |e, a| {
-        log_words(e, 0x5c, a);
-        let item = e.mem.u32(a[1]);
-        append(e, a[0], item);
-        ret(0)
     });
     e.register(0x0047_0470, |e, a| {
         log_words(e, 0x5d, a);

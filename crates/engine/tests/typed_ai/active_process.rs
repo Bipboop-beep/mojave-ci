@@ -975,23 +975,6 @@ fn actions_global_f64(e: &mut Engine, addr: u32, value: f64) {
 fn actions_list_doubles(e: &mut Engine) {
     e.register_double(0x0068_15c0, |_, a| actions_ret(a[0]));
     e.register_double(0x0072_6070, |e, a| actions_ret(e.mem.u32(a[0] + 4)));
-    e.register_double(0x005a_e3d0, |e, a| {
-        let list = a[0];
-        let item = e.mem.u32(a[1]);
-        if e.mem.u32(list) == 0 {
-            e.mem.set_u32(list, item);
-        } else {
-            let mut last = list;
-            while e.mem.u32(last + 4) != 0 {
-                last = e.mem.u32(last + 4);
-            }
-            let node = e.mem.alloc(8);
-            e.mem.set_u32(node, item);
-            e.mem.set_u32(last + 4, node);
-        }
-        actions_ret(0)
-    });
-    e.register_double(0x0040_1000, |e, a| actions_ret(e.mem.alloc(a[0])));
     e.register_double(0x0040_1030, |_, _| actions_ret(0));
     e.register_double(0x0066_e590, |e, a| {
         e.mem.set_u8(a[0] + 0x1f, 1);
