@@ -47,6 +47,42 @@ fn setup_world(e: &mut Engine) {
 }
 
 #[test]
+fn bsp_node_world_plane_nan_operands() {
+    // GOG 00a9a760. The first row loads the model x value and reads m00
+    // from memory. The other rows load the matrix and read x from memory.
+    let q = 0x7fc0_0000;
+    let s = 0x7f80_0123;
+    let quieted = 0x7fc0_0123;
+    let positive = 0x7fff_ffff;
+    let mut first_signalling = [q; 9];
+    first_signalling[0] = s;
+    for (rotation, model, scale, expected) in [
+        (first_signalling, [q, s, s, q], s, [q; 4]),
+        ([q; 9], [s, s, s, q], s, [quieted, q, q, quieted]),
+        ([u32::MAX; 9], [positive; 4], u32::MAX, [positive; 4]),
+        ([q; 9], [q, q, q, s], q, [q, q, q, quieted]),
+    ] {
+        for cw in [MAIN_THREAD, WORKER_THREAD] {
+            let mut e = Engine::new();
+            let this = e.mem.alloc(0xcc);
+            for (i, bits) in rotation.into_iter().enumerate() {
+                e.mem.set_u32(this + 0x68 + 4 * i as u32, bits);
+            }
+            for at in [0x8c, 0x90, 0x94] {
+                e.mem.set_u32(this + at, 0);
+            }
+            e.mem.set_u32(this + 0x98, scale);
+            for (i, bits) in model.into_iter().enumerate() {
+                e.mem.set_u32(this + 0xac + 4 * i as u32, bits);
+            }
+            with_cw(cw, || bsp_node::update_world_plane(&mut e, Ptr::new(this)));
+            let actual = [0xbc, 0xc0, 0xc4, 0xc8].map(|at| e.mem.u32(this + at));
+            assert_eq!(actual, expected, "{cw:#06x} {actual:08x?}");
+        }
+    }
+}
+
+#[test]
 fn bsp_node_world_plane_and_apply_transform() {
     Diff::new(entry!(0x00a9_a760, bsp_node::update_world_plane(Ptr)))
         .family(&NIMAIN)

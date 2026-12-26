@@ -3162,6 +3162,77 @@ fn matrix_camera(e: &mut Engine, case: &Case) -> u32 {
 }
 
 #[test]
+fn camera_matrix_x87_operands() {
+    // GOG 00a70ba0. The frustum sums and differences use memory operands,
+    // but the near shift loads and negates near. The last row distinguishes
+    // the perspective and orthographic projections.
+    let s = 0x7f80_0123;
+    let q = 0x7fc0_0000;
+    let loaded = 0x7fc0_0123;
+    let negated = 0xffc0_0123;
+    let identity = [ONE, 0, 0, 0, ONE, 0, 0, 0, ONE];
+    let row = [u32::MAX, u32::MAX, u32::MAX, 0x7fff_ffff];
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for (rotation, position, frustum, ortho, rows) in [
+            (
+                identity,
+                [0; 3],
+                [s, q, 0xff80_0123, q, s, q],
+                0,
+                [
+                    [q; 4],
+                    [negated; 4],
+                    [q, q, q, negated],
+                    [ONE, 0, 0, 0x8000_0000],
+                ],
+            ),
+            (
+                identity,
+                [0; 3],
+                [q, s, q, s, q, s],
+                1,
+                [[loaded; 4], [q, q, q, loaded], [loaded; 4], [0, 0, 0, ONE]],
+            ),
+            // 00a70ba0_1. Negating the dot products gives the positive
+            // NaN, which wins a tie with the negative frustum terms.
+            (
+                [u32::MAX; 9],
+                [u32::MAX; 3],
+                [u32::MAX; 6],
+                1,
+                [row, row, row, [0, 0, 0, ONE]],
+            ),
+            // At 24-bit precision the x87 still has room for twice f32::MAX.
+            // The translation products cancel before the result is stored.
+            (
+                [TWO, 0, 0, 0xc000_0000, ONE, 0, 0, 0, ONE],
+                [0x7f7f_ffff, 0x7f7f_ffff, 0],
+                [0xbf80_0000, ONE, ONE, 0xbf80_0000, ONE, TWO],
+                0,
+                [
+                    [0, 0, ONE, 0],
+                    [0, ONE, 0, 0xff7f_ffff],
+                    [0x4080_0000, 0xc080_0000, 0, 0xc000_0000],
+                    [TWO, 0xc000_0000, 0, 0x8000_0000],
+                ],
+            ),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            camera_constants(&mut e);
+            let cam = camera_object(&mut e, rotation, position, frustum, ortho);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            culling::camera::world_to_camera(&mut e, Ptr::new(cam));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            for (row, expected) in rows.into_iter().enumerate() {
+                let base = cam + 0x9c + 16 * row as u32;
+                let actual = [0, 4, 8, 12].map(|at| e.mem.u32(base + at));
+                assert_eq!(actual, expected, "{word:#06x} ortho={ortho} row={row}");
+            }
+        }
+    }
+}
+
+#[test]
 fn camera_world_to_camera() {
     Diff::new(entry!(
         0x00a7_0ba0,
