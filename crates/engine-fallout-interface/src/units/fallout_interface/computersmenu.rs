@@ -251,7 +251,7 @@ const LIST_SORT: u32 = 0x0083_fd60;
 /// The terminal stack's pop of its first item (`0063f7b0`) and prepend of the value at an
 /// address (`005ae3d0`).
 const LIST_POP_FRONT: u32 = 0x0063_f7b0;
-const LIST_APPEND_ADDRESS: u32 = 0x005a_e3d0;
+const LIST_PREPEND_ADDRESS: u32 = 0x005a_e3d0;
 /// `TESCondition::IsTrue` (reference, 0).
 const CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 /// The terminal's menu item list (`00461150`).
@@ -1080,7 +1080,7 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
         e.vcall(this.wrapping_add(0x68), 0x1c, &args![]);
         if push != 0 {
             e.call(
-                LIST_APPEND_ADDRESS,
+                LIST_PREPEND_ADDRESS,
                 &args![this.wrapping_add(0x98), this.wrapping_add(0xa8)],
             );
         }
@@ -2741,7 +2741,7 @@ mod n053_tests {
         OBJECT_RELEASE,
         LIST_SORT,
         LIST_POP_FRONT,
-        LIST_APPEND_ADDRESS,
+        LIST_PREPEND_ADDRESS,
         CONDITION_IS_TRUE,
         TERMINAL_ITEMS,
         COMPARE_TEXT,
@@ -3273,7 +3273,7 @@ mod n053_tests {
         e.call(0x0075_86e0, &args![this, 1u32]);
         assert_eq!(calls(&e, 0x0f00_3300), vec![vec![this + 0x68]]);
         assert_eq!(
-            calls(&e, LIST_APPEND_ADDRESS),
+            calls(&e, LIST_PREPEND_ADDRESS),
             vec![vec![this + 0x98, this + 0xa8]]
         );
         assert_eq!(e.global::<u32>(TEXT_SPEED_0119F278), 25);
