@@ -305,8 +305,12 @@ fn run_one(
     let block = e.call(0x0040_1000, &[0x63c]).u32();
     let handler = e.call(0x0045_d270, &[block]).u32();
     e.mem.set_u32(0x011c_3f2c, handler);
+    // BGSSaveLoadGame::Create supplies the change map used by script commands.
+    e.call(0x0084_7480, &[]);
     // bLoadingFiles keeps TESForm from assigning dynamic IDs to records with plugin IDs.
     e.mem.set_u8(handler + 0x620, 1);
+    // ActorValue::RegisterActorValues installs the metadata used by stat queries.
+    e.call(0x0066_f260, &[]);
     let types = form_types(&e);
     let mut fixture = Fixture {
         plugin,
@@ -318,6 +322,9 @@ fn run_one(
     else {
         return Outcome::Other("record without SCHR/SCDA".into());
     };
+    // Commands can query the global player without an explicit SCRO reference.
+    let player = fixture.form(&mut e, 0x14);
+    let base = fixture.form(&mut e, 7);
     let script = e.call(CREATE_FORM_OF_TYPE, &[0x11]).u32();
     e.call(0x0048_5c10, &[script, record.header.form_id.0, 0]);
     fixture.forms.insert(record.header.form_id.0, script);
@@ -349,6 +356,11 @@ fn run_one(
     }
     fill_list(&mut e, script + 0x44, &objects);
     e.mem.set_u8(handler + 0x620, 0);
+    // InitTES attaches the base NPC (form 7) after form loading. The probe
+    // uses the constructor defaults, without the player's saved stats.
+    if player != 0 && base != 0 {
+        e.call(0x0057_5690, &[player, base]);
+    }
     // The quest's locals, as the quest keeps them (TESQuest +0x5c).
     let locals = e.call(0x005a_bf60, &[script]).u32();
 
