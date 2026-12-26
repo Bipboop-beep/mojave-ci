@@ -99,7 +99,7 @@ const ACTOR_PLUS_44: u32 = 0x005d_43c0;
 /// `005ac750`: `Script::SetActionFlag` (engine map), cdecl.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `0040ebd0`: the smaller of two floats (cdecl, ST0).
-const FLOAT_MAX: u32 = 0x0040_ebd0;
+const FLOAT_MIN: u32 = 0x0040_ebd0;
 /// `0098bfb0` (engine map: `combatgroup.cpp`): (location, radius, 0).
 const ADD_SEARCH_LOCATION: u32 = 0x0098_bfb0;
 /// `011dea3c`: the player character.
@@ -115,7 +115,7 @@ const ONE: u32 = 0x0101_2070;
 /// `5.0` (`double`).
 const EVENT_MAX_AGE: u32 = 0x0102_0998;
 /// `5.0` (`float`).
-const RADIUS_FLOOR: u32 = 0x0101_712c;
+const RADIUS_CAP: u32 = 0x0101_712c;
 /// `20.0`, `55.0`, `2.0`, `40.0` (`double`s).
 const LEVEL_DIVISOR: u32 = 0x0102_fc70;
 const RADIUS_BASE: u32 = 0x0108_d6e0;
@@ -531,13 +531,13 @@ fn update_target(
             return;
         }
         let radius: f32 = if max_event_level > 0 {
-            let floor = x87_quiet_bits(e.global::<u32>(RADIUS_FLOOR));
+            let cap = x87_quiet_bits(e.global::<u32>(RADIUS_CAP));
             let scaled =
                 (x87_step(max_event_level as f64) / e.global::<f64>(LEVEL_DIVISOR)).single();
-            let larger = e
-                .call(FLOAT_MAX, &args![x87_quiet_bits(scaled.to_bits()), floor])
+            let smaller = e
+                .call(FLOAT_MIN, &args![x87_quiet_bits(scaled.to_bits()), cap])
                 .f64();
-            (x87_step(larger) + e.global::<f64>(RADIUS_BASE)).single()
+            (x87_step(smaller) + e.global::<f64>(RADIUS_BASE)).single()
         } else {
             let threshold = level_setting_int(e);
             let difference = max_event_level.wrapping_sub(threshold);
@@ -655,7 +655,7 @@ mod tests {
         e.set_global(PROXIMITY_SQUARED, 67_108_864.0f64);
         e.set_global(ONE, 1.0f64);
         e.set_global(EVENT_MAX_AGE, 5.0f64);
-        e.set_global(RADIUS_FLOOR, 5.0f32);
+        e.set_global(RADIUS_CAP, 5.0f32);
         e.set_global(LEVEL_DIVISOR, 20.0f64);
         e.set_global(RADIUS_BASE, 55.0f64);
         e.set_global(LOW_LEVEL_DIVISOR, 2.0f64);
@@ -703,7 +703,7 @@ mod tests {
             (e.mem.u32(a[0] + 0xd0) != 0).into_ret()
         });
         e.register(ACTOR_PLUS_44, |_, a| (a[0] + 0x44).into_ret());
-        e.register(FLOAT_MAX, |_, a| {
+        e.register(FLOAT_MIN, |_, a| {
             let (x, y) = (f32::from_bits(a[0]), f32::from_bits(a[1]));
             st0_f32(if x > y { x } else { y })
         });
