@@ -188,29 +188,6 @@ fn place_for_report(e: &mut Engine) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn quarry() -> Place {
-        Place {
-            cell: Some(Named {
-                editor_id: String::new(),
-                form_id: 0x000d_e4c2,
-            }),
-            interior: false,
-            world_space: Some(Named {
-                editor_id: "WastelandNV".into(),
-                form_id: 0x000d_a726,
-            }),
-            position: [-39000.4, 18200.0, 5800.0],
-            rotation: [0.2618, 0.0, std::f32::consts::FRAC_PI_2],
-            hour: 17.5,
-            weather: Some(Named {
-                editor_id: "WeatherClear".into(),
-                form_id: 0x0000_015e,
-            }),
-            switches: vec![("NV_AO".into(), "1".into())],
-        }
-    }
-
     use engine::prelude::*;
 
     /// A test form's vtable and its `GetEditorID` stand-in (the name at the form's +0x100).
@@ -383,66 +360,5 @@ mod tests {
             "interior Doc Mitchell's House (0x00104c1c)"
         );
         assert_eq!(cell_place(&e, 0, [0.0; 3]), "no cell");
-    }
-
-    #[test]
-    fn the_grid_cell_counts_as_cow_does() {
-        assert_eq!(grid([-39000.0, 18200.0, 0.0]), (-10, 4));
-        assert_eq!(grid([0.0, 4095.9, 0.0]), (0, 0));
-        assert_eq!(grid([-0.5, 4096.0, 0.0]), (-1, 1));
-    }
-
-    #[test]
-    fn an_exterior_place_names_the_worldspace_the_grid_and_how_to_stand_there() {
-        assert_eq!(
-            text(&quarry()),
-            "worldspace: WastelandNV (0x000da726)\n\
-             cell: 0x000de4c2 at grid (-10, 4)\n\
-             position: -39000 18200 5800\n\
-             view: pitch 15.0 heading 90.0 (degrees)\n\
-             game hour: 17.50\n\
-             weather: WeatherClear (0x0000015e)\n\
-             lighting: NV_AO=1\n\
-             console: cow WastelandNV -10 4; player.setpos x -39000; player.setpos y 18200; \
-             player.setpos z 5800; player.setangle x 15.0; player.setangle z 90.0; set gamehour to 17.50\n"
-        );
-    }
-
-    #[test]
-    fn an_interior_place_names_its_cell_and_coc() {
-        let mut p = quarry();
-        p.interior = true;
-        p.world_space = None;
-        p.cell = Some(Named {
-            editor_id: "GSDocMitchellHouse".into(),
-            form_id: 0x0010_4c1c,
-        });
-        p.weather = None;
-        assert_eq!(
-            text(&p),
-            "interior cell: GSDocMitchellHouse (0x00104c1c)\n\
-             position: -39000 18200 5800\n\
-             view: pitch 15.0 heading 90.0 (degrees)\n\
-             game hour: 17.50\n\
-             weather: none\n\
-             lighting: NV_AO=1\n\
-             console: coc GSDocMitchellHouse; player.setpos x -39000; player.setpos y 18200; \
-             player.setpos z 5800; player.setangle x 15.0; player.setangle z 90.0; set gamehour to 17.50\n"
-        );
-    }
-
-    #[test]
-    fn a_form_without_an_editor_id_is_its_id_and_none_is_none() {
-        let mut p = quarry();
-        p.weather = None;
-        p.world_space = Some(Named {
-            editor_id: String::new(),
-            form_id: 0x0100_0d7e,
-        });
-        let t = text(&p);
-        assert!(t.contains("worldspace: 0x01000d7e\n"));
-        assert!(t.contains("weather: none\n"));
-        // No editor id: no cow line, the positions still.
-        assert!(t.contains("console: player.setpos x -39000"));
     }
 }

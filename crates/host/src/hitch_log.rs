@@ -29,8 +29,6 @@
 //! log's own thread, which writes it ([`Lines`]: a write that blocks never holds main), and, when the player's cell
 //! changed since the last line, one call of the cell's `GetEditorID`.
 
-#[cfg(test)]
-use crate::hitch_detection::{median, LASTING};
 pub use crate::hitch_detection::{
     Cap, Detector, Verdict, BIG_MS, BURST, BURST_SECS, FAST_FLOOR_MS, FAST_MS, FLOOR_MS, WINDOW,
 };
@@ -1689,117 +1687,6 @@ mod tests {
     use super::*;
     use Verdict::{Hitch, Normal};
 
-    fn warm(d: &mut Detector, ms: f64, n: usize) {
-        for _ in 0..n {
-            assert_eq!(d.frame(ms), Normal);
-        }
-    }
-
-    /// A frame of twice the typical one and at least 8 ms (6 ms under a 4 ms typical frame) is a hitch; one just
-    /// under either is not; the first frames (no typical frame yet) are never judged.
-    #[test]
-    fn a_hitch_is_twice_the_typical_frame_and_at_least_8_ms() {
-        let mut d = Detector::default();
-        assert_eq!(d.frame(100.0), Normal, "nothing judged before the warm-up");
-        let mut d = Detector::default();
-        warm(&mut d, 5.0, 40);
-        assert_eq!(d.typical(), 5.0);
-        assert_eq!(d.frame(9.9), Normal, "under twice the typical");
-        assert_eq!(d.frame(10.0), Hitch(5.0));
-        let mut d = Detector::default();
-        warm(&mut d, 3.4, 40);
-        assert_eq!(d.frame(6.7), Normal, "under twice the typical");
-        assert_eq!(d.frame(6.8), Hitch(3.4));
-        let mut d = Detector::default();
-        warm(&mut d, 2.5, 40);
-        assert_eq!(d.frame(5.9), Normal, "under the fast floor");
-        assert_eq!(d.frame(6.0), Hitch(2.5));
-        let mut d = Detector::default();
-        warm(&mut d, 3.9, 40);
-        assert_eq!(
-            d.frame(7.9),
-            Hitch(3.9),
-            "a typical frame under 4 ms: the 6 ms floor"
-        );
-        let mut d = Detector::default();
-        warm(&mut d, 4.0, 40);
-        assert_eq!(d.frame(7.9), Normal, "4 ms and over: the 8 ms floor");
-        assert_eq!(d.frame(8.0), Hitch(4.0));
-        let mut d = Detector::default();
-        warm(&mut d, 12.0, 40);
-        assert_eq!(d.frame(23.9), Normal);
-        assert_eq!(d.frame(24.0), Hitch(12.0));
-    }
-
-    /// The typical frame follows the last 128 frames (the median, so single long frames do not move it), and is
-    /// worked out again every 16 frames.
-    #[test]
-    fn the_typical_frame_is_the_median_of_the_last_128() {
-        let mut d = Detector::default();
-        warm(&mut d, 5.0, 128);
-        for _ in 0..10 {
-            assert_eq!(
-                d.frame(60.0),
-                Hitch(5.0),
-                "single long frames, each a hitch"
-            );
-            warm(&mut d, 5.0, 9);
-        }
-        assert_eq!(d.typical(), 5.0, "they do not move it");
-        for _ in 0..128 {
-            d.frame(9.0);
-        }
-        assert_eq!(d.typical(), 9.0, "the window moved on");
-        assert_eq!(d.frame(17.9), Normal);
-        assert_eq!(d.frame(18.0), Hitch(9.0));
-        assert_eq!(median(&[3.0, 1.0, 2.0, 10.0]), 3.0);
-        assert_eq!(median(&[]), 0.0);
-    }
-
-    /// A lasting change of rate (an 8 ms interior, then a 20 ms exterior; an alt-tab) is a few hitches and then a
-    /// new typical frame, not a hitch every frame until the window moves on.
-    #[test]
-    fn a_lasting_change_of_rate_is_a_few_lines_then_a_new_typical_frame() {
-        let mut d = Detector::default();
-        warm(&mut d, 5.0, 200);
-        let verdicts: Vec<Verdict> = (0..200).map(|_| d.frame(20.0)).collect();
-        let hitches = verdicts.iter().filter(|v| matches!(v, Hitch(_))).count();
-        assert_eq!(hitches, LASTING - 1, "{verdicts:?}");
-        assert_eq!(verdicts[LASTING - 1], Verdict::Slowed(5.0, 20.0));
-        assert!(verdicts[LASTING..].iter().all(|v| *v == Normal));
-        assert_eq!(d.typical(), 20.0);
-        // Judged again on the new rate: a jump from 20 ms is a hitch.
-        assert_eq!(d.frame(45.0), Hitch(20.0));
-        // Back to 5 ms: faster frames are never hitches.
-        let verdicts: Vec<Verdict> = (0..200).map(|_| d.frame(5.0)).collect();
-        assert!(verdicts.iter().all(|v| *v == Normal));
-        assert_eq!(d.typical(), 5.0);
-        // A stutter now and then (one in eight frames) stays a hitch each time.
-        for _ in 0..20 {
-            assert_eq!(d.frame(30.0), Hitch(5.0));
-            warm(&mut d, 5.0, 7);
-        }
-    }
-
-    /// At most 20 lines in any 10 s; the first line after a burst says how many were left out and the longest of
-    /// them; a big frame (16 ms or more) is always written, even after a full window.
-    #[test]
-    fn the_cap_writes_20_lines_in_10_s_and_every_big_frame() {
-        let mut c = Cap::default();
-        for i in 0..20 {
-            assert_eq!(c.admit(i as f64 * 0.1, 9.0), Some((0, 0.0)));
-        }
-        assert_eq!(c.admit(2.0, 9.5), None);
-        assert_eq!(c.admit(5.0, 12.0), None);
-        // A 300 ms freeze after the window is full: written, with the two left out before it.
-        assert_eq!(c.admit(5.5, 300.0), Some((2, 12.0)));
-        assert_eq!(c.admit(6.0, 15.9), None);
-        assert_eq!(c.admit(6.1, 16.0), Some((1, 15.9)));
-        // 10 s after the first lines they leave the window: small ones fit again.
-        assert_eq!(c.admit(11.0, 9.0), Some((0, 0.0)));
-        assert_eq!(c.left_out_in_all, 3);
-    }
-
     fn shown(menu: bool) -> Shown {
         Shown {
             loading_screen: false,
@@ -1812,7 +1699,9 @@ mod tests {
     #[test]
     fn the_first_hitch_after_warmup_and_the_line_after_a_full_burst() {
         let mut detector = Detector::default();
-        warm(&mut detector, 5.0, 15);
+        for _ in 0..15 {
+            assert_eq!(detector.frame(5.0), Normal);
+        }
         assert_eq!(detector.frame(16.0), Normal);
         assert_eq!(detector.frame(16.0), Hitch(5.0));
 
