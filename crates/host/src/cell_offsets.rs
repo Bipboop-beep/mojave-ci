@@ -863,6 +863,26 @@ mod tests {
     }
 
     #[test]
+    fn default_load_builds_cell_offsets_and_keeps_the_strips_flags() {
+        let mut l = loader(false, false);
+        let choice = crate::fixes::Choice::from_parts(None, |_| None).unwrap();
+        crate::fixes::install(&mut l.e, &choice);
+        let two = TwoWorlds::new(false, None);
+        let dir = plugin_file(&mut l.e, l.file, "strip", "Strip.esp", &two.bytes);
+        let world = l.world_space();
+        l.e.mem.set_u32(world.addr() + 0xc, 0x0013_b308);
+        let mut chunks = two.chunks[0].clone();
+        chunks.push((*b"DATA", vec![0x01]));
+        assert!(l.load(world, two.record(0), &chunks));
+        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(l.e.get(world, TESWorldSpace::cFlags), 0x01);
+        assert_eq!(l.offsets(world, 16).2, two.first_table());
+        assert!(l.find(world, -2, 1));
+        assert_eq!(l.e.mem.u32(SET_OFFSET), two.cell(1));
+        assert_eq!(l.e.mem.u32(SEARCHES), 0);
+    }
+
+    #[test]
     fn load_gives_each_world_space_of_a_plugin_the_table_of_the_record_it_reads() {
         // The second record carries an `OFST`, which the translation reads for a plugin too but
         // never uses: the row's table replaces it.

@@ -36,7 +36,6 @@ pub static FIXES: &[Fix] = &[
     crate::topic_index::FIX,
     SHADER_WARM,
     IO_WAIT_ENDS_ON_COMPLETION,
-    LOAD_STEPS,
     THREAD_HEAP,
     crate::half_loaded_move::FIX,
     TEXTURE_READ_FIRST,
@@ -44,7 +43,6 @@ pub static FIXES: &[Fix] = &[
     crate::cell_entry_wait::FIX,
     SCRIPTS_AFTER_AI_TASKS,
     crate::cell_offsets::FIX,
-    crate::patch_data::STRIP_LOD_WATER,
     crate::crash_fixes::FIX,
 ];
 
@@ -101,35 +99,6 @@ fn install_scripts_after_ai_tasks(e: &mut Engine) {
     e.register(at, f);
 }
 
-/// Loads finished in small steps: in play the game finishes background loads on main once a frame
-/// (`IOManager::UpdateQueue`, `00c3dbf0`): first the model loader's walk over its queued references
-/// (`00448cc0`, which starts their loads front to back, up to 5 ms), then completed loads until
-/// `iPostProcessMilliseconds` (5 ms) have passed, the clock looked at only after each one. The exe
-/// starts that clock before the walk, so the walk runs inside the same budget. While the loaders
-/// are busy (running across cell borders) the two use the whole 5 ms frame after frame. With the
-/// row, in play (the IO manager's mode 6) and whatever the IO manager's count of loads says (it
-/// reads 0 right after a cell border, when the new references wait for the walk and their finishes
-/// wait in the queue: neither is in that count), the walk and the completed loads together get
-/// [`LOAD_STEPS_MS`] on the game's clock (so while the walk has work a frame finishes one load),
-/// and the backlog after a border drains over about 60 frames (up to about a second for objects at
-/// the grid's edge). A backlog main is not getting through gets a catch-up: when 32 or more finishes
-/// have waited for more than 60 frames in a row and their count has not come down by 32 from its
-/// highest in the last 60 (`run_00c3dbf0::PLAY_CATCH_UP_AFTER`; reasoned for dense mods, a low frame
-/// rate or very fast movement, not seen on the 12-01 routes), the completed loads get their own
-/// clock, started after the model loader's drain and walk, of [`LOAD_STEPS_MS`] plus 1 ms for each
-/// 32 waiting, at most 2 more, until fewer than 32 wait (the hitch log marks each such frame). The
-/// game's own waits for loads and the loading screens keep the game's limits. A player's own
-/// `iPostProcessMilliseconds` line in `Fallout.ini` or `FalloutPrefs.ini` wins for the completed
-/// loads (the game's budget and clock, the walk's 1 ms inside it, no catch-up). The same work in
-/// the same order, spread over more frames.
-pub const LOAD_STEPS: Fix = Fix {
-    name: "loads finished in small steps",
-    env: "NV_LOAD_STEPS",
-    addresses: &[0x00c3_dbf0, 0x0044_8cc0],
-    summary: "while running across cell borders the game finishes its background loads in smaller steps each frame, so frame times jump less; objects at the grid's edge may take up to about a second to appear",
-    install: install_load_steps,
-};
-
 /// The thread heap (`engine_core`'s `mem/pools.rs`): the blocks of the game's memory pools (8 to
 /// 596 bytes, nearly every object, list node and string the game makes) come from runs of one
 /// pool each through each thread's own cache, with no lock and no table lookup on the common path;
@@ -147,53 +116,6 @@ pub const THREAD_HEAP: Fix = Fix {
 
 fn install_thread_heap(e: &mut Engine) {
     e.mem.enable_thread_heap();
-}
-
-/// The milliseconds a frame [`LOAD_STEPS`] gives the walk and the completed loads in play (the
-/// completed loads' own budget in the catch-up, before the backlog's extra).
-pub const LOAD_STEPS_MS: u32 = 1;
-
-/// Whether an INI text sets `iPostProcessMilliseconds` in `[BackgroundLoad]`.
-pub fn ini_sets_post_process_budget(text: &str) -> bool {
-    crate::game_ini::value(text, "BackgroundLoad", "iPostProcessMilliseconds").is_some()
-}
-
-fn player_sets_post_process_budget() -> bool {
-    let Some(ini) = crate::game_ini::path() else {
-        return false;
-    };
-    let prefs = ini.with_file_name("FalloutPrefs.ini");
-    [ini, prefs].iter().any(|p| {
-        std::fs::read(p)
-            .map(|b| ini_sets_post_process_budget(&String::from_utf8_lossy(&b)))
-            .unwrap_or(false)
-    })
-}
-
-/// The model loader's walk with the time limit of `LOADER_WALK_MS`.
-fn loader_walk(e: &mut Engine, this: Ptr) -> bool {
-    use engine::engine_typed::wrapped::modelloader_p3::fn_00448cc0;
-    engine::units::fallout_shared::modelloader_p3::fn_00448cc0_limited(e, this, fn_00448cc0)
-}
-
-/// The IO manager's update with the budget of `PLAY_BUDGET_MS` in play.
-fn queue_update(e: &mut Engine, this: Ptr) -> u8 {
-    use engine::engine_typed::wrapped::run_00c3dbf0::fn_00c3dbf0;
-    engine::units::bsmain::run_00c3dbf0::fn_00c3dbf0_play_budget(e, this, fn_00c3dbf0)
-}
-
-fn install_load_steps(e: &mut Engine) {
-    use engine::units::bsmain::run_00c3dbf0::PLAY_BUDGET_MS;
-    use engine::units::fallout_shared::modelloader_p3::LOADER_WALK_MS;
-    use std::sync::atomic::Ordering::Relaxed;
-    LOADER_WALK_MS.store(LOAD_STEPS_MS, Relaxed);
-    let (at, f) = engine::entry!(0x0044_8cc0, loader_walk(Ptr) -> bool);
-    e.register(at, f);
-    if !player_sets_post_process_budget() {
-        PLAY_BUDGET_MS.store(LOAD_STEPS_MS, Relaxed);
-        let (at, f) = engine::entry!(0x00c3_dbf0, queue_update(Ptr) -> u8);
-        e.register(at, f);
-    }
 }
 
 /// The loading thread made a texture's renderer data (`00e6dc40`) under the renderer's source-data
@@ -1097,34 +1019,6 @@ pub fn install(e: &mut Engine, choice: &Choice) {
         (fix.install)(e);
     }
     crate::crash_fixes::install(e, choice);
-    install_loader_walk_limit(e, std::env::var("NV_LOADER_WALK_MS").ok().as_deref());
-    // Two rows replace `TESWorldSpace::Load` (00583560), each over the translation: with both on,
-    // one function does both, or the later row's would drop the cell offsets' tables.
-    if choice.is_on(&crate::cell_offsets::FIX) && choice.is_on(&crate::patch_data::STRIP_LOD_WATER)
-    {
-        e.register(
-            crate::patch_data::WORLD_SPACE_LOAD,
-            crate::patch_data::strip_load_with_cell_offsets,
-        );
-    }
-}
-
-/// `NV_LOADER_WALK_MS=n` (a measuring switch, off unless set, in every preset, vanilla included):
-/// the model loader's walk over its queued references, run every frame inside the IO manager's
-/// budget (the exe starts its clock before the walk), gives up after `n` ms in play instead of the
-/// exe's 5 ([`fn_00448cc0_limited`]), whatever the IO manager's count says (there is no give-back
-/// to the exe's 5 ms while the count reads 0). Set, it wins over the loads-in-small-steps row's
-/// 1 ms. Unset, 0 or not a number: nothing registered.
-///
-/// [`fn_00448cc0_limited`]: engine::units::fallout_shared::modelloader_p3::fn_00448cc0_limited
-pub fn install_loader_walk_limit(e: &mut Engine, value: Option<&str>) -> Option<u32> {
-    use engine::units::fallout_shared::modelloader_p3::LOADER_WALK_MS;
-    let ms = value?.trim().parse::<u32>().ok().filter(|&ms| ms > 0)?;
-    LOADER_WALK_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
-    let (at, f) = engine::entry!(0x0044_8cc0, loader_walk(Ptr) -> bool);
-    e.register(at, f);
-    eprintln!("NV_LOADER_WALK_MS: the model loader's walk gives up after {ms} ms a frame in play");
-    Some(ms)
 }
 
 /// The settings file: `NV_SETTINGS` when set; else `settings.ini` beside the program or in the
@@ -1155,24 +1049,6 @@ pub(crate) mod tests {
         None
     }
 
-    /// The load-steps row is on in the fixes preset, off in vanilla, and sees a player's own
-    /// post-process budget line.
-    #[test]
-    fn load_steps_is_a_fixes_row_and_reads_the_player_s_budget_line() {
-        assert!(Choice::from_parts(None, no_env).unwrap().is_on(&LOAD_STEPS));
-        assert!(!Choice::vanilla().is_on(&LOAD_STEPS));
-        assert!(ini_sets_post_process_budget(
-            "[BackgroundLoad]\niPostProcessMilliseconds=3\n"
-        ));
-        assert!(!ini_sets_post_process_budget(
-            "[BackgroundLoad]\niPostProcessMillisecondsLoadingQueuedPriority=4\n"
-        ));
-        assert!(!ini_sets_post_process_budget(
-            "[General]\niPostProcessMilliseconds=3\n"
-        ));
-        assert_eq!(LOAD_STEPS_MS, 1);
-    }
-
     pub(crate) fn env_of(
         pairs: &'static [(&'static str, &'static str)],
     ) -> impl Fn(&str) -> Option<String> {
@@ -1184,29 +1060,16 @@ pub(crate) mod tests {
         }
     }
 
-    /// Two rows replacing the same exe address would each drop the other's change when both are
-    /// on: the only address two rows share is `TESWorldSpace::Load`, which `install` gives one
-    /// function doing both (`patch_data::strip_load_with_cell_offsets`). A new shared address
-    /// needs the same.
     #[test]
-    fn rows_share_an_address_only_where_install_joins_them() {
+    fn each_address_belongs_to_only_one_row() {
         let mut seen = std::collections::HashMap::new();
-        let mut shared = Vec::new();
         for fix in FIXES {
             for &address in fix.addresses {
                 if let Some(other) = seen.insert(address, fix.name) {
-                    shared.push((address, other, fix.name));
+                    panic!("{address:08x} shared by {other} and {}", fix.name);
                 }
             }
         }
-        assert_eq!(
-            shared,
-            vec![(
-                crate::patch_data::WORLD_SPACE_LOAD,
-                crate::cell_offsets::FIX.name,
-                crate::patch_data::STRIP_LOD_WATER.name
-            )]
-        );
     }
 
     #[test]

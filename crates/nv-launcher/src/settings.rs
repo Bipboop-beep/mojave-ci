@@ -191,7 +191,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bTopicIndex", "Faster loads with dialogue mods", "The game finds where a dialogue line belongs without searching every topic: the same dialogue, faster loads with dialogue mods."),
     ("bShaderWarm", "Shaders made ready in menus", "With Direct3D 9, the graphics driver makes the game's shaders ready in the menus, not at their first use in play, where a frame would wait."),
     ("bIOWait", "Shorter waits for loading", "The game's waits for loading (entering an area, a load, a save) end once the files are in, not up to 50 ms later."),
-    ("bLoadSteps", "Smoother running between areas", "While you run between areas, loading is done in smaller steps each frame, so frame times jump less; far objects may appear a few frames later."),
     ("bThreadHeap", "Faster memory handling", "The game gets memory for its objects and texts faster: the pause menu opens sooner with mods and fights stutter less."),
     ("bHalfLoadedMove", "Fast running crash fix", "Running fast across areas no longer crashes the game when a character there changes how the game runs it while it is still loading."),
     ("bTextureReadFirst", "Textures read ahead of drawing", "Texture files are read and unpacked first, so drawing does not wait for them."),
@@ -199,7 +198,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bCellEntryWait", "No pause entering new areas", "Entering a new outdoor area no longer pauses for the areas loaded ahead; they load in the background afterwards."),
     ("bScriptsAfterAITasks", "Script and physics freeze fix", "Scripts on objects and quests that move or turn objects no longer freeze or stop the game by running at the same moment as the physics."),
     ("bCellOffsets", "Faster area loads with mods", "Areas from mods (and from YUP or TTW) are found through a table made as the game loads, not by searching the file each time."),
-    ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
 ];
 
 /// The mark of a row still being tried, in its label.

@@ -24,15 +24,29 @@ input for objdump.
 
 ## How it differs from nv-viewer
 
-- The game's threads run one at a time by default. `NV_THREADS=real` opts into experimental
-  parallel execution with a render thread (`NV_RENDER_THREAD=0` disables the render thread).
+- The game's threads run side by side, with a render thread, as in `nv-viewer`, and the same settings turn that
+  off: `NV_THREADS=stepped`, or `bSteppedThreads=1` under `[mojave-ci Threads]` in the `Fallout.ini` beside these
+  saves, runs them one at a time. That is slower, and the way to try after a freeze. As in `nv-viewer`, a test's
+  variable (`NV_FRAME_LOG`, for example) or a single fix's own variable also gives one at a time, unless `NV_THREADS`
+  names the threads. With a test clock or a test session the threads run one at a time whatever `NV_THREADS` says
+  (with `NV_THREADS=real` the six fixes below are on all the same).
   If a plugin patches a game function during play, a thread already in the game's code can go on calling
   the old function until its next call into a plugin or its next Windows call that takes the engine's lock. If the
   engine registers a late function of its own (Direct3D's, for example) at the moment another thread takes a patch
   or loads a DLL, one of the two can miss the other's for the rest of the session, or stop. A patch written in two
   steps can be seen half. A thread that enters a function while another takes a patch of it can still call it the way
   that was right before, and an exception the patch throws is then lost. Use disposable saves for tests.
-- None of MCI's fixes is on, whatever the settings say.
+- None of MCI's fixes is on, whatever the settings say, but for six with threads side by side:
+  `NV_SCRIPTS_AFTER_AI_TASKS`, `NV_PART_LOCK_FACE_GEN`, `NV_HALF_LOADED_MOVE` and the three crash fixes for textures
+  and the navmesh. The original's code has most of these faults too. The project lead counts them as MCI's own to
+  repair: by reading, its threads, its timing or its memory make them show more easily than in the original. No run
+  has compared the two. For two of them the reading is about memory, and it is not written at the fixes themselves:
+  the original writes into a block it frees and MCI does not, so a left-over entry still finds the freed texture
+  (`NV_CRASH_FIX_TEXTURE_ENTRIES`); and what lies before a list in memory is probably another word in MCI
+  (`NV_CRASH_FIX_NAVMESH_FALLBACK`). One at a time all six are off, as that way was tried before. A plugin that
+  changes such a function has its own way there, and the fix is off. With the list below that is nvse_stewie_tweaks
+  in two places: the navmesh one, where its code was read to make the same check, and one function of
+  `NV_HALF_LOADED_MOVE`, that fix's main case (see the limits below).
 - The engine's extra helper threads are off: mods change functions for the threads the game has. `NV_PAR_RENDER`,
   `NV_PAR_TASKS` and `NV_PAR_BONES` are refused, and so is a value of `NV_THREADS` with more in it than `real`.
 - When the player quits, the game ends where it would start to take itself apart, as `bFastExit` of New Vegas
@@ -56,7 +70,7 @@ flag for large addresses, which GOG's has. Middle of 16 timings of 60 frames eac
 The port in this folder was tried the same day on the same laptop with GOG's program, the real clock and a
 window. Sound was on at volume 0; nobody listened to it. The list with its 31 DLLs started through `play.sh`,
 loaded the save of the run before, walked, saved and quit from the game with status 0. This full round ran once
-with the final code. Quitting from the main menu was not tried with it.
+with that day's last code. Quitting from the main menu was not tried with it.
 
 On 2026-12-26 the threads were compared on the same laptop, with the 31 DLLs, the real clock, one save and one key
 route. Middle frame time in ms, two runs each, taken in turn:
@@ -64,21 +78,48 @@ route. Middle frame time in ms, two runs each, taken in turn:
 | Threads | Doc Mitchell's house | Goodsprings, standing | Goodsprings, walking |
 |---|---|---|---|
 | one at a time, before the translator could be shared | 40.5, 41.5 | 82.9, 84.9 | 78.4, 77.4 |
-| one at a time (the default) | 44.3, 43.0 | 84.5, 84.5 | 78.0, 80.0 |
-| `NV_THREADS=real` | 20.7, 25.4 | 37.6, 38.4 | 32.8, 35.4 |
+| one at a time (`NV_THREADS=stepped`) | 44.3, 43.0 | 84.5, 84.5 | 78.0, 80.0 |
+| side by side (the default), without the six fixes | 20.7, 25.4 | 37.6, 38.4 | 32.8, 35.4 |
 
 The first two rows differ in the house by chance: each number is from 370 frames. Over 2,000 frames each, the
-translator from before took 43.5 and 43.2 ms there, the default 40.3 and 38.5. With a test clock, where every run does
+translator from before took 43.5 and 43.2 ms there, the new one 40.3 and 38.5. With a test clock, where every run does
 the same work, it was 39.9 and 38.1 against 39.5 and 39.4 on average, with 0.3 % more instructions.
 
-With a test clock, the first two gave the same saves, plugin logs and settings, byte for byte. With `NV_THREADS=real`
-a scripted walk of 20 minutes outdoors, with 14 jumps over the map, 5 saves and 4 loads, ran without a stall. It was
-done once, and nobody listened to the sound. In another run with `NV_THREADS=real` one loading stood 61 seconds in one
-frame and then went on; why is not known.
+With a test clock, the first two gave the same saves, plugin logs and settings, byte for byte. With threads
+side by side no two runs are equal, so there is no such comparison.
+
+On 2026-12-26 a script also played three long runs on that laptop, with the 31 DLLs and the real clock: 8 to 11 jumps
+over the map and 4 or 5 fights in each, the Pip-Boy and other menus, houses, saves and loads. The routes differ, so
+this is no exact comparison. Nobody played by hand, and nobody listened: the sound was recorded and its level read.
+These runs, and the four on one route below, were made before side by side became the default, on main at commit
+88ccfc50e: with `NV_THREADS=real` for the runs without the six fixes, and with this change on it for the others.
+
+| | side by side, fixes off | side by side, the six on | one at a time |
+|---|---|---|---|
+| length | 34 minutes | 32 minutes | 29 minutes |
+| frame while playing: middle, 99 of 100 below | 25.6, 63 ms | 35.1, 73 ms | 71.7, 247 ms |
+| frames over 100 ms while playing | 0.2 % | 0.3 % | 14.5 % |
+| longest loading frame | 17.8 s | 19.4 s | 25.8 s |
+| silence of 5 s or more after the first load | none | none | twice, 12 s and 8 s |
+| most memory | 2.0 GB | 2.1 GB | 1.9 GB |
+
+None stalled for 30 seconds or stopped. The first two quit from the game's menu; the third was ended from outside, for
+the script's key to quit seems to have fallen into one long frame. In 10 of the first run's 13 longest loading frames a
+loading thread was seen waiting for the disk, a rotating one. The day before, one loading had stood 61 seconds in one
+frame and then gone on. That was not seen again, and why it happened is not known.
+
+On one fixed route, four runs in turn, the six fixes showed no clear cost. Middle frame time in ms, two runs each:
+
+| Threads side by side | Goodsprings, standing | walking | standing after the walk, 2,750 frames |
+|---|---|---|---|
+| without the six fixes | 40.9, 36.3 | 32.1, 32.2 | 28.9, 29.0 |
+| with them (the default) | 37.5, 47.5 | 33.7, 41.4 | 29.7, 29.2 |
+
+The second run with them was slower from the start, in the house too, and was level with the others after the walk.
 
 ## Threads
 
-With `NV_THREADS=real`, several game threads can enter a DLL at once. They share the following state:
+With the threads side by side, several of them can enter a DLL at once. They share the following state:
 
 | Shared | Rule |
 |---|---|
@@ -129,8 +170,12 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 - A plugin is a program with the player's rights. Nothing here confines it.
 - A plugin's own error can end the game. So can a Windows call that is not provided; one whose argument size is
   known is answered with 0 and the game goes on. The log names both.
-- Memory that plugins give back is not used again. A long session may run out of it; none was tried.
+- Memory that plugins give back is not used again. A long session may run out of it. The longest
+  tried was 34 minutes, with at most 2.0 GB in use.
 - 256 threads in one session at most, the ones that ended included.
+- `NV_HALF_LOADED_MOVE` guards seven functions. nvse_stewie_tweaks changes one of them (`00881d30`, an actor's move to
+  the high process level), and that one then runs as in the original: a load on another thread can meet it. It is
+  the case the fix was made for, so with this list the fix's most important case is not guarded.
 - `DepthResolve.dll` ends the game: it needs a function of the graphics driver that MCI does not have.
 - Files that plugins write (logs, settings) are gone when the game ends. Saves and `FalloutPrefs.ini` are kept.
 - The game's own clean-up at the end is left out: a plugin that saves something only there, or when its DLL is
@@ -138,9 +183,6 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 - A start can stop with "would block forever" in the log, at once or after a minute: then start again. It was
   seen three times on 2026-12-25. `waits.rs` is made against its cause, which was read in the code and not
   watched. That it cures it is not proven.
-- With `NV_THREADS=real` the fixes that MCI's normal play has for threads side by side are off, as all fixes are here.
-  One of them, `NV_SCRIPTS_AFTER_AI_TASKS`, keeps scripts and the physics step apart; without it the game can freeze.
-  It was not seen in the runs above.
 - Never tried: other lists and plugin versions, other graphics cards, other versions of Wine
   (used: 11.23).
 
