@@ -197,12 +197,13 @@ fn decode_split(e: &Engine, opcode: u8, pc: u32, segment: u32) -> Split {
 
             let three = |v: [f32; 4]| {
                 let (x, y, z) = (wide(v[0]), wide(v[1]), wide(v[2]));
-                crate::native::to_float(match opcode {
-                    0x19 => (y + x) + z,
-                    0x1a => (y + x) - z,
-                    0x1b => (x - y) + z,
-                    _ => (x - y) - z,
-                })
+                match opcode {
+                    0x19 => x87_step(y) + x + z,
+                    0x1a => x87_step(y) + x - z,
+                    0x1b => x87_step(x) - y + z,
+                    _ => x87_step(x) - y - z,
+                }
+                .single()
             };
             combined(
                 tripled(b1, bias),

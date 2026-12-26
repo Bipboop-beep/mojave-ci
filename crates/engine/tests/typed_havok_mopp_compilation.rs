@@ -3682,6 +3682,68 @@ mod hkpmopplongrayvirtualmachine_tree_queries {
             .assert_same();
     }
 
+    /// A split on x + y + z (0x19, planes 33 and 30) of a segment that starts on the low plane: at
+    /// 24 bits the FADDs at 00dd213b and 00dd213d give 30 and both children are asked for, the
+    /// second first. At 53 bits the start lies below the plane.
+    #[test]
+    fn a_three_axis_split_rounds_each_sum() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        const VTABLE: u32 = 0x0f3a_0000;
+        const GET_CHILD: u32 = 0x0f3a_1000;
+        const CAST: u32 = 0x0f3a_1004;
+        let typed: fn(&mut Engine, [u32; 4]) = |e, [this, state, code, segment]| {
+            hkpmopplongrayvirtualmachine_tree_queries::hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(
+                e, Ptr::new(this), Ptr::new(state), code, Ptr::new(segment), 0,
+            )
+        };
+        let translated: fn(&mut Engine, [u32; 4]) = |e, [this, state, code, segment]| {
+            e.call(0x00dd_1f30, &args![this, state, code, segment, 0u32]);
+        };
+        for (word, asked) in [(0x007f, vec![8, 7]), (0x027f, vec![7])] {
+            for query in [typed, translated] {
+                let mut e = Engine::new_untyped_for_test();
+                e.map(0x0100_0000, 0x0030_0000);
+                e.mem.set_u8(0x0126_9cbd, 1);
+                e.mem.set_f64(0x0101_2070, 1.0);
+                for lane in 0..4 {
+                    e.mem.set_f32(0x010e_c7f0 + 4 * lane, 1.0);
+                }
+                // The container and its child: slot +0x14 gives the child, +0x24 casts at it.
+                e.put_vtable(VTABLE, &[0, 0, 0, 0, 0, GET_CHILD, 0, 0, CAST, CAST]);
+                let container = e.mem.alloc(8);
+                e.mem.set_u32(container, VTABLE);
+                let keys = Rc::new(RefCell::new(Vec::new()));
+                let log = Rc::clone(&keys);
+                e.register_double(GET_CHILD, move |_, a| {
+                    log.borrow_mut().push(a[1]);
+                    container.into_ret()
+                });
+                e.register(CAST, |_, _| Ret::default());
+                let (this, state) = (e.mem.alloc(0x80), e.mem.alloc(0x40));
+                let (collector, parent) = (e.mem.alloc(0x10), e.mem.alloc(0x10));
+                e.mem.set_f32(collector + 4, 1.0);
+                e.mem.set_f32(collector + 8, 1.0);
+                e.mem.set_f32(this + 0x54, 1.0);
+                e.mem.set_u32(this + 0x5c, collector);
+                e.mem.set_u32(this + 0x60, parent);
+                e.mem.set_u32(this + 0x64, container);
+                e.mem.set_f32(state + 0x14, 1.0);
+                e.mem.set_u32(state + 0x18, 7);
+                let code = e.mem.alloc(0x10);
+                e.mem.write(code, &[0x19u8, 11, 10, 1, 0x30, 0x31]);
+                let segment = e.mem.alloc(0x20);
+                for (i, v) in (0..).zip([0.3f32, 8.4, 21.3, 0.0, 0.3, 8.4, 20.3, 0.0]) {
+                    e.mem.set_f32(segment + 4 * i, v);
+                }
+                engine_core::units::crt::set_x87_control_word(&mut e, word);
+                query(&mut e, [this, state, code, segment]);
+                engine_core::units::crt::set_x87_control_word(&mut e, 0x027f);
+                assert_eq!(*keys.borrow(), asked, "{word:04x}");
+            }
+        }
+    }
+
     /// The commands 0x26 to 0x28 (an axis, its low and high bound in bytes) cut the segment, or end the search when it
     /// lies beside them.
     #[test]
