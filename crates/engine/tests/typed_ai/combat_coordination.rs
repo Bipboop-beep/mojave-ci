@@ -5450,7 +5450,13 @@ fn prepare_save_game_writes_the_group_in_order(e: &mut Engine, stage: u32) -> Ve
             CLUSTER_SEARCH,
         ],
     );
-    e.register_double(GROUP_SAVE_BYTES, |_, _| Ret::default());
+    // Keep each payload in compared memory, including values passed through stack temporaries.
+    e.register_double(GROUP_SAVE_BYTES, |e, a| {
+        let bytes = e.mem.bytes(a[1], a[2]);
+        let copy = e.mem.alloc(a[2]);
+        e.mem.write(copy, &bytes);
+        Ret::default()
+    });
     e.register_double(STRATEGY_INDEX, |e, a| e.mem.u32(a[0] + 4).into_ret());
     let strategy = e.mem.alloc(0x10);
     e.mem.set_u32(strategy + 4, 3);
