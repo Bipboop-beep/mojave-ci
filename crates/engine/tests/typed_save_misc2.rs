@@ -1093,6 +1093,117 @@ fn header_0084d8c0_loads_the_header() {
     }
 }
 
+/// Exercise the reader and its separators together. The size after the magic
+/// covers the entire metadata buffer, even the fields LoadHeader never inspects.
+#[test]
+fn header_list_and_load_agree_on_the_screenshot_position() {
+    fn string(out: &mut Vec<u8>, text: &[u8]) {
+        out.extend((text.len() as u16).to_le_bytes());
+        out.push(b'|');
+        if !text.is_empty() {
+            out.extend(text);
+            out.push(b'|');
+        }
+    }
+
+    for (version, language, width, height, fourth_word) in [
+        (0x30u32, true, 432u32, 324u32, true),
+        (0x30, false, 512, 288, true),
+        (0x2f, true, 3, 2, false),
+        (0x8000_0030, true, 3, 2, false), // Signed JLE at 0084dcaf.
+    ] {
+        let mut metadata = version.to_le_bytes().to_vec();
+        metadata.push(b'|');
+        if language {
+            let mut block = [0; 64];
+            block[..7].copy_from_slice(b"ENGLISH");
+            metadata.extend(block);
+            metadata.push(b'|');
+        }
+        for value in [width, height, 123] {
+            metadata.extend(value.to_le_bytes());
+            metadata.push(b'|');
+        }
+        string(&mut metadata, b"Courier");
+        string(&mut metadata, if language { b"Second" } else { b"" });
+        if fourth_word {
+            metadata.extend(17u32.to_le_bytes());
+            metadata.push(b'|');
+        }
+        string(&mut metadata, b"Goodsprings");
+        string(&mut metadata, b"001.12.34");
+        let mut bytes = b"FO3SAVEGAME".to_vec();
+        bytes.extend((metadata.len() as u32).to_le_bytes());
+        bytes.extend(metadata);
+        let pixels = width * height * 3;
+        let after = bytes.len() as u32 + pixels;
+
+        for mode in ["off", "save"] {
+            let mut e = Engine::new_untyped_for_test();
+            e.typed_apply_for_test(&[&engine_typed::save::SAVE], mode);
+            e.map(0x011a_2224, 4);
+            let magic = e.mem.alloc(12);
+            e.mem.set_cstr(magic, b"FO3SAVEGAME");
+            e.set_global(0x011a_2224, magic);
+            let file = e.mem.alloc(4);
+            let data = bytes.clone();
+            e.register_double(0x0084_6300, move |e, a| {
+                assert_eq!(a[0], file);
+                let start = e.mem.u32(file);
+                let end = start + a[2];
+                e.mem.write(a[1], &data[start as usize..end as usize]);
+                e.mem.set_u32(file, end);
+                ret(a[2])
+            });
+            e.register_double(0x0084_6490, move |e, a| {
+                assert_eq!(a, &[file, pixels]);
+                e.mem.set_u32(file, e.mem.u32(file) + pixels);
+                Ret::default()
+            });
+            e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+            e.register_double(0x0040_1030, |e, a| {
+                e.mem.free(a[0]);
+                Ret::default()
+            });
+            let result = e.call(0x0084_d8c0, &[file]).u32();
+            assert_eq!(result, version);
+            assert_eq!(e.mem.u32(file), after);
+
+            // 0084dab0 rewinds the file and fills a menu entry. The entry
+            // points at the first pixel, while LoadHeader skipped the image.
+            e.register_double(0x0084_6440, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                Ret::default()
+            });
+            e.register_double(0x0084_6400, |e, a| ret(e.mem.u32(a[0])));
+            e.map(0x0101_8348, 8);
+            e.mem.set_cstr(0x0101_8348, b"DEFAULT");
+            let entry = e.mem.alloc(0x80);
+            e.mem.set_u32(entry + 0x1c, 99);
+            e.call(0x0084_dab0, &[file, entry]);
+            assert_eq!(e.mem.u32(entry + 0x38), version);
+            assert_eq!(
+                e.mem.cstr(entry + 0x3c),
+                if language { b"ENGLISH" } else { b"DEFAULT" }
+            );
+            assert_eq!(e.mem.u32(entry + 8), 123);
+            assert_eq!(e.mem.cstr(e.mem.u32(entry + 0xc)), b"Courier");
+            let second = e.mem.u32(entry + 0x10);
+            if language {
+                assert_eq!(e.mem.cstr(second), b"Second");
+            } else {
+                assert_eq!(second, 0);
+            }
+            assert_eq!(e.mem.u32(entry + 0x1c), if fourth_word { 17 } else { 99 });
+            assert_eq!(e.mem.cstr(e.mem.u32(entry + 0x14)), b"Goodsprings");
+            assert_eq!(e.mem.cstr(e.mem.u32(entry + 0x18)), b"001.12.34");
+            assert_eq!(e.mem.u32(entry + 0x20), width);
+            assert_eq!(e.mem.u32(entry + 0x24), height);
+            assert_eq!(e.mem.u32(entry + 0x28), bytes.len() as u32);
+        }
+    }
+}
+
 #[test]
 fn header_0084d8c0_answers_zero_or_minus_one() {
     Diff::new(entry!(
