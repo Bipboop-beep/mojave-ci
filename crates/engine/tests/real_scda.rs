@@ -129,6 +129,25 @@ struct Fixture<'a> {
     gaps: &'a RefCell<BTreeMap<String, usize>>,
 }
 
+/// The player constructor initializes a Havok controller, removes the actor from
+/// water and sets camera FOV. Give it a scene graph and a minimal TES with
+/// that root and the game's water system. No cells or NIFs are loaded.
+fn start_player_scene(e: &mut Engine) {
+    // As in havok_bodies, skip NIF loader registration without a stream map.
+    if e.mem.u32(0x011f_4784) == 0 {
+        e.register(0x00a6_4900, |_, _| engine::Ret::default());
+    }
+    e.call(0x00c6_8230, &[]);
+    // InitTES allocates 0xc4 bytes. Only the root and water fields are populated here.
+    let tes = e.mem.alloc(0xc4);
+    let node = e.call(0x00aa_13e0, &[0xc0]).u32();
+    let root = e.call(0x0087_8610, &[node, 0x0108_2c9c, 0, 0]).u32();
+    e.call(0x0066_b0d0, &[0x011d_eb7c, root]);
+    e.call(0x0066_b0d0, &[tes + 0xc, root]);
+    e.mem.set_u32(0x011d_ea10, tes);
+    e.call(0x0045_0c50, &[tes]);
+}
+
 impl Fixture<'_> {
     /// The generated form for a referenced form id (0 when its record is
     /// not in the plugin or the exe has no type for its signature).
@@ -141,8 +160,11 @@ impl Fixture<'_> {
         let recording = e.call(0x0046_23f0, &[0, 0]).u32();
         let form = if id == 0x14 {
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                start_player_scene(e);
                 let block = e.call(0x0040_1000, &[0xe50]).u32();
-                e.call(0x0093_8180, &[block]).u32()
+                let player = e.call(0x0093_8180, &[block]).u32();
+                assert_ne!(player, 0, "player constructor returned null");
+                player
             }));
             match made {
                 Ok(player) => {
