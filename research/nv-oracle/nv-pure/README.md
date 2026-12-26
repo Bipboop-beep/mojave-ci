@@ -204,9 +204,10 @@ folder.
 
   The first two were missed until the constant boundaries, the cross-parameter
   combinations and the rounding ties were added, which is why those exist.
-- **Determinism.** Two runs give the same counts and the same failures; only
-  which out-of-range reads fault can vary with nv-call's process layout, and
-  those are never failures.
+- **Determinism.** Two runs of the validation set gave the same counts
+  and failures. Which out-of-range reads fault can vary with nv-call's
+  process layout, and those are never failures. Other inputs can read stack contents that vary between
+  runs (see [Known limits](#known-limits)).
 - **Non-vacuity.** 108 of 324 functions vary with their inputs and match bit for
   bit, which cannot happen with arguments in the wrong places; the `Convention`
   check (stack bytes the exe actually popped) passes for every listed function.
@@ -261,6 +262,42 @@ folder.
   | the list misses a pointer walked in a loop (the listing from before the merge fix, for 005f65d0, 00a089c0, 00c8d0d0) | `DataFlowMiss` on all three (exe access violations and an exe timeout), where they had passed as inconclusive |
 
 ## Known limits
+
+### When all of 004b1190 mismatches
+
+On some set-ups the check reports a `Mismatch` for every input of
+`004b1190`, on others for none, in a full run and with `--only 004b1190`
+alike. The signature is `u64`, so the check
+compares all of EDX:EAX. The game returns the month in EAX and the day
+in DX. At `004b1214` it writes the day to two bytes at `[ebp-8]`, then
+at `004b121b` loads four bytes from there into EDX. The upper half of
+EDX comes from whatever was already on the stack. The day getter
+(`004b108e`) reads only the low word and the month getter (`004b10be`)
+reads only EAX.
+
+Keep the full run's `failures.tsv` before rerunning with a different
+`NV_ORACLE_OUT`. Compare the executable's last twelve hex digits of
+`edx:eax` with the last four digits of the engine's `edx` followed by
+all eight of its `eax`. For example, input 365 gives month 11 and day 31.
+With `0x3344` in the unwritten word the executable returns
+`0x3344001f0000000b` and the engine returns `0x0000001f0000000b`.
+A difference anywhere in the last twelve digits needs another explanation.
+The comparison still counts the entire return value.
+
+### When a shader index reads outside the table
+
+At `00ba5060` the executable builds an eleven-entry table on the stack.
+The load at `00ba50be` reads `[esp + index * 4 - 4]`, so indices 1 through
+11 select the entries. Check those separately from out-of-range inputs.
+
+For example, vectors `00ba5060_0` and `00ba5060_7` pass 0 and `0x80000000`.
+Both offsets come out as zero in 32-bit arithmetic. Both calls read the word
+just before the table. In a local probe, setting that word to `0x11223344`
+before the call changed both results from zero to `0x11223344` and left all
+eleven in-range results unchanged. Here the **whole** return value depends
+on stack contents. The calendar example's low-word check does not apply.
+
+### Other limits
 
 - **sNaN quieting in `f32` results is invisible.** The uniform form returns
   floats as `Ret::st0: f64`, and `f32 as f64` quiets a signalling NaN on x86-64,
