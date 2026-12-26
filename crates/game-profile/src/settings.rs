@@ -204,6 +204,14 @@ pub fn migrated_name(settings: &std::path::Path) -> std::path::PathBuf {
 mod tests {
     use super::*;
 
+    #[test]
+    fn incomplete_units_are_dropped_and_only_ascii_space_is_trimmed() {
+        assert_eq!(decode(&[0xff, 0xfe, 65, 0, 7]), "A");
+        assert_eq!(decode(&[0xfe, 0xff, 0, 65, 7]), "A");
+        assert_eq!(decode(&[0xff]), "\u{fffd}");
+        assert_eq!(ini_value("[A]\n\u{a0}x=1", "A", "x"), None);
+    }
+
     /// The game's reader's rules measured on scratch files (2026-11-16), as the engine's
     /// `engine_core::mod_files::ini_value` holds them: one pair of the same quotes, double or
     /// single, taken off (`ini3-2026-11-16.txt`: `'1'` reads 1, `"1'` and a lone `"` stay, `""`
