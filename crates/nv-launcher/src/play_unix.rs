@@ -131,6 +131,80 @@ pub fn started_game(line: &str) -> Option<(PathBuf, PathBuf)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn manager_precedes_mods_and_both_game_paths_are_scrubbed() {
+        let now = SystemTime::now();
+        assert_eq!(
+            crash_report(
+                Path::new("x"),
+                Path::new("y"),
+                Path::new("game.log"),
+                now,
+                139,
+                &[]
+            ),
+            None
+        );
+        for (i, (flags, profile, limit)) in [
+            ("--mods", "mods", 51),
+            ("--mods --mod-manager", "manager", 73),
+            ("--mod-manager --mods", "manager", 73),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let own =
+                std::env::temp_dir().join(format!("mci-run-profile-{}-{i}", std::process::id()));
+            std::fs::create_dir_all(own.join("logs")).unwrap();
+            for (name, value) in [("mods", 51), ("manager", 73)] {
+                let dir = crate::profiles::profile_dir(&own, name);
+                std::fs::create_dir_all(&dir).unwrap();
+                std::fs::write(
+                    dir.join("Fallout.ini"),
+                    format!("[mojave-ci Display]\niFrameLimit={value}\n"),
+                )
+                .unwrap();
+            }
+            let installed = own.join("installed");
+            let remembered = own.join("remembered");
+            std::fs::write(
+                own.join("game-folder.txt"),
+                format!("{}\n", remembered.display()),
+            )
+            .unwrap();
+            let log = own.join("logs/game-1.log");
+            std::fs::write(
+                &log,
+                format!(
+                    "{}/one\n{}/two\n",
+                    installed.display(),
+                    remembered.display()
+                ),
+            )
+            .unwrap();
+            let args = flags.split_whitespace().map(Into::into).collect::<Vec<_>>();
+            let result =
+                crash_report(&own.join("play.sh"), &installed, &log, now, 139, &args).unwrap();
+            assert!(result.contains("kept a crash report"));
+            let folder = std::fs::read_dir(own.join("reports"))
+                .unwrap()
+                .next()
+                .unwrap()
+                .unwrap()
+                .path();
+            let body = std::fs::read_to_string(folder.join("report.txt")).unwrap();
+            assert!(body.contains("signal 11"));
+            assert!(body.contains(&format!("{profile} profile's Fallout.ini")));
+            assert!(body.contains(&format!("iFrameLimit={limit}")));
+            let saved = std::fs::read_to_string(folder.join("log.txt")).unwrap();
+            assert_eq!(
+                saved.lines().collect::<Vec<_>>(),
+                ["<game>/one", "<game>/two"]
+            );
+            std::fs::remove_dir_all(own).unwrap();
+        }
+    }
+
     /// play.sh still writes the line the launcher steps aside on, as it starts the game.
     #[test]
     fn play_sh_says_when_it_starts_the_game() {
