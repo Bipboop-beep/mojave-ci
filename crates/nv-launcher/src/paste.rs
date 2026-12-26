@@ -82,6 +82,17 @@ pub fn read_later(answer: impl FnOnce(Option<String>) + Send + 'static) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_quote_allowance_counts_characters_before_unquoting() {
+        let quoted = |n| format!("\"{}\"", "é".repeat(n));
+        assert_eq!(line_of(&quoted(4096)), Some("é".repeat(4096)));
+        assert_eq!(
+            line_of(&quoted(4097)),
+            Some(format!("\"{}", "é".repeat(4095)))
+        );
+        assert_eq!(line_of("\"\"\nsecond"), None);
+    }
+
     struct Fake(Option<&'static str>);
 
     impl Clipboard for Fake {
