@@ -693,6 +693,10 @@ pub enum Arg {
     BarterEnterId,
     /// The repair menu's click ids: the repair (0xe), play sound (0xc), 0, 1 and a menu id.
     RepairId,
+    /// Repair and item mod highlight different rows. Each menu ignores the other's id.
+    RepairOrModId,
+    /// Both menus handle 6 and 10 on release and ignore 7.
+    RepairOrModButton,
 }
 
 const PTRS: [u32; 3] = [ARENA + 3 * OBJECT, ARENA + 40 * OBJECT, 0];
@@ -741,7 +745,7 @@ const MAP_MENUS: [u32; 1] = [ARENA + 255 * OBJECT];
 const MAP_IDS: [u32; 8] = [0xffff_ffff, 14, 15, 0x17, 0x18, 0x19, 0, 0x16];
 const LOCK_CLICK_IDS: [u32; 8] = [3, 5, 6, 8, 9, 10, 0, 1];
 const BARTER_ENTER_IDS: [u32; 4] = [0x17, 0, 1, 0x16];
-const REPAIR_IDS: [u32; 5] = [0xe, 0, 1, 0x3eb, 0x43d];
+const REPAIR_IDS: [u32; 6] = [0xe, 0xc, 0, 1, 0x3eb, 0x43d];
 const ACTOR_VALUES: [u32; 11] = [0x10, 0xc, 0x18, 0x36, 0x14, 0x17, 0x19, 0x1e, 0x1f, 5, 0x20];
 const TILE_IDS: [u32; 13] = [
     0xffff_ffff,
@@ -790,6 +794,8 @@ fn values(arg: Arg) -> &'static [u32] {
         Arg::LockClickId => &LOCK_CLICK_IDS,
         Arg::BarterEnterId => &BARTER_ENTER_IDS,
         Arg::RepairId => &REPAIR_IDS,
+        Arg::RepairOrModId => &[0xe, 0xf, 0],
+        Arg::RepairOrModButton => &[6, 10, 7],
         Arg::Group => &GROUPS,
         Arg::Effect => &EFFECTS,
     }

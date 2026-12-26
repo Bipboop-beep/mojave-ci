@@ -16106,7 +16106,10 @@ fn item_mod_menu_do_enter_diff() {
         0x0078_3ed0,
         interface::item_mod_menu::item_mod_menu_do_enter(Ptr, i32, u32)
     ))
-    .in_arena(&[Arg::Object, Arg::Small, Arg::Word], CALLEES, &[])
+    .in_arena_unignored(&[Arg::Object, Arg::RepairOrModId, Arg::Word], CALLEES, &[])
+    // Both sides call the Pip-Boy getter (00704370). Only skip the inline setting,
+    // singleton and list node helpers here.
+    .ignore_calls(&[0x0040_3e20, 0x004b_7210, 0x0068_15c0, 0x0072_6070])
     .max_cases(32)
     .run()
     .assert_same();
@@ -16118,7 +16121,7 @@ fn item_mod_menu_do_leave_diff() {
         0x0078_4050,
         interface::item_mod_menu::item_mod_menu_do_leave(Ptr, i32, u32)
     ))
-    .in_arena(&[Arg::Object, Arg::Small, Arg::Word], CALLEES, &[])
+    .in_arena(&[Arg::Object, Arg::RepairOrModId, Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -16129,7 +16132,11 @@ fn item_mod_menu_do_gamepad_up_event_diff() {
         0x0078_40a0,
         interface::item_mod_menu::item_mod_menu_do_gamepad_up_event(Ptr, i32, u32) -> bool
     ))
-    .in_arena(&[Arg::Object, Arg::Small, Arg::Word], CALLEES, &[])
+    .in_arena(
+        &[Arg::Object, Arg::RepairOrModButton, Arg::Word],
+        CALLEES,
+        &[],
+    )
     .run()
     .assert_same();
 }
@@ -16456,7 +16463,7 @@ fn repair_menu_do_leave_diff() {
         0x007b_6a00,
         interface::repair_menu::repair_menu_do_leave(Ptr, i32, u32)
     ))
-    .in_arena(&[Arg::Object, Arg::Int, Arg::Word], CALLEES, &[])
+    .in_arena(&[Arg::Object, Arg::RepairOrModId, Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -16467,7 +16474,11 @@ fn repair_menu_do_gamepad_up_event_diff() {
         0x007b_6a50,
         interface::repair_menu::repair_menu_do_gamepad_up_event(Ptr, u32, u32) -> bool
     ))
-    .in_arena(&[Arg::Object, Arg::Small, Arg::Word], CALLEES, &[])
+    .in_arena(
+        &[Arg::Object, Arg::RepairOrModButton, Arg::Word],
+        CALLEES,
+        &[],
+    )
     .run()
     .assert_same();
 }
@@ -16652,7 +16663,7 @@ fn repair_menu_do_enter_diff() {
         0x007b_6120,
         interface::repair_menu::repair_menu_do_enter(Ptr, i32, u32)
     ))
-    .in_arena(&[Arg::Object, Arg::Int, Arg::Word], CALLEES, &[])
+    .in_arena(&[Arg::Object, Arg::RepairOrModId, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
