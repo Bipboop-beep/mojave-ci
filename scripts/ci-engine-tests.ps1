@@ -1,22 +1,19 @@
 <#
-The engine's integration suites (crates/engine/tests, one test binary each) split over CI's parallel Windows
-jobs (.github/workflows/ci.yml): together they took more than the 6 hours GitHub gives one job (main's runs were
-cancelled from 2026-11-27 on). ci.yml's plan job works the split out once (-Plan) and hands each job its list:
-the "engine tests" jobs take shards 1 and up, and the workspace job shard 0, a smaller share after its own work.
+Split the engine's integration suites (crates/engine/tests) into shards with -Plan and -Shards.
 Nothing is left out: the suites come from cargo's own list of the engine's test targets, each one goes to
 exactly one shard, and a suite the table below doesn't name (a new one) is given to a shard too, with a warning.
 A shard runs its suites as the single job did: the same `test` profile (debug assertions and overflow checks on)
 and `--workspace`, so the dependencies' features are the whole workspace's (engine-core's `test-support`,
 which other crates' tests turn on, among them).
 
-  ./scripts/ci-engine-tests.ps1 -Plan -Shards 4                # the split (and, on CI, the plan job's outputs)
+  ./scripts/ci-engine-tests.ps1 -Plan -Shards 4                # the split
   ./scripts/ci-engine-tests.ps1 -Suites 'typed_fade par_tasks'  # runs those suites as a shard does
 
 How the suites are split: the longest first, each to the shard with the least time so far (the times below,
 seconds on a windows-latest runner; a suite not listed counts as $Unknown seconds), ties in ordinal order of the
 names. A fixed rule on fixed numbers: the same commit always gives the same shards. When a shard nears the
 jobs' limit, update the times from a run's log (`Running tests\<suite>.rs` ... `finished in <s>s`) or add a
-shard in ci.yml's plan job (the one place that number is written).
+shard by increasing -Shards.
 #>
 param(
     [switch]$Plan,
