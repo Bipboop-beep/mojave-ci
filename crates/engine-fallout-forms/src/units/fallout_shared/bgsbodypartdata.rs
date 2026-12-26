@@ -181,7 +181,7 @@ const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 /// `TESDataHandler::AddFormToDataHandler` (Xbox PDB), `thiscall` (handler,
 /// form).
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
-/// Appends the word at the pointer to a list (`thiscall` (list, pointer),
+/// Prepends the word at the pointer to a list (`thiscall` (list, pointer),
 /// `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// Finds a node by name under a root (`cdecl` (root, name), `004aae30`).
@@ -529,7 +529,7 @@ pub fn fn_005e5300(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Translated from 005e5320 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Appends to `list` (`005ae3d0`, given the address of a local holding the
+/// Prepends to `list` (`005ae3d0`, given the address of a local holding the
 /// part) every body part with flag `2` (`005e5380`). A null list does
 /// nothing.
 pub fn fn_005e5320(e: &mut Engine, this: Ptr, list: u32) {
