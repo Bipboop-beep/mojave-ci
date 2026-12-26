@@ -8094,3 +8094,77 @@ fn update_texture_copies_decoded_dxt_levels_at_their_own_size() {
         object: DESTINATION,
     });
 }
+
+fn wire_run(
+    samples: u32,
+    native: bool,
+    wire: bool,
+    cache: Option<std::path::PathBuf>,
+    env: &[(&str, &str)],
+) -> Option<()> {
+    let previous = PACKETS_HERE.with(|p| p.replace(Some(native)));
+    let gpu = Gpu::make(32, samples, cache, env);
+    PACKETS_HERE.with(|p| p.set(previous));
+    let mut g = gpu?;
+    let shot = |g: &mut Gpu, mode: u32| {
+        g.state(8, mode);
+        g.colour([1.0, 1.0, 1.0, 1.0]);
+        g.clear(3, 0, 1.0);
+        g.viewport(4, 4, 20, 20, 0.0, 1.0);
+        g.quad(0.5);
+        g.reds()
+    };
+    let a = shot(&mut g, 3);
+    let w = shot(&mut g, if wire { 2 } else { 3 });
+    let b = shot(&mut g, 3);
+    g.run(Cmd::Present {
+        device: DEVICE,
+        source: None,
+        dest: None,
+        window: 0,
+        dirty: false,
+        model: 0,
+        frame: 1,
+    });
+    let device = g.b.inner.device().expect("the device");
+    assert_eq!(device.wgpu_errors(), 0);
+    let lit = |p: &[u8]| p.iter().filter(|&&r| r > 0).count();
+    assert_eq!(lit(&a), 20 * 20);
+    assert_eq!(a, b);
+    if wire && device.adapter_has_wireframe() {
+        assert!(lit(&w) > 0 && lit(&w) < lit(&a) / 2);
+    } else {
+        assert_eq!(a, w);
+    }
+    Some(())
+}
+
+#[test]
+fn wireframe_draws_lines_and_solid_returns() {
+    for (samples, native) in [(1, false), (1, true), (4, false)] {
+        if wire_run(samples, native, true, None, &[]).is_none() {
+            return;
+        }
+    }
+    wire_run(1, false, true, None, &[("NV_WGPU_LIBRARIES", "off")]).expect("the device");
+}
+
+#[test]
+fn wireframe_stays_off_the_pipeline_list() {
+    let mut lists = Vec::new();
+    for wire in [false, true] {
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("wire-{wire}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ran = wire_run(1, false, wire, Some(dir.clone()), &[]);
+        let list = std::fs::read_to_string(dir.join("pipelines.txt"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        if ran.is_none() {
+            return;
+        }
+        lists.push(list.expect("the list"));
+    }
+    assert!(!lists[0].is_empty());
+    assert_eq!(lists[0], lists[1]);
+}

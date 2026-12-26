@@ -3169,6 +3169,13 @@ impl Device {
         }
     }
 
+    /// Whether the frame tests should see lines for D3DFILL_WIREFRAME.
+    pub fn adapter_has_wireframe(&self) -> bool {
+        self.adapter
+            .features()
+            .contains(wgpu::Features::POLYGON_MODE_LINE)
+    }
+
     /// Whether the adapter can time passes (tests: the times are then on when asked for).
     pub fn adapter_has_timestamps(&self) -> bool {
         self.adapter
