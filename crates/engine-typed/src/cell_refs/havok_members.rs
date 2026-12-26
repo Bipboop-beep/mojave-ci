@@ -14,7 +14,7 @@
 //! `00c8e9c0`, `00c6b950`), the rigid body's member constructor (`004ee810`) and `Init`
 //! (`00c8d650`), the vector copy (`004a3f10`), the byte store (`005407b0`) and the sized free
 //! (`00aa1460`). The virtual calls (the allocator's slot 4 and the world object's slot 0x9c) stay
-//! virtual. Nothing here is wrapped, patched or replaced by an extender or a fix.
+//! virtual. None of this module's functions appear in `overridable.tsv`.
 //!
 //! **Which thread.** The family's row, [`Threads::Both`](engine_core::typed::Threads::Both).
 //! Integers and 16-byte word copies only: no float rule applies.

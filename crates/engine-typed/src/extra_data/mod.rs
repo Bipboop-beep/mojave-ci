@@ -23,8 +23,8 @@
 //! classes that hold a reference, a list or a name with their `Copy`s and the three `InitItem`s
 //! ([`object_refs`]). The list's own operations (its constructors, `AddExtra`, `RemoveExtra`, the
 //! type bitmap, the thread's cache) are the cell references family's (`cell_refs::extra_list`), the
-//! lookup `GetExtraData` (`00410220`) the dispatch family's. The other families' typed code calls
-//! these functions as typed calls. Four functions of the part 2 and 3 ranges
+//! lookup `GetExtraData` (`00410220`) the dispatch family's. Other families call these functions
+//! through `typed_call!` or by address. Four functions of the part 2 and 3 ranges
 //! are other families': `ScriptLocals`' scalar deleting destructor `0041af70` (native in the script
 //! lines family), a package's type `0041ca90` (the AI queries', read in place here),
 //! `GetPackageExtraTarget` `0041cb70` and `GetActorPackageData` `004212b0` (the dispatch family's),

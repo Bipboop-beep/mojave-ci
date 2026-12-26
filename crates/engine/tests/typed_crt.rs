@@ -15,7 +15,7 @@ use engine_core::units::crt::fdiv as fdiv_core;
 use engine_typed::crt::{self, crt_a, crt_b, crt_c, crt_e, fdiv, glue, math, mem, string};
 
 /// What the exception and trig natives (`seh.rs`, `trig.rs`) run in place rather than call, for
-/// `typed_interface`'s check that no extender wraps or patches them and no fix overrides them:
+/// `typed_interface`'s check that none of them is in `overridable.tsv`:
 /// `__SEH_epilog4` (`00ed1759`, the `__except` blocks' leave), the x87 trig bodies the loaders fall
 /// into (`00ec9fc8`, `00eca0f8`, `00eca628`) and the fast exit they jump to (`00ed281e`), and the
 /// SSE2 cores the `cos`, `sin` and `tan` bodies fall into (`00ed979e`, `00ed994e`, `00edb89e`).

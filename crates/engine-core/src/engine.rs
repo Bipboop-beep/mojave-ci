@@ -380,6 +380,7 @@ pub struct Engine {
     /// own context (the main thread's or another's), sharing memory and kernel objects with the
     /// others. `None` with stepped threads.
     pub real: Option<Box<crate::real_threads::Ctx>>,
+    /// Each thread engine shares the fix state installed before startup (see [`crate::extend`]).
     pub(crate) fix_slots: crate::extend::FixSlots,
     /// The drawing thread's copied state while a half of the world draw runs on this engine
     /// ([`crate::own_view`]; `engine_typed::draw::capture` puts it here and takes it back). `None` otherwise.

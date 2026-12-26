@@ -3,12 +3,13 @@
 //! texture, behind two globals and one spin lock (`AddCrit`).
 //!
 //! **Native.** Every read, store and call stays the exe's, in its order. Typed calls: this module's
-//! own members. Called by address: the two overridable members (`BSTexMap::Remove`, `00a61890`, and
-//! the entry map's lookup, `00a61a60`, registered by `wrapped` for nv-rs's crash fixes),
+//! own members. Called by address: the two members in `overridable.tsv`
+//! (`BSTexMap::Remove`, `00a61890`, and the entry map's lookup, `00a61a60`, registered by
+//! `wrapped` for nv-rs's crash fixes),
 //! the spin lock's entry (`0040fbf0`), the memory manager, `tolower`,
 //! `memset`, `FindTexturePathOffset`, the vector constructor and the texture's file entry
 //! (`00c5d560`). The texture's virtual calls (its name at 0x9c, its sides at 0x94 and 0x98, its
-//! `DeleteThis` at 4) stay virtual. No extender wraps or patches a member.
+//! `DeleteThis` at 4) stay virtual.
 //!
 //! The purge and the removal by path keep the translation's frames: the iterator and the answered
 //! texture where the exe has them; the exe's spills of the walked item, map offset and count are

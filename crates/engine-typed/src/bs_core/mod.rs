@@ -10,7 +10,7 @@ pub const FAMILY: FamilyId = FamilyId::new(61);
 pub static BS_CORE: Family = Family {
     name: "bs_core",
     id: FAMILY,
-    // Members are listed in `overridable.tsv`: translated dispatch stays the default.
+    // Some members are listed in `overridable.tsv`. Dispatch defaults to the translations.
     past_gate: false,
     threads: Threads::Both,
     stage2: false,

@@ -21,8 +21,8 @@
 //! translations keep in the engine's heap (the timers, the cloning process, the tri stream,
 //! `CreateNewMesh`'s four pointers) are kept there too, and those on the stack on the stack, so a
 //! callee sees the same words. The exe's exception frames unwind nothing a caller sees, and
-//! `0065a840`'s stack cookie check is not modelled (as in the translations). Nothing here is
-//! wrapped, patched or replaced by an extender or a fix.
+//! `0065a840`'s stack cookie check is not modelled (as in the translations). None of this
+//! module's functions appear in `overridable.tsv`.
 //!
 //! **Floats.** Models are loaded on loading threads and on main (the race menu): the family's row,
 //! [`Threads::Both`](engine_core::typed::Threads::Both). The only floats are copied: the cloning

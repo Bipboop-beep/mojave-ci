@@ -8,7 +8,7 @@
 //! `GetRTTI` (`00b4e1d0`).
 //!
 //! [`super::walk`] answers these slots in place when they hold exactly these bodies (none of them
-//! is wrapped or patched by an extender). A multi-bound's shape (slot +0xa4) and a child's
+//! appears in `overridable.tsv`). A multi-bound's shape (slot +0xa4) and a child's
 //! `GetRTTI` (slot +8) stay calls through the vtable.
 //!
 //! Floats: the particle bound's scaling and the expiry's subtractions are each one operation on two
