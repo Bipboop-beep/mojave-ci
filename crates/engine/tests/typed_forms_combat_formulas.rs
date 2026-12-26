@@ -888,3 +888,47 @@ fn vats_chance_to_hit() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn vats_weapon_range_limits() {
+    // At 006471c4 (thrown) and 006473a4 (gun), equality stays in range.
+    // 128 * 1.35f32 is exact. 131 * 1.35f32 rounds up at 24 bits, so at that
+    // rounded distance the 53-bit comparison should reject the throw.
+    Diff::new(entry!(
+        0x0064_6f70,
+        cf::vats_chance_to_hit(u32, u32, u32, u32, u32, f32, u32, u32, f32, f32, f32, u32) -> f32
+    ))
+    .unit()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        world(e);
+        let shooter = actor(e);
+        let target = actor(e);
+        set_slot(e, SLOT_IS_ACTOR, 1, 0.0);
+        let thrown = case.word(0) != 0;
+        let w = weapon(e, if thrown { 10 } else { 4 }, 0, 0x20);
+        set_answer(e, WEAPON_IS_THROWN, u32::from(thrown), 0.0);
+        set_answer(e, WEAPON_IS_GUN_3_TO_9, u32::from(!thrown), 0.0);
+        let range = if case.word(0) == 2 { 131.0 } else { 128.0 };
+        e.mem.set_f32(w + 0x124, range);
+        let multiplier = e.mem.f32(0x011c_ef80 + 4); // fVATSThrownWeaponRangeMult
+        let limit = if thrown { range * multiplier } else { range };
+        let distance = limit.to_bits() - 1 + case.word(1);
+        vec![
+            shooter + 0xa4,
+            target,
+            w,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1.0f32.to_bits(),
+            distance,
+            10.0f32.to_bits(),
+            vats_log(e),
+        ]
+    })
+    .run()
+    .assert_same();
+}
