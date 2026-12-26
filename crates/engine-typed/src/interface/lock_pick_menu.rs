@@ -3360,7 +3360,7 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
         );
     });
     let zero: f64 = e.global(ZERO);
-    if !matches!(
+    if matches!(
         x87_load32(e.mem.u32(base + PICK_HEALTH)).partial_cmp(&zero),
         Some(std::cmp::Ordering::Greater) | None
     ) {
