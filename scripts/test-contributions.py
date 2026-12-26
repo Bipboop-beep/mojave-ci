@@ -64,6 +64,13 @@ class Batches(unittest.TestCase):
             self.assertTrue(batch_errors(text, ""))  # #104 and #107
         self.assertEqual([], batch_errors("Part of #401", "Fix x86-64 on linux-64"))
 
+    def test_the_invitation_is_not_a_claim(self):
+        self.assertEqual([], batch_errors("The invitation in #40 needs a template.", "Guide"))
+        for ref in ("#40", "https://github.com/phase-1ne/mojave-ci/issues/40"):
+            self.assertTrue(batch_errors("Related to " + ref, "Fix"))
+            report = tool["report"]("menus-01").replace("unchecked ", "fixed ", 1)
+            self.assertTrue(batch_errors("Closes #200\nFixes " + ref + "\n" + report, "menus-01"))
+
     def test_every_report_round_trips(self):
         for batch, rows in tool["catalog"]()[1].items():
             report = tool["report"](batch)

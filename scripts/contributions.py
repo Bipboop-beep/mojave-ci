@@ -99,7 +99,12 @@ def batch_errors(body, title):
     names = field(body, "Batch")
     batches = catalog()[1]
     mentioned = set(re.findall(r"\b" + BATCH + r"\b", title)) & batches.keys()
-    if not names and not mentioned and not re.search(r"(?<![\w/.-])#40\b|mojave-ci/issues/40\b", title + "\n" + body):
+    # The guide and tooling can discuss #40 without submitting a batch.
+    invitation = r"(?:#40|https://github\.com/phase-1ne/mojave-ci/issues/40)\b"
+    if re.search(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+" + invitation, body, re.I):
+        return ["Keep #40 open. Only close the claim issue for your batch."]
+    work = r"(?:^|\b(?:for|part of|related to|refs?)\s+)" + invitation
+    if not names and not mentioned and not re.search(work, title + "\n" + body, re.I | re.M):
         return []
     if len(names) != 1 or names[0].strip() not in batches:
         return ["For #40 claim one listed batch and paste the output of "
@@ -167,7 +172,7 @@ def claims(issues, now, read):
     active, seen = {}, set()
     for issue in sorted(issues, key=lambda item: item["number"]):
         match = re.fullmatch(r"Check: (" + BATCH + ")", issue["title"].strip())
-        if not match or match[1] in seen:
+        if not match or match[1] not in catalog()[1] or match[1] in seen:
             continue
         seen.add(match[1])
         owner, start, last = author(issue), created(issue), created(issue)
@@ -200,17 +205,15 @@ def queue_errors(number, items, now, read=pages):
     issues = [i for i in items if "pull_request" not in i]
     names = field(body, "Batch")
     if not names:
-        if any(i["title"].startswith("Check: ") and re.search(rf'#{i["number"]}\b', body)
-               for i in issues):
+        if any(i["title"].removeprefix("Check: ") in catalog()[1]
+               and re.search(rf'(?:#|mojave-ci/issues/){i["number"]}\b', body) for i in issues):
             errors.append("Include the batch report for the linked claim.")
         return errors
     if errors:
         return errors
     batch = names[0].strip()
     active = claims(issues, now, read)
-    batches = catalog()[1]
-    mine = sorted(info for name, info in active.items()
-                  if info[2] == author(pr) and name in batches)
+    mine = sorted(info for info in active.values() if info[2] == author(pr))
     if batch not in active or active[batch] not in mine[:LIMIT]:
         errors.append(f"Check the first open 'Check: {batch}' issue, your three active "
                       "claims and the 30-day progress rule in research/function-checks.")
