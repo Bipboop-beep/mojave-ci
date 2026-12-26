@@ -27,6 +27,9 @@
 //! `NV_SCRIPT=<editor id>` runs one script; with `NV_SCRIPT_TRACE=<n>` it
 //! also prints the last n calls of the run.
 
+#[path = "support/exe_startup.rs"]
+mod exe_startup;
+
 use engine::Engine;
 use esm::{FormId, FourCC, Plugin, Record};
 use std::cell::{Cell, RefCell};
@@ -206,7 +209,7 @@ fn run_one(
     logged: &Rc<RefCell<Vec<u32>>>,
 ) -> Outcome {
     let mut e = Engine::with_exe(exe).expect("checked installation");
-    start_allocator(&mut e);
+    exe_startup::start(&mut e, start_allocator);
     let types = form_types(&e);
     let mut fixture = Fixture {
         plugin,
@@ -311,7 +314,10 @@ fn run_one(
     if trace {
         e.call_log = Some(Vec::new());
     }
-    e.call(SCRIPT_RUN, &[script, 0, locals, 0, 0]);
+    // Print the last calls even when the interpreter stops, then let the outer probe classify it.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        e.call(SCRIPT_RUN, &[script, 0, locals, 0, 0])
+    }));
     if trace {
         for (address, words) in e
             .call_log
@@ -324,6 +330,9 @@ fn run_one(
         {
             eprintln!("  {address:08x} {words:08x?}");
         }
+    }
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
     }
     if e.mem.u32(script + 0x20) != size {
         return Outcome::Logged(0);
@@ -455,4 +464,11 @@ fn quest_scripts_run_through_the_game_interpreter() {
         println!("  {key}: {count}");
     }
     assert!(!runs.is_empty(), "no quest scripts found");
+    // A selected script may have no active block. A full run should reach the interpreter.
+    if std::env::var("NV_SCRIPT").is_err() {
+        assert!(
+            runs.iter().any(|r| r.lines > 0),
+            "no quest block lines evaluated"
+        );
+    }
 }
