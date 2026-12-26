@@ -69,7 +69,9 @@ Ghidra project (private copy)         Xbox PDB + PowerPC image
    `addi`/load pairs).
 4. **Match**: `cargo run --release --bin match -- <pc-dir> <xb-dir> <out>`
    (tiers below) writes `matches.tsv` and `names.csv`.
-. **Frame**: `cargo run --release --bin frame -- <pc-dir> <xb-dir> engine_map.tsv frame.tsv [<report>]`
+5. **Map**: `cargo run --release --bin map -- <pc-dir> <xb-dir> <out> engine_map.tsv`
+   reads `matches.tsv` from step 4's output folder and writes `engine_map.tsv`.
+6. **Frame**: `cargo run --release --bin frame -- <pc-dir> <xb-dir> engine_map.tsv frame.tsv [<report>]`
    writes the call tree of the per-frame function (below, "Frame table").
 7. **Names into Ghidra**: `NvImportNameMap.java` with `names.csv` on the
    private copy (dry run, then real run; `research/ghidra/README.md`
