@@ -1,2 +1,2 @@
 # MCI's crash service (Sentry): where the launcher sends the crash reports a player agreed to send (a public client key).
-https://d8a67ef5d350d008c8c361c3802b1f4e@o4512489882976256.ingest.us.sentry.io/4512489960964096
+https://b135b0483228e41b7361c5b78beab5fe@o4512667393785856.ingest.de.sentry.io/4512667407745104
