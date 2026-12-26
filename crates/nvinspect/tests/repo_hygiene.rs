@@ -3232,7 +3232,6 @@ const FIX_ROWS: &[(&str, bool)] = &[
     ("NV_HALF_LOADED_MOVE", true),
     ("NV_IO_WAIT", true),
     ("NV_LOAD_STEPS", true),
-    ("NV_MOD_WORN", true),
     ("NV_PART_LOCK_FACE_GEN", true),
     ("NV_SCRIPTS_AFTER_AI_TASKS", true),
     ("NV_SHADER_WARM", true),
@@ -3278,7 +3277,7 @@ fn host_module(path: &str) -> String {
 /// One switch of the fixes table: a `Fix` row or a part of the crash fixes (`Part`) under
 /// `crates/host/src`.
 struct Switch {
-    /// The module it is in: `mod_fit_worn`, `crash_fixes/menus`.
+    /// The module it is in: `cell_offsets`, `crash_fixes/textures`.
     module: String,
     /// Its name there.
     name: String,

@@ -19,7 +19,6 @@ mojave-ci Display	sDrawItems	NV_DRAW_ITEMS	0	0 = the world drawn as the original
 mojave-ci Threads	bSteppedThreads	NV_THREADS	0	1 = the game's threads take turns, one at a time (the fallback); 0 = side by side on their own cores.
 mojave-ci Threads	bRenderThread	NV_RENDER_THREAD	1	1 = the Direct3D 9 calls go to a drawing thread of their own; 0 = on the game's threads, as the original makes them.
 mojave-ci Threads	bNotBackground	NV_NOT_BACKGROUND	1	1 = Windows does not slow the game down or move it to the slower cores when its window is not the active one (the default); 0 = let Windows decide: saves power and heat with the game in the background.
-mojave-ci Fixes	bModFitWorn	NV_MOD_WORN	1	Mod fit worn question: fitting a weapon mod asks whether the mod is worn before removing it, not after.
 mojave-ci Fixes	bTopicIndex	NV_TOPIC_INDEX	1	Dialogue topic index: the topic that holds a dialogue line is looked up, not searched for (the same answers, faster loads with dialogue mods).
 mojave-ci Fixes	bShaderWarm	NV_SHADER_WARM	1	Shaders compiled ahead of first use: the graphics driver compiles each of the game's shaders in the menus, not at its first use in play.
 mojave-ci Fixes	bIOWait	NV_IO_WAIT	1	IO wait ends on completion: the wait for queued loads (a cell border, a load, a save) ends when they are done, not at its next 50 ms step.
