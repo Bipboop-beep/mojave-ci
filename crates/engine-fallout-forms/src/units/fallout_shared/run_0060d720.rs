@@ -370,8 +370,8 @@ const OBJECTIVE_QUEST: u32 = 0x005e_3fa0;
 const OBJECTIVE_LOG_ENTRY: u32 = 0x0060_fdb0;
 /// `005ae3d0` (`ECX` = list, the address of the item; `RET 4`): adds the
 /// item at the front; `00905820` adds it at the end.
-const LIST_ADD_TAIL: u32 = 0x005a_e3d0;
-const LIST_ADD_HEAD: u32 = 0x0090_5820;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
+const LIST_APPEND: u32 = 0x0090_5820;
 /// `0096a2d0` (`ECX` = list): constructs an empty list; `0046ffb0`
 /// destroys one.
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
@@ -670,7 +670,7 @@ pub fn fn_0060d8d0(e: &mut Engine, this: Ptr) -> bool {
 /// at the end (`00905820`) with `at_tail` set, else at the head
 /// (`005ae3d0`). Then `00470470` and the destructor (`0046ffb0`) run on
 /// the stack list.
-pub fn fn_0060d8f0(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front: u8, any: u8) {
+pub fn fn_0060d8f0(e: &mut Engine, list: Ptr, quest: u32, matched: u8, at_tail: u8, any: u8) {
     if list.is_null() {
         return;
     }
@@ -705,17 +705,17 @@ pub fn fn_0060d8f0(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front: u8
                 matches = (matched == state || any != 0)
                     && e.call(ITEM_TEST_005F65D0, &args![seen, quest_slot]).u8() == 0;
                 if matches {
-                    e.call(LIST_ADD_TAIL, &args![seen, quest_slot]);
+                    e.call(LIST_PREPEND, &args![seen, quest_slot]);
                 }
             }
             if matches
                 && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, objective)) != 0
                 && e.call(OBJECTIVE_LOG_ENTRY, &args![objective, found]).u32() != 0
             {
-                if front != 0 {
-                    e.call(LIST_ADD_HEAD, &args![list, objective_slot]);
+                if at_tail != 0 {
+                    e.call(LIST_APPEND, &args![list, objective_slot]);
                 } else {
-                    e.call(LIST_ADD_TAIL, &args![list, objective_slot]);
+                    e.call(LIST_PREPEND, &args![list, objective_slot]);
                 }
             }
         }
@@ -1872,10 +1872,7 @@ mod tests_n042 {
     #[test]
     fn objectives_are_collected_by_quest_and_state() {
         let mut e = engine();
-        zero(
-            &mut e,
-            &[ARGUMENT_CALL_00470470, LIST_DESTROY, LIST_ADD_HEAD],
-        );
+        zero(&mut e, &[ARGUMENT_CALL_00470470, LIST_DESTROY, LIST_APPEND]);
         e.register(LIST_CONSTRUCT, |e, a| {
             e.mem.set_u32(a[0], 0);
             Ret::default()
@@ -1890,7 +1887,7 @@ mod tests_n042 {
             let quest = e.mem.u32(a[1]);
             u32::from(e.mem.u32(a[0]) == quest).into_ret()
         });
-        e.register(LIST_ADD_TAIL, |e, a| {
+        e.register(LIST_PREPEND, |e, a| {
             let item = e.mem.u32(a[1]);
             e.mem.set_u32(a[0], item);
             Ret::default()
@@ -1916,7 +1913,7 @@ mod tests_n042 {
         let (_, log) = run(&mut e, 0x0060_d8f0, &[out, 0, 1, 0, 0]);
         // The first objective of quest A goes in, the second is a quest
         // already seen, the third's quest has another state.
-        let added: Vec<Vec<u32>> = calls(&log, LIST_ADD_TAIL)
+        let added: Vec<Vec<u32>> = calls(&log, LIST_PREPEND)
             .into_iter()
             .filter(|c| c[0] == out)
             .collect();
@@ -1927,7 +1924,7 @@ mod tests_n042 {
         // With `any` and the tail flag, quest B's objective is taken too.
         let out = e.mem.alloc(8);
         let (_, log) = run(&mut e, 0x0060_d8f0, &[out, 0, 1, 1, 1]);
-        assert_eq!(calls(&log, LIST_ADD_HEAD).len(), 2);
+        assert_eq!(calls(&log, LIST_APPEND).len(), 2);
         // With a quest filter only its objectives count (no seen list).
         let (_, log) = run(&mut e, 0x0060_d8f0, &[out, quest_b, 1, 0, 0]);
         assert!(calls(&log, SKIP_CHECK_0059E400).is_empty());
