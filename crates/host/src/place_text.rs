@@ -175,4 +175,24 @@ mod tests {
         // No editor id: no cow line, the positions still.
         assert!(t.contains("console: player.setpos x -39000"));
     }
+
+    #[test]
+    fn negative_y_rounds_down_and_lighting_keeps_switch_order() {
+        let mut p = quarry();
+        p.position[1] = -4096.5;
+        p.switches.push(("NV_PRESET".into(), "vanilla".into()));
+        let report = text(&p);
+        assert!(report.contains("cell: 0x000de4c2 at grid (-10, -2)\n"));
+        assert!(report.contains("lighting: NV_AO=1 NV_PRESET=vanilla\n"));
+    }
+
+    #[test]
+    fn an_interior_without_an_editor_id_skips_coc() {
+        let mut p = quarry();
+        p.interior = true;
+        p.world_space = None;
+        let report = text(&p);
+        assert!(report.starts_with("interior cell: 0x000de4c2\n"));
+        assert!(report.contains("console: player.setpos x -39000;"));
+    }
 }
