@@ -6785,6 +6785,45 @@ fn mesh_internal_inertia_tensor_computer_comp_face_integrals() {
     .assert_same();
 }
 
+/// The plane offset is rounded after each step (00cec3e9 to 00cec3fb): the word at +0x3c is the
+/// original's.
+#[test]
+fn mesh_face_integrals_round_the_plane_offset() {
+    let typed: fn(&mut Engine, [u32; 3]) = |e, [this, corners, normal]| {
+        mesh_geometry::internal_inertia_tensor_computer_comp_face_integrals(
+            e,
+            Ptr::new(this),
+            Ptr::new(corners),
+            Ptr::new(normal),
+        );
+    };
+    let translated: fn(&mut Engine, [u32; 3]) = |e, [this, corners, normal]| {
+        e.call(0x00ce_c3d0, &args![this, corners, normal]);
+    };
+    for (word, stored) in [(0x007f, 0x416f_ffff_u32), (0x027f, 0x4170_0001)] {
+        for integrals in [typed, translated] {
+            let mut e = Engine::new_untyped_for_test();
+            setup(&mut e);
+            let this = e.mem.alloc(0x70);
+            e.mem.set_u32(this + 4, 1);
+            e.mem.set_u32(this + 8, 2);
+            let corners = put_vecs(
+                &mut e,
+                &[
+                    [1.0, 0.0, 7.0, 0.0],
+                    [5.0, 0.0, 4.0, 0.0],
+                    [1.0, 1.0, 7.0, 0.0],
+                ],
+            );
+            let normal = inertia_put_vec(&mut e, [0.6, 0.0, 0.8, 0.0]);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            integrals(&mut e, [this, corners, normal]);
+            engine_core::units::crt::set_x87_control_word(&mut e, 0x027f);
+            assert_eq!(e.mem.u32(this + 0x3c), stored, "{word:04x}");
+        }
+    }
+}
+
 #[test]
 fn mesh_diagonalize_symmetric_matrix() {
     Diff::new(entry!(

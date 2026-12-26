@@ -2942,7 +2942,7 @@ pub fn internal_inertia_tensor_computer_comp_face_integrals(
     let (t, v, n) = (this.addr(), vertices.addr(), normal.addr());
     let [n0, n1, n2] = [0, 4, 8].map(|offset| load(e, n + offset));
     let [v0, v1, v2] = [0, 4, 8].map(|offset| load(e, v + offset));
-    let w = rounded(((-n0 * v0) - (v1 * n1)) - (v2 * n2));
+    let w = rounded((x87_step(-n0) * v0 - x87_step(v1) * n1 - x87_step(v2) * n2).value());
     let (index_a, index_b, index_c) = (e.mem.u32(t), e.mem.u32(t + 4), e.mem.u32(t + 8));
     let component = |e: &Engine, index: u32| load(e, n.wrapping_add(index.wrapping_mul(4)));
     let n_c = component(e, index_c);
