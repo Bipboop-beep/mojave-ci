@@ -1411,6 +1411,60 @@ fn savegame_buffer_00865ee0() {
 }
 
 #[test]
+fn nested_count_growth_preserves_the_saved_payload() {
+    // GOG 00865ff0 grows each one-byte placeholder in place. The separator
+    // moves with the following fields and still counts only once (00865ce0).
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+        }
+        e.map(0x011d_e000, 0x1000);
+        let manager = block(&mut e, 0x10, &[0; 4]);
+        e.mem.set_u32(0x011d_e134, manager);
+        for (outer, inner, expected, ends) in [
+            (
+                0x4000u32,
+                0x40u32,
+                &[2, 0, 1, 0, b'|', 1, 1, b'|', 28, b'|'][..],
+                [5u32, 8, 10],
+            ),
+            (
+                0x3f,
+                0x3fff,
+                &[0xfc, b'|', 0xfd, 0xff, b'|', 28, b'|'],
+                [2, 5, 7],
+            ),
+            (
+                0x3fff,
+                0x3fff_ffff,
+                &[0xfd, 0xff, b'|', 0xfe, 0xff, 0xff, 0xff, b'|', 28, b'|'],
+                [3, 8, 10],
+            ),
+        ] {
+            let bytes = e.mem.alloc(64);
+            let buffer = buffer_object(&mut e, bytes, 64, 0);
+            let first = e.call(0x0086_5f20, &args![buffer]).u32();
+            let second = e.call(0x0086_5f20, &args![buffer]).u32();
+            assert_eq!((first, second), (0, 2));
+            assert_eq!(e.mem.bytes(bytes, 4), b"#|#|".as_slice());
+            e.call(0x0086_5f60, &args![buffer, 7u32]);
+            e.call(0x0086_5ff0, &args![buffer, inner, second]);
+            e.call(0x0086_5ff0, &args![buffer, outer, first]);
+            assert_eq!(e.mem.bytes(bytes, ends[2]), expected, "typed={typed}");
+            assert_eq!(e.mem.u32(buffer + 0xc), ends[2]);
+            assert_eq!(e.mem.u32(buffer + 0x10), 3);
+
+            e.mem.set_u32(buffer + 0xc, 0);
+            for (value, end) in [outer, inner, 7].into_iter().zip(ends) {
+                assert_eq!(e.call(0x0086_4a60, &args![buffer]).u32(), value);
+                assert_eq!(e.mem.u32(buffer + 0xc), end);
+            }
+        }
+    }
+}
+
+#[test]
 fn savegame_buffer_00865f20() {
     Diff::new(entry!(0x00865f20, savegame_buffer::start_variable_value(Ptr) -> u32))
         .setup(|e, _| {
