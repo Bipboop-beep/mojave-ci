@@ -1,9 +1,11 @@
-//! Objective transitions at 005ec5d0, checked against the GOG 1.4.0.525 executable.
+//! Objective transitions and player target lists, checked against the GOG 1.4.0.525 executable.
 use engine_core::prelude::*;
 use engine_typed::{forms::FORMS, scripts::SCRIPTS};
 
 const ADD_CHANGE: u32 = 0x7400_0048;
 const SELECT: u32 = 0x0095_29d0;
+const BUILD_PATH: u32 = 0x0095_2d60;
+const CURRENT_TARGETS: u32 = 0x0095_2ba0;
 const UPDATE: u32 = 0x0095_2a20;
 const SHOW_OBJECTIVE: u32 = 0x0077_a5b0;
 const SHOW_QUEST: u32 = 0x0077_a480;
@@ -141,10 +143,9 @@ fn repeated_objectives_keep_their_position_but_append_targets_again() {
         };
         let (a, first) = objective(quest, 1, 0);
         let (b, second) = objective(quest, 1, 1);
-        let (inactive, _) = objective(other, 1, 0);
+        let (inactive, third) = objective(other, 1, 0);
         let (completed, _) = objective(quest, 3, 1);
         e.mem.set_u32(other + 0x4c, inactive);
-        const BUILD_PATH: u32 = 0x0095_2d60;
         e.register_double(BUILD_PATH, |_, _| Ret::default());
         e.call_log = Some(Vec::new());
 
@@ -193,5 +194,44 @@ fn repeated_objectives_keep_their_position_but_append_targets_again() {
         assert_eq!(e.mem.u32(player + 0x6b8), 0);
         check_list(&e, player + 0x6c4, &[]);
         check_list(&e, player + 0x6bc, &[completed, inactive, b, a]);
+
+        // An update can append duplicates again. Reading the list rebuilds
+        // it in quest order once, then reuses it until forced to refresh.
+        e.call(SELECT, &[player, quest]);
+        for item in [a, a, b, a] {
+            e.call(UPDATE, &[player, item]);
+        }
+        check_list(&e, player + 0x6c4, &[first, first, second, first]);
+        check_targets(&mut e, player, &[first, second], 2);
+        check_targets(&mut e, player, &[first, second], 0);
+        e.mem.set_u8(player + 0x206, 1);
+        check_targets(&mut e, player, &[first, second], 2);
+
+        // Switching changes the expected targets. Finishing the new quest
+        // leaves its matching list intact until the dirty flag is set.
+        e.call(SELECT, &[player, other]);
+        check_targets(&mut e, player, &[third], 1);
+        e.mem.set_u8(other + 0x3c, 2);
+        check_targets(&mut e, player, &[third], 0);
+        e.mem.set_u8(player + 0x206, 1);
+        check_targets(&mut e, player, &[], 0);
+
+        e.call(SELECT, &[player, 0]);
+        e.mem.set_u8(player + 0x206, 1);
+        assert_eq!(e.call(CURRENT_TARGETS, &[player]).u32(), 0);
+        assert_eq!(e.mem.u8(player + 0x206), 1);
     }
+}
+
+fn check_targets(e: &mut Engine, player: u32, expected: &[u32], paths: usize) {
+    e.call_log = Some(Vec::new());
+    let list = e.call(CURRENT_TARGETS, &[player]).u32();
+    assert_eq!(list, player + 0x6c4);
+    check_list(e, list, expected);
+    assert_eq!(e.mem.u8(player + 0x206), 0);
+    let log = e.call_log.take().unwrap();
+    assert_eq!(
+        log.iter().filter(|(at, _)| *at == BUILD_PATH).count(),
+        paths
+    );
 }
