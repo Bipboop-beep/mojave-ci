@@ -1140,7 +1140,7 @@ pub fn c_speed_tree_rt_set_tree_size(
 }
 
 // Translated from 00b06440 (decompiled, FalloutNV.exe 1.4.0.525)
-/// The engine's `+0x48` word (the branch wind level the engine holds), when the engine's
+/// The engine's `+0x48` word (the tree seed), when the engine's
 /// transient data is intact; otherwise `SetError` is told and 0 returned (unnamed in the engine
 /// map).
 pub fn fn_00b06440(e: &mut Engine, this: Ptr<CSpeedTreeRT>) -> u32 {

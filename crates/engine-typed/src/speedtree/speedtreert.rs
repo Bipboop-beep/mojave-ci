@@ -1423,7 +1423,7 @@ pub fn set_tree_size(e: &mut Engine, this: Ptr<CSpeedTreeRT>, size: f32, varianc
 }
 
 // Typed from 00b06440
-/// The engine's `+0x48` word (the branch wind level the engine holds), when the engine's
+/// The engine's `+0x48` word (the tree seed), when the engine's
 /// transient data is intact; otherwise `SetError` is told and 0 returned (unnamed in the engine
 /// map).
 pub fn branch_wind_level(e: &mut Engine, this: Ptr<CSpeedTreeRT>) -> u32 {
