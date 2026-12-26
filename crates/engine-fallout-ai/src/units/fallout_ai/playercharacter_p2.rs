@@ -7204,7 +7204,7 @@ fn buffer_version(e: &mut Engine, buffer: u32) -> u32 {
 }
 
 /// Inserts `item` at the head (`005ae3d0`) or tail (`00905820`) of `list`.
-fn insert_item(e: &mut Engine, insert: u32, list: u32, item: u32) {
+fn insert_list_item(e: &mut Engine, insert: u32, list: u32, item: u32) {
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, item);
     e.call(insert, &args![list, slot]);
