@@ -26,9 +26,6 @@ impl Shots {
             .ok()
             .or_else(|| std::env::var("NV_SHOT").ok())?;
         let mut shots = parse(&value)?;
-        if let Ok(own) = std::env::var("NV_SHOT_WGPU") {
-            shots.dir = PathBuf::from(own.split(',').next().unwrap_or(&own));
-        }
         shots.frames = std::env::var("NV_SHOT_FRAMES")
             .ok()
             .and_then(|v| parse_frames(&v));
