@@ -2588,7 +2588,7 @@ mod tests {
         e.set_global(TEN_THOUSAND_DOUBLE, 10000.0f64);
         e.set_global(ONE_AND_A_HALF_DOUBLE, 1.5f64);
         e.set_global(THREE_QUARTERS_DOUBLE, 0.75f64);
-        e.set_global(FORTY_NINE_DOUBLE, 48.0f64);
+        e.set_global(FORTY_NINE_DOUBLE, 49.0f64);
         e.set_global(ONE_HUNDREDTH_DOUBLE, 0.01f32 as f64);
         e.set_global(FIVE_HUNDREDTHS_DOUBLE, 0.05f32 as f64);
         e.set_global(CONDITION_CURVE_SCALE_DOUBLE, 0.68f32 as f64);
@@ -2973,10 +2973,10 @@ mod tests {
     fn dodge_decision_rolls_for_a_side_when_the_scores_tie() {
         let (mut e, style) = dodge_world();
         // scores 1, 5, 5: the third does not stay under the second -> random section;
-        // first roll 10 <= 50, second roll 30 <= 48 -> 4
-        assert_eq!(dodge(&mut e, style, &[0, 4, 4, 10, 30], (10.0, 4.0), 0), 4);
-        // second roll above 48 -> 8
-        assert_eq!(dodge(&mut e, style, &[0, 4, 4, 10, 60], (10.0, 4.0), 0), 8);
+        // first roll 10 <= 50, second roll 49 <= 49 -> 4
+        assert_eq!(dodge(&mut e, style, &[0, 4, 4, 10, 49], (10.0, 4.0), 0), 4);
+        // second roll above 49 -> 8
+        assert_eq!(dodge(&mut e, style, &[0, 4, 4, 10, 50], (10.0, 4.0), 0), 8);
         // first roll above the style's chance -> 0
         assert_eq!(dodge(&mut e, style, &[0, 4, 4, 90], (10.0, 4.0), 0), 0);
         // the mask forbids 4 / 8
