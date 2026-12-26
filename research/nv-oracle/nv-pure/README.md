@@ -204,9 +204,9 @@ folder.
 
   The first two were missed until the constant boundaries, the cross-parameter
   combinations and the rounding ties were added, which is why those exist.
-- **Determinism.** Two runs give the same counts and the same failures; only
-  which out-of-range reads fault can vary with nv-call's process layout, and
-  those are never failures.
+- **Determinism.** Two runs of the validation set gave the same counts
+  and failures. Other inputs can read stack contents that vary between
+  runs (see [Known limits](#known-limits)).
 - **Non-vacuity.** 108 of 324 functions vary with their inputs and match bit for
   bit, which cannot happen with arguments in the wrong places; the `Convention`
   check (stack bytes the exe actually popped) passes for every listed function.
@@ -281,6 +281,19 @@ With `0x3344` in the unwritten word the executable returns
 `0x3344001f0000000b` and the engine returns `0x0000001f0000000b`.
 A difference anywhere in the last twelve digits needs another explanation.
 The comparison still counts the entire return value.
+
+### When a shader index reads outside the table
+
+At `00ba5060` the executable builds an eleven-entry table on the stack.
+The load at `00ba50be` reads `[esp + index * 4 - 4]`, so indices 1 through
+11 select the entries. Check those separately from out-of-range inputs.
+
+For example, vectors `00ba5060_0` and `00ba5060_7` pass 0 and `0x80000000`.
+The multiplication wraps to zero in both cases. Both calls read the word
+just before the table. In a local probe, setting that word to `0x11223344`
+before the call changed both results from zero to `0x11223344` and left all
+eleven in-range results unchanged. Here the **whole** return value depends
+on stack contents. The calendar example's low-word check does not apply.
 
 ### Other limits
 
