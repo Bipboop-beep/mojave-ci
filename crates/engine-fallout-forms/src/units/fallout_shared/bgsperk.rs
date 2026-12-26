@@ -1246,7 +1246,7 @@ const ADD_CHUNK_EMPTY: u32 = 0x0048_56d0;
 /// Whether the data written needs byte swapping (`00401500`, no arguments).
 const SAVE_SWAPS: u32 = 0x0040_1500;
 /// `00483710` takes only `this` and does nothing on PC.
-const SWAP_BLOCK_00483710: u32 = 0x0048_3710;
+const SAVE_NOOP_00483710: u32 = 0x0048_3710;
 /// Swaps the quest entry's 8-byte `DATA` block (`00503210`, `this` only).
 const SWAP_QUEST_DATA: u32 = 0x0050_3210;
 /// `TESForm::StartForm`, `TESForm::CloseForm` (Xbox PDB, `004855a0`,
@@ -1311,11 +1311,11 @@ fn cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
 /// `00483710` before and after when `00401500` says so.
 fn save_swapped_block(e: &mut Engine, signature: u32, data: u32, size: u32) {
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        e.call(SWAP_BLOCK_00483710, &args![data]);
+        e.call(SAVE_NOOP_00483710, &args![data]);
     }
     e.call(ADD_CHUNK_DATA, &args![signature, data, size]);
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        e.call(SWAP_BLOCK_00483710, &args![data]);
+        e.call(SAVE_NOOP_00483710, &args![data]);
     }
 }
 
@@ -3123,7 +3123,7 @@ mod n037_tests {
             ADD_CHUNK_WORD,
             ADD_CHUNK_BYTE,
             ADD_CHUNK_EMPTY,
-            SWAP_BLOCK_00483710,
+            SAVE_NOOP_00483710,
             SWAP_QUEST_DATA,
             START_FORM,
             CLOSE_FORM,
@@ -3231,10 +3231,10 @@ mod n037_tests {
         e.call(0x005e_9690, &[this]);
         assert_eq!(*chunks.borrow(), vec![(CHUNK_PRKE, vec![1, 2, 9])]);
         assert_eq!(calls_to(&e, ADD_CHUNK_EMPTY), vec![vec![CHUNK_PRKF]]);
-        assert!(calls_to(&e, SWAP_BLOCK_00483710).is_empty());
+        assert!(calls_to(&e, SAVE_NOOP_00483710).is_empty());
         e.register(SAVE_SWAPS, |_, _| ret(1));
         e.call(0x005e_9620, &[this, 0]);
-        assert_eq!(calls_to(&e, SWAP_BLOCK_00483710).len(), 2);
+        assert_eq!(calls_to(&e, SAVE_NOOP_00483710).len(), 2);
     }
 
     #[test]
