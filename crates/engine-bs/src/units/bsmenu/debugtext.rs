@@ -879,7 +879,8 @@ fn print_formatted(
     let buffer = e.mem.alloc(200);
     e.call(VSNPRINTF, &args![buffer, 200u32, format, list]);
     let never: f32 = e.global(MINUS_ONE);
-    // By address: the fixes preset's thread-race row registers over `DebugText::Print`.
+    // By address: a fix that is gone registered over `DebugText::Print`. No row of the
+    // fixes table does now.
     let result = e
         .call(
             PRINT,

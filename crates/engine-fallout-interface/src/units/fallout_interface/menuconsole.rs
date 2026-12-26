@@ -22,8 +22,8 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-/// The console print (`0071d0a0`), called by address: the fixes preset's thread-race row
-/// registers over it.
+/// The console print (`0071d0a0`), called by address: a fix that is gone registered over
+/// it. No row of the fixes table does now.
 const CONSOLE_PRINT: u32 = 0x0071_d0a0;
 /// Allocator (`operator new` replacement): returns a block of the given size.
 const ALLOCATE: u32 = 0x0040_1000;

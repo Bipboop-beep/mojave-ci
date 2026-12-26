@@ -4763,7 +4763,7 @@ mod tests {
         ));
     }
 
-    /// The menu frame limit row's values as frames a second, a hand-set huge one held at
+    /// The "Launcher text frame rate" row's values as frames a second, a hand-set huge one held at
     /// [`MOST_FRAMES`] (the model steps through every frame).
     #[test]
     fn the_menu_frame_limit_reads_as_frames_a_second() {
