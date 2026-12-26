@@ -47,9 +47,11 @@ const PLAYER: u32 = 0x011d_ea3c;
 
 /// How one script's run ended.
 enum Outcome {
-    /// Ran to the end without an error report.
+    /// No line reached EvaluateLine (e.g. Script::Run skips data sizes <= 4).
+    NoLines,
+    /// Evaluated at least one line without a failure or diagnostic.
     Completed,
-    /// The interpreter reported an error (log format address).
+    /// The interpreter logged a message (log format address).
     Logged(u32),
     /// Stopped in an untranslated function.
     Open(u32),
@@ -450,6 +452,10 @@ fn run_one(
     // The quest's locals, as the quest keeps them (TESQuest +0x5c).
     let locals = e.call(0x005a_bf60, &[script]).u32();
 
+    // Script::Run returns the references-changed flag, not a success flag.
+    // Count BEGIN here too so an inactive block differs from no evaluation.
+    let evaluated = Rc::new(Cell::new(None));
+    let last_result = evaluated.clone();
     let (lines, last_command, logged) = (lines.clone(), last_command.clone(), logged.clone());
     e.register_double(EVALUATE_LINE, move |e, a| {
         if a[2] != 0x10 {
@@ -469,6 +475,7 @@ fn run_one(
             a[8] as u8 != 0,
             a[9] as u8 != 0,
         );
+        last_result.set(Some(ok));
         engine::Ret {
             eax: u32::from(ok),
             ..engine::Ret::default()
@@ -511,7 +518,11 @@ fn run_one(
     if e.mem.u32(script + 0x20) != size {
         return Outcome::Logged(0);
     }
-    Outcome::Completed
+    match evaluated.get() {
+        None => Outcome::NoLines,
+        Some(true) => Outcome::Completed,
+        Some(false) => Outcome::Other("EvaluateLine returned false".into()),
+    }
 }
 
 #[test]
@@ -557,15 +568,15 @@ fn quest_scripts_run_through_the_game_interpreter() {
                 &logged,
             )
         }));
-        let mut outcome = match result {
-            Ok(outcome) => outcome,
+        let outcome = match result {
+            Ok(outcome) => logged
+                .borrow()
+                .first()
+                .copied()
+                .map_or(outcome, Outcome::Logged),
             Err(payload) => classify(&panic_text(payload.as_ref())),
         };
-        if let (Outcome::Completed | Outcome::Logged(0), Some(format)) =
-            (&outcome, logged.borrow().first())
-        {
-            outcome = Outcome::Logged(*format);
-        }
+
         runs.push(Run {
             name: format!("{name} ({id:08X})"),
             outcome,
@@ -579,11 +590,13 @@ fn quest_scripts_run_through_the_game_interpreter() {
         .iter()
         .filter(|r| matches!(r.outcome, Outcome::Completed))
         .count();
+    let mut no_lines = 0;
     let mut open: BTreeMap<u32, Vec<&Run>> = BTreeMap::new();
     let mut logged: BTreeMap<u32, Vec<&Run>> = BTreeMap::new();
     let mut other: BTreeMap<String, Vec<&Run>> = BTreeMap::new();
     for run in &runs {
         match &run.outcome {
+            Outcome::NoLines => no_lines += 1,
             Outcome::Completed => {}
             Outcome::Open(address) => open.entry(*address).or_default().push(run),
             Outcome::Logged(format) => logged.entry(*format).or_default().push(run),
@@ -595,7 +608,7 @@ fn quest_scripts_run_through_the_game_interpreter() {
         .filter(|r| matches!(r.outcome, Outcome::Completed) && r.lines > 0)
         .count();
     println!(
-        "quest scripts: {}, ran to completion: {completed} ({executed} executed block lines), block lines evaluated: {}",
+        "quest scripts: {}, no lines evaluated: {no_lines}, clean runs: {completed} ({executed} reached block lines), block lines evaluated: {}",
         runs.len(),
         runs.iter().map(|r| r.lines).sum::<u32>()
     );
@@ -619,9 +632,7 @@ fn quest_scripts_run_through_the_game_interpreter() {
             list[0].name
         );
     }
-    println!(
-        "reported an error (log format address; 00000000: data size cleared, nothing logged):"
-    );
+    println!("first diagnostic (log format address; 00000000: data size cleared, nothing logged):");
     for (format, list) in &logged {
         println!(
             "  {format:08x}: {} scripts, e.g. {}",
